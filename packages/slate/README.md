@@ -1,90 +1,232 @@
 # <a href="https://darkgrade.com" target="_blank"><picture><source media="(prefers-color-scheme: dark)" srcset="../../apps/darkgrade.com/public/darkgrade_combo_dark.svg"><img style="height:30px;" src="../../apps/darkgrade.com/public/darkgrade_combo_light.svg"></picture></a>
 
-Darkgrade Slate package
+**Darkgrade Slate: control real cameras from TypeScript over USB. Native PTP, no vendor SDK.**
 
-[darkgrade.com/docs](https://darkgrade.com/docs)
+Plug in a Sony, Canon or Nikon and change its settings, take photos, read live view, record video
+and pull files off the card, with the same code for every brand.
 
-## The Camera API
-
-One `Camera` works the same on every camera that supports an operation. There are no
-vendor-named methods: Slate picks the Sony, Canon, Nikon or standard PTP driver when it connects.
+[Docs](https://darkgrade.com/docs/slate) ·
+[Will it work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility) ·
+[Quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) ·
+[Discord](https://discord.gg/fbDbdJv9dX)
 
 ```typescript
-import { Camera, CameraRefusedError } from '@darkgrade/slate'
+import { Camera } from '@darkgrade/slate'
 
 const camera = new Camera()
-await camera.connect()
+await camera.connect() // finds the camera on USB and picks its driver
 try {
-    const { controls, operations, lens } = await camera.getCapabilities()
-    console.log(controls.whiteBalance?.allowedValues, lens?.focalLengthMillimetres)
-
-    // Each typed setter writes once and resolves to the value the camera read back.
-    console.log(await camera.setShutterSpeed('1/250'))
-    try {
-        await camera.setWhiteBalance('Daylight')
-    } catch (error) {
-        if (!(error instanceof CameraRefusedError)) throw error // not offered now; nothing changed
-    }
-
-    if (operations?.setFocusPoint?.supported) await camera.setFocusPoint(0.5, 0.4)
-    const photo = await camera.takePhoto({ destination: 'card' })
-    console.log(photo.name, photo.mediaId)
+    console.log(await camera.setShutterSpeed('1/250')) // the value the camera read back
+    await camera.setIso('ISO 800')
+    const photo = await camera.takePhoto({ destination: 'computer' })
+    fs.writeFileSync(photo.name, photo.data) // DSC01234.JPG, also saved on the card
 } finally {
     await camera.disconnect()
 }
 ```
 
-- **Operations:** `Camera.discover()`, `connect()`, `disconnect()`, `recover()`, `getInfo()`;
-  `getCapabilities()`, `setControl(id, value)`; `autofocus()`, `setFocusPoint(x, y)`,
-  `resetFocusPoint()`, `nudgeFocus()`; `zoomTo()`, `startZoom()`, `stopZoom()`;
-  `takePhoto({ destination: 'card' | 'computer' })`, `getLiveViewFrame()`; `startRecording()`,
-  `stopRecording()`, `getRecordingState()`; `getCardStatus()`, `listMedia()`, `getMediaPreview()`,
-  `downloadMedia()`; `getBattery()`, `setClock()`; `on`/`off('settingsChanged' | 'mediaAdded')`.
-- **Settings:** 30, each with a typed getter and setter (`setIso()`, `setWhiteBalance()` …) and one
-  canonical spelling on every brand. Search aliases (`shutter angle`, `picture control`) resolve
-  through `resolveCameraControl` in the browser-safe `@darkgrade/slate/controls`.
-- **Errors:** `CameraUnsupportedError` (can't now, nothing sent), `CameraRefusedError` (the camera
-  said no, nothing changed), `CameraOutcomeUnknownError` (sent but unconfirmed, never resent).
-- **Surfaces:** every operation is also an MCP tool (`camera_take_photo`, from
-  `@darkgrade/slate/runtime/mcp`) and a command (`darkgrade camera take-photo`), generated from one
-  table, `src/runtime/camera-operations.ts`, by `scripts/generate-camera-operations.ts`.
-- **Protocol access:** raw PTP, registries and vendor drivers are on `protocolSession(camera)` from
-  the unsupported `@darkgrade/slate/protocol` entry.
+Or try it from a terminal, with the camera plugged in:
 
-## How it is organised
+```sh
+npx darkgrade cameras                    # what is attached
+npx darkgrade camera get-capabilities    # every setting and what it can be set to now
+npx darkgrade camera take-photo
+```
 
-- `src/camera/index.ts`: `Camera` checks arguments and support, queues writes and maps failures to
-  the three errors. It never asks which brand it has.
-- `src/camera/driver.ts`: `CameraSession`, the one session contract every driver serves.
-- `src/vendors/<brand>`: each brand's protocol, codes and quirks. An operation that needs another
-  mode holds it with the driver's `withMode(required, action)`, built on `holdModes` in
-  `src/vendors/generic/body-mode.ts`, and every change is put back afterwards.
-- No vendor SDK on USB. USB and PTP/IP are Slate's own PTP. Sony's Wi-Fi remote is reached only
-  through a bridge executable you install with Sony's SDK (`createSonySdkBridge` on `/protocol`);
-  no SDK file is in this repository or the package, and `check:guards` enforces it.
+> **Alpha.** The API may still change. `@darkgrade/slate` is not on npm yet: see
+> [Use it today](#use-it-today). The `darkgrade` command is published.
 
-[Architecture](docs/architecture.html) draws the layers; [camera controls](docs/camera-controls.md)
-is the settings contract.
+## Will it work on my camera?
 
-## Telemetry
+Search the [camera compatibility page](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
+for your model. It lists **100+ cameras**: 52 Canon, 30 Sony and 18 Nikon bodies, plus Fujifilm and OM
+System, and what each brand supports side by side.
 
-Node hosts use `@darkgrade/slate/telemetry/settings`; browser and custom hosts use
-`@darkgrade/slate/telemetry`. Each public `Camera` call is one `call` entry with a `callId`, and the
-protocol entries made during it carry that `callId`; responses name the command they answer
-(`commandCode`). The collector is `@darkgrade/slate/telemetry/server`, with `/telemetry/postgres`
-for its database; see [telemetry deployment](telemetry/README.md) and [diagnostics](docs/contribute.md).
-The [privacy policy](https://darkgrade.com/privacy) says what is collected and why.
+A camera that isn't listed may still work: every camera that speaks PTP over USB opens with the
+standard driver, and `getCapabilities()` tells you exactly what it offers. If yours doesn't work,
+[open an issue](https://github.com/darkgrade/darkgrade/issues) or ask in
+[Discord](https://discord.gg/fbDbdJv9dX).
 
-`runDarkgradeCli` from `@darkgrade/slate/cli` is the `darkgrade` command's runner; `packages/cli`
-is the thin executable.
+## What you can build
 
-## Video shoots
+- **Tethered shooting.** Shoot from a laptop, get each photo the moment it's taken, and set exposure
+  from your own UI instead of the camera's menus.
+- **Timelapse and automation.** A loop that takes a frame every ten seconds, brackets exposure, or
+  raises ISO as the light falls.
+- **Multi-camera rigs.** Open every attached camera at once and fire them together, for
+  photogrammetry, product turntables or multi-angle video.
+- **Live-view apps.** Read frames as JPEGs for a monitor, a focus aid, or a vision model watching
+  the scene.
+- **Agents that drive a camera.** Every operation is also an MCP tool, so an agent can set, focus
+  and shoot with the same calls your code makes.
+- **A camera app of your own.** [Darkgrade Studio](https://darkgrade.com) is built on Slate.
 
-`VideoTake` runs multi-camera takes with verified original transfer ([video shooting](docs/video-shooting.md)).
-For a single clip, `camera.startRecording()` and `camera.stopRecording()` are enough.
+A timelapse is a loop:
 
-## Development
+```typescript
+for (let frame = 0; frame < 360; frame++) {
+    const photo = await camera.takePhoto({ destination: 'computer', autofocus: false })
+    fs.writeFileSync(`timelapse-${String(frame).padStart(4, '0')}-${photo.name}`, photo.data)
+    await new Promise((resolve) => setTimeout(resolve, 10_000))
+}
+```
 
-`bun run test:package` builds the package and checks its ESM and CommonJS entries, strict consumer
-types and the TypeScript examples in this README and the docs, without hardware. Capturing protocol
-traces for new cameras is in [protocol recordings](docs/protocol-recordings.md).
+A rig is one `Camera` per body:
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+
+const cameras = (await Camera.discover()).map(
+    ({ vendorId, productId, serialNumber }) =>
+        new Camera({ device: { usb: { filters: [{ vendorId, productId, serialNumber }] } } })
+)
+await Promise.all(cameras.map((each) => each.connect()))
+const photos = await Promise.all(cameras.map((each) => each.takePhoto()))
+console.log(photos.map((photo) => photo.name))
+await Promise.all(cameras.map((each) => each.disconnect()))
+```
+
+## Use it today
+
+Slate needs **Node.js 22.18** or later. Until the package is on npm, build it from this repository
+and install the tarball:
+
+```sh
+git clone https://github.com/darkgrade/darkgrade.git && cd darkgrade
+bun install --frozen-lockfile --ignore-scripts
+bun run --cwd packages/slate build
+cd packages/slate && npm pack        # writes darkgrade-slate-0.1.0.tgz
+cd ~/your-project && npm install /path/to/darkgrade/packages/slate/darkgrade-slate-0.1.0.tgz
+```
+
+Put the camera in its USB remote-control mode (**PC Remote** on Sony) and close other apps that
+use it; on Linux, let your user open the USB device. The
+[quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) walks through the rest.
+
+## The API
+
+One `Camera` works the same on every camera that supports an operation. There are no vendor-named
+methods: Slate picks the Sony, Canon, Nikon or standard PTP driver when it connects.
+
+| Area | Methods |
+| --- | --- |
+| **Connect** | `Camera.discover()`, `connect()`, `disconnect()`, `recover()`, `getInfo()` |
+| **Settings** | `getCapabilities()`; a typed getter and setter for each of 30 settings (`setIso()`, `setAperture()`, `setWhiteBalance()` …); `setControl(id, value)` |
+| **Photos** | `takePhoto({ destination: 'card' \| 'computer', autofocus })` |
+| **Focus and zoom** | `autofocus()`, `setFocusPoint(x, y)`, `resetFocusPoint()`, `nudgeFocus()`, `zoomTo(mm)`, `startZoom()`, `stopZoom()` |
+| **Live view** | `getLiveViewFrame()`: a JPEG, with focus frames where the camera reports them |
+| **Video** | `startRecording()`, `stopRecording()`, `getRecordingState()` |
+| **Card files** | `getCardStatus()`, `listMedia()`, `getMediaPreview()`, `downloadMedia()` |
+| **Body** | `getBattery()`, `setClock()` |
+| **Events** | `on('settingsChanged' \| 'mediaAdded', handler)`, `off()` |
+
+The [Camera API](https://darkgrade.com/docs/slate/getting_started/camera) page has every method and option.
+
+**Ask the camera, not the model name.** What a body offers depends on its firmware, mode and lens.
+`getCapabilities()` returns each setting's current value and the values allowed right now, and
+whether each operation is possible now, with the reason when it isn't, so a UI never shows a control
+the camera can't use:
+
+```typescript
+const { controls, operations } = await camera.getCapabilities()
+console.log(controls.aperture?.value, controls.aperture?.allowedValues) // f/4 [ 'f/2.8', 'f/4', … ]
+if (operations?.zoomTo?.supported) console.log(await camera.zoomTo(35)) // where the lens landed, in mm
+```
+
+**One spelling everywhere.** Values read the way people say them: `'1/250'`, `'f/4'`, `'ISO 1600'`,
+`'Daylight'`. A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all
+`setPictureStyle()`. Setters are typed from each vendor's codecs, so a value no camera can take
+doesn't compile. Search aliases (`shutter angle`, `picture control`) resolve through
+`resolveCameraControl` in the browser-safe `@darkgrade/slate/controls`.
+
+**Three ways to fail, never a guess.** Each call resolves once the camera shows the result. When it
+can't, it throws one of three errors:
+
+- `CameraUnsupportedError`: this camera can't do it right now. Nothing was sent.
+- `CameraRefusedError`: the camera said no. Nothing changed.
+- `CameraOutcomeUnknownError`: sent, but not confirmed. It is never resent, so a shutter release or
+  a Stop never repeats by accident.
+
+```typescript
+import { CameraRefusedError } from '@darkgrade/slate'
+
+try {
+    await camera.setWhiteBalance('Shade')
+} catch (error) {
+    if (!(error instanceof CameraRefusedError)) throw error
+    console.log('Not offered in this mode:', error.message)
+}
+```
+
+**Modes are handled for you.** If a photo needs still mode or a recording needs video mode, Slate
+switches, does the work, and puts the camera back.
+
+## How it works
+
+Cameras already speak a standard protocol over USB: **PTP**, the Picture Transfer Protocol
+(ISO 15740). It defines operations (take a picture, read a file), properties (ISO, aperture) and
+events (a new file is on the card), and each manufacturer extends it with its own codes for live
+view, focus, video and most settings. Slate implements PTP and those extensions in TypeScript on
+the `usb` package: no manufacturer SDK to install, nothing closed-source in between.
+The same protocol runs over a network as [PTP/IP](https://darkgrade.com/docs/slate/getting_started/ptp-ip).
+
+Each brand's codes and quirks live in its own driver (`src/vendors/<brand>`) behind one session
+contract, and `Camera` never asks which brand it has. [What is PTP?](https://darkgrade.com/docs/slate/getting_started/what-is-ptp)
+explains the protocol, the [PTP reference](https://darkgrade.com/docs/slate/ptp-reference/property-definitions)
+lists every code Slate knows by vendor, and [Architecture](docs/architecture.html) draws the layers.
+Experts get raw PTP from `protocolSession(camera)` in the unsupported `@darkgrade/slate/protocol`.
+
+## Library, MCP tools and CLI
+
+Every operation has the same name on three surfaces, generated from `Camera`'s own signatures and
+doc comments:
+
+| Library | MCP tool | Command |
+| --- | --- | --- |
+| `camera.takePhoto()` | `camera_take_photo` | `darkgrade camera take-photo` |
+| `camera.setIso('ISO 800')` | `camera_set_iso` | `darkgrade camera set-iso 'ISO 800'` |
+
+The MCP tools come from `createCameraMcpServer` in `@darkgrade/slate/runtime/mcp`, served by the
+process that holds the camera (`CameraRuntime` from `@darkgrade/slate/runtime`); Darkgrade Studio's
+assistant uses the same tools. The `darkgrade` command is on npm, and `npx darkgrade doctor` checks
+that your computer and camera are ready.
+
+## Use it with an AI agent
+
+Point your agent at
+[darkgrade.com/docs/llms.txt](https://darkgrade.com/docs/llms.txt) (every page, as Markdown), or add
+the docs' MCP server, `https://darkgrade.com/docs/mcp`, so it can search them. Then ask for what you
+want:
+
+```text
+Add camera control to this project with Darkgrade Slate (@darkgrade/slate).
+Read https://darkgrade.com/docs/llms.txt and the Slate quickstart first.
+Write a script that connects to the camera over USB, prints its capabilities,
+sets ISO to a value the camera offers, takes a photo to the computer and saves it.
+Use only the Camera API; handle CameraRefusedError and CameraUnsupportedError.
+```
+
+## More
+
+- **Multi-camera video takes:** `VideoTake` records on several cameras together and collects
+  verified originals ([video shooting](docs/video-shooting.md)). For one clip, `startRecording()`
+  and `stopRecording()` are enough.
+- **Telemetry:** Slate shares camera diagnostics by default, under a random installation id, so
+  support for new cameras improves. Turn it off with `npx darkgrade telemetry opt-out` or
+  `DARKGRADE_CONTRIBUTIONS=0`. The [privacy policy](https://darkgrade.com/privacy) says what is
+  collected; [diagnostics](docs/contribute.md) and [telemetry deployment](telemetry/README.md) cover
+  the client and the collector.
+
+## Contributing
+
+Camera reports help most: the body, firmware and what `npx darkgrade doctor` prints. To work on Slate:
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bun run --cwd packages/slate test          # unit tests; never opens a camera
+bun run --cwd packages/slate test:package  # packed ESM/CommonJS, strict types, README and docs examples
+```
+
+Read the repository's [`AGENTS.md`](../../AGENTS.md) and [this package's](AGENTS.md) first: they hold
+the rules for the public API, drivers and tests. [Protocol recordings](docs/protocol-recordings.md)
+covers capturing traces for a new camera.

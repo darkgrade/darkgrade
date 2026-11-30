@@ -27,9 +27,8 @@ A library that lets your app, script or local model run your camera. Open source
 - Local models drive it over MCP
 - Next: more camera brands
 
-```sh
-npm i @darkgrade/slate
-```
+`@darkgrade/slate` is coming to npm soon: [use it from source](packages/slate/README.md#use-it-today) today, or
+try `npx darkgrade camera take-photo` with a camera plugged in.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'

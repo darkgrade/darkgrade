@@ -3,6 +3,8 @@ title: "Camera API"
 description: "Every Camera method: connection, settings, focus, zoom, photos, live view, video, files, battery and events."
 ---
 
+Everything a camera can do from your code, in one class: connect, change settings, focus, zoom, take photos, read live view, record and browse the card.
+
 `Camera` picks the right driver when it connects; no method is named after a vendor. Each method is also an MCP tool (`camera_` plus the method in snake_case) and a command (`darkgrade camera` plus the method in kebab-case). `getCapabilities().operations` says whether the connected camera can do an operation now, and why not.
 
 ```typescript

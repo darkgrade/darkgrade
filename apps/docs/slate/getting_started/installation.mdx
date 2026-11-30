@@ -3,14 +3,35 @@ title: "Installation"
 description: "Install Darkgrade Slate in your project"
 ---
 
+Install Slate, then go to the [quickstart](/slate/getting_started/quickstart) to take your first photo.
+
+<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
+  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
+</Card>
+
+## Install
+
+<Note>
+  `@darkgrade/slate` is not on npm yet; `npm i @darkgrade/slate` is coming soon. Until then, build it from the repository and install the tarball.
+</Note>
+
 ```bash
-npm i @darkgrade/slate
+git clone https://github.com/darkgrade/darkgrade.git && cd darkgrade
+bun install --frozen-lockfile --ignore-scripts
+bun run --cwd packages/slate build
+cd packages/slate && npm pack   # writes darkgrade-slate-0.1.0.tgz
+
+# then, in your project:
+npm install /path/to/darkgrade/packages/slate/darkgrade-slate-0.1.0.tgz
 ```
+
+The `darkgrade` command is already published: `npx darkgrade cameras` lists attached cameras and `npx darkgrade camera take-photo` takes a picture, with no install.
 
 ## Requirements
 
 - **Node.js** 22.18 or later. The camera API uses Node's USB and network access.
 - A camera with a PTP connection over USB (most Sony, Canon and Nikon bodies), or over Wi-Fi with PTP/IP.
+- **Bun**, to build from source until the npm release.
 - **TypeScript** is optional, but every setting and value is typed.
 
 ## Entry points
@@ -23,10 +44,3 @@ npm i @darkgrade/slate
 | `@darkgrade/slate/cli` | The `darkgrade` command's runner |
 | `@darkgrade/slate/telemetry` | The optional diagnostics client |
 | `@darkgrade/slate/protocol` | Raw PTP and vendor drivers (unsupported, for experts) |
-
-## Build from source
-
-```bash
-bun install --frozen-lockfile --ignore-scripts
-bun run --cwd packages/slate build
-```

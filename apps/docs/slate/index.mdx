@@ -4,11 +4,7 @@ sidebarTitle: "Introduction"
 description: "Control your camera from TypeScript: settings, photos, live view, recording and files, with one API for Sony, Canon and Nikon."
 ---
 
-<Warning>
-  Slate is in alpha. APIs may change without backwards compatibility.
-</Warning>
-
-Slate lets your app, script or AI agent run a real camera over USB or Wi-Fi. You write the same code for every camera: Slate picks the right driver when it connects.
+Slate lets your app, script or AI agent run a real camera over USB: change its settings, take photos, read live view, record video and pull files off the card. You write the same code for every camera, and Slate picks the right driver when it connects. No vendor SDK to install.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -23,6 +19,33 @@ try {
     await camera.disconnect()
 }
 ```
+
+No code yet? With a camera plugged in, `npx darkgrade camera take-photo` takes a picture from your terminal.
+
+<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
+  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
+</Card>
+
+## What you can build
+
+<CardGroup cols={2}>
+  <Card title="Tethered shooting" icon="laptop">
+    Shoot from your own app, get each photo the moment it's taken, set exposure from your UI.
+  </Card>
+  <Card title="Timelapse and automation" icon="clock">
+    A loop that takes a frame every ten seconds, brackets exposure or follows the light.
+  </Card>
+  <Card title="Multi-camera rigs" icon="layer-group">
+    One `Camera` per body, fired together for photogrammetry, turntables or multi-angle video.
+  </Card>
+  <Card title="Agents that drive a camera" icon="sparkles">
+    Every operation is also an MCP tool, so an agent can set, focus and shoot.
+  </Card>
+</CardGroup>
+
+<Warning>
+  Slate is in alpha, and not on npm yet: [Installation](/slate/getting_started/installation) shows how to use it today. APIs may change without backwards compatibility.
+</Warning>
 
 <Card title="Build it with Claude" icon="sparkles" href="https://claude.ai/new?q=I%20want%20to%20control%20my%20camera%20from%20TypeScript%20with%20Darkgrade%20Slate%20(%40darkgrade%2Fslate).%20Read%20https%3A%2F%2Fdarkgrade.com%2Fdocs%2Fslate%2Fgetting_started%2Fquickstart%20and%20help%20me%20write%20a%20script%20that%20connects%20to%20my%20camera%2C%20sets%20ISO%20and%20takes%20a%20photo.">
   Open Claude with the quickstart loaded and a first script to write together.

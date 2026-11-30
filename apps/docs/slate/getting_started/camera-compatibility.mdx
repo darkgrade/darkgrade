@@ -3,7 +3,7 @@ title: "Camera compatibility"
 description: "Which cameras work with Slate, and what each brand supports: photos, live view, video, focus, zoom and settings."
 ---
 
-These cameras connect to Slate over USB. Search the page (⌘F, or the docs search) for your model. A camera that isn't listed may still work: every PTP camera opens with the standard driver, and `getCapabilities()` tells you what it offers.
+Find your camera and see what Slate can do with it. These cameras connect to Slate over USB. Search the page (⌘F, or the docs search) for your model. A camera that isn't listed may still work: every PTP camera opens with the standard driver, and `getCapabilities()` tells you what it offers.
 
 ```typescript
 const { operations, controls } = await camera.getCapabilities()
@@ -160,7 +160,7 @@ The same method works on every brand that has a ✅. "When offered" means the ca
 | **Power zoom** (`zoomTo`, `startZoom`) | 🟡 power-zoom lenses | ❌ | ❌ | ❌ |
 | **Card files** (`listMedia`, `downloadMedia`) | ✅ | ✅ | ✅ | ✅ |
 | **Battery and clock** | ✅ | ✅ | ✅ when offered | ✅ when offered |
-| **Wi-Fi** | 🟡 [Sony Wi-Fi](/slate/getting_started/sony-wifi-wip) | 🟡 [PTP/IP](/slate/getting_started/ptp-ip) | 🟡 [PTP/IP](/slate/getting_started/ptp-ip) | 🟡 PTP/IP, where offered |
+| **Wi-Fi** ([PTP/IP](/slate/getting_started/ptp-ip)) | ❌ | 🟡 | 🟡 | 🟡 where offered |
 
 ## Settings by brand
 

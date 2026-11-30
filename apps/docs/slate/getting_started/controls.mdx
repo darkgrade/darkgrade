@@ -3,6 +3,8 @@ title: "Camera controls"
 description: "Setting ids, canonical values, aliases, and shutter speed versus shutter angle."
 ---
 
+Read and change any setting by one name on every brand, and build a settings UI that shows only what the camera offers right now.
+
 Slate maps every vendor's properties to one set of setting ids with one spelling of their values. Code that sets a known setting uses its typed setter (`setIso('ISO 800')`). A UI that lists every setting reads `getCapabilities().controls` and writes with `setControl(id, value)`. Both write once and resolve to the value the camera read back.
 
 ```typescript

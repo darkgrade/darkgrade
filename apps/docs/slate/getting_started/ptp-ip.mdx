@@ -3,7 +3,7 @@ title: "PTP/IP over Wi-Fi"
 description: "Connect over the standard PTP/IP command and event channels instead of USB (Node.js)."
 ---
 
-Slate can talk to a camera over Wi-Fi or Ethernet with PTP/IP, the network version of PTP. Bind the socket to a second network adapter so joining the camera's access point doesn't move your computer's normal route:
+Control a camera without a cable. Slate can talk to a camera over Wi-Fi or Ethernet with PTP/IP, the network version of PTP. Bind the socket to a second network adapter so joining the camera's access point doesn't move your computer's normal route:
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -27,5 +27,3 @@ await camera.disconnect()
 `IPTransport` opens PTP/IP's separate command and event connections and handles the protocol's framing and keep-alive pings. It is Node.js only. The camera must first turn on its PTP/IP service, and may ask you to approve the connection on its screen.
 
 Canon sessions keep the camera awake by themselves (`new Camera({ keepAlive: false })` turns this off). Nikon pairing and Wi-Fi discovery helpers are in `@darkgrade/slate/protocol`.
-
-Sony's current Wi-Fi remote uses Sony's own authentication instead of PTP/IP; see [Sony Wi-Fi](/slate/getting_started/sony-wifi-wip).

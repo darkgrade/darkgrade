@@ -12,6 +12,10 @@
         {
             "source": "/slate/getting_started/feature-compatibility",
             "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/slate/getting_started/sony-wifi-wip",
+            "destination": "/slate/getting_started/camera-compatibility"
         }
     ],
     "logo": {
@@ -85,7 +89,6 @@
                             "slate/getting_started/camera",
                             "slate/getting_started/controls",
                             "slate/getting_started/ptp-ip",
-                            "slate/getting_started/sony-wifi-wip",
                             "slate/getting_started/what-is-ptp"
                         ]
                     },
