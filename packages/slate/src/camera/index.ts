@@ -21,8 +21,8 @@ import type {
     ConnectOptions,
     CameraOperationName,
     DiscoveredCamera,
-    DriverOperationName,
-    DriverOperations,
+    CameraSession,
+    CameraSessionOperation,
     FocusDirection,
     FocusNudge,
     FocusResult,
@@ -382,13 +382,13 @@ installTypedSettings(Camera.prototype)
 // Every public operation, typed settings included, is recorded once per caller's call (core/telemetry).
 instrumentCameraOperations(Camera.prototype, surfaceOperations(), camera => cameraContext(camera).driver)
 
-type DriverWith<Name extends DriverOperationName> = CameraDriver & Pick<DriverOperations, Name>
+type DriverWith<Name extends CameraSessionOperation> = CameraDriver & Pick<CameraSession, Name>
 
-const implementsOperation = <Name extends DriverOperationName>(driver: CameraDriver, name: Name): driver is DriverWith<Name> =>
+const implementsOperation = <Name extends CameraSessionOperation>(driver: CameraDriver, name: Name): driver is DriverWith<Name> =>
     typeof driver[name] === 'function'
 
 /** The current driver, if it implements `name`; otherwise CameraUnsupportedError naming `operation`. */
-function supported<Name extends DriverOperationName>(camera: Camera, name: Name, operation: string = name): DriverWith<Name> {
+function supported<Name extends CameraSessionOperation>(camera: Camera, name: Name, operation: string = name): DriverWith<Name> {
     const driver: CameraDriver = cameraContext(camera).driver
     if (!implementsOperation(driver, name))
         throw new CameraUnsupportedError(operation, `${operation} is not supported by this camera`)
@@ -408,7 +408,7 @@ const reportedOperations = [
 ] as const satisfies readonly CameraOperationName[]
 /** Operations every driver has through its protocol core. */
 const coreOperations = new Set<string>(['connect', 'disconnect', 'recover'])
-const isDriverOperation = (name: CameraOperationName): name is DriverOperationName & CameraOperationName => !coreOperations.has(name)
+const isSessionOperation = (name: CameraOperationName): name is CameraSessionOperation & CameraOperationName => !coreOperations.has(name)
 
 /**
  * `getCapabilities().operations`: for each implemented public operation, whether it can run now
@@ -421,7 +421,7 @@ async function readOperationAvailability(
 ): Promise<Partial<Record<CameraOperationName, OperationAvailability>>> {
     const availability: Partial<Record<CameraOperationName, OperationAvailability>> = {}
     for (const name of reportedOperations) {
-        if (!isDriverOperation(name)) {
+        if (!isSessionOperation(name)) {
             availability[name] = { supported: true }
             continue
         }

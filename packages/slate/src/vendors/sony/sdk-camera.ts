@@ -1,4 +1,9 @@
-import { SONY_CAMERA_BUTTONS, type SonyCameraButton } from '@vendors/sony/sony-camera'
+import {
+    SONY_CAMERA_BUTTONS,
+    SONY_FULL_PRESS_HOLD_MILLISECONDS,
+    SONY_HALF_PRESS_DWELL_MILLISECONDS,
+    type SonyCameraButton,
+} from '@vendors/sony/sony-camera'
 import { performSonySdkControl, sonySdkCapabilities, sonySdkControlWireValue } from '@vendors/sony/sdk-controls'
 import type { CameraCapabilities, CameraControlId, CameraControlInputs } from '@camera/controls'
 import { matchExposureTime, type ExposureContext, type ExposureTime, type ExposureTimeInput } from '@camera/exposure-time'
@@ -14,8 +19,7 @@ import { isVerifiedFeature } from '@camera/validated-models'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { kelvinInput } from '@camera/settings/values'
 import { canonicalControlInput, installTypedSettings, type TypedSettingMethods } from '@camera/settings/typed-settings'
-import type { Battery } from '@camera/driver'
-import type { CardStatus } from '@camera/driver'
+import type { Battery, CameraSession, CardStatus, FocusResult } from '@camera/driver'
 import { batteryFromPower, normalizeCameraPower } from '@vendors/power-reading'
 import { holdModes, type ModeChange } from '@vendors/generic/body-mode'
 import { sonySdkCardStatus } from '@vendors/sony/media'
@@ -153,11 +157,13 @@ function validateSonyBluetoothDirectAuthentication(authentication: SonyBluetooth
 }
 
 /**
- * Camera control over an authenticated Wi-Fi SDK session.
- * SDK property IDs differ from USB PTP IDs. This backend uses the SDK's public
- * property/command APIs; it does not emulate a raw PTP transport.
+ * A camera session over Sony's Camera Remote SDK, authenticated over Wi-Fi only (never USB): the
+ * CameraSession operations it can serve, under the same names and results as the native driver.
+ * SDK property IDs differ from USB PTP IDs. This backend uses the SDK's public property/command APIs;
+ * it does not emulate a raw PTP transport. Its Stop confirms idle but names no clip, so it does not
+ * claim the session's stopRecording: finding the clip over the SDK belongs to the recording capability.
  */
-export class SonyWifiCamera {
+export class SonyWifiCamera implements Partial<Omit<CameraSession, 'stopRecording'>> {
     private readonly controlsQueue = new CameraOperationQueue()
     private connected = false
     private osdEnabled = false
@@ -295,7 +301,7 @@ export class SonyWifiCamera {
         if((await this.getSonyProperty('RecordingState')).value!=='0')throw new Error('Stop recording before refreshing the Sony connection')
         const reconnect=this.reconnectOperation
         await this.bridge.request({cmd:'disconnect'})
-        this.connected=false;this.osdEnabled=false;this.monitoringAttempted=false;this.indexRefreshRequired=false
+        this.forgetSession()
         await reconnect()
     }
 
@@ -304,16 +310,21 @@ export class SonyWifiCamera {
     shouldRefreshMediaIndex():boolean{return this.indexRefreshRequired}
 
     async disconnect(): Promise<void> {
-        this.connected = false
-        this.osdEnabled = false
-        this.monitoringAttempted = false
+        this.forgetSession()
         this.reconnectOperation=undefined
-        this.indexRefreshRequired=false
         try {
             await this.bridge.request({ cmd: 'disconnect' })
         } finally {
             await this.bridge.close()
         }
+    }
+
+    /** What this connection learned or set up; a new connection starts without it. */
+    private forgetSession(): void {
+        this.connected = false
+        this.osdEnabled = false
+        this.monitoringAttempted = false
+        this.indexRefreshRequired = false
     }
 
     private requireConnection(): void {
@@ -498,10 +509,12 @@ export class SonyWifiCamera {
         await this.holdProperty(propertyCodes.CameraButtonFunction, 0x4003, prefix | 2, prefix | 1, holdMilliseconds)
     }
 
-    async autofocus(durationMilliseconds = 500): Promise<void> {
+    /** Holds S1 for `durationMilliseconds`. The hold reports no focus either way, so the result is `unknown`. */
+    async autofocus(durationMilliseconds = 500): Promise<FocusResult> {
         if (!Number.isInteger(durationMilliseconds) || durationMilliseconds < 30 || durationMilliseconds > 5000)
             throw new Error('Autofocus duration must be 30–5000 milliseconds')
         await this.holdProperty(propertyCodes.S1, 2, 2, 1, durationMilliseconds)
+        return 'unknown'
     }
 
     /** Read focus telemetry while half-press is held; release can clear the acquired frame. */
@@ -536,9 +549,9 @@ export class SonyWifiCamera {
         this.requireConnection()
         try {
             await this.writeProperty(propertyCodes.S1, 2, 2)
-            await new Promise(resolve => setTimeout(resolve, 500))
+            await new Promise(resolve => setTimeout(resolve, SONY_HALF_PRESS_DWELL_MILLISECONDS))
             await this.bridge.request({ cmd: 'command', id: '0', param: '1' })
-            await new Promise(resolve => setTimeout(resolve, 35))
+            await new Promise(resolve => setTimeout(resolve, SONY_FULL_PRESS_HOLD_MILLISECONDS))
         } finally {
             try { await this.bridge.request({ cmd: 'command', id: '0', param: '0' }) }
             finally { await this.writeProperty(propertyCodes.S1, 2, 1) }

@@ -91,6 +91,13 @@ const SONY_CONTENT_ADDED_EVENT_TYPE = 1
 /** How long Sony's card index may take to list a photo its camera already announced. */
 const SONY_CARD_INDEX_TIMEOUT_MS = 10_000
 const SONY_FOCUS_DURATION_MILLISECONDS = 800
+/**
+ * The two-stage release's timing, the same over native PTP and the Remote SDK: S1 is held this long
+ * before S2 when autofocus is skipped, and S2 this long before release. Until the body offers a
+ * readiness read for either, they stay fixed (bench timings, libgphoto2's camera_sony_capture).
+ */
+export const SONY_HALF_PRESS_DWELL_MILLISECONDS = 500
+export const SONY_FULL_PRESS_HOLD_MILLISECONDS = 35
 const SONY_DEFAULT_SPOT = 'Flexible Spot M'
 /** Lock-on AF areas on current bodies (0x02xx), Tracking Flexible Spot on older ones (0x03xx); Slate's canonical names say Tracking too. */
 const SONY_TRACKING_PREFIXES = ['Lock on AF ', 'Tracking '] as const
@@ -885,11 +892,11 @@ export class SonyCamera extends GenericCamera {
                         // The body could not focus and S2 was never pressed: nothing was taken.
                         throw shutterRefused(error)
                     }
-                } else await this.waitMs(500)
+                } else await this.waitMs(SONY_HALF_PRESS_DWELL_MILLISECONDS)
                 exposureMs = await this.heldExposureMs(autofocus)
                 shutter.sent = true
                 await this.set(this.registry.properties.ShutterReleaseButton, 'DOWN')
-                await this.waitMs(35)
+                await this.waitMs(SONY_FULL_PRESS_HOLD_MILLISECONDS)
             } finally {
                 try {
                     await this.set(this.registry.properties.ShutterReleaseButton, 'UP')
