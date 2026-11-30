@@ -1,41 +1,52 @@
+import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
+import type { RawCompression } from '@camera/settings/values'
 import { holdModes } from '@vendors/generic/body-mode'
 import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 
-/** Explicit lossless NEF capture; the caller holds Photo mode until restoration finishes. */
+const operation = 'takePhoto'
+const NAMED_COMPRESSIONS: readonly string[] = ['Lossless', 'High efficiency★', 'High efficiency']
+const isNamedCompression = (value: unknown): value is RawCompression => typeof value === 'string' && NAMED_COMPRESSIONS.includes(value)
+
+/**
+ * A RAW compression for one capture (takePhoto's `rawCompression`, the profile's lossless NEF), set
+ * and read back before the release and put back after it; the caller holds Photo mode until
+ * restoration finishes. Nothing is sent when the body does not offer that compression now.
+ */
 export async function withNikonRawCompression<T>(
-    camera: NikonCamera, compression: 'lossless' | undefined, capture: () => Promise<T>
+    camera: NikonCamera, compression: RawCompression | undefined, capture: () => Promise<T>
 ): Promise<T> {
     if (compression === undefined) return capture()
-    if (compression !== 'lossless') throw new Error('Unsupported Nikon capture RAW compression')
+    if (!isNamedCompression(compression))
+        throw new CameraRefusedError(operation, `${String(compression)} is not a RAW compression; no shutter command sent`)
     const property = camera.registry.properties.NikonRawCompression
     if (!(await camera.getVendorPropertyCodes()).includes(property.code))
-        throw new Error('Nikon does not advertise RAW compression selection; no shutter command sent')
+        throw new CameraUnsupportedError(operation, 'Nikon does not advertise RAW compression selection; no shutter command sent')
     const response = await camera.send(camera.registry.operations.GetDevicePropDescEx, { DevicePropCode: property.code })
     const descriptor = response.data
-    if (response.code !== 0x2001 || !descriptor || descriptor.formFlag !== 2 ||
-        !descriptor.supportedValuesRaw?.includes(0))
-        throw new Error('Nikon does not advertise lossless RAW; no shutter command sent')
-    const original = Number(descriptor.currentValueRaw)
-    if (!Number.isInteger(original) || !descriptor.supportedValuesRaw.includes(original))
-        throw new Error('Nikon RAW compression cannot be restored safely; no shutter command sent')
-    if (original === 0) return capture()
-    if (descriptor.getSet !== 'GET_SET')
-        throw new Error('Nikon RAW compression is currently read-only; no shutter command sent')
+    if (response.code !== 0x2001 || !descriptor || descriptor.formFlag !== 2 || !descriptor.supportedValuesRaw)
+        throw new CameraUnsupportedError(operation, 'Nikon does not list its RAW compressions; no shutter command sent')
+    const raws = descriptor.supportedValuesRaw.map(Number)
     const name = (raw: number) => {
-        const decoded = descriptor.supportedValuesDecoded?.[descriptor.supportedValuesRaw?.indexOf(raw) ?? -1]
-        if (decoded !== 'Lossless' && decoded !== 'High efficiency★' && decoded !== 'High efficiency')
-            throw new Error('Nikon RAW compression value has no known name; no shutter command sent')
-        return decoded
+        const decoded = descriptor.supportedValuesDecoded?.[raws.indexOf(raw)]
+        return isNamedCompression(decoded) ? decoded : undefined
     }
-    const lossless = name(0)
-    const originalName = name(original)
-    const setAndVerify = async (value: typeof lossless) => {
+    const requested = raws.find(raw => name(raw) === compression)
+    if (requested === undefined)
+        throw new CameraRefusedError(operation, `Nikon does not offer ${compression} RAW now; no shutter command sent`)
+    const original = Number(descriptor.currentValueRaw)
+    const originalName = Number.isInteger(original) && raws.includes(original) ? name(original) : undefined
+    if (originalName === undefined)
+        throw new CameraRefusedError(operation, 'Nikon RAW compression cannot be restored safely; no shutter command sent')
+    if (original === requested) return capture()
+    if (descriptor.getSet !== 'GET_SET')
+        throw new CameraUnsupportedError(operation, 'Nikon RAW compression is currently read-only; no shutter command sent')
+    const setAndVerify = async (value: RawCompression) => {
         await camera.set(property, value)
         if ((await camera.get(property)) !== value) throw new Error('Nikon RAW compression readback mismatch')
     }
     // Restored even after a lost write acknowledgement or a rejected shutter.
     return holdModes(
-        [{ apply: () => setAndVerify(lossless), restore: () => setAndVerify(originalName) }],
+        [{ apply: () => setAndVerify(compression), restore: () => setAndVerify(originalName) }],
         capture,
         'Nikon RAW compression'
     )

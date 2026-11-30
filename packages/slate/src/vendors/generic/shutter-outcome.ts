@@ -95,7 +95,7 @@ export function describedFile(capture: DriverCapture, wantsData: boolean): { inf
 }
 
 /** A card object found through standard PTP handles, named with the id `listMedia()` gives it. */
-export function cardObjectFile(capture: DriverCapture, wantsData: boolean): ConfirmedPhotoFile {
+export function cardObjectFile(capture: DriverCapture, wantsData: boolean, includeInfo = false): ConfirmedPhotoFile {
     const { info, data } = describedFile(capture, wantsData)
     if (capture.objectHandle === undefined)
         throw new CameraOutcomeUnknownError(
@@ -110,7 +110,13 @@ export function cardObjectFile(capture: DriverCapture, wantsData: boolean): Conf
         name: info.filename,
         sizeBytes,
     }
-    return { mediaId: encodeMediaId(reference), name: info.filename, sizeBytes, ...(data && { data }) }
+    return { mediaId: encodeMediaId(reference), name: info.filename, sizeBytes, ...(data && { data }), ...(includeInfo && { info }) }
+}
+
+/** A photo the camera sent only to the computer (Nikon SDRAM, Sony host): its bytes, and no card file to name. */
+export function computerOnlyFile(capture: DriverCapture, includeInfo = false): ConfirmedPhotoFile {
+    const { info, data } = describedFile(capture, true)
+    return { name: info.filename, sizeBytes: info.objectCompressedSize, ...(data && { data }), ...(includeInfo && { info }) }
 }
 
 /**

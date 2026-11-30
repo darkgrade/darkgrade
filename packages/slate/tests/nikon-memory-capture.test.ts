@@ -62,7 +62,7 @@ describe('Nikon event-identified SDRAM capture', () => {
             if (args[0].name === 'InitiateCaptureRecInMedia') expect(compression).toBe(0)
             return original(...args)
         })
-        const result = await camera.captureImage({ destination: 'memory', autofocus: false, rawCompression: 'lossless' })
+        const result = await camera.captureImage({ destination: 'memory', autofocus: false, rawCompression: 'Lossless' })
         expect(result.data?.length).toBe(4)
         expect(changes).toEqual([0, 3])
         expect(selector).toBe('VIDEO')
@@ -111,7 +111,7 @@ describe('Nikon event-identified SDRAM capture', () => {
             }
             return original(...args)
         })
-        await camera.captureImage({ destination, autofocus: false, rawCompression: 'lossless' })
+        await camera.captureImage({ destination, autofocus: false, rawCompression: 'Lossless' })
         expect(silentPolls).toBeGreaterThanOrEqual(3)
         expect(compression).toBe(3)
         expect(selector).toBe('VIDEO')

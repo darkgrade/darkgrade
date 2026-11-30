@@ -132,7 +132,9 @@ export async function findSonyCardItem(
             if (after && content.contentId <= after.contentId) continue
             newer = true
             if (found && found.contentId > content.contentId) continue
-            const item = content.files.map(file => sonyItem(slot, content, file)).find(matches)
+            // Of a RAW+JPEG pair that both match, the JPEG, as the camera's host copy names it.
+            const candidates = content.files.map(file => sonyItem(slot, content, file)).filter(matches)
+            const item = candidates.find(candidate => /\.jpe?g$/i.test(candidate.name)) ?? candidates[0]
             if (item) found = { item, contentId: content.contentId }
         }
     }

@@ -10,7 +10,7 @@ import type {
     FocusPointOptions,
     FocusResult,
     LiveViewFrame,
-    PhotoDestination,
+    PhotoRequest,
 } from '@camera/driver'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { StatePhase } from '@contribute/protocol'
@@ -1264,15 +1264,17 @@ export class CanonCamera extends GenericCamera {
     }
 
     /** Still mode for a body in movie mode, then a release confirmed by the camera's object-added event. */
-    async takePhoto({ autofocus, destination }: { autofocus: boolean; destination: PhotoDestination }): Promise<ConfirmedPhotoFile> {
+    async takePhoto(request: PhotoRequest): Promise<ConfirmedPhotoFile> {
         return classified(async confirmed => {
-            const wantsData = destination === 'computer'
+            this.refuseUnsupportedPhotoOptions(request)
+            // ObjectAddedEx names a card photo, so `download: false` changes nothing here.
+            const wantsData = request.destination === 'computer'
             const capture = await this.withMode('still', async () => {
-                const captured = await this.captureImage({ autofocus, includeInfo: true, includeData: wantsData })
+                const captured = await this.captureImage({ autofocus: request.autofocus, includeInfo: true, includeData: wantsData })
                 confirmed()
                 return captured
             })
-            return cardObjectFile(capture, wantsData)
+            return cardObjectFile(capture, wantsData, request.includeInfo)
         })
     }
 

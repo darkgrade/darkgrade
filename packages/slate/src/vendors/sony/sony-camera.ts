@@ -20,7 +20,7 @@ import {
     type FocusResult,
     type LiveViewFrame,
     type MediaItem,
-    type PhotoDestination,
+    type PhotoRequest,
     type ZoomDirection,
     type ZoomOptions,
     type ZoomSpeed,
@@ -52,7 +52,7 @@ import { TransportInterface } from '@transport/interfaces/transport.interface'
 import { controlValueNames } from '@vendors/control-properties'
 import type { MediaCapability, VideoCapability } from '@vendors/generic/capability-groups'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode, type ModeChange } from '@vendors/generic/body-mode'
-import { GenericCamera } from '@vendors/generic/generic-camera'
+import { GenericCamera, type PhotoOption } from '@vendors/generic/generic-camera'
 import { normalizeCameraPower } from '@vendors/power-reading'
 import {
     cardSteps,
@@ -66,7 +66,7 @@ import {
     unsupported,
 } from '@vendors/generic/generic-operations'
 import { recordingCapability, type VendorRecording } from '@vendors/generic/recording-lifecycle'
-import { afterPossibleRelease, afterShutterRelease, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
+import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { createSonyRegistry, type SonyRegistry } from '@vendors/registry'
 import { parseSonyContentInfoList, type SonyContentInfoList } from '@vendors/sony/content-info-list'
 import type { SonyExtendedDeviceInfo } from '@vendors/sony/datasets/sdi-ext-device-info-dataset'
@@ -314,6 +314,9 @@ export interface SonyOsdImage {
     image: Uint8Array
     metaInfo: OsdImageMetaInfo | null
 }
+
+const sonyNamesByCopy = 'This camera names a new photo only in the copy it sends the computer, so it cannot take one without that download'
+const sonyDescribesByCopy = 'Sony sends a photo\'s ObjectInfo only with the copy it sends the computer, so includeInfo needs the download'
 
 export class SonyCamera extends GenericCamera {
     private liveViewPostViewEnabled = false
@@ -820,15 +823,16 @@ export class SonyCamera extends GenericCamera {
         const destination = this.registry.properties.StillImageSaveDestination
         const focus = this.registry.properties.FocusMode
         const needsHostImage = options.includeInfo !== false || options.includeData !== false
+        // Without a host image the card is the only destination, so the camera sends the computer nothing.
         const requestedDestination =
-            options.destination === 'memory' ? 'HOST_DEVICE' : needsHostImage ? 'BOTH_DEVICES' : undefined
-        const originalDestination = requestedDestination ? await this.get(destination) : undefined
+            options.destination === 'memory' ? 'HOST_DEVICE' : needsHostImage ? 'BOTH_DEVICES' : 'CAMERA_DEVICE'
+        const originalDestination = await this.get(destination)
         const originalFocus = options.autofocus === false ? await this.get(focus) : undefined
         const shutter = { sent: false }
         const changes: ModeChange[] = []
-        if (originalDestination !== undefined && originalDestination !== requestedDestination)
+        if (originalDestination !== requestedDestination)
             changes.push({
-                apply: () => this.set(destination, requestedDestination!),
+                apply: () => this.set(destination, requestedDestination),
                 restore: async () => {
                     // The body disables the destination control while it writes the image to the card.
                     // Wait for it, then restore either way and let the camera's answer decide.
@@ -1779,20 +1783,31 @@ export class SonyCamera extends GenericCamera {
      * to the computer (Sony's "both" destination), so the event names the new file; its bytes are
      * always read, which releases the camera's copy, and returned only for 'computer'. Its id and
      * size are the ones `listMedia()` gives it, from one card-index read after the camera lists it.
+     * 'computerOnly' saves to the computer only (the "host" destination) and returns that image.
+     * `download: false` saves to the card only, so the camera sends nothing, and names the photo
+     * from the card index alone; a body without a card index cannot, and is refused before anything is sent.
      */
-    async takePhoto({ autofocus, destination }: { autofocus: boolean; destination: PhotoDestination }): Promise<ConfirmedPhotoFile> {
+    async takePhoto(request: PhotoRequest): Promise<ConfirmedPhotoFile> {
         return classified(async confirmed => {
-            await this.returnToShooting()
+            this.refuseUnsupportedPhotoOptions(request)
+            const { autofocus, destination, includeInfo } = request
+            const cardOnly = request.download === false
             // A body without a card index has no media ids, so its photo has none.
-            const watch = (await this.announcesCardIndex()) ? this.watchCardIndex('takePhoto') : undefined
+            const cardIndex = destination !== 'computerOnly' && (await this.announcesCardIndex())
+            if (cardOnly && !cardIndex)
+                throw new CameraUnsupportedError('takePhoto', `${sonyNamesByCopy}; nothing was sent`)
+            if (cardOnly && includeInfo)
+                throw new CameraUnsupportedError('takePhoto', `${sonyDescribesByCopy}; nothing was sent`)
+            await this.returnToShooting()
+            const watch = cardIndex ? this.watchCardIndex('takePhoto') : undefined
             let capture: SonyImage
             try {
                 capture = await this.withMode('still', async () => {
                     const captured = await this.captureImage({
                         autofocus,
-                        includeInfo: true,
-                        includeData: true,
-                        destination: 'card',
+                        includeInfo: !cardOnly,
+                        includeData: !cardOnly,
+                        destination: destination === 'computerOnly' ? 'memory' : 'card',
                     })
                     confirmed()
                     return captured
@@ -1800,6 +1815,16 @@ export class SonyCamera extends GenericCamera {
             } catch (error) {
                 watch?.stop()
                 throw error
+            }
+            if (destination === 'computerOnly') return computerOnlyFile(capture, includeInfo)
+            if (cardOnly && watch) {
+                // Of a RAW+JPEG pair, findSonyCardItem prefers the JPEG, as the host copy names it.
+                const item = await afterShutterRelease(() =>
+                    watch.find(candidate => candidate.kind === 'photo', SONY_CARD_INDEX_TIMEOUT_MS)
+                )
+                if (item.sizeBytes === undefined)
+                    throw new CameraOutcomeUnknownError('takePhoto', `The photo ${item.name} was taken, but the card index gave no size`)
+                return { mediaId: item.id, name: item.name, sizeBytes: item.sizeBytes }
             }
             const { info, data } = describedFile(capture, destination === 'computer')
             const item =
@@ -1818,8 +1843,16 @@ export class SonyCamera extends GenericCamera {
                 name: info.filename,
                 sizeBytes: item?.sizeBytes ?? info.objectCompressedSize,
                 ...(bytes && { data: bytes }),
+                ...(includeInfo && { info }),
             }
         })
+    }
+
+    /** Sony describes a card photo only in the copy it sends the computer, and names it without one only from its card index. */
+    protected override photoOptions(capabilities?: CameraCapabilities): Record<PhotoOption, OperationAvailability> {
+        const options = super.photoOptions(capabilities)
+        if (this.#announcesCardIndex === false) options.withoutDownload = unsupported(sonyNamesByCopy)
+        return options
     }
 
     private availabilityOfFocus(capabilities: CameraCapabilities): OperationAvailability {

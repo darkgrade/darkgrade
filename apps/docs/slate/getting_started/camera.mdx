@@ -120,11 +120,27 @@ stopZoom(): Promise<void>
 ## Photos and live view
 
 ```typescript
-takePhoto(options?: { autofocus?: boolean; destination?: 'card' | 'computer' }): Promise<Photo>
+takePhoto(options?: {
+    autofocus?: boolean
+    destination?: 'card' | 'computer' | 'computerOnly'
+    download?: boolean
+    rawCompression?: RawCompression
+    includeInfo?: boolean
+}): Promise<Photo>
 getLiveViewFrame(options?: { overlay?: boolean }): Promise<LiveViewFrame>
 ```
 
-`takePhoto` resolves once the camera shows the new file. Both destinations save to the card and return its `mediaId`, `name` and `sizeBytes`; `'computer'` also returns the bytes as `data`. Autofocus is on by default, and the shutter is never sent twice.
+`takePhoto` resolves once the camera shows the new file. `'card'` and `'computer'` save to the card and return its `mediaId`, `name` and `sizeBytes`; `'computer'` also returns the bytes as `data`. `'computerOnly'` sends the photo to the computer without saving it to the card (Nikon bodies with InitiateCaptureRecInMedia, Sony), so it has `data` and no `mediaId`. Autofocus is on by default, and the shutter is never sent twice.
+
+The other options are for one photo only:
+
+| Option | What it does | Where |
+| --- | --- | --- |
+| `download: false` | No byte of the photo reaches the computer, not even the copy a Sony sends to name a new file; the card's own listing confirms it. Card only. | Every brand; Sony needs a card index (SDIE_ContentInfoListChanged) |
+| `rawCompression` | Sets the RAW compression (`'Lossless'`, `'High efficiency★'`, `'High efficiency'`) for this photo and puts the camera's own back afterwards | Nikon |
+| `includeInfo: true` | Also returns the camera's ObjectInfo for the photo as `info` (on Sony, of the copy it sends the computer) | Every brand, except Sony with `download: false` |
+
+`getCapabilities().operations.takePhoto.options` says which of `withoutAutofocus`, `computerOnly`, `withoutDownload`, `rawCompression` and `includeInfo` this camera can do. An option it cannot do is `CameraUnsupportedError`, with nothing sent.
 
 `getLiveViewFrame` waits for the camera's next frame and returns a JPEG with the camera's focus frames (0–1 from the top-left). With `overlay`, it also returns the camera's on-screen display as a PNG, where supported.
 

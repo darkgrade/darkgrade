@@ -67,12 +67,13 @@ describe('darkgrade camera commands', () => {
         expect(commands?.arguments?.map(argument => argument.name)).toEqual(['x', 'y'])
         expect(commands?.flags?.map(flag => flag.name)).toContain('no-autofocus')
         expect(resolveCommand(['camera', 'take-photo']).path.at(-1)?.flags?.map(flag => flag.name)).toEqual(
-            expect.arrayContaining(['no-autofocus', 'destination', 'output', 'camera', 'json'])
+            expect.arrayContaining(['no-autofocus', 'destination', 'no-download', 'raw-compression', 'include-info', 'output', 'camera', 'json'])
         )
         for (const words of [
             ['camera', 'set-focus-point', '0.5'],
             ['camera', 'nudge-focus', 'in', 'small'],
             ['camera', 'take-photo', '--destination', 'memory'],
+            ['camera', 'take-photo', '--raw-compression', 'lossless'],
             ['camera', 'set-clock', '--moment', 'yesterday'],
             ['camera', 'set-iso'],
         ]) {
@@ -80,6 +81,29 @@ describe('darkgrade camera commands', () => {
             expect(await runDarkgradeCli(words, { streams: value })).toBe(1)
             expect(written.error).toMatch(/Usage:/)
         }
+    })
+
+    it('pass take-photo options to the library as the flags read them', async () => {
+        const { camera, calls } = fakeCamera({ takePhoto: async () => ({ destination: 'card', name: 'DSC00004.JPG', sizeBytes: 3 }) })
+        const { value } = streams()
+        const status = await runCameraOperationCommand(
+            {
+                operation: surfaceOperation('takePhoto')!,
+                // As `--no-download --raw-compression Lossless --include-info` reads.
+                input: { download: false, rawCompression: 'Lossless', includeInfo: true },
+                camera: { vendorId: 0x04b0, productId: 0x0450 },
+                json: true,
+            },
+            createTerminal(flags, value),
+            {
+                discover: async () => [],
+                createCamera: async () => camera,
+                writeFile: async () => undefined,
+                onStopRequest: () => () => undefined,
+            }
+        )
+        expect(status).toBe(0)
+        expect(calls[1]).toEqual(['takePhoto', { download: false, rawCompression: 'Lossless', includeInfo: true }])
     })
 
     it('run the same call as the library, write a returned file and close the camera', async () => {

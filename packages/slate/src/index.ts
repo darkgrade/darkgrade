@@ -56,6 +56,7 @@ export type {
 } from '@camera/settings/values'
 export type { FocusDirection, FocusNudge, FocusResult, FocusStepSize } from '@camera/driver'
 export type { CardPhoto, ComputerPhoto, Photo, PhotoDestination, TakePhotoOptions } from '@camera/driver'
+export type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 export type { Clip } from '@camera/driver'
 export type { FocusFrame, LiveViewFrame, LiveViewFrameOptions, LiveViewOverlay } from '@camera/driver'
 export type { ZoomDirection, ZoomOptions, ZoomSpeed } from '@camera/driver'

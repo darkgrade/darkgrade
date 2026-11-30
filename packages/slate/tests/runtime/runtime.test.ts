@@ -79,7 +79,12 @@ test('MCP runs each tool as the same Camera call, after the host allows it, and 
         expect(calls.at(-1)).toEqual(['setFocusPoint', 0.5, 0.4])
         await client.callTool({ name: 'camera_take_photo', arguments: { camera: 'sony', autofocus: false } })
         expect(calls.at(-1)).toEqual(['takePhoto', { autofocus: false }])
-        expect(allowed).toEqual(['setIso', 'setColorTemperature', 'setFocusPoint', 'takePhoto'])
+        const options = { download: false, rawCompression: 'Lossless', includeInfo: true }
+        await client.callTool({ name: 'camera_take_photo', arguments: { camera: 'sony', ...options } })
+        expect(calls.at(-1)).toEqual(['takePhoto', options])
+        const misspelled = await client.callTool({ name: 'camera_take_photo', arguments: { camera: 'sony', rawCompression: 'lossless' } })
+        expect(misspelled.isError).toBe(true)
+        expect(allowed).toEqual(['setIso', 'setColorTemperature', 'setFocusPoint', 'takePhoto', 'takePhoto'])
         const frame = await client.callTool({ name: 'camera_get_live_view_frame', arguments: { camera: 'sony' } })
         expect((frame.content as { type: string }[]).map(part => part.type)).toEqual(['text', 'image'])
         expect((await client.callTool({ name: 'camera_discover', arguments: {} })).isError).not.toBe(true)

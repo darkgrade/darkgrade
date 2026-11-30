@@ -18,7 +18,7 @@ import type {
     MediaDownloadOptions,
     MediaItem,
     MediaPreviewSize,
-    PhotoDestination,
+    PhotoRequest,
 } from '@camera/driver'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { ExposureContext } from '@camera/exposure-time'
@@ -56,7 +56,7 @@ import { batteryFromPower, readStandardPower } from '@vendors/power-reading'
 import { observeStandardControls, type ControlObservation, type ControlWrite } from '@vendors/generic/control-observation'
 import { readCameraCapabilities, writeCameraControl } from '@vendors/camera-controls'
 import { ptpMediaCapability } from '@vendors/generic/ptp-media'
-import { operationsAdvertised } from '@vendors/generic/generic-operations'
+import { operationsAdvertised, supported, unsupported } from '@vendors/generic/generic-operations'
 import type { BodyMode } from '@vendors/generic/body-mode'
 import type { CameraPower } from '@workflows/camera-power'
 import { vendorEntry } from '@vendors/vendors'
@@ -147,6 +147,18 @@ export function standardPropertyState(descriptor: DevicePropDesc): StandardPrope
         ...(descriptor.stepSize !== undefined ? { stepSize: descriptor.stepSize } : {}),
         ...(unrecognized && { unrecognized }),
     }
+}
+
+/** takePhoto's options as `getCapabilities().operations.takePhoto.options` reports them. */
+export type PhotoOption = 'withoutAutofocus' | 'computerOnly' | 'withoutDownload' | 'rawCompression' | 'includeInfo'
+
+/** Whether one takePhoto request asks for `option`. */
+export function photoOptionAsked(request: PhotoRequest, option: string): boolean {
+    if (option === 'withoutAutofocus') return !request.autofocus
+    if (option === 'computerOnly') return request.destination === 'computerOnly'
+    if (option === 'withoutDownload') return request.download === false
+    if (option === 'rawCompression') return request.rawCompression !== undefined
+    return option === 'includeInfo' && request.includeInfo === true
 }
 
 /** The release options a driver's captureImage takes; see `GenericCamera.captureOptions`. */
@@ -1457,18 +1469,51 @@ export class GenericCamera {
     }
 
     /** Standard PTP: InitiateCapture confirmed by ObjectAdded. These bodies save to their card first. */
-    async takePhoto({ autofocus, destination }: { autofocus: boolean; destination: PhotoDestination }): Promise<ConfirmedPhotoFile> {
+    async takePhoto(request: PhotoRequest): Promise<ConfirmedPhotoFile> {
         return classified(async confirmed => {
-            if (!autofocus)
-                throw new CameraUnsupportedError(
-                    'takePhoto',
-                    'This camera has no documented release without autofocus over standard PTP; nothing was sent'
-                )
-            const wantsData = destination === 'computer'
+            this.refuseUnsupportedPhotoOptions(request)
+            // A card photo is never downloaded here: ObjectInfo names it, so `download: false` changes nothing.
+            const wantsData = request.destination === 'computer'
             const capture = await this.captureImage({ includeInfo: true, includeData: wantsData })
             confirmed()
-            return cardObjectFile(capture, wantsData)
+            return cardObjectFile(capture, wantsData, request.includeInfo)
         })
+    }
+
+    /**
+     * takePhoto's options this driver's release cannot do (`captureOptions`), refused as
+     * CameraUnsupportedError before anything is sent. A brand refuses what it judges at runtime itself.
+     */
+    protected refuseUnsupportedPhotoOptions(request: PhotoRequest): void {
+        for (const [option, availability] of Object.entries(this.photoOptions()))
+            if (!availability.supported && photoOptionAsked(request, option))
+                throw new CameraUnsupportedError('takePhoto', `${availability.reason}; nothing was sent`)
+    }
+
+    /**
+     * `getCapabilities().operations.takePhoto.options`: whether this body can take a photo without
+     * autofocus, to the computer only, without any download, with a RAW compression for that photo,
+     * and with its ObjectInfo. From `captureOptions`, and `capabilities` when given.
+     */
+    protected photoOptions(capabilities?: CameraCapabilities): Record<PhotoOption, OperationAvailability> {
+        const options = this.captureOptions
+        const rawCompression = !options.rawCompression
+            ? unsupported('This camera has no RAW compression Slate sets for one photo')
+            : capabilities && !capabilities.controls.rawCompression
+              ? unsupported('The camera reports no RAW compression setting')
+              : supported
+        return {
+            withoutAutofocus: options.withoutAutofocus
+                ? supported
+                : unsupported('This camera has no documented release without autofocus over standard PTP'),
+            computerOnly: options.memory
+                ? supported
+                : unsupported('This camera saves every photo to its card; Slate cannot send one to the computer only'),
+            // Standard PTP names a card photo from its ObjectInfo, never from its bytes.
+            withoutDownload: supported,
+            rawCompression,
+            includeInfo: supported,
+        }
     }
 
     async getCardStatus(): Promise<CardStatus[]> {
@@ -1523,8 +1568,12 @@ export class GenericCamera {
     ): Promise<OperationAvailability | undefined> {
         if (operation === 'getCardStatus' || operation === 'listMedia' || operation === 'getMediaPreview' || operation === 'downloadMedia')
             return (await (await this.mediaGroup()).availability?.(capabilities))?.[operation]
-        if (operation === 'takePhoto' && this.takePhoto === GenericCamera.prototype.takePhoto) {
-            return operationsAdvertised(capabilities, [this.registry.operations.InitiateCapture])
+        if (operation === 'takePhoto') {
+            const release =
+                this.takePhoto === GenericCamera.prototype.takePhoto
+                    ? operationsAdvertised(capabilities, [this.registry.operations.InitiateCapture])
+                    : supported
+            return release.supported ? { ...release, options: this.photoOptions(capabilities) } : release
         }
         if (operation !== 'setClock') return undefined
         if (this.#clockCheck?.sessionId !== this.sessionId)
