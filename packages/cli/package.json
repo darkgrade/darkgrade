@@ -2,6 +2,7 @@
     "name": "darkgrade",
     "version": "0.1.0-alpha.1",
     "description": "Darkgrade camera diagnostics and telemetry preferences",
+    "license": "FCL-1.0-ALv2",
     "type": "module",
     "repository": { "type": "git", "url": "git+https://github.com/darkgrade/darkgrade.git", "directory": "packages/cli" },
     "bin": { "darkgrade": "dist/main.js" },

@@ -1,4 +1,5 @@
 import { CONTACT_CONFIRMATION_HOURS } from '@contribute/schema'
+import { findCameraTerm } from '@camera/vocabulary'
 import { fileRoles, kebabCase, surfaceOperations, type SurfaceOperation } from '@runtime/operations'
 
 /** The one description of the command tree. Help, the manual page, shell completions,
@@ -11,6 +12,8 @@ export interface FlagDefinition {
     summary: string
     /** Accepted for older scripts; left out of help and completions. */
     hidden?: boolean
+    /** A published name kept as a deprecated alias: it still works, and a note names the flag to use. */
+    replacedBy?: string
 }
 
 export interface ArgumentDefinition {
@@ -70,15 +73,17 @@ const telemetry: CommandDefinition = {
             section: 'Camera',
             flags: [
                 camera,
-                { name: 'no-capture', summary: 'Skip the photo' },
-                { name: 'no-live', summary: 'Skip the live-view frame' },
+                { name: 'no-photo', summary: 'Skip the photo' },
+                { name: 'no-live-view', summary: 'Skip the live-view frame' },
                 json,
+                { name: 'no-capture', summary: 'Skip the photo', hidden: true, replacedBy: 'no-photo' },
+                { name: 'no-live', summary: 'Skip the live-view frame', hidden: true, replacedBy: 'no-live-view' },
                 { name: 'capture', summary: 'Take the photo (the default)', hidden: true },
                 { name: 'live', summary: 'Read a live-view frame (the default)', hidden: true },
             ],
             examples: [
                 'darkgrade telemetry benchmark',
-                'darkgrade telemetry benchmark --no-capture --no-live',
+                'darkgrade telemetry benchmark --no-photo --no-live-view',
                 'darkgrade telemetry benchmark --camera 054c:0e78 --json',
             ],
         },
@@ -301,6 +306,21 @@ export const rootCommand: CommandDefinition = {
             flags: [json],
         },
     ],
+}
+
+/**
+ * The commands for what a word means in Slate's vocabulary (`shoot` is `darkgrade camera take-photo`,
+ * `nef compression` its getter and setter), or none when the word means nothing Slate has.
+ */
+export function commandsFor(word: string): string[] {
+    const term = findCameraTerm(word)?.term
+    if (!term) return []
+    const lines = term.names.flatMap(name => {
+        const operation = surfaceOperations().find(candidate => candidate.name === name)
+        if (operation) return [operation.cliCommand]
+        return resolveCommand(name.split(' ')).remaining.length ? [] : [`${programName} ${name}`]
+    })
+    return [...new Set(lines)]
 }
 
 export const visibleFlags = (command: CommandDefinition) => (command.flags ?? []).filter(flag => !flag.hidden)

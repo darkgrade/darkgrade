@@ -121,18 +121,16 @@ describe('typo suggestions', () => {
 
 describe('benchmark arguments', () => {
     it('runs everything by default and keeps the old flags', () => {
-        expect(parseBenchmarkArguments([])).toEqual({ capture: true, live: true, json: false })
+        expect(parseBenchmarkArguments([])).toEqual({ photo: true, liveView: true, json: false })
         expect(parseBenchmarkArguments(['--camera', '054C:0E78', '--capture', '--live'])).toEqual({
             camera: { vendorId: 0x054c, productId: 0x0e78 },
-            capture: true,
-            live: true,
+            photo: true,
+            liveView: true,
             json: false,
         })
-        expect(parseBenchmarkArguments(['--no-capture', '--no-live', '--json'])).toMatchObject({
-            capture: false,
-            live: false,
-            json: true,
-        })
+        expect(parseBenchmarkArguments(['--no-photo', '--no-live-view', '--json'])).toMatchObject({ photo: false, liveView: false, json: true })
+        // The published names before the vocabulary: still accepted, meaning the same.
+        expect(parseBenchmarkArguments(['--no-capture', '--no-live'])).toMatchObject({ photo: false, liveView: false })
         for (const invalid of [['--camera'], ['--camera', 'sony'], ['--unknown'], ['--camera', '054c:0e78', '--camera', '054c:0e78']])
             expect(() => parseBenchmarkArguments(invalid)).toThrow(/benchmark/)
     })
@@ -197,7 +195,7 @@ describe('benchmark command', () => {
         expect(run.options[0]).toMatchObject({ photo: true, liveView: true })
         expect(run.printed[0]).toContain('FUJIFILM X100VI, firmware 1.10')
         expect(run.printed[0]).toContain('Properties read: 1/2')
-        expect(run.printed[0]).toContain('Photo capture:   ok')
+        expect(run.printed[0]).toContain('Photo:           ok')
         expect(run.printed[0]).toContain('/home/me/.darkgrade/profiles/id.json')
         expect(run.printed[0]).toContain('Telemetry:       uploaded')
         expect(run.disconnected()).toBe(1)
@@ -218,10 +216,10 @@ describe('benchmark command', () => {
         expect(several.progress.join('\n')).toMatch(/--camera 04cb:0305.*X100VI/)
     })
 
-    it('honours --camera over DARKGRADE_CAMERA, DARKGRADE_CAMERA alone, --no-capture and --json, and rejects an environment value that is not a USB id', async () => {
+    it('honours --camera over DARKGRADE_CAMERA, DARKGRADE_CAMERA alone, --no-photo and --json, and rejects an environment value that is not a USB id', async () => {
         vi.stubEnv('DARKGRADE_CAMERA', '054c:0e78')
         const run = benchmarkHarness([sony, fujifilm], {}, { passed: false })
-        expect(await runBenchmarkCommand(['--camera', '04cb:0305', '--no-capture', '--json'], run.dependencies)).toBe(1)
+        expect(await runBenchmarkCommand(['--camera', '04cb:0305', '--no-photo', '--json'], run.dependencies)).toBe(1)
         expect(run.created).toEqual([{ vendorId: 0x04cb, productId: 0x0305 }])
         expect(run.options[0]).toMatchObject({ photo: false, liveView: true })
         expect(JSON.parse(run.printed[0]!)).toMatchObject({ passed: false, profilePath: '/home/me/.darkgrade/profiles/id.json' })

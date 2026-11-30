@@ -191,6 +191,10 @@ process that holds the camera (`CameraRuntime` from `@darkgrade/slate/runtime`);
 assistant uses the same tools. The `darkgrade` command is on npm, and `npx darkgrade doctor` checks
 that your computer and camera are ready.
 
+Each operation has one name on every brand; a brand's own word (Canon's RemoteRelease, Nikon's
+InitiateCapture, "shoot") is an alias of it, listed in the tool's description and on the
+[vocabulary](https://darkgrade.com/docs/slate/getting_started/vocabulary) page.
+
 ## Use it with an AI agent
 
 Point your agent at
@@ -230,3 +234,8 @@ bun run --cwd packages/slate test:package  # packed ESM/CommonJS, strict types, 
 Read the repository's [`AGENTS.md`](../../AGENTS.md) and [this package's](AGENTS.md) first: they hold
 the rules for the public API, drivers and tests. [Protocol recordings](docs/protocol-recordings.md)
 covers capturing traces for a new camera.
+
+## License
+
+[Fair Core License 1.0, ALv2 future license](../../LICENSE) (`FCL-1.0-ALv2`): each version becomes
+Apache 2.0 two years after it is released.

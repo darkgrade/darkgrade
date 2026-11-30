@@ -303,3 +303,22 @@ Still open: `exposureProgram` stays a public transitional control until `photoVi
 `Camera.on/off` still accept a raw `EventDefinition` beside the named events. Test Bench and
 Fleet Bench move onto these names separately; this documentation does not establish hardware
 qualification of the new surface on any body beyond the recorded bench runs.
+
+## Vocabulary — 2026-11-30
+
+The public names were already one per concept (`takePhoto`, `getLiveViewFrame`, `startRecording`,
+`downloadMedia`, `getCardStatus`), but nothing stopped a new one rewording them, and the brands' words
+(Canon RemoteRelease, Nikon InitiateCapture, Sony S1/S2 and SDIO, MovieRecord, EVF, content, storage)
+were searchable only in the code. `src/camera/vocabulary.ts` is the one table: each canonical operation,
+driver hook, MCP tool and CLI command with its aliases and vendor protocol names; settings stay in
+`cameraControlDefinitions`. Names are compared word by word after canonical words replace their synonyms
+(`capture` is take, `picture` photo, `movie` video, `evf` live view, `storage` card, `file` media), so
+`check:guards` refuses `capturePhoto` or `camera_shoot` and names takePhoto. MCP descriptions, CLI
+suggestions for an unknown command and the docs' vocabulary page read it.
+
+Renamed with it: Sony's `setDateTime` folded into its `setClock`; the Sony SDK session's
+`getExposureTime`/`setExposureTime` removed (its typed `getShutterSpeed`/`setShutterSpeed` do the same);
+`darkgrade telemetry benchmark --no-capture`/`--no-live` became `--no-photo`/`--no-live-view`, the old
+flags kept as hidden deprecated aliases. Protocol names and the `/protocol` session's vendor-named
+helpers (Test Bench calls them) were not renamed; driver-internal hooks such as `captureImage` and
+`captureLiveView` keep their names until Test Bench moves off them.

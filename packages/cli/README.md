@@ -136,7 +136,7 @@ The rest are under `darkgrade telemetry`. What is collected and why is in the [p
     "USB Tether Shooting", not card-reader/mass-storage modes) and exits 1.
   - Several cameras: it uses the only camera-maker device; otherwise it asks on a terminal and
     lists them elsewhere. Choose one with `--camera VID:PID` or `DARKGRADE_CAMERA`.
-  - `--no-capture` / `--no-live` skip the photo or live frame; `--json` prints the full result.
+  - `--no-photo` / `--no-live-view` skip the photo or live-view frame (the older `--no-capture` / `--no-live` still work); `--json` prints the full result.
     `--capture` and `--live` are still accepted and change nothing.
 
 Benchmarks use Slate's existing drivers and bounded transaction deadlines, report each

@@ -48,6 +48,20 @@ describe('darkgrade camera commands', () => {
         expect([...cameraCommandOperations.keys()].some(name => /sony|canon|nikon/.test(name))).toBe(false)
     })
 
+    it('name the existing command when given another word for it, before opening a camera', async () => {
+        for (const [words, line] of [
+            [['camera', 'shoot'], 'darkgrade camera take-photo'],
+            [['camera', 'evf'], 'darkgrade camera get-live-view-frame'],
+            [['take-photo'], 'darkgrade camera take-photo'],
+            [['camera', 'nef-compression'], 'darkgrade camera set-raw-compression'],
+        ] as const) {
+            const { value, written } = streams()
+            expect(await runDarkgradeCli(words, { streams: value })).toBe(1)
+            expect(written.error).toContain(`Unknown command "${words.at(-1)}".`)
+            expect(written.error).toContain(`"${line}"`)
+        }
+    })
+
     it('take required inputs as arguments and the rest as flags, refusing a bad value before opening a camera', async () => {
         const commands = resolveCommand(['camera', 'set-focus-point']).path.at(-1)
         expect(commands?.arguments?.map(argument => argument.name)).toEqual(['x', 'y'])

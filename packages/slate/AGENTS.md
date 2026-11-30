@@ -71,6 +71,12 @@ that is out of date. The MCP tools (`src/runtime/mcp.ts`) and `darkgrade camera 
 Matrix and the bench CI build `src` alone; refresh it with `generate:operations`) through
 `src/runtime/operations.ts`: document a method's inputs on Camera, never add a tool by hand.
 
+Names come from `src/camera/vocabulary.ts` (root `AGENTS.md`, One vocabulary): look a new name's words up
+with `findCameraTerm` first and extend the existing term's aliases rather than adding a method, hook,
+tool or command. `check:guards` enforces it for Camera methods, `CameraSession` members, MCP tools and
+CLI commands; MCP descriptions, CLI suggestions for an unknown command and the docs' vocabulary page
+(`generate:operations` writes it) all read the same table.
+
 ## Driver invariants
 
 No vendor SDK in Slate or for USB (root `AGENTS.md`, Vendor SDKs): `transport/usb`, `transport/ip`,

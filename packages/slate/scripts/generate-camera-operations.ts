@@ -2,6 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { canonicalWords, cameraVocabulary, type CameraTerm } from '@camera/vocabulary'
+import { kebabCase, snakeCase } from '@runtime/operations'
 
 /**
  * Generates the public operation list the MCP tools and the CLI serve, from Camera's own
@@ -11,10 +13,12 @@ import ts from 'typescript'
  * Committed as `src/runtime/camera-operations.ts`, so the source tree builds without running a
  * script (Matrix and the bench CI build `src` alone); `check:guards` fails when it is out of date.
  * Run `bun run --cwd packages/slate generate:operations` after changing a Camera method.
+ * It also writes the docs' vocabulary page from `src/camera/vocabulary.ts`.
  */
 
 const packageDirectory = join(import.meta.dirname, '..')
 export const cameraOperationsPath = join(packageDirectory, 'src/runtime/camera-operations.ts')
+export const vocabularyPagePath = join(packageDirectory, '../../apps/docs/slate/getting_started/vocabulary.mdx')
 interface GeneratedParameter {
     name: string
     type: 'text' | 'number' | 'switch' | 'choice' | 'time'
@@ -179,11 +183,85 @@ export function cameraOperationsSource(): string {
     )
 }
 
-/** Writes the list when it changed; returns its path. */
+const brands = { ptp: 'PTP', canon: 'Canon', nikon: 'Nikon', sony: 'Sony' } as const
+const code = (text: string) => `\`${text}\``
+const cells = (values: readonly string[]) => values.join(' | ')
+
+/** Each protocol name as its definition spells it, with its brand where the name does not say it. */
+function protocolCell(term: CameraTerm): string {
+    return (Object.keys(brands) as (keyof typeof brands)[])
+        .flatMap(brand =>
+            (term.protocol[brand] ?? []).map(name =>
+                brand === 'ptp' || name.toLowerCase().startsWith(brand) ? name : `${name} (${brands[brand]})`
+            )
+        )
+        .join(', ')
+}
+
+/** The docs page listing the vocabulary, generated from `src/camera/vocabulary.ts`. */
+export function vocabularyPageSource(): string {
+    const terms = cameraVocabulary()
+    const operations = terms.filter(term => term.kind === 'operation').map(term => {
+        const cli = term.names.find(name => name.includes(' ') || name === 'cameras')
+        const library = term.name === 'on' || term.name === 'off'
+        return `| ${cells([
+            code(term.name),
+            library ? 'library only' : code(`camera_${snakeCase(term.name)}`),
+            cli ? code(`darkgrade ${cli}`) : library ? '' : code(`darkgrade camera ${kebabCase(term.name)}`),
+            term.aliases.join(', '),
+            protocolCell(term),
+        ])} |`
+    })
+    const settings = terms
+        .filter(term => term.kind === 'setting')
+        .map(term => `| ${cells([code(term.name), term.names.slice(1).map(code).join(' / '), term.aliases.join(', ')])} |`)
+    const words = Object.entries(canonicalWords).map(([word, synonyms]) => `| ${cells([word, synonyms.join(', ')])} |`)
+    return [
+        '---',
+        'title: "Vocabulary"',
+        'description: "One name for each camera operation and setting on every brand, and the other words for it."',
+        '---',
+        '',
+        "{/* Generated from packages/slate/src/camera/vocabulary.ts by `bun run --cwd packages/slate generate:operations`. Do not edit. */}",
+        '',
+        'Slate has one name for each thing a camera does, the same on every brand: the library method, the MCP tool and the CLI command share it. ' +
+            "A brand's own word is listed beside it, so look a word up here before adding a command: if it is listed, use that command. " +
+            'An alias only finds the command; it does not make an operation available on a camera.',
+        '',
+        '## Operations',
+        '',
+        '| Operation | MCP tool | CLI | Also called | Protocol |',
+        '| --- | --- | --- | --- | --- |',
+        ...operations,
+        '',
+        '## Settings',
+        '',
+        'Every setting is also `setControl(id, value)` and `darkgrade camera set-<setting>`.',
+        '',
+        '| Setting | Library | Also called |',
+        '| --- | --- | --- |',
+        ...settings,
+        '',
+        '## Words',
+        '',
+        'Names are compared word by word after these are replaced, so `capturePicture` reads as `takePhoto`.',
+        '',
+        '| Slate says | For |',
+        '| --- | --- |',
+        ...words,
+        '',
+    ].join('\n')
+}
+
+const writeIfChanged = (path: string, content: string) => {
+    if (!existsSync(path) || readFileSync(path, 'utf8') !== content) writeFileSync(path, content)
+}
+
+/** Writes the list and the vocabulary page when they changed; returns their paths. */
 export function writeCameraOperations(): string {
-    const content = cameraOperationsSource()
-    if (!existsSync(cameraOperationsPath) || readFileSync(cameraOperationsPath, 'utf8') !== content) writeFileSync(cameraOperationsPath, content)
-    return cameraOperationsPath
+    writeIfChanged(cameraOperationsPath, cameraOperationsSource())
+    writeIfChanged(vocabularyPagePath, vocabularyPageSource())
+    return `${cameraOperationsPath}\n${vocabularyPagePath}`
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log(writeCameraOperations())

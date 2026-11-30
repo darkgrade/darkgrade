@@ -5,6 +5,7 @@
     "private": true,
     "type": "module",
     "description": "Darkgrade Studio \u2014 desktop camera control with local live transcription",
+    "license": "FCL-1.0-ALv2",
     "main": "out/main/index.js",
     "scripts": {
         "build:slate": "bun run --cwd ../../packages/slate build",
