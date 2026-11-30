@@ -98,12 +98,14 @@ export interface PropertyDescriptorRecord {
 export interface SonyPropertyRecord extends PropertyDescriptorRecord {
     /** 1 enabled (the default), 2 disabled, 0 display only. */
     enabled?: number
-    /** Repeat the choice list as the settable list, as newer bodies send it. */
+    /** Send the choice list twice, settable then Get/Set, as newer bodies send it. */
     settableChoices?: boolean
+    /** The values the camera accepts now, sent first, with `choices` as the Get/Set list after them. */
+    settable?: readonly (number | string)[]
 }
 
 /** A property's current value twice (default and current) and its form: 1 range, 2 enumeration, 0 none. */
-function valueAndForm(registry: PTPRegistry, record: PropertyDescriptorRecord, settableChoices = false): Uint8Array[] {
+function valueAndForm(registry: PTPRegistry, record: PropertyDescriptorRecord & Pick<SonyPropertyRecord, 'settable'>, settableChoices = false): Uint8Array[] {
     const { uint8, uint16 } = registry.codecs
     const codec = new VariableValueCodec(registry, record.datatype)
     const encode = (value: number | string) => codec.encode(value)
@@ -111,6 +113,7 @@ function valueAndForm(registry: PTPRegistry, record: PropertyDescriptorRecord, s
     if (record.range) return [...values, uint8.encode(1), ...record.range.map(encode)]
     if (!record.choices) return [...values, uint8.encode(0)]
     const list = [uint16.encode(record.choices.length), ...record.choices.map(encode)]
+    if (record.settable) return [...values, uint8.encode(2), uint16.encode(record.settable.length), ...record.settable.map(encode), ...list]
     return [...values, uint8.encode(2), ...list, ...(settableChoices ? list : [])]
 }
 

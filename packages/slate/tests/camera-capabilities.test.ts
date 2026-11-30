@@ -411,6 +411,29 @@ describe('photo controls in Slate\'s spelling on every vendor', () => {
         expect(fixture.writes).toEqual([])
     })
 
+    it('refuses a Sony value the camera lists but does not accept now, and writes one it does', async () => {
+        const camera = new Camera({ vendorId: 0x054c, transport: transport() })
+        const driver = protocolSession(camera).driver as SonyCamera
+        const flash = { code: driver.registry.properties.FlashMode.code, datatype: 4, current: 3, choices: [2, 1, 3, 0x8001, 0x8003], settable: [3, 0x8001, 0x8003] }
+        const writes: number[] = []
+        const send = async (operation: OperationDefinition, _parameters: unknown, data?: Uint8Array) => {
+            if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: info(camera, [], [0x1001, 0x9209]) }
+            if (operation.name === 'SDIO_SetExtDevicePropValue') {
+                flash.current = new DataView(data!.buffer, data!.byteOffset).getUint16(0, true)
+                writes.push(flash.current)
+                return { code: 0x2001 }
+            }
+            expect(operation.name).toBe('SDIO_GetAllExtDevicePropInfo')
+            return { code: 0x2001, data: sonyPropertyInventory(driver.registry, [flash]) }
+        }
+        vi.spyOn(driver, 'send').mockImplementation(send as never)
+        expect((await camera.getCapabilities()).controls.flashMode).toMatchObject({ value: 'Fill', allowedValues: ['Fill', 'Slow sync', 'Rear sync'] })
+        expect(await camera.setFlashMode('Off').catch(error => error)).toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+        expect(await camera.setFlashMode('Slow sync')).toBe('Slow sync')
+        expect(writes).toEqual([0x8001])
+    })
+
     it('names Sony BULB as Bulb and writes the Sony value behind it', async () => {
         const camera = new Camera({ vendorId: 0x054c, transport: transport() })
         const driver = protocolSession(camera).driver as SonyCamera

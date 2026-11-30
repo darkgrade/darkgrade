@@ -59,18 +59,25 @@ describe('Sony extended property inventory', () => {
         })
     })
 
-    test('uses Sony secondary enum choices when the descriptor publishes them', () => {
+    test('offers the settable list, not every value the camera can report', () => {
+        // The a6700's FlashMode in Manual (darkgrade01, 2026-11-30): settable Fill, Slow sync, Rear sync; Off and
+        // Autoflash only in the Get/Set list, and the camera ignored a write of Off.
+        const values = (list: number[]) => [uint16.encode(list.length), ...list.map(value => uint16.encode(value))]
         const payload = concatenate([
             uint32.encode(1), uint32.encode(0),
-            uint16.encode(0xd201), uint16.encode(0x0002), uint8.encode(0x01), uint8.encode(0x01),
-            uint8.encode(0), uint8.encode(1), uint8.encode(0x02), uint16.encode(2), uint8.encode(1), uint8.encode(2),
-            uint16.encode(1), uint8.encode(2),
+            uint16.encode(0x500c), uint16.encode(0x0004), uint8.encode(0x01), uint8.encode(0x01),
+            uint16.encode(0), uint16.encode(3), uint8.encode(0x02),
+            ...values([3, 0x8001, 0x8003]), ...values([2, 1, 3, 0x8001, 0x8003]),
         ])
         const decoded = decode(payload)
         expect(decoded.bytesRead).toBe(payload.length)
-        expect(decoded.value.properties[0]?.vendorExtensions.enumValuesSet?.raw).toEqual([1, 2])
-        expect(decoded.value.properties[0]?.vendorExtensions.enumValuesGetSet?.raw).toEqual([2])
-        expect(decoded.value.properties[0]?.supportedValuesRaw).toEqual([2])
+        expect(decoded.value.properties[0]).toMatchObject({
+            currentValueDecoded: 'Fill',
+            supportedValuesRaw: [3, 0x8001, 0x8003],
+            supportedValuesDecoded: ['Fill', 'Slow sync', 'Rear sync'],
+            numberOfValues: 3,
+        })
+        expect(decoded.value.properties[0]?.vendorExtensions.enumValuesGetSet?.decoded).toEqual(['Off', 'Auto', 'Fill', 'Slow sync', 'Rear sync'])
     })
 
     test('keeps protocol-v3 display-only properties out of the writable control surface', () => {

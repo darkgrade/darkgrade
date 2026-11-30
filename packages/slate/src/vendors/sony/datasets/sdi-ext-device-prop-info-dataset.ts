@@ -123,7 +123,11 @@ export class SDIExtDevicePropInfoCodec extends CustomCodec<SonyDevicePropDesc> {
             enumValuesSetDecoded = enumValuesSet.map(decodeEnumValue)
             enumValuesGetSetDecoded = enumValuesGetSet.map(decodeEnumValue)
         }
-        const supportedValuesRaw = enumValuesGetSet.length ? enumValuesGetSet : enumValuesSet
+        // The first list is what the camera accepts now; the second (Get/Set) is every value it can report. In Manual an
+        // a6700 lists Flash Off and Autoflash only in the second and ignores a write of either; an FX2 in movie mode does
+        // the same with photo size Large (darkgrade01/02, 2026-11-30). Choices come from the first when it is sent.
+        const choicesFromSet = enumValuesSet.length > 0
+        const supportedValuesRaw = choicesFromSet ? enumValuesSet : enumValuesGetSet
         const unrecognizedSupportedValues = supportedValuesRaw.filter(value => rejectedValues.has(value))
 
         return {
@@ -141,9 +145,9 @@ export class SDIExtDevicePropInfoCodec extends CustomCodec<SonyDevicePropDesc> {
                 minimumValue,
                 maximumValue,
                 stepSize,
-                numberOfValues: enumValuesGetSet.length || enumValuesSet.length || undefined,
+                numberOfValues: supportedValuesRaw.length || undefined,
                 supportedValuesRaw,
-                supportedValuesDecoded: enumValuesGetSet.length ? enumValuesGetSetDecoded : enumValuesSetDecoded,
+                supportedValuesDecoded: choicesFromSet ? enumValuesSetDecoded : enumValuesGetSetDecoded,
                 ...(currentValueUnrecognized && { currentValueUnrecognized }),
                 ...(unrecognizedSupportedValues.length > 0 && { unrecognizedSupportedValues }),
                 sonyDescriptorKind: (getSet & 0x80) === 0x80 ? 'control' : 'property',
