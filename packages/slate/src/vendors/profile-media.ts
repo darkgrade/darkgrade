@@ -4,7 +4,7 @@ import type { Camera } from '@camera/index'
 import { pollNewCardObjects, readCameraObjectHandles } from '@vendors/generic/storage'
 import { PTPResponseError } from '@core/ptp-errors'
 import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
-import { withSonyPhotoMode } from '@vendors/sony/photo-mode'
+import { holdModes, type ModeChange } from '@vendors/generic/body-mode'
 
 /** Record the same card workflow as the bench: baseline, one shutter, new object and complete transfer. */
 export async function captureProfilePhoto(
@@ -66,28 +66,13 @@ export async function captureProfilePhoto(
     const original = await session.get(priority)
     const destination = properties.StillImageSaveDestination
     const originalDestination = options.destination !== 'memory' ? await session.get(destination) : undefined
-    let failure: unknown
-    try {
-        if (original !== 'HOST_PRIORITY') await session.set(priority, 'HOST_PRIORITY')
-        if (originalDestination !== undefined && originalDestination !== 'CAMERA_DEVICE')
-            await session.set(destination, 'CAMERA_DEVICE')
-        const exposureProgram = session.driver.registry.properties.ExposureProgramMode
-        return await withSonyPhotoMode({
-            refreshPropertyStates: () => session.getSonyPropertyStates(),
-            setExposureProgram: value => session.set(exposureProgram, value),
-        }, capture)
-    } catch (error) {
-        failure = error
-        throw error
-    } finally {
-        const errors: unknown[] = []
-        if (originalDestination !== undefined && originalDestination !== 'CAMERA_DEVICE')
-            await session.set(destination, originalDestination).catch(error => errors.push(error))
-        if (original !== 'HOST_PRIORITY') await session.set(priority, original).catch(error => errors.push(error))
-        if (errors.length)
-            throw new AggregateError(
-                [...(failure ? [failure] : []), ...errors],
-                'Sony recording settings restoration failed'
-            )
-    }
+    const changes: ModeChange[] = []
+    if (original !== 'HOST_PRIORITY')
+        changes.push({ apply: () => session.set(priority, 'HOST_PRIORITY'), restore: () => session.set(priority, original) })
+    if (originalDestination !== undefined && originalDestination !== 'CAMERA_DEVICE')
+        changes.push({
+            apply: () => session.set(destination, 'CAMERA_DEVICE'),
+            restore: () => session.set(destination, originalDestination),
+        })
+    return holdModes(changes, () => session.driver.withMode('still', capture), 'Sony recording settings')
 }

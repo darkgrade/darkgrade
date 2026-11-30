@@ -51,7 +51,7 @@ import { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import { TransportInterface } from '@transport/interfaces/transport.interface'
 import { controlValueNames } from '@vendors/control-properties'
 import type { MediaCapability, VideoCapability } from '@vendors/generic/capability-groups'
-import { FocusPointChanges } from '@vendors/generic/focus-point-changes'
+import { FocusPointChanges, holdModes, restoreAll, type BodyMode, type ModeChange } from '@vendors/generic/body-mode'
 import { GenericCamera } from '@vendors/generic/generic-camera'
 import { normalizeCameraPower } from '@vendors/power-reading'
 import {
@@ -62,7 +62,6 @@ import {
     overlayUnsupported,
     requireImage,
     requirePoint,
-    restoreAll,
     supported,
     unsupported,
 } from '@vendors/generic/generic-operations'
@@ -83,7 +82,7 @@ import { sonyPhotoVideoModeState } from '@vendors/photo-video-mode'
 import { propertyWithCode, writeObservedProperty, type ControlObservation, type ControlWrite } from '@vendors/generic/control-observation'
 import { minimumZoomTravel, SONY_ZOOM_MOTION, ZoomMovement, type ZoomMotion } from '@vendors/sony/zoom-motion'
 import { findSonyCardItem, sonyMediaCapability, type SonyNewestContent } from '@vendors/sony/media'
-import { openSonyRecordingMode, sonyPhotoModeDriver, withSonyPhotoMode } from '@vendors/sony/photo-mode'
+import { openSonyRecordingMode, sonyStillMode } from '@vendors/sony/photo-mode'
 import { readSonyPtpRecordingState } from '@vendors/sony/ptp-video-recording'
 import { sonyStorageCanRecord } from '@vendors/sony/card-storage'
 
@@ -819,42 +818,44 @@ export class SonyCamera extends GenericCamera {
             options.destination === 'memory' ? 'HOST_DEVICE' : needsHostImage ? 'BOTH_DEVICES' : undefined
         const originalDestination = requestedDestination ? await this.get(destination) : undefined
         const originalFocus = options.autofocus === false ? await this.get(focus) : undefined
-        let failure: unknown
         const shutter = { sent: false }
-        try {
-            if (requestedDestination && originalDestination !== requestedDestination)
-                await this.set(destination, requestedDestination)
-            if (originalFocus !== undefined && originalFocus !== 'Manual') await this.set(focus, 'Manual')
-            return await this.captureWithCurrentDestination(options, shutter)
-        } catch (error) {
-            failure = error
-            throw error
-        } finally {
-            this.shootingResumeNeeded = true
-            const restorationErrors: unknown[] = []
-            const restore = (step: () => Promise<void>) => step().catch(error => void restorationErrors.push(error))
-            if (originalFocus !== undefined && originalFocus !== 'Manual')
-                await restore(async () => {
-                    if (!(await this.waitForPropertyEnabled(focus.code)))
-                        throw new Error('Sony focus control remained busy after releasing the shutter')
-                    await this.set(focus, originalFocus)
-                })
-            if (originalDestination !== undefined && originalDestination !== requestedDestination)
-                await restore(async () => {
+        const changes: ModeChange[] = []
+        if (originalDestination !== undefined && originalDestination !== requestedDestination)
+            changes.push({
+                apply: () => this.set(destination, requestedDestination!),
+                restore: async () => {
                     // The body disables the destination control while it writes the image to the card.
                     // Wait for it, then restore either way and let the camera's answer decide.
                     await this.waitForPropertyEnabled(destination.code)
                     await this.set(destination, originalDestination)
-                })
-            if (restorationErrors.length) {
-                const errors = [...(failure ? [failure] : []), ...restorationErrors]
-                const restoration = new AggregateError(
-                    errors,
-                    `Sony capture/settings restoration failed: ${errors.map(String).join('; ')}`
-                )
-                // After S2 a photo may exist, so a failed restoration never reads as a refusal.
-                throw afterPossibleRelease(restoration, shutter.sent)
-            }
+                },
+            })
+        if (originalFocus !== undefined && originalFocus !== 'Manual')
+            changes.push({
+                apply: () => this.set(focus, 'Manual'),
+                restore: async () => {
+                    if (!(await this.waitForPropertyEnabled(focus.code)))
+                        throw new Error('Sony focus control remained busy after releasing the shutter')
+                    await this.set(focus, originalFocus)
+                },
+            })
+        try {
+            return await holdModes(
+                changes,
+                () => this.captureWithCurrentDestination(options, shutter),
+                'Sony capture settings',
+                (restorationErrors, failure) => {
+                    const errors = [...(failure ? [failure.error] : []), ...restorationErrors]
+                    const restoration = new AggregateError(
+                        errors,
+                        `Sony capture/settings restoration failed: ${errors.map(String).join('; ')}`
+                    )
+                    // After S2 a photo may exist, so a failed restoration never reads as a refusal.
+                    return afterPossibleRelease(restoration, shutter.sent)
+                }
+            )
+        } finally {
+            this.shootingResumeNeeded = true
         }
     }
 
@@ -1127,8 +1128,9 @@ export class SonyCamera extends GenericCamera {
     }
 
     /** Holds an advertised still mode across one capture and its transfer, then restores the movie mode. */
-    override async withStillMode<Result>(capture: () => Promise<Result>): Promise<Result> {
-        return withSonyPhotoMode(sonyPhotoModeDriver(this), capture)
+    override async withMode<Result>(_required: BodyMode, action: () => Promise<Result>): Promise<Result> {
+        const stillMode = await sonyStillMode(this)
+        return holdModes(stillMode ? [stillMode] : [], action, 'Sony movie mode')
     }
 
     /** The host sees Sony's card as read-only; the body's native card status says whether it records. */
@@ -1780,7 +1782,7 @@ export class SonyCamera extends GenericCamera {
             const watch = (await this.announcesCardIndex()) ? this.watchCardIndex('takePhoto') : undefined
             let capture: SonyImage
             try {
-                capture = await this.withStillMode(async () => {
+                capture = await this.withMode('still', async () => {
                     const captured = await this.captureImage({
                         autofocus,
                         includeInfo: true,

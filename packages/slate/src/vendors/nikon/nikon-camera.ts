@@ -29,7 +29,14 @@ import type { PropertyDefinition } from '@ptp/types/property'
 import { TransportType } from '@transport/interfaces/transport-types'
 import { TransportInterface } from '@transport/interfaces/transport.interface'
 import type { VideoCapability } from '@vendors/generic/capability-groups'
-import { FocusPointChanges } from '@vendors/generic/focus-point-changes'
+import {
+    FocusPointChanges,
+    holdModes,
+    restoreAll,
+    restorationFailure,
+    type ModeChange,
+    type RestorationFailure,
+} from '@vendors/generic/body-mode'
 import { GenericCamera } from '@vendors/generic/generic-camera'
 import { warningStatusEvidence } from '@vendors/protocol-evidence'
 import {
@@ -43,7 +50,6 @@ import {
     requireImage,
     requireNudge,
     requirePoint,
-    restoreAll,
     unsupported,
 } from '@vendors/generic/generic-operations'
 import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
@@ -298,10 +304,7 @@ export class NikonCamera extends GenericCamera {
                 await super.setStandardProperty(name, value)
             },
             'VIDEO',
-            (error, failure) =>
-                failure
-                    ? new AggregateError([failure, error], `${String(failure)}; restoring Nikon movie mode: ${String(error)}`)
-                    : error
+            (errors, failure) => restorationFailure('Nikon movie mode', errors, failure)
         )
     }
 
@@ -309,28 +312,21 @@ export class NikonCamera extends GenericCamera {
     private async inRemoteMode(
         action: () => Promise<void>,
         restoreSelector: 'VIDEO' | undefined,
-        restorationError: (error: unknown, failure: unknown) => unknown
+        report: RestorationFailure
     ): Promise<void> {
         const restoreLiveView = this.liveViewStatus === 'ON'
         const restoreLiveViewOwnership = this.ownsLiveView
         const restorePcMode = this.cameraMode !== 'REMOTE'
-        let failure: unknown
-        try {
-            await this.changeCameraMode('REMOTE')
-            await action()
-        } catch (error) {
-            failure = error
-            throw error
-        } finally {
-            try {
+        const remoteMode: ModeChange = {
+            apply: () => this.changeCameraMode('REMOTE'),
+            restore: async () => {
                 if (restoreSelector) await this.selectLiveViewMode(restoreSelector, true)
                 if (restoreLiveView) await this.enableLiveView()
                 this.ownsLiveView = restoreLiveViewOwnership
                 if (restorePcMode) await this.changeCameraMode('PC_CAMERA')
-            } catch (error) {
-                throw restorationError(error, failure)
-            }
+            },
         }
+        await holdModes([remoteMode], action, 'Nikon camera mode', report)
     }
 
     /** Drain one event batch explicitly; opening a camera does not start a background poll. */
@@ -445,24 +441,23 @@ export class NikonCamera extends GenericCamera {
         if (this.liveViewMode !== 'VIDEO') throw new Error('Nikon live-view selector is unknown; capture was not sent')
         // At the video dial position, remote mode (which blanks the screen) selects photo for the capture.
         const restorePcMode = this.cameraMode !== 'REMOTE'
-        const failures: unknown[] = []
-        const attempt = (step: () => Promise<unknown>) => step().catch(error => void failures.push(error))
-        let captured: DriverCapture = {}
-        await attempt(async () => {
-            await this.changeCameraMode('REMOTE')
-            await this.selectLiveViewMode('PHOTO')
-            captured = await capture()
-        })
-        await attempt(() => this.selectLiveViewMode('VIDEO', true))
-        await attempt(async () => restorePcMode && (await this.changeCameraMode('PC_CAMERA')))
-        if (failures.length)
-            throw afterPossibleRelease(
-                failures.length === 1
+        const stillMode: ModeChange[] = [
+            {
+                apply: () => this.changeCameraMode('REMOTE'),
+                restore: async () => void (restorePcMode && (await this.changeCameraMode('PC_CAMERA'))),
+            },
+            { apply: () => this.selectLiveViewMode('PHOTO'), restore: () => this.selectLiveViewMode('VIDEO', true) },
+        ]
+        try {
+            return await holdModes(stillMode, () => capture(), 'Nikon movie mode', (errors, failure) => {
+                const failures = [...(failure ? [failure.error] : []), ...errors]
+                return failures.length === 1
                     ? failures[0]
-                    : new AggregateError(failures, `Nikon capture/settings restoration failed: ${failures.map(String).join('; ')}`),
-                releaseSent
-            )
-        return captured
+                    : new AggregateError(failures, `Nikon capture/settings restoration failed: ${failures.map(String).join('; ')}`)
+            })
+        } catch (error) {
+            throw afterPossibleRelease(error, releaseSent)
+        }
     }
 
     /** A refused release took nothing: report the camera's answer as a refusal, not an unknown outcome. */
@@ -1027,13 +1022,13 @@ export class NikonCamera extends GenericCamera {
         await this.inRemoteMode(
             () => this.selectLiveViewMode(mode, true),
             undefined,
-            (error, failure) => {
+            ([error], failure) => {
                 const restoration = new CameraOutcomeUnknownError(
                     'photoVideoMode',
                     `Restoring Nikon live view and camera mode after the photo/video switch failed: ${String(error)}` +
-                        (failure ? `; the switch itself failed: ${String(failure)}` : '')
+                        (failure ? `; the switch itself failed: ${String(failure.error)}` : '')
                 )
-                restoration.cause = failure ? new AggregateError([failure, error]) : error
+                restoration.cause = failure ? new AggregateError([failure.error, error]) : error
                 return restoration
             }
         )

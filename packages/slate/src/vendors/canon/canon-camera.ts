@@ -31,7 +31,7 @@ import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-
 import { canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
 import { canonControlProperties } from '@vendors/canon/control-properties'
-import { FocusPointChanges } from '@vendors/generic/focus-point-changes'
+import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendors/generic/body-mode'
 import { standardClockUnavailable } from '@vendors/generic/standard-clock'
 import { GenericCamera, type CameraRecoveryOptions, type CameraRecoveryReport } from '@vendors/generic/generic-camera'
 import { normalizeCameraPower, readStandardPower } from '@vendors/power-reading'
@@ -46,7 +46,6 @@ import {
     overlayUnsupported,
     requireImage,
     requirePoint,
-    restoreAll,
     supported,
     unsupported,
     wait,
@@ -1268,7 +1267,7 @@ export class CanonCamera extends GenericCamera {
     async takePhoto({ autofocus, destination }: { autofocus: boolean; destination: PhotoDestination }): Promise<ConfirmedPhotoFile> {
         return classified(async confirmed => {
             const wantsData = destination === 'computer'
-            const capture = await this.withStillMode(async () => {
+            const capture = await this.withMode('still', async () => {
                 const captured = await this.captureImage({ autofocus, includeInfo: true, includeData: wantsData })
                 confirmed()
                 return captured
@@ -1407,35 +1406,28 @@ export class CanonCamera extends GenericCamera {
      * manual exposure back. A body whose physical selector holds movie mode cannot take a photo: that
      * is reported as unsupported before any shutter command is sent. @internal
      */
-    override async withStillMode<Result>(capture: () => Promise<Result>): Promise<Result> {
-        if (this.fixedMovie() !== 1) return capture()
+    override async withMode<Result>(_required: BodyMode, action: () => Promise<Result>): Promise<Result> {
+        if (this.fixedMovie() !== 1) return action()
         const before = this.exposureSnapshot()
-        let failure: unknown
-        try {
-            await this.leaveMovieMode()
-            await this.settleMovieMode(0, true).catch(() => {
-                throw new CameraUnsupportedError(
-                    'takePhoto',
-                    'Set the Canon body’s physical still/movie selector to Photo; it retained movie mode after the remote Photo command'
-                )
-            })
-            return await capture()
-        } catch (error) {
-            failure = error
-            throw error
-        } finally {
-            try {
+        const stillMode = {
+            apply: async () => {
+                await this.leaveMovieMode()
+                await this.settleMovieMode(0, true).catch(() => {
+                    throw new CameraUnsupportedError(
+                        'takePhoto',
+                        'Set the Canon body’s physical still/movie selector to Photo; it retained movie mode after the remote Photo command'
+                    )
+                })
+            },
+            restore: async () => {
                 if (this.fixedMovie() !== 1) {
                     await this.enterMovieMode()
                     await this.settleMovieMode(1, true)
                 }
                 await this.restoreExposure(before)
-            } catch (error) {
-                if (failure)
-                    throw new AggregateError([failure, error], `${String(failure)}; restoring movie mode: ${String(error)}`)
-                throw error
-            }
+            },
         }
+        return holdModes([stillMode], action, 'movie mode')
     }
 
     /**

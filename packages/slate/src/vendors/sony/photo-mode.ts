@@ -1,9 +1,10 @@
 import { protocolAccess } from '@camera/protocol-session'
 import type { Camera } from '@camera/index'
-import type { SonyCamera, SonyPropertyState } from '@vendors/sony/sony-camera'
+import type { SonyCamera } from '@vendors/sony/sony-camera'
 import { sonyCounterpartExposureProgram, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
 import { readSonyMovieCard } from '@vendors/sony/card-storage'
 import { CameraConfirmationError, confirmCameraValue } from '@camera/confirmation'
+import type { ModeChange } from '@vendors/generic/body-mode'
 
 /**
  * Explicit recording preparation: photoVideoMode selects the camera-advertised movie counterpart of
@@ -73,20 +74,6 @@ export async function openSonyRecordingMode(camera: Camera) {
     }
 }
 
-/** What still-mode preparation needs from a Sony session: fresh property states and one mode write. */
-export interface SonyPhotoModeDriver {
-    refreshPropertyStates(): Promise<Pick<SonyPropertyState, 'code' | 'value' | 'allowedValues'>[]>
-    setExposureProgram(value: string): Promise<void>
-}
-
-/** The Sony driver as a photo-mode session. */
-export function sonyPhotoModeDriver(driver: SonyCamera): SonyPhotoModeDriver {
-    return {
-        refreshPropertyStates: () => driver.refreshPropertyStates(),
-        setExposureProgram: value => driver.set(driver.registry.properties.ExposureProgramMode, value),
-    }
-}
-
 const SONY_EXPOSURE_PROGRAM_MODE = 0x500e
 const SONY_STILL_MODES = ['Manual', 'Program Auto', 'Program', 'Still']
 
@@ -95,7 +82,7 @@ const STILL_MODE_READBACK_MILLISECONDS = 2000
 const STILL_MODE_POLL_MILLISECONDS = 100
 
 /** Waits until the body's exposure program reads `target` (in place of a fixed half second). */
-async function stillModeShown(driver: SonyPhotoModeDriver, target: unknown): Promise<void> {
+async function stillModeShown(driver: SonyCamera, target: unknown): Promise<void> {
     const deadline = Date.now() + STILL_MODE_READBACK_MILLISECONDS
     do {
         const mode = (await driver.refreshPropertyStates()).find(property => property.code === SONY_EXPOSURE_PROGRAM_MODE)
@@ -105,28 +92,23 @@ async function stillModeShown(driver: SonyPhotoModeDriver, target: unknown): Pro
     throw new Error(`Sony did not show ${String(target)} after it was selected for the photo`)
 }
 
-/** Hold an advertised still mode across capture/transfer and restore the original movie mode. */
-export async function withSonyPhotoMode<T>(driver: SonyPhotoModeDriver, capture: () => Promise<T>): Promise<T> {
+/**
+ * The still mode a photo needs when the body is in a movie program: the program's photo counterpart
+ * (as photoVideoMode selects it), else an advertised still mode, shown before the shutter and the
+ * movie program put back after. Undefined when the body is already in a still mode or offers none.
+ */
+export async function sonyStillMode(driver: SonyCamera): Promise<ModeChange | undefined> {
     const mode = (await driver.refreshPropertyStates()).find(property => property.code === SONY_EXPOSURE_PROGRAM_MODE)
-    if (!mode || sonyExposureProgramKind(mode.value) !== 'video') return capture()
-    // The program's photo counterpart (as photoVideoMode selects it), else an advertised still mode.
+    if (!mode || sonyExposureProgramKind(mode.value) !== 'video') return undefined
     const counterpart = sonyCounterpartExposureProgram(mode.value)
     const target = mode.allowedValues?.find(value => value === counterpart) ??
         mode.allowedValues?.find(value => SONY_STILL_MODES.includes(String(value)))
-    if (target === undefined) return capture()
-    let failure: unknown
-    try {
-        await driver.setExposureProgram(String(target))
-        await stillModeShown(driver, target)
-        return await capture()
-    } catch (error) {
-        failure = error
-        throw error
-    } finally {
-        try { await driver.setExposureProgram(String(mode.value)) }
-        catch (error) {
-            if (failure) throw new AggregateError([failure, error], `${String(failure)}; restoring Sony movie mode: ${String(error)}`)
-            throw error
-        }
+    if (target === undefined) return undefined
+    return {
+        apply: async () => {
+            await driver.set(driver.registry.properties.ExposureProgramMode, String(target))
+            await stillModeShown(driver, target)
+        },
+        restore: () => driver.set(driver.registry.properties.ExposureProgramMode, String(mode.value)),
     }
 }

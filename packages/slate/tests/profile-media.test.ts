@@ -37,7 +37,7 @@ it.each([false, true])('Sony recorder claims host dial priority and restores it 
     let priority = 'CAMERA_PRIORITY'
     const writes: string[] = []
     const camera = {
-        driver: {vendorId: 0x054c, registry: createSonyRegistry(true)},
+        driver: {vendorId: 0x054c, registry: createSonyRegistry(true), withMode: (_mode: string, action: () => Promise<unknown>) => action()},
         get: async () => priority,
         set: async (_: unknown, value: string) => {writes.push(value); priority = value},
         getSonyPropertyStates: async () => [],

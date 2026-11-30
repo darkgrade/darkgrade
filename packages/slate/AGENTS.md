@@ -130,7 +130,7 @@ half-press in bench tests, so focus confirmation was never obtained there.
 
 Public API hardware check (darkgrade01, 2026-11-25: a6700 2.00, Z5 II V1.00, R8 Mark II 3-1.0.0, USB).
 What a focus point changes (focus area, Sony subject detection, Nikon AF-area mode) is kept per body by
-serial number (`vendors/generic/focus-point-changes.ts`) and put back by resetFocusPoint and disconnect,
+serial number (`vendors/generic/body-mode.ts`) and put back by resetFocusPoint and disconnect,
 also from a later Camera on the same body (Test Bench opens one per idle period), only where the body
 still shows Slate's value. A Z5 II in auto-area AF accepts ChangeAfArea and shows its frame at (0, 0):
 Slate switches an advertised FocusMeteringMode (0x501C, libgphoto2's Nikon values) to Single-point, or

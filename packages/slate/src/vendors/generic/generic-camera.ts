@@ -57,6 +57,7 @@ import { observeStandardControls, type ControlObservation, type ControlWrite } f
 import { readCameraCapabilities, writeCameraControl } from '@vendors/camera-controls'
 import { ptpMediaCapability } from '@vendors/generic/ptp-media'
 import { operationsAdvertised } from '@vendors/generic/generic-operations'
+import type { BodyMode } from '@vendors/generic/body-mode'
 import type { CameraPower } from '@workflows/camera-power'
 import { vendorEntry } from '@vendors/vendors'
 import type { MediaCapability } from '@vendors/generic/capability-groups'
@@ -1164,9 +1165,12 @@ export class GenericCamera {
         throw new CameraUnsupportedError('photoVideoMode', 'Photo / video is not supported by this camera')
     }
 
-    /** Holds still mode across one capture and its transfer; a body without a movie mode just captures. */
-    async withStillMode<Result>(capture: () => Promise<Result>): Promise<Result> {
-        return capture()
+    /**
+     * Enters the mode `action` needs, runs it and restores the body's own mode, whatever happened. A
+     * brand holds its modes with `holdModes`; a body with nothing to change (no movie mode) just runs it.
+     */
+    async withMode<Result>(_required: BodyMode, action: () => Promise<Result>): Promise<Result> {
+        return action()
     }
 
     /** One InitiateCapture. With info or data, resolves with the new object's handle once ObjectAdded names it. */
