@@ -95,6 +95,9 @@ function sonyBody() {
         movieMode: false,
         restoresMovieMode: true,
         exposureProgram: 'Movie Manual',
+        /** Property reads after the release for which the body reports its exposure program disabled. */
+        programBusyReads: 0,
+        programEnabled: true,
         /** Exposure programs written, in order. */
         modeChanges: [] as string[],
         /**
@@ -112,6 +115,9 @@ function sonyBody() {
     vi.spyOn(driver, 'refreshPropertyStates').mockImplementation(async () => {
         propertyCache.set(driver.registry.properties.StillImageSaveDestination.code, { vendorExtensions: { enabled: true } })
         if (!body.movieMode) return []
+        body.programEnabled = body.presses === 0 || body.programBusyReads === 0
+        if (!body.programEnabled) body.programBusyReads--
+        propertyCache.set(0x500e, { vendorExtensions: { enabled: body.programEnabled } })
         return [{ code: 0x500e, value: body.exposureProgram, rawValue: 0x8050, allowedValues: ['Manual', 'Movie Manual'] }] as never
     })
     // Live view is the driver's own business here; the release sequence is under test.
@@ -127,6 +133,7 @@ function sonyBody() {
             body.destinations.push(body.destination)
         }
         if (property.name === 'ExposureProgramMode') {
+            if (!body.programEnabled) throw new Error('ExposureProgramMode is currently disabled (availability flag 2)')
             body.modeChanges.push(String(value))
             if (value === 'Movie Manual' && !body.restoresMovieMode) throw new Error('Sony answered 0x2019 restoring Movie Manual')
             body.exposureProgram = String(value)
@@ -135,6 +142,8 @@ function sonyBody() {
         body.presses++
         if (body.clockUtcMs !== undefined)
             body.shots.push({ contentId: 7 + body.shots.length, createdLocalMs: body.clockUtcMs, files: [{ fileId: 1, path: 'DCIM/101MSDCF/DSC00001.JPG', size: cardFile.length }] })
+        // The body disables its exposure program from the release while it writes the card.
+        body.programEnabled = body.programBusyReads === 0
         if (!body.delivers) return
         // SDIE_CapturedEvent, then the host copy's SDIE_ObjectAdded unless the card is the only destination.
         emit(driver, { code: 0xc206, parameters: [] })
@@ -529,6 +538,18 @@ describe('takePhoto outcomes around the release', () => {
         else expect(result).toMatchObject({ destination: 'card', name: vendor === 'Sony' ? 'DSC00001.JPG' : 'IMG_0002.JPG' })
         expect(body.modeChanges).toEqual(changes)
     }, 15000)
+
+    // darkgrade02's FX2, 2026-11-30: a card-only photo from a movie program (DSC00349.JPG) failed its restore with
+    // "ExposureProgramMode is currently disabled (availability flag 2)" while the body was still writing the card.
+    it('waits for a Sony exposure program the body disables after a card-only photo before restoring the movie program', async () => {
+        const { camera, body, presses } = sonyBody()
+        body.movieMode = true
+        body.programBusyReads = 3
+        await expect(camera.takePhoto({ destination: 'card', download: false })).resolves.toMatchObject({ destination: 'card' })
+        expect(presses()).toBe(1)
+        expect(body.modeChanges).toEqual(['Manual', 'Movie Manual'])
+        expect(body.exposureProgram).toBe('Movie Manual')
+    })
 
     it.each([
         ['has no transfer mode to leave, so it is never switched or read', false, []],

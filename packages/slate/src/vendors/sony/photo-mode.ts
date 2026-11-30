@@ -128,7 +128,13 @@ export function sonyStillMode(driver: SonyCamera): ModeStep[] {
                     await driver.set(driver.registry.properties.ExposureProgramMode, String(target))
                     await stillModeShown(driver, target)
                 },
-                restore: () => driver.set(driver.registry.properties.ExposureProgramMode, String(original)),
+                restore: async () => {
+                    // The body disables the program control while it writes the photo to the card (darkgrade02's
+                    // FX2, 2026-11-30: a card-only photo's restore met availability flag 2). Wait for it, bounded,
+                    // then restore either way and let the camera's answer decide.
+                    await driver.waitForPropertyEnabled(SONY_EXPOSURE_PROGRAM_MODE)
+                    await driver.set(driver.registry.properties.ExposureProgramMode, String(original))
+                },
             }
         },
     ]
