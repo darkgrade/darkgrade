@@ -15,7 +15,8 @@ import { capturePropertyCodes, captureRegistry } from '@vendors/capture-properti
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
 import { decodeNikonVendorCodes } from '@vendors/nikon/vendor-codes'
 import { qualifyProfileProperty } from '@vendors/profile-qualification'
-import { captureProfilePhoto } from '@vendors/profile-media'
+import { captureDriverImage } from '@vendors/generic/capture-driver-image'
+import { holdModes, type ModeStep } from '@vendors/generic/body-mode'
 
 type TraceTransaction = Omit<CapturedPtpTransaction, 'dataFromHost' | 'response'> & {
     dataFromHost?: string
@@ -37,7 +38,11 @@ export interface ProfileCaptureOptions {
     revision: string
     initialize?: boolean
     liveView?: boolean
-    /** Explicitly writes a new still; autofocus is stated separately from transfer success. */
+    /**
+     * Explicitly writes a new still; autofocus is stated separately from transfer success. A still goes
+     * to the card through Camera's takePhoto and is read back whole. `memory` is the driver's own
+     * host-memory release (Nikon SDRAM), which takePhoto does not offer, for the simulation's contract.
+     */
     takePhoto?: { autofocus: boolean; destination?: 'card' | 'memory'; rawCompression?: 'lossless' }
     /** Repeat still/live in the same session to expose state left behind by an earlier operation. */
     repetitions?: number
@@ -46,6 +51,37 @@ export interface ProfileCaptureOptions {
     onCheck?: (check: { id: string; status: string; detail?: string }) => void
     qualify?: { property: number; value: string | number }
 }
+/**
+ * One still and its bytes, resolved to their length. On the card it is Camera's own photo (each brand's
+ * still mode, priority and destination claimed and restored by takePhoto) and the card file read back by
+ * its media id; lossless RAW is set with the typed setting for that photo and put back after it.
+ */
+async function takeProfilePhoto(
+    camera: Camera,
+    { autofocus, destination, rawCompression }: NonNullable<ProfileCaptureOptions['takePhoto']>
+): Promise<number> {
+    if (destination === 'memory') {
+        const photo = await captureDriverImage(camera, { autofocus, destination, ...(rawCompression && { rawCompression }) })
+        if (!photo.info || !photo.data?.length) throw new Error('No transferred still photo with metadata')
+        return photo.data.length
+    }
+    const lossless: ModeStep = async () => {
+        const original = await camera.getRawCompression()
+        if (original === 'Lossless') return undefined
+        return {
+            apply: async () => void (await camera.setRawCompression('Lossless')),
+            restore: async () => void (await camera.setRawCompression(original)),
+        }
+    }
+    return holdModes(rawCompression ? [lossless] : [], async () => {
+        const photo = await camera.takePhoto({ autofocus, destination: 'card' })
+        if (photo.mediaId === undefined) throw new Error('The camera lists no card media, so the new still cannot be read back')
+        const data = await camera.downloadMedia(photo.mediaId)
+        if (!data.length || data.length !== photo.sizeBytes) throw new Error('New card image transfer length mismatch')
+        return data.length
+    }, 'RAW compression')
+}
+
 const hex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
 /** Empty only the original DeviceInfo serial field, leaving every other byte unchanged. */
 export function redactDeviceInfoSerial(data: Uint8Array): Uint8Array {
@@ -381,9 +417,8 @@ export async function captureCameraProfile(source: TransportInterface, options: 
               const suffix = index ? `-${index + 1}` : ''
               if (options.takePhoto)
                 await check('take-photo' + suffix, async () => {
-                    const photo = await captureProfilePhoto(facade!, options.takePhoto!)
-                    if (!photo.info || !photo.data?.length) throw new Error('No transferred still photo with metadata')
-                    media.push({ check: 'take-photo' + suffix, bytes: photo.data.length, metadataPresent: true })
+                    const bytes = await takeProfilePhoto(facade!, options.takePhoto!)
+                    media.push({ check: 'take-photo' + suffix, bytes, metadataPresent: true })
                 })
               if (options.liveView)
                 await check('live-view' + suffix, async () => {
