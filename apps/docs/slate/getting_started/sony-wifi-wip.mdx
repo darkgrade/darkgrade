@@ -1,111 +1,35 @@
 ---
-title: 'Sony Wi-Fi and Bluetooth (work in progress)'
-description: "Sony's authenticated Wi-Fi remote through an operator-installed SDK bridge, and the Bluetooth remote"
+title: "Sony Wi-Fi (preview)"
+description: "Control a Sony α6700 or FX2 over Wi-Fi through Sony's Camera Remote SDK, installed separately."
 ---
 
 <Warning>
-  Work in progress. Sony over USB needs none of this: it is `Camera` on Slate's native PTP driver.
-  This page is the separate Wi-Fi path, which `Camera` does not open yet.
+  A preview, and only for Wi-Fi. Over USB every Sony camera uses Slate's own PTP driver and needs none of this.
 </Warning>
 
-## How it fits
-
-Sony's current PC Remote over Wi-Fi uses Access Authentication, which only Sony's licensed Camera
-Remote SDK speaks. Slate never includes that SDK: no binaries, headers, libraries or sample code are
-in any Darkgrade repository or package. An operator installs the SDK and a bridge executable
-outside the repositories, and Slate talks to the bridge over its standard input and output
-(`createSonySdkBridge({ executable })`). The SDK is never used on a USB path: USB on every Sony
-body, including the α6700 and FX2, is native PTP, and the SDK session has no USB connect.
-
-The SDK session, `SonyWifiCamera`, implements the same session contract as the native drivers
-(`CameraSession`) for the operations it can serve, under the same names and results:
-`getCapabilities`, `setControl` (one write, confirmed by readback), `autofocus`,
-`startRecording`, `getRecordingState`, `getCardStatus` and `getBattery`. Its Stop confirms idle
-but names no clip, so it does not claim `stopRecording`. Still to do: `Camera` opening this session
-as its backend, so applications use one `Camera` on Wi-Fi too, and one property catalog joining
-the SDK's property codes with the PTP ones. Until then it is protocol access, from the unsupported
-`@darkgrade/slate/protocol` entry.
-
-## Verified on the α6700
-
-On 2026-10-13, the ILCE-6700 accepted authenticated Camera Remote SDK connections over Wi-Fi with USB disabled automatically at its mapped hub. Access Authentication and PC Remote remained On. The testbench retrieved 355 numeric properties, changed aperture from f/14 to f/16 and back with readback, opened the real camera menu, and streamed the camera OSD alongside HDMI.
-
-Wi-Fi shutter capture saved a card image: remaining-photo count changed from 701 to 700. Wi-Fi power zoom changed the lens distance from 16 mm to 17 mm and back. Autofocus commands completed; the dark reference view did not acquire focus, so successful focus lock is not claimed.
-
-A Bluetooth shutter command also saved a card image (700 to 699), verified through SDK readback. Bluetooth autofocus produced camera notifications. The bond persists between actions; an idle Bluetooth connection is separate from pairing.
-
-## Library interfaces
-
-`SonyWifiCamera`, `createSonySdkBridge` and `SONY_SDK_PROPERTY_CODES` are exported from the unsupported `@darkgrade/slate/protocol` entry. Beyond the session operations above, the SDK backend supports numeric advertised properties and allowed choices, body buttons, autofocus, AF-area requests, zoom, OSD/live-view requests, still release, and bounded movie controls. SDK identifiers differ from USB PTP identifiers. Readback is required before treating a setting as applied. USB is native PTP only (`Camera`); the SDK backend is never used over USB.
+Sony's current Wi-Fi remote uses Sony's own access authentication, which only Sony's licensed Camera Remote SDK speaks. Slate doesn't include the SDK. You install it yourself, with a small bridge program that Slate starts and talks to over standard input and output. The SDK is never used for USB.
 
 ```typescript
 import { createSonySdkBridge, SonyWifiCamera, type SonyWifiAuthentication } from '@darkgrade/slate/protocol'
 
-// The camera's address, model, Access Authentication login and trusted fingerprint, held in memory only.
+// The camera's address, model, Access Authentication login and fingerprint.
 declare const authentication: SonyWifiAuthentication
 
-// The bridge is the operator's own install, outside every repository.
-const bridge = await createSonySdkBridge({ executable: '/opt/sony-sdk-bridge/bridge' })
+const bridge = await createSonySdkBridge({ executable: '/path/to/your/sony-sdk-bridge' })
 const camera = new SonyWifiCamera(bridge)
 await camera.connect(authentication)
 console.log(await camera.setControl('aperture', 'f/8')) // the value the camera read back
 ```
 
-`SonyBluetoothRemote` provides autofocus, shutter release, C1, focus near/far, zoom wide/tele, and guarded bounded recording through an injected Bluetooth channel. The platform owns bonding and GATT cleanup. It uses the published [RMT-P1BT command protocol](https://github.com/coral/freemote); it does not implement Sony's credential-sharing protocol. The command and notification characteristics use the standard Bluetooth UUID base under Sony's vendor service.
+`SonyWifiCamera` serves the same operations as `Camera` where the SDK allows: `getCapabilities`, `setControl`, `autofocus`, `startRecording`, `getRecordingState`, `getCardStatus` and `getBattery`. It also offers SDK-only extras: body buttons, zoom, live preview, photo capture with transfer, and card browsing and download.
 
-## Test Bench workflow
+## Good to know
 
-Open **Camera Console → Connections**. Pair Bluetooth or share a saved bench Wi-Fi network. **Use Wi-Fi controls** privately reads the camera's Access Authen. Info, reconnects its registered network, disables both mapped USB hub halves, and verifies SDK authentication. Credentials and the trusted fingerprint remain only in process memory and private stdin. A service restart rereads them automatically.
+- Works with the α6700 (ILCE-6700) and FX2 (ILME-FX2) only.
+- Slate checks the camera's fingerprint before it authenticates, and keeps credentials in memory only.
+- SDK setting codes differ from the USB ones; use the canonical setting ids.
+- Coming next: `Camera` opening this session itself, so the same `Camera` code works over Sony Wi-Fi.
 
-The Console keeps a Wi-Fi SDK session open for menu and setting operations. HDMI stays visible beside collapsed, searchable settings. Bluetooth quick actions run inside that session without closing the preview. The photo action temporarily selects the camera card when the original destination is PC-only, verifies a new card photo, and restores the original destination.
+## Bluetooth remote
 
-**Use USB controls** restores the mapped hub ports and verifies PTP. **Disconnect Wi-Fi** uses USB recovery and camera menus to turn Wi-Fi off while retaining saved network credentials and Bluetooth pairing.
-
-## SDK installation and safety
-
-Slate accepts only the ILCE-6700 (α6700) and ILME-FX2 for its Wi-Fi workflows (`SonyWifiCameraModel`). `SonyBluetoothRemote` does not use the SDK and has been tested only on the α6700. Other Sony bodies, including the α7 V, are USB only. An operator installs Sony's licensed SDK outside the repositories, under Sony's licence. Test Bench keeps the bridge's own source and a build script that compiles it against that installed SDK; no SDK binary, header or sample is in any repository or package. Both the TypeScript backend and native connection verify the trusted fingerprint before authentication. No SDK handshake capture, reverse engineering, or authentication bypass is used.
-
-The reference replacement hub is Genesys Logic 05e3:0625 / 05e3:0610. Guarded handoff keeps it awake, disables the kernel ports, and sends direct power requests to both halves. Automated USB disappearance and subsequent SDK control were verified. This is functional transport verification; VBUS voltage was not measured. The older ROSONWAY/VIA connector did not reliably release the camera's USB mode.
-
-## Current limits
-
-- Movie recording was refused by the reference camera with a request for an SDXC Class10/U1/V10 or better card. Recording remained stopped. Successful video recording is not claimed for that card.
-- With autofocus unable to lock, Bluetooth shutter release can be refused. Select Manual focus for a shutter demo against a dark/covered view; the UI reports whether a new card photo was confirmed.
-- AF-area requests and JPEG live-view requests are exposed but are not yet hardware-verified here. OSD and HDMI previews are verified.
-- String/128-bit properties are not implemented. Card browsing and download over the SDK are the RemoteTransfer methods below, not `listMedia()`/`downloadMedia()`.
-
-
-## Searchable SDK controls and Bluetooth movement
-
-The Sony-named methods in this and the following sections are the SDK backend's own diagnostics, kept on `/protocol` until `setControl` and one property catalog cover them; applications use `getCapabilities()` and `setControl()` above.
-
-`SonyWifiCamera.getSonyCapabilities(query?)` searches the connected body’s advertised numeric properties, including current values, writable flags, and allowed choices/ranges. `setSonySetting(nameOrCode, value)` resolves an exact setting name (spaces/case are ignored), validates it through `setSonyProperty`, and returns `{before, after, verified: true}` only after matching camera readback. Unsupported settings, read-only descriptors, and choices outside the camera’s advertised range are refused.
-
-```ts
-const matches = await camera.getSonyCapabilities('white balance')
-const result = await camera.setSonySetting('WhiteBalance', 17n)
-// Save and restore your original value after a demo.
-await camera.setSonySetting('WhiteBalance', BigInt(result.before.value))
-```
-
-The testbench exposes these as `camera_sony_wifi_capabilities` and `camera_sony_wifi_set_setting`, and indexes additional advertised SDK settings in Camera Console search. MCP and UI share a held Wi-Fi Console session, including Bluetooth commands, so controls do not compete with the preview for the camera lock.
-
-On the reference α6700, Bluetooth tele/wide round-tripped 16 → 18 → 16 mm. In Manual focus, Bluetooth far changed the SDK-observed focus position 32768 → 0 and near changed it 0 → 11293. Direct Wi-Fi FocusPositionSetting 32768 reached current position 32768. Original observed focus position 63487 and AF-A were restored. Movement command acceptance is separate from confirmed movement; a lens limit may produce no change. C1 dispatch is implemented but its configured visual effect is not independently verified. Photo transfer, SDK JPEG preview and verified AF-point placement are covered below; the installed card still prevents movie recording.
-
-
-## USB-style controls, transfer and verified focus placement
-
-`SonyWifiCamera.applySonyControl(action,value)` implements the same Sony status, exposure/focus/color, still/movie format, zoom and body-button actions as the USB control suite. It resolves camera-advertised SDK choices and returns friendly `controls`, verified setting readback, and current availability. SDK values are translated rather than reusing USB PTP codes. `captureAndDownload(directory)` configures `SetSaveInfo`, respects/restores the save destination, and waits for `OnCompleteDownload`. `getRecentSonyContents` / `downloadSonyContent` expose documented RemoteTransfer card APIs.
-
-Connect with `camera.connect(authentication, {mode:'remote-transfer'})` when card browsing is needed. The platform bridge enables SDK live-view retrieval before reading AF frames in this mode, and enables `Setting_Key_EnablePostView` before capture because RemoteTransfer resets it to Disabled on reconnect. `placeSonyFocusPoint(x,y)` selects Flexible Spot and PC Remote key priority as needed, sets the position, then compares actual `CrFocusFrameInfo` coordinates against the requested 640×480 position. It reports `positionVerified` separately from focus acquisition and rejects unconfirmed placement.
-
-On the α6700: point coordinates round-tripped center → (160,160) → (480,320) → center; capture transferred a 6,892,658-byte 6192×4128 JPEG; RemoteTransfer listed the card and downloaded DSC00013.JPG with camera/host byte counts both 6,181,348. Standard MCP setters round-tripped aperture f/14–f/16, ISO 3200–6400, Auto/Daylight WB, Fine/Extra Fine quality, L/M size, and 3:2/16:9 aspect without switching to USB. RAW+JPEG capture also transferred both original files (27,275,264-byte ARW and 3,065,356-byte JPEG); SDK live view returned 1024×680 JPEGs. The deployed Console verified tap focus, full-resolution capture and card download alongside the preview. Movie recording still depends on compatible media.
-
-
-## Bluetooth BULB and original-photo selection
-
-`SonyBluetoothRemote.captureBulb(milliseconds)` implements Sony's [two-press BULB behavior](https://support.sony.jp/electronics/support/compact-cameras-dsc-t-series/dsc-t9/articles/S1406120064092): release alone does not close the exposure. The stop press is attempted even if the exposure delay fails. The platform checks idle Manual focus, respects camera timer mode, bounds timed capture, and waits for processing before reporting success.
-
-The testbench confirms a new nonempty card-file entry in RemoteTransfer mode. Remaining-shot estimates can stay unchanged after a successful JPEG capture. Actual Bluetooth BULB capture passed on the α6700.
-
-Camera Console now browses recent card originals, downloads a selected JPEG/RAW/HEIF, and offers Bluetooth shutter plus SDK Wi-Fi photo transfer. MCP0.10.0 adds `camera_sony_list_photos` and `camera_sony_download_photo`; Bluetooth `capture-download` identifies its shutter and transfer transports separately. Console/MCP capture and download passed with ordinary shutter timing, bounded BULB and a two-second camera timer. Bluetooth focus/zoom readbacks round-tripped with the baseline restored. The installed card remains the limitation for movie recording.
+`SonyBluetoothRemote` sends shutter, autofocus, focus, zoom and record commands over Bluetooth using the command protocol of Sony's RMT-P1BT remote. It doesn't need the SDK. Your app provides the Bluetooth connection and pairing.

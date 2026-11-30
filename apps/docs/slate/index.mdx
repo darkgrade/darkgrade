@@ -1,17 +1,14 @@
 ---
-title: "Docs"
-description: "Getting started with Darkgrade"
+title: "Darkgrade Slate"
+sidebarTitle: "Introduction"
+description: "Control your camera from TypeScript: settings, photos, live view, recording and files, with one API for Sony, Canon and Nikon."
 ---
 
-
 <Warning>
-  Darkgrade is currently in alpha and APIs may change frequently without backwards compatibility.
+  Slate is in alpha. APIs may change without backwards compatibility.
 </Warning>
 
-Slate lets your application, script or local model control a camera: settings, focus, zoom,
-photos to the card or to your computer, live view, recording and the card's files. One `Camera`
-works the same on every camera that supports an operation, with the same names in the library,
-the MCP tools and the command line.
+Slate lets your app, script or AI agent run a real camera over USB or Wi-Fi. You write the same code for every camera: Slate picks the right driver when it connects.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -20,77 +17,46 @@ const camera = new Camera()
 await camera.connect()
 try {
     console.log(await camera.setIso('ISO 800')) // the value the camera read back
-    const photo = await camera.takePhoto({ destination: 'computer' }) // on the card, and its bytes here
+    const photo = await camera.takePhoto({ destination: 'computer' })
     console.log(photo.name, photo.data.byteLength)
 } finally {
     await camera.disconnect()
 }
 ```
 
-## How Slate is built
+<Card title="Build it with Claude" icon="sparkles" href="https://claude.ai/new?q=I%20want%20to%20control%20my%20camera%20from%20TypeScript%20with%20Darkgrade%20Slate%20(%40darkgrade%2Fslate).%20Read%20https%3A%2F%2Fdarkgrade.com%2Fdocs%2Fslate%2Fgetting_started%2Fquickstart%20and%20help%20me%20write%20a%20script%20that%20connects%20to%20my%20camera%2C%20sets%20ISO%20and%20takes%20a%20photo.">
+  Open Claude with the quickstart loaded and a first script to write together.
+</Card>
 
-- **One camera API.** `takePhoto` (to the `'card'`, or to the `'computer'` with its bytes),
-  `getLiveViewFrame`, `startRecording`/`stopRecording`, `listMedia`/`downloadMedia`, focus and
-  zoom, and 30 typed settings (`setIso`, `setShutterSpeed`, `setWhiteBalance` …). Every operation
-  is implemented for every camera that can do it; `getCapabilities()` says what the attached
-  camera can do now, and why not.
-- **Vendors behind it.** Slate picks the Sony, Canon, Nikon or standard PTP driver when it
-  connects. Each brand's protocol, quirks and mode changes live in its own folder
-  (`packages/slate/src/vendors/<brand>`) behind one session contract, `CameraSession`; an
-  operation that needs the body in another mode enters it and puts it back
-  ([how vendors fit](/slate/getting_started/camera#how-vendors-fit)).
-- **Generic names.** One name per concept, the word an operator would say on set: a Sony Creative
-  Look, a Canon Picture Style and a Nikon Picture Control are all `setPictureStyle`. No method,
-  type or published value is named after a vendor; a vendor's own word is only a search alias.
-- **Three errors.** `CameraUnsupportedError` (cannot do it now, nothing sent),
-  `CameraRefusedError` (the camera said no, nothing changed) and `CameraOutcomeUnknownError`
-  (sent but unconfirmed, never resent).
-- **Native protocols, no vendor SDK.** USB and PTP/IP are Slate's own PTP implementation. No
-  vendor SDK is used on a USB path, and none is in the repository or the package. Sony's Wi-Fi
-  remote is reached only through a bridge an operator installs (see [Sony Wi-Fi](/slate/getting_started/sony-wifi-wip)).
-- **Raw access kept apart.** Raw PTP, registries, driver classes and vendor diagnostics are on
-  `protocolSession(camera)` from the unsupported `@darkgrade/slate/protocol` entry, for bench work.
-
-## Highlights
+## What you get
 
 <CardGroup cols={2}>
-  <Card title="One API for every camera" icon="fire">
-    The same operations and 30 typed settings on Sony, Nikon and Canon, with no vendor names
+  <Card title="One API for every camera" icon="camera">
+    `takePhoto`, `getLiveViewFrame`, `startRecording`, `listMedia` and 30 typed settings, named the same on Sony, Canon and Nikon.
   </Card>
-  <Card title="Library, MCP and CLI" icon="sparkles">
-    One name per operation: `takePhoto`, `camera_take_photo`, `darkgrade camera take-photo`
+  <Card title="Library, MCP and CLI" icon="terminal">
+    Every operation is also an MCP tool and a command: `takePhoto`, `camera_take_photo`, `darkgrade camera take-photo`.
   </Card>
-  <Card title="USB vendor selection" icon="rocket">
-    Automatic driver selection for one uniquely matched camera
+  <Card title="Confirmed results" icon="circle-check">
+    Each call resolves once the camera shows the result, and fails one of three clear ways.
   </Card>
-  <Card title="Separate exports" icon="feather">
-    Camera, runtime, terminal, controls and telemetry entries
-  </Card>
-  <Card title="Explicit host boundaries" icon="globe">
-    Node camera APIs; browser-safe controls and host-backed runtime exports
-  </Card>
-  <Card title="Pure TypeScript" icon="code">
-    Strict packed consumer types; camera choices checked at runtime
+  <Card title="No vendor SDK" icon="feather">
+    Pure TypeScript over the camera's own protocol (PTP), on USB or PTP/IP. No manufacturer SDK to install.
   </Card>
 </CardGroup>
 
-## Get Started
+## How it works
 
-Ready to start? Check out our getting started guides:
+- **One name per idea.** A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all `setPictureStyle`. Values use one spelling everywhere: `'f/4'`, `'ISO 1600'`, `'Daylight'`.
+- **The camera decides.** `getCapabilities()` says what the connected camera can do right now and why not, so your UI never shows a control the camera can't use.
+- **Modes are handled for you.** If a photo needs still mode, or a recording needs video mode, Slate switches and switches back.
+- **Vendors stay behind the API.** Each brand's protocol lives in its own driver. Raw PTP access is there for experts, kept apart in `@darkgrade/slate/protocol`.
 
-- [Installation](/slate/getting_started/installation) - Install Darkgrade Slate
-- [Quickstart](/slate/getting_started/quickstart) - Get up and running with examples
-- [What is PTP?](/slate/getting_started/what-is-ptp) - Learn about the Picture Transfer Protocol
-- [Feature Compatibility](/slate/getting_started/feature-compatibility) - See which operations and settings each camera supports
-- [Camera controls](/slate/getting_started/controls) - Setting ids, canonical values and aliases
-- [Camera API](/slate/getting_started/camera) - Complete API reference
-- [PTP/IP over Wi-Fi](/slate/getting_started/ptp-ip) - Standard PTP/IP instead of USB
-- [Sony Wi-Fi](/slate/getting_started/sony-wifi-wip) - Sony's authenticated Wi-Fi remote, through an operator-installed bridge
+## Next steps
 
-## Reference
-
-[ISO 15740:2013](https://www.iso.org/standard/63602.html) - PTP specification
-
----
-
-made with ❤️ by [darkgrade](https://darkgrade.com)
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/slate/getting_started/quickstart">Install, connect and take your first photo.</Card>
+  <Card title="Camera compatibility" icon="list-check" href="/slate/getting_started/camera-compatibility">Find your camera and what it supports.</Card>
+  <Card title="Camera API" icon="book" href="/slate/getting_started/camera">Every method, option and error.</Card>
+  <Card title="What is PTP?" icon="graduation-cap" href="/slate/getting_started/what-is-ptp">The protocol underneath.</Card>
+</CardGroup>

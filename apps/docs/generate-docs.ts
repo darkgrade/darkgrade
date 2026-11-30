@@ -1,6 +1,31 @@
-import { readdir, readFile, writeFile, mkdir } from 'fs/promises'
+import { readdir, readFile, writeFile as writeRaw, mkdir } from 'fs/promises'
 import { join } from 'path'
 import ts from 'typescript'
+
+/**
+ * Source descriptions cite the open-source references they came from; the public reference states the
+ * fact without the citation (the source code keeps it). Drops a parenthesis, then a clause, naming one.
+ */
+const CITATION = /libgphoto2|gphoto|camlibs/i
+function publicText(content: string): string {
+    return content
+        .split('\n')
+        .map(line => {
+            if (!CITATION.test(line)) return line
+            line = line.replace(/\s*\([^()]*(?:libgphoto2|gphoto|camlibs)[^()]*\)/gi, '')
+            const closed = line.endsWith(' |')
+            const cells = (closed ? line.slice(0, -2) : line).split(' | ')
+            return cells
+                .map(cell =>
+                    CITATION.test(cell)
+                        ? cell.split(/(?<=[;.])\s+/).filter(part => !CITATION.test(part)).join(' ').replace(/;$/, '')
+                        : cell
+                )
+                .join(' | ') + (closed ? ' |' : '')
+        })
+        .join('\n')
+}
+const writeFile = (path: string, content: string, encoding: BufferEncoding) => writeRaw(path, publicText(content), encoding)
 
 const PTP_SOURCE_DIR = join(__dirname, '../../packages/slate/src/ptp')
 /** Each brand's definitions and datasets live beside its driver, in vendors/<brand>/{definitions,datasets}. */

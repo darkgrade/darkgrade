@@ -3,29 +3,30 @@ title: "Installation"
 description: "Install Darkgrade Slate in your project"
 ---
 
-## Installation
-
 ```bash
 npm i @darkgrade/slate
 ```
 
-To work on Slate itself, build it from this repository:
+## Requirements
+
+- **Node.js** 22.18 or later. The camera API uses Node's USB and network access.
+- A camera with a PTP connection over USB (most Sony, Canon and Nikon bodies), or over Wi-Fi with PTP/IP.
+- **TypeScript** is optional, but every setting and value is typed.
+
+## Entry points
+
+| Import | Use it for |
+| ------ | ---------- |
+| `@darkgrade/slate` | `Camera` and its types (Node) |
+| `@darkgrade/slate/controls` | Setting names, labels and aliases, safe in a browser |
+| `@darkgrade/slate/runtime`, `/runtime/mcp` | Hosting cameras for other processes, and the MCP tools |
+| `@darkgrade/slate/cli` | The `darkgrade` command's runner |
+| `@darkgrade/slate/telemetry` | The optional diagnostics client |
+| `@darkgrade/slate/protocol` | Raw PTP and vendor drivers (unsupported, for experts) |
+
+## Build from source
 
 ```bash
 bun install --frozen-lockfile --ignore-scripts
 bun run --cwd packages/slate build
 ```
-
-Workspace applications can then import `@darkgrade/slate`. The separately published
-`darkgrade` executable bundles its implementation.
-
-## Requirements
-
-- **Node.js** 22.18+; repository development uses **Bun** 1.4.3
-- **TypeScript** (strict NodeNext consumer checks run with the repository compiler)
-- A PTP-compatible camera connected via USB
-
-The main camera export requires Node host services. Browser renderers can import
-`@darkgrade/slate/controls` and `@darkgrade/slate/runtime/browser`; a host provides
-camera access through the runtime client. Dependencies are listed in Slate's
-package manifest; the former single-dependency and fixed-size claims are obsolete.

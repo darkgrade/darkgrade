@@ -49,7 +49,7 @@ The same operations are MCP tools (`camera_set_iso`, `camera_take_photo`) and te
 (`darkgrade camera set-iso 'ISO 800'`).
 
 Camera control, speech recognition and text models run on your machine by default.
-See [which cameras we’ve tested](https://darkgrade.com/docs/slate/getting_started/feature-compatibility)
+See [which cameras work](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
 and [the docs](https://darkgrade.com/docs/slate).
 
 ## Run locally

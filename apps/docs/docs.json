@@ -7,7 +7,11 @@
         { "source": "/link/:slug*", "destination": "/slate/:slug*" },
         {
             "source": "/slate/getting_started/vendor-features",
-            "destination": "/slate/getting_started/feature-compatibility"
+            "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/slate/getting_started/feature-compatibility",
+            "destination": "/slate/getting_started/camera-compatibility"
         }
     ],
     "logo": {
@@ -27,6 +31,9 @@
         "body": {
             "family": "Public Sans"
         }
+    },
+    "contextual": {
+        "options": ["copy", "view", "claude", "chatgpt", "perplexity", "mcp", "cursor", "vscode"]
     },
     "favicon": "/assets/darkgrade_favicon_dark.svg",
     "thumbnails": {
@@ -74,12 +81,12 @@
                             "slate/index",
                             "slate/getting_started/installation",
                             "slate/getting_started/quickstart",
-                            "slate/getting_started/what-is-ptp",
-                            "slate/getting_started/feature-compatibility",
+                            "slate/getting_started/camera-compatibility",
+                            "slate/getting_started/camera",
                             "slate/getting_started/controls",
                             "slate/getting_started/ptp-ip",
                             "slate/getting_started/sony-wifi-wip",
-                            "slate/getting_started/camera"
+                            "slate/getting_started/what-is-ptp"
                         ]
                     },
                     {

@@ -33,7 +33,7 @@ new page to `docs.json`.
 
 `slate/getting_started/` is written by hand. Keep it consistent with Slate's code and its
 `packages/slate/README.md` in the same change (see the repository's `AGENTS.md`). The TypeScript
-examples in `quickstart.mdx`, `controls.mdx`, `feature-compatibility.mdx` and `ptp-ip.mdx` are
+examples in `quickstart.mdx`, `controls.mdx`, `camera-compatibility.mdx` and `ptp-ip.mdx` are
 compiled against the packed package by `bun run --cwd packages/slate test:package`.
 
 To look at the site locally: `bun run dev` (regenerates the reference, then `mint dev`; needs the
