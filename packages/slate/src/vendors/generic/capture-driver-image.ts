@@ -29,9 +29,5 @@ export async function captureDriverImage(
         throw new Error('Capture to memory is only implemented for Nikon and Sony cameras')
     if (params?.autofocus === false && !options.withoutAutofocus)
         throw new Error('Capture without autofocus is only implemented for Canon EOS, Nikon and Sony cameras')
-    // The profile's lossless NEF is the setting's own 'Lossless'.
-    const { rawCompression, ...release } = params ?? {}
-    return driver.withMode('still', () =>
-        driver.captureImage({ includeInfo: true, includeData: true, ...release, ...(rawCompression && { rawCompression: 'Lossless' as const }) })
-    )
+    return driver.withMode('still', () => driver.captureImage({ includeInfo: true, includeData: true, ...params }))
 }

@@ -39,6 +39,12 @@ it('restores an uncertain write and preserves both capture and restoration error
         .rejects.toThrow('shutter failed; restoring Nikon RAW compression: Error: restore failed')
 })
 
+it("takes the driver's earlier 'lossless' as Lossless, as the bench's fixed Matrix suite sends it", async () => {
+    const f = fixture()
+    expect(await withNikonRawCompression(f.camera, 'lossless', async () => 'captured')).toBe('captured')
+    expect(f.writes).toEqual([0, 3])
+})
+
 it.each([{ readonly: true }, { unsupported: true }])('never releases for an unavailable lossless setting (%j)', async options => {
     const f = fixture(options)
     await expect(withNikonRawCompression(f.camera, 'Lossless', async () => { throw new Error('must not capture') }))
