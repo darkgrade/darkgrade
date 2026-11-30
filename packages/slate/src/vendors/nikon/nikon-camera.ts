@@ -1,4 +1,4 @@
-import type { PhotoVideoMode } from '@camera/settings/values'
+import type { PhotoVideoMode, RawCompression } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
 import type {
     CameraEventHandler,
@@ -13,7 +13,7 @@ import type {
     FocusResult,
     FocusStepSize,
     LiveViewFrame,
-    PhotoDestination,
+    PhotoRequest,
 } from '@camera/driver'
 import { CameraClipNotFoundError, CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { Logger } from '@core/logger'
@@ -37,7 +37,7 @@ import {
     type ModeChange,
     type RestorationFailure,
 } from '@vendors/generic/body-mode'
-import { GenericCamera } from '@vendors/generic/generic-camera'
+import { GenericCamera, type PhotoOption } from '@vendors/generic/generic-camera'
 import { warningStatusEvidence } from '@vendors/protocol-evidence'
 import {
     cardObjectFile,
@@ -54,7 +54,7 @@ import {
 } from '@vendors/generic/generic-operations'
 import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
-import { afterPossibleRelease, afterShutterRelease, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
+import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import type { NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NotLiveView, OutOfFocus, SilentReleaseBusy } from '@vendors/nikon/definitions/nikon-response-definitions'
@@ -114,6 +114,8 @@ export interface NikonFocusPointResult {
     metadata: NikonLiveViewMetadata
     focus?: NikonFocusResult
 }
+
+const sdramUnadvertised = 'The camera does not advertise InitiateCaptureRecInMedia, its release to SDRAM'
 
 export class NikonCamera extends GenericCamera {
     private cameraMode: 'PC_CAMERA' | 'REMOTE' | 'UNKNOWN' = 'UNKNOWN'
@@ -362,7 +364,7 @@ export class NikonCamera extends GenericCamera {
             includeData?: boolean
             autofocus?: boolean
             destination?: 'card' | 'memory'
-            rawCompression?: 'lossless'
+            rawCompression?: RawCompression
         } = {}
     ): Promise<DriverCapture> {
         const memory = options.destination === 'memory'
@@ -1198,15 +1200,38 @@ export class NikonCamera extends GenericCamera {
 
     /**
      * The photo is confirmed by the card's ObjectAdded event after the bounded readout allowance,
-     * and for 'computer' read back from the card.
+     * and for 'computer' read back from the card. 'computerOnly' releases to SDRAM
+     * (InitiateCaptureRecInMedia, target SDRAM) and reads the new SDRAM object. A RAW compression for
+     * this photo is set inside Photo mode and put back after it.
      */
-    async takePhoto({ autofocus, destination }: { autofocus: boolean; destination: PhotoDestination }): Promise<ConfirmedPhotoFile> {
+    async takePhoto(request: PhotoRequest): Promise<ConfirmedPhotoFile> {
         return classified(async confirmed => {
+            this.refuseUnsupportedPhotoOptions(request)
+            const { autofocus, destination, rawCompression, includeInfo } = request
+            const release = { autofocus, includeInfo: true, ...(rawCompression && { rawCompression }) }
+            if (destination === 'computerOnly') {
+                const recInMedia = this.registry.operations.InitiateCaptureRecInMedia.code
+                if (!(await this.deviceInformation()).operationsSupportedRaw.includes(recInMedia))
+                    throw new CameraUnsupportedError('takePhoto', `${sdramUnadvertised}; nothing was sent`)
+                const capture = await this.captureImage({ ...release, includeData: true, destination: 'memory' })
+                confirmed()
+                return computerOnlyFile(capture, includeInfo)
+            }
+            // ObjectAdded and ObjectInfo name a card photo, so `download: false` changes nothing here.
             const wantsData = destination === 'computer'
-            const capture = await this.captureImage({ autofocus, includeInfo: true, includeData: wantsData, destination: 'card' })
+            const capture = await this.captureImage({ ...release, includeData: wantsData, destination: 'card' })
             confirmed()
-            return cardObjectFile(capture, wantsData)
+            return cardObjectFile(capture, wantsData, includeInfo)
         })
+    }
+
+    /** SDRAM capture needs InitiateCaptureRecInMedia (0x9207); RAW compression, the body's own setting. */
+    protected override photoOptions(capabilities?: CameraCapabilities): Record<PhotoOption, OperationAvailability> {
+        const options = super.photoOptions(capabilities)
+        const recInMedia = this.registry.operations.InitiateCaptureRecInMedia
+        if (capabilities?.advertisedOperations && !capabilities.advertisedOperations.includes(recInMedia.code))
+            options.computerOnly = unsupported(sdramUnadvertised)
+        return options
     }
 
     async getLiveViewFrame({ overlay }: { overlay: boolean }): Promise<LiveViewFrame> {

@@ -94,6 +94,7 @@ darkgrade camera set-control iso "ISO 800"    # any setting by id or alias
 darkgrade camera set-focus-point 0.5 0.4      # 0-1 from the top-left
 darkgrade camera zoom-to 35
 darkgrade camera take-photo --destination computer --output photo.jpg
+darkgrade camera take-photo --raw-compression Lossless --no-download
 darkgrade camera start-recording --duration 10s
 darkgrade camera list-media --json
 darkgrade camera download-media <id> --output clip.mp4

@@ -7,6 +7,8 @@ import type {
     OperationAvailability,
 } from '@camera/controls'
 import type { ExposureContext } from '@camera/exposure-time'
+import type { RawCompression } from '@camera/settings/values'
+import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import type { Camera } from '@camera/index'
 import type { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import type { CameraRecoveryReport, GenericCamera } from '@vendors/generic/generic-camera'
@@ -92,14 +94,29 @@ export interface ZoomOptions {
 /** The longest a zoom started with startZoom runs before Slate stops it by itself. */
 export const ZOOM_SAFETY_STOP_MILLISECONDS = 10_000
 
-/** Where a photo goes: the camera's card, or the card and this computer (its bytes come back). */
-export type PhotoDestination = 'card' | 'computer'
+/**
+ * Where a photo goes: the camera's card; the card and this computer (its bytes come back); or this
+ * computer only, never saved to the card (`computerOnly`).
+ */
+export type PhotoDestination = 'card' | 'computer' | 'computerOnly'
 
 export interface TakePhotoOptions {
     /** Default true: focus before the shutter. False releases without waiting for focus. */
     autofocus?: boolean
-    /** Default 'card'. With 'computer' the photo is still saved to the card, and its bytes are returned. */
+    /**
+     * Default 'card'. With 'computer' the photo is still saved to the card, and its bytes are returned.
+     * With 'computerOnly' the camera sends it to the computer and does not save it to the card, so it has no media id.
+     */
     destination?: PhotoDestination
+    /**
+     * Default true. False keeps every byte of the photo on the camera, even the copy some cameras send
+     * the computer to name a new file (Sony); the card's own listing confirms it. Only with destination 'card'.
+     */
+    download?: boolean
+    /** RAW compression for this photo only, put back afterwards, such as 'Lossless'. */
+    rawCompression?: RawCompression
+    /** Also return the camera's own description of the photo (its PTP ObjectInfo) as `info`. */
+    includeInfo?: boolean
 }
 
 /** A photo confirmed on the card. */
@@ -115,26 +132,41 @@ export interface CardPhoto {
     name: string
     /** The size of the card file, as `listMedia()` reports it. */
     sizeBytes: number
+    /**
+     * With `includeInfo`: the ObjectInfo the camera sent for the photo. On Sony it describes the copy
+     * the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
+     */
+    info?: ObjectInfo
 }
 
 /**
- * A photo confirmed on the card whose bytes also reached this computer. On Sony the bytes are the
- * copy the camera sends the computer, which is smaller than the card file when the body's PC save
- * size is reduced; `downloadMedia(mediaId)` reads the card file itself.
+ * A photo whose bytes reached this computer. With destination 'computer' it is also on the card,
+ * and `data` is the card file. With 'computerOnly' it is not on the card: it has no `mediaId`.
  */
 export interface ComputerPhoto extends Omit<CardPhoto, 'destination'> {
-    destination: 'computer'
+    destination: 'computer' | 'computerOnly'
     data: Uint8Array
 }
 
 export type Photo = CardPhoto | ComputerPhoto
 
-/** What a driver confirms for one release: the new card file, and its bytes when asked. */
+/** What a driver is asked for one release; Camera fills every field. */
+export interface PhotoRequest {
+    autofocus: boolean
+    destination: PhotoDestination
+    /** False: no byte of the photo crosses to the computer. Undefined is true. */
+    download?: boolean
+    rawCompression?: RawCompression
+    includeInfo?: boolean
+}
+
+/** What a driver confirms for one release: the new file, its bytes when asked, its ObjectInfo when asked. */
 export interface ConfirmedPhotoFile {
     mediaId?: string
     name: string
     sizeBytes: number
     data?: Uint8Array
+    info?: ObjectInfo
 }
 
 /** A frame the camera draws over its picture: its focus area, a detected face or a tracked subject. */
@@ -271,7 +303,7 @@ export interface CameraSession {
      * One shutter release, resolved only once the camera shows the new file. Mode preparation is
      * undone afterwards. Unconfirmed: CameraOutcomeUnknownError, never repeated; refused: CameraRefusedError.
      */
-    takePhoto(options: { autofocus: boolean; destination: PhotoDestination }): Promise<ConfirmedPhotoFile>
+    takePhoto(options: PhotoRequest): Promise<ConfirmedPhotoFile>
     getLiveViewFrame(options: { overlay: boolean }): Promise<LiveViewFrame>
     /** What the camera reports now; unknown never counts as idle. */
     getRecordingState(): Promise<CameraRecordingState>

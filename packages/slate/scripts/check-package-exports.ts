@@ -307,10 +307,15 @@ try {
         void camera.takePhoto({ destination: 'computer' }).then(photo => photo.data.byteLength + (photo.mediaId?.length ?? 0))
         // @ts-expect-error A card photo has no bytes; ask for destination 'computer'.
         void camera.takePhoto({ destination: 'card' }).then(photo => photo.data)
-        // @ts-expect-error The destination is the card or the computer; 'memory' is not a destination.
+        // @ts-expect-error The destination is the card, the computer or the computer only; 'memory' is not a destination.
         camera.takePhoto({ destination: 'memory' })
-        // @ts-expect-error RAW compression is a setting (setRawCompression), not a photo option.
+        // A computer-only photo carries its bytes; one photo's options are typed, its ObjectInfo optional.
+        void camera.takePhoto({ destination: 'computerOnly' }).then(photo => photo.data.byteLength)
+        void camera.takePhoto({ download: false, rawCompression: 'Lossless', includeInfo: true }).then(photo => photo.info?.filename)
+        // @ts-expect-error A RAW compression for one photo takes the setting's own spelling.
         camera.takePhoto({ rawCompression: 'lossless' })
+        // @ts-expect-error download is true or false.
+        camera.takePhoto({ download: 'no' })
         // @ts-expect-error The old capture name is not on a control session.
         sdk.takePhoto()
         const photoFormat: Promise<PhotoFormat> = camera.setPhotoFormat('RAW+JPEG')

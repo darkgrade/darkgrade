@@ -31,17 +31,17 @@ function fixture(options: { readonly?: boolean; unsupported?: boolean; lostWrite
 
 it('restores an uncertain write and preserves both capture and restoration errors', async () => {
     const lost = fixture({ lostWrite: true })
-    await expect(withNikonRawCompression(lost.camera, 'lossless', async () => { throw new Error('must not capture') }))
+    await expect(withNikonRawCompression(lost.camera, 'Lossless', async () => { throw new Error('must not capture') }))
         .rejects.toThrow('write acknowledgement lost')
     expect(lost.writes).toEqual([0, 3])
     const broken = fixture({ restoreFailure: true })
-    await expect(withNikonRawCompression(broken.camera, 'lossless', async () => { throw new Error('shutter failed') }))
+    await expect(withNikonRawCompression(broken.camera, 'Lossless', async () => { throw new Error('shutter failed') }))
         .rejects.toThrow('shutter failed; restoring Nikon RAW compression: Error: restore failed')
 })
 
 it.each([{ readonly: true }, { unsupported: true }])('never releases for an unavailable lossless setting (%j)', async options => {
     const f = fixture(options)
-    await expect(withNikonRawCompression(f.camera, 'lossless', async () => { throw new Error('must not capture') }))
+    await expect(withNikonRawCompression(f.camera, 'Lossless', async () => { throw new Error('must not capture') }))
         .rejects.toThrow('no shutter command sent')
     expect(f.writes).toEqual([])
 })

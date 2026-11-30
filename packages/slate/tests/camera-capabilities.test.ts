@@ -351,7 +351,7 @@ describe('library construction and vendor dispatch', () => {
             advertised = [0x1001, 0x1002, ...Object.values(operations)]
             const offered = (await camera.getCapabilities()).operations ?? {}
             for (const name of ['takePhoto', 'listMedia', 'getCardStatus', 'getMediaPreview', 'downloadMedia'] as const)
-                expect(offered[name]).toEqual({ supported: true })
+                expect(offered[name]).toMatchObject({ supported: true })
         } finally {
             vi.restoreAllMocks()
         }

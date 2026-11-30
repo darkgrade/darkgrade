@@ -33,6 +33,8 @@ import type {
     MediaItem,
     MediaPreviewSize,
     Photo,
+    PhotoDestination,
+    PhotoRequest,
     RecoveryReport,
     TakePhotoOptions,
     ZoomDirection,
@@ -250,26 +252,24 @@ export class Camera {
     /**
      * Takes one photo and resolves only once the camera shows the new file: its media id, name and
      * size, and for `destination: 'computer'` its bytes. Photo or video mode preparation happens
-     * inside and is undone afterwards. The shutter command is never resent: an unconfirmed release
-     * is CameraOutcomeUnknownError, a release the camera refuses is CameraRefusedError, and a
-     * camera that cannot take one now is CameraUnsupportedError. It is refused while the camera
-     * reports a recording, so Stop never waits behind a photo's confirmation.
+     * inside and is undone afterwards, as is a `rawCompression` set for this photo. The shutter
+     * command is never resent: an unconfirmed release is CameraOutcomeUnknownError, a release the
+     * camera refuses is CameraRefusedError, and a camera that cannot take one now, or cannot do an
+     * option asked for (`getCapabilities().operations.takePhoto.options` says which), is
+     * CameraUnsupportedError with nothing sent. It is refused while the camera reports a recording,
+     * so Stop never waits behind a photo's confirmation.
      */
     takePhoto(options?: TakePhotoOptions & { destination?: 'card' }): Promise<CardPhoto>
-    takePhoto(options: TakePhotoOptions & { destination: 'computer' }): Promise<ComputerPhoto>
+    takePhoto(options: TakePhotoOptions & { destination: 'computer' | 'computerOnly' }): Promise<ComputerPhoto>
     takePhoto(options?: TakePhotoOptions): Promise<Photo>
     async takePhoto(options: TakePhotoOptions = {}): Promise<Photo> {
-        const autofocus = options.autofocus ?? true
-        const destination = options.destination ?? 'card'
-        if (typeof autofocus !== 'boolean') throw new CameraRefusedError('takePhoto', 'autofocus must be true or false')
-        if (destination !== 'card' && destination !== 'computer')
-            throw new CameraRefusedError('takePhoto', "destination must be 'card' or 'computer'")
+        const request = photoRequest(options)
         const driver = supported(this, 'takePhoto')
         const file = await onCameraQueue(this, async () => {
             await refuseWhileRecording(this)
-            return driver.takePhoto({ autofocus, destination })
+            return driver.takePhoto(request)
         })
-        return photoFrom(file, destination)
+        return photoFrom(file, request.destination)
     }
 
     // -------------------------------------------------------------------------------- Live view
@@ -489,8 +489,28 @@ async function openCamera(camera: Camera, options: ConnectOptions): Promise<void
     }
 }
 
-function photoFrom(file: ConfirmedPhotoFile, destination: 'card' | 'computer'): Photo {
-    const described = { ...(file.mediaId !== undefined && { mediaId: file.mediaId }), name: file.name, sizeBytes: file.sizeBytes }
+/** takePhoto's options checked and completed, before anything is sent. */
+function photoRequest(options: TakePhotoOptions): PhotoRequest {
+    const refuse = (reason: string) => new CameraRefusedError('takePhoto', reason)
+    const { autofocus = true, destination = 'card', download = true, includeInfo = false, rawCompression } = options
+    if (typeof autofocus !== 'boolean') throw refuse('autofocus must be true or false')
+    if (destination !== 'card' && destination !== 'computer' && destination !== 'computerOnly')
+        throw refuse("destination must be 'card', 'computer' or 'computerOnly'")
+    if (typeof download !== 'boolean') throw refuse('download must be true or false')
+    if (!download && destination !== 'card') throw refuse(`A photo for the computer is downloaded; download: false needs destination 'card'`)
+    if (typeof includeInfo !== 'boolean') throw refuse('includeInfo must be true or false')
+    if (rawCompression !== undefined && (typeof rawCompression !== 'string' || !rawCompression))
+        throw refuse('rawCompression must be one of the RAW compressions the camera names')
+    return { autofocus, destination, download, includeInfo, ...(rawCompression !== undefined && { rawCompression }) }
+}
+
+function photoFrom(file: ConfirmedPhotoFile, destination: PhotoDestination): Photo {
+    const described = {
+        ...(file.mediaId !== undefined && { mediaId: file.mediaId }),
+        name: file.name,
+        sizeBytes: file.sizeBytes,
+        ...(file.info && { info: file.info }),
+    }
     if (destination === 'card') return { destination, ...described }
     if (!file.data)
         throw new CameraOutcomeUnknownError('takePhoto', 'The photo was taken, but its bytes did not reach the computer')

@@ -88,6 +88,10 @@ function sonyBody() {
         presses: 0,
         transfer: false,
         cardIndex: 'lists' as 'lists' | 'unsupported' | 'never',
+        /** StillImageSaveDestination: the card only, the computer only, or both. */
+        destination: 'CAMERA_DEVICE',
+        /** Save destinations written, in order. */
+        destinations: [] as string[],
         movieMode: false,
         restoresMovieMode: true,
         exposureProgram: 'Movie Manual',
@@ -115,9 +119,13 @@ function sonyBody() {
     vi.spyOn(driver, 'get').mockImplementation(async property => {
         if (property.name === 'FocusIndication') return (body.focuses ? 'AF_S_FOCUSED' : 'AF_S_NOT_FOCUSED') as never
         if (property.name === 'ContentTransferEnable') return (body.transfer ? 'ENABLE' : 'DISABLE') as never
-        return 'CAMERA_DEVICE' as never
+        return body.destination as never
     })
     vi.spyOn(driver, 'set').mockImplementation(async (property, value) => {
+        if (property.name === 'StillImageSaveDestination') {
+            body.destination = String(value)
+            body.destinations.push(body.destination)
+        }
         if (property.name === 'ExposureProgramMode') {
             body.modeChanges.push(String(value))
             if (value === 'Movie Manual' && !body.restoresMovieMode) throw new Error('Sony answered 0x2019 restoring Movie Manual')
@@ -127,9 +135,12 @@ function sonyBody() {
         body.presses++
         if (body.clockUtcMs !== undefined)
             body.shots.push({ contentId: 7 + body.shots.length, createdLocalMs: body.clockUtcMs, files: [{ fileId: 1, path: 'DCIM/101MSDCF/DSC00001.JPG', size: cardFile.length }] })
-        if (body.delivers) emit(driver, { code: 0xc201, parameters: [0xffffc001] })
+        if (!body.delivers) return
+        // SDIE_CapturedEvent, then the host copy's SDIE_ObjectAdded unless the card is the only destination.
+        emit(driver, { code: 0xc206, parameters: [] })
+        if (body.destination !== 'CAMERA_DEVICE') emit(driver, { code: 0xc201, parameters: [0xffffc001] })
         // The card index announces the saved file (SDIE_ContentInfoListChanged, slot 1, type 1).
-        if (body.delivers && body.cardIndex === 'lists') emit(driver, { code: 0xc234, parameters: [1, 1] })
+        if (body.cardIndex === 'lists' && body.destination !== 'HOST_DEVICE') emit(driver, { code: 0xc234, parameters: [1, 1] })
     })
     const card = new Map([
         [0x30, olderFile],
@@ -261,7 +272,7 @@ function canonBody() {
  * Nikon: InitiateCapture (or, with `recInMedia`, InitiateCaptureRecInMedia 0x9207 and its AfMode),
  * then ObjectAdded queued for GetEventEx once the file is on the card.
  */
-function nikonBody(options: { recInMedia?: boolean } = {}) {
+function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] } = {}) {
     const camera = new Camera({ vendorId: 0x04b0, transport: transport() })
     const driver = protocolSession(camera).driver as NikonCamera
     driver.sessionId = 1
@@ -273,14 +284,34 @@ function nikonBody(options: { recInMedia?: boolean } = {}) {
         presses: 0,
         outOfFocus: false,
         afModes: [] as number[],
+        /** InitiateCaptureRecInMedia targets: 0 the card, 1 SDRAM. */
+        targets: [] as number[],
+        /** NikonRawCompression (0xD016): 0 lossless, 3 high efficiency star, 4 high efficiency. */
+        compression: 3,
+        compressions: [] as number[],
+        /** The RAW compression each release was made with. */
+        releasedWith: [] as number[],
     }
+    const compressionNames: Record<number, string> = { 0: 'Lossless', 3: 'High efficiency★', 4: 'High efficiency' }
     const names = new Map([
         [0x00010101, 'DSC_0001.JPG'],
         [0x00010102, 'DSC_0001.NEF'],
     ])
     vi.spyOn(driver, 'get').mockImplementation(async property =>
-        (property.name === 'LiveViewSelector' ? 'PHOTO' : property.name === 'LiveViewStatus' ? 'ON' : 'OFF') as never
+        (property.name === 'LiveViewSelector'
+            ? 'PHOTO'
+            : property.name === 'LiveViewStatus'
+              ? 'ON'
+              : property.name === 'NikonRawCompression'
+                ? compressionNames[body.compression]
+                : 'OFF') as never
     )
+    vi.spyOn(driver, 'getVendorPropertyCodes').mockResolvedValue(options.rawCompressions ? [0xd016] : [])
+    vi.spyOn(driver, 'set').mockImplementation(async (property, value) => {
+        if (property.name !== 'NikonRawCompression') return
+        body.compression = Number(Object.keys(compressionNames).find(raw => compressionNames[Number(raw)] === value))
+        body.compressions.push(body.compression)
+    })
     vi.spyOn(driver, 'getObject').mockResolvedValue(jpeg)
     let pending: number[][] = []
     const send: Send = async (operation, parameters) => {
@@ -291,18 +322,35 @@ function nikonBody(options: { recInMedia?: boolean } = {}) {
                     operationsSupportedRaw: [0x1008, 0x1009, 0x100a, ...(options.recInMedia ? [0x9207] : [])],
                 }),
             }
+        if (operation.name === 'GetDevicePropDescEx' && parameters.DevicePropCode === 0xd016 && options.rawCompressions)
+            return {
+                code: 0x2001,
+                data: {
+                    formFlag: 2,
+                    getSet: 'GET_SET',
+                    currentValueRaw: body.compression,
+                    supportedValuesRaw: options.rawCompressions,
+                    supportedValuesDecoded: options.rawCompressions.map(raw => compressionNames[raw]),
+                },
+            }
         if (operation.name === 'InitiateCaptureRecInMedia') {
             body.presses++
             body.afModes.push(Number(parameters.AfMode))
+            body.targets.push(Number(parameters.Target))
+            body.releasedWith.push(body.compression)
             if (body.outOfFocus) return { code: 0xa002 }
-            pending = body.writes.map(poll => [...poll])
+            // SDRAM: ObjectAddedInSdram for the camera's memory object, never a card file.
+            if (Number(parameters.Target) === 1) body.queued.push({ code: 0xc101, parameters: [0xffff0001] })
+            else pending = body.writes.map(poll => [...poll])
         }
         if (operation.name === 'InitiateCapture') {
             if (options.recInMedia) return { code: 0x2002 } // The bench Z5 II
             body.presses++
+            body.releasedWith.push(body.compression)
             if (body.refuses) return { code: 0x2019 }
             pending = body.writes.map(poll => [...poll])
         }
+        if (operation.name === 'GetPartialObjectEx') return { code: 0x2001, data: jpeg }
         if (operation.name === 'GetEventEx') {
             // A new folder may be announced too; it is never taken for the photo.
             const announced = (pending.shift() ?? []).map(handle => ({ code: 0x4002, parameters: [handle] }))
@@ -311,6 +359,7 @@ function nikonBody(options: { recInMedia?: boolean } = {}) {
         if (operation.name === 'GetObjectInfo') {
             const handle = Number(parameters.ObjectHandle)
             if (handle === 0x00010100) return { code: 0x2001, data: objectInfo(camera, '100NCZ_5', 0, 1) }
+            if (handle === 0xffff0001) return { code: 0x2001, data: objectInfo(camera, 'DSC_0002.JPG') }
             const name = names.get(handle)
             return name ? { code: 0x2001, data: objectInfo(camera, name) } : { code: 0x2009 }
         }
@@ -591,5 +640,152 @@ describe('takePhoto requests a camera cannot do', () => {
         const outcome = await camera.takePhoto({ destination: destination as 'card' }).catch(error => error)
         expect(outcome).toBeInstanceOf(CameraRefusedError)
         expect(presses()).toBe(0)
+    })
+})
+
+describe('takePhoto options', () => {
+    it.each(vendors)('returns the ObjectInfo the %s camera sent for the photo with includeInfo', async (vendor, simulate, name) => {
+        const { camera, presses, expected } = simulate()
+        const photo = await camera.takePhoto({ includeInfo: true })
+        expect(photo).toMatchObject({ destination: 'card', name, sizeBytes: expected.sizeBytes })
+        // Sony's describes the copy it sends the computer, which is smaller than its card file.
+        expect(photo.info).toMatchObject({ filename: name, objectCompressedSize: jpeg.length, storageID: CARD_STORAGE })
+        expect(photo.sizeBytes).toBe(vendor === 'Sony' ? expected.card.length : jpeg.length)
+        expect(presses()).toBe(1)
+    })
+
+    it.each(vendors)('takes a %s photo with download: false and reads none of its bytes', async (_vendor, simulate, name) => {
+        const { camera, presses, expected } = simulate()
+        const send = vi.mocked(protocolSession(camera).driver.send)
+        const photo = await camera.takePhoto({ download: false })
+        expect(photo).toEqual({ destination: 'card', mediaId: encodeMediaId(expected.reference), name, sizeBytes: expected.sizeBytes })
+        expect(send.mock.calls.map(([operation]) => operation.name)).not.toContain('GetObject')
+        expect(presses()).toBe(1)
+    })
+
+    it('keeps a Sony photo on the card only with download: false, named from the card index alone', async () => {
+        const { camera, body } = sonyBody()
+        const send = vi.mocked(protocolSession(camera).driver.send)
+        body.destination = 'BOTH_DEVICES'
+        await camera.takePhoto({ download: false })
+        // The card only for the release, then the body's own destination back; no host copy was described.
+        expect(body.destinations).toEqual(['CAMERA_DEVICE', 'BOTH_DEVICES'])
+        expect(send.mock.calls.filter(([operation]) => operation.name === 'GetObjectInfo')).toHaveLength(0)
+    })
+
+    it('refuses download: false where a Sony body names a photo only by its download, and with includeInfo, sending nothing', async () => {
+        const indexed = sonyBody()
+        const withInfo = await indexed.camera.takePhoto({ download: false, includeInfo: true }).catch(error => error)
+        expect(withInfo).toBeInstanceOf(CameraUnsupportedError)
+        expect(withInfo.message).toContain('ObjectInfo only with the copy')
+        const { camera, body, presses } = sonyBody()
+        body.cardIndex = 'unsupported'
+        const outcome = await camera.takePhoto({ download: false }).catch(error => error)
+        expect(outcome).toBeInstanceOf(CameraUnsupportedError)
+        expect(outcome.message).toContain('nothing was sent')
+        expect(presses() + indexed.presses()).toBe(0)
+        expect([...body.destinations, ...indexed.body.destinations]).toEqual([])
+    })
+
+    it('refuses download: false for a photo the computer is to receive, before anything is sent', async () => {
+        const { camera, presses } = canonBody()
+        for (const destination of ['computer', 'computerOnly'] as const) {
+            const outcome = await camera.takePhoto({ destination, download: false }).catch(error => error)
+            expect(outcome).toBeInstanceOf(CameraRefusedError)
+            expect(outcome.message).toContain("download: false needs destination 'card'")
+        }
+        expect(presses()).toBe(0)
+    })
+
+    it('sends a Sony photo to the computer only, never reading the card index', async () => {
+        const { camera, body, presses } = sonyBody()
+        const send = vi.mocked(protocolSession(camera).driver.send)
+        const photo = await camera.takePhoto({ destination: 'computerOnly', includeInfo: true })
+        expect(photo).toEqual({
+            destination: 'computerOnly',
+            name: 'DSC00001.JPG',
+            sizeBytes: jpeg.length,
+            data: jpeg,
+            info: expect.objectContaining({ filename: 'DSC00001.JPG' }),
+        })
+        expect(body.destinations).toEqual(['HOST_DEVICE', 'CAMERA_DEVICE'])
+        expect(send.mock.calls.map(([operation]) => operation.name)).not.toContain('SDIO_GetContentInfoList')
+        expect(presses()).toBe(1)
+    })
+
+    it('sends a Nikon photo to SDRAM only through InitiateCaptureRecInMedia', async () => {
+        const { camera, body } = nikonBody({ recInMedia: true })
+        const photo = await camera.takePhoto({ destination: 'computerOnly', autofocus: false })
+        expect(photo).toEqual({ destination: 'computerOnly', name: 'DSC_0002.JPG', sizeBytes: jpeg.length, data: jpeg })
+        expect(body.targets).toEqual([1])
+        expect(body.afModes).toEqual([0xffffffff])
+    })
+
+    it.each([
+        ['Nikon without InitiateCaptureRecInMedia', () => nikonBody(), 'InitiateCaptureRecInMedia'],
+        ['Canon', canonBody, 'saves every photo to its card'],
+        ['standard PTP', standardBody, 'saves every photo to its card'],
+    ] as const)('refuses computerOnly on %s as unsupported, sending nothing', async (_body, simulate, reason) => {
+        const { camera, presses } = simulate()
+        const outcome = await camera.takePhoto({ destination: 'computerOnly' }).catch(error => error)
+        expect(outcome).toBeInstanceOf(CameraUnsupportedError)
+        expect(outcome.message).toContain(reason)
+        expect(presses()).toBe(0)
+    })
+
+    it('sets a Nikon RAW compression for one photo, read back, and puts it back after the release', async () => {
+        const { camera, body } = nikonBody({ rawCompressions: [0, 3, 4] })
+        await expect(camera.takePhoto({ rawCompression: 'Lossless' })).resolves.toMatchObject({ name: 'DSC_0001.JPG' })
+        expect(body.releasedWith).toEqual([0])
+        expect(body.compressions).toEqual([0, 3])
+        // Already at the asked compression: nothing is written.
+        await camera.takePhoto({ rawCompression: 'High efficiency★' })
+        expect(body.compressions).toEqual([0, 3])
+    })
+
+    it('refuses a RAW compression the Nikon does not offer, and RAW compression where Slate sets none, sending nothing', async () => {
+        const nikon = nikonBody({ rawCompressions: [3, 4] })
+        const refused = await nikon.camera.takePhoto({ rawCompression: 'Lossless' }).catch(error => error)
+        expect(refused).toBeInstanceOf(CameraRefusedError)
+        expect(refused.message).toContain('does not offer Lossless')
+        expect(nikon.presses()).toBe(0)
+        expect(nikon.body.compressions).toEqual([])
+        for (const simulate of [sonyBody, canonBody, standardBody]) {
+            const { camera, presses } = simulate()
+            const unsupported = await camera.takePhoto({ rawCompression: 'Lossless' }).catch(error => error)
+            expect(unsupported).toBeInstanceOf(CameraUnsupportedError)
+            expect(unsupported.message).toContain('no RAW compression')
+            expect(presses()).toBe(0)
+        }
+    })
+
+    it('reports each option in getCapabilities, judged from what the body advertises', async () => {
+        const options = async (camera: Camera, capabilities: object) => {
+            vi.spyOn(protocolSession(camera).driver, 'getCapabilities').mockResolvedValue({ controls: {}, ...capabilities } as never)
+            return (await camera.getCapabilities()).operations?.takePhoto?.options
+        }
+        const nikon = nikonBody()
+        expect(await options(nikon.camera, { advertisedOperations: [0x1008], controls: { rawCompression: {} } })).toEqual({
+            withoutAutofocus: { supported: true },
+            computerOnly: { supported: false, reason: expect.stringContaining('InitiateCaptureRecInMedia') },
+            withoutDownload: { supported: true },
+            rawCompression: { supported: true },
+            includeInfo: { supported: true },
+        })
+        const sony = sonyBody()
+        sony.body.cardIndex = 'unsupported'
+        await sony.camera.takePhoto()
+        // The stand-in's partial property entries are not an inventory to judge zoom or focus from.
+        Reflect.get(protocolSession(sony.camera).driver, 'propertyCache').clear()
+        expect(await options(sony.camera, {})).toMatchObject({
+            computerOnly: { supported: true },
+            withoutDownload: { supported: false, reason: expect.stringContaining('only in the copy it sends') },
+            rawCompression: { supported: false },
+        })
+        expect(await options(standardBody().camera, {})).toMatchObject({
+            withoutAutofocus: { supported: false },
+            computerOnly: { supported: false },
+            withoutDownload: { supported: true },
+        })
     })
 })
