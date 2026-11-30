@@ -56,7 +56,7 @@ uses the only camera-maker device, asks on a terminal, or lists them for `--came
 prints a short summary (`--json` prints the full result). Progress goes to stderr: a spinner on a terminal, one line per check elsewhere;
 Ctrl-C requests cancellation between bounded operations. The profile reports complete,
 partial or cancelled and retains the exact revision, transport and evidence type. Photo
-capture and a live-view frame run by default (`--no-capture`/`--no-live` skip them).
+capture and a live-view frame run by default (`--no-photo`/`--no-live-view` skip them).
 Bodies without a vendor inventory (e.g. Fujifilm) have every
 advertised property descriptor read, vendor codes included. A completed inventory is not proof that every advertised feature works.
 

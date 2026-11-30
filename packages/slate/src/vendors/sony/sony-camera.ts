@@ -774,9 +774,9 @@ export class SonyCamera extends GenericCamera {
     /**
      * Sets the camera clock to the given moment in the host's local time and offset, and waits for
      * the camera to confirm. Date/Time Setting (0xD223) is write-only, so this writes it directly
-     * rather than through set(), which reads values back.
+     * rather than through set(), which reads values back; the standard DateTime property is not used.
      */
-    async setDateTime(moment: Date = new Date()): Promise<string> {
+    override async setClock(moment: Date): Promise<void> {
         // Card-index creation times follow the camera clock: the next lookup reads every content.
         this.#newestContent = undefined
         await this.disableContentTransferMode()
@@ -805,7 +805,6 @@ export class SonyCamera extends GenericCamera {
                 'setClock',
                 `The camera refused the date and time: ${SONY_DATE_TIME_RESULTS[result] ?? `result ${result}`}`
             )
-        return value
     }
 
     async captureImage(
@@ -2359,11 +2358,6 @@ export class SonyCamera extends GenericCamera {
     /** Zoom Operation's value is the signed speed: positive tele, negative wide, 0 stops. */
     private async sendZoomOperation(value: number, action: string): Promise<void> {
         await this.controlDevice(SONY_ZOOM_OPERATION_CODE, this.registry.codecs.int8.encode(value), action)
-    }
-
-    /** Date/Time Setting rather than the standard DateTime property; resolves once the camera confirms it. */
-    override async setClock(moment: Date): Promise<void> {
-        await this.setDateTime(moment)
     }
 
     override async availability(

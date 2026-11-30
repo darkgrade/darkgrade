@@ -151,7 +151,7 @@
         "iso15740"
     ],
     "author": "darkgrade",
-    "license": "MIT",
+    "license": "FCL-1.0-ALv2",
     "dependencies": {
         "@types/node": "^20.11.0",
         "@types/w3c-web-usb": "^1.0.13",

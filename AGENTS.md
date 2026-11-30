@@ -7,6 +7,15 @@ primitive and its callers together; do not add a parallel implementation for a n
 Follow the workflow below regardless of agent harness (Claude's `/untangle-codebase` command
 points here). Read `packages/slate/docs/pre-release-audit.md` for the measured audit and decisions.
 
+**One vocabulary.** Every operation, setting, MCP tool and CLI command has one canonical name in
+`packages/slate/src/camera/vocabulary.ts` (settings in `camera/controls.ts`), with the other words for it
+(synonyms, vendor terms, older names) as aliases. Before adding any command, operation, tool or setting,
+look its words up there (`findCameraTerm`); if it answers, use that name and extend its aliases instead
+of adding a command. `check:guards` fails on a published name that is not canonical, one that rewords an
+existing name (`capturePhoto` is `takePhoto`), and an alias under two names. Protocol names stay in their
+vendor namespaces and are listed there, not renamed. A published CLI name that changes stays as a hidden,
+deprecated alias.
+
 ## The untangle workflow
 
 1. State the behavior to preserve and list its existing definitions, adapters,

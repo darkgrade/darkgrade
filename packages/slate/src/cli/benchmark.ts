@@ -14,18 +14,21 @@ import {
 } from '@cli/camera-selection'
 export type { DiscoveredCamera }
 
-export const benchmarkUsage = 'benchmark [--camera VID:PID] [--no-capture] [--no-live] [--json]'
+export const benchmarkUsage = 'benchmark [--camera VID:PID] [--no-photo] [--no-live-view] [--json]'
 
 export interface BenchmarkArguments {
     camera?: { vendorId: number; productId: number }
-    capture: boolean
-    live: boolean
+    photo: boolean
+    liveView: boolean
     json: boolean
 }
 
-/** No flags runs everything. `--capture`/`--live` are accepted for older scripts and change nothing. */
+/**
+ * No flags runs everything. The published `--no-capture`/`--no-live` still mean `--no-photo`/`--no-live-view`,
+ * and `--capture`/`--live` are accepted for older scripts and change nothing.
+ */
 export function parseBenchmarkArguments(args: readonly string[]): BenchmarkArguments {
-    const flags = ['--capture', '--live', '--no-capture', '--no-live', '--json']
+    const flags = ['--capture', '--live', '--no-capture', '--no-live', '--no-photo', '--no-live-view', '--json']
     const parsed: Pick<BenchmarkArguments, 'camera'> = {}
     for (let index = 0; index < args.length; index++) {
         const value = args[index]
@@ -39,7 +42,13 @@ export function parseBenchmarkArguments(args: readonly string[]): BenchmarkArgum
             }
         } else if (!flags.includes(value)) throw usage
     }
-    return { ...parsed, capture: !args.includes('--no-capture'), live: !args.includes('--no-live'), json: args.includes('--json') }
+    const skipped = (flag: string, deprecated: string) => args.includes(flag) || args.includes(deprecated)
+    return {
+        ...parsed,
+        photo: !skipped('--no-photo', '--no-capture'),
+        liveView: !skipped('--no-live-view', '--no-live'),
+        json: args.includes('--json'),
+    }
 }
 
 type BenchmarkResult = Awaited<ReturnType<typeof runBenchmark>>
@@ -69,7 +78,7 @@ export function benchmarkSummary(
             identity ? `${identity.manufacturer} ${identity.model}, firmware ${identity.firmware}` : describeDevice(device)
         }`,
         `  Properties read: ${properties.filter(check => check.passed).length}/${properties.length}`,
-        `  Photo capture:   ${outcome('photo-transfer', !result.checks.some(item => item.name === 'photo-transfer'))}`,
+        `  Photo:           ${outcome('photo-transfer', !result.checks.some(item => item.name === 'photo-transfer'))}`,
         `  Live view:       ${outcome('live-transfer', !result.checks.some(item => item.name === 'live-transfer'))}`,
         ...(failed.length ? [`  Failed checks:   ${failed.map(check => check.name).join(', ')}`] : []),
         `  Profile saved:   ${profilePath}`,
@@ -188,8 +197,8 @@ export async function runBenchmarkCommand(
     try {
         await camera.connect()
         const result = await dependencies.runBenchmark(camera, {
-            photo: options.capture,
-            liveView: options.live,
+            photo: options.photo,
+            liveView: options.liveView,
             maximumProperties: 512,
             signal: cancellation.signal,
             flushEvidence: flush,

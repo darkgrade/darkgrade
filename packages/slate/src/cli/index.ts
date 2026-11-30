@@ -1,6 +1,7 @@
 import { kebabCase, OperationInputError, surfaceOperation } from '@runtime/operations'
 import {
     cameraCommandOperations,
+    commandsFor,
     heldOperations,
     closestMatch,
     commandLine,
@@ -49,8 +50,11 @@ function separateGlobalFlags(argumentsList: readonly string[]): { flags: GlobalF
     return { flags, words: terminator < 0 ? words : [...words, ...argumentsList.slice(terminator + 1)] }
 }
 
-/** Checks a leaf command's words against its definition: known flags, their values, and one optional argument. */
-function parseCommandArguments(path: readonly CommandDefinition[], words: readonly string[]) {
+/**
+ * Checks a leaf command's words against its definition: known flags, their values, and one optional
+ * argument. A deprecated flag still works; with a terminal, a note names the flag that replaced it.
+ */
+function parseCommandArguments(path: readonly CommandDefinition[], words: readonly string[], terminal?: Terminal) {
     const command = path[path.length - 1]
     const flags = new Map<string, string | true>()
     const positionals: string[] = []
@@ -68,6 +72,8 @@ function parseCommandArguments(path: readonly CommandDefinition[], words: readon
                 path
             )
         }
+        if (flag.replacedBy && terminal && !terminal.quiet)
+            terminal.report(terminal.err.dim(`--${flag.name} is now --${flag.replacedBy}; the old name still works.`))
         if (!flag.value) flags.set(flag.name, true)
         else if (index + 1 < words.length) flags.set(flag.name, words[++index])
         else throw new UsageError(`--${flag.name} needs a value: --${flag.name} <${flag.value}>.`, path)
@@ -91,8 +97,12 @@ function parseCommandArguments(path: readonly CommandDefinition[], words: readon
 function unknownCommand(path: readonly CommandDefinition[], word: string): UsageError {
     const parent = path[path.length - 1]
     const suggestion = closestMatch(word, (parent.commands ?? []).map(command => command.name))
+    if (suggestion)
+        return new UsageError(`Unknown command "${word}". Did you mean "${[...path.slice(1).map(command => command.name), suggestion].join(' ')}"?`, path)
+    // Another word for an existing command (`shoot`, `capture`, `evf`) names the one command for it.
+    const commands = commandsFor(word)
     return new UsageError(
-        `Unknown command "${word}".${suggestion ? ` Did you mean "${[...path.slice(1).map(command => command.name), suggestion].join(' ')}"?` : ''}`,
+        `Unknown command "${word}".${commands.length ? ` Use ${commands.map(line => `"${line}"`).join(' or ')}.` : ''}`,
         path
     )
 }
@@ -102,7 +112,7 @@ const validEmail = (value: string) => value.length <= 254 && /^[^\s@<>]+@[^\s@<>
 async function runTelemetryCommand(path: readonly CommandDefinition[], words: readonly string[], terminal: Terminal): Promise<number> {
     const action = path[path.length - 1].name
     if (action === 'benchmark') {
-        parseCommandArguments(path, words)
+        parseCommandArguments(path, words, terminal)
         const { runBenchmarkCommand } = await import('@cli/benchmark')
         return runBenchmarkCommand(words, undefined, terminal)
     }

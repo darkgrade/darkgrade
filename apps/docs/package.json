@@ -1,5 +1,6 @@
 {
   "name": "docs",
+  "license": "FCL-1.0-ALv2",
   "type": "module",
   "private": true,
   "scripts": {

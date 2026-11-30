@@ -6,7 +6,7 @@ import {
 } from '@vendors/sony/sony-camera'
 import { performSonySdkControl, sonySdkCapabilities, sonySdkControlWireValue } from '@vendors/sony/sdk-controls'
 import type { CameraCapabilities, CameraControlId, CameraControlInputs } from '@camera/controls'
-import { matchExposureTime, type ExposureContext, type ExposureTime, type ExposureTimeInput } from '@camera/exposure-time'
+import { matchExposureTime, type ExposureContext, type ExposureTimeInput } from '@camera/exposure-time'
 import { CameraConfirmationError, confirmCameraValue } from '@camera/confirmation'
 import { CameraOperationQueue } from '@core/operation-queue'
 import type { CameraControlState, CameraRecordingState } from '@camera/controls'
@@ -179,16 +179,6 @@ export class SonyWifiCamera implements Partial<Omit<CameraSession, 'stopRecordin
 
     async getCapabilities(): Promise<CameraCapabilities> {
         return sonySdkCapabilities(await this.getSonyPropertyStates())
-    }
-
-    async getExposureTime(): Promise<ExposureTime> {
-        const state = (await this.getCapabilities()).controls.shutterSpeed
-        if (!state?.exposureTime) throw new Error('The current SDK camera mode does not expose exposure time')
-        return state.exposureTime
-    }
-
-    async setExposureTime(value: ExposureTimeInput, context?: ExposureContext): Promise<void> {
-        await this.setControl('shutterSpeed', value, context)
     }
 
     async setControl<Id extends CameraControlId>(

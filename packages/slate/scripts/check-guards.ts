@@ -9,11 +9,19 @@
 //   3. Surface parity: the committed operation list (src/runtime/camera-operations.ts, written by
 //      scripts/generate-camera-operations.ts) is what Camera generates today, and has every Camera
 //      method but the events, each with a summary from its doc comment.
+//   4. The vocabulary (src/camera/vocabulary.ts): every Camera method, CameraSession member, MCP tool
+//      and CLI command is a canonical name there, no new name rewords an existing one (`capturePhoto`
+//      is takePhoto), and no alias reads the same under two canonical names.
 import { Camera } from '@camera/index'
-import { cameraOperationsPath, cameraOperationsSource } from '@scripts/generate-camera-operations'
+import { cameraOperationsPath, cameraOperationsSource, vocabularyPagePath, vocabularyPageSource } from '@scripts/generate-camera-operations'
 import { surfaceOperations } from '@runtime/operations'
+import { vocabularyFailures, type PublishedName } from '@camera/vocabulary'
+import { rootCommand, type CommandDefinition } from '@cli/commands'
+import { registerCameraTools } from '@runtime/mcp'
+import type { CameraClient } from '@runtime/runtime'
+import type { McpServer } from '@modelcontextprotocol/server'
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import ts from 'typescript'
 
@@ -135,6 +143,10 @@ function checkSurfaces() {
         failures.push(
             `${relative(packageRoot, cameraOperationsPath)} is not what Camera generates today: run bun run --cwd packages/slate generate:operations`
         )
+    if (!existsSync(vocabularyPagePath) || readFileSync(vocabularyPagePath, 'utf8') !== vocabularyPageSource())
+        failures.push(
+            `${relative(packageRoot, vocabularyPagePath)} is not what the vocabulary generates today: run bun run --cwd packages/slate generate:operations`
+        )
     const generated = new Map(surfaceOperations().map(operation => [operation.name, operation]))
     const methods = [...Object.getOwnPropertyNames(Camera.prototype), 'discover'].filter(
         name => !['constructor', 'on', 'off'].includes(name)
@@ -143,6 +155,38 @@ function checkSurfaces() {
     if (missing.length) failures.push(`Camera methods missing from the generated MCP and CLI operations: ${missing.join(', ')}`)
     const undocumented = [...generated.values()].filter(operation => operation.summary === operation.name).map(operation => operation.name)
     if (undocumented.length) failures.push(`Camera methods without a doc comment for their MCP tool and command: ${undocumented.join(', ')}`)
+}
+
+function cameraSessionMembers(): string[] {
+    const source = program.getSourceFile(join(packageRoot, 'src/camera/driver.ts'))
+    const session = source?.statements.find(
+        (statement): statement is ts.InterfaceDeclaration => ts.isInterfaceDeclaration(statement) && statement.name.text === 'CameraSession'
+    )
+    if (!session) throw new Error('Cannot read CameraSession in src/camera/driver.ts')
+    return checker.getPropertiesOfType(checker.getTypeAtLocation(session)).map(member => member.getName())
+}
+
+/** The MCP tools a host registers, the benchmark included, read from a server that only records names. */
+function mcpToolNames(): string[] {
+    const names: string[] = []
+    const server = { registerTool: (name: string) => void names.push(name) } as unknown as McpServer
+    const client = { benchmark: async () => ({}) } as unknown as CameraClient
+    registerCameraTools(server, client)
+    return names
+}
+
+function cliCommandPaths(command: CommandDefinition = rootCommand, prefix: string[] = []): string[] {
+    return (command.commands ?? []).flatMap(child => [[...prefix, child.name].join(' '), ...cliCommandPaths(child, [...prefix, child.name])])
+}
+
+function checkVocabulary() {
+    const published: PublishedName[] = [
+        ...cameraMembers().map(name => ({ surface: 'Camera method' as const, name })),
+        ...cameraSessionMembers().map(name => ({ surface: 'CameraSession member' as const, name })),
+        ...mcpToolNames().map(name => ({ surface: 'MCP tool' as const, name })),
+        ...cliCommandPaths().map(name => ({ surface: 'CLI command' as const, name })),
+    ]
+    failures.push(...vocabularyFailures(published))
 }
 
 /** Tracked paths that look like a vendor SDK's files: native libraries, SDK names, Nikon modules. */
@@ -245,6 +289,7 @@ function checkNativeSdkImports() {
 checkVendorNames()
 checkEscapeBudget()
 checkSurfaces()
+checkVocabulary()
 checkVendorSdkFiles()
 checkNativeSdkImports()
 for (const note of notes) console.log(note)
@@ -252,4 +297,4 @@ if (failures.length) {
     for (const failure of failures) console.error(`✗ ${failure}`)
     process.exit(1)
 }
-console.log('Guards passed: vendor names, escape budget, operation table and vendor SDKs')
+console.log('Guards passed: vendor names, escape budget, operation table, vocabulary and vendor SDKs')
