@@ -1,10 +1,10 @@
 import { protocolAccess } from '@camera/protocol-session'
 import type { Camera } from '@camera/index'
-import type { SonyCamera } from '@vendors/sony/sony-camera'
+import type { SonyCamera, SonyPropertyState } from '@vendors/sony/sony-camera'
 import { sonyCounterpartExposureProgram, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
 import { readSonyMovieCard } from '@vendors/sony/card-storage'
 import { CameraConfirmationError, confirmCameraValue } from '@camera/confirmation'
-import type { ModeChange } from '@vendors/generic/body-mode'
+import type { ModeStep } from '@vendors/generic/body-mode'
 
 /**
  * Explicit recording preparation: photoVideoMode selects the camera-advertised movie counterpart of
@@ -93,22 +93,43 @@ async function stillModeShown(driver: SonyCamera, target: unknown): Promise<void
 }
 
 /**
- * The still mode a photo needs when the body is in a movie program: the program's photo counterpart
- * (as photoVideoMode selects it), else an advertised still mode, shown before the shutter and the
- * movie program put back after. Undefined when the body is already in a still mode or offers none.
+ * What a photo needs from a body in a movie program: host priority where the session left the dial's
+ * (an observe-only connection), then the program's photo counterpart (as photoVideoMode selects it),
+ * else an advertised still mode, shown before the shutter; both are put back after. A body already in
+ * a still program, or offering none, needs nothing.
  */
-export async function sonyStillMode(driver: SonyCamera): Promise<ModeChange | undefined> {
-    const mode = (await driver.refreshPropertyStates()).find(property => property.code === SONY_EXPOSURE_PROGRAM_MODE)
-    if (!mode || sonyExposureProgramKind(mode.value) !== 'video') return undefined
-    const counterpart = sonyCounterpartExposureProgram(mode.value)
-    const target = mode.allowedValues?.find(value => value === counterpart) ??
-        mode.allowedValues?.find(value => SONY_STILL_MODES.includes(String(value)))
-    if (target === undefined) return undefined
-    return {
-        apply: async () => {
-            await driver.set(driver.registry.properties.ExposureProgramMode, String(target))
-            await stillModeShown(driver, target)
+export function sonyStillMode(driver: SonyCamera): ModeStep[] {
+    const priority = driver.registry.properties.PositionKeySetting
+    let movieProgram: SonyPropertyState | undefined
+    let claimed = false
+    return [
+        async () => {
+            const states = await driver.refreshPropertyStates()
+            const mode = states.find(property => property.code === SONY_EXPOSURE_PROGRAM_MODE)
+            if (!mode || sonyExposureProgramKind(mode.value) !== 'video') return undefined
+            movieProgram = mode
+            // The still programs the body offers, and whether it takes a program write, follow host priority.
+            if (states.find(property => property.code === priority.code)?.value !== 'CAMERA_PRIORITY') return undefined
+            claimed = true
+            return { apply: () => driver.set(priority, 'HOST_PRIORITY'), restore: () => driver.set(priority, 'CAMERA_PRIORITY') }
         },
-        restore: () => driver.set(driver.registry.properties.ExposureProgramMode, String(mode.value)),
-    }
+        async () => {
+            const mode = claimed
+                ? (await driver.refreshPropertyStates()).find(property => property.code === SONY_EXPOSURE_PROGRAM_MODE)
+                : movieProgram
+            if (!mode || !movieProgram) return undefined
+            const original = movieProgram.value
+            const counterpart = sonyCounterpartExposureProgram(original)
+            const target = mode.allowedValues?.find(value => value === counterpart) ??
+                mode.allowedValues?.find(value => SONY_STILL_MODES.includes(String(value)))
+            if (target === undefined) return undefined
+            return {
+                apply: async () => {
+                    await driver.set(driver.registry.properties.ExposureProgramMode, String(target))
+                    await stillModeShown(driver, target)
+                },
+                restore: () => driver.set(driver.registry.properties.ExposureProgramMode, String(original)),
+            }
+        },
+    ]
 }
