@@ -1378,7 +1378,8 @@ export class SonyCamera extends GenericCamera {
         return undefined
     }
 
-    private async waitForPropertyEnabled(propertyCode: number): Promise<boolean> {
+    /** Waits, bounded by the control settle timeout, until the body reports the property enabled; false if it never does. */
+    async waitForPropertyEnabled(propertyCode: number): Promise<boolean> {
         return (await this.pollDescriptor(propertyCode, descriptor => descriptor?.vendorExtensions.enabled || undefined)) ?? false
     }
 
