@@ -17,6 +17,7 @@ import { canonicalControlInput, installTypedSettings, type TypedSettingMethods }
 import type { Battery } from '@camera/driver'
 import type { CardStatus } from '@camera/driver'
 import { batteryFromPower, normalizeCameraPower } from '@vendors/power-reading'
+import { holdModes, type ModeChange } from '@vendors/generic/body-mode'
 import { sonySdkCardStatus } from '@vendors/sony/media'
 
 /** Local stdio bridge around Sony's licensed, documented Camera Remote SDK API. */
@@ -584,26 +585,30 @@ export class SonyWifiCamera {
         this.requireConnection()
         if (!directory.startsWith('/') || /[\r\n\0]/.test(directory))
             throw new Error('An absolute download directory is required')
-        const original = await this.getSonyProperty('StillImageStoreDestination')
+        const originalDestination = await this.getSonyProperty('StillImageStoreDestination')
         const priority = await this.getSonyProperty('PriorityKeySettings')
         const program = await this.getSonyProperty('ExposureProgramMode')
         const focus = options.autofocus === false ? await this.getSonyProperty('FocusMode') : undefined
-        const target = options.destination === 'memory' ? 1 : options.destination === 'card' ? 3 : original.value === '2' ? 3 : Number(original.value)
+        const target = options.destination === 'memory' ? 1 : options.destination === 'card' ? 3 : originalDestination.value === '2' ? 3 : Number(originalDestination.value)
         if (![1, 3].includes(target)) throw new Error('The camera does not offer a PC photo destination')
-        let changedProgram = false
-        let failure: unknown
-        try {
-            if (priority.value !== '2') await this.setSonySetting('PriorityKeySettings', 2)
-            if (/movie|sqmotion|hiframerate/i.test(SONY_SDK_SETTING_LABELS[261]?.[program.value] || '')) {
-                const available = await this.getSonyProperty('ExposureProgramMode')
-                const photo = ['1', '2', '3', '4'].find(value => available.allowedValues?.includes(value))
-                if (photo) {
-                    changedProgram = true
-                    await this.setSonySetting('ExposureProgramMode', BigInt(photo))
-                    await new Promise(resolve => setTimeout(resolve, 500))
-                }
-            }
-            if (focus && focus.value !== '1') await this.setSonySetting('FocusMode', 1)
+        // Each setting is written once, confirmed by readback, and put back to what it was.
+        const setting = (property: SonySdkProperty, name: string, value: string): ModeChange => ({
+            apply: async () => void (await this.setSonySetting(name, BigInt(value))),
+            restore: async () => void (await this.setSonySetting(name, BigInt(property.value))),
+        })
+        const stillProgram = async () => {
+            if (!/movie|sqmotion|hiframerate/i.test(SONY_SDK_SETTING_LABELS[261]?.[program.value] || '')) return undefined
+            const available = await this.getSonyProperty('ExposureProgramMode')
+            const photo = ['1', '2', '3', '4'].find(value => available.allowedValues?.includes(value))
+            if (!photo) return undefined
+            const change = setting(program, 'ExposureProgramMode', photo)
+            return { ...change, apply: async () => { await change.apply(); await new Promise(resolve => setTimeout(resolve, 500)) } }
+        }
+        return holdModes([
+            ...(priority.value !== '2' ? [setting(priority, 'PriorityKeySettings', '2')] : []),
+            stillProgram,
+            ...(focus && focus.value !== '1' ? [setting(focus, 'FocusMode', '1')] : []),
+        ], async () => {
             const fileType = await this.getSonyProperty('FileType')
             const pcFormat = await this.getSonyProperty('RAW_J_PC_Save_Image').catch(() => undefined)
             const fileCount =
@@ -612,42 +617,28 @@ export class SonyWifiCamera {
             await this.bridge.request({ cmd: 'save_info', path: directory, prefix: 'DG' })
             // Reapply the destination for this connection even when the body retained
             // its previous value; SDK photo delivery must be prepared before release.
-            await this.setSonySetting('StillImageStoreDestination', target)
-            await new Promise(resolve => setTimeout(resolve, 2000))
-            await this.captureImage()
-            try {
-                const downloaded = await this.bridge.request({ cmd: 'wait_download', count: fileCount })
-                return { ...downloaded, eventObservation: {
-                    kind: 'sony-crsdk-download-callback', status: 'observed',
-                    scope: 'SDK download-completion callback received for this capture; does not verify native PTP interrupt events.',
-                } }
-            } catch (error) {
-                const detail = error instanceof Error ? error.message : 'Camera download failed'
-                throw new Error(
-                    detail +
-                        `. Photo delivery did not complete in ${SONY_SDK_SETTING_LABELS[261]?.[captureProgram.value] || captureProgram.value}; autofocus ${options.autofocus === false ? 'bypassed' : 'enabled'}, destination ${target}.`
-                )
-            }
-        } catch (error) {
-            failure = error
-            throw error
-        } finally {
-            const restorationErrors: unknown[] = []
-            const restore = async (name: string, value: string) => {
-                try { await this.setSonySetting(name, BigInt(value)) }
-                catch (error) { restorationErrors.push(error) }
-            }
-            if (original.value !== String(target)) await restore('StillImageStoreDestination', original.value)
-            if (focus && focus.value !== '1') await restore('FocusMode', focus.value)
-            if (changedProgram) await restore('ExposureProgramMode', program.value)
-            if (priority.value !== '2') await restore('PriorityKeySettings', priority.value)
-            if (restorationErrors.length)
-                throw new AggregateError(
-                    [...(failure ? [failure] : []), ...restorationErrors],
-                    [...(failure ? [`Capture: ${String(failure)}`] : []),
-                        ...restorationErrors.map(error => `Restore: ${String(error)}`)].join('; ')
-                )
-        }
+            const destination = setting(originalDestination, 'StillImageStoreDestination', String(target))
+            return holdModes([{
+                apply: destination.apply,
+                restore: async () => { if (originalDestination.value !== String(target)) await destination.restore() },
+            }], async () => {
+                await new Promise(resolve => setTimeout(resolve, 2000))
+                await this.captureImage()
+                try {
+                    const downloaded = await this.bridge.request({ cmd: 'wait_download', count: fileCount })
+                    return { ...downloaded, eventObservation: {
+                        kind: 'sony-crsdk-download-callback', status: 'observed',
+                        scope: 'SDK download-completion callback received for this capture; does not verify native PTP interrupt events.',
+                    } }
+                } catch (error) {
+                    const detail = error instanceof Error ? error.message : 'Camera download failed'
+                    throw new Error(
+                        detail +
+                            `. Photo delivery did not complete in ${SONY_SDK_SETTING_LABELS[261]?.[captureProgram.value] || captureProgram.value}; autofocus ${options.autofocus === false ? 'bypassed' : 'enabled'}, destination ${target}.`
+                    )
+                }
+            }, 'Sony card destination')
+        }, 'Sony capture settings')
     }
 
     async applySonyControl(action: string, value?: string | number): Promise<Record<string, unknown>> {

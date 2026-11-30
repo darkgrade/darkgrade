@@ -1129,8 +1129,7 @@ export class SonyCamera extends GenericCamera {
 
     /** Holds an advertised still mode across one capture and its transfer, then restores the movie mode. */
     override async withMode<Result>(_required: BodyMode, action: () => Promise<Result>): Promise<Result> {
-        const stillMode = await sonyStillMode(this)
-        return holdModes(stillMode ? [stillMode] : [], action, 'Sony movie mode')
+        return holdModes([() => sonyStillMode(this)], action, 'Sony movie mode')
     }
 
     /** The host sees Sony's card as read-only; the body's native card status says whether it records. */

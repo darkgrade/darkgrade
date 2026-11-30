@@ -21,16 +21,22 @@ export interface ModeChange {
     restore(): Promise<void>
 }
 
+/**
+ * A change, or the read that decides it once the changes before it hold (a mode the body offers only
+ * under host priority). Undefined: nothing needs changing.
+ */
+export type ModeStep = ModeChange | (() => Promise<ModeChange | undefined>)
+
 /** How a failed restoration is reported: every restore failure, and the operation's own failure when it failed. */
 export type RestorationFailure = (errors: unknown[], failure: { error: unknown } | undefined) => unknown
 
 /**
- * Applies each change in order, runs `action`, then restores every change it began, last first, each one
- * even when another fails. When every restore succeeds the action's own failure is rethrown unchanged.
+ * Applies each change in order (deciding a lazy one when its turn comes), runs `action`, then restores
+ * every change it began, last first, each one even when another fails. When every restore succeeds the action's own failure is rethrown unchanged.
  * Otherwise `label` names what was being put back (`Sony movie mode`), or `report` builds the error.
  */
 export async function holdModes<Result>(
-    changes: readonly ModeChange[],
+    steps: readonly ModeStep[],
     action: () => Promise<Result>,
     label: string,
     report: RestorationFailure = (errors, failure) => restorationFailure(label, errors, failure)
@@ -38,7 +44,9 @@ export async function holdModes<Result>(
     const begun: ModeChange[] = []
     let failure: { error: unknown } | undefined
     try {
-        for (const change of changes) {
+        for (const step of steps) {
+            const change = typeof step === 'function' ? await step() : step
+            if (!change) continue
             begun.unshift(change)
             await change.apply()
         }
