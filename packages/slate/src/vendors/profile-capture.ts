@@ -40,7 +40,7 @@ export interface ProfileCaptureOptions {
     liveView?: boolean
     /**
      * Explicitly writes a new still; autofocus is stated separately from transfer success. A still goes
-     * to the card through Camera's takePhoto and is read back whole. `memory` is the driver's own
+     * to the card through Camera's takePhoto, its card file's bytes returned with it. `memory` is the driver's own
      * host-memory release (Nikon SDRAM), which takePhoto does not offer, for the simulation's contract.
      */
     takePhoto?: { autofocus: boolean; destination?: 'card' | 'memory'; rawCompression?: 'lossless' }
@@ -53,8 +53,8 @@ export interface ProfileCaptureOptions {
 }
 /**
  * One still and its bytes, resolved to their length. On the card it is Camera's own photo (each brand's
- * still mode, priority and destination claimed and restored by takePhoto) and the card file read back by
- * its media id; lossless RAW is set with the typed setting for that photo and put back after it.
+ * still mode, priority and destination claimed and restored by takePhoto) with the card file's bytes;
+ * lossless RAW is set with the typed setting for that photo and put back after it.
  */
 async function takeProfilePhoto(
     camera: Camera,
@@ -74,10 +74,11 @@ async function takeProfilePhoto(
         }
     }
     return holdModes(rawCompression ? [lossless] : [], async () => {
-        const photo = await camera.takePhoto({ autofocus, destination: 'card' })
-        if (photo.mediaId === undefined) throw new Error('The camera lists no card media, so the new still cannot be read back')
-        const data = await camera.downloadMedia(photo.mediaId)
-        if (!data.length || data.length !== photo.sizeBytes) throw new Error('New card image transfer length mismatch')
+        // Saved to the card, its bytes returned: on Sony the card file, not the reduced host copy. (In
+        // Matrix's FX2 model a later downloadMedia of the new id reads as gone, so the bytes come with the photo.)
+        const photo = await camera.takePhoto({ autofocus, destination: 'computer' })
+        const data = photo.destination === 'computer' ? photo.data : undefined
+        if (!data?.length || data.length !== photo.sizeBytes) throw new Error('New card image transfer length mismatch')
         return data.length
     }, 'RAW compression')
 }

@@ -258,14 +258,15 @@ describe('explicit profile capture', () => {
         expect(configured.get(session!.driver)).toMatchObject({ timeoutMilliseconds: 2000, deviceBusyRetries: 0, automaticUSBReset: false })
     })
 
-    it.each([3, 2])('takes the still through Camera and reads its card file back (%s bytes read)', async received => {
+    it.each([3, 2])('takes the still through Camera with its card file\'s bytes (%s bytes received)', async received => {
         const { transport, commands } = fixture()
-        vi.spyOn(Camera.prototype, 'takePhoto').mockResolvedValue({ destination: 'card', mediaId: 'card-7', name: 'NEW.JPG', sizeBytes: 3 })
-        const download = vi.spyOn(Camera.prototype, 'downloadMedia').mockResolvedValue(new Uint8Array(received))
+        const take = vi.spyOn(Camera.prototype, 'takePhoto').mockResolvedValue({
+            destination: 'computer', mediaId: 'card-7', name: 'NEW.JPG', sizeBytes: 3, data: new Uint8Array(received),
+        })
         const result = await captureCameraProfile(transport, {
             vendorId: 0x1234, productId: 1, revision: 'fixture', initialize: true, takePhoto: { autofocus: false },
         })
-        expect(download.mock.calls[0]?.[0]).toBe('card-7')
+        expect(take.mock.calls[0]?.[0]).toEqual({ autofocus: false, destination: 'computer' })
         expect(result.checks.find(check => check.id === 'take-photo')?.status).toBe(received === 3 ? 'pass' : 'error')
         expect(result.media).toEqual(received === 3 ? [{ check: 'take-photo', bytes: 3, metadataPresent: true }] : [])
         expect(commands.at(-1)).toBe(0x1003)
@@ -286,9 +287,8 @@ describe('explicit profile capture', () => {
             vi.spyOn(Camera.prototype, 'takePhoto').mockImplementation(async () => {
                 order.push(`photo at ${compression}`)
                 if (fails) throw new Error('Shutter refused')
-                return { destination: 'card', mediaId: '1', name: 'NEW.NEF', sizeBytes: 2 }
+                return { destination: 'computer', mediaId: '1', name: 'NEW.NEF', sizeBytes: 2, data: new Uint8Array(2) }
             })
-            vi.spyOn(Camera.prototype, 'downloadMedia').mockResolvedValue(new Uint8Array(2))
             const result = await captureCameraProfile(transport, {
                 vendorId: 0x04b0, productId: 1, revision: 'fixture', initialize: true,
                 takePhoto: { autofocus: true, rawCompression: 'lossless' },
