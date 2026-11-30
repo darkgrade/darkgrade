@@ -27,9 +27,8 @@ A library that lets your app, script or local model run your camera. Open source
 - Local models drive it over MCP
 - Next: more camera brands
 
-```sh
-npm i @darkgrade/slate
-```
+`@darkgrade/slate` is coming to npm soon: [use it from source](packages/slate/README.md#use-it-today) today, or
+try `npx darkgrade camera take-photo` with a camera plugged in.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -49,7 +48,7 @@ The same operations are MCP tools (`camera_set_iso`, `camera_take_photo`) and te
 (`darkgrade camera set-iso 'ISO 800'`).
 
 Camera control, speech recognition and text models run on your machine by default.
-See [which cameras we’ve tested](https://darkgrade.com/docs/slate/getting_started/feature-compatibility)
+See [which cameras work](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
 and [the docs](https://darkgrade.com/docs/slate).
 
 ## Run locally

@@ -1,16 +1,11 @@
 ---
-title: "Cameras"
-description: "One Camera that works the same on every camera that supports an operation: connection, settings, focus, zoom, photo, live view, video, card and body."
+title: "Camera API"
+description: "Every Camera method: connection, settings, focus, zoom, photos, live view, video, files, battery and events."
 ---
 
-`Camera` picks the Sony, Nikon, Canon or standard PTP driver when it connects; no method is named
-after a vendor. Every method has the same name as an MCP tool (`camera_` and the method in
-snake_case) and a command (`darkgrade camera` and the method in kebab-case), all generated from one
-operation table. [Feature compatibility](/slate/getting_started/feature-compatibility) lists which
-cameras support each operation; `getCapabilities().operations` says whether the attached one can
-do it now.
+Everything a camera can do from your code, in one class: connect, change settings, focus, zoom, take photos, read live view, record and browse the card.
 
-## Import
+`Camera` picks the right driver when it connects; no method is named after a vendor. Each method is also an MCP tool (`camera_` plus the method in snake_case) and a command (`darkgrade camera` plus the method in kebab-case). `getCapabilities().operations` says whether the connected camera can do an operation now, and why not.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -19,113 +14,52 @@ import { Camera } from '@darkgrade/slate'
 ## Constructor
 
 ```typescript
-constructor(options?: CameraOptions)
+new Camera(options?: CameraOptions)
 ```
 
-| Parameter | Type | Required | Description |
-| --------- | ---- | -------- | ----------- |
-| **options** | `CameraOptions` |  | Optional configuration for the camera instance. |
-| **options.logger** | `Partial&lt;LoggerConfig&gt;` |  | Optional logger configuration; console capture and terminal rendering are off by default for `Camera`. |
-| **options.device** | `DeviceDescriptor` |  | The body to open, for example a USB filter when several are attached. |
-| **options.transport** | `TransportInterface` |  | A transport other than USB, such as an `IPTransport` (see [PTP/IP](/slate/getting_started/ptp-ip)). |
-| **options.transactionPolicy** | `Partial&lt;TransactionPolicy&gt;` |  | Timeouts and DeviceBusy retries for every transaction. |
-| **options.keepAlive** | `boolean` |  | Default `true`: a Canon session sends its advertised KeepDeviceOn every ten seconds. |
+| Option | Type | Description |
+| ------ | ---- | ----------- |
+| **device** | `DeviceDescriptor` | Which camera to open, such as a USB filter when several are attached. |
+| **transport** | `TransportInterface` | A transport other than USB, such as `IPTransport` for [PTP/IP](/slate/getting_started/ptp-ip). |
+| **vendorId** | `number` | Which vendor's driver to use when the transport can't tell (PTP/IP). |
+| **transactionPolicy** | `Partial<TransactionPolicy>` | Timeouts and busy retries for every command. |
+| **keepAlive** | `boolean` | Default `true`: keeps Canon bodies from sleeping during a session. |
+| **logger** | `Partial<LoggerConfig>` | Logging; off by default. |
+| **usb** | `USB` | A WebUSB implementation to use under Node. |
+| **firstContact** | `boolean` | Default `true`: a model Slate hasn't seen gets one read-only inventory, shared unless telemetry is off. |
 
 ## Errors
 
-Every operation fails in one of three ways, each carrying the `operation` that failed:
-
 | Error | Meaning |
 | ----- | ------- |
-| `CameraUnsupportedError` | This camera cannot do it right now; `getCapabilities()` says why. Nothing was sent. |
-| `CameraRefusedError` | The camera said no, or the value is not one it offers now. Nothing changed. |
-| `CameraOutcomeUnknownError` | The command was sent but its result could not be confirmed. It is never resent, so a photo or a Stop is never repeated by accident. `CameraConfirmationError` (a setting that did not read back) and `CameraClipNotFoundError` (stopped, but no new clip appeared) are kinds of it. |
+| `CameraUnsupportedError` | This camera can't do it right now; `getCapabilities()` says why. Nothing was sent. |
+| `CameraRefusedError` | The camera said no, or doesn't offer that value now. Nothing changed. |
+| `CameraOutcomeUnknownError` | Sent but not confirmed, and never resent. `CameraConfirmationError` (a setting didn't read back) and `CameraClipNotFoundError` (no new clip after Stop) are kinds of it. |
 
-A value the camera does not offer is `CameraRefusedError` whatever the control's state, so the same
-input always gets the same answer; an offered value on a control that is read-only right now is
-`CameraUnsupportedError`. An input no camera could take (a malformed options object, a compensation
-that is not a number of stops) throws `TypeError` or `RangeError` before anything is sent. The MCP
-tools and CLI commands check their inputs against the operation table first and answer
-`OperationInputError` (a usage error on the CLI) without touching the camera.
+An input no camera could take (a malformed option, a compensation that isn't a number of stops) throws `TypeError` or `RangeError` before anything is sent.
 
 ## Connection
 
-### discover
-
-List attached USB cameras without opening one. `camera_discover`, `darkgrade cameras`. The list
-comes from USB descriptors, so a body already open in this process, or claimed by another, is
-still listed, without its strings.
-
 ```typescript
-static async discover(): Promise&lt;DiscoveredCamera[]&gt;
+static discover(): Promise<DiscoveredCamera[]>          // attached USB cameras, without opening them
+connect(options?: { observeOnly?: boolean; device?: DeviceDescriptor }): Promise<void>
+disconnect(): Promise<void>                              // puts the camera back the way it was
+getInfo(): Promise<CameraInfo>                           // manufacturer, model, firmware, connection
+recover(options?: CameraRecoveryOptions): Promise<RecoveryReport>
 ```
 
-### connect
-
-Open the camera: select the attached body, its driver and a session.
-
-```typescript
-async connect(options?: ConnectOptions): Promise&lt;void&gt;
-```
-
-| Option | Type | Required | Description |
-| ------ | ---- | -------- | ----------- |
-| **observeOnly** | `boolean` |  | Read without changing any setting. Sony keeps its dial priority and saved image destination. Default `false`. |
-| **device** | `DeviceDescriptor` |  | The body to open. If not provided, uses the device from the constructor options; with neither, opens the one attached PTP camera of any vendor. |
-
-### disconnect
-
-Close the camera and put it back the way it was.
-
-```typescript
-async disconnect(): Promise&lt;void&gt;
-```
-
-### recover
-
-Unstick a camera that stopped answering, in software: a fresh session, a PTP Device Reset, then a
-USB port reset, each proven by GetDeviceInfo. The report says whether it worked and when only
-unplugging or a power cycle is left. The transport is closed afterwards; call `connect()` again.
-
-```typescript
-async recover(): Promise&lt;RecoveryReport&gt;
-```
-
-### getInfo
-
-What the body reports about itself: manufacturer (`'Sony'`), model, firmware, serial number when
-reported, the lens mount where the model implies it, and the connection (`'usb'`, `'wifi'` or `'ip'`).
-
-```typescript
-async getInfo(): Promise&lt;CameraInfo&gt;
-```
+With `observeOnly`, Slate reads without changing any setting. `recover()` unsticks a camera that stopped answering: a fresh session, a PTP reset, then a USB port reset. Call `connect()` again afterwards.
 
 ## Settings
 
-### getCapabilities
-
-Every setting's current value and choices (`controls`), which operations this camera can do right
-now with the reason when not (`operations`), and the lens and its focal length (`lens`). It is an
-observation of this body in its current mode, not a model-level guarantee.
-
 ```typescript
-async getCapabilities(): Promise&lt;CameraCapabilities&gt;
+getCapabilities(): Promise<CameraCapabilities>
+setControl(id: CameraControlId, value, context?: { framesPerSecond: number }): Promise<CameraControlState>
 ```
 
-### setControl
+`getCapabilities()` returns every setting's value and choices (`controls`), which operations work now (`operations`) and the lens (`lens`). `setControl` sets any setting by id for UIs that list them all; see [Camera controls](/slate/getting_started/controls).
 
-Set any setting by id, for UIs that list every setting. Resolves to the confirmed observation.
-See the [shared control model](/slate/getting_started/controls).
-
-```typescript
-async setControl(id: CameraControlId, value: string | number | ExposureTime, context?: { framesPerSecond: number }): Promise&lt;CameraControlState&gt;
-```
-
-### Typed getters and setters
-
-Each setting has `get<Setting>()` and `set<Setting>(value)`. The setter is `setControl` for that id:
-it takes only canonical values (a compile error otherwise), refuses a value this camera does not
-offer now before sending anything, writes once and resolves to the value read back.
+Each setting also has a typed getter and setter. The setter accepts only canonical values, refuses one the camera doesn't offer before sending anything, and resolves to the value read back.
 
 | Setting | Methods | Example values |
 | ------- | ------- | -------------- |
@@ -160,141 +94,67 @@ offer now before sending anything, writes once and resolves to the value read ba
 | Digital zoom | `getDigitalZoom` / `setDigitalZoom` | `'Off'` `'Clear Image Zoom'` |
 | Live-view quality | `getLiveViewQuality` / `setLiveViewQuality` | `'High'` `'Low'` |
 
-The examples are illustrative; the exact lists come from the vendor codecs, and
-`getCapabilities().controls.<setting>.allowedValues` lists only what this camera offers now.
-A shutter angle and a duration convert to each other only with the actual frame rate:
-
-```typescript
-async setShutterSpeed(value: ShutterSpeed | ExposureTime, context?: { framesPerSecond: number }): Promise&lt;ShutterSpeed&gt;
-```
-
-`setIso` on a Sony body with a separate auto/manual gain switch switches it as part of the write
-(the one recorded exception to "a setting write never changes another setting"). Sony's extended
-and Multi Frame NR sensitivities keep their own names (`'ISO 51200 (extended)'`,
-`'Multi Frame NR ISO 800'`). A Sony body in movie mode reads `'Manual'` for Movie Manual and
-offers only its movie modes.
+`getCapabilities().controls.<setting>.allowedValues` lists what this camera offers now.
 
 ## Focus
 
 ```typescript
-async autofocus(): Promise&lt;'acquired' | 'not-acquired' | 'unknown'&gt;
-async setFocusPoint(x: number, y: number, options?: { autofocus?: boolean }): Promise&lt;void&gt;
-async resetFocusPoint(): Promise&lt;void&gt;
-async nudgeFocus(direction: 'near' | 'far', size: 'small' | 'medium' | 'large'): Promise&lt;{ atLimit: boolean }&gt;
+autofocus(): Promise<'acquired' | 'not-acquired' | 'unknown'>
+setFocusPoint(x: number, y: number, options?: { autofocus?: boolean }): Promise<void>
+resetFocusPoint(): Promise<void>
+nudgeFocus(direction: 'near' | 'far', size: 'small' | 'medium' | 'large'): Promise<{ atLimit: boolean }>
 ```
 
-`autofocus` focuses once and says whether the camera confirmed focus; only `'acquired'` means it
-did. `setFocusPoint` takes 0–1 from the top-left of the picture and focuses there unless
-`autofocus: false`; switching to a movable focus area happens inside (on Sony it also pauses
-subject detection), and `resetFocusPoint` or `disconnect` puts back the centre and what it changed,
-also from a later `Camera` on the same body, unless the area was changed since. `nudgeFocus` moves manual focus a little, like the
-`<` `<<` `<<<` buttons in vendor remote apps; `atLimit` says the lens reached the end of its focus
-travel that way (it moved less than the step, or not at all), which is a completed nudge, not an error.
+Only `'acquired'` means the camera confirmed focus. `setFocusPoint` takes 0–1 from the top-left and focuses there unless `autofocus: false`; `resetFocusPoint()` or `disconnect()` puts back what it changed. `nudgeFocus` moves manual focus a step, and `atLimit` says the lens reached the end of its travel.
 
 ## Zoom
 
 ```typescript
-async zoomTo(focalLengthMillimetres: number): Promise&lt;number&gt;
-async startZoom(direction: 'in' | 'out', options: { speed: 'slow' | 'medium' | 'fast' }): Promise&lt;void&gt;
-async stopZoom(): Promise&lt;void&gt;
+zoomTo(focalLengthMillimetres: number): Promise<number>
+startZoom(direction: 'in' | 'out', options: { speed: 'slow' | 'medium' | 'fast' }): Promise<void>
+stopZoom(): Promise<void>
 ```
 
-`zoomTo` zooms to a focal length ("go to 35") and resolves to where the lens landed, read back.
-`startZoom` zooms until `stopZoom`, like holding a zoom rocker; Slate stops it by itself after
-10 seconds. `stopZoom` is always allowed; on Sony, after a zoom Slate started, it resolves once
-the focal length holds still, so the next read is where the lens rests. On the command line,
-`start-zoom` stays in the foreground like `start-recording` and stops on Ctrl-C or after `--duration`.
+`zoomTo` resolves to where the lens landed. `startZoom` zooms until `stopZoom` (or 10 seconds), like holding a zoom rocker. Needs a power-zoom lens.
 
-## Photo and live view
-
-### takePhoto
-
-Takes one photo and resolves only once the camera shows the new file. Photo or video mode is
-prepared inside and undone afterwards; the shutter command is never resent.
+## Photos and live view
 
 ```typescript
-async takePhoto(options?: { autofocus?: boolean; destination?: 'card' | 'computer' }): Promise&lt;Photo&gt;
+takePhoto(options?: { autofocus?: boolean; destination?: 'card' | 'computer' }): Promise<Photo>
+getLiveViewFrame(options?: { overlay?: boolean }): Promise<LiveViewFrame>
 ```
 
-| Parameter | Type | Required | Description |
-| --------- | ---- | -------- | ----------- |
-| **options.autofocus** | `boolean` |  | Focus before the release. Defaults to `true`. |
-| **options.destination** | `'card' \| 'computer'` |  | `card` (the default) keeps it on the card; `computer` also returns its bytes as `data`. |
+`takePhoto` resolves once the camera shows the new file. Both destinations save to the card and return its `mediaId`, `name` and `sizeBytes`; `'computer'` also returns the bytes as `data`. Autofocus is on by default, and the shutter is never sent twice.
 
-The photo carries its `mediaId`, `name` and `sizeBytes`, the same id `listMedia()` reports.
-
-On Sony, a photo taken in a movie program switches to that program's photo counterpart, or to the
-first still mode the body offers when there is none (Movie Flexible Exposure becomes Program Auto),
-and switches back afterwards. Slate waits 15 seconds plus twice the shutter speed the body reports
-with the shutter half-pressed for the image, which covers a long exposure's noise-reduction dark
-frame; Bulb keeps the plain 15 seconds. A body that announces card-index changes has a photo to
-the card confirmed from its card index.
-
-### getLiveViewFrame
-
-The current picture as a JPEG, with the camera's focus frames (0–1 from the top-left) and, with
-`overlay`, the camera's on-screen info as a PNG (where `operations.getLiveViewFrame.options.overlay`
-is supported). Each call waits for the camera's next frame; turning live view and the overlay
-output on and off happens inside.
-
-```typescript
-async getLiveViewFrame(options?: { overlay?: boolean }): Promise&lt;LiveViewFrame&gt;
-```
+`getLiveViewFrame` waits for the camera's next frame and returns a JPEG with the camera's focus frames (0–1 from the top-left). With `overlay`, it also returns the camera's on-screen display as a PNG, where supported.
 
 ## Video
 
-### startRecording
-
-Gets the camera ready (video mode, card destination), starts, and resolves once the camera reports
-recording. Record is sent once and never repeated. On the command line, `start-recording` stays in
-the foreground and stops on Ctrl-C or after `--duration`.
-
 ```typescript
-async startRecording(): Promise&lt;void&gt;
+startRecording(): Promise<void>
+stopRecording(): Promise<Clip>
+getRecordingState(): Promise<'idle' | 'starting' | 'recording' | 'stopping' | 'unknown'>
 ```
 
-### stopRecording
+`startRecording` prepares video mode and the card, and resolves once the camera reports recording. `stopRecording` is always allowed: it waits for the finished clip, puts the camera back and resolves to the clip. `'unknown'` never counts as idle.
 
-Stops, waits until a finished clip is on the card, puts the camera back, and resolves to the clip.
-Always allowed, never waits behind another operation, and never resent.
-
-```typescript
-async stopRecording(): Promise&lt;Clip&gt;
-```
-
-### getRecordingState
+## Files on the card
 
 ```typescript
-async getRecordingState(): Promise&lt;'idle' | 'starting' | 'recording' | 'stopping' | 'unknown'&gt;
+getCardStatus(): Promise<CardStatus[]>      // free space, photos and recording time left, per slot
+listMedia(): Promise<MediaItem[]>           // newest first
+getMediaPreview(id: string, size?: 'thumbnail' | 'preview'): Promise<Uint8Array>
+downloadMedia(id: string, options?: { onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<Uint8Array>
 ```
 
-What the camera reports now. Unknown never counts as idle.
+Media ids survive a reconnect. Nothing on the card is ever deleted or changed.
 
-## Card and media
+## Battery and clock
 
 ```typescript
-async getCardStatus(): Promise&lt;CardStatus[]&gt;
-async listMedia(): Promise&lt;MediaItem[]&gt;
-async getMediaPreview(id: string, size?: 'thumbnail' | 'preview'): Promise&lt;Uint8Array&gt;
-async downloadMedia(
-  id: string,
-  options?: { onProgress?: (receivedBytes: number, totalBytes: number) => void; signal?: AbortSignal }
-): Promise&lt;Uint8Array&gt;
+getBattery(): Promise<Battery>              // level, minutes left, and battery, USB or DC power
+setClock(moment?: Date): Promise<void>      // now by default
 ```
-
-`getCardStatus` reports each card slot's free space, photos left and recording time left, as far as
-the camera reports them. `listMedia` lists photos and clips newest first. Media ids survive a
-reconnect while the file stays on the card. Nothing on the card is ever deleted or changed.
-
-## Body
-
-```typescript
-async getBattery(): Promise&lt;Battery&gt;
-async setClock(moment?: Date): Promise&lt;void&gt;
-```
-
-`getBattery` gives the level, minutes left and whether the camera is on battery, USB or DC power,
-for the fields the camera reports. `setClock` sets the camera's date and time, now by default.
 
 ## Events
 
@@ -303,30 +163,20 @@ on(event: 'settingsChanged' | 'mediaAdded', handler: () => void): void
 off(event: 'settingsChanged' | 'mediaAdded', handler?: () => void): void
 ```
 
-`settingsChanged` fires when a setting changes on the camera and `mediaAdded` when a new photo or
-clip lands; read `getCapabilities()` or `listMedia()` for what changed. `off` without a handler
-removes every handler of the event. Events are library only: callbacks cannot cross a process.
-A raw `EventDefinition` from `protocolSession(camera).registry.events` is accepted too, for bench
-work.
+Read `getCapabilities()` or `listMedia()` when one fires. Events are library only; the CLI streams them with `darkgrade camera watch`.
 
-## Workflows
+## Telemetry
 
-`runBenchmark(camera, { photo, liveView })` reads everything the camera reports and, when asked,
-tries a photo and a live-view frame (`camera_run_benchmark`, `darkgrade telemetry benchmark`).
-Workflows are functions that take a `Camera` rather than methods on it.
+With telemetry on, each `Camera` call is recorded as one `call` entry with a `callId`, and the protocol commands it sent carry the same `callId`, so a failed call can be read with the exact exchange behind it. `darkgrade telemetry status` and `darkgrade telemetry opt-out` control it; the [privacy policy](https://darkgrade.com/privacy) says what is collected.
 
 ## Protocol access
 
-Raw PTP operations, property reads and writes, the registries and the vendor driver classes are
-not part of `Camera`. For bench work they are on `protocolSession(camera)` from the unsupported
-`@darkgrade/slate/protocol` entry: `send`, `get`, `set`, `readValue`,
-`getStandardPropertyStates`, `setStandardProperty`, Sony buttons and menu sessions, Canon network
-state, magnification and pan, and the driver itself. They share the Camera's session, follow the
-vendors' own names and are not confirmed the way `Camera` operations are.
+Raw PTP commands, property reads and writes, registries and vendor drivers live outside `Camera`, on `protocolSession(camera)` from the unsupported `@darkgrade/slate/protocol` entry. They share the camera's session but aren't confirmed the way `Camera` operations are.
 
 ```typescript
-import { protocolSession, SonyCamera } from '@darkgrade/slate/protocol'
+import { genericOperationRegistry, protocolSession } from '@darkgrade/slate/protocol'
 
-const driver = protocolSession(camera).driver
-if (driver instanceof SonyCamera) console.log(driver.registry.properties.PositionKeySetting.name)
+const session = protocolSession(camera)
+const reply = await session.send(genericOperationRegistry.GetDeviceInfo, {})
+console.log(session.vendorId, reply.data)
 ```

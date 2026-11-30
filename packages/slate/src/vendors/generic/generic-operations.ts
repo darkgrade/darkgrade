@@ -1,13 +1,13 @@
 import { cameraContext } from '@camera/camera-context'
 import type { CameraCapabilities, OperationAvailability } from '@camera/controls'
 import type { Clip, FocusDirection, FocusStepSize } from '@camera/driver'
-import { CameraOutcomeUnknownError, CameraRefusedError } from '@camera/errors'
+import { CameraRefusedError } from '@camera/errors'
 import type { Camera } from '@camera/index'
 import { PTPDecodeError } from '@core/ptp-errors'
 import type { OperationDefinition } from '@ptp/types/operation'
 import type { GenericCamera } from '@vendors/generic/generic-camera'
 import { readCameraObjectHandles, waitForNewCameraMovie } from '@vendors/generic/storage'
-import { messageOf } from '@vendors/generic/typed-failure'
+import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 
 /*
  * TRANSITIONAL (consolidation setup): the small helpers each brand's operations share. Standard
@@ -33,24 +33,6 @@ export function requireNudge(direction: FocusDirection, size: FocusStepSize): vo
         throw new CameraRefusedError('nudgeFocus', 'A focus step is small, medium or large')
 }
 
-/** Runs every restoration step even when one fails; reports all failures together. */
-export async function restoreAll(operation: string, steps: (() => Promise<void>)[]): Promise<void> {
-    const failures: unknown[] = []
-    for (const step of steps) {
-        try {
-            await step()
-        } catch (error) {
-            failures.push(error)
-        }
-    }
-    if (failures.length === 1) throw failures[0]
-    if (failures.length)
-        throw new CameraOutcomeUnknownError(
-            operation,
-            failures.map(messageOf).join('; ')
-        )
-}
-
 export function operationsAdvertised(
     capabilities: CameraCapabilities,
     operations: readonly OperationDefinition[]
@@ -74,14 +56,12 @@ export const wait = (milliseconds: number) => new Promise(resolve => setTimeout(
 
 /** Sony movies can take a while to close on the card after a long 4K take. */
 export const clipFinalizationMilliseconds = 30000
-/** PTP ObjectInfo's size when the real one needs a 64-bit query. */
-export const unstatedSize = 0xffffffff
 
 function clipFrom(handle: number, name: unknown, sizeBytes: number | undefined): Clip {
     return {
         mediaId: String(handle),
         name: String(name),
-        ...(sizeBytes !== undefined && Number.isSafeInteger(sizeBytes) && sizeBytes !== unstatedSize
+        ...(sizeBytes !== undefined && Number.isSafeInteger(sizeBytes) && sizeBytes !== OBJECT_SIZE_UNREPORTED
             ? { sizeBytes }
             : {}),
     }

@@ -29,5 +29,5 @@ export async function captureDriverImage(
         throw new Error('Capture to memory is only implemented for Nikon and Sony cameras')
     if (params?.autofocus === false && !options.withoutAutofocus)
         throw new Error('Capture without autofocus is only implemented for Canon EOS, Nikon and Sony cameras')
-    return driver.withStillMode(() => driver.captureImage({ includeInfo: true, includeData: true, ...params }))
+    return driver.withMode('still', () => driver.captureImage({ includeInfo: true, includeData: true, ...params }))
 }

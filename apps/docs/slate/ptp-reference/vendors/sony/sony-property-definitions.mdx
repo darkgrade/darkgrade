@@ -2,6 +2,707 @@
 title: "Sony Properties"
 ---
 
+## WhiteBalance (`0x5005`)
+
+Sony white-balance mode.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x2` | Auto | Automatic white balance |
+| `0x4` | Daylight | Daylight |
+| `0x8011` | Shade | Shade |
+| `0x8010` | Cloudy | Cloudy |
+| `0x6` | Tungsten | Tungsten / incandescent |
+| `0x8001` | Fluorescent Warm White | Warm-white fluorescent |
+| `0x8002` | Fluorescent Cool White | Cool-white fluorescent |
+| `0x8003` | Fluorescent Day White | Day-white fluorescent |
+| `0x8004` | Fluorescent Daylight | Daylight fluorescent |
+| `0x7` | Flash | Flash |
+| `0x8030` | Underwater Auto | Underwater automatic |
+| `0x8012` | Color Temperature | Explicit color temperature |
+| `0x8020` | Custom 1 | Custom white-balance preset 1 |
+| `0x8021` | Custom 2 | Custom white-balance preset 2 |
+| `0x8022` | Custom 3 | Custom white-balance preset 3 |
+| `0x8023` | Custom | Custom white-balance preset |
+
+---
+
+## FocusMode (`0x500a`)
+
+Sony focus mode.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Manual | Manual focus |
+| `0x2` | AF-S | Single-shot autofocus |
+| `0x8004` | AF-C | Continuous autofocus |
+| `0x8005` | AF-A | Automatic AF-S / AF-C selection |
+| `0x8006` | DMF | Direct manual focus |
+| `0x8007` | Manual Reverse | Reverse manual focus |
+| `0x8008` | AF-D | Depth-map assisted autofocus |
+| `0x8009` | Preset Focus | Preset focus |
+
+---
+
+## FocusArea (`0xd22c`)
+
+Sony autofocus area mode.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Custom Codec
+
+---
+
+## CompressionSetting (`0x5004`)
+
+Sony still-image recording format and JPEG/HEIF quality.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | JPEG Light | JPEG Light |
+| `0x2` | JPEG Standard | JPEG Standard |
+| `0x3` | JPEG Fine | JPEG Fine |
+| `0x4` | JPEG Extra Fine | JPEG Extra Fine |
+| `0x10` | RAW | RAW |
+| `0x11` | RAW+JPEG Light | RAW plus JPEG Light |
+| `0x12` | RAW+JPEG Standard | RAW plus JPEG Standard |
+| `0x13` | RAW+JPEG Fine | RAW plus JPEG Fine |
+| `0x14` | RAW+JPEG Extra Fine | RAW plus JPEG Extra Fine |
+| `0x31` | HEIF Light | HEIF Light |
+| `0x32` | HEIF Standard | HEIF Standard |
+| `0x33` | HEIF Fine | HEIF Fine |
+| `0x34` | HEIF Extra Fine | HEIF Extra Fine |
+| `0x41` | RAW+HEIF Light | RAW plus HEIF Light |
+| `0x42` | RAW+HEIF Standard | RAW plus HEIF Standard |
+| `0x43` | RAW+HEIF Fine | RAW plus HEIF Fine |
+| `0x44` | RAW+HEIF Extra Fine | RAW plus HEIF Extra Fine |
+
+---
+
+## SonyImageSize (`0xd203`)
+
+Sony still-image size.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Large | Large |
+| `0x2` | Medium | Medium |
+| `0x3` | Small | Small |
+
+---
+
+## AspectRatio (`0xd211`)
+
+Sony still-image aspect ratio.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | 3:2 | 3:2 |
+| `0x2` | 16:9 | 16:9 |
+| `0x3` | 4:3 | 4:3 |
+| `0x4` | 1:1 | 1:1 |
+
+---
+
+## ColorTemperature (`0xd20f`)
+
+Sony white-balance color temperature in kelvin.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Base Codec
+
+---
+
+## CreativeLook (`0xd0fa`)
+
+Sony Creative Look.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Standard | ST |
+| `0x2` | Portrait | PT |
+| `0x3` | Neutral | NT |
+| `0x4` | Vivid | VV |
+| `0x5` | Vivid 2 | VV2 |
+| `0x6` | Film | FL |
+| `0x7` | Instant | IN |
+| `0x8` | Soft highkey | SH |
+| `0x9` | Monochrome | BW (black and white) |
+| `0xa` | Sepia | SE |
+| `0xb` | Film 2 | FL2 |
+| `0xc` | Film 3 | FL3 |
+| `0x101` | Custom look 1 | Custom Look 1 |
+| `0x102` | Custom look 2 | Custom Look 2 |
+| `0x103` | Custom look 3 | Custom Look 3 |
+| `0x104` | Custom look 4 | Custom Look 4 |
+| `0x105` | Custom look 5 | Custom Look 5 |
+| `0x106` | Custom look 6 | Custom Look 6 |
+
+---
+
+## CreativeStyle (`0xd240`)
+
+Sony Creative Style.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Standard | Standard |
+| `0x2` | Vivid | Vivid |
+| `0x3` | Portrait | Portrait |
+| `0x4` | Landscape | Landscape |
+| `0x5` | Sunset | Sunset |
+| `0x6` | Monochrome | B/W (black and white) |
+| `0x7` | Light | Light |
+| `0x8` | Neutral | Neutral |
+| `0x9` | Clear | Clear |
+| `0xa` | Deep | Deep |
+| `0xb` | Night view | Night View |
+| `0xc` | Autumn leaves | Autumn Leaves |
+| `0xd` | Sepia | Sepia |
+| `0xe` | Creative box 1 | Creative BOX1 |
+| `0xf` | Creative box 2 | Creative BOX2 |
+| `0x10` | Creative box 3 | Creative BOX3 |
+| `0x11` | Creative box 4 | Creative BOX4 |
+| `0x12` | Creative box 5 | Creative BOX5 |
+| `0x13` | Creative box 6 | Creative BOX6 |
+
+---
+
+## PictureProfile (`0xd23f`)
+
+Sony Picture Profile.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | Off | Picture Profile off |
+| `0x1` | PP1 | Picture Profile 1 |
+| `0x2` | PP2 | Picture Profile 2 |
+| `0x3` | PP3 | Picture Profile 3 |
+| `0x4` | PP4 | Picture Profile 4 |
+| `0x5` | PP5 | Picture Profile 5 |
+| `0x6` | PP6 | Picture Profile 6 |
+| `0x7` | PP7 | Picture Profile 7 |
+| `0x8` | PP8 | Picture Profile 8 |
+| `0x9` | PP9 | Picture Profile 9 |
+| `0xa` | PP10 | Picture Profile 10 |
+| `0xb` | PP11 | Picture Profile 11 |
+| `0x41` | PP LUT 1 | Picture Profile LUT 1 |
+| `0x42` | PP LUT 2 | Picture Profile LUT 2 |
+| `0x43` | PP LUT 3 | Picture Profile LUT 3 |
+| `0x44` | PP LUT 4 | Picture Profile LUT 4 |
+
+---
+
+## ZoomPosition (`0xd214`)
+
+Sony lens zoom/focal position reported in millimetres.
+
+**Datatype:** UINT32
+
+**Access:** Get
+
+**Codec Type:** Custom Codec
+
+---
+
+## StillFileFormat (`0xd253`)
+
+Sony still-image file format used by current protocol-v3 bodies.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | RAW | RAW |
+| `0x2` | RAW+JPEG | RAW plus JPEG |
+| `0x3` | JPEG | JPEG |
+
+---
+
+## JpegQuality (`0xd252`)
+
+Sony JPEG quality for protocol-v3 bodies.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Extra Fine | Extra Fine |
+| `0x2` | Fine | Fine |
+| `0x3` | Standard | Standard |
+| `0x4` | Light | Light |
+
+---
+
+## MovieFileFormat (`0xd241`)
+
+Sony movie codec/container family.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x3` | AVCHD | AVCHD |
+| `0x8` | XAVC S 4K | XAVC S 4K |
+| `0x9` | XAVC S HD | XAVC S HD |
+| `0xa` | XAVC HS 8K | XAVC HS 8K |
+| `0xb` | XAVC HS 4K | XAVC HS 4K |
+| `0xc` | XAVC S 4K (modern) | XAVC S 4K on newer Sony bodies |
+| `0xd` | XAVC S HD (modern) | XAVC S HD on newer Sony bodies |
+| `0xe` | XAVC S-I 4K | XAVC S-I 4K |
+| `0xf` | XAVC S-I HD | XAVC S-I HD |
+
+---
+
+## MovieRecordingSetting (`0xd242`)
+
+Sony movie recording setting (bitrate, chroma sampling and bit depth), per the Camera Control PTP 3 reference.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | 60p 50M · XAVC S | 60p 50M · XAVC S |
+| `0x2` | 30p 50M · XAVC S | 30p 50M · XAVC S |
+| `0x3` | 24p 50M · XAVC S | 24p 50M · XAVC S |
+| `0x4` | 50p 50M · XAVC S | 50p 50M · XAVC S |
+| `0x5` | 25p 50M · XAVC S | 25p 50M · XAVC S |
+| `0x6` | 60i 24M (FX) · AVCHD | 60i 24M (FX) · AVCHD |
+| `0x7` | 50i 24M (FX) · AVCHD | 50i 24M (FX) · AVCHD |
+| `0x8` | 60i 17M (FH) · AVCHD | 60i 17M (FH) · AVCHD |
+| `0x9` | 50i 17M (FH) · AVCHD | 50i 17M (FH) · AVCHD |
+| `0xa` | 60p 28M (PS) · AVCHD | 60p 28M (PS) · AVCHD |
+| `0xb` | 50p 28M (PS) · AVCHD | 50p 28M (PS) · AVCHD |
+| `0xc` | 24p 24M (FX) · AVCHD | 24p 24M (FX) · AVCHD |
+| `0xd` | 25p 24M (FX) · AVCHD | 25p 24M (FX) · AVCHD |
+| `0xe` | 24p 17M (FH) · AVCHD | 24p 17M (FH) · AVCHD |
+| `0xf` | 25p 17M (FH) · AVCHD | 25p 17M (FH) · AVCHD |
+| `0x10` | 720 120p 50M · XAVC S | 720 120p 50M · XAVC S |
+| `0x11` | 720 100p 50M · XAVC S | 720 100p 50M · XAVC S |
+| `0x12` | 1080 30p 16M · MP4 | 1080 30p 16M · MP4 |
+| `0x13` | 1080 25p 16M · MP4 | 1080 25p 16M · MP4 |
+| `0x14` | 720 30p 6M · MP4 | 720 30p 6M · MP4 |
+| `0x15` | 720 25p 6M · MP4 | 720 25p 6M · MP4 |
+| `0x16` | 1080 60p 28M · MP4 | 1080 60p 28M · MP4 |
+| `0x17` | 1080 50p 28M · MP4 | 1080 50p 28M · MP4 |
+| `0x18` | 60p 25M · XAVC S HD | 60p 25M · XAVC S HD |
+| `0x19` | 50p 25M · XAVC S HD | 50p 25M · XAVC S HD |
+| `0x1a` | 30p 16M · XAVC S HD | 30p 16M · XAVC S HD |
+| `0x1b` | 25p 16M · XAVC S HD | 25p 16M · XAVC S HD |
+| `0x1c` | 1080 120p 100M · XAVC S HD | 1080 120p 100M · XAVC S HD |
+| `0x1d` | 1080 100p 100M · XAVC S HD | 1080 100p 100M · XAVC S HD |
+| `0x1e` | 1080 120p 60M · XAVC S HD | 1080 120p 60M · XAVC S HD |
+| `0x1f` | 1080 100p 60M · XAVC S HD | 1080 100p 60M · XAVC S HD |
+| `0x20` | 30p 100M · XAVC S 4K | 30p 100M · XAVC S 4K |
+| `0x21` | 25p 100M · XAVC S 4K | 25p 100M · XAVC S 4K |
+| `0x22` | 24p 100M · XAVC S 4K | 24p 100M · XAVC S 4K |
+| `0x23` | 30p 60M · XAVC S 4K | 30p 60M · XAVC S 4K |
+| `0x24` | 25p 60M · XAVC S 4K | 25p 60M · XAVC S 4K |
+| `0x25` | 24p 60M · XAVC S 4K | 24p 60M · XAVC S 4K |
+| `0x26` | 600M 4:2:2 10-bit | 600M 4:2:2 10-bit |
+| `0x27` | 500M 4:2:2 10-bit | 500M 4:2:2 10-bit |
+| `0x28` | 400M 4:2:0 10-bit | 400M 4:2:0 10-bit |
+| `0x29` | 300M 4:2:2 10-bit | 300M 4:2:2 10-bit |
+| `0x2a` | 280M 4:2:2 10-bit | 280M 4:2:2 10-bit |
+| `0x2b` | 250M 4:2:2 10-bit | 250M 4:2:2 10-bit |
+| `0x2c` | 240M 4:2:2 10-bit | 240M 4:2:2 10-bit |
+| `0x2d` | 222M 4:2:2 10-bit | 222M 4:2:2 10-bit |
+| `0x2e` | 200M 4:2:2 10-bit | 200M 4:2:2 10-bit |
+| `0x2f` | 200M 4:2:0 10-bit | 200M 4:2:0 10-bit |
+| `0x30` | 200M 4:2:0 8-bit | 200M 4:2:0 8-bit |
+| `0x31` | 185M 4:2:2 10-bit | 185M 4:2:2 10-bit |
+| `0x32` | 150M 4:2:0 10-bit | 150M 4:2:0 10-bit |
+| `0x33` | 150M 4:2:0 8-bit | 150M 4:2:0 8-bit |
+| `0x34` | 140M 4:2:2 10-bit | 140M 4:2:2 10-bit |
+| `0x35` | 111M 4:2:2 10-bit | 111M 4:2:2 10-bit |
+| `0x36` | 100M 4:2:2 10-bit | 100M 4:2:2 10-bit |
+| `0x37` | 100M 4:2:0 10-bit | 100M 4:2:0 10-bit |
+| `0x38` | 100M 4:2:0 8-bit | 100M 4:2:0 8-bit |
+| `0x39` | 93M 4:2:2 10-bit | 93M 4:2:2 10-bit |
+| `0x3a` | 89M 4:2:2 10-bit | 89M 4:2:2 10-bit |
+| `0x3b` | 75M 4:2:0 10-bit | 75M 4:2:0 10-bit |
+| `0x3c` | 60M 4:2:0 8-bit | 60M 4:2:0 8-bit |
+| `0x3d` | 50M 4:2:2 10-bit | 50M 4:2:2 10-bit |
+| `0x3e` | 50M 4:2:0 10-bit | 50M 4:2:0 10-bit |
+| `0x3f` | 50M 4:2:0 8-bit | 50M 4:2:0 8-bit |
+| `0x40` | 45M 4:2:0 10-bit | 45M 4:2:0 10-bit |
+| `0x41` | 30M 4:2:0 10-bit | 30M 4:2:0 10-bit |
+| `0x42` | 25M 4:2:0 8-bit | 25M 4:2:0 8-bit |
+| `0x43` | 16M 4:2:0 8-bit | 16M 4:2:0 8-bit |
+| `0x44` | 520M 4:2:2 10-bit | 520M 4:2:2 10-bit |
+| `0x45` | 260M 4:2:2 10-bit | 260M 4:2:2 10-bit |
+
+---
+
+## SubjectRecognitionInAF (`0xd157`)
+
+Sony subject recognition (face and eye detection) in AF.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Off | Off |
+| `0x2` | On | On |
+
+---
+
+## RecognitionTarget (`0xd158`)
+
+Sony subject recognition target.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Person | Person |
+| `0x2` | Animal + Bird | Animal + Bird |
+| `0x3` | Animal | Animal |
+| `0x4` | Bird | Bird |
+| `0x5` | Insect | Insect |
+| `0x6` | Car/Train | Car/Train |
+| `0x7` | Plane | Plane |
+| `0xffff` | Auto | Auto |
+
+---
+
+## RightLeftEyeSelect (`0xd159`)
+
+Sony right/left eye select for subject recognition.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Auto | Auto |
+| `0x2` | Right Eye | Right Eye |
+| `0x3` | Left Eye | Left Eye |
+
+---
+
+## FaceEyeFrameDisplay (`0xd1b8`)
+
+Sony face/eye frame display.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | OFF | OFF |
+| `0x2` | ON | ON |
+
+---
+
+## MovieRecordingFrameRate (`0xd286`)
+
+Sony movie recording frame rate, per the Camera Control PTP 3 reference.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | 120p | 120p |
+| `0x2` | 100p | 100p |
+| `0x3` | 60p | 60p |
+| `0x4` | 50p | 50p |
+| `0x5` | 30p | 30p |
+| `0x6` | 25p | 25p |
+| `0x7` | 24p | 24p |
+| `0x8` | 23.98p | 23.98p |
+| `0x9` | 29.97p | 29.97p |
+| `0xa` | 59.94p | 59.94p |
+| `0xb` | 19.98p | 19.98p |
+| `0xc` | 14.99p | 14.99p |
+| `0xd` | 12.50p | 12.50p |
+| `0xe` | 12.00p | 12.00p |
+| `0xf` | 11.99p | 11.99p |
+| `0x10` | 10.00p | 10.00p |
+| `0x11` | 9.99p | 9.99p |
+| `0x12` | 6.00p | 6.00p |
+| `0x13` | 5.99p | 5.99p |
+| `0x14` | 5.00p | 5.00p |
+| `0x15` | 4.995p | 4.995p |
+| `0x16` | 24.00p | 24.00p |
+| `0x17` | 119.88p | 119.88p |
+| `0x41` | 120i | 120i |
+| `0x42` | 100i | 100i |
+| `0x43` | 60i | 60i |
+| `0x44` | 50i | 50i |
+| `0x45` | 30i | 30i |
+| `0x46` | 25i | 25i |
+
+---
+
+## DateTimeSetting (`0xd223`)
+
+Sets the camera clock (write-only). ISO 8601 "YYYYMMDDThhmmss.s±hhmm"; valid from 2016-01-01. The result arrives as SDIE_DateTimeSettingResult.
+
+**Access:** GetSet
+
+**Codec Type:** Custom Codec
+
+---
+
+## MovieRecordingState (`0xd21d`)
+
+Sony movie-recording state.
+
+**Datatype:** UINT8
+
+**Access:** Get
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | Idle | Not recording |
+| `0x1` | Recording | Recording |
+| `0x2` | RecordingFailed | Recording failed |
+| `0x3` | IntervalRecordingWaiting | Waiting for interval recording |
+
+---
+
+## CameraOperatingMode (`0xd0bc`)
+
+Sony camera operating mode: shooting (Record) or showing the card (Playback).
+
+**Datatype:** UINT8
+
+**Access:** Get
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Record | Shooting |
+| `0x2` | Playback | Showing the card |
+
+---
+
+## ZoomEnableStatus (`0xd25b`)
+
+Whether the attached lens/configuration accepts remote zoom.
+
+**Datatype:** UINT8
+
+**Access:** Get
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | Unavailable | Remote zoom unavailable |
+| `0x1` | Enabled | Remote zoom enabled |
+
+---
+
+## ZoomScale (`0xd25c`)
+
+Sony zoom scale in thousandths.
+
+**Datatype:** UINT32
+
+**Access:** Get
+
+**Codec Type:** Base Codec
+
+---
+
+## ZoomBarInfo (`0xd25d`)
+
+Sony packed zoom-bar position information.
+
+**Datatype:** UINT32
+
+**Access:** Get
+
+**Codec Type:** Base Codec
+
+---
+
+## ZoomSpeed (`0xd25e`)
+
+Current Sony remote zoom direction/speed.
+
+**Datatype:** INT8
+
+**Access:** Get
+
+**Codec Type:** Base Codec
+
+---
+
+## ZoomSetting (`0xd25f`)
+
+Sony zoom range/type setting.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Optical Zoom Only | Optical zoom only |
+| `0x3` | Clear Image Zoom | Optical plus Clear Image Zoom |
+| `0x4` | Digital Zoom | Optical plus digital zoom |
+
+---
+
+## ZoomTypeStatus (`0xd260`)
+
+Active Sony zoom type.
+
+**Datatype:** UINT8
+
+**Access:** Get
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Optical | Optical zoom |
+| `0x2` | Smart Zoom | Smart Zoom |
+| `0x3` | Clear Image Zoom | Clear Image Zoom |
+| `0x4` | Digital Zoom | Digital zoom |
+
+---
+
 ## Aperture (`0x5007`)
 
 Get/Set the aperture value.
@@ -35,6 +736,25 @@ Get/Set the ISO sensitivity.
 **Access:** GetSet
 
 **Codec Type:** Custom Codec
+
+---
+
+## GainControlSetting (`0xd01c`)
+
+ISO auto/manual switch in Sony Flexible Exposure mode.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Auto | Automatic ISO sensitivity |
+| `0x2` | Manual | Manually selected ISO sensitivity |
 
 ---
 
@@ -74,6 +794,52 @@ AKA Exposure Bias Compensation - Get/Set the exposure bias compensation.
 
 ---
 
+## ExposureBiasCompensation (`0x5010`)
+
+Exposure bias compensation, decoded as EV.
+
+**Datatype:** INT16
+
+**Access:** GetSet
+
+**Codec Type:** Custom Codec
+
+---
+
+## ExposureMeteringMode (`0x500b`)
+
+Sony exposure metering mode.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Custom Codec
+
+---
+
+## FlashMode (`0x500c`)
+
+Sony flash mode.
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Auto | Autoflash |
+| `0x2` | Off | Flash off |
+| `0x3` | Fill | Fill-flash |
+| `0x8001` | Slow sync | Slow sync |
+| `0x8003` | Rear sync | Rear sync |
+
+---
+
 ## StillCaptureMode (`0x5013`)
 
 Get/Set the drive mode.
@@ -88,159 +854,159 @@ Get/Set the drive mode.
 
 | Value | Name | Description |
 | ----- | ---- | ----------- |
-| `0x1` | Normal | Normal |
-| `0x10002` | Continuous Shooting Hi | Continuous Shooting Hi |
-| `0x18010` | Continuous Shooting Hi+ | Continuous Shooting Hi+ |
-| `0x18011` | Continuous Shooting Hi-Live | Continuous Shooting Hi-Live |
-| `0x18012` | Continuous Shooting Lo | Continuous Shooting Lo |
-| `0x18013` | Continuous Shooting | Continuous Shooting |
-| `0x18014` | Continuous Shooting Speed Priority | Continuous Shooting Speed Priority |
-| `0x18015` | Continuous Shooting Mid | Continuous Shooting Mid |
-| `0x18016` | Continuous Shooting Mid-Live | Continuous Shooting Mid-Live |
-| `0x18017` | Continuous Shooting Lo-Live | Continuous Shooting Lo-Live |
+| `0x1` | Single | Normal |
+| `0x10002` | Continuous high | Continuous Shooting Hi |
+| `0x18010` | Continuous high+ | Continuous Shooting Hi+ |
+| `0x18011` | Continuous high live | Continuous Shooting Hi-Live |
+| `0x18012` | Continuous low | Continuous Shooting Lo |
+| `0x18013` | Continuous | Continuous Shooting |
+| `0x18014` | Continuous speed priority | Continuous Shooting Speed Priority |
+| `0x18015` | Continuous mid | Continuous Shooting Mid |
+| `0x18016` | Continuous mid live | Continuous Shooting Mid-Live |
+| `0x18017` | Continuous low live | Continuous Shooting Lo-Live |
 | `0x20003` | Timelapse | Timelapse |
-| `0x38003` | Self Timer 5 Sec. | Self Timer 5 Sec. |
-| `0x38004` | Self Timer 10 Sec. | Self Timer 10 Sec. |
-| `0x38005` | Self Timer 2 Sec. | Self Timer 2 Sec. |
-| `0x4c237` | Continuous Bracket 0.3 EV 2 Img. + | Continuous Bracket 0.3 EV 2 Img. + |
-| `0x4c23f` | Continuous Bracket 0.3 EV 2 Img. - | Continuous Bracket 0.3 EV 2 Img. - |
-| `0x48337` | Continuous Bracket 0.3 EV 3 Img. | Continuous Bracket 0.3 EV 3 Img. |
-| `0x48537` | Continuous Bracket 0.3 EV 5 Img. | Continuous Bracket 0.3 EV 5 Img. |
-| `0x48737` | Continuous Bracket 0.3 EV 7 Img. | Continuous Bracket 0.3 EV 7 Img. |
-| `0x48937` | Continuous Bracket 0.3 EV 9 Img. | Continuous Bracket 0.3 EV 9 Img. |
-| `0x4c257` | Continuous Bracket 0.5 EV 2 Img. + | Continuous Bracket 0.5 EV 2 Img. + |
-| `0x4c25f` | Continuous Bracket 0.5 EV 2 Img. - | Continuous Bracket 0.5 EV 2 Img. - |
-| `0x48357` | Continuous Bracket 0.5 EV 3 Img. | Continuous Bracket 0.5 EV 3 Img. |
-| `0x48557` | Continuous Bracket 0.5 EV 5 Img. | Continuous Bracket 0.5 EV 5 Img. |
-| `0x48757` | Continuous Bracket 0.5 EV 7 Img. | Continuous Bracket 0.5 EV 7 Img. |
-| `0x48957` | Continuous Bracket 0.5 EV 9 Img. | Continuous Bracket 0.5 EV 9 Img. |
-| `0x4c277` | Continuous Bracket 0.7 EV 2 Img. + | Continuous Bracket 0.7 EV 2 Img. + |
-| `0x4c27f` | Continuous Bracket 0.7 EV 2 Img. - | Continuous Bracket 0.7 EV 2 Img. - |
-| `0x48377` | Continuous Bracket 0.7 EV 3 Img. | Continuous Bracket 0.7 EV 3 Img. |
-| `0x48577` | Continuous Bracket 0.7 EV 5 Img. | Continuous Bracket 0.7 EV 5 Img. |
-| `0x48777` | Continuous Bracket 0.7 EV 7 Img. | Continuous Bracket 0.7 EV 7 Img. |
-| `0x48977` | Continuous Bracket 0.7 EV 9 Img. | Continuous Bracket 0.7 EV 9 Img. |
-| `0x4c211` | Continuous Bracket 1.0 EV 2 Img. + | Continuous Bracket 1.0 EV 2 Img. + |
-| `0x4c219` | Continuous Bracket 1.0 EV 2 Img. - | Continuous Bracket 1.0 EV 2 Img. - |
-| `0x48311` | Continuous Bracket 1.0 EV 3 Img. | Continuous Bracket 1.0 EV 3 Img. |
-| `0x48511` | Continuous Bracket 1.0 EV 5 Img. | Continuous Bracket 1.0 EV 5 Img. |
-| `0x48711` | Continuous Bracket 1.0 EV 7 Img. | Continuous Bracket 1.0 EV 7 Img. |
-| `0x48911` | Continuous Bracket 1.0 EV 9 Img. | Continuous Bracket 1.0 EV 9 Img. |
-| `0x4c241` | Continuous Bracket 1.3 EV 2 Img. + | Continuous Bracket 1.3 EV 2 Img. + |
-| `0x4c249` | Continuous Bracket 1.3 EV 2 Img. - | Continuous Bracket 1.3 EV 2 Img. - |
-| `0x48341` | Continuous Bracket 1.3 EV 3 Img. | Continuous Bracket 1.3 EV 3 Img. |
-| `0x48541` | Continuous Bracket 1.3 EV 5 Img. | Continuous Bracket 1.3 EV 5 Img. |
-| `0x48741` | Continuous Bracket 1.3 EV 7 Img. | Continuous Bracket 1.3 EV 7 Img. |
-| `0x4c261` | Continuous Bracket 1.5 EV 2 Img. + | Continuous Bracket 1.5 EV 2 Img. + |
-| `0x4c269` | Continuous Bracket 1.5 EV 2 Img. - | Continuous Bracket 1.5 EV 2 Img. - |
-| `0x48361` | Continuous Bracket 1.5 EV 3 Img. | Continuous Bracket 1.5 EV 3 Img. |
-| `0x48561` | Continuous Bracket 1.5 EV 5 Img. | Continuous Bracket 1.5 EV 5 Img. |
-| `0x48761` | Continuous Bracket 1.5 EV 7 Img. | Continuous Bracket 1.5 EV 7 Img. |
-| `0x4c281` | Continuous Bracket 1.7 EV 2 Img. + | Continuous Bracket 1.7 EV 2 Img. + |
-| `0x4c289` | Continuous Bracket 1.7 EV 2 Img. - | Continuous Bracket 1.7 EV 2 Img. - |
-| `0x48381` | Continuous Bracket 1.7 EV 3 Img. | Continuous Bracket 1.7 EV 3 Img. |
-| `0x48581` | Continuous Bracket 1.7 EV 5 Img. | Continuous Bracket 1.7 EV 5 Img. |
-| `0x48781` | Continuous Bracket 1.7 EV 7 Img. | Continuous Bracket 1.7 EV 7 Img. |
-| `0x4c221` | Continuous Bracket 2.0 EV 2 Img. + | Continuous Bracket 2.0 EV 2 Img. + |
-| `0x4c229` | Continuous Bracket 2.0 EV 2 Img. - | Continuous Bracket 2.0 EV 2 Img. - |
-| `0x48321` | Continuous Bracket 2.0 EV 3 Img. | Continuous Bracket 2.0 EV 3 Img. |
-| `0x48521` | Continuous Bracket 2.0 EV 5 Img. | Continuous Bracket 2.0 EV 5 Img. |
-| `0x48721` | Continuous Bracket 2.0 EV 7 Img. | Continuous Bracket 2.0 EV 7 Img. |
-| `0x4c251` | Continuous Bracket 2.3 EV 2 Img. + | Continuous Bracket 2.3 EV 2 Img. + |
-| `0x4c259` | Continuous Bracket 2.3 EV 2 Img. - | Continuous Bracket 2.3 EV 2 Img. - |
-| `0x48351` | Continuous Bracket 2.3 EV 3 Img. | Continuous Bracket 2.3 EV 3 Img. |
-| `0x48551` | Continuous Bracket 2.3 EV 5 Img. | Continuous Bracket 2.3 EV 5 Img. |
-| `0x4c271` | Continuous Bracket 2.5 EV 2 Img. + | Continuous Bracket 2.5 EV 2 Img. + |
-| `0x4c279` | Continuous Bracket 2.5 EV 2 Img. - | Continuous Bracket 2.5 EV 2 Img. - |
-| `0x48371` | Continuous Bracket 2.5 EV 3 Img. | Continuous Bracket 2.5 EV 3 Img. |
-| `0x48571` | Continuous Bracket 2.5 EV 5 Img. | Continuous Bracket 2.5 EV 5 Img. |
-| `0x4c291` | Continuous Bracket 2.7 EV 2 Img. + | Continuous Bracket 2.7 EV 2 Img. + |
-| `0x4c299` | Continuous Bracket 2.7 EV 2 Img. - | Continuous Bracket 2.7 EV 2 Img. - |
-| `0x48391` | Continuous Bracket 2.7 EV 3 Img. | Continuous Bracket 2.7 EV 3 Img. |
-| `0x48591` | Continuous Bracket 2.7 EV 5 Img. | Continuous Bracket 2.7 EV 5 Img. |
-| `0x4c231` | Continuous Bracket 3.0 EV 2 Img. + | Continuous Bracket 3.0 EV 2 Img. + |
-| `0x4c239` | Continuous Bracket 3.0 EV 2 Img. - | Continuous Bracket 3.0 EV 2 Img. - |
-| `0x48331` | Continuous Bracket 3.0 EV 3 Img. | Continuous Bracket 3.0 EV 3 Img. |
-| `0x48531` | Continuous Bracket 3.0 EV 5 Img. | Continuous Bracket 3.0 EV 5 Img. |
-| `0x5c236` | Single Bracket 0.3 EV 2 Img. + | Single Bracket 0.3 EV 2 Img. + |
-| `0x5c23e` | Single Bracket 0.3 EV 2 Img. - | Single Bracket 0.3 EV 2 Img. - |
-| `0x58336` | Single Bracket 0.3 EV 3 Img. | Single Bracket 0.3 EV 3 Img. |
-| `0x58536` | Single Bracket 0.3 EV 5 Img. | Single Bracket 0.3 EV 5 Img. |
-| `0x58736` | Single Bracket 0.3 EV 7 Img. | Single Bracket 0.3 EV 7 Img. |
-| `0x58936` | Single Bracket 0.3 EV 9 Img. | Single Bracket 0.3 EV 9 Img. |
-| `0x5c256` | Single Bracket 0.5 EV 2 Img. + | Single Bracket 0.5 EV 2 Img. + |
-| `0x5c25e` | Single Bracket 0.5 EV 2 Img. - | Single Bracket 0.5 EV 2 Img. - |
-| `0x58356` | Single Bracket 0.5 EV 3 Img. | Single Bracket 0.5 EV 3 Img. |
-| `0x58556` | Single Bracket 0.5 EV 5 Img. | Single Bracket 0.5 EV 5 Img. |
-| `0x58756` | Single Bracket 0.5 EV 7 Img. | Single Bracket 0.5 EV 7 Img. |
-| `0x58956` | Single Bracket 0.5 EV 9 Img. | Single Bracket 0.5 EV 9 Img. |
-| `0x5c276` | Single Bracket 0.7 EV 2 Img. + | Single Bracket 0.7 EV 2 Img. + |
-| `0x5c27e` | Single Bracket 0.7 EV 2 Img. - | Single Bracket 0.7 EV 2 Img. - |
-| `0x58376` | Single Bracket 0.7 EV 3 Img. | Single Bracket 0.7 EV 3 Img. |
-| `0x58576` | Single Bracket 0.7 EV 5 Img. | Single Bracket 0.7 EV 5 Img. |
-| `0x58776` | Single Bracket 0.7 EV 7 Img. | Single Bracket 0.7 EV 7 Img. |
-| `0x58976` | Single Bracket 0.7 EV 9 Img. | Single Bracket 0.7 EV 9 Img. |
-| `0x5c210` | Single Bracket 1.0 EV 2 Img. + | Single Bracket 1.0 EV 2 Img. + |
-| `0x5c218` | Single Bracket 1.0 EV 2 Img. - | Single Bracket 1.0 EV 2 Img. - |
-| `0x58310` | Single Bracket 1.0 EV 3 Img. | Single Bracket 1.0 EV 3 Img. |
-| `0x58510` | Single Bracket 1.0 EV 5 Img. | Single Bracket 1.0 EV 5 Img. |
-| `0x58710` | Single Bracket 1.0 EV 7 Img. | Single Bracket 1.0 EV 7 Img. |
-| `0x58910` | Single Bracket 1.0 EV 9 Img. | Single Bracket 1.0 EV 9 Img. |
-| `0x5c240` | Single Bracket 1.3 EV 2 Img. + | Single Bracket 1.3 EV 2 Img. + |
-| `0x5c248` | Single Bracket 1.3 EV 2 Img. - | Single Bracket 1.3 EV 2 Img. - |
-| `0x58340` | Single Bracket 1.3 EV 3 Img. | Single Bracket 1.3 EV 3 Img. |
-| `0x58540` | Single Bracket 1.3 EV 5 Img. | Single Bracket 1.3 EV 5 Img. |
-| `0x58740` | Single Bracket 1.3 EV 7 Img. | Single Bracket 1.3 EV 7 Img. |
-| `0x5c260` | Single Bracket 1.5 EV 2 Img. + | Single Bracket 1.5 EV 2 Img. + |
-| `0x5c268` | Single Bracket 1.5 EV 2 Img. - | Single Bracket 1.5 EV 2 Img. - |
-| `0x58360` | Single Bracket 1.5 EV 3 Img. | Single Bracket 1.5 EV 3 Img. |
-| `0x58560` | Single Bracket 1.5 EV 5 Img. | Single Bracket 1.5 EV 5 Img. |
-| `0x58760` | Single Bracket 1.5 EV 7 Img. | Single Bracket 1.5 EV 7 Img. |
-| `0x5c280` | Single Bracket 1.7 EV 2 Img. + | Single Bracket 1.7 EV 2 Img. + |
-| `0x5c288` | Single Bracket 1.7 EV 2 Img. - | Single Bracket 1.7 EV 2 Img. - |
-| `0x58380` | Single Bracket 1.7 EV 3 Img. | Single Bracket 1.7 EV 3 Img. |
-| `0x58580` | Single Bracket 1.7 EV 5 Img. | Single Bracket 1.7 EV 5 Img. |
-| `0x58780` | Single Bracket 1.7 EV 7 Img. | Single Bracket 1.7 EV 7 Img. |
-| `0x5c220` | Single Bracket 2.0 EV 2 Img. + | Single Bracket 2.0 EV 2 Img. + |
-| `0x5c228` | Single Bracket 2.0 EV 2 Img. - | Single Bracket 2.0 EV 2 Img. - |
-| `0x58320` | Single Bracket 2.0 EV 3 Img. | Single Bracket 2.0 EV 3 Img. |
-| `0x58520` | Single Bracket 2.0 EV 5 Img. | Single Bracket 2.0 EV 5 Img. |
-| `0x58720` | Single Bracket 2.0 EV 7 Img. | Single Bracket 2.0 EV 7 Img. |
-| `0x5c250` | Single Bracket 2.3 EV 2 Img. + | Single Bracket 2.3 EV 2 Img. + |
-| `0x5c258` | Single Bracket 2.3 EV 2 Img. - | Single Bracket 2.3 EV 2 Img. - |
-| `0x58350` | Single Bracket 2.3 EV 3 Img. | Single Bracket 2.3 EV 3 Img. |
-| `0x58550` | Single Bracket 2.3 EV 5 Img. | Single Bracket 2.3 EV 5 Img. |
-| `0x5c270` | Single Bracket 2.5 EV 2 Img. + | Single Bracket 2.5 EV 2 Img. + |
-| `0x5c278` | Single Bracket 2.5 EV 2 Img. - | Single Bracket 2.5 EV 2 Img. - |
-| `0x58370` | Single Bracket 2.5 EV 3 Img. | Single Bracket 2.5 EV 3 Img. |
-| `0x58570` | Single Bracket 2.5 EV 5 Img. | Single Bracket 2.5 EV 5 Img. |
-| `0x5c290` | Single Bracket 2.7 EV 2 Img. + | Single Bracket 2.7 EV 2 Img. + |
-| `0x5c298` | Single Bracket 2.7 EV 2 Img. - | Single Bracket 2.7 EV 2 Img. - |
-| `0x58390` | Single Bracket 2.7 EV 3 Img. | Single Bracket 2.7 EV 3 Img. |
-| `0x58590` | Single Bracket 2.7 EV 5 Img. | Single Bracket 2.7 EV 5 Img. |
-| `0x5c230` | Single Bracket 3.0 EV 2 Img. + | Single Bracket 3.0 EV 2 Img. + |
-| `0x5c238` | Single Bracket 3.0 EV 2 Img. - | Single Bracket 3.0 EV 2 Img. - |
-| `0x58330` | Single Bracket 3.0 EV 3 Img. | Single Bracket 3.0 EV 3 Img. |
-| `0x58530` | Single Bracket 3.0 EV 5 Img. | Single Bracket 3.0 EV 5 Img. |
-| `0x68018` | White Balance Bracket Lo | White Balance Bracket Lo |
-| `0x68028` | White Balance Bracket Hi | White Balance Bracket Hi |
-| `0x78019` | DRO Bracket Lo | DRO Bracket Lo |
-| `0x78029` | DRO Bracket Hi | DRO Bracket Hi |
-| `0x7801a` | LPF Bracket | LPF Bracket |
-| `0x7800a` | Remote Commander | Remote Commander |
-| `0x7800b` | Mirror Up | Mirror Up |
-| `0x78006` | Self Portrait 1 Person | Self Portrait 1 Person |
-| `0x78007` | Self Portrait 2 People | Self Portrait 2 People |
-| `0x88008` | Continuous Self Timer 3 Img. | Continuous Self Timer 3 Img. |
-| `0x88009` | Continuous Self Timer 5 Img. | Continuous Self Timer 5 Img. |
-| `0x8800c` | Continuous Self Timer 3 Img. 5 Sec. | Continuous Self Timer 3 Img. 5 Sec. |
-| `0x8800d` | Continuous Self Timer 5 Img. 5 Sec. | Continuous Self Timer 5 Img. 5 Sec. |
-| `0x8800e` | Continuous Self Timer 3 Img. 2 Sec. | Continuous Self Timer 3 Img. 2 Sec. |
-| `0x8800f` | Continuous Self Timer 5 Img. 2 Sec. | Continuous Self Timer 5 Img. 2 Sec. |
-| `0x98030` | Spot Burst Shooting Lo | Spot Burst Shooting Lo |
-| `0x98031` | Spot Burst Shooting Mid | Spot Burst Shooting Mid |
-| `0x98032` | Spot Burst Shooting Hi | Spot Burst Shooting Hi |
-| `0xa8040` | Focus Bracket | Focus Bracket |
+| `0x38003` | Self-timer 5 s | Self Timer 5 Sec. |
+| `0x38004` | Self-timer 10 s | Self Timer 10 Sec. |
+| `0x38005` | Self-timer 2 s | Self Timer 2 Sec. |
+| `0x4c237` | Continuous bracket 0.3 EV 2 frames + | Continuous Bracket 0.3 EV 2 Img. + |
+| `0x4c23f` | Continuous bracket 0.3 EV 2 frames - | Continuous Bracket 0.3 EV 2 Img. - |
+| `0x48337` | Continuous bracket 0.3 EV 3 frames | Continuous Bracket 0.3 EV 3 Img. |
+| `0x48537` | Continuous bracket 0.3 EV 5 frames | Continuous Bracket 0.3 EV 5 Img. |
+| `0x48737` | Continuous bracket 0.3 EV 7 frames | Continuous Bracket 0.3 EV 7 Img. |
+| `0x48937` | Continuous bracket 0.3 EV 9 frames | Continuous Bracket 0.3 EV 9 Img. |
+| `0x4c257` | Continuous bracket 0.5 EV 2 frames + | Continuous Bracket 0.5 EV 2 Img. + |
+| `0x4c25f` | Continuous bracket 0.5 EV 2 frames - | Continuous Bracket 0.5 EV 2 Img. - |
+| `0x48357` | Continuous bracket 0.5 EV 3 frames | Continuous Bracket 0.5 EV 3 Img. |
+| `0x48557` | Continuous bracket 0.5 EV 5 frames | Continuous Bracket 0.5 EV 5 Img. |
+| `0x48757` | Continuous bracket 0.5 EV 7 frames | Continuous Bracket 0.5 EV 7 Img. |
+| `0x48957` | Continuous bracket 0.5 EV 9 frames | Continuous Bracket 0.5 EV 9 Img. |
+| `0x4c277` | Continuous bracket 0.7 EV 2 frames + | Continuous Bracket 0.7 EV 2 Img. + |
+| `0x4c27f` | Continuous bracket 0.7 EV 2 frames - | Continuous Bracket 0.7 EV 2 Img. - |
+| `0x48377` | Continuous bracket 0.7 EV 3 frames | Continuous Bracket 0.7 EV 3 Img. |
+| `0x48577` | Continuous bracket 0.7 EV 5 frames | Continuous Bracket 0.7 EV 5 Img. |
+| `0x48777` | Continuous bracket 0.7 EV 7 frames | Continuous Bracket 0.7 EV 7 Img. |
+| `0x48977` | Continuous bracket 0.7 EV 9 frames | Continuous Bracket 0.7 EV 9 Img. |
+| `0x4c211` | Continuous bracket 1.0 EV 2 frames + | Continuous Bracket 1.0 EV 2 Img. + |
+| `0x4c219` | Continuous bracket 1.0 EV 2 frames - | Continuous Bracket 1.0 EV 2 Img. - |
+| `0x48311` | Continuous bracket 1.0 EV 3 frames | Continuous Bracket 1.0 EV 3 Img. |
+| `0x48511` | Continuous bracket 1.0 EV 5 frames | Continuous Bracket 1.0 EV 5 Img. |
+| `0x48711` | Continuous bracket 1.0 EV 7 frames | Continuous Bracket 1.0 EV 7 Img. |
+| `0x48911` | Continuous bracket 1.0 EV 9 frames | Continuous Bracket 1.0 EV 9 Img. |
+| `0x4c241` | Continuous bracket 1.3 EV 2 frames + | Continuous Bracket 1.3 EV 2 Img. + |
+| `0x4c249` | Continuous bracket 1.3 EV 2 frames - | Continuous Bracket 1.3 EV 2 Img. - |
+| `0x48341` | Continuous bracket 1.3 EV 3 frames | Continuous Bracket 1.3 EV 3 Img. |
+| `0x48541` | Continuous bracket 1.3 EV 5 frames | Continuous Bracket 1.3 EV 5 Img. |
+| `0x48741` | Continuous bracket 1.3 EV 7 frames | Continuous Bracket 1.3 EV 7 Img. |
+| `0x4c261` | Continuous bracket 1.5 EV 2 frames + | Continuous Bracket 1.5 EV 2 Img. + |
+| `0x4c269` | Continuous bracket 1.5 EV 2 frames - | Continuous Bracket 1.5 EV 2 Img. - |
+| `0x48361` | Continuous bracket 1.5 EV 3 frames | Continuous Bracket 1.5 EV 3 Img. |
+| `0x48561` | Continuous bracket 1.5 EV 5 frames | Continuous Bracket 1.5 EV 5 Img. |
+| `0x48761` | Continuous bracket 1.5 EV 7 frames | Continuous Bracket 1.5 EV 7 Img. |
+| `0x4c281` | Continuous bracket 1.7 EV 2 frames + | Continuous Bracket 1.7 EV 2 Img. + |
+| `0x4c289` | Continuous bracket 1.7 EV 2 frames - | Continuous Bracket 1.7 EV 2 Img. - |
+| `0x48381` | Continuous bracket 1.7 EV 3 frames | Continuous Bracket 1.7 EV 3 Img. |
+| `0x48581` | Continuous bracket 1.7 EV 5 frames | Continuous Bracket 1.7 EV 5 Img. |
+| `0x48781` | Continuous bracket 1.7 EV 7 frames | Continuous Bracket 1.7 EV 7 Img. |
+| `0x4c221` | Continuous bracket 2.0 EV 2 frames + | Continuous Bracket 2.0 EV 2 Img. + |
+| `0x4c229` | Continuous bracket 2.0 EV 2 frames - | Continuous Bracket 2.0 EV 2 Img. - |
+| `0x48321` | Continuous bracket 2.0 EV 3 frames | Continuous Bracket 2.0 EV 3 Img. |
+| `0x48521` | Continuous bracket 2.0 EV 5 frames | Continuous Bracket 2.0 EV 5 Img. |
+| `0x48721` | Continuous bracket 2.0 EV 7 frames | Continuous Bracket 2.0 EV 7 Img. |
+| `0x4c251` | Continuous bracket 2.3 EV 2 frames + | Continuous Bracket 2.3 EV 2 Img. + |
+| `0x4c259` | Continuous bracket 2.3 EV 2 frames - | Continuous Bracket 2.3 EV 2 Img. - |
+| `0x48351` | Continuous bracket 2.3 EV 3 frames | Continuous Bracket 2.3 EV 3 Img. |
+| `0x48551` | Continuous bracket 2.3 EV 5 frames | Continuous Bracket 2.3 EV 5 Img. |
+| `0x4c271` | Continuous bracket 2.5 EV 2 frames + | Continuous Bracket 2.5 EV 2 Img. + |
+| `0x4c279` | Continuous bracket 2.5 EV 2 frames - | Continuous Bracket 2.5 EV 2 Img. - |
+| `0x48371` | Continuous bracket 2.5 EV 3 frames | Continuous Bracket 2.5 EV 3 Img. |
+| `0x48571` | Continuous bracket 2.5 EV 5 frames | Continuous Bracket 2.5 EV 5 Img. |
+| `0x4c291` | Continuous bracket 2.7 EV 2 frames + | Continuous Bracket 2.7 EV 2 Img. + |
+| `0x4c299` | Continuous bracket 2.7 EV 2 frames - | Continuous Bracket 2.7 EV 2 Img. - |
+| `0x48391` | Continuous bracket 2.7 EV 3 frames | Continuous Bracket 2.7 EV 3 Img. |
+| `0x48591` | Continuous bracket 2.7 EV 5 frames | Continuous Bracket 2.7 EV 5 Img. |
+| `0x4c231` | Continuous bracket 3.0 EV 2 frames + | Continuous Bracket 3.0 EV 2 Img. + |
+| `0x4c239` | Continuous bracket 3.0 EV 2 frames - | Continuous Bracket 3.0 EV 2 Img. - |
+| `0x48331` | Continuous bracket 3.0 EV 3 frames | Continuous Bracket 3.0 EV 3 Img. |
+| `0x48531` | Continuous bracket 3.0 EV 5 frames | Continuous Bracket 3.0 EV 5 Img. |
+| `0x5c236` | Single bracket 0.3 EV 2 frames + | Single Bracket 0.3 EV 2 Img. + |
+| `0x5c23e` | Single bracket 0.3 EV 2 frames - | Single Bracket 0.3 EV 2 Img. - |
+| `0x58336` | Single bracket 0.3 EV 3 frames | Single Bracket 0.3 EV 3 Img. |
+| `0x58536` | Single bracket 0.3 EV 5 frames | Single Bracket 0.3 EV 5 Img. |
+| `0x58736` | Single bracket 0.3 EV 7 frames | Single Bracket 0.3 EV 7 Img. |
+| `0x58936` | Single bracket 0.3 EV 9 frames | Single Bracket 0.3 EV 9 Img. |
+| `0x5c256` | Single bracket 0.5 EV 2 frames + | Single Bracket 0.5 EV 2 Img. + |
+| `0x5c25e` | Single bracket 0.5 EV 2 frames - | Single Bracket 0.5 EV 2 Img. - |
+| `0x58356` | Single bracket 0.5 EV 3 frames | Single Bracket 0.5 EV 3 Img. |
+| `0x58556` | Single bracket 0.5 EV 5 frames | Single Bracket 0.5 EV 5 Img. |
+| `0x58756` | Single bracket 0.5 EV 7 frames | Single Bracket 0.5 EV 7 Img. |
+| `0x58956` | Single bracket 0.5 EV 9 frames | Single Bracket 0.5 EV 9 Img. |
+| `0x5c276` | Single bracket 0.7 EV 2 frames + | Single Bracket 0.7 EV 2 Img. + |
+| `0x5c27e` | Single bracket 0.7 EV 2 frames - | Single Bracket 0.7 EV 2 Img. - |
+| `0x58376` | Single bracket 0.7 EV 3 frames | Single Bracket 0.7 EV 3 Img. |
+| `0x58576` | Single bracket 0.7 EV 5 frames | Single Bracket 0.7 EV 5 Img. |
+| `0x58776` | Single bracket 0.7 EV 7 frames | Single Bracket 0.7 EV 7 Img. |
+| `0x58976` | Single bracket 0.7 EV 9 frames | Single Bracket 0.7 EV 9 Img. |
+| `0x5c210` | Single bracket 1.0 EV 2 frames + | Single Bracket 1.0 EV 2 Img. + |
+| `0x5c218` | Single bracket 1.0 EV 2 frames - | Single Bracket 1.0 EV 2 Img. - |
+| `0x58310` | Single bracket 1.0 EV 3 frames | Single Bracket 1.0 EV 3 Img. |
+| `0x58510` | Single bracket 1.0 EV 5 frames | Single Bracket 1.0 EV 5 Img. |
+| `0x58710` | Single bracket 1.0 EV 7 frames | Single Bracket 1.0 EV 7 Img. |
+| `0x58910` | Single bracket 1.0 EV 9 frames | Single Bracket 1.0 EV 9 Img. |
+| `0x5c240` | Single bracket 1.3 EV 2 frames + | Single Bracket 1.3 EV 2 Img. + |
+| `0x5c248` | Single bracket 1.3 EV 2 frames - | Single Bracket 1.3 EV 2 Img. - |
+| `0x58340` | Single bracket 1.3 EV 3 frames | Single Bracket 1.3 EV 3 Img. |
+| `0x58540` | Single bracket 1.3 EV 5 frames | Single Bracket 1.3 EV 5 Img. |
+| `0x58740` | Single bracket 1.3 EV 7 frames | Single Bracket 1.3 EV 7 Img. |
+| `0x5c260` | Single bracket 1.5 EV 2 frames + | Single Bracket 1.5 EV 2 Img. + |
+| `0x5c268` | Single bracket 1.5 EV 2 frames - | Single Bracket 1.5 EV 2 Img. - |
+| `0x58360` | Single bracket 1.5 EV 3 frames | Single Bracket 1.5 EV 3 Img. |
+| `0x58560` | Single bracket 1.5 EV 5 frames | Single Bracket 1.5 EV 5 Img. |
+| `0x58760` | Single bracket 1.5 EV 7 frames | Single Bracket 1.5 EV 7 Img. |
+| `0x5c280` | Single bracket 1.7 EV 2 frames + | Single Bracket 1.7 EV 2 Img. + |
+| `0x5c288` | Single bracket 1.7 EV 2 frames - | Single Bracket 1.7 EV 2 Img. - |
+| `0x58380` | Single bracket 1.7 EV 3 frames | Single Bracket 1.7 EV 3 Img. |
+| `0x58580` | Single bracket 1.7 EV 5 frames | Single Bracket 1.7 EV 5 Img. |
+| `0x58780` | Single bracket 1.7 EV 7 frames | Single Bracket 1.7 EV 7 Img. |
+| `0x5c220` | Single bracket 2.0 EV 2 frames + | Single Bracket 2.0 EV 2 Img. + |
+| `0x5c228` | Single bracket 2.0 EV 2 frames - | Single Bracket 2.0 EV 2 Img. - |
+| `0x58320` | Single bracket 2.0 EV 3 frames | Single Bracket 2.0 EV 3 Img. |
+| `0x58520` | Single bracket 2.0 EV 5 frames | Single Bracket 2.0 EV 5 Img. |
+| `0x58720` | Single bracket 2.0 EV 7 frames | Single Bracket 2.0 EV 7 Img. |
+| `0x5c250` | Single bracket 2.3 EV 2 frames + | Single Bracket 2.3 EV 2 Img. + |
+| `0x5c258` | Single bracket 2.3 EV 2 frames - | Single Bracket 2.3 EV 2 Img. - |
+| `0x58350` | Single bracket 2.3 EV 3 frames | Single Bracket 2.3 EV 3 Img. |
+| `0x58550` | Single bracket 2.3 EV 5 frames | Single Bracket 2.3 EV 5 Img. |
+| `0x5c270` | Single bracket 2.5 EV 2 frames + | Single Bracket 2.5 EV 2 Img. + |
+| `0x5c278` | Single bracket 2.5 EV 2 frames - | Single Bracket 2.5 EV 2 Img. - |
+| `0x58370` | Single bracket 2.5 EV 3 frames | Single Bracket 2.5 EV 3 Img. |
+| `0x58570` | Single bracket 2.5 EV 5 frames | Single Bracket 2.5 EV 5 Img. |
+| `0x5c290` | Single bracket 2.7 EV 2 frames + | Single Bracket 2.7 EV 2 Img. + |
+| `0x5c298` | Single bracket 2.7 EV 2 frames - | Single Bracket 2.7 EV 2 Img. - |
+| `0x58390` | Single bracket 2.7 EV 3 frames | Single Bracket 2.7 EV 3 Img. |
+| `0x58590` | Single bracket 2.7 EV 5 frames | Single Bracket 2.7 EV 5 Img. |
+| `0x5c230` | Single bracket 3.0 EV 2 frames + | Single Bracket 3.0 EV 2 Img. + |
+| `0x5c238` | Single bracket 3.0 EV 2 frames - | Single Bracket 3.0 EV 2 Img. - |
+| `0x58330` | Single bracket 3.0 EV 3 frames | Single Bracket 3.0 EV 3 Img. |
+| `0x58530` | Single bracket 3.0 EV 5 frames | Single Bracket 3.0 EV 5 Img. |
+| `0x68018` | White balance bracket low | White Balance Bracket Lo |
+| `0x68028` | White balance bracket high | White Balance Bracket Hi |
+| `0x78019` | DRO bracket low | DRO Bracket Lo |
+| `0x78029` | DRO bracket high | DRO Bracket Hi |
+| `0x7801a` | LPF bracket | LPF Bracket |
+| `0x7800a` | Remote commander | Remote Commander |
+| `0x7800b` | Mirror up | Mirror Up |
+| `0x78006` | Self-portrait 1 person | Self Portrait 1 Person |
+| `0x78007` | Self-portrait 2 people | Self Portrait 2 People |
+| `0x88008` | Continuous self-timer 3 frames | Continuous Self Timer 3 Img. |
+| `0x88009` | Continuous self-timer 5 frames | Continuous Self Timer 5 Img. |
+| `0x8800c` | Continuous self-timer 3 frames 5 s | Continuous Self Timer 3 Img. 5 Sec. |
+| `0x8800d` | Continuous self-timer 5 frames 5 s | Continuous Self Timer 5 Img. 5 Sec. |
+| `0x8800e` | Continuous self-timer 3 frames 2 s | Continuous Self Timer 3 Img. 2 Sec. |
+| `0x8800f` | Continuous self-timer 5 frames 2 s | Continuous Self Timer 5 Img. 2 Sec. |
+| `0x98030` | Spot burst low | Spot Burst Shooting Lo |
+| `0x98031` | Spot burst mid | Spot Burst Shooting Mid |
+| `0x98032` | Spot burst high | Spot Burst Shooting Hi |
+| `0xa8040` | Focus bracket | Focus Bracket |
 
 ---
 
@@ -260,6 +1026,48 @@ Get/Set the OSD image mode
 | ----- | ---- | ----------- |
 | `0x0` | OFF | OFF |
 | `0x1` | ON | ON |
+
+---
+
+## DeviceOverheatingState (`0xd251`)
+
+Whether the body is approaching or at its thermal shutdown.
+
+**Datatype:** UINT8
+
+**Access:** Get
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | Not Overheating | Normal temperature |
+| `0x1` | Pre-Overheating | Approaching the thermal shutdown |
+| `0x2` | Overheating | The body will power off to cool down |
+
+---
+
+## UsbPowerSupply (`0xd150`)
+
+Whether the body draws power over USB. On keeps a body alive on USB VBUS even when its battery supply is cut.
+
+**Datatype:** UINT8
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | Off | Run from the battery or dummy battery only |
+| `0x2` | On | Draw power from USB |
+| `0x3` | Auto | Automatic |
+| `0x4` | Port 1 | Draw power from USB port 1 |
+| `0x5` | Port 2 | Draw power from USB port 2 |
 
 ---
 
@@ -287,7 +1095,7 @@ Get the live view status.
 
 Get the information of still image save destination.
 
-**Datatype:** UINT8
+**Datatype:** UINT16
 
 **Access:** GetSet
 
@@ -297,8 +1105,8 @@ Get the information of still image save destination.
 
 | Value | Name | Description |
 | ----- | ---- | ----------- |
-| `0x1` | CAMERA_DEVICE | CAMERA_DEVICE |
-| `0x10` | HOST_DEVICE | HOST_DEVICE |
+| `0x10` | CAMERA_DEVICE | Save to camera card |
+| `0x1` | HOST_DEVICE | Transfer from camera memory to host |
 | `0x11` | BOTH_DEVICES | BOTH_DEVICES |
 
 ---
@@ -330,15 +1138,6 @@ Set live view enable. When using Live View while connected in "Remote Control wi
 
 **Access:** GetSet
 
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x1` | DISABLE | DISABLE |
-| `0x2` | ENABLE | ENABLE |
-
 ---
 
 ## SetPostViewEnable (`0xd312`)
@@ -348,15 +1147,6 @@ Set post view enable. When using Live View while connected in "Remote Control wi
 **Datatype:** UINT16
 
 **Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x1` | DISABLE | DISABLE |
-| `0x2` | ENABLE | ENABLE |
 
 ---
 
@@ -380,15 +1170,6 @@ Control shutter half-release (S1) (focus) button.
 
 **Access:** GetSet
 
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x1` | UP | UP |
-| `0x2` | DOWN | DOWN |
-
 ---
 
 ## ShutterReleaseButton (`0xd2c2`)
@@ -398,15 +1179,6 @@ Control shutter release (S2) button.
 **Datatype:** UINT16
 
 **Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x1` | UP | UP |
-| `0x2` | DOWN | DOWN |
 
 ---
 
@@ -418,15 +1190,6 @@ Execute shutter half-release (S1) and shutter release (S2) buttons.
 
 **Access:** GetSet
 
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x1` | UP | UP |
-| `0x2` | DOWN | DOWN |
-
 ---
 
 ## MovieRecButton (`0xd2c8`)
@@ -436,15 +1199,6 @@ Control movie record button (hold)
 **Datatype:** UINT16
 
 **Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x1` | UP | UP |
-| `0x2` | DOWN | DOWN |
 
 ---
 

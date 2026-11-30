@@ -6,7 +6,7 @@ title: "Canon Properties"
 
 Canon Aperture (f-stop)
 
-**Datatype:** UINT16
+**Access:** GetSet
 
 **Codec Type:** Enum Codec
 
@@ -77,7 +77,7 @@ Canon Aperture (f-stop)
 
 Canon Shutter Speed
 
-**Datatype:** UINT16
+**Access:** GetSet
 
 **Codec Type:** Enum Codec
 
@@ -169,7 +169,7 @@ Canon Shutter Speed
 
 Canon ISO Sensitivity
 
-**Datatype:** UINT16
+**Access:** GetSet
 
 **Codec Type:** Enum Codec
 
@@ -227,19 +227,11 @@ Canon ISO Sensitivity
 
 Canon Exposure Compensation
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonAutoExposureMode (`0xd105`)
 
 Canon Auto Exposure Mode
-
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
 
 ---
 
@@ -247,9 +239,27 @@ Canon Auto Exposure Mode
 
 Canon Drive Mode
 
-**Datatype:** 4
+**Access:** GetSet
 
-**Codec Type:** Custom Codec
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | Single | Single shooting |
+| `0x1` | Continuous | Continuous shooting |
+| `0x4` | Continuous high | High-speed continuous |
+| `0x5` | Continuous low | Low-speed continuous |
+| `0x6` | Single soft | Single silent (soft) shooting |
+| `0x7` | Self-timer continuous | Self-timer, continuous |
+| `0x10` | Self-timer 10 s | Self-timer 10 seconds |
+| `0x11` | Self-timer 2 s | Self-timer 2 seconds |
+| `0x12` | Continuous high+ | High-speed continuous plus |
+| `0x13` | Single silent | Silent single shooting |
+| `0x14` | Continuous soft | Silent (soft) continuous shooting |
+| `0x15` | Continuous silent high | Silent high-speed continuous |
+| `0x16` | Continuous soft low | Silent (soft) low-speed continuous |
 
 ---
 
@@ -257,19 +267,24 @@ Canon Drive Mode
 
 Canon Metering Mode
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonFocusMode (`0xd108`)
 
 Canon Focus Mode
 
-**Datatype:** 4
+**Access:** GetSet
 
-**Codec Type:** Custom Codec
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | one-shot | One-Shot AF |
+| `0x1` | ai-servo | AI Servo AF |
+| `0x2` | ai-focus | AI Focus AF |
+| `0x3` | manual | Manual focus |
 
 ---
 
@@ -277,9 +292,33 @@ Canon Focus Mode
 
 Canon White Balance
 
-**Datatype:** 4
+**Access:** GetSet
 
-**Codec Type:** Custom Codec
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | Auto | Auto white balance |
+| `0x1` | Daylight | Daylight |
+| `0x2` | Cloudy | Cloudy |
+| `0x3` | Tungsten | Tungsten light |
+| `0x4` | Fluorescent | White fluorescent light |
+| `0x5` | Flash | Flash |
+| `0x6` | Custom | Custom white balance |
+| `0x8` | Shade | Shade |
+| `0x9` | Color Temperature | Color temperature |
+| `0xa` | PC Custom 1 | PC custom white balance 1 |
+| `0xb` | PC Custom 2 | PC custom white balance 2 |
+| `0xc` | PC Custom 3 | PC custom white balance 3 |
+| `0xf` | Custom 2 | Custom white balance 2 |
+| `0x10` | Custom 3 | Custom white balance 3 |
+| `0x12` | Custom 4 | Custom white balance 4 |
+| `0x13` | Custom 5 | Custom white balance 5 |
+| `0x14` | PC Custom 4 | PC custom white balance 4 |
+| `0x15` | PC Custom 5 | PC custom white balance 5 |
+| `0x17` | Auto White Priority | Auto white balance, white priority |
 
 ---
 
@@ -287,19 +326,11 @@ Canon White Balance
 
 Canon White Balance Adjust A
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonWhiteBalanceAdjustB (`0xd10c`)
 
 Canon White Balance Adjust B
-
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
 
 ---
 
@@ -307,19 +338,11 @@ Canon White Balance Adjust B
 
 Canon White Balance X A
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonWhiteBalanceXB (`0xd10e`)
 
 Canon White Balance X B
-
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
 
 ---
 
@@ -327,19 +350,34 @@ Canon White Balance X B
 
 Canon Color Space
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonPictureStyle (`0xd110`)
 
 Canon Picture Style
 
-**Datatype:** 4
+**Access:** GetSet
 
-**Codec Type:** Custom Codec
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x81` | Standard | Standard |
+| `0x82` | Portrait | Portrait |
+| `0x83` | Landscape | Landscape |
+| `0x84` | Neutral | Neutral |
+| `0x85` | Faithful | Faithful |
+| `0x86` | Monochrome | Monochrome |
+| `0x87` | Auto | Auto |
+| `0x88` | Fine detail | Fine Detail |
+| `0x21` | User defined 1 | User defined 1 |
+| `0x22` | User defined 2 | User defined 2 |
+| `0x23` | User defined 3 | User defined 3 |
+| `0x41` | PC 1 | Computer-registered style 1 |
+| `0x42` | PC 2 | Computer-registered style 2 |
+| `0x43` | PC 3 | Computer-registered style 3 |
 
 ---
 
@@ -347,9 +385,11 @@ Canon Picture Style
 
 Canon Auto Power Off
 
-**Datatype:** 4
+---
 
-**Codec Type:** Custom Codec
+## CanonUtcTime (`0xd17c`)
+
+Canon clock, seconds since 1970 UTC
 
 ---
 
@@ -357,9 +397,7 @@ Canon Auto Power Off
 
 Canon Model ID
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
+**Access:** Get
 
 ---
 
@@ -367,7 +405,29 @@ Canon Model ID
 
 Canon Available Shots
 
-**Datatype:** 4
+**Access:** Get
+
+---
+
+## CanonImageFormat (`0xd120`)
+
+Canon still-image recording format
+
+**Datatype:** UINT16
+
+**Access:** GetSet
+
+**Codec Type:** Custom Codec
+
+---
+
+## CanonImageFormatSd (`0xd122`)
+
+Canon still-image recording format for the SD card
+
+**Datatype:** UINT16
+
+**Access:** GetSet
 
 **Codec Type:** Custom Codec
 
@@ -377,9 +437,7 @@ Canon Available Shots
 
 Canon AE Mode Dial
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
+**Access:** Get
 
 ---
 
@@ -387,19 +445,47 @@ Canon AE Mode Dial
 
 Canon Picture Style Ex Standard
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonExposureSimMode (`0xd1b7`)
 
 Canon Exposure Simulation Mode
 
-**Datatype:** 4
+---
 
-**Codec Type:** Custom Codec
+## CanonMovieSoundRecording (`0xd195`)
+
+Sound recorded in the camera movie
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | On | Sound recorded (R6 Mark III, R8 Mark II) |
+| `0x1` | Off | Sound recording disabled |
+| `0x2` | On | Sound recorded at an automatic level |
+| `0x3` | On (manual level) | Sound recorded at a manually set level |
+
+---
+
+## CanonMovieServoAutofocus (`0xd179`)
+
+Canon Movie Servo AF
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | off | Movie Servo AF off |
+| `0x1` | on | Movie Servo AF on |
 
 ---
 
@@ -408,6 +494,8 @@ Canon Exposure Simulation Mode
 Set live view mode.
 
 **Datatype:** UINT16
+
+**Access:** GetSet
 
 **Codec Type:** Enum Codec
 
@@ -422,11 +510,17 @@ Set live view mode.
 
 ---
 
+## CanonCaptureDestination (`0xd11c`)
+
+Capture storage target (camera-advertised card values or host memory).
+
+---
+
 ## CanonRecordStatus (`0xd1b8`)
 
 Movie Record command and status: 4 records to the card, 0 stops.
 
-**Datatype:** UINT16
+**Access:** GetSet
 
 **Codec Type:** Enum Codec
 
@@ -444,9 +538,40 @@ Movie Record command and status: 4 records to the card, 0 stops.
 
 Canon Live View Type Select
 
-**Datatype:** 4
+---
+
+## CanonMovieSize (`0xd1bb`)
+
+Canon movie recording size/format (camera-specific raw value)
+
+---
+
+## CanonMovieFormat (`0xd1cd`)
+
+Canon movie resolution, frame rate, container, and compression
+
+**Datatype:** UINT32
+
+**Access:** GetSet
 
 **Codec Type:** Custom Codec
+
+---
+
+## CanonContinuousAutofocus (`0xd1c9`)
+
+Canon continuous autofocus mode
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | off | Continuous autofocus off |
+| `0x1` | on | Continuous autofocus on |
 
 ---
 
@@ -454,9 +579,7 @@ Canon Live View Type Select
 
 Canon Flash Charging State
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
+**Access:** Get
 
 ---
 
@@ -464,19 +587,11 @@ Canon Flash Charging State
 
 Canon ALO Mode
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonOneShotRawOn (`0xd1c3`)
 
 Canon One Shot RAW On
-
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
 
 ---
 
@@ -484,19 +599,73 @@ Canon One Shot RAW On
 
 Canon Brightness
 
-**Datatype:** 4
-
-**Codec Type:** Custom Codec
-
 ---
 
 ## CanonAeb (`0xd1d9`)
 
 Canon Auto Exposure Bracketing
 
-**Datatype:** 4
+---
 
-**Codec Type:** Custom Codec
+## CanonNetworkServerRegion (`0xd14a`)
+
+Canon network server region
+
+**Access:** Get
+
+---
+
+## CanonNetworkCommunicationMode (`0xd175`)
+
+Canon network communication mode
+
+---
+
+## CanonWftStatus (`0xd1a3`)
+
+Canon wireless file transmitter status
+
+**Access:** Get
+
+---
+
+## CanonColorTemperature (`0xd10a`)
+
+White-balance color temperature in kelvin.
+
+---
+
+## CanonLiveViewAutofocusMode (`0xd1ba`)
+
+Live-view AF area/system (EDSDK Evf_AFMode).
+
+**Access:** GetSet
+
+**Codec Type:** Enum Codec
+
+### Valid Values
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | quick | Quick AF |
+| `0x1` | live | Live AF |
+| `0x2` | face | Face detection |
+| `0x3` | multi | Multi-point |
+| `0x4` | zone | Zone |
+| `0x5` | expand-cross | Cross expansion |
+| `0x6` | expand-around | Surround expansion |
+| `0x7` | large-zone-horizontal | Large horizontal zone |
+| `0x8` | large-zone-vertical | Large vertical zone |
+| `0x9` | tracking | Tracking |
+| `0xa` | spot | Spot |
+| `0xb` | flexible-zone-1 | Flexible zone 1 |
+| `0xc` | flexible-zone-2 | Flexible zone 2 |
+| `0xd` | flexible-zone-3 | Flexible zone 3 |
+| `0xe` | whole-area | Whole area |
+| `0xf` | spot-without-tracking | Spot without tracking |
+| `0x10` | one-point-without-tracking | One point without tracking |
+| `0x11` | expand-cross-without-tracking | Cross expansion without tracking |
+| `0x12` | expand-around-without-tracking | Surround expansion without tracking |
 
 ---
 

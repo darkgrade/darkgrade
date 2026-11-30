@@ -2,21 +2,51 @@
 title: "Nikon Responses"
 ---
 
+## HardwareError (`0xa001`)
+
+The camera reports a hardware error; inspect WarningStatus before recovery.
+
+---
+
 ## InvalidStatus (`0xa004`)
 
 The operation cannot be performed due to the current camera status or an internal error.
 
 ---
 
-## NotLiveView (`0xa00e`)
+## NotLiveView (`0xa00b`)
 
 The camera is not in live view mode.
+
+---
+
+## SilentReleaseBusy (`0xa201`)
+
+Silent still-image capture is still processing; wait before restoring settings.
 
 ---
 
 ## ChangeCameraModeFailed (`0xa003`)
 
 Indicates that the switching between the PC camera mode and the remote mode failed.
+
+---
+
+## OutOfFocus (`0xa002`)
+
+Autofocus completed without acquiring focus.
+
+---
+
+## MfDriveStepEnd (`0xa00c`)
+
+Manual focus reached the lens travel limit.
+
+---
+
+## MfDriveStepInsufficiency (`0xa00e`)
+
+The requested manual-focus step was too small.
 
 ---
 

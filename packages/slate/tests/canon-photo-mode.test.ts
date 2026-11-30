@@ -116,7 +116,7 @@ it.each([false, true])('restores movie mode after a photo (capture fails: %s)', 
         if (failure) throw new Error('Transfer failed')
         return 'fresh photo'
     })
-    const result = settled(body.driver.withStillMode(capture))
+    const result = settled(body.driver.withMode('still', capture))
     if (failure) await expect(result).rejects.toThrow('Transfer failed')
     else await expect(result).resolves.toBe('fresh photo')
     expect(body.movie()).toBe(1)
@@ -125,9 +125,23 @@ it.each([false, true])('restores movie mode after a photo (capture fails: %s)', 
 it('reports the physical selector requirement without releasing or retrying movie mode', async () => {
     const body = canon({ movie: true, selector: 'ignored' })
     const capture = vi.fn()
-    const outcome = settled(body.driver.withStillMode(capture))
+    const outcome = settled(body.driver.withMode('still', capture))
     await expect(outcome).rejects.toBeInstanceOf(CameraUnsupportedError)
     await expect(outcome).rejects.toThrow('physical still/movie selector')
     expect(capture).not.toHaveBeenCalled()
     expect(body.enter).not.toHaveBeenCalled()
+})
+
+it('waits the settle time after a mode change even when FixedMovie reads back at once', async () => {
+    // FixedMovie reading back is not readiness: the R6 III's AF photo straight after it failed (bench, 2026-11-26).
+    const body = canon()
+    const opened = body.openMovieMode()
+    let done = false
+    void opened.then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(650)
+    expect(body.movie()).toBe(1)
+    expect(done).toBe(false)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(done).toBe(true)
+    await settled((await opened)())
 })

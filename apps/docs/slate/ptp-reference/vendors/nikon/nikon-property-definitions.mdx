@@ -2,6 +2,18 @@
 title: "Nikon Properties"
 ---
 
+## NikonWarningStatus (`0xd102`)
+
+Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only
+
+**Datatype:** UINT32
+
+**Access:** Get
+
+**Codec Type:** Custom Codec
+
+---
+
 ## LiveViewStatus (`0xd1b8`)
 
 Indicates the status of live view (ON or OFF)
@@ -45,6 +57,18 @@ Indicates the state of live view mode (Photo Lv or Video Lv)
 Indicates video recording prohibition conditions (bitfield, 0 = allowed, non-zero = prohibited)
 
 **Datatype:** UINT32
+
+**Access:** Get
+
+**Codec Type:** Custom Codec
+
+---
+
+## ConnectionPath (`0xd12e`)
+
+Active Nikon PTP connection: 0 USB, 2 built-in Wi-Fi, 3 wired LAN
+
+**Datatype:** UINT8
 
 **Access:** Get
 

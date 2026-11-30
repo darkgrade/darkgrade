@@ -1,5 +1,6 @@
 import { performSonySdkControl, sonySdkControls } from '@vendors/sony/sdk-controls'
 import { SonyWifiCamera, type SonySdkBridge, type SonySdkProperty } from '@vendors/sony/sdk-camera'
+import type { CameraSession } from '@camera/driver'
 import { describe, expect, it, vi } from 'vitest'
 
 function sdkCamera(ignoreFirstPoint = false) {
@@ -20,6 +21,7 @@ function sdkCamera(ignoreFirstPoint = false) {
         { code: 293, type: 2, value: '1', writable: true, allowedValues: ['1', '3', '4'] },
         { code: 295, type: 2, value: '3', writable: true, allowedValues: ['2', '3', '5'] },
         { code: 296, type: 2, value: '63', writable: true, allowedValues: ['61', '63', '66'] },
+        { code: 1797, type: 2, value: '0', writable: false },
     ]
     let point = { x: 320, y: 240 },
         downloadFails = false
@@ -62,7 +64,20 @@ function sdkCamera(ignoreFirstPoint = false) {
         },
     }
 }
-describe('Sony Wi-Fi USB control parity', () => {
+describe('Sony Remote SDK session', () => {
+    it('serves the camera session contract under its own names and results', async () => {
+        const { camera, properties, requests } = sdkCamera()
+        await camera.connectBluetoothDirect({ host: '192.0.2.98', mac: '0C:80:2F:A7:36:AD', model: 'ILME-FX2', bluetoothAddress: '0C:80:2F:A7:36:AE' })
+        const session: Partial<Omit<CameraSession, 'stopRecording'>> = camera
+        expect(await session.getRecordingState?.()).toBe('idle')
+        properties.find(property => property.code === 1797)!.value = '1'
+        expect(await session.getRecordingState?.()).toBe('recording')
+        // A timed half-press reports no focus either way: unknown, never acquired.
+        expect(await session.autofocus?.()).toBe('unknown')
+        expect(requests.filter(request => request.cmd === 'set' && request.code === '1').map(request => request.value)).toEqual(['2', '1'])
+        expect((await session.getCapabilities?.())?.controls.iso?.value).toBeDefined()
+    })
+
     it('waits for a temporary camera lock before a verified exposure write', async () => {
         const {camera,properties,requests}=sdkCamera()
         await camera.connectBluetoothDirect({ host: '192.0.2.98', mac: '0C:80:2F:A7:36:AD', model: 'ILME-FX2', bluetoothAddress: '0C:80:2F:A7:36:AE' })

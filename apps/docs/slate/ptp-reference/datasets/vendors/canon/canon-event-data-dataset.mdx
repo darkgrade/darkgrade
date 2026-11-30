@@ -15,7 +15,21 @@ Dataset structures define the format of complex data returned by PTP operations.
 | -------- | ---- | -------- |
 | **code** | `number` | ✓ |
 | **parameters** | `(number | bigint)[]` | ✓ |
+| **rawData** | `Uint8Array` |  |
+| **valueData** | `Uint8Array` |  |
 | **allowedValues** | `number[]` |  |
+| **allowedValueData** | `Uint8Array[]` |  |
+| **object** | `CanonAddedObject` |  |
+
+---
+
+## CanonAddedObject
+
+### Properties
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| **handle** | `number` | ✓ |
 
 ---
 

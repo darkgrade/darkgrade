@@ -237,14 +237,16 @@ export type CameraEventName = 'settingsChanged' | 'mediaAdded'
 export type CameraEventHandler = () => void
 
 /**
- * The driver contract: what Camera asks of a vendor driver, so Camera never branches on vendor
- * classes. Every driver has the protocol core (the GenericCamera session it extends). Each
- * operation is an optional method with Camera's own name; a driver that lacks one cannot do it,
- * and Camera reports CameraUnsupportedError. A driver never fakes support it lacks: a method it
- * has but cannot run now says so through `availability`. Camera checks arguments, queues writes
- * and maps nothing vendor-specific; the driver sends each command once and confirms by reading.
+ * The session contract: what one open connection to a camera serves, under Camera's own names,
+ * whichever vendor and transport implement it. Every native driver's PTP session over USB or PTP/IP
+ * is one, and so is Sony's Camera Remote SDK session over Wi-Fi (`vendors/sony/sdk-camera.ts`, which
+ * serves the operations it can; no SDK is ever on a USB path). Each operation is optional: a session
+ * that lacks one cannot do it, and Camera reports CameraUnsupportedError. A session never fakes support
+ * it lacks: a method it has but cannot run now says so through `availability`. Camera checks arguments,
+ * queues writes and maps nothing vendor-specific; the session sends each command once and confirms by
+ * reading. Vendor behaviour (modes, codes, dwell times) stays behind it, in `vendors/<brand>`.
  */
-export interface DriverOperations {
+export interface CameraSession {
     /** Opens the PTP session and whatever the vendor's session prepares; observeOnly changes no saved setting. */
     openSession(device: DeviceDescriptor | undefined, options: { observeOnly: boolean }): Promise<void>
     getInfo(): Promise<CameraInfo>
@@ -302,15 +304,16 @@ export interface DriverOperations {
     settingWritten(id: CameraControlId): void
 }
 
-export type DriverOperationName = keyof DriverOperations
+export type CameraSessionOperation = keyof CameraSession
 
 /** A public Camera method, by name. */
 export type CameraOperationName = Extract<keyof Camera, string>
 
-/** The protocol core every driver has: session lifecycle, transactions, properties and events. */
+/** The PTP core every native driver has: session lifecycle, transactions, properties and events. */
 export type DriverCore = Pick<
     GenericCamera,
     'vendorId' | 'sessionId' | 'registry' | 'connect' | 'disconnect' | 'recover' | 'send' | 'get' | 'set' | 'on' | 'off'
 >
 
-export interface CameraDriver extends DriverCore, Partial<DriverOperations> {}
+/** A native driver: the PTP core and the camera session it serves over it. */
+export interface CameraDriver extends DriverCore, Partial<CameraSession> {}

@@ -1,15 +1,21 @@
 ---
 title: "Quickstart"
-description: "Get started with Darkgrade Slate in minutes"
+description: "Connect a camera, change a setting and take a photo in a few lines."
 ---
+
+Connect a camera, change a setting and take a photo from TypeScript. [Install Slate](/slate/getting_started/installation) first.
+
+<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
+  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
+</Card>
 
 ## Before you connect
 
-- Put the camera in its USB remote-control mode.
-- Close other applications that hold the camera. Only one program can own its USB session at a time.
-- On Linux, your user needs permission to open the USB device.
+- Put the camera in its USB remote-control (PC Remote) mode.
+- Close other apps that use the camera: only one program can hold its USB session.
+- On Linux, give your user permission to open the USB device.
 
-## Basic Usage
+## Your first photo
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -19,10 +25,8 @@ await camera.connect()
 try {
     const { controls } = await camera.getCapabilities()
     if (controls.iso?.writable && controls.iso.allowedValues?.includes('ISO 800')) {
-        // Writes once and resolves to the value the camera read back.
-        console.log(await camera.setIso('ISO 800'))
+        console.log(await camera.setIso('ISO 800')) // the value the camera read back
     }
-    // Resolves once the camera shows the new file; 'computer' also returns its bytes.
     const photo = await camera.takePhoto({ destination: 'computer' })
     console.log(photo.name, photo.data.byteLength)
 } finally {
@@ -30,62 +34,47 @@ try {
 }
 ```
 
-The `Camera` class detects your camera's brand and uses the matching driver; every method has the same name and behaviour on every camera that supports it. The example assumes the body advertises those controls and remote capture; camera model, USB mode, and shooting mode can change the available surface. `getCapabilities().operations` says which operations this camera can do right now, and why not.
+`connect()` finds the one PTP camera on USB and picks its driver. Every method has the same name on every camera; `getCapabilities()` tells you what this one offers right now.
 
-For application UIs that list every setting, use the [shared control model](/slate/getting_started/controls):
-`getCapabilities()` exposes current choices across vendors and `setControl(id, value)` writes any
-of them; `shutterSpeed` covers exposure duration and shutter angle without implicit mode changes.
-Multiple USB bodies require an explicit device filter.
+## Build it with an AI agent
 
-For any body, including a generic or Olympus one, read the live capabilities first:
+Paste this into Claude Code, Cursor or any coding agent working in your project:
 
-```typescript
-const { controls } = await camera.getCapabilities()
-if (controls.iso?.writable && controls.iso.allowedValues?.includes('ISO 800')) await camera.setIso('ISO 800')
+```text
+Add camera control to this project with Darkgrade Slate (@darkgrade/slate).
+Read https://darkgrade.com/docs/slate/getting_started/quickstart and
+https://darkgrade.com/docs/slate/getting_started/camera first.
+Write a script that connects to the camera over USB, prints its capabilities,
+sets ISO to a value the camera offers, takes a photo to the computer and saves it.
+Use only the Camera API; handle CameraRefusedError and CameraUnsupportedError.
 ```
 
-This prevents an application from presenting ISO, aperture, or focus controls solely because it recognizes a vendor name. For example, the physically tested Olympus E-PL5 MTP mode publishes battery and camera date/time but no exposure or remote-capture property.
+Or [open this in Claude](https://claude.ai/new?q=Help%20me%20use%20Darkgrade%20Slate%20(%40darkgrade%2Fslate)%20to%20control%20my%20camera%20from%20TypeScript.%20Read%20https%3A%2F%2Fdarkgrade.com%2Fdocs%2Fslate%2Fgetting_started%2Fquickstart%20first.) to ask questions as you go.
 
-## How It Works
-
-When you call `connect()`, Darkgrade Slate:
-
-1. Scans for USB devices with a PTP still-image interface (class 0x06, subclass 0x01), from any vendor, and stops with an error if more than one matches; pass a device filter to choose
-2. Identifies the camera's vendor ID
-3. Selects the matching driver (internal; the classes are exported only from the unsupported `@darkgrade/slate/protocol` entry):
-   - **Sony ⍺ Series** → `SonyCamera` with live view, video recording, SDIO
-   - **Nikon Z Series** → `NikonCamera` with extended properties
-   - **Canon EOS R Series** → `CanonCamera` with remote control
-   - **Fujifilm, Panasonic, Olympus and any other PTP camera** → the standard PTP driver with a capability-driven standard-property inventory
-4. Opens that driver's session. Read `getCapabilities()` for current controls and write guards; on a standard PTP body, `operations` says which operations its DeviceInfo advertises (a body without InitiateCapture reports `takePhoto` as unsupported).
-
-## Common Examples
-
-### Camera Settings
+## Settings
 
 ```typescript
-// Get current settings
-const currentIso = await camera.getIso()
-const currentShutter = await camera.getShutterSpeed()
-const currentAperture = await camera.getAperture()
-
-// Set new values; each resolves to the value the camera read back
 await camera.setExposureMode('Manual')
 await camera.setIso('ISO 1600')
 await camera.setShutterSpeed('1/500')
 await camera.setAperture('f/4')
-await camera.setExposureCompensation('+0.7')
+await camera.setWhiteBalance('Daylight')
+console.log(await camera.getShutterSpeed())
 ```
 
-Values use one spelling on every camera: `'f/4'`, `'ISO 1600'` or `'Auto'`, `'Manual'` or
-`'Aperture priority'` (`M`/`A`/`S`/`P` and Canon's `Av`/`Tv` are accepted too), `'+0.7'`, `'Spot'`.
-`getCapabilities().controls` lists the choices this camera offers now.
+Values have one spelling on every camera, and each setter resolves to the value the camera read back. A UI that lists every setting uses `getCapabilities().controls` and `setControl(id, value)`; see [Camera controls](/slate/getting_started/controls).
 
-Every setting has a typed getter and setter: `setPhotoVideoMode('video')`, `setWhiteBalance('Daylight')`,
-`setFocusMode('AF-C')`, `setPhotoFormat('RAW+JPEG')`, `setVideoQuality(...)`, `setFrameRate('24p')` and
-the rest are listed in the [Camera API](/slate/getting_started/camera#settings).
+## Photos
 
-### Focus and zoom
+```typescript
+const onCard = await camera.takePhoto() // saved to the card
+console.log(onCard.mediaId, onCard.name, onCard.sizeBytes)
+
+const here = await camera.takePhoto({ destination: 'computer', autofocus: false })
+fs.writeFileSync(here.name, here.data) // also on the card
+```
+
+## Focus and zoom
 
 ```typescript
 await camera.setFocusPoint(0.5, 0.25) // 0–1 from the top-left; focuses there
@@ -93,148 +82,57 @@ const focus = await camera.autofocus() // 'acquired', 'not-acquired' or 'unknown
 await camera.resetFocusPoint()
 console.log(focus)
 
-// On a power-zoom lens: resolves to the focal length where the lens landed.
 const { operations } = await camera.getCapabilities()
-if (operations?.zoomTo?.supported) console.log(await camera.zoomTo(35))
+if (operations?.zoomTo?.supported) console.log(await camera.zoomTo(35)) // where the lens landed, in mm
 ```
 
-Only `'acquired'` means the camera confirmed focus; an accepted command or a placed point does not.
-[Feature compatibility](/slate/getting_started/feature-compatibility#operations-by-camera) lists which
-cameras offer each operation.
-
-### Event Handling
-
-```typescript
-const onSettings = () => console.log('A setting changed on the camera')
-camera.on('settingsChanged', onSettings)
-camera.on('mediaAdded', () => console.log('A new photo or clip is on the card'))
-
-// Stop one handler, or every handler of an event
-camera.off('settingsChanged', onSettings)
-camera.off('mediaAdded')
-```
-
-Re-read `getCapabilities()` or `listMedia()` when an event arrives. Raw PTP events are protocol access
-(`camera.on(protocolSession(camera).registry.events.ObjectAdded, ...)`), for bench work only.
-
-### Live View
-
-Read the current picture on supported Sony, Nikon or Canon bodies. Each call waits for the
-camera's next frame, so a loop never asks faster than the camera makes frames:
+## Live view
 
 ```typescript
 const { jpeg, focusFrames } = await camera.getLiveViewFrame()
 fs.writeFileSync('liveview.jpg', jpeg)
-console.log(focusFrames.length, 'focus frames, 0–1 from the top-left')
+console.log(focusFrames.length, 'focus frames')
 ```
 
-### Video Recording
+Each call waits for the camera's next frame, so a loop never outruns the camera.
 
-Start and stop video recording on supported Sony, Nikon or Canon bodies with usable media:
+## Video
 
 ```typescript
 await camera.startRecording()
-// ... record for some duration ...
+// ... record ...
 const clip = await camera.stopRecording()
 console.log(clip.name, clip.mediaId)
 ```
 
-`startRecording` prepares video mode and the card itself and resolves once the camera reports
-recording. `stopRecording` is always allowed: it stops, waits until a finished clip is on the card,
-puts the camera back and resolves to the clip. Neither command is ever resent; an unconfirmed one is
-`CameraOutcomeUnknownError`, so treat the recording state as uncertain until a stop succeeds.
+`startRecording` prepares video mode and resolves once the camera is recording. `stopRecording` is always allowed and resolves to the finished clip.
 
-### File Management
-
-List and download files from the camera. Media ids survive a reconnect, and nothing on the card is
-ever deleted or changed:
+## Files on the card
 
 ```typescript
-for (const card of await camera.getCardStatus()) console.log(`Slot ${card.slot}: ${card.freeBytes ?? '?'} bytes free`)
-
 const [newest] = await camera.listMedia()
 if (newest) {
-    const thumbnail = await camera.getMediaPreview(newest.id, 'thumbnail')
-    fs.writeFileSync(`${newest.name}.jpg`, thumbnail)
-    const original = await camera.downloadMedia(newest.id, {
-        onProgress: (receivedBytes, totalBytes) => console.log(`${receivedBytes} of ${totalBytes}`),
-    })
-    fs.writeFileSync(newest.name, original)
+    fs.writeFileSync(`${newest.name}.jpg`, await camera.getMediaPreview(newest.id, 'thumbnail'))
+    fs.writeFileSync(newest.name, await camera.downloadMedia(newest.id))
 }
 ```
 
-### Advanced Property Access
+Media ids survive a reconnect. Slate never deletes or changes anything on the card.
 
-Access vendor-specific properties directly through the unsupported `@darkgrade/slate/protocol`
-entry. These reads and writes are raw PTP: nothing is confirmed the way `Camera` operations are.
-
-```typescript
-import { protocolSession } from '@darkgrade/slate/protocol'
-
-const session = protocolSession(camera)
-const { registry } = session
-
-// Get property with type safety
-const propValue = await session.get(registry.properties.ExposureIndex)
-
-// Set property
-await session.set(registry.properties.ExposureIndex, '3200')
-```
-
-## Advanced Usage
-
-### Typed protocol access
-
-Applications instantiate `Camera` and use its shared control model. Protocol work can
-use the existing typed definitions through `protocolSession(camera)`, without maintaining an
-application vendor map:
+## Events
 
 ```typescript
-import { Camera } from '@darkgrade/slate'
-import { genericOperationRegistry, protocolSession } from '@darkgrade/slate/protocol'
-
-const camera = new Camera()
-await camera.connect()
-try {
-    const reply = await protocolSession(camera).send(genericOperationRegistry.GetDeviceInfo, {})
-    console.log(reply.data)
-} finally {
-    await camera.disconnect()
-}
+camera.on('settingsChanged', () => console.log('A setting changed on the camera'))
+camera.on('mediaAdded', () => console.log('A new file is on the card'))
 ```
 
-### Manual Configuration
+## When something fails
 
-Specify device filters and logging options:
+Every operation fails in one of three ways:
 
-```typescript
-import { Camera } from '@darkgrade/slate'
-import { VendorIDs } from '@darkgrade/slate/protocol'
-
-const camera = new Camera({
-    device: {
-        usb: {
-            filters: [{ vendorId: VendorIDs.SONY }], // VendorIDs.NIKON, VendorIDs.CANON
-        },
-    },
-    logger: {
-        renderInTerminal: true,
-        captureConsole: false,
-        expanded: true, // Show detailed logging
-    },
-})
-
-await camera.connect()
-```
-
-## Errors and recovery
-
-Camera operations fail in three ways:
-
-- `CameraUnsupportedError`: this camera cannot do it right now; `getCapabilities()` says why. Nothing was sent.
-- `CameraRefusedError`: the camera said no, or the value is not one it offers now. Nothing changed.
-- `CameraOutcomeUnknownError`: the command was sent but its result could not be confirmed. It is never
-  resent, so a photo or a Stop is never repeated by accident; read the camera again before retrying.
+- `CameraUnsupportedError`: this camera can't do it right now. Nothing was sent.
+- `CameraRefusedError`: the camera said no, or doesn't offer that value now. Nothing changed.
+- `CameraOutcomeUnknownError`: sent, but not confirmed. It is never resent, so a photo or a Stop never repeats by accident.
 
 ```typescript
 import { CameraOutcomeUnknownError, CameraRefusedError } from '@darkgrade/slate'
@@ -243,26 +141,29 @@ try {
     await camera.setWhiteBalance('Shade')
 } catch (error) {
     if (error instanceof CameraRefusedError) console.log('Not offered now:', error.message)
-    else if (error instanceof CameraOutcomeUnknownError) console.log('Unconfirmed:', await camera.getWhiteBalance())
+    else if (error instanceof CameraOutcomeUnknownError) console.log('Now:', await camera.getWhiteBalance())
     else throw error
 }
 ```
 
-When a camera stops answering, `camera.recover()` tries a fresh session, a PTP Device Reset and a USB
-port reset, each proven by GetDeviceInfo; its report says when only unplugging or a power cycle is left.
-Call `connect()` again afterwards.
+If the camera stops answering, `await camera.recover()` resets the session in software, then `connect()` again.
 
-Underneath, transactions are bounded by timeouts, replies are checked against PTP container framing, and failures are typed (`PTPTimeoutError`, `PTPProtocolError`, `PTPDecodeError`, `PTPResponseError`, `PTPDisconnectedError`, `PTPRecoveryRequiredError`). Tune them with `new Camera({ transactionPolicy: { timeoutMilliseconds, deviceBusyRetries } })`. After a USB timeout or framing violation, the next command first sends the still-image class Device Reset Request, waits for the abandoned I/O to settle and reopens the session. Only if that automatic reset fails, or on PTP/IP (which has no class reset), do further commands fail with `PTPRecoveryRequiredError` until a disconnect/connect. Set `automaticUSBReset: false` to keep the latch, or supply `recoverTransport` to replace the reset with your own recovery (for example one that honors recording guards).
+## Choosing a camera
 
-## Next Steps
+With several cameras attached, pass a USB filter:
 
-Telemetry's portable client is `@darkgrade/slate/telemetry`; Node hosts use
-`@darkgrade/slate/telemetry/settings`. The server implementation is a separate
-`@darkgrade/slate/telemetry/server` entry, with `/telemetry/postgres` for its optional
-database adapter. The earlier `/contribute/*` imports remain compatible.
-See the repository's `packages/slate/telemetry/README.md` for deployment.
+```typescript
+import { Camera } from '@darkgrade/slate'
+import { VendorIDs } from '@darkgrade/slate/protocol'
 
-- See [PTP/IP over Wi-Fi](/slate/getting_started/ptp-ip)
-- Learn about [PTP](/slate/getting_started/what-is-ptp) - Understanding the protocol
-- Check [Feature Compatibility](/slate/getting_started/feature-compatibility) - See what each camera supports
-- Explore the [Camera API](/slate/getting_started/camera) - Complete API reference
+const sony = new Camera({ device: { usb: { filters: [{ vendorId: VendorIDs.SONY }] } } })
+await sony.connect()
+```
+
+`Camera.discover()` lists attached cameras without opening them.
+
+## Next steps
+
+- [Camera API](/slate/getting_started/camera): every method and option
+- [Camera compatibility](/slate/getting_started/camera-compatibility): which cameras work and what they support
+- [PTP/IP over Wi-Fi](/slate/getting_started/ptp-ip): connect without a cable

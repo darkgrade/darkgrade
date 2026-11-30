@@ -1,13 +1,11 @@
 ---
 title: "Camera controls"
-description: "Current camera capabilities, shared setting names, shutter speed and shutter angle."
+description: "Setting ids, canonical values, aliases, and shutter speed versus shutter angle."
 ---
 
-Use `Camera` for application controls. Slate maps every vendor's properties to one set of
-setting ids and one spelling of their values; applications inspect the current body instead of
-checking the brand. Code that sets a known setting uses its typed setter (`setIso('ISO 800')`); a
-UI that lists every setting reads `getCapabilities().controls` and writes with
-`setControl(id, value)`. Both write once and resolve to the value the camera read back.
+Read and change any setting by one name on every brand, and build a settings UI that shows only what the camera offers right now.
+
+Slate maps every vendor's properties to one set of setting ids with one spelling of their values. Code that sets a known setting uses its typed setter (`setIso('ISO 800')`). A UI that lists every setting reads `getCapabilities().controls` and writes with `setControl(id, value)`. Both write once and resolve to the value the camera read back.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -20,50 +18,22 @@ try {
     for (const control of Object.values(controls)) {
         console.log(control.id, control.value, control.allowedValues, control.writable)
     }
-    console.log(resolveCameraControl('shutter speed')) // shutterSpeed
     console.log(resolveCameraControl('shutter angle')) // shutterSpeed
-    console.log(resolveCameraControl('exposure time')) // shutterSpeed
+    console.log(resolveCameraControl('picture control')) // pictureStyle
 } finally {
     await camera.disconnect()
 }
 ```
 
-## Shutter speed
-
-`shutterSpeed` is one control with duration, angle, Bulb, Time or flash-sync state.
-`exposureTime`, `exposure time`, `shutter angle` and `shutterAngle` are search aliases
-that resolve to it; capabilities and writes use the `shutterSpeed` id.
-`setShutterSpeed()` resolves to the value read back; the control's `exposureTime` field is a
-discriminated union. Native angle mode stays in angle mode; a write never changes the body's
-shutter-control mode implicitly.
-
-```typescript
-await camera.setShutterSpeed({ kind: 'duration', seconds: 1 / 50 })
-await camera.setShutterSpeed('180°', { framesPerSecond: 25 })
-await camera.setShutterSpeed('180°', { framesPerSecond: 24000 / 1001 })
-```
-
-The exact requested value must be advertised. Converting units requires the actual
-capture frame rate, supplied by the caller; Slate does not infer it from a label.
-`180°` at 25 fps is 1/50 second; 24 and 24000/1001 fps differ. A bare `180` means
-seconds. Bulb and Time are not finite durations.
-
-## Setting ids and aliases
+## Setting ids
 
 The 30 settings are `shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposureCompensation`,
 `meteringMode`, `photoVideoMode`, `driveMode`, `whiteBalance`, `colorTemperature`, `pictureStyle`,
 `pictureProfile`, `focusMode`, `focusArea`, `subjectDetection`, `continuousAutofocus`, `detectionSubject`, `eyeSelection`,
 `photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`,
 `videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `digitalZoom` and `liveViewQuality`.
-`controls` can also hold two ids without typed methods: `exposureProgram` (the camera's own
-shooting-mode word, transitional until `photoVideoMode` and `exposureMode` replace it) and
-`continuousAutofocus`; write them with `setControl`. Each typed setting has `get<Setting>()` and `set<Setting>()` on Camera, `camera_set_<setting>` as an MCP tool
-and `darkgrade camera get-<setting>` / `set-<setting>` on the command line. A vendor's own word is
-only a search alias: `resolveCameraControl('picture control')` and `'film simulation'` give
-`pictureStyle`, `'PASM'` gives `exposureMode`, `'codec'` gives `videoFormat`. Exposure mode values
-are words (`'Manual'`, `'Aperture priority'`, `'Shutter priority'`, `'Program'`); `M`/`A`/`S`/`P`
-and Canon's `Av`/`Tv` are accepted as input. [Feature compatibility](/slate/getting_started/feature-compatibility#settings-by-camera)
-lists which cameras map each setting.
+
+Each has `get<Setting>()` and `set<Setting>()` on `Camera`, a `camera_set_<setting>` MCP tool and a `darkgrade camera set-<setting>` command. A vendor's own word is only a search alias: `'picture control'` and `'film simulation'` resolve to `pictureStyle`, `'PASM'` to `exposureMode`, `'codec'` to `videoFormat`.
 
 ```typescript
 const exposure = await camera.setExposureMode('A') // resolves to 'Aperture priority'
@@ -71,32 +41,23 @@ const kelvin = await camera.setColorTemperature(5600) // Kelvin is a number
 console.log(exposure, kelvin)
 ```
 
-## Availability and types
+## Shutter speed and shutter angle
 
-The compiler checks that a value is one Slate knows on some camera, in its canonical spelling;
-at runtime Slate checks it against what this camera offers now and refuses it before anything is
-sent. `setControl('iso', advertisedLabel)` uses the body's current labels.
-`setControl('colorTemperature', 5600)` takes a number. Aliases resolve names, not
-units, modes or writability. Changing a mode can change the available settings:
-re-read capabilities when that happens. Setters perform their own fresh check.
-`getCapabilities().operations` reports, separately, which operations (focus, zoom, live view,
-recording …) the camera can do now and why not.
+`shutterSpeed` is one control that holds a duration, an angle, Bulb or Time. `exposure time` and `shutter angle` are aliases for it.
 
-Sony USB flags, Nikon descriptors and Canon events retain their different protocol
-semantics inside Slate. Common exposure/focus/white-balance controls and Canon
-structured photo/movie formats share this application model. Empty or ambiguous
-choices cannot become writable. A refusal or failed readback stays a failure.
-A value or choice the body reports that Slate cannot name keeps its raw value in
-`unrecognized.value` or `unrecognized.choices` (for example `0x3e7`): the control reads
-`Unrecognized (0x3e7)` and is read-only, and unrecognized choices are never offered in
-`allowedValues`.
+```typescript
+await camera.setShutterSpeed({ kind: 'duration', seconds: 1 / 50 })
+await camera.setShutterSpeed('180°', { framesPerSecond: 25 })
+await camera.setShutterSpeed('180°', { framesPerSecond: 24000 / 1001 })
+```
 
-`advertisedOperations` is the standard DeviceInfo list (or `null` where unavailable); advertisement does not
-prove workflow implementation or physical qualification. Capability reads do not
-acquire a host lease or prepare Manual exposure. Sony's licensed SDK bridge shares
-the connected-session control contract, with its own raw mappings and advanced
-connection API. This does not imply SDK/Wi-Fi parity for pairing, recording or media.
+Converting between angle and duration needs the real frame rate, which you pass in: `180°` at 25 fps is 1/50 s. A camera in angle mode stays in angle mode.
 
-Concrete operation/property definitions infer types in strict library consumers.
-Dynamic camera choices still require runtime validation. The `/controls` export
-is safe for browser renderers; the main camera entry uses Node host services.
+## Types and availability
+
+- The compiler accepts only values Slate knows on some camera, in their canonical spelling.
+- At runtime, a value this camera doesn't offer now is refused before anything is sent.
+- Changing a mode can change which settings exist: read `getCapabilities()` again after one.
+- A value Slate can't name reads as `Unrecognized (0x3e7)`, keeps its raw value in `unrecognized`, and is read-only.
+
+`@darkgrade/slate/controls` is safe to import in a browser; the main entry needs Node.

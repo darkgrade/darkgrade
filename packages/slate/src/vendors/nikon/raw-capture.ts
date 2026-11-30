@@ -1,3 +1,4 @@
+import { holdModes } from '@vendors/generic/body-mode'
 import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 
 /** Explicit lossless NEF capture; the caller holds Photo mode until restoration finishes. */
@@ -28,23 +29,14 @@ export async function withNikonRawCompression<T>(
     }
     const lossless = name(0)
     const originalName = name(original)
-    let failure: unknown
     const setAndVerify = async (value: typeof lossless) => {
         await camera.set(property, value)
         if ((await camera.get(property)) !== value) throw new Error('Nikon RAW compression readback mismatch')
     }
-    try {
-        await setAndVerify(lossless)
-        return await capture()
-    } catch (error) {
-        failure = error
-        throw error
-    } finally {
-        // Restore even after a lost write acknowledgement or a rejected shutter.
-        try { await setAndVerify(originalName) }
-        catch (error) {
-            if (failure) throw new AggregateError([failure, error], `${String(failure)}; restoring Nikon RAW compression: ${String(error)}`)
-            throw error
-        }
-    }
+    // Restored even after a lost write acknowledgement or a rejected shutter.
+    return holdModes(
+        [{ apply: () => setAndVerify(lossless), restore: () => setAndVerify(originalName) }],
+        capture,
+        'Nikon RAW compression'
+    )
 }

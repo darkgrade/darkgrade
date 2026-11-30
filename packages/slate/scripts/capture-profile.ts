@@ -10,7 +10,7 @@ import { resolve } from 'node:path'
 
 const argumentsValue = process.argv.slice(2)
 const usage =
-    'bun run bench:profile --camera VID:PID --output NEW_FILE [--serial SERIAL] [--initialize] [--live-view] [--take-photo --autofocus true|false --destination card|memory --raw-compression lossless] [--repetitions 1|2|3] [--max-properties 128] [--timeout-seconds 60] [--recording-directory NEW_DIRECTORY]'
+    'bun run bench:profile --camera VID:PID --output NEW_FILE [--serial SERIAL] [--initialize] [--live-view] [--take-photo --autofocus true|false --raw-compression lossless] [--repetitions 1|2|3] [--max-properties 128] [--timeout-seconds 60] [--recording-directory NEW_DIRECTORY]'
 if (argumentsValue.includes('--help')) {
     process.stdout.write(usage + '\n')
     process.exit(0)
@@ -37,21 +37,23 @@ if (argumentsValue.includes('--recording-directory') && (!recordingDirectory || 
     throw new Error('--recording-directory requires a new directory path')
 const takePhoto = argumentsValue.includes('--take-photo')
 const autofocus = argument('--autofocus')
-const destination = argument('--destination')
 const rawCompression = argument('--raw-compression')
 const repetitions = Number(argument('--repetitions') ?? 1)
 if (takePhoto && (!argumentsValue.includes('--initialize') || !['true', 'false'].includes(autofocus ?? '')))
     throw new Error('--take-photo requires --initialize and --autofocus true|false')
 if (!takePhoto && autofocus !== undefined) throw new Error('--autofocus requires --take-photo')
-if ((destination || rawCompression) && !takePhoto) throw new Error('Media options require --take-photo')
-if (destination !== undefined && !['card', 'memory'].includes(destination)) throw new Error('Invalid destination')
+if (rawCompression && !takePhoto) throw new Error('Media options require --take-photo')
+// A profile's still goes to the card through takePhoto; host memory is not a takePhoto destination.
+// Test Bench still passes `--destination card`.
+if (argumentsValue.includes('--destination') && argument('--destination') !== 'card')
+    throw new Error('A profile still goes to the card: --destination takes only card')
 if (rawCompression !== undefined && (rawCompression !== 'lossless' || identifier.vendorId !== VendorIDs.NIKON))
     throw new Error('Lossless RAW requires Nikon')
 if (!Number.isInteger(repetitions) || repetitions < 1 || repetitions > 3) throw new Error('Repeat 1–3 times')
 const recording = recordingDirectory ? await createRecordingBundle(transport, resolve(recordingDirectory), {
     evidence: 'hardware', camera: formatUsbDeviceId(identifier), firmware: 'unknown-before-probe', transport: 'usb',
     revision: revision + (dirty ? '+dirty' : ''), scenario: [
-        'profile', ...(takePhoto ? [`still-autofocus-${autofocus}`, destination ?? 'card', rawCompression ?? 'original-format'] : []),
+        'profile', ...(takePhoto ? [`still-autofocus-${autofocus}`, 'card', rawCompression ?? 'original-format'] : []),
         ...(argumentsValue.includes('--live-view') ? ['live-view'] : []),
         `repeat-${repetitions}`,
     ].join('-'),
@@ -79,7 +81,6 @@ try {
         initialize: argumentsValue.includes('--initialize'),
         liveView: argumentsValue.includes('--live-view'),
         ...(takePhoto && { takePhoto: { autofocus: autofocus === 'true',
-            ...(destination && { destination: destination as 'card' | 'memory' }),
             ...(rawCompression && { rawCompression: 'lossless' as const }) } }),
         repetitions,
         maxProperties: Number(argument('--max-properties') ?? 128),

@@ -1,0 +1,42 @@
+---
+title: "Sony Sony Osd Image Dataset"
+description: "PTP Sony Sony Osd Image Dataset dataset structures"
+---
+
+# Sony Sony Osd Image Dataset
+
+Dataset structures define the format of complex data returned by PTP operations.
+
+## OsdImageMetaInfo
+
+### Properties
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| **leadingValue** | `number` | ✓ |
+| **liveViewPositionExists** | `boolean` | ✓ |
+| **osdWidth** | `number` | ✓ |
+| **osdHeight** | `number` | ✓ |
+| **liveViewPositionX** | `number` | ✓ |
+| **liveViewPositionY** | `number` | ✓ |
+| **liveViewWidth** | `number` | ✓ |
+| **liveViewHeight** | `number` | ✓ |
+| **degree** | `number` | ✓ |
+
+---
+
+## OsdImageDataset
+
+### Properties
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| **offsetToImage** | `number` | ✓ |
+| **imageSize** | `number` | ✓ |
+| **offsetToMetaInfo** | `number` | ✓ |
+| **metaInfoSize** | `number` | ✓ |
+| **image** | `Uint8Array` | ✓ |
+| **metaInfo** | `OsdImageMetaInfo | null` | ✓ |
+
+---
+

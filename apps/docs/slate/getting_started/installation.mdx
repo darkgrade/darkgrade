@@ -3,29 +3,44 @@ title: "Installation"
 description: "Install Darkgrade Slate in your project"
 ---
 
-## Installation
+Install Slate, then go to the [quickstart](/slate/getting_started/quickstart) to take your first photo.
+
+<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
+  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
+</Card>
+
+## Install
+
+<Note>
+  `@darkgrade/slate` is not on npm yet; `npm i @darkgrade/slate` is coming soon. Until then, build it from the repository and install the tarball.
+</Note>
 
 ```bash
-npm i @darkgrade/slate
-```
-
-To work on Slate itself, build it from this repository:
-
-```bash
+git clone https://github.com/darkgrade/darkgrade.git && cd darkgrade
 bun install --frozen-lockfile --ignore-scripts
 bun run --cwd packages/slate build
+cd packages/slate && npm pack   # writes darkgrade-slate-0.1.0.tgz
+
+# then, in your project:
+npm install /path/to/darkgrade/packages/slate/darkgrade-slate-0.1.0.tgz
 ```
 
-Workspace applications can then import `@darkgrade/slate`. The separately published
-`darkgrade` executable bundles its implementation.
+The `darkgrade` command is already published: `npx darkgrade cameras` lists attached cameras and `npx darkgrade camera take-photo` takes a picture, with no install.
 
 ## Requirements
 
-- **Node.js** 22.18+; repository development uses **Bun** 1.4.3
-- **TypeScript** (strict NodeNext consumer checks run with the repository compiler)
-- A PTP-compatible camera connected via USB
+- **Node.js** 22.18 or later. The camera API uses Node's USB and network access.
+- A camera with a PTP connection over USB (most Sony, Canon and Nikon bodies), or over Wi-Fi with PTP/IP.
+- **Bun**, to build from source until the npm release.
+- **TypeScript** is optional, but every setting and value is typed.
 
-The main camera export requires Node host services. Browser renderers can import
-`@darkgrade/slate/controls` and `@darkgrade/slate/runtime/browser`; a host provides
-camera access through the runtime client. Dependencies are listed in Slate's
-package manifest; the former single-dependency and fixed-size claims are obsolete.
+## Entry points
+
+| Import | Use it for |
+| ------ | ---------- |
+| `@darkgrade/slate` | `Camera` and its types (Node) |
+| `@darkgrade/slate/controls` | Setting names, labels and aliases, safe in a browser |
+| `@darkgrade/slate/runtime`, `/runtime/mcp` | Hosting cameras for other processes, and the MCP tools |
+| `@darkgrade/slate/cli` | The `darkgrade` command's runner |
+| `@darkgrade/slate/telemetry` | The optional diagnostics client |
+| `@darkgrade/slate/protocol` | Raw PTP and vendor drivers (unsupported, for experts) |
