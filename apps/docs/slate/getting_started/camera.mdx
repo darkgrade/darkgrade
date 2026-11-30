@@ -30,6 +30,9 @@ constructor(options?: CameraOptions)
 | **options.transport** | `TransportInterface` |  | A transport other than USB, such as an `IPTransport` (see [PTP/IP](/slate/getting_started/ptp-ip)). |
 | **options.transactionPolicy** | `Partial&lt;TransactionPolicy&gt;` |  | Timeouts and DeviceBusy retries for every transaction. |
 | **options.keepAlive** | `boolean` |  | Default `true`: a Canon session sends its advertised KeepDeviceOn every ten seconds. |
+| **options.usb** | `USB` |  | A WebUSB implementation for the built-in USB transport to use under Node. |
+| **options.vendorId** | `number` |  | The USB vendor id whose driver to use, when the transport cannot tell (PTP/IP). |
+| **options.firstContact** | `boolean` |  | Default `true`: on Node, a body outside Slate's validated list gets one read-only inventory per model and firmware per installation, shared as a `first-contact` profile unless telemetry is off. |
 
 ## Errors
 
@@ -88,8 +91,14 @@ USB port reset, each proven by GetDeviceInfo. The report says whether it worked 
 unplugging or a power cycle is left. The transport is closed afterwards; call `connect()` again.
 
 ```typescript
-async recover(): Promise&lt;RecoveryReport&gt;
+async recover(options?: CameraRecoveryOptions): Promise&lt;RecoveryReport&gt;
 ```
+
+| Option | Type | Required | Description |
+| ------ | ---- | -------- | ----------- |
+| **stepTimeoutMilliseconds** | `number` |  | Upper bound for each transaction and reset. Default 8 s. |
+| **waitForDeviceMilliseconds** | `number` |  | How long to wait for the camera to (re)appear on USB. Default 20 s. |
+| **allowPortReset** | `boolean` |  | Default `true`. Turn off when recovery must keep USB enumeration for other consumers. |
 
 ### getInfo
 
@@ -219,9 +228,13 @@ async takePhoto(options?: { autofocus?: boolean; destination?: 'card' | 'compute
 | Parameter | Type | Required | Description |
 | --------- | ---- | -------- | ----------- |
 | **options.autofocus** | `boolean` |  | Focus before the release. Defaults to `true`. |
-| **options.destination** | `'card' \| 'computer'` |  | `card` (the default) keeps it on the card; `computer` also returns its bytes as `data`. |
+| **options.destination** | `'card' \| 'computer'` |  | `card` (the default) keeps it on the card; `computer` also saves it to the card and returns its bytes as `data`. |
 
-The photo carries its `mediaId`, `name` and `sizeBytes`, the same id `listMedia()` reports.
+The photo carries its `mediaId` (the same id `listMedia()` reports, for `downloadMedia()`), `name`
+and `sizeBytes`, the card file's size. With `'computer'` the result type is `ComputerPhoto`, whose
+`data` is the copy the camera sent this computer: on Sony that copy is smaller than the card file
+when the body's PC save size is reduced, and `downloadMedia(mediaId)` reads the card file itself.
+`mediaId` is absent only on a connection with no card listing.
 
 On Sony, a photo taken in a movie program switches to that program's photo counterpart, or to the
 first still mode the body offers when there is none (Movie Flexible Exposure becomes Program Auto),
@@ -309,6 +322,39 @@ removes every handler of the event. Events are library only: callbacks cannot cr
 A raw `EventDefinition` from `protocolSession(camera).registry.events` is accepted too, for bench
 work.
 
+## Telemetry
+
+When telemetry is on, each public `Camera` call (from the library, an MCP tool, the CLI or Studio)
+is one `call` entry with its operation, surface and outcome, and a `callId`. Every PTP, evidence
+and SDK entry made during that call carries the same `callId`, so a refused `setShutterSpeed`
+shows the transactions it sent. Every `data` and `response` entry names the command it answers
+(`commandCode`); a response that is OK but carries the camera's own result inside it (Canon's
+release result, Nikon's navigation result) also records that `resultCode`. A property write
+records the value the session had read before it, when it had. The client is `@darkgrade/slate/telemetry`;
+`darkgrade telemetry status` and `darkgrade telemetry opt-out` are the commands, and the
+[privacy policy](https://darkgrade.com/privacy) says what is collected and why.
+
+## How vendors fit
+
+`Camera` checks arguments and support, queues writes and maps failures to the three errors; it
+never asks which brand it has. Each operation's one implementation is a method of the attached
+body's session (`CameraSession`, in `packages/slate/src/camera/driver.ts`), served by the driver in
+`packages/slate/src/vendors/<brand>`: Sony, Canon and Nikon over native PTP, and the standard PTP
+driver for every other brand. A session that lacks an operation reports it unsupported, with the
+reason, in `getCapabilities().operations`; it never fakes support.
+
+An operation that needs the body in another mode (still mode for a photo, remote mode for a
+selector write, host priority for a capture destination) holds it with the driver's
+`withMode(required, action)`, built on `holdModes` in `vendors/generic/body-mode.ts`: each change
+is applied before the operation and restored after it, last first, whatever happened. What
+outlives one call, such as the focus area a focus point switched, is kept until
+`resetFocusPoint()` or `disconnect()` puts it back. Recording enters video mode at
+`startRecording()` and restores it at `stopRecording()`.
+
+Sony's Camera Remote SDK session over Wi-Fi (`SonyWifiCamera`) implements the same session
+contract for the operations it can serve. It is never used over USB, and `Camera` does not open it
+as a backend yet; see [Sony Wi-Fi](/slate/getting_started/sony-wifi-wip).
+
 ## Workflows
 
 `runBenchmark(camera, { photo, liveView })` reads everything the camera reports and, when asked,
@@ -325,8 +371,9 @@ state, magnification and pan, and the driver itself. They share the Camera's ses
 vendors' own names and are not confirmed the way `Camera` operations are.
 
 ```typescript
-import { protocolSession, SonyCamera } from '@darkgrade/slate/protocol'
+import { genericOperationRegistry, protocolSession } from '@darkgrade/slate/protocol'
 
-const driver = protocolSession(camera).driver
-if (driver instanceof SonyCamera) console.log(driver.registry.properties.PositionKeySetting.name)
+const session = protocolSession(camera)
+const reply = await session.send(genericOperationRegistry.GetDeviceInfo, {})
+console.log(session.vendorId, reply.data)
 ```

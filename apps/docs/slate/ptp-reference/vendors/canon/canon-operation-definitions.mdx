@@ -2,6 +2,24 @@
 title: "Canon Operations"
 ---
 
+## CanonGetExtendedDeviceInfo (`0x9108`)
+
+Read Canon EOS extended event, property and remote-mode capabilities.
+
+**Data Direction:** out
+
+**Codec Type:** Custom Codec
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
 ## CanonSetRemoteMode (`0x9114`)
 
 Set Remote Mode.
@@ -45,6 +63,22 @@ Set Event Mode.
 | ----- | ---- | ----------- |
 | `0x1` | ENABLE | Enable Event Mode |
 | `0x0` | DISABLE | Disable Event Mode |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonKeepDeviceOn (`0x911d`)
+
+Reset the Canon EOS automatic power-off timer.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
 
 ### Response Parameters
 
@@ -110,6 +144,38 @@ None
 
 ---
 
+## CanonDoAutofocus (`0x9154`)
+
+Drive Canon EOS autofocus without releasing the shutter.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## CanonCancelAutofocus (`0x9160`)
+
+Release a Canon EOS autofocus drive.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
 ## CanonSetPropValue (`0x9110`)
 
 Set Property Value (Canon-specific).
@@ -155,6 +221,343 @@ Get Event Data (Canon-specific event polling).
 ### Operation Parameters
 
 None
+
+### Response Parameters
+
+None
+
+---
+
+## CanonMovieSelectSwitchOn (`0x9133`)
+
+Switch a Canon EOS body into its movie-select mode; this does not start recording.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## CanonMovieSelectSwitchOff (`0x9134`)
+
+Leave Canon EOS movie-select mode; this does not stop an active recording.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## CanonGetViewfinderData (`0x9153`)
+
+Read EOS USB live-view image and metadata segments.
+
+**Data Direction:** out
+
+**Codec Type:** Custom Codec
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Size** | ✓ | Requested maximum viewfinder payload size |
+| **Reserved1** | ✓ | Reserved, zero |
+| **Reserved2** | ✓ | Reserved, zero |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonViewfinderZoom (`0x9158`)
+
+Set live-view magnification (not optical or recorded-image zoom).
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Magnification** | ✓ | Preview magnification |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonViewfinderPosition (`0x9159`)
+
+Move the magnified live-view viewport in camera sensor coordinates.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **X** | ✓ | Viewport origin X |
+| **Y** | ✓ | Viewport origin Y |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonTouchFramePoint (`0x915b`)
+
+Set the live-view frame center, as sent by EDSDK EdsSetFramePoint.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Type** | ✓ | Frame point operation (3) |
+| **X** | ✓ | Frame center X |
+| **Y** | ✓ | Frame center Y |
+| **Lock** | ✓ | Lock frame movement until an AF operation |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonRemoteRelease (`0x910f`)
+
+EOS one-shot remote release (libgphoto2 EOS_RemoteRelease). Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Result** |  | 0 when the release was accepted (libgphoto2) |
+
+---
+
+## CanonTransferComplete (`0x9117`)
+
+Ends a direct object transfer from an EOS camera. Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **ObjectHandle** | ✓ | Transferred object |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonPCHDDCapacity (`0x911a`)
+
+Reports host storage capacity so the EOS body allows capture to the host. Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **HDD** | ✓ | Free host capacity in clusters (inHDD) |
+| **Length** | ✓ | Cluster size in bytes (inLength) |
+| **Reset** | ✓ | Reset flag (inReset) |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonSetUILock (`0x911b`)
+
+Locks the camera body controls while the host is in control.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Reserved** |  | Optional; 0 observed on EOS R6 Mark III, omitted by libgphoto2 |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonResetUILock (`0x911c`)
+
+Unlocks the camera body controls.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## CanonSetRequestOLCInfoGroup (`0x913d`)
+
+Selects which OLC information groups the camera reports in its events. Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **GroupMask** | ✓ | Bit mask of requested OLC info groups |
+
+### Response Parameters
+
+None
+
+---
+
+## CanonGetCameraSupport (`0x913f`)
+
+EDSDK capability query (selector, property code) answered with a support value.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Selector** | ✓ | Query selector (0x10000, 0x20000, 0x30000 observed) |
+| **PropertyCode** | ✓ | Queried property or feature code (0x80000518 observed) |
+| **Reserved** | ✓ | 0 observed |
+
+### Response Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **PropertyCode** | ✓ | Echo of the queried code |
+| **Value** | ✓ | Support value (1 or 0xFFFFFFFF observed) |
+
+---
+
+## CanonInitiateViewfinder (`0x9151`)
+
+Starts the EOS viewfinder (live view) session. Not hardware-verified in darkgrade.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## CanonTerminateViewfinder (`0x9152`)
+
+Ends the EOS viewfinder (live view) session. Not hardware-verified in darkgrade.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## CanonGetRemoteErrLogMode (`0x917c`)
+
+Reads the remote error-log mode.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Mode** | ✓ | Error-log mode (0 observed) |
+
+---
+
+## CanonGetDebugLogEx (`0x917d`)
+
+Debug-log query; on the R6 Mark III it answers with a response parameter, not a log file.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Selector** | ✓ | Log selector (0 observed) |
+
+### Response Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Value** | ✓ | Result (0 observed) |
+
+---
+
+## CanonGetFolderRecord (`0x9195`)
+
+Reads the folder record observed with selector 1 on EOS R6 Mark III; other selectors are unverified.
+
+**Data Direction:** out
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Selector** | ✓ | Only selector 1 is supported by the captured evidence. |
+
+**Selector values:**
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x1` | OBSERVED_FOLDER | Captured folder selector |
 
 ### Response Parameters
 

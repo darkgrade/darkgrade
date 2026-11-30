@@ -129,6 +129,14 @@ function extractEnumValues(codecExpression: ts.Expression): ParameterEnumValue[]
         }
     }
     
+    // A codec helper imported from another file, such as Canon's `enumCodec('uint32', [...])`: its value list.
+    if (ts.isCallExpression(codecExpression)) {
+        for (const argument of codecExpression.arguments) {
+            const values = ts.isAsExpression(argument) ? argument.expression : argument
+            if (ts.isArrayLiteralExpression(values)) return extractEnumValuesFromArray(values)
+        }
+    }
+
     // Handle direct new EnumCodec(...) expression
     if (ts.isNewExpression(codecExpression)) {
         if (ts.isIdentifier(codecExpression.expression) && codecExpression.expression.text === 'EnumCodec' && codecExpression.arguments && codecExpression.arguments.length >= 2) {
@@ -707,14 +715,109 @@ async function extractDatasetsFromFile(filePath: string): Promise<ExtractedDatas
     return datasets
 }
 
+/**
+ * Definitions written through a local helper (`const response = (code, name, description) => ({ code,
+ * name, description })`, then `export const X = response(0xa102, 'X', '…')`) are expanded to the object
+ * literal they produce, and `{ ...helper(…), dataCodec }` is flattened, so the extractors below see
+ * every definition as a plain object literal.
+ */
+function inlineDefinitionHelpers(sourceFile: ts.SourceFile): ts.SourceFile {
+    const unwrap = (node: ts.Expression): ts.Expression =>
+        ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)
+            ? unwrap(node.expression)
+            : node
+    type Helper = { parameters: { name: string; fallback?: ts.Expression }[]; body: ts.Expression }
+    const helpers = new Map<string, Helper>()
+    // A helper is a top-level arrow function with an expression body, or one a curried helper returned
+    // (`const uint16Property = numericProperty('uint16')`); registered in source order, before its uses.
+    // A top-level string constant used as a description (`description: transferModeDescription`).
+    const strings = new Map<string, string>()
+    const stringOf = (node: ts.Expression): string | undefined => {
+        node = unwrap(node)
+        if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text
+        if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+            const left = stringOf(node.left), right = stringOf(node.right)
+            return left !== undefined && right !== undefined ? left + right : undefined
+        }
+        return undefined
+    }
+    const register = (declaration: ts.VariableDeclaration) => {
+        const initializer = declaration.initializer && unwrap(declaration.initializer)
+        const constant = initializer && stringOf(initializer)
+        if (ts.isIdentifier(declaration.name) && constant !== undefined) strings.set(declaration.name.text, constant)
+        if (!ts.isIdentifier(declaration.name) || !initializer || !ts.isArrowFunction(initializer)) return
+        if (ts.isBlock(initializer.body) || !initializer.parameters.every(p => ts.isIdentifier(p.name))) return
+        helpers.set(declaration.name.text, {
+            parameters: initializer.parameters.map(p => ({ name: (p.name as ts.Identifier).text, fallback: p.initializer })),
+            body: unwrap(initializer.body),
+        })
+    }
+    const transformer: ts.TransformerFactory<ts.SourceFile> = context => {
+        const substitute = (body: ts.Expression, values: Map<string, ts.Expression>): ts.Expression => {
+            const visit = (node: ts.Node): ts.Node => {
+                if (ts.isShorthandPropertyAssignment(node) && values.has(node.name.text))
+                    return ts.factory.createPropertyAssignment(node.name.text, values.get(node.name.text)!)
+                if (ts.isPropertyAssignment(node))
+                    return ts.factory.updatePropertyAssignment(node, node.name, ts.visitNode(node.initializer, visit) as ts.Expression)
+                if (ts.isPropertyAccessExpression(node))
+                    return ts.factory.updatePropertyAccessExpression(node, ts.visitNode(node.expression, visit) as ts.Expression, node.name)
+                if (ts.isTypeNode(node)) return node
+                if (ts.isIdentifier(node) && values.has(node.text)) return values.get(node.text)!
+                return ts.visitEachChild(node, visit, context)
+            }
+            return ts.visitNode(body, visit) as ts.Expression
+        }
+        const visit = (node: ts.Node): ts.Node => {
+            node = ts.visitEachChild(node, visit, context)
+            if (ts.isVariableDeclaration(node)) register(node)
+            if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.initializer) && strings.has(node.initializer.text))
+                return ts.factory.updatePropertyAssignment(node, node.name, ts.factory.createStringLiteral(strings.get(node.initializer.text)!))
+            if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && helpers.has(node.expression.text)) {
+                const helper = helpers.get(node.expression.text)!
+                const values = new Map(
+                    helper.parameters.map(({ name, fallback }, index) => [name, node.arguments[index] ?? fallback] as const)
+                )
+                if ([...values.values()].every(value => value !== undefined))
+                    return visit(ts.factory.createParenthesizedExpression(substitute(helper.body, values as Map<string, ts.Expression>)))
+            }
+            if (ts.isObjectLiteralExpression(node) && node.properties.some(p => ts.isSpreadAssignment(p))) {
+                const properties = node.properties.flatMap(property => {
+                    if (!ts.isSpreadAssignment(property)) return [property]
+                    const spread = unwrap(property.expression)
+                    return ts.isObjectLiteralExpression(spread) ? [...spread.properties] : [property]
+                })
+                return ts.factory.updateObjectLiteralExpression(node, properties)
+            }
+            if (ts.isParenthesizedExpression(node)) {
+                const inner = unwrap(node.expression)
+                if (ts.isObjectLiteralExpression(inner) || ts.isArrowFunction(inner) || ts.isCallExpression(inner)) return inner
+            }
+            // `{ uint8: UINT8, uint16: UINT16 }['uint16']`, as a defaulted helper parameter leaves it, is UINT16.
+            if (ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression)) {
+                const object = unwrap(node.expression)
+                const key = node.argumentExpression.text
+                const chosen = ts.isObjectLiteralExpression(object)
+                    ? object.properties.find(p => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === key)
+                    : undefined
+                if (chosen && ts.isPropertyAssignment(chosen)) return chosen.initializer
+            }
+            return node
+        }
+        return file => ts.visitNode(file, visit) as ts.SourceFile
+    }
+    const [expanded] = ts.transform(sourceFile, [transformer]).transformed
+    const text = ts.createPrinter().printFile(expanded)
+    return ts.createSourceFile(sourceFile.fileName, text, ts.ScriptTarget.Latest, true)
+}
+
 async function extractDefinitionsFromFile(filePath: string): Promise<ExtractedDefinition[]> {
     const content = await readFile(filePath, 'utf-8')
-    const sourceFile = ts.createSourceFile(
+    const sourceFile = inlineDefinitionHelpers(ts.createSourceFile(
         filePath,
         content,
         ts.ScriptTarget.Latest,
         true
-    )
+    ))
     
     const definitions: ExtractedDefinition[] = []
     
@@ -1150,7 +1253,10 @@ async function processDefinitionFile(
         if (vendorMatch) {
             // Capitalize vendor name and append definition type
             const vendorName = vendorMatch[1].charAt(0).toUpperCase() + vendorMatch[1].slice(1)
-            title = `${vendorName} ${definitionType}`
+            // A second file of one kind names its part: nikon-shooting-property-definitions is "Nikon Shooting Properties".
+            const part = relativePath.match(/\/[a-z]+-([a-z-]+)-(?:property|operation|event|format|response)-definitions\.ts$/)?.[1]
+            const partName = part ? part.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') + ' ' : ''
+            title = `${vendorName} ${partName}${definitionType}`
         } else {
             title = `Unknown ${definitionType}`
         }

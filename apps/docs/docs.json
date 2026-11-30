@@ -78,6 +78,7 @@
                             "slate/getting_started/feature-compatibility",
                             "slate/getting_started/controls",
                             "slate/getting_started/ptp-ip",
+                            "slate/getting_started/sony-wifi-wip",
                             "slate/getting_started/camera"
                         ]
                     },
@@ -87,7 +88,8 @@
                             "slate/ptp-reference/property-definitions",
                             "slate/ptp-reference/vendors/canon/canon-property-definitions",
                             "slate/ptp-reference/vendors/sony/sony-property-definitions",
-                            "slate/ptp-reference/vendors/nikon/nikon-property-definitions"
+                            "slate/ptp-reference/vendors/nikon/nikon-property-definitions",
+                            "slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions"
                         ]
                     },
                     {
@@ -104,13 +106,15 @@
                         "pages": [
                             "slate/ptp-reference/event-definitions",
                             "slate/ptp-reference/vendors/canon/canon-event-definitions",
-                            "slate/ptp-reference/vendors/sony/sony-event-definitions"
+                            "slate/ptp-reference/vendors/sony/sony-event-definitions",
+                            "slate/ptp-reference/vendors/nikon/nikon-event-definitions"
                         ]
                     },
                     {
                         "group": "Responses",
                         "pages": [
                             "slate/ptp-reference/response-definitions",
+                            "slate/ptp-reference/vendors/canon/canon-response-definitions",
                             "slate/ptp-reference/vendors/sony/sony-response-definitions",
                             "slate/ptp-reference/vendors/nikon/nikon-response-definitions"
                         ]
@@ -160,8 +164,15 @@
                                 "group": "Vendor Datasets",
                                 "pages": [
                                     "slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset",
+                                    "slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset",
+                                    "slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset",
+                                    "slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset",
+                                    "slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset",
+                                    "slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset",
                                     "slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset",
                                     "slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset",
+                                    "slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset",
+                                    "slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset",
                                     "slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset"
                                 ]
                             }

@@ -55,9 +55,7 @@ The 30 settings are `shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposure
 `pictureProfile`, `focusMode`, `focusArea`, `subjectDetection`, `continuousAutofocus`, `detectionSubject`, `eyeSelection`,
 `photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`,
 `videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `digitalZoom` and `liveViewQuality`.
-`controls` can also hold two ids without typed methods: `exposureProgram` (the camera's own
-shooting-mode word, transitional until `photoVideoMode` and `exposureMode` replace it) and
-`continuousAutofocus`; write them with `setControl`. Each typed setting has `get<Setting>()` and `set<Setting>()` on Camera, `camera_set_<setting>` as an MCP tool
+Every one of them is a `CameraControlId`, and there are no others. Each typed setting has `get<Setting>()` and `set<Setting>()` on Camera, `camera_set_<setting>` as an MCP tool
 and `darkgrade camera get-<setting>` / `set-<setting>` on the command line. A vendor's own word is
 only a search alias: `resolveCameraControl('picture control')` and `'film simulation'` give
 `pictureStyle`, `'PASM'` gives `exposureMode`, `'codec'` gives `videoFormat`. Exposure mode values
@@ -93,9 +91,15 @@ A value or choice the body reports that Slate cannot name keeps its raw value in
 
 `advertisedOperations` is the standard DeviceInfo list (or `null` where unavailable); advertisement does not
 prove workflow implementation or physical qualification. Capability reads do not
-acquire a host lease or prepare Manual exposure. Sony's licensed SDK bridge shares
-the connected-session control contract, with its own raw mappings and advanced
-connection API. This does not imply SDK/Wi-Fi parity for pairing, recording or media.
+acquire a host lease or prepare Manual exposure. Sony's Wi-Fi SDK session implements the same
+`getCapabilities` and `setControl` contract (one write, confirmed by readback) with its own SDK
+property mappings, which differ from the USB PTP codes. This does not imply SDK/Wi-Fi parity for
+pairing, recording or media.
+
+Vendor property names stay in each vendor's own namespace (`vendors/<brand>/control-properties.ts`
+maps them to the ids above), and equal numeric codes across vendors do not mean the same setting.
+The [PTP reference](/slate/ptp-reference/property-definitions) lists every property Slate defines,
+by vendor.
 
 Concrete operation/property definitions infer types in strict library consumers.
 Dynamic camera choices still require runtime validation. The `/controls` export

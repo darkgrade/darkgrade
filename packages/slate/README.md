@@ -81,6 +81,33 @@ summaries and input descriptions are the tools' and commands' help. `nudgeFocus`
 `{ atLimit }`: true when the lens reached the end of its travel that way, a completed nudge rather
 than an error.
 
+`takePhoto({ destination })` saves the photo to the card and resolves only once the camera shows
+the new file: `'card'` (the default) returns its `mediaId`, `name` and `sizeBytes`, and
+`'computer'` also returns its bytes as `data`. `mediaId` is the id `listMedia()` gives the file,
+for `downloadMedia()`.
+
+## How it is organised
+
+- **One API.** `Camera` (`src/camera/index.ts`) checks arguments and support, queues writes and maps
+  failures to the three errors. It never asks which brand it has.
+- **One session contract.** Each operation's one implementation is a method of the attached body's
+  session, `CameraSession` in `src/camera/driver.ts`: the native drivers over USB or PTP/IP serve
+  it, and so does Sony's Camera Remote SDK session over Wi-Fi for the operations it can.
+- **Vendors behind it.** Each brand's protocol, codes and quirks live in `src/vendors/<brand>`;
+  shared code imports no brand folder. An operation that needs the body in another mode holds it
+  with the driver's `withMode(required, action)`, built on `holdModes` in
+  `src/vendors/generic/body-mode.ts`, and every change is put back afterwards.
+- **Generic names.** One name per concept on every brand, the word an operator would say: a
+  vendor's own word is only a search alias, and no published entry outside `/protocol` exports a
+  vendor-named symbol or value.
+- **No vendor SDK on USB.** USB and PTP/IP are Slate's own PTP. No vendor SDK is in the repository
+  or the package; Sony's Wi-Fi remote is reached only through a bridge executable an operator
+  installs (`createSonySdkBridge` on `/protocol`), and the SDK session has no USB connect.
+  `check:guards` fails on a tracked SDK file or a USB/native module importing the SDK modules.
+
+The layers are drawn in [architecture](docs/architecture.html); the open structural work and its
+order are in [untangle preview](docs/untangle-preview.md).
+
 Vendor drivers, registries, raw send/get/set and vendor diagnostics (Sony buttons and menu
 session, Canon network state and magnify/pan, property dumps, wireless pairing) are in the
 unsupported `@darkgrade/slate/protocol` export, through `protocolSession(camera)`. Nothing there
@@ -101,6 +128,10 @@ Terminal command behavior is exported separately as `runDarkgradeCli` from
 `@darkgrade/slate/cli`. It accepts command arguments, and optionally the host's version and streams, and returns an exit code; importing
 it does not open a camera or initialize settings. `packages/cli` supplies the thin
 `darkgrade` executable and bundles this runner for npm.
+Each public `Camera` call (library, MCP, CLI or Studio) is recorded as one `call` entry with a
+`callId`, and every PTP, evidence and SDK entry made during it carries that `callId`; `data` and
+`response` entries name the command they answer (`commandCode`), and an OK response that carries the
+camera's own result inside it records that `resultCode`.
 See [diagnostics](docs/contribute.md) for enrollment, opt-out,
 withdrawal, local logging and integration details, and the [privacy policy](https://darkgrade.com/privacy)
 for what is collected and why.
@@ -117,7 +148,7 @@ The Olympus E-PL5 hardware test exposes battery and writable date/time in MTP mo
 
 ## Video shoots
 
-Use the shared [video shooting APIs](docs/video-shooting.md) for multi-camera takes, verified original transfer, video exposure setup and persistent per-camera evidence. `VideoTake` accepts camera adapters; `UsbVideoRecording` (and `SonyVideoRecording` from `@darkgrade/slate/protocol`) implement the recording/media operations. For a single clip, `camera.startRecording()` and `camera.stopRecording()` are enough. Applications own process leases, storage and their UI.
+Use the shared [video shooting APIs](docs/video-shooting.md) for multi-camera takes, verified original transfer, video exposure setup and persistent per-camera evidence. `VideoTake` accepts camera adapters; `UsbVideoRecording` and `SonyVideoRecording` (both from `@darkgrade/slate/protocol`, until one recording capability replaces them) implement the recording/media operations. For a single clip, `camera.startRecording()` and `camera.stopRecording()` are enough. Applications own process leases, storage and their UI.
 
 Validate the built ESM and CommonJS package entries with `bun run test:package` from this directory. This imports the public package under Node and does not connect to hardware.
 
@@ -143,7 +174,9 @@ For a reusable protocol snapshot, explicitly run `bun run bench:profile --camera
 VID:PID --output /absolute/new-file.json` from this package. Acquire the bench's
 camera lease first and release it afterwards. This opens a standard session,
 reads DeviceInfo and advertised numeric control descriptors, and closes the
-session; it never takes photos or starts recording. Use `--serial` when a USB
+session; it never starts recording, and takes a photo only with `--take-photo` (which needs
+`--initialize` and `--autofocus true|false`): that still is `Camera.takePhoto` with destination
+`computer`, the card file's bytes kept with the profile. Use `--serial` when a USB
 model is ambiguous. Defaults are 128 properties and a 60-second collection bound.
 
 `--initialize` uses the vendor session and polls its property/event state. Sony

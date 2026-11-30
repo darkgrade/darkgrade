@@ -1,7 +1,30 @@
 ---
-title: 'Sony Wi-Fi and Bluetooth controls'
-description: 'Authenticated Sony SDK controls and verified α6700 wireless workflows'
+title: 'Sony Wi-Fi and Bluetooth (work in progress)'
+description: "Sony's authenticated Wi-Fi remote through an operator-installed SDK bridge, and the Bluetooth remote"
 ---
+
+<Warning>
+  Work in progress. Sony over USB needs none of this: it is `Camera` on Slate's native PTP driver.
+  This page is the separate Wi-Fi path, which `Camera` does not open yet.
+</Warning>
+
+## How it fits
+
+Sony's current PC Remote over Wi-Fi uses Access Authentication, which only Sony's licensed Camera
+Remote SDK speaks. Slate never includes that SDK: no binaries, headers, libraries or sample code are
+in any Darkgrade repository or package. An operator installs the SDK and a bridge executable
+outside the repositories, and Slate talks to the bridge over its standard input and output
+(`createSonySdkBridge({ executable })`). The SDK is never used on a USB path: USB on every Sony
+body, including the α6700 and FX2, is native PTP, and the SDK session has no USB connect.
+
+The SDK session, `SonyWifiCamera`, implements the same session contract as the native drivers
+(`CameraSession`) for the operations it can serve, under the same names and results:
+`getCapabilities`, `setControl` (one write, confirmed by readback), `autofocus`,
+`startRecording`, `getRecordingState`, `getCardStatus` and `getBattery`. Its Stop confirms idle
+but names no clip, so it does not claim `stopRecording`. Still to do: `Camera` opening this session
+as its backend, so applications use one `Camera` on Wi-Fi too, and one property catalog joining
+the SDK's property codes with the PTP ones. Until then it is protocol access, from the unsupported
+`@darkgrade/slate/protocol` entry.
 
 ## Verified on the α6700
 
@@ -13,11 +36,24 @@ A Bluetooth shutter command also saved a card image (700 to 699), verified throu
 
 ## Library interfaces
 
-`SonyWifiCamera`, `createSonySdkBridge`, and `SONY_SDK_PROPERTY_CODES` are exported from `@darkgrade/slate`. The SDK backend supports numeric advertised properties and allowed choices, body buttons, autofocus, AF-area requests, zoom, OSD/live-view requests, still release, and bounded movie controls. SDK identifiers differ from USB PTP identifiers. Readback is required before treating a setting as applied. USB is native PTP only (`Camera`); the SDK backend is never used over USB.
+`SonyWifiCamera`, `createSonySdkBridge` and `SONY_SDK_PROPERTY_CODES` are exported from the unsupported `@darkgrade/slate/protocol` entry. Beyond the session operations above, the SDK backend supports numeric advertised properties and allowed choices, body buttons, autofocus, AF-area requests, zoom, OSD/live-view requests, still release, and bounded movie controls. SDK identifiers differ from USB PTP identifiers. Readback is required before treating a setting as applied. USB is native PTP only (`Camera`); the SDK backend is never used over USB.
+
+```typescript
+import { createSonySdkBridge, SonyWifiCamera, type SonyWifiAuthentication } from '@darkgrade/slate/protocol'
+
+// The camera's address, model, Access Authentication login and trusted fingerprint, held in memory only.
+declare const authentication: SonyWifiAuthentication
+
+// The bridge is the operator's own install, outside every repository.
+const bridge = await createSonySdkBridge({ executable: '/opt/sony-sdk-bridge/bridge' })
+const camera = new SonyWifiCamera(bridge)
+await camera.connect(authentication)
+console.log(await camera.setControl('aperture', 'f/8')) // the value the camera read back
+```
 
 `SonyBluetoothRemote` provides autofocus, shutter release, C1, focus near/far, zoom wide/tele, and guarded bounded recording through an injected Bluetooth channel. The platform owns bonding and GATT cleanup. It uses the published [RMT-P1BT command protocol](https://github.com/coral/freemote); it does not implement Sony's credential-sharing protocol. The command and notification characteristics use the standard Bluetooth UUID base under Sony's vendor service.
 
-## Testbench workflow
+## Test Bench workflow
 
 Open **Camera Console → Connections**. Pair Bluetooth or share a saved bench Wi-Fi network. **Use Wi-Fi controls** privately reads the camera's Access Authen. Info, reconnects its registered network, disables both mapped USB hub halves, and verifies SDK authentication. Credentials and the trusted fingerprint remain only in process memory and private stdin. A service restart rereads them automatically.
 
@@ -27,7 +63,7 @@ The Console keeps a Wi-Fi SDK session open for menu and setting operations. HDMI
 
 ## SDK installation and safety
 
-Sony's SDK is not included in this release, and Slate accepts only the ILCE-6700 (α6700) and ILME-FX2 for its Wi-Fi workflows (`SonyWifiCameraModel`). `SonyBluetoothRemote` does not use the SDK and has been tested only on the α6700. Other Sony bodies, including the α7 V, are USB only. Install Sony's accepted licensed SDK outside the repositories. The testbench supplies native adapter source and a build script; SDK binaries and headers are not redistributed. Both the TypeScript backend and native connection verify the trusted fingerprint before authentication. No SDK handshake capture, reverse engineering, or authentication bypass is used.
+Slate accepts only the ILCE-6700 (α6700) and ILME-FX2 for its Wi-Fi workflows (`SonyWifiCameraModel`). `SonyBluetoothRemote` does not use the SDK and has been tested only on the α6700. Other Sony bodies, including the α7 V, are USB only. An operator installs Sony's licensed SDK outside the repositories, under Sony's licence. Test Bench keeps the bridge's own source and a build script that compiles it against that installed SDK; no SDK binary, header or sample is in any repository or package. Both the TypeScript backend and native connection verify the trusted fingerprint before authentication. No SDK handshake capture, reverse engineering, or authentication bypass is used.
 
 The reference replacement hub is Genesys Logic 05e3:0625 / 05e3:0610. Guarded handoff keeps it awake, disables the kernel ports, and sends direct power requests to both halves. Automated USB disappearance and subsequent SDK control were verified. This is functional transport verification; VBUS voltage was not measured. The older ROSONWAY/VIA connector did not reliably release the camera's USB mode.
 
@@ -36,10 +72,12 @@ The reference replacement hub is Genesys Logic 05e3:0625 / 05e3:0610. Guarded ha
 - Movie recording was refused by the reference camera with a request for an SDXC Class10/U1/V10 or better card. Recording remained stopped. Successful video recording is not claimed for that card.
 - With autofocus unable to lock, Bluetooth shutter release can be refused. Select Manual focus for a shutter demo against a dark/covered view; the UI reports whether a new card photo was confirmed.
 - AF-area requests and JPEG live-view requests are exposed but are not yet hardware-verified here. OSD and HDMI previews are verified.
-- String/128-bit properties and SDK media browsing/download are not implemented.
+- String/128-bit properties are not implemented. Card browsing and download over the SDK are the RemoteTransfer methods below, not `listMedia()`/`downloadMedia()`.
 
 
 ## Searchable SDK controls and Bluetooth movement
+
+The Sony-named methods in this and the following sections are the SDK backend's own diagnostics, kept on `/protocol` until `setControl` and one property catalog cover them; applications use `getCapabilities()` and `setControl()` above.
 
 `SonyWifiCamera.getSonyCapabilities(query?)` searches the connected body’s advertised numeric properties, including current values, writable flags, and allowed choices/ranges. `setSonySetting(nameOrCode, value)` resolves an exact setting name (spaces/case are ignored), validates it through `setSonyProperty`, and returns `{before, after, verified: true}` only after matching camera readback. Unsupported settings, read-only descriptors, and choices outside the camera’s advertised range are refused.
 

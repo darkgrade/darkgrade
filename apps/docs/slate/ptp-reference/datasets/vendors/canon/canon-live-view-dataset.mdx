@@ -1,0 +1,40 @@
+---
+title: "Canon Canon Live View Dataset"
+description: "PTP Canon Canon Live View Dataset dataset structures"
+---
+
+# Canon Canon Live View Dataset
+
+Dataset structures define the format of complex data returned by PTP operations.
+
+## CanonLiveViewFrame
+
+### Properties
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| **image** | `Uint8Array` | ✓ |
+| **segments** | `Array&lt;object&gt;` | ✓ |
+
+---
+
+## CanonLiveViewPosition
+
+### Properties
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| **x** | `number` | ✓ |
+| **y** | `number` | ✓ |
+| **width** | `number` | ✓ |
+| **height** | `number` | ✓ |
+| **sensorWidth** | `number` | ✓ |
+| **sensorHeight** | `number` | ✓ |
+| **magnification** | `number` | ✓ |
+| **minimumX** | `number` | ✓ |
+| **minimumY** | `number` | ✓ |
+| **maximumX** | `number` | ✓ |
+| **maximumY** | `number` | ✓ |
+
+---
+

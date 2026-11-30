@@ -7,29 +7,25 @@ description: "PTP Type Helpers type definitions"
 
 ## OperationParams
 
-Infers required and optional named parameters from an operation's concrete
-`operationParameters` tuple. `Camera.send(OpenSession, { SessionID: 1 })` is valid;
-omitting SessionID or passing a string is a type error.
+**Type:** `unknown`
 
 ---
 
 ## OperationResponse
 
-Infers the decoded data from the operation's `dataCodec`, alongside its response
-code and optional response parameters. GetDeviceInfo returns a typed DeviceInfo
-dataset; an operation without data does not invent a data field.
+**Type:** `unknown`
 
 ---
 
 ## EventParams
 
-Infers the event's named fields from its concrete parameter tuple.
+**Type:** `unknown`
 
 ---
 
 ## EventNames
 
-The union of concrete event names in a registry.
+**Type:** `Events[unknown]["name"]`
 
 ---
 

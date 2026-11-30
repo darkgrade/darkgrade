@@ -22,7 +22,7 @@ try {
         // Writes once and resolves to the value the camera read back.
         console.log(await camera.setIso('ISO 800'))
     }
-    // Resolves once the camera shows the new file; 'computer' also returns its bytes.
+    // Resolves once the camera shows the new file on its card; 'computer' also returns its bytes.
     const photo = await camera.takePhoto({ destination: 'computer' })
     console.log(photo.name, photo.data.byteLength)
 } finally {
@@ -52,12 +52,14 @@ When you call `connect()`, Darkgrade Slate:
 
 1. Scans for USB devices with a PTP still-image interface (class 0x06, subclass 0x01), from any vendor, and stops with an error if more than one matches; pass a device filter to choose
 2. Identifies the camera's vendor ID
-3. Selects the matching driver (internal; the classes are exported only from the unsupported `@darkgrade/slate/protocol` entry):
-   - **Sony ⍺ Series** → `SonyCamera` with live view, video recording, SDIO
-   - **Nikon Z Series** → `NikonCamera` with extended properties
-   - **Canon EOS R Series** → `CanonCamera` with remote control
+3. Selects the matching driver from Slate's vendor table. Each brand's behaviour lives in its own
+   folder, `vendors/<brand>`, behind one session contract, so the `Camera` methods never change:
+   - **Sony, Nikon and Canon** → their native PTP drivers (Sony's SDIO, Nikon's extended properties, Canon's remote and event modes)
    - **Fujifilm, Panasonic, Olympus and any other PTP camera** → the standard PTP driver with a capability-driven standard-property inventory
 4. Opens that driver's session. Read `getCapabilities()` for current controls and write guards; on a standard PTP body, `operations` says which operations its DeviceInfo advertises (a body without InitiateCapture reports `takePhoto` as unsupported).
+
+Everything over USB is Slate's own PTP implementation; no vendor SDK is loaded. The driver classes
+are internal (the unsupported `@darkgrade/slate/protocol` entry exports them for bench work).
 
 ## Common Examples
 
@@ -84,6 +86,21 @@ Values use one spelling on every camera: `'f/4'`, `'ISO 1600'` or `'Auto'`, `'Ma
 Every setting has a typed getter and setter: `setPhotoVideoMode('video')`, `setWhiteBalance('Daylight')`,
 `setFocusMode('AF-C')`, `setPhotoFormat('RAW+JPEG')`, `setVideoQuality(...)`, `setFrameRate('24p')` and
 the rest are listed in the [Camera API](/slate/getting_started/camera#settings).
+
+### Photos
+
+```typescript
+const onCard = await camera.takePhoto() // destination 'card' by default
+console.log(onCard.mediaId, onCard.name, onCard.sizeBytes)
+
+const here = await camera.takePhoto({ destination: 'computer', autofocus: false })
+fs.writeFileSync(here.name, here.data)
+```
+
+Both destinations save the photo to the card and resolve only once the camera shows the new
+file; `'computer'` also returns its bytes. `mediaId` is the id `listMedia()` gives the file, for
+`downloadMedia()`. Photo or video mode is prepared inside and put back afterwards, and the shutter
+command is never resent.
 
 ### Focus and zoom
 
@@ -259,8 +276,11 @@ Underneath, transactions are bounded by timeouts, replies are checked against PT
 Telemetry's portable client is `@darkgrade/slate/telemetry`; Node hosts use
 `@darkgrade/slate/telemetry/settings`. The server implementation is a separate
 `@darkgrade/slate/telemetry/server` entry, with `/telemetry/postgres` for its optional
-database adapter. The earlier `/contribute/*` imports remain compatible.
-See the repository's `packages/slate/telemetry/README.md` for deployment.
+database adapter. The earlier `/contribute/*` entries are gone. Each public `Camera` call is
+recorded as one `call` entry with a `callId`, and the protocol work it made carries that
+`callId` (see the [Camera API](/slate/getting_started/camera#telemetry)). See the repository's
+`packages/slate/telemetry/README.md` for deployment and the [privacy policy](https://darkgrade.com/privacy)
+for what is collected and why.
 
 - See [PTP/IP over Wi-Fi](/slate/getting_started/ptp-ip)
 - Learn about [PTP](/slate/getting_started/what-is-ptp) - Understanding the protocol

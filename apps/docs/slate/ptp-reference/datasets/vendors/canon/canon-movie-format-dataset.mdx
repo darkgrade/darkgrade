@@ -1,0 +1,25 @@
+---
+title: "Canon Canon Movie Format Dataset"
+description: "PTP Canon Canon Movie Format Dataset dataset structures"
+---
+
+# Canon Canon Movie Format Dataset
+
+Dataset structures define the format of complex data returned by PTP operations.
+
+## CanonMovieFormat
+
+### Properties
+
+| Property | Type | Required |
+| -------- | ---- | -------- |
+| **key** | `string` | ✓ |
+| **label** | `string` | ✓ |
+| **resolution** | `string` | ✓ |
+| **frameRate** | `number` | ✓ |
+| **container** | `"MOV" | "MP4" | "unknown"` | ✓ |
+| **compression** | `"ALL-I" | "IPB (Standard)" | "IPB (Light)" | "unknown"` | ✓ |
+| **wireValues** | `number[]` | ✓ |
+
+---
+

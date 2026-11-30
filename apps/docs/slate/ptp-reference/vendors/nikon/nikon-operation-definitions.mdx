@@ -46,6 +46,24 @@ Get partial object with 64-bit offset support (extension of GetPartialObject)
 
 ---
 
+## GetVendorCodes (`0x9439`)
+
+Enumerate Nikon extended vendor codes (kind 13 selects device properties)
+
+**Data Direction:** out
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Kind** | ✓ | Vendor code category; 13 for device properties |
+
+### Response Parameters
+
+None
+
+---
+
 ## GetDevicePropDescEx (`0x943a`)
 
 Get device property descriptor (4-byte extension)
@@ -216,8 +234,8 @@ Switch between PC camera mode and remote mode
 
 | Value | Name | Description |
 | ----- | ---- | ----------- |
-| `0x0` | PC_CAMERA | PC Camera Mode: host commands ignored and uses settings from dial/buttons |
-| `0x1` | REMOTE | Remote Mode: all dials/buttons ignored and uses commands from host |
+| `0x0` | PC_CAMERA | Host commands ignored; dial/button settings apply |
+| `0x1` | REMOTE | Dials/buttons ignored; host commands apply |
 
 ### Response Parameters
 
@@ -241,8 +259,336 @@ Switch application mode on/off
 
 | Value | Name | Description |
 | ----- | ---- | ----------- |
-| `0x0` | OFF | disallows image playback, deletion, video recording on the camera |
-| `0x1` | ON | allows image playback, deletion, video recording on the camera |
+| `0x0` | OFF | Disallows playback, deletion, video recording on camera |
+| `0x1` | ON | Allows playback, deletion, video recording on camera |
+
+### Response Parameters
+
+None
+
+---
+
+## InitiateCaptureRecInSdram (`0x90c0`)
+
+Captures into camera SDRAM (the image is not written to the card). Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Parameter** |  | Unknown; libgphoto2 sends 0xFFFFFFFF |
+
+### Response Parameters
+
+None
+
+---
+
+## AfDrive (`0x90c1`)
+
+Starts autofocus (activation-type command; poll DeviceReady). Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## AfDriveCancel (`0x9206`)
+
+Cancel autofocus drive
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## ChangeAfArea (`0x9205`)
+
+Place the autofocus area in Nikon live-view whole-size coordinates
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **X** | ✓ | Horizontal coordinate |
+| **Y** | ✓ | Vertical coordinate |
+
+### Response Parameters
+
+None
+
+---
+
+## MfDrive (`0x9204`)
+
+Drive manual focus by bounded lens steps in live view
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Direction** | ✓ | 1 nearer, 2 farther |
+| **Steps** | ✓ | Number of lens steps |
+
+### Response Parameters
+
+None
+
+---
+
+## DelImageSDRAM (`0x90c3`)
+
+Deletes an image held in SDRAM after capture. Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **ObjectHandle** | ✓ | SDRAM object, or 0 for all |
+
+### Response Parameters
+
+None
+
+---
+
+## GetEvent (`0x90c7`)
+
+Reads and clears the queued events (polled event delivery). Not hardware-verified.
+
+**Data Direction:** out
+
+**Codec Type:** Custom Codec
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## GetVendorPropCodes (`0x90ca`)
+
+Lists vendor property codes not advertised in DeviceInfo. Not hardware-verified.
+
+**Data Direction:** out
+
+**Codec Type:** Array Codec
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## AfCaptureSDRAM (`0x90cb`)
+
+Autofocuses, then captures into SDRAM. Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## GetLiveViewImg (`0x9203`)
+
+Gets one live-view frame (legacy, before GetLiveViewImageEx). Not hardware-verified.
+
+**Data Direction:** out
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## InitiateCaptureRecInMedia (`0x9207`)
+
+Captures to the memory card. Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **AfMode** | ✓ | 0xFFFFFFFE with autofocus, 0xFFFFFFFF without |
+| **Target** |  | Capture destination (libgphoto2 passes it through) |
+
+### Response Parameters
+
+None
+
+---
+
+## GetEventEx (`0x941c`)
+
+Read Nikon extended events; retain with parameter 1, otherwise drain the queue.
+
+**Data Direction:** out
+
+**Codec Type:** Custom Codec
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **KeepEvents** |  | Omitted or DRAIN removes returned events; RETAIN leaves the queue unchanged. |
+
+**KeepEvents values:**
+
+| Value | Name | Description |
+| ----- | ---- | ----------- |
+| `0x0` | DRAIN | Remove the returned events |
+| `0x1` | RETAIN | Keep the returned events |
+
+### Response Parameters
+
+None
+
+---
+
+## MirrorUpCancel (`0x941d`)
+
+Cancels mirror-up. Not hardware-verified.
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## GetObjectSize (`0x9421`)
+
+Returns the 64-bit size of an object. Not hardware-verified.
+
+**Data Direction:** out
+
+**Codec Type:** Base Codec
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **ObjectHandle** | ✓ | Object to size |
+
+### Response Parameters
+
+None
+
+---
+
+## GetWirelessHardwareType (`0x935d`)
+
+Reads the wireless hardware type (observed on Z6 III).
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **HardwareType** | ✓ | Wireless hardware type (0x21 on Z6 III) |
+
+---
+
+## GetSupportedWirelessProfileTypes (`0x936d`)
+
+Reads the supported wireless profile types (observed on Z6 III).
+
+**Data Direction:** none
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **ProfileTypes** | ✓ | Supported profile types (1 on Z6 III) |
+
+---
+
+## WirelessAuthenticate (`0x90e8`)
+
+Authenticates wireless-profile changes with a PTP-string password (observed on Z6 III).
+
+**Data Direction:** in
+
+**Codec Type:** Base Codec
+
+### Operation Parameters
+
+None
+
+### Response Parameters
+
+None
+
+---
+
+## CompleteWirelessPairing (`0x935a`)
+
+Completes wireless pairing; the Z6 III refused it over USB (0x2005).
+
+**Data Direction:** none
+
+### Operation Parameters
+
+| Parameter | Required | Description |
+| --------- | -------- | ----------- |
+| **Status** | ✓ | Pairing status (0x2001 sent) |
 
 ### Response Parameters
 
