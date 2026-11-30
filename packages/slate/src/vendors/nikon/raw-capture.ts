@@ -8,14 +8,22 @@ const NAMED_COMPRESSIONS: readonly string[] = ['Lossless', 'High efficiency★',
 const isNamedCompression = (value: unknown): value is RawCompression => typeof value === 'string' && NAMED_COMPRESSIONS.includes(value)
 
 /**
+ * What the driver's captureImage takes: a RAW compression's name, or `'lossless'`, the word the
+ * driver took before takePhoto had the option, which the bench's fixed Matrix suite and older
+ * profiles still send to `protocolSession(camera).driver.captureImage`.
+ */
+export type NikonCaptureCompression = RawCompression | 'lossless'
+
+/**
  * A RAW compression for one capture (takePhoto's `rawCompression`, the profile's lossless NEF), set
  * and read back before the release and put back after it; the caller holds Photo mode until
  * restoration finishes. Nothing is sent when the body does not offer that compression now.
  */
 export async function withNikonRawCompression<T>(
-    camera: NikonCamera, compression: RawCompression | undefined, capture: () => Promise<T>
+    camera: NikonCamera, requestedCompression: NikonCaptureCompression | undefined, capture: () => Promise<T>
 ): Promise<T> {
-    if (compression === undefined) return capture()
+    if (requestedCompression === undefined) return capture()
+    const compression = requestedCompression === 'lossless' ? 'Lossless' : requestedCompression
     if (!isNamedCompression(compression))
         throw new CameraRefusedError(operation, `${String(compression)} is not a RAW compression; no shutter command sent`)
     const property = camera.registry.properties.NikonRawCompression

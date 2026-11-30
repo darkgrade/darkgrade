@@ -1,4 +1,4 @@
-import type { PhotoVideoMode, RawCompression } from '@camera/settings/values'
+import type { PhotoVideoMode } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
 import type {
     CameraEventHandler,
@@ -60,7 +60,7 @@ import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NotLiveView, OutOfFocus, SilentReleaseBusy } from '@vendors/nikon/definitions/nikon-response-definitions'
 import type { NikonQueuedEvent } from '@vendors/nikon/event-data'
 import { prepareNikonManualExposure } from '@vendors/nikon/manual-exposure'
-import { withNikonRawCompression } from '@vendors/nikon/raw-capture'
+import { type NikonCaptureCompression, withNikonRawCompression } from '@vendors/nikon/raw-capture'
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { nikonStorageCanRecord } from '@vendors/nikon/card-storage'
 import { observeNikonControls, writeNikonControl } from '@vendors/nikon/controls'
@@ -364,7 +364,7 @@ export class NikonCamera extends GenericCamera {
             includeData?: boolean
             autofocus?: boolean
             destination?: 'card' | 'memory'
-            rawCompression?: RawCompression
+            rawCompression?: NikonCaptureCompression
         } = {}
     ): Promise<DriverCapture> {
         const memory = options.destination === 'memory'
