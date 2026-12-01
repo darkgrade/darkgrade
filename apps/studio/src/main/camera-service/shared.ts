@@ -165,6 +165,20 @@ export function requestedCamera(value = process.env.DARKGRADE_CAMERA): { vendorI
     return { vendorId: vendorId!, productId: productId! }
 }
 
+/**
+ * Whether a Sony, Nikon or Canon device is on USB in any mode, read from device descriptors only (nothing is opened).
+ * Without one there is no body a generic connect could reach or explain, so it is not attempted. Without a device
+ * list at all, the generic path stays.
+ */
+export async function knownCameraAttached(): Promise<boolean> {
+    try {
+        const { getDeviceList } = await import('usb')
+        return getDeviceList().some(device => KNOWN_CAMERA_VENDOR_IDS.has(device.deviceDescriptor.idVendor))
+    } catch {
+        return true
+    }
+}
+
 export async function discoverCamera(): Promise<DiscoveredCamera | null> {
     // Camera.discover lists PTP still-image interfaces only: a known vendor's body in a non-PTP USB
     // mode (mass storage, webcam) is not listed, so connect takes the generic path and reports why.
