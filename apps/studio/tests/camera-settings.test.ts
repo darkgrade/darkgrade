@@ -1,5 +1,5 @@
 import type { CameraCapabilities } from '@darkgrade/slate'
-import { PTPDisconnectedError, CameraClipNotFoundError, CameraConfirmationError, CameraOutcomeUnknownError, PTPRecoveryRequiredError } from '@darkgrade/slate'
+import { Camera, PTPDisconnectedError, CameraClipNotFoundError, CameraConfirmationError, CameraOutcomeUnknownError, PTPRecoveryRequiredError } from '@darkgrade/slate'
 import { VendorIDs } from '@darkgrade/slate/protocol'
 import { CameraService } from '@main/camera-service'
 import { requestedCamera, requiresReconnect } from '@main/camera-service/shared'
@@ -239,6 +239,8 @@ describe('confirmed controls and recording', () => {
         expect(camera.stopRecording).toHaveBeenCalledOnce()
         // Tearing down an unplugged session must not start a reconnect of its own.
         expect(connect).not.toHaveBeenCalled()
+        // A replugged body is a camera to open once discovery lists its PTP interface again.
+        vi.spyOn(Camera, 'discover').mockResolvedValue([{ vendorId: VendorIDs.SONY, productId: 0x0e78, model: 'ILCE-6700' }])
         vi.useFakeTimers()
         try {
             hotplug.usb!.emit('attach', sony)
