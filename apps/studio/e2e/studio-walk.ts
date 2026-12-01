@@ -99,10 +99,12 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
         await page.keyboard.press('Escape')
     })
 
-    /** Picks a choice in the menu `trigger` opened, once it has finished opening and the choice is scrolled into view. */
-    const pick = async (trigger: Locator, choice: string) => {
-        const list = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`)
-        await expect(list).toBeVisible()
+    /** The open setting menu: Studio shows one at a time (its trigger names no aria-controls). */
+    const openMenu = () => page.locator('[role=listbox]:visible')
+    /** Picks a choice in the open menu, once it has finished opening and the choice is scrolled into view. */
+    const pick = async (_trigger: Locator, choice: string) => {
+        const list = openMenu()
+        await expect(list).toHaveCount(1)
         const option = list.getByRole('option', { name: choice, exact: true })
         await page.waitForTimeout(250)
         await option.scrollIntoViewIfNeeded()
@@ -120,8 +122,8 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
             const original = (await trigger.innerText()).trim()
             const before = await probe.state()
             await trigger.click()
-            const opened = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`)
-            await expect(opened, `${label}'s menu opened`).toBeVisible()
+            const opened = openMenu()
+            await expect(opened, `${label}'s menu opened, and only it`).toHaveCount(1)
             const choices = (await opened.getByRole('option').allInnerTexts()).map(text => text.trim())
             // The choice next to the current one: a step a person would take (not 30″ from 1/50), and in view.
             const at = choices.indexOf(original)
