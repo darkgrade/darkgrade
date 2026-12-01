@@ -43,12 +43,20 @@ function describeClaim(claim: HardwareClaim) {
     return `process ${claim.processId} for ${since} s (${claim.purpose})`
 }
 
+/**
+ * Studio itself, from a process's command line: the packaged app's executable, or Electron running Studio's build.
+ * Only the start of the line, the program itself, counts: matching Studio's path anywhere found the shell or script
+ * that merely named it (and refused a lease while Studio was closed).
+ */
+export function studioProcess(commandLine: string): boolean {
+    return /^\S.*?Darkgrade Studio\.app\/Contents\/MacOS\/Darkgrade Studio(?: |$)/.test(commandLine) ||
+        /^\S*\/Electron(?:\.app\/Contents\/MacOS\/Electron)? .*apps\/studio\/out\/main/.test(commandLine)
+}
+
 function studioRunning(): boolean {
     if (process.platform !== 'darwin') return false
-    const result = spawnSync('pgrep', ['-f', 'Darkgrade Studio.app/Contents/MacOS|apps/studio/out/main'], {
-        encoding: 'utf8',
-    })
-    return result.status === 0 && result.stdout.trim().length > 0
+    const result = spawnSync('ps', ['-axww', '-o', 'args='], { encoding: 'utf8' })
+    return result.status === 0 && result.stdout.split('\n').some(line => studioProcess(line.trim()))
 }
 
 const store = () => new FileOwnershipStore()

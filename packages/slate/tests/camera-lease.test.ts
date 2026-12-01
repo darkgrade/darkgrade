@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { cameraLabel, cameraLeaseResource, parseCameraSelector, withCameraLeases } from '@scripts/camera-lease'
+import { cameraLabel, cameraLeaseResource, parseCameraSelector, studioProcess, withCameraLeases } from '@scripts/camera-lease'
 
 const leaseDirectory = mkdtempSync(join(tmpdir(), 'camera-lease-test-'))
 process.env.DARKGRADE_LEASE_DIRECTORY = leaseDirectory
@@ -38,4 +38,15 @@ describe('camera:lease', () => {
         expect(events.slice(0, 2).sort()).toEqual(['first start', 'other start'])
         expect(events.indexOf('second start')).toBeGreaterThan(events.indexOf('first end'))
     })
+
+    it('recognises Studio by its program, not by a command line that mentions its path', () => {
+        const app = '/Users/me/Projects/darkgrade/apps/studio/release/mac-arm64/Darkgrade Studio.app/Contents/MacOS/Darkgrade Studio'
+        expect(studioProcess(app)).toBe(true)
+        expect(studioProcess(`${app} --enable-features=Metal`)).toBe(true)
+        expect(studioProcess('/Users/me/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron /Users/me/darkgrade/apps/studio/out/main/index.js')).toBe(true)
+        expect(studioProcess(`/bin/zsh -c open "${app.replace('/Contents/MacOS/Darkgrade Studio', '')}"; pgrep -f "Darkgrade Studio.app/Contents/MacOS"`)).toBe(false)
+        expect(studioProcess(`${app.replace('Darkgrade Studio.app/Contents/MacOS/Darkgrade Studio', 'Darkgrade Studio.app/Contents/Frameworks/Darkgrade Studio Helper (GPU).app/Contents/MacOS/Darkgrade Studio Helper (GPU)')} --type=gpu-process`)).toBe(false)
+        expect(studioProcess('/opt/homebrew/bin/node playwright test apps/studio/out/main')).toBe(false)
+    })
 })
+
