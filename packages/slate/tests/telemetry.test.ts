@@ -485,6 +485,141 @@ test('each public call is recorded once, with its operation, surface and typed e
     } finally { client.close() }
 })
 
+test('a repeating call is counted after its first three, and a refusal ends the run in full', async () => {
+    const { client, saved } = await telemetryClient()
+    try {
+        const camera = await refusingCamera()
+        for (let index = 0; index < 10; index++) await camera.getInfo()
+        await expect(camera.setClock()).rejects.toMatchObject({ name: 'CameraRefusedError' })
+        await camera.getInfo()
+        const entries = saved.map(item => item.entry)
+        const calls = entries.filter(entry => entry.kind === 'call')
+        expect(calls.map(entry => [entry.call.operation, entry.repeated?.times])).toEqual([
+            ['getInfo', undefined], ['getInfo', undefined], ['getInfo', undefined],
+            ['getInfo', 7], // the other seven, one entry, recorded when the refused call ended the run
+            ['setClock', undefined],
+            ['getInfo', undefined], // a new run starts in full
+        ])
+        const summary = calls[3]
+        const perCall = entries.filter(entry => entry.callId === calls[0].callId).length
+        expect(summary).toMatchObject({ failed: false, bytes: 0, repeated: { times: 7, entries: 7 * perCall } })
+        expect(Date.parse(summary.repeated.firstAt)).toBeLessThanOrEqual(Date.parse(summary.occurredAt))
+        // The refusal's own work is all there, linked to it.
+        expect(entries.some(entry => entry.callId === calls[4].callId && entry.kind === 'response' && entry.code === 0x2005)).toBe(true)
+        validateContribution({ schema: 'darkgrade.diagnostics/v1', disclosure: 'protocol-metadata-only/v1', id: crypto.randomUUID(),
+            camera: saved.at(-1).camera, entries, droppedEntries: 0 })
+    } finally { client.close() }
+})
+
+test("live view and Canon's polling are counted, busy replies are counted with them, and anything else is kept", async () => {
+    const { busyReply, foldRepeatedCalls } = await import('@contribute/fold')
+    const recorded: any[] = []
+    const folding = foldRepeatedCalls(entry => recorded.push(entry), entry => busyReply(entry, 'Canon.Inc'))
+    const session = crypto.randomUUID()
+    let transaction = 0
+    const call = { operation: 'getLiveViewFrame', tool: 'camera_get_live_view_frame', command: 'darkgrade camera get-live-view-frame',
+        surface: 'studio' as const, outcome: 'ok' as const, attribution: 'async-context' as const }
+    const base = () => ({ sessionId: session, occurredAt: new Date().toISOString(), durationMilliseconds: 8, failed: false })
+    // As the EOS 80D answered in Studio (2026-12-01): GetViewFinderData 0x9153, about 158 kB, sometimes ObjectNotReady
+    // (0xA102) first; GetEvent 0x9116 about eleven times a second outside any call, 20 bytes when it has nothing to say.
+    const frame = (busyFirst = false, response = 0x2001) => {
+        const callId = crypto.randomUUID()
+        if (busyFirst) {
+            const id = ++transaction
+            folding.record({ ...base(), kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+            folding.record({ ...base(), kind: 'response', direction: 'in', code: 0xa102, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        }
+        const id = ++transaction
+        folding.record({ ...base(), kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+        folding.record({ ...base(), kind: 'data', direction: 'in', code: 0x9153, commandCode: 0x9153, transactionId: id, bytes: 158_434, callId })
+        folding.record({ ...base(), kind: 'response', direction: 'in', code: response, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        folding.record({ ...base(), kind: 'call', direction: 'lifecycle', bytes: 0, callId, call: response === 0x2001 ? call : {
+            ...call, outcome: 'refused' as const, error: { type: 'CameraRefusedError' } }, failed: response !== 0x2001 })
+    }
+    const poll = (bytes = 20) => {
+        const id = ++transaction
+        folding.record({ ...base(), kind: 'command', direction: 'out', code: 0x9116, transactionId: id, bytes: 12 })
+        folding.record({ ...base(), kind: 'data', direction: 'in', code: 0x9116, commandCode: 0x9116, transactionId: id, bytes })
+        folding.record({ ...base(), kind: 'response', direction: 'in', code: 0x2001, commandCode: 0x9116, transactionId: id, bytes: 12 })
+    }
+    for (let index = 0; index < 100; index++) {
+        frame(index % 5 === 4) // one frame in five waited on ObjectNotReady first
+        poll()
+    }
+    // Three frames and three polls in full, nothing else yet.
+    expect(recorded.filter(entry => entry.kind === 'call')).toHaveLength(3)
+    expect(recorded.filter(entry => entry.kind === 'command' && entry.code === 0x9116)).toHaveLength(3)
+    folding.checkpoint()
+    const frames = recorded.filter(entry => entry.kind === 'call').at(-1)
+    // Frames 4, 9, … 99 waited first: all twenty are among the counted ninety-seven.
+    expect(frames.repeated).toMatchObject({ times: 97, busy: 20, entries: 97 * 4 + 20 * 2, bytes: 97 * (24 + 158_434 + 12) + 20 * (24 + 12) })
+    expect(frames.repeated.work.map((item: any) => [item.kind, item.code, item.count]).sort()).toEqual(
+        [['call', undefined, 97], ['command', 0x9153, 117], ['data', 0x9153, 97], ['response', 0x2001, 97], ['response', 0xa102, 20]].sort())
+    const polls = recorded.filter(entry => entry.kind === 'command' && entry.code === 0x9116).at(-1)
+    expect(polls.repeated).toMatchObject({ times: 97, entries: 97 * 3, bytes: 97 * (12 + 20 + 12) })
+    expect(polls.repeated).not.toHaveProperty('busy')
+    // A poll that carries events is other content: it ends the polling run and is kept in full.
+    const before = recorded.length
+    poll(68)
+    expect(recorded.slice(before).map(entry => entry.bytes)).toEqual([12, 68, 12])
+    // A refusal ends the frames' run, counted first, and is kept in full.
+    frame()
+    frame(false, 0x2005)
+    expect(recorded.slice(-5).map(entry => entry.repeated?.times ?? entry.code ?? entry.kind)).toEqual([1, 0x9153, 0x9153, 0x2005, 'call'])
+    folding.flush()
+})
+
+test('Matrix counts counted repeats as the work they stand for: the same patterns as every entry recorded', async () => {
+    const { busyReply, foldRepeatedCalls } = await import('@contribute/fold')
+    const { diagnosticPattern } = await import('#telemetry-server/review')
+    const { BATCH_SCHEMA } = await import('@contribute/batch')
+    const { createHash } = await import('node:crypto')
+    const camera = { manufacturer: 'Canon.Inc', model: 'Canon EOS 80D', firmware: '3-1.0.3', revision: 'abcdef0', dirty: false,
+        transport: 'usb' as const, backend: 'ptp' as const, evidence: 'hardware' as const }
+    const session = crypto.randomUUID(), at = '2026-12-01T16:06:00.000Z'
+    const call = { operation: 'getLiveViewFrame', tool: 'camera_get_live_view_frame', command: 'darkgrade camera get-live-view-frame',
+        surface: 'studio' as const, outcome: 'ok' as const, attribution: 'async-context' as const }
+    const entries: any[] = []
+    let transaction = 0
+    const add = (entry: any) => entries.push({ sessionId: session, occurredAt: at, durationMilliseconds: 7, failed: false, ...entry })
+    for (let index = 0; index < 80; index++) {
+        const callId = crypto.randomUUID()
+        if (index % 4 === 3) {
+            const id = ++transaction
+            add({ kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+            add({ kind: 'response', direction: 'in', code: 0xa102, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        }
+        const id = ++transaction
+        add({ kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+        add({ kind: 'data', direction: 'in', code: 0x9153, commandCode: 0x9153, transactionId: id, bytes: 150_000 + index, callId })
+        add({ kind: 'response', direction: 'in', code: 0x2001, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        add({ kind: 'call', direction: 'lifecycle', bytes: 0, callId, call, durationMilliseconds: 9 })
+        const poll = ++transaction
+        add({ kind: 'command', direction: 'out', code: 0x9116, transactionId: poll, bytes: 12 })
+        add({ kind: 'data', direction: 'in', code: 0x9116, commandCode: 0x9116, transactionId: poll, bytes: index === 40 ? 68 : 20 })
+        add({ kind: 'response', direction: 'in', code: 0x2001, commandCode: 0x9116, transactionId: poll, bytes: 12 })
+    }
+    const refused = crypto.randomUUID(), id = ++transaction
+    add({ kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId: refused })
+    add({ kind: 'response', direction: 'in', code: 0x2005, commandCode: 0x9153, transactionId: id, bytes: 12, callId: refused })
+    add({ kind: 'call', direction: 'lifecycle', bytes: 0, callId: refused, failed: true,
+        call: { ...call, outcome: 'refused', error: { type: 'CameraRefusedError' } } })
+    const folded: any[] = []
+    const folding = foldRepeatedCalls(entry => folded.push(entry), entry => busyReply(entry, camera.manufacturer))
+    for (const entry of entries) folding.record(entry)
+    folding.flush()
+    expect(folded.length).toBeLessThan(entries.length / 5)
+    const observed = (list: any[]) => {
+        const batch = { schema: BATCH_SCHEMA, id: crypto.randomUUID(), contributions: [{ schema: 'darkgrade.diagnostics/v1',
+            disclosure: 'protocol-metadata-only/v1', id: crypto.randomUUID(), camera, entries: list, droppedEntries: 0 }] }
+        const payload = JSON.stringify(batch)
+        const record = { payload, sha256: createHash('sha256').update(payload).digest('hex'), installId: crypto.randomUUID(), noticeVersion: 'v1' }
+        const pattern = diagnosticPattern(`${record.installId}_${batch.id}`, record) as any
+        return pattern.patterns[0].observed.sort((a: any, b: any) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    }
+    expect(observed(folded)).toEqual(observed(entries))
+})
+
 test('call inputs keep setting values and listed choices but never media ids, and messages lose paths, addresses and serials', async () => {
     const { client, saved } = await telemetryClient()
     try {

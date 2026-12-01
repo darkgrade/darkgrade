@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS telemetry_unknown_code_repairs (
 -- A busy reply is a retry warning, not an error: every DeviceBusy (0x2019, which Nikon answers to its
 -- DeviceReady poll 0x90C8 while it works) and Canon's ObjectNotReady (0xA102, libgphoto2
 -- PTP_RC_EOS_ObjectNotReady), which Slate retries. It still counts as a signal, never in errors.
+-- The client counts the same replies as busy when it folds repeats (busyReply in contribute/fold.ts); change both together.
 CREATE OR REPLACE FUNCTION telemetry_event_busy(kind text, code integer, manufacturer text)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
     SELECT coalesce(kind='response' AND (code=8217 OR (code=41218 AND manufacturer ILIKE 'canon%')),false)
