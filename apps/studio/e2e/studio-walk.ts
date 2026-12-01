@@ -99,10 +99,11 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
         await page.keyboard.press('Escape')
     })
 
-    /** Picks a choice in the open menu once it has finished opening and the choice is scrolled into view. */
-    const pick = async (choice: string) => {
-        const option = page.getByRole('option', { name: choice, exact: true })
-        await expect(page.getByRole('listbox')).toBeVisible()
+    /** Picks a choice in the menu `trigger` opened, once it has finished opening and the choice is scrolled into view. */
+    const pick = async (trigger: Locator, choice: string) => {
+        const list = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`)
+        await expect(list).toBeVisible()
+        const option = list.getByRole('option', { name: choice, exact: true })
         await page.waitForTimeout(250)
         await option.scrollIntoViewIfNeeded()
         await expect(option).toBeInViewport()
@@ -119,7 +120,9 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
             const original = (await trigger.innerText()).trim()
             const before = await probe.state()
             await trigger.click()
-            const choices = (await page.getByRole('option').allInnerTexts()).map(text => text.trim())
+            const opened = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`)
+            await expect(opened, `${label}'s menu opened`).toBeVisible()
+            const choices = (await opened.getByRole('option').allInnerTexts()).map(text => text.trim())
             // The choice next to the current one: a step a person would take (not 30″ from 1/50), and in view.
             const at = choices.indexOf(original)
             const choice = choices[at + 1] ?? choices[at - 1] ?? choices.find(text => text !== original)
@@ -128,7 +131,7 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
                 continue
             }
             const errorsBefore = await errorCount()
-            await pick(choice)
+            await pick(trigger, choice)
             await expect(trigger, `${label} shows the confirmed value`).toHaveText(choice, { timeout: 15000 })
             const changes = await waitFor(`the camera to report a new ${label}`, 15000, async () => {
                 const changed = changedControls(before.controls, (await probe.state()).controls)
@@ -136,7 +139,7 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
             })
             await screenshot(`setting-${label}`)
             await trigger.click()
-            await pick(original)
+            await pick(trigger, original)
             await expect(trigger, `${label} restored`).toHaveText(original, { timeout: 15000 })
             await waitFor(`${label} to read back as before (changed: ${changes.join(', ')})`, 15000, async () =>
                 changedControls(before.controls, (await probe.state()).controls).length === 0 ? true : undefined
