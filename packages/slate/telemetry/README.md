@@ -74,8 +74,9 @@ names are unchanged. Outpost Telemetry and Matrix keep using their existing HTTP
   events, and retries interrupted withdrawals every minute. It catches up after downtime.
   Reviewed patterns expire with their original batch and remain withdrawal-linked;
   minimal credential tombstones prevent replay.
-- Admission limits: 1,000 registrations/day across the service and 4,096 batches/day per
-  installation by default. `TELEMETRY_DAILY_BATCH_LIMIT` (Terraform `daily_batch_limit`)
+- Admission limits: 1,000 registrations/day across the service and 16,384 batches/day per
+  installation by default (live view sends a batch about every 4 seconds, about 14 a minute, so 4,096
+  ran out after about 5 hours of it; 16,384 covers a working day with room to spare). `TELEMETRY_DAILY_BATCH_LIMIT` (Terraform `daily_batch_limit`)
   sets an explicit integer service budget from 1 through 65,536; existing quota counts
   and installation identities stay intact. The day resets at UTC midnight, and daily
   rejection returns the seconds until that reset. Slate identifies this rejection

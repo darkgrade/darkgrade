@@ -6,7 +6,7 @@ import { CONTACT_CONFIRMATION_MILLISECONDS, INSTALLATION_KEY, installationKey, M
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 
 export const RETENTION_DAYS = 90
-export const DAILY_BATCH_LIMIT = 4096
+export const DAILY_BATCH_LIMIT = 16384
 export { CONTACT_CONFIRMATION_MILLISECONDS }
 const DAY = 86_400_000
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
