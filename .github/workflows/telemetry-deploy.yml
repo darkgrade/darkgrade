@@ -56,7 +56,10 @@ jobs:
             - name: Update telemetry service
               run: |
                   set -euo pipefail
-                  gcloud run services update darkgrade-telemetry --project="$PROJECT" --region="$REGION" --image="$TELEMETRY_IMAGE" --quiet
+                  # The daily batch budget is Terraform's daily_batch_limit (16,384 by default); set with the image so a deploy
+                  # never leaves the service on an older budget than the code it runs.
+                  gcloud run services update darkgrade-telemetry --project="$PROJECT" --region="$REGION" --image="$TELEMETRY_IMAGE" \
+                      --update-env-vars=TELEMETRY_DAILY_BATCH_LIMIT=16384 --quiet
             - name: Verify public service
               run: |
                   set -euo pipefail
