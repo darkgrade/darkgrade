@@ -1009,11 +1009,11 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "choices": [
                     "AF-S",
                     "AF-C",
-                    "AF-A",
+                    "AF-F",
                     "DMF",
+                    "AF-A",
                     "AF-D",
                     "Preset focus",
-                    "AF-F",
                     "MF",
                     "MF reverse",
                     "AF",

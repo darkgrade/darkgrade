@@ -1,7 +1,21 @@
-import { cameraVocabulary, findCameraTerm, vocabularyFailures, type CameraTerm, type PublishedName } from '@camera/vocabulary'
+import {
+    cameraVocabulary,
+    findCameraTerm,
+    settingProtocolTerms,
+    vocabularyFailures,
+    type CameraTerm,
+    type ProtocolTerms,
+    type PublishedName,
+} from '@camera/vocabulary'
+import * as standard from '@ptp/definitions/property-definitions'
 import { cameraToolDefinitions } from '@runtime/mcp'
 import { surfaceOperation, surfaceOperations } from '@runtime/operations'
 import { cameraOperationsPath, cameraOperationsSource } from '@scripts/generate-camera-operations'
+import { canonControlProperties } from '@vendors/canon/control-properties'
+import type { ControlPropertyMap } from '@vendors/control-properties'
+import { standardControlProperties } from '@vendors/generic/control-properties'
+import { nikonMovieControlProperties, nikonPhotoControlProperties } from '@vendors/nikon/control-properties'
+import { sonyControlProperties } from '@vendors/sony/control-properties'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -93,6 +107,48 @@ describe('the vocabulary', () => {
         expect(failuresAbout('snapshot', published, [...cameraVocabulary(), extra])).toEqual(
             expect.arrayContaining([expect.stringMatching(/Vocabulary name snapshot \(snapshot\) names nothing/)])
         )
+    })
+
+    it("lists each setting's vendor properties as its control-properties maps do, and finds the setting by them", () => {
+        const standardNames = new Set<string>(Object.values(standard).flatMap(entry => (typeof entry === 'object' && 'name' in entry ? [entry.name] : [])))
+        const maps: [keyof ProtocolTerms, ControlPropertyMap][] = [
+            ['ptp', standardControlProperties],
+            ['canon', canonControlProperties],
+            ['nikon', nikonPhotoControlProperties],
+            ['nikon', nikonMovieControlProperties],
+            ['sony', sonyControlProperties],
+        ]
+        const expected: Record<string, Partial<Record<keyof ProtocolTerms, string[]>>> = {}
+        for (const [brand, map] of maps)
+            for (const [id, properties] of Object.entries(map))
+                for (const { name } of properties ?? []) {
+                    const words = ((expected[id] ??= {})[standardNames.has(name) ? 'ptp' : brand] ??= [])
+                    if (!words.includes(name)) words.push(name)
+                }
+        const sorted = (terms: Record<string, ProtocolTerms>) =>
+            Object.fromEntries(
+                Object.entries(terms).map(([id, protocol]) => [
+                    id,
+                    Object.fromEntries(Object.entries(protocol).map(([brand, words]) => [brand, [...words].sort()])),
+                ])
+            )
+        expect(sorted(settingProtocolTerms as Record<string, ProtocolTerms>)).toEqual(sorted(expected))
+
+        const meaning = (word: string) => findCameraTerm(word)
+        expect(meaning('LiveViewSelector')).toMatchObject({ match: 'protocol', term: { name: 'photoVideoMode' } })
+        expect(meaning('CanonAutoExposureMode')).toMatchObject({ match: 'protocol', term: { name: 'exposureMode' } })
+        expect(meaning('ExposureProgramMode')).toMatchObject({ match: 'protocol', term: { name: 'exposureMode' } })
+        expect(meaning('exposureProgramMode')?.term.name).toBe('exposureMode')
+        expect(meaning('MovieRecordingSetting')).toMatchObject({ match: 'protocol', term: { name: 'videoQuality' } })
+        expect(vocabularyFailures([]).filter(failure => failure.startsWith('Vocabulary conflict'))).toEqual([])
+    })
+
+    it("finds each brand's word for a setting", () => {
+        const meaning = (word: string) => findCameraTerm(word)?.term.name
+        expect(['Still/Movie/S&Q', 'S&Q', 'still/movie', 'video mode'].map(meaning)).toEqual(Array(4).fill('photoVideoMode'))
+        expect(['movie rec size', 'frame size', 'set frame size'].map(meaning)).toEqual(Array(3).fill('videoQuality'))
+        expect(['AF-S', 'AF-C', 'AF-F', 'DMF', 'One-Shot', 'AI Servo'].map(meaning)).toEqual(Array(6).fill('focusMode'))
+        expect(meaning('shooting mode')).toBe('exposureMode')
     })
 
     it('puts the other words in each MCP tool description', () => {
