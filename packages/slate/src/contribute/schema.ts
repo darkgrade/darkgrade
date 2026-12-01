@@ -28,9 +28,22 @@ export interface DiagnosticEntry {
      * navigation service): that result, so a release the camera refused inside an OK is told apart.
      */
     resultCode?: number
+    /**
+     * Only on an OK `call` entry: the identical calls after a run's first ones, counted instead of recorded
+     * (`contribute/fold.ts`): how many, how many entries they and their work would have been, the bytes that
+     * work moved, and when the first of them happened. The entry's duration is theirs together.
+     */
+    repeated?: RepeatedCalls
     bytes: number
     durationMilliseconds: number
     failed: boolean
+}
+
+export interface RepeatedCalls {
+    calls: number
+    entries: number
+    bytes: number
+    firstAt: string
 }
 
 /** One input of a public call. Values are kept only for switches, numbers, listed choices and setting values. */
@@ -253,6 +266,7 @@ export function validateContribution(value: unknown): asserts value is Contribut
                 'call',
                 'commandCode',
                 'resultCode',
+                'repeated',
             ]) ||
             ![
                 'connect',
@@ -289,12 +303,31 @@ export function validateContribution(value: unknown): asserts value is Contribut
                     !Number.isFinite(Date.parse(entry.occurredAt))))
         )
             throw new Error('Invalid diagnostic entry')
+        if (entry.repeated !== undefined) validateRepeated(entry)
         if (entry.protocol !== undefined) validateProtocol(entry.protocol)
         if (entry.call !== undefined) {
             validateApiCall(entry.call)
             if (entry.failed !== (entry.call.outcome !== 'ok')) throw new Error('Invalid API call outcome')
         }
     }
+}
+
+const timestamp = (value: unknown) =>
+    typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value) && Number.isFinite(Date.parse(value))
+function validateRepeated(entry: Record<string, unknown>) {
+    const repeated = entry.repeated
+    if (
+        entry.kind !== 'call' ||
+        entry.failed ||
+        !keys(repeated, ['calls', 'entries', 'bytes', 'firstAt']) ||
+        !integer(repeated.calls, 10_000_000) ||
+        repeated.calls < 1 ||
+        !integer(repeated.entries, 2 ** 32 - 1) ||
+        repeated.entries < repeated.calls ||
+        !integer(repeated.bytes, Number.MAX_SAFE_INTEGER) ||
+        !timestamp(repeated.firstAt)
+    )
+        throw new Error('Invalid repeated calls')
 }
 
 /** Stable across reconnects, firmware updates and installations; absent when no reliable body serial exists. */

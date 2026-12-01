@@ -6,6 +6,7 @@ import {
     validateBatch,
     type DiagnosticBatch,
 } from '@contribute/batch'
+import { foldRepeatedCalls } from '@contribute/fold'
 import { environmentDisabled, newContribution, observeTransport, type CameraTransport } from '@contribute/observe'
 import {
     INSTALLATION_KEY,
@@ -96,6 +97,18 @@ function legacyBatch(batch: DiagnosticBatch): DiagnosticBatch | undefined {
     return { ...batch, contributions: contributions.filter(camera => camera.entries.length || camera.droppedEntries) }
 }
 
+/** The batch without counted repeats (Slate 2026-12-01), or undefined when it has none: each summary stays a plain call. */
+function withoutRepeats(batch: DiagnosticBatch): DiagnosticBatch | undefined {
+    if (!batch.contributions.some(camera => camera.entries.some(entry => entry.repeated !== undefined))) return
+    return {
+        ...batch,
+        contributions: batch.contributions.map(camera => ({
+            ...camera,
+            entries: camera.entries.map(({ repeated: _repeated, ...entry }) => entry),
+        })),
+    }
+}
+
 /** The batch without the camera results inside OK responses (Slate 2026-11-26), or undefined when it has none. */
 function withoutResultCodes(batch: DiagnosticBatch): DiagnosticBatch | undefined {
     if (!batch.contributions.some(camera => camera.entries.some(entry => entry.resultCode !== undefined))) return
@@ -112,7 +125,7 @@ function withoutResultCodes(batch: DiagnosticBatch): DiagnosticBatch | undefined
  * before that field accepts it, or undefined when the batch has nothing it would remove. A collector
  * that rejects only the newest field keeps everything older (command codes, calls, request evidence).
  */
-const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [withoutResultCodes, legacyBatch]
+const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [withoutRepeats, withoutResultCodes, legacyBatch]
 /** The batch with the first `steps` steps down applied. */
 function steppedDown(batch: DiagnosticBatch, steps: number): DiagnosticBatch {
     return STEPS_DOWN.slice(0, steps).reduce((lowered, step) => step(lowered) ?? lowered, batch)
@@ -155,6 +168,8 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
         lastError: string | null = null
     const queue = new Map<string, Contribution>()
     let pending: DiagnosticBatch | undefined
+    /** Each observed connection's counted repeats, recorded into the queue before every upload. */
+    const foldings = new Set<ReturnType<typeof foldRepeatedCalls>>()
     let inFlight: Promise<FlushResult> | undefined
     let withdrawal: Promise<void> | undefined
     let writes = Promise.resolve()
@@ -304,6 +319,7 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
             clear()
             return 'disabled'
         }
+        for (const folding of foldings) folding.checkpoint()
         if (!pending && !count) return 'empty'
         if (Date.now() < retryAt) return 'retry'
         const generation = epoch
@@ -508,10 +524,12 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
                 return camera
             }
             let camera = checked(context)
+            const folding = foldRepeatedCalls(entry => append(camera, entry))
+            foldings.add(folding)
             const observer = observeTransport(
                 source,
                 () => !closed && !storageError,
-                (entry: DiagnosticEntry) => append(camera, entry),
+                folding.record,
                 () => epoch,
                 () => camera,
                 options.callId
@@ -521,6 +539,11 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
                 record: (entry: DiagnosticEntry) => {
                     validateContribution(newContribution(camera, [entry]))
                     observer.record(entry)
+                },
+                detach: () => {
+                    observer.detach()
+                    folding.flush()
+                    foldings.delete(folding)
                 },
                 identify: (context: CameraContext) => {
                     const previous = camera

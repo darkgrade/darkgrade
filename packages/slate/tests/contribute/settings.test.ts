@@ -435,6 +435,46 @@ test('a collector that rejects only camera results keeps command codes, calls an
     }
 })
 
+test('a collector that does not know counted repeats receives the summary as a plain call', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'darkgrade-repeat-collector-'))
+    const sent: string[] = []
+    const client = await createApplicationDiagnostics({
+        endpoint: 'https://telemetry.example',
+        store: sharedSettings(directory),
+        fetch: async (url, init) => {
+            if (String(url).endsWith('/v2/installations')) {
+                const body = JSON.parse(String(init!.body))
+                return Response.json({ installKey: body.installKey, noticeVersion: body.noticeVersion })
+            }
+            sent.push(String(init!.body))
+            return /"repeated"/.test(String(init!.body))
+                ? Response.json({ error: 'Invalid diagnostic entry' }, { status: 400 })
+                : Response.json({ accepted: true }, { status: 202 })
+        },
+    })
+    try {
+        const call = { operation: 'getLiveViewFrame', tool: 'camera_get_live_view_frame', command: 'darkgrade camera get-live-view-frame',
+            surface: 'studio' as const, outcome: 'ok' as const, attribution: 'async-context' as const }
+        const summary = { kind: 'call' as const, direction: 'lifecycle' as const, bytes: 0, failed: false, durationMilliseconds: 900,
+            callId: crypto.randomUUID(), call, occurredAt: '2026-12-01T16:06:00.000Z',
+            repeated: { calls: 120, entries: 480, bytes: 18_900_000, firstAt: '2026-12-01T16:05:50.000Z' } }
+        client.record(camera, summary)
+        assert.equal(await client.flush(), 'sent')
+        assert.equal(sent.length, 2)
+        const delivered = JSON.parse(sent[1]).contributions[0].entries
+        assert.equal(delivered.length, 1)
+        assert.equal(delivered[0].call.operation, 'getLiveViewFrame')
+        assert.equal(delivered[0].repeated, undefined)
+        // Later batches leave the counts out from the start.
+        client.record(camera, { ...summary, callId: crypto.randomUUID() })
+        assert.equal(await client.flush(), 'sent')
+        assert.equal(sent.length, 3)
+    } finally {
+        client.close()
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
 test('a collector that rejects public-call records, command codes and request evidence still receives what it knows', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'darkgrade-legacy-collector-'))
     const sent: string[] = []

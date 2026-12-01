@@ -485,6 +485,64 @@ test('each public call is recorded once, with its operation, surface and typed e
     } finally { client.close() }
 })
 
+test('a repeating call is counted after its first three, and a refusal ends the run in full', async () => {
+    const { client, saved } = await telemetryClient()
+    try {
+        const camera = await refusingCamera()
+        for (let index = 0; index < 10; index++) await camera.getInfo()
+        await expect(camera.setClock()).rejects.toMatchObject({ name: 'CameraRefusedError' })
+        await camera.getInfo()
+        const entries = saved.map(item => item.entry)
+        const calls = entries.filter(entry => entry.kind === 'call')
+        expect(calls.map(entry => [entry.call.operation, entry.repeated?.calls])).toEqual([
+            ['getInfo', undefined], ['getInfo', undefined], ['getInfo', undefined],
+            ['getInfo', 7], // the other seven, one entry, recorded when the refused call ended the run
+            ['setClock', undefined],
+            ['getInfo', undefined], // a new run starts in full
+        ])
+        const summary = calls[3]
+        const perCall = entries.filter(entry => entry.callId === calls[0].callId).length
+        expect(summary).toMatchObject({ failed: false, bytes: 0, repeated: { calls: 7, entries: 7 * perCall } })
+        expect(Date.parse(summary.repeated.firstAt)).toBeLessThanOrEqual(Date.parse(summary.occurredAt))
+        // The refusal's own work is all there, linked to it.
+        expect(entries.some(entry => entry.callId === calls[4].callId && entry.kind === 'response' && entry.code === 0x2005)).toBe(true)
+        validateContribution({ schema: 'darkgrade.diagnostics/v1', disclosure: 'protocol-metadata-only/v1', id: crypto.randomUUID(),
+            camera: saved.at(-1).camera, entries, droppedEntries: 0 })
+    } finally { client.close() }
+})
+
+test("live view's frames are counted with their PTP work, Canon's polling between them passes, and a checkpoint keeps the run", async () => {
+    const { foldRepeatedCalls } = await import('@contribute/fold')
+    const recorded: any[] = []
+    const folding = foldRepeatedCalls(entry => recorded.push(entry))
+    const session = crypto.randomUUID()
+    const call = { operation: 'getLiveViewFrame', tool: 'camera_get_live_view_frame', command: 'darkgrade camera get-live-view-frame',
+        surface: 'studio' as const, outcome: 'ok' as const, attribution: 'async-context' as const }
+    // As the EOS 80D answered in Studio (2026-12-01): GetViewFinderData 0x9153, about 158 kB, OK; Canon's GetEvent in between.
+    const frame = (response = 0x2001) => {
+        const callId = crypto.randomUUID(), at = new Date().toISOString(), base = { sessionId: session, occurredAt: at, durationMilliseconds: 8, failed: false }
+        folding.record({ ...base, kind: 'command', direction: 'out', code: 0x9153, transactionId: 1, bytes: 24, callId })
+        folding.record({ ...base, kind: 'data', direction: 'in', code: 0x9153, commandCode: 0x9153, transactionId: 1, bytes: 158_434, callId })
+        folding.record({ kind: 'command', direction: 'out', code: 0x9116, bytes: 12, sessionId: session, occurredAt: at, durationMilliseconds: 0, failed: false })
+        folding.record({ ...base, kind: 'response', direction: 'in', code: response, commandCode: 0x9153, transactionId: 1, bytes: 12, callId })
+        folding.record({ ...base, kind: 'call', direction: 'lifecycle', bytes: 0, callId, call })
+    }
+    for (let index = 0; index < 100; index++) frame()
+    const polls = recorded.filter(entry => entry.code === 0x9116).length
+    expect(polls).toBe(100) // polling outside the calls is recorded as it comes
+    expect(recorded.length - polls).toBe(3 * 4) // three frames in full, nothing for the other 97 yet
+    folding.checkpoint()
+    const summary = recorded.at(-1)
+    expect(summary).toMatchObject({ kind: 'call', bytes: 0, durationMilliseconds: 97 * 8, repeated: { calls: 97, entries: 97 * 4, bytes: 97 * (24 + 158_434 + 12) } })
+    frame()
+    expect(recorded.length - polls - 1).toBe(3 * 4 + 1) // the run went on: counted, not recorded
+    // A busy reply is evidence, not a repeat: it ends the run (its count recorded first) and is kept in full. The poll
+    // during it is recorded when it happens; the frame's own entries keep their times and follow when the call ends.
+    frame(0x2019)
+    expect(recorded.slice(-6).map(entry => entry.repeated?.calls ?? entry.code ?? entry.kind)).toEqual([0x9116, 1, 0x9153, 0x9153, 0x2019, 'call'])
+    folding.flush()
+})
+
 test('call inputs keep setting values and listed choices but never media ids, and messages lose paths, addresses and serials', async () => {
     const { client, saved } = await telemetryClient()
     try {
