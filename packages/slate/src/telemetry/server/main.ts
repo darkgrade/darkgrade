@@ -83,6 +83,7 @@ const maintain = async () => {
         await database.normalizeConnections()
         await database.refreshSessions()
         await database.refreshUnknownCodeSources()
+        await database.refreshIssues()
     } catch {
         console.error('Telemetry maintenance will retry')
     } finally {

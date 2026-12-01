@@ -960,6 +960,69 @@ test('busy replies are warnings with their own signals, issues name the command 
     }finally{await handle(request('/v2/installation','DELETE',user.installKey));await pool.end();await database.close()}
 })
 
+test('Issues read from hourly summaries equal the raw events, through uploads, the rebuild, a deletion and its refresh', {skip:!process.env.DATABASE_URL}, async()=>{
+    let database=await postgresDatabase(process.env.DATABASE_URL!),handle=createTelemetry(database,{publicUrl:'https://telemetry.example'})
+    const user=await enroll(handle),pool=new Pool({connectionString:process.env.DATABASE_URL!})
+    const first=randomUUID(),second=randomUUID(),occurred=new Date(Date.now()-600_000).toISOString()
+    const uploaded:string[]=[]
+    const upload=async(camera:Record<string,unknown>,entries:Record<string,unknown>[])=>{
+        const payload=batch(),entry=payload.contributions[0].entries[0]
+        Object.assign(payload.contributions[0].camera,camera)
+        payload.contributions[0].entries=entries.map(fields=>({...entry,kind:'response',direction:'in',failed:false,occurredAt:occurred,...fields})) as any
+        const sent=await handle(request('/v2/batches','POST',user.installKey,payload))
+        assert.equal(sent.status,202,await sent.text())
+        uploaded.push(`diagnostics/${user.installId}_${payload.id}`)
+    }
+    const call=(surface:string,message:string)=>({kind:'call',direction:'lifecycle',failed:true,callId:randomUUID(),code:undefined,
+        call:{operation:'setFocusPoint',tool:'camera_set_focus_point',command:'darkgrade camera set-focus-point',surface,
+            outcome:'outcome-unknown',attribution:'async-context',error:{type:'CameraOutcomeUnknownError',operation:'setFocusPoint',message}}})
+    const issues=async(signal?:string)=>(await database.operator.report({days:7,installation:user.installId,...(signal&&{signal})})).issues
+        .map(issue=>({...issue,call_surfaces:issue.call_surfaces?.slice().sort()??null}))
+        .sort((a,b)=>JSON.stringify([a.kind,a.code,a.command_code,a.call_operation]).localeCompare(JSON.stringify([b.kind,b.code,b.command_code,b.call_operation])))
+    const signals=['response:0x2019','response:0x2002','call:setFocusPoint','call:setFocusPoint:outcome-unknown']
+    const raw=async()=>{
+        // The same queries on the raw events: without the marker the operator reads them as before.
+        await pool.query("DELETE FROM telemetry_rollup_state WHERE name='issues-v1'")
+        await database.close();database=await postgresDatabase(process.env.DATABASE_URL!,{deferSummaryRebuild:true})
+        handle=createTelemetry(database,{publicUrl:'https://telemetry.example'})
+        const rows={all:await issues(),...Object.fromEntries(await Promise.all(signals.map(async signal=>[signal,await issues(signal)])))}
+        await database.rebuildSummaries()
+        await database.close();database=await postgresDatabase(process.env.DATABASE_URL!)
+        handle=createTelemetry(database,{publicUrl:'https://telemetry.example'})
+        return rows
+    }
+    try{
+        await upload({manufacturer:'Canon.Inc',model:'Canon EOS 80D'},[
+            {sessionId:first,code:0x2002,commandCode:0x9159},{sessionId:first,code:0xa102,commandCode:0x9153},
+            {sessionId:first,...call('studio','Canon did not apply live-view position (391, 1943)')}])
+        await upload({manufacturer:'Canon.Inc',model:'Canon EOS 80D'},[
+            {sessionId:second,code:0x2002,commandCode:0x9159},{sessionId:second,code:0x2019},
+            {sessionId:second,...call('mcp','Canon did not apply live-view position (2204, 1171)')}])
+        assert.ok((await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1'")).rowCount,'the summaries are built')
+        const summarized=await issues()
+        assert.deepEqual(summarized.map(issue=>[issue.kind,issue.code,issue.occurrences]),
+            [['call',null,2],['response',0x2002,2]],'busy replies are left out; each group counts both uploads')
+        const focus=summarized.find(issue=>issue.kind==='call')!
+        assert.deepEqual(focus.call_surfaces,['mcp','studio'])
+        assert.equal(focus.call_message,'Canon did not apply live-view position (2204, 1171)','the newest message')
+        const filtered=Object.fromEntries(await Promise.all(signals.map(async signal=>[signal,await issues(signal)])))
+        assert.deepEqual(filtered['response:0x2019'].map((issue:any)=>issue.code),[0x2019],'a busy signal filter lists busy replies')
+        assert.deepEqual(await raw(),{all:summarized,...filtered},'the summaries answer exactly what the events do, filtered or not')
+        assert.deepEqual(await issues(),summarized,'the rebuild derives what the triggers kept')
+
+        // Removing one upload's events: counts drop at once, the row is recounted, and both answers still agree.
+        await pool.query('DELETE FROM telemetry_events WHERE batch_path=$1',[uploaded[1]])
+        assert.ok((await pool.query('SELECT 1 FROM telemetry_issues WHERE installation_id=$1 AND stale',[user.installId])).rowCount)
+        assert.ok(await database.refreshIssues()>0)
+        assert.equal((await pool.query('SELECT 1 FROM telemetry_issues WHERE installation_id=$1 AND stale',[user.installId])).rowCount,0)
+        const after=await issues()
+        assert.deepEqual(after.map(issue=>[issue.kind,issue.code,issue.occurrences]),[['call',null,1],['response',0x2002,1]])
+        assert.deepEqual(after.find(issue=>issue.kind==='call')!.call_surfaces,['studio'])
+        const afterFiltered=Object.fromEntries(await Promise.all(signals.map(async signal=>[signal,await issues(signal)])))
+        assert.deepEqual(await raw(),{all:after,...afterFiltered})
+    }finally{await handle(request('/v2/installation','DELETE',user.installKey));await pool.end();await database.close()}
+})
+
 test('v1 upgrades allow raw-event writers, resume around busy sessions and restore signal summaries', {skip:!process.env.DATABASE_URL}, async()=>{
     let database=await postgresDatabase(process.env.DATABASE_URL!)
     let handle=createTelemetry(database,{publicUrl:'https://telemetry.example'})

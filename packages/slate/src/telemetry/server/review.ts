@@ -1,6 +1,7 @@
 import type { Database } from '#telemetry-server/database'
 import { changeMatrixGeneration } from '#telemetry-server/matrix-generation'
 import { validateBatch } from '@darkgrade/slate/telemetry/batch'
+import type { DiagnosticEntry } from '@darkgrade/slate/telemetry/schema'
 import { createHash } from 'node:crypto'
 import type { ProtocolFinding } from '#telemetry-server/protocol-research'
 import {cameraConnection} from '#telemetry-server/transport'
@@ -55,7 +56,18 @@ export function diagnosticPattern(
                 totalMilliseconds: number
             }
         >()
-        for (const entry of contribution.entries) {
+        // A summary of counted repeats (Slate's fold) stands for its work: each kind counted as if it had been recorded,
+        // the summary entry itself not again.
+        type Observed = Pick<DiagnosticEntry, 'kind' | 'direction' | 'operation' | 'code' | 'bytes' | 'durationMilliseconds' | 'failed' | 'protocol'> & { count: number }
+        const entries: Observed[] = contribution.entries.flatMap((entry): Observed[] =>
+            entry.repeated?.work
+                ? entry.repeated.work.map(item => ({
+                      kind: item.kind, direction: item.direction, operation: item.operation, code: item.code, count: item.count,
+                      bytes: item.bytes, durationMilliseconds: item.durationMilliseconds, failed: false,
+                  }))
+                : [{ ...entry, count: 1 }]
+        )
+        for (const entry of entries) {
             // Public calls and attach records are Telemetry's debugging view; Matrix's pattern schema has neither kind.
             if (entry.protocol || !matrixKinds.has(entry.kind)) continue
             const key = `${entry.kind}/${entry.direction}/${entry.operation ?? 'ptp'}/${entry.code ?? 'none'}`
@@ -69,10 +81,9 @@ export function diagnosticPattern(
                 bytes: 0,
                 totalMilliseconds: 0,
             }
-            summary.count++
-            summary.errors += Number(
-                entry.failed || (entry.kind === 'response' && entry.code !== undefined && entry.code !== 0x2001)
-            )
+            summary.count += entry.count
+            summary.errors +=
+                entry.count * Number(entry.failed || (entry.kind === 'response' && entry.code !== undefined && entry.code !== 0x2001))
             summary.bytes += entry.bytes
             summary.totalMilliseconds += entry.durationMilliseconds
             observed.set(key, summary)

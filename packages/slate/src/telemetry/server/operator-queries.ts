@@ -41,8 +41,68 @@ const signalName=`CASE WHEN signal='failed' THEN 'Failed'
  * code (`response:0x2019`) also selects the readings of it named apart (`response:0x2019:device-ready`). */
 const signalMatches=(column:string,parameter:string)=>`(${column}=${parameter} OR (((${parameter} LIKE 'call:%'
     AND ${parameter} NOT LIKE 'call:%:%') OR ${parameter} ~ '^response:0x[0-9a-f]{4}$') AND ${column} LIKE ${parameter}||':%'))`
+/**
+ * Issues by the hour (`telemetry_issues`, marker `issues-v1`): the error events of `from` matching `where`, grouped as
+ * the Issues list groups them, per installation and hour, with busy replies kept apart. The insert trigger, the rebuild,
+ * the stale-row refresh and the Issues query's partial first hour all use this one derivation.
+ */
+export const issueRows = (from: string, where = 'true') => `
+    SELECT md5(jsonb_build_array(installation_id,manufacturer,model,firmware,revision,transport,evidence,hardware_fingerprint,
+            kind,code,properties->>'operation',properties->>'commandCode',properties->'call'->>'operation',
+            properties->'call'->>'outcome',properties->'call'->'error'->>'type',properties->'call'->'error'->>'response',
+            NOT failed AND telemetry_event_busy(kind,code,manufacturer),telemetry_event_signal(failed,kind,code,properties,manufacturer))::text) AS key,
+        date_trunc('hour',received_at) AS hour, installation_id, manufacturer, model, firmware, revision, transport, evidence,
+        hardware_fingerprint, kind, code, properties->>'operation' AS operation, (properties->>'commandCode')::int AS command_code,
+        properties->'call'->>'operation' AS call_operation, properties->'call'->>'outcome' AS call_outcome,
+        properties->'call'->'error'->>'type' AS call_error, (properties->'call'->'error'->>'response')::int AS call_response,
+        NOT failed AND telemetry_event_busy(kind,code,manufacturer) AS busy,
+        telemetry_event_signal(failed,kind,code,properties,manufacturer) AS signal,
+        count(*) AS occurrences, count(*) FILTER (WHERE failed) AS failures,
+        max(coalesce(occurred_at,received_at)) AS latest, max(received_at) AS latest_received_at,
+        (array_agg(properties->'call'->'error'->>'message' ORDER BY received_at DESC))[1] AS message,
+        coalesce(array_agg(DISTINCT properties->'call'->>'surface') FILTER (WHERE properties ? 'call'),'{}') AS surfaces
+    FROM ${from} WHERE (failed OR (kind='response' AND code IS NOT NULL AND code<>8193)) AND ${where}
+    GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20`
+/**
+ * The Issues list from the hourly issue summaries (`issueRows` in postgres.ts): every whole hour of the window from the
+ * summaries, the window's partial first hour from its own events, merged into the same groups as the raw query. The
+ * same parameters as `where` ($4 session is null on this path); busy replies are left out unless a signal filter
+ * asks for them, as there.
+ */
+const summarizedIssues = `
+    WITH bounds AS (SELECT now() - ($1::int * interval '1 day') AS start, date_trunc('hour', now() - ($1::int * interval '1 day')) AS first_hour),
+    parts AS (
+        SELECT manufacturer,model,firmware,revision,transport,evidence,hardware_fingerprint,kind,code,operation,command_code,
+            call_operation,call_outcome,call_error,call_response,installation_id,occurrences,failures,latest,latest_received_at,message,surfaces
+        FROM telemetry_issues, bounds WHERE hour > bounds.first_hour AND (NOT busy OR $8::text IS NOT NULL)
+            AND ($2::uuid IS NULL OR installation_id=$2) AND ($3::text IS NULL OR model=$3) AND ($5::text IS NULL OR revision=$5)
+            AND ($6::text IS NULL OR transport=$6) AND ($7::text IS NULL OR hardware_fingerprint=$7)
+            AND ($8::text IS NULL OR ${signalMatches('signal','$8')}) AND $4::uuid IS NULL
+        UNION ALL
+        SELECT manufacturer,model,firmware,revision,transport,evidence,hardware_fingerprint,kind,code,operation,command_code,
+            call_operation,call_outcome,call_error,call_response,installation_id,occurrences,failures,latest,latest_received_at,message,surfaces
+        FROM bounds, LATERAL (${issueRows('telemetry_events', `received_at >= bounds.start AND received_at < bounds.first_hour + interval '1 hour'
+            AND ($2::uuid IS NULL OR installation_id=$2) AND ($3::text IS NULL OR model=$3) AND ($5::text IS NULL OR revision=$5)
+            AND ($6::text IS NULL OR transport=$6) AND ($7::text IS NULL OR hardware_fingerprint=$7)`)}) edge
+        WHERE (NOT busy OR $8::text IS NOT NULL) AND ($8::text IS NULL OR ${signalMatches('signal','$8')})
+    )
+    SELECT manufacturer,model,firmware,revision,transport,evidence,hardware_fingerprint,kind,code,operation,
+        sum(occurrences)::int AS occurrences, sum(failures)::int AS failures, count(DISTINCT installation_id)::int AS installations,
+        max(latest) AS latest, max(latest_received_at) AS latest_received_at, command_code,
+        call_operation, call_outcome, call_error, call_response,
+        (array_agg(message ORDER BY latest_received_at DESC))[1] AS call_message,
+        nullif(telemetry_union_agg(surfaces),'{}') AS call_surfaces
+    FROM parts
+    GROUP BY manufacturer,model,firmware,revision,transport,evidence,hardware_fingerprint,kind,code,operation,command_code,
+        call_operation,call_outcome,call_error,call_response
+    ORDER BY max(latest) DESC LIMIT 100`
+
 /** Parameterized, bounded operator queries. Contact data is restricted to the explicit support lookup. */
 export function operatorQueries(pool: OperatorQueryConnection) {
+    let summariesBuilt = false
+    /** Whether the hourly issue summaries have been built (`issues-v1`); once true for this pool, always. */
+    const issuesSummarized = async () =>
+        (summariesBuilt ||= (await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1'")).rows.length > 0)
     const activeSource = `EXISTS (SELECT 1 FROM telemetry_state d WHERE d.path=telemetry_events.batch_path
         AND d.data->>'expiresAt' > to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
         AND EXISTS (SELECT 1 FROM telemetry_state i WHERE i.path='installations/'||telemetry_events.installation_id
@@ -299,8 +359,10 @@ export function operatorQueries(pool: OperatorQueryConnection) {
             const comparison=direction==='asc'?'>':'<'
             if(filters.after&&((filters.after.sort||'recent')!==sort||(filters.after.direction||'desc')!==direction))
                 throw new Error('Session cursor belongs to a different sort')
-            // Summary and session list come from summaries kept current at ingest; issues use the
-            // partial error index. Nothing here scans every raw event in the window.
+            // Summary and session list come from summaries kept current at ingest. Issues come from the hourly issue
+            // summaries (whole hours) plus the window's partial first hour of events, once they are built; within one
+            // session, from the partial error index. Nothing here scans every raw event in the window.
+            const summarized = !filters.session && (await issuesSummarized())
             const [summary, issues, events, sessions] = await Promise.all([
                 pool.query(
                     `SELECT coalesce(sum(s.events),0)::int AS events, coalesce(sum(s.errors),0)::int AS errors,
@@ -312,6 +374,7 @@ export function operatorQueries(pool: OperatorQueryConnection) {
                     WHERE ${sessionWhere}`,
                     parameters
                 ),
+                summarized ? pool.query(summarizedIssues, parameters) :
                 pool.query(
                     `SELECT manufacturer,model,firmware,revision,transport,evidence,hardware_fingerprint,kind,code,
                     properties->>'operation' AS operation,count(*)::int AS occurrences,

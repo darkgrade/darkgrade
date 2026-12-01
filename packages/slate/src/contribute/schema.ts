@@ -28,9 +28,35 @@ export interface DiagnosticEntry {
      * navigation service): that result, so a release the camera refused inside an OK is told apart.
      */
     resultCode?: number
+    /**
+     * On an OK `call` entry or a `command` entry: the identical calls or background transactions after a run's
+     * first ones, counted instead of recorded (`contribute/fold.ts`): how many times, how many entries they would
+     * have been, the bytes their work moved, the busy replies retried among them, and when the first happened.
+     * The entry's duration is theirs together.
+     */
+    repeated?: Repeated
     bytes: number
     durationMilliseconds: number
     failed: boolean
+}
+
+export interface Repeated {
+    times: number
+    entries: number
+    bytes: number
+    busy?: number
+    firstAt: string
+    /** The counted work by kind (at most 16), so an export can count it as if each entry had been recorded. */
+    work?: {
+        kind: DiagnosticEntry['kind']
+        direction: DiagnosticEntry['direction']
+        operation?: string
+        code?: number
+        commandCode?: number
+        count: number
+        bytes: number
+        durationMilliseconds: number
+    }[]
 }
 
 /** One input of a public call. Values are kept only for switches, numbers, listed choices and setting values. */
@@ -253,6 +279,7 @@ export function validateContribution(value: unknown): asserts value is Contribut
                 'call',
                 'commandCode',
                 'resultCode',
+                'repeated',
             ]) ||
             ![
                 'connect',
@@ -289,12 +316,48 @@ export function validateContribution(value: unknown): asserts value is Contribut
                     !Number.isFinite(Date.parse(entry.occurredAt))))
         )
             throw new Error('Invalid diagnostic entry')
+        if (entry.repeated !== undefined) validateRepeated(entry)
         if (entry.protocol !== undefined) validateProtocol(entry.protocol)
         if (entry.call !== undefined) {
             validateApiCall(entry.call)
             if (entry.failed !== (entry.call.outcome !== 'ok')) throw new Error('Invalid API call outcome')
         }
     }
+}
+
+const timestamp = (value: unknown) =>
+    typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value) && Number.isFinite(Date.parse(value))
+function validateRepeated(entry: Record<string, unknown>) {
+    const repeated = entry.repeated
+    if (
+        !['call', 'command'].includes(String(entry.kind)) ||
+        entry.failed ||
+        !keys(repeated, ['times', 'entries', 'bytes', 'busy', 'firstAt', 'work']) ||
+        (repeated.work !== undefined &&
+            (!Array.isArray(repeated.work) ||
+                repeated.work.length > 16 ||
+                !repeated.work.every(
+                    item =>
+                        keys(item, ['kind', 'direction', 'operation', 'code', 'commandCode', 'count', 'bytes', 'durationMilliseconds']) &&
+                        ['connect', 'disconnect', 'reset', 'command', 'response', 'data', 'event', 'unknown', 'call', 'attach'].includes(String(item.kind)) &&
+                        ['out', 'in', 'lifecycle'].includes(String(item.direction)) &&
+                        (item.operation === undefined || (typeof item.operation === 'string' && /^[a-z_]{1,40}$/.test(item.operation))) &&
+                        (item.code === undefined || integer(item.code, 65535)) &&
+                        (item.commandCode === undefined || integer(item.commandCode, 65535)) &&
+                        integer(item.count, 10_000_000) && Number(item.count) >= 1 &&
+                        integer(item.bytes, Number.MAX_SAFE_INTEGER) &&
+                        integer(item.durationMilliseconds, 3_600_000)
+                ) ||
+                repeated.work.reduce((sum: number, item: { count: number }) => sum + item.count, 0) !== repeated.entries)) ||
+        !integer(repeated.times, 10_000_000) ||
+        repeated.times < 1 ||
+        !integer(repeated.entries, 2 ** 32 - 1) ||
+        repeated.entries < repeated.times ||
+        !integer(repeated.bytes, Number.MAX_SAFE_INTEGER) ||
+        (repeated.busy !== undefined && (!integer(repeated.busy, 2 ** 32 - 1) || repeated.busy < 1)) ||
+        !timestamp(repeated.firstAt)
+    )
+        throw new Error('Invalid repeated calls')
 }
 
 /** Stable across reconnects, firmware updates and installations; absent when no reliable body serial exists. */
