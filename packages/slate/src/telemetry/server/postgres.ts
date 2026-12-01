@@ -1,5 +1,5 @@
 import type { Database, Transaction } from '#telemetry-server/database'
-import { operatorQueries } from '#telemetry-server/operator-queries'
+import { issueRows, operatorQueries } from '#telemetry-server/operator-queries'
 import { Pool, type PoolClient } from 'pg'
 import {cameraConnection} from '#telemetry-server/transport'
 
@@ -106,6 +106,17 @@ CREATE INDEX IF NOT EXISTS telemetry_unknown_codes_latest ON telemetry_unknown_c
 
 CREATE TABLE IF NOT EXISTS telemetry_rollup_state (name text PRIMARY KEY, completed_at timestamptz NOT NULL);
 `
+/** Adds `rows` (from `issueRows`) to the hourly issue summaries. */
+const addIssues = (rows: string) => `
+    INSERT INTO telemetry_issues AS i (key,hour,installation_id,manufacturer,model,firmware,revision,transport,evidence,
+        hardware_fingerprint,kind,code,operation,command_code,call_operation,call_outcome,call_error,call_response,busy,signal,
+        occurrences,failures,latest,latest_received_at,message,surfaces)
+    ${rows} ORDER BY 1,2
+    ON CONFLICT (key,hour) DO UPDATE SET occurrences=i.occurrences+EXCLUDED.occurrences, failures=i.failures+EXCLUDED.failures,
+        message=CASE WHEN EXCLUDED.latest_received_at>=i.latest_received_at THEN EXCLUDED.message ELSE i.message END,
+        latest=greatest(i.latest,EXCLUDED.latest), latest_received_at=greatest(i.latest_received_at,EXCLUDED.latest_received_at),
+        surfaces=telemetry_union(i.surfaces,EXCLUDED.surfaces)`
+
 /** Applied on every start: replacing a function or creating a new table waits on nothing. */
 const schema = `
 -- Entries whose source upload was removed, awaiting a replacement. A separate table: adding a
@@ -113,6 +124,21 @@ const schema = `
 CREATE TABLE IF NOT EXISTS telemetry_unknown_code_repairs (
     key text NOT NULL, installation_id uuid NOT NULL, PRIMARY KEY (key, installation_id)
 );
+-- Issues by the hour (issueRows in postgres.ts): Issues read these rather than every error in the window. A
+-- deletion decrements at once and marks the row stale; maintenance recounts it from that hour's events.
+CREATE TABLE IF NOT EXISTS telemetry_issues (
+    key text NOT NULL, hour timestamptz NOT NULL, installation_id uuid NOT NULL,
+    manufacturer text NOT NULL, model text NOT NULL, firmware text NOT NULL, revision text NOT NULL,
+    transport text NOT NULL, evidence text NOT NULL, hardware_fingerprint text, kind text NOT NULL, code integer,
+    operation text, command_code integer, call_operation text, call_outcome text, call_error text, call_response integer,
+    busy boolean NOT NULL, signal text NOT NULL, occurrences bigint NOT NULL, failures bigint NOT NULL,
+    latest timestamptz NOT NULL, latest_received_at timestamptz NOT NULL, message text, surfaces text[] NOT NULL,
+    stale boolean NOT NULL DEFAULT false,
+    PRIMARY KEY (key, hour)
+);
+CREATE INDEX IF NOT EXISTS telemetry_issues_hour ON telemetry_issues (hour);
+CREATE INDEX IF NOT EXISTS telemetry_issues_installation ON telemetry_issues (installation_id, hour);
+CREATE INDEX IF NOT EXISTS telemetry_issues_stale ON telemetry_issues (hour) WHERE stale;
 -- A busy reply is a retry warning, not an error: every DeviceBusy (0x2019, which Nikon answers to its
 -- DeviceReady poll 0x90C8 while it works) and Canon's ObjectNotReady (0xA102, libgphoto2
 -- PTP_RC_EOS_ObjectNotReady), which Slate retries. It still counts as a signal, never in errors.
@@ -146,6 +172,7 @@ $f$;
 CREATE OR REPLACE FUNCTION telemetry_union(a text[], b text[]) RETURNS text[] LANGUAGE sql IMMUTABLE AS $f$
     SELECT coalesce(array_agg(DISTINCT value ORDER BY value),'{}') FROM unnest(a||b) AS value WHERE value IS NOT NULL
 $f$;
+CREATE OR REPLACE AGGREGATE telemetry_union_agg(text[]) (SFUNC = telemetry_union, STYPE = text[], INITCOND = '{}');
 CREATE OR REPLACE FUNCTION telemetry_events_added() RETURNS trigger LANGUAGE plpgsql AS $f$
 BEGIN
     INSERT INTO telemetry_sessions AS s (installation_id,session_id,events,errors,signals,started_at,ended_at,
@@ -197,6 +224,7 @@ BEGIN
             revision,transport,evidence,properties->'protocol'->>'category',properties->'protocol'->>'code')::text) AS key,
             installation_id FROM added WHERE properties->'protocol'->>'type'='unknown') a
     WHERE p.key=a.key AND p.installation_id=a.installation_id;
+    ${addIssues(issueRows('added'))};
     RETURN NULL;
 END $f$;
 CREATE OR REPLACE FUNCTION telemetry_events_removed() RETURNS trigger LANGUAGE plpgsql AS $f$
@@ -240,6 +268,12 @@ BEGIN
         WHERE p.installation_id=r.installation_id AND NOT EXISTS (SELECT 1 FROM telemetry_unknown_codes u
             WHERE u.key=p.key AND u.installation_id=p.installation_id);
     END IF;
+    -- Counts stay exact at once; the latest times and message of a row that keeps events are recounted by maintenance.
+    UPDATE telemetry_issues i SET occurrences=i.occurrences-r.occurrences, failures=i.failures-r.failures, stale=true
+    FROM (SELECT key, hour, sum(occurrences) AS occurrences, sum(failures) AS failures FROM (${issueRows('removed')}) x GROUP BY 1,2) r
+    WHERE i.key=r.key AND i.hour=r.hour;
+    DELETE FROM telemetry_issues i USING (SELECT DISTINCT installation_id FROM removed) r
+    WHERE i.installation_id=r.installation_id AND i.occurrences<=0;
     RETURN NULL;
 END $f$;
 `
@@ -426,10 +460,10 @@ async function refreshSessions(pool: Pool) {
 async function backfillRollups(pool: Pool) {
     if (rebuilt.has(pool)) return
     const done = await pool.query(
-        `SELECT 1 FROM telemetry_rollup_state WHERE name IN ('sessions-v2','unknown-codes-v1',${
+        `SELECT 1 FROM telemetry_rollup_state WHERE name IN ('sessions-v2','unknown-codes-v1','issues-v1',${
             unidentifiedPurges.map(purge => `'${purge.marker}'`).join(',')})`
     )
-    if (done.rowCount === 2 + unidentifiedPurges.length) {
+    if (done.rowCount === 3 + unidentifiedPurges.length) {
         rebuilt.add(pool)
         return
     }
@@ -535,6 +569,26 @@ async function backfillRollups(pool: Pool) {
                 )
             await connection.query(summarize('telemetry_events e WHERE e.session_id IS NULL'))
             await connection.query("INSERT INTO telemetry_rollup_state VALUES('unknown-codes-v1',now())")
+        }
+        const issues = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1'")
+        if (!issues.rowCount) {
+            // Uploads wait on the lock, so the summary and the events it counts cannot disagree. Pages of sessions,
+            // as above: one statement over every error would need too much temporary space.
+            await connection.query('LOCK TABLE telemetry_events IN SHARE ROW EXCLUSIVE MODE')
+            await connection.query('DELETE FROM telemetry_issues')
+            await connection.query(`CREATE TEMP TABLE IF NOT EXISTS issue_keys ON COMMIT DROP AS
+                SELECT installation_id, session_id, row_number() OVER (ORDER BY installation_id, session_id) AS position
+                FROM (SELECT DISTINCT installation_id, session_id FROM telemetry_events WHERE session_id IS NOT NULL) keys`)
+            await connection.query('CREATE INDEX IF NOT EXISTS issue_keys_position ON issue_keys (position)')
+            const total = Number((await connection.query('SELECT count(*) AS total FROM issue_keys')).rows[0].total)
+            for (let offset = 0; offset < total; offset += 200)
+                await connection.query(
+                    addIssues(issueRows(`(SELECT e.* FROM telemetry_events e JOIN (SELECT installation_id, session_id FROM issue_keys
+                        WHERE position>$1 AND position<=$2) p ON e.installation_id=p.installation_id AND e.session_id=p.session_id) e`)),
+                    [offset, offset + 200]
+                )
+            await connection.query(addIssues(issueRows('telemetry_events', 'session_id IS NULL')))
+            await connection.query("INSERT INTO telemetry_rollup_state VALUES('issues-v1',now())")
         }
         await connection.query('COMMIT')
         let finished = true
@@ -676,6 +730,8 @@ export async function postgresDatabase(connectionString: string, options: { defe
         refreshSessions(): Promise<number>
         rebuildSummaries(): Promise<void>
         refreshUnknownCodeSources(): Promise<number>
+        /** Recounts issue summaries a deletion left stale; returns how many. */
+        refreshIssues(): Promise<number>
         health(): Promise<void>
         timeline(filters: {
             installation?: string
@@ -807,6 +863,38 @@ export async function postgresDatabase(connectionString: string, options: { defe
             return updated
         },
         rebuildSummaries: () => backfillRollups(pool),
+        async refreshIssues() {
+            // Rows a deletion left stale: each recounted from its own hour's events, holding the row first so an upload
+            // into that hour waits rather than counting twice. Short transactions, bounded per pass.
+            const started = performance.now()
+            let refreshed = 0
+            while (performance.now() - started < 5000) {
+                const connection = await pool.connect()
+                try {
+                    await connection.query('BEGIN')
+                    const rows = (await connection.query(`SELECT key, hour, installation_id FROM telemetry_issues
+                        WHERE stale ORDER BY hour LIMIT 20 FOR UPDATE SKIP LOCKED`)).rows
+                    for (const row of rows) {
+                        const fresh = (await connection.query(`SELECT * FROM (${issueRows('telemetry_events',
+                            `installation_id=$2 AND received_at>=$3 AND received_at<$3+interval '1 hour'`)}) x WHERE key=$1`,
+                            [row.key, row.installation_id, row.hour])).rows[0]
+                        if (!fresh) await connection.query('DELETE FROM telemetry_issues WHERE key=$1 AND hour=$2', [row.key, row.hour])
+                        else await connection.query(`UPDATE telemetry_issues SET occurrences=$3, failures=$4, latest=$5,
+                            latest_received_at=$6, message=$7, surfaces=$8, stale=false WHERE key=$1 AND hour=$2`,
+                            [row.key, row.hour, fresh.occurrences, fresh.failures, fresh.latest, fresh.latest_received_at, fresh.message, fresh.surfaces])
+                    }
+                    await connection.query('COMMIT')
+                    refreshed += rows.length
+                    if (rows.length < 20) break
+                } catch (error) {
+                    await connection.query('ROLLBACK').catch(() => {})
+                    throw error
+                } finally {
+                    connection.release()
+                }
+            }
+            return refreshed
+        },
         refreshSessions: () => refreshSessions(pool),
         async refreshUnknownCodeSources() {
             // A summary row whose source upload was removed is hidden until it points at a remaining one.
