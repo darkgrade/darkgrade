@@ -14,6 +14,7 @@ import {
     delay,
     discoverCamera,
     errorMessage,
+    knownCameraAttached,
     requestedCamera,
     requiresReconnect,
     vendorIdForMake,
@@ -91,6 +92,8 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
             this.detectedModel = discovered.model
             this.log('system', `Found ${discovered.name} (VID 0x${discovered.vendorId.toString(16).padStart(4, '0')})`)
         } else {
+            // Nothing to open: a generic connect would only fail twice (and record two failed sessions).
+            if (!requested && !(await knownCameraAttached())) throw new Error('No camera is connected')
             this.log('system', 'No camera found via USB discovery — trying generic PTP connect', 'error')
         }
 
