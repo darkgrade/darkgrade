@@ -494,7 +494,7 @@ test('a repeating call is counted after its first three, and a refusal ends the 
         await camera.getInfo()
         const entries = saved.map(item => item.entry)
         const calls = entries.filter(entry => entry.kind === 'call')
-        expect(calls.map(entry => [entry.call.operation, entry.repeated?.calls])).toEqual([
+        expect(calls.map(entry => [entry.call.operation, entry.repeated?.times])).toEqual([
             ['getInfo', undefined], ['getInfo', undefined], ['getInfo', undefined],
             ['getInfo', 7], // the other seven, one entry, recorded when the refused call ended the run
             ['setClock', undefined],
@@ -502,7 +502,7 @@ test('a repeating call is counted after its first three, and a refusal ends the 
         ])
         const summary = calls[3]
         const perCall = entries.filter(entry => entry.callId === calls[0].callId).length
-        expect(summary).toMatchObject({ failed: false, bytes: 0, repeated: { calls: 7, entries: 7 * perCall } })
+        expect(summary).toMatchObject({ failed: false, bytes: 0, repeated: { times: 7, entries: 7 * perCall } })
         expect(Date.parse(summary.repeated.firstAt)).toBeLessThanOrEqual(Date.parse(summary.occurredAt))
         // The refusal's own work is all there, linked to it.
         expect(entries.some(entry => entry.callId === calls[4].callId && entry.kind === 'response' && entry.code === 0x2005)).toBe(true)
@@ -511,35 +511,59 @@ test('a repeating call is counted after its first three, and a refusal ends the 
     } finally { client.close() }
 })
 
-test("live view's frames are counted with their PTP work, Canon's polling between them passes, and a checkpoint keeps the run", async () => {
-    const { foldRepeatedCalls } = await import('@contribute/fold')
+test("live view and Canon's polling are counted, busy replies are counted with them, and anything else is kept", async () => {
+    const { busyReply, foldRepeatedCalls } = await import('@contribute/fold')
     const recorded: any[] = []
-    const folding = foldRepeatedCalls(entry => recorded.push(entry))
+    const folding = foldRepeatedCalls(entry => recorded.push(entry), entry => busyReply(entry, 'Canon.Inc'))
     const session = crypto.randomUUID()
+    let transaction = 0
     const call = { operation: 'getLiveViewFrame', tool: 'camera_get_live_view_frame', command: 'darkgrade camera get-live-view-frame',
         surface: 'studio' as const, outcome: 'ok' as const, attribution: 'async-context' as const }
-    // As the EOS 80D answered in Studio (2026-12-01): GetViewFinderData 0x9153, about 158 kB, OK; Canon's GetEvent in between.
-    const frame = (response = 0x2001) => {
-        const callId = crypto.randomUUID(), at = new Date().toISOString(), base = { sessionId: session, occurredAt: at, durationMilliseconds: 8, failed: false }
-        folding.record({ ...base, kind: 'command', direction: 'out', code: 0x9153, transactionId: 1, bytes: 24, callId })
-        folding.record({ ...base, kind: 'data', direction: 'in', code: 0x9153, commandCode: 0x9153, transactionId: 1, bytes: 158_434, callId })
-        folding.record({ kind: 'command', direction: 'out', code: 0x9116, bytes: 12, sessionId: session, occurredAt: at, durationMilliseconds: 0, failed: false })
-        folding.record({ ...base, kind: 'response', direction: 'in', code: response, commandCode: 0x9153, transactionId: 1, bytes: 12, callId })
-        folding.record({ ...base, kind: 'call', direction: 'lifecycle', bytes: 0, callId, call })
+    const base = () => ({ sessionId: session, occurredAt: new Date().toISOString(), durationMilliseconds: 8, failed: false })
+    // As the EOS 80D answered in Studio (2026-12-01): GetViewFinderData 0x9153, about 158 kB, sometimes ObjectNotReady
+    // (0xA102) first; GetEvent 0x9116 about eleven times a second outside any call, 20 bytes when it has nothing to say.
+    const frame = (busyFirst = false, response = 0x2001) => {
+        const callId = crypto.randomUUID()
+        if (busyFirst) {
+            const id = ++transaction
+            folding.record({ ...base(), kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+            folding.record({ ...base(), kind: 'response', direction: 'in', code: 0xa102, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        }
+        const id = ++transaction
+        folding.record({ ...base(), kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+        folding.record({ ...base(), kind: 'data', direction: 'in', code: 0x9153, commandCode: 0x9153, transactionId: id, bytes: 158_434, callId })
+        folding.record({ ...base(), kind: 'response', direction: 'in', code: response, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        folding.record({ ...base(), kind: 'call', direction: 'lifecycle', bytes: 0, callId, call: response === 0x2001 ? call : {
+            ...call, outcome: 'refused' as const, error: { type: 'CameraRefusedError' } }, failed: response !== 0x2001 })
     }
-    for (let index = 0; index < 100; index++) frame()
-    const polls = recorded.filter(entry => entry.code === 0x9116).length
-    expect(polls).toBe(100) // polling outside the calls is recorded as it comes
-    expect(recorded.length - polls).toBe(3 * 4) // three frames in full, nothing for the other 97 yet
+    const poll = (bytes = 20) => {
+        const id = ++transaction
+        folding.record({ ...base(), kind: 'command', direction: 'out', code: 0x9116, transactionId: id, bytes: 12 })
+        folding.record({ ...base(), kind: 'data', direction: 'in', code: 0x9116, commandCode: 0x9116, transactionId: id, bytes })
+        folding.record({ ...base(), kind: 'response', direction: 'in', code: 0x2001, commandCode: 0x9116, transactionId: id, bytes: 12 })
+    }
+    for (let index = 0; index < 100; index++) {
+        frame(index % 5 === 4) // one frame in five waited on ObjectNotReady first
+        poll()
+    }
+    // Three frames and three polls in full, nothing else yet.
+    expect(recorded.filter(entry => entry.kind === 'call')).toHaveLength(3)
+    expect(recorded.filter(entry => entry.kind === 'command' && entry.code === 0x9116)).toHaveLength(3)
     folding.checkpoint()
-    const summary = recorded.at(-1)
-    expect(summary).toMatchObject({ kind: 'call', bytes: 0, durationMilliseconds: 97 * 8, repeated: { calls: 97, entries: 97 * 4, bytes: 97 * (24 + 158_434 + 12) } })
+    const frames = recorded.filter(entry => entry.kind === 'call').at(-1)
+    // Frames 4, 9, … 99 waited first: all twenty are among the counted ninety-seven.
+    expect(frames.repeated).toMatchObject({ times: 97, busy: 20, entries: 97 * 4 + 20 * 2, bytes: 97 * (24 + 158_434 + 12) + 20 * (24 + 12) })
+    const polls = recorded.filter(entry => entry.kind === 'command' && entry.code === 0x9116).at(-1)
+    expect(polls.repeated).toMatchObject({ times: 97, entries: 97 * 3, bytes: 97 * (12 + 20 + 12) })
+    expect(polls.repeated).not.toHaveProperty('busy')
+    // A poll that carries events is other content: it ends the polling run and is kept in full.
+    const before = recorded.length
+    poll(68)
+    expect(recorded.slice(before).map(entry => entry.bytes)).toEqual([12, 68, 12])
+    // A refusal ends the frames' run, counted first, and is kept in full.
     frame()
-    expect(recorded.length - polls - 1).toBe(3 * 4 + 1) // the run went on: counted, not recorded
-    // A busy reply is evidence, not a repeat: it ends the run (its count recorded first) and is kept in full. The poll
-    // during it is recorded when it happens; the frame's own entries keep their times and follow when the call ends.
-    frame(0x2019)
-    expect(recorded.slice(-6).map(entry => entry.repeated?.calls ?? entry.code ?? entry.kind)).toEqual([0x9116, 1, 0x9153, 0x9153, 0x2019, 'call'])
+    frame(false, 0x2005)
+    expect(recorded.slice(-5).map(entry => entry.repeated?.times ?? entry.code ?? entry.kind)).toEqual([1, 0x9153, 0x9153, 0x2005, 'call'])
     folding.flush()
 })
 

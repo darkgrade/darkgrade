@@ -6,7 +6,7 @@ import {
     validateBatch,
     type DiagnosticBatch,
 } from '@contribute/batch'
-import { foldRepeatedCalls } from '@contribute/fold'
+import { busyReply, foldRepeatedCalls } from '@contribute/fold'
 import { environmentDisabled, newContribution, observeTransport, type CameraTransport } from '@contribute/observe'
 import {
     INSTALLATION_KEY,
@@ -524,7 +524,7 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
                 return camera
             }
             let camera = checked(context)
-            const folding = foldRepeatedCalls(entry => append(camera, entry))
+            const folding = foldRepeatedCalls(entry => append(camera, entry), entry => busyReply(entry, camera.manufacturer))
             foldings.add(folding)
             const observer = observeTransport(
                 source,

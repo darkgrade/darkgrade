@@ -1,20 +1,30 @@
 import type { DiagnosticEntry } from '@contribute/schema'
 
-/** Calls of a run recorded in full before the rest are counted instead. */
+/** Repeats of a run recorded in full before the rest are counted instead. */
 export const FULL_REPEATS = 3
-/** The longest a run's counted calls wait before their summary entry is recorded. */
+/** The longest a run's counted repeats wait before their summary entry is recorded. */
 export const FOLD_WINDOW_MILLISECONDS = 30_000
 /** Entries held for one call while it runs; a call with more is recorded in full. */
 const MAXIMUM_HELD_ENTRIES = 64
+/** Background transactions held at once (a command waiting for its response). */
+const MAXIMUM_HELD_TRANSACTIONS = 16
 const OK = 0x2001
+
+/**
+ * A busy reply the driver retries: DeviceBusy (0x2019) from any camera, ObjectNotReady (0xA102) from a Canon. The
+ * same rule as the collector's `telemetry_event_busy` in `telemetry/server/postgres.ts`; change both together.
+ */
+export const busyReply = (entry: Pick<DiagnosticEntry, 'kind' | 'code'>, manufacturer: string) =>
+    entry.kind === 'response' && (entry.code === 0x2019 || (entry.code === 0xa102 && /^canon/i.test(manufacturer)))
 
 interface Run {
     key: string
     seen: number
     template?: DiagnosticEntry
-    calls: number
+    times: number
     entries: number
     bytes: number
+    busy: number
     durationMilliseconds: number
     firstAt?: string
     lastAt?: string
@@ -22,86 +32,148 @@ interface Run {
 }
 
 /**
- * Counts a repeating public call instead of recording each one: live view asks for a frame ten or more
- * times a second, and each call with its command, data and response was four entries (about 78 a second
- * and 48 kB/s from an EOS 80D in Studio, 2026-12-01). A run is the same operation, surface and inputs
- * ending OK with only OK work under it. Its first `FULL_REPEATS` calls are recorded as they were; after
- * that each call and the entries under it are counted into one summary `call` entry carrying `repeated`,
- * recorded when the run ends, after `FOLD_WINDOW_MILLISECONDS`, or on `flush`. Anything else (a failure,
- * a non-OK response, an event, different inputs) ends the run and is recorded in full.
+ * Counts repeating work instead of recording each repeat. Live view asks for a frame ten or more times a
+ * second (a call with its command, data and response), and Canon polls GetEvent about eleven times a second
+ * outside any call: an EOS 80D in Studio produced about 78 entries and 48 kB a second (2026-12-01).
+ *
+ * - A public call repeats when the same operation, surface and inputs end OK with only OK work under it.
+ *   A busy reply the driver retried (`busy`) does not end the run: it is counted in the summary.
+ * - A transaction outside any call repeats when the same command answers OK with the same data size (an empty
+ *   Canon GetEvent poll is 20 bytes; one carrying events is not, and is recorded in full).
+ *
+ * A run's first `FULL_REPEATS` are recorded as they were; the rest are counted into one summary entry (the last
+ * call or command, with `repeated`), recorded when the run ends, after `FOLD_WINDOW_MILLISECONDS`, on
+ * `checkpoint` or on `flush`. Anything else (a failure, another response, an event, other inputs) ends the run
+ * and is recorded in full.
  */
-export function foldRepeatedCalls(record: (entry: DiagnosticEntry) => void) {
+export function foldRepeatedCalls(record: (entry: DiagnosticEntry) => void, busy: (entry: DiagnosticEntry) => boolean = () => false) {
     /** Entries of calls still running, by call id. */
     const held = new Map<string, DiagnosticEntry[]>()
     /** Calls already known to be recorded in full (too much work, or a failure under them). */
     const inFull = new Set<string>()
-    let run: Run | undefined
+    /** Transactions outside any call still waiting for their response, by transaction id. */
+    const transactions = new Map<number, DiagnosticEntry[]>()
+    const runs: { call?: Run; background?: Run } = {}
 
-    const summarize = () => {
-        const ended = run
-        if (!ended) return
-        if (ended.timer) clearTimeout(ended.timer)
-        ended.timer = undefined
-        if (!ended.calls || !ended.template) return
+    const summarize = (run: Run | undefined) => {
+        if (!run) return
+        if (run.timer) clearTimeout(run.timer)
+        run.timer = undefined
+        if (!run.times || !run.template) return
         record({
-            ...ended.template,
-            occurredAt: ended.lastAt ?? ended.template.occurredAt,
+            ...run.template,
+            occurredAt: run.lastAt ?? run.template.occurredAt,
             bytes: 0,
-            durationMilliseconds: Math.min(3_600_000, ended.durationMilliseconds),
-            repeated: { calls: ended.calls, entries: ended.entries, bytes: ended.bytes, firstAt: ended.firstAt ?? ended.lastAt ?? '' },
+            durationMilliseconds: Math.min(3_600_000, run.durationMilliseconds),
+            repeated: {
+                times: run.times,
+                entries: run.entries,
+                bytes: run.bytes,
+                ...(run.busy && { busy: run.busy }),
+                firstAt: run.firstAt ?? run.lastAt ?? '',
+            },
         })
-        ended.calls = ended.entries = ended.bytes = ended.durationMilliseconds = 0
-        ended.firstAt = ended.lastAt = undefined
+        run.times = run.entries = run.bytes = run.busy = run.durationMilliseconds = 0
+        run.firstAt = run.lastAt = undefined
     }
-    const end = () => {
-        summarize()
-        run = undefined
+    const end = (which: 'call' | 'background') => {
+        summarize(runs[which])
+        runs[which] = undefined
     }
-    const clean = (entries: readonly DiagnosticEntry[]) =>
+    /** Records `work` in full, or counts it into the run of `which` with `key`; `summary` stands for it. */
+    const repeat = (which: 'call' | 'background', key: string | undefined, work: DiagnosticEntry[], summary: DiagnosticEntry) => {
+        let run = runs[which]
+        if (key === undefined || run?.key !== key) {
+            end(which)
+            run = runs[which] =
+                key === undefined ? undefined : { key, seen: 0, times: 0, entries: 0, bytes: 0, busy: 0, durationMilliseconds: 0 }
+        }
+        if (!run || ++run.seen <= FULL_REPEATS) {
+            for (const entry of work) record(entry)
+            if (run) run.template = summary
+            return
+        }
+        run.times++
+        run.entries += work.length
+        run.bytes += work.reduce((sum, entry) => sum + entry.bytes, 0)
+        run.busy += work.filter(busy).length
+        run.durationMilliseconds += summary.durationMilliseconds
+        run.firstAt ??= summary.occurredAt
+        run.lastAt = summary.occurredAt
+        run.template = summary
+        if (!run.timer) {
+            const counting = run
+            run.timer = setTimeout(() => summarize(counting), FOLD_WINDOW_MILLISECONDS)
+            ;(run.timer as { unref?: () => void }).unref?.()
+        }
+    }
+    const okWork = (entries: readonly DiagnosticEntry[]) =>
         entries.every(
             entry =>
                 !entry.failed &&
                 entry.kind !== 'event' &&
                 entry.resultCode === undefined &&
-                (entry.kind !== 'response' || entry.code === OK)
+                (entry.kind !== 'response' || entry.code === OK || busy(entry))
         )
-    const keyOf = (entry: DiagnosticEntry) =>
-        JSON.stringify([entry.call?.operation, entry.call?.surface, entry.call?.arguments ?? [], entry.sessionId])
 
     const finishCall = (entry: DiagnosticEntry & { callId: string }) => {
-        const entries = held.get(entry.callId) ?? []
+        const work = held.get(entry.callId) ?? []
         held.delete(entry.callId)
-        const foldable = !inFull.delete(entry.callId) && entry.call?.outcome === 'ok' && clean(entries)
-        const key = keyOf(entry)
-        if (!foldable || run?.key !== key) {
-            end()
-            if (foldable) run = { key, seen: 0, calls: 0, entries: 0, bytes: 0, durationMilliseconds: 0 }
+        const foldable = !inFull.delete(entry.callId) && entry.call?.outcome === 'ok' && okWork(work)
+        const key = foldable
+            ? JSON.stringify([entry.call?.operation, entry.call?.surface, entry.call?.arguments ?? [], entry.sessionId])
+            : undefined
+        repeat('call', key, [...work, entry], entry)
+    }
+    const finishTransaction = (entries: DiagnosticEntry[]) => {
+        const command = entries.find(entry => entry.kind === 'command')
+        const response = entries.at(-1)!
+        const foldable =
+            command !== undefined && response.code === OK && entries.every(entry => !entry.failed && entry.resultCode === undefined)
+        const key = foldable
+            ? JSON.stringify([command.code, entries.filter(entry => entry.kind === 'data').map(entry => entry.bytes), response.sessionId])
+            : undefined
+        repeat('background', key, entries, command ?? response)
+    }
+    const background = (entry: DiagnosticEntry) => {
+        const transactionId = entry.transactionId
+        if (transactionId === undefined || entry.kind === 'event') return record(entry)
+        if (entry.protocol !== undefined || entry.failed) {
+            // Evidence of what a request asked for, or a failure: never a repeat. Its transaction is recorded as it was.
+            const waiting = transactions.get(transactionId) ?? []
+            transactions.delete(transactionId)
+            if (waiting.length || entry.failed) end('background')
+            for (const work of waiting) record(work)
+            return record(entry)
         }
-        if (!foldable || !run || ++run.seen <= FULL_REPEATS) {
-            for (const work of entries) record(work)
-            record(entry)
-            if (run && foldable) run.template = entry
-            return
+        const previous = transactions.get(transactionId)
+        if (previous && (entry.kind === 'command' || previous.length >= MAXIMUM_HELD_ENTRIES)) {
+            // A new command under a held transaction's id (or a transaction too long to be a poll): the held one is
+            // over without the response a repeat needs, so it is recorded as it was.
+            transactions.delete(transactionId)
+            end('background')
+            for (const work of previous) record(work)
         }
-        run.calls++
-        run.entries += entries.length + 1
-        run.bytes += entries.reduce((sum, work) => sum + work.bytes, 0)
-        run.durationMilliseconds += entry.durationMilliseconds
-        run.firstAt ??= entry.occurredAt
-        run.lastAt = entry.occurredAt
-        run.template = entry
-        if (!run.timer) {
-            run.timer = setTimeout(summarize, FOLD_WINDOW_MILLISECONDS)
-            ;(run.timer as { unref?: () => void }).unref?.()
+        const entries = transactions.get(transactionId) ?? []
+        entries.push(entry)
+        transactions.set(transactionId, entries)
+        if (entry.kind === 'response') {
+            transactions.delete(transactionId)
+            return finishTransaction(entries)
+        }
+        if (transactions.size > MAXIMUM_HELD_TRANSACTIONS) {
+            // A command that never had its response: record the oldest as it was.
+            const [oldest, waiting] = transactions.entries().next().value!
+            transactions.delete(oldest)
+            end('background')
+            for (const work of waiting) record(work)
         }
     }
 
     return {
         record(entry: DiagnosticEntry) {
             if (entry.kind === 'call' && entry.callId) return finishCall(entry as DiagnosticEntry & { callId: string })
-            // Work outside any call (Canon's event polling between frames, a camera event) is recorded as it comes
-            // and breaks no run: it is not the run's work.
-            if (!entry.callId) return record(entry)
+            if (!entry.callId) return background(entry)
             if (inFull.has(entry.callId)) return record(entry)
             const entries = held.get(entry.callId) ?? []
             if (entries.length >= MAXIMUM_HELD_ENTRIES || entry.failed) {
@@ -109,20 +181,32 @@ export function foldRepeatedCalls(record: (entry: DiagnosticEntry) => void) {
                 held.delete(entry.callId)
                 if (inFull.size >= 1024) inFull.clear()
                 inFull.add(entry.callId)
-                end()
+                end('call')
                 for (const work of entries) record(work)
                 return record(entry)
             }
             entries.push(entry)
             held.set(entry.callId, entries)
         },
-        /** Records the counted calls so far and keeps the run going, as before an upload. */
-        checkpoint: summarize,
-        /** Records everything still held and the current run's summary and ends the run, as on detach. */
+        /**
+         * Records what has been counted so far and keeps the runs going, as before an upload. A background command
+         * still waiting for its response is recorded as it is: an upload never waits on the camera.
+         */
+        checkpoint() {
+            summarize(runs.call)
+            summarize(runs.background)
+            if (transactions.size) end('background')
+            for (const entries of transactions.values()) for (const work of entries) record(work)
+            transactions.clear()
+        },
+        /** Records everything still held and the runs' summaries and ends the runs, as on detach. */
         flush() {
-            end()
+            end('call')
+            end('background')
             for (const entries of held.values()) for (const work of entries) record(work)
+            for (const entries of transactions.values()) for (const work of entries) record(work)
             held.clear()
+            transactions.clear()
             inFull.clear()
         },
     }

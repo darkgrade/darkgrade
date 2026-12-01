@@ -457,7 +457,7 @@ test('a collector that does not know counted repeats receives the summary as a p
             surface: 'studio' as const, outcome: 'ok' as const, attribution: 'async-context' as const }
         const summary = { kind: 'call' as const, direction: 'lifecycle' as const, bytes: 0, failed: false, durationMilliseconds: 900,
             callId: crypto.randomUUID(), call, occurredAt: '2026-12-01T16:06:00.000Z',
-            repeated: { calls: 120, entries: 480, bytes: 18_900_000, firstAt: '2026-12-01T16:05:50.000Z' } }
+            repeated: { times: 120, entries: 480, bytes: 18_900_000, firstAt: '2026-12-01T16:05:50.000Z' } }
         client.record(camera, summary)
         assert.equal(await client.flush(), 'sent')
         assert.equal(sent.length, 2)

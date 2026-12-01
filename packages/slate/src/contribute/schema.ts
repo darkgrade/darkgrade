@@ -29,20 +29,22 @@ export interface DiagnosticEntry {
      */
     resultCode?: number
     /**
-     * Only on an OK `call` entry: the identical calls after a run's first ones, counted instead of recorded
-     * (`contribute/fold.ts`): how many, how many entries they and their work would have been, the bytes that
-     * work moved, and when the first of them happened. The entry's duration is theirs together.
+     * On an OK `call` entry or a `command` entry: the identical calls or background transactions after a run's
+     * first ones, counted instead of recorded (`contribute/fold.ts`): how many times, how many entries they would
+     * have been, the bytes their work moved, the busy replies retried among them, and when the first happened.
+     * The entry's duration is theirs together.
      */
-    repeated?: RepeatedCalls
+    repeated?: Repeated
     bytes: number
     durationMilliseconds: number
     failed: boolean
 }
 
-export interface RepeatedCalls {
-    calls: number
+export interface Repeated {
+    times: number
     entries: number
     bytes: number
+    busy?: number
     firstAt: string
 }
 
@@ -317,14 +319,15 @@ const timestamp = (value: unknown) =>
 function validateRepeated(entry: Record<string, unknown>) {
     const repeated = entry.repeated
     if (
-        entry.kind !== 'call' ||
+        !['call', 'command'].includes(String(entry.kind)) ||
         entry.failed ||
-        !keys(repeated, ['calls', 'entries', 'bytes', 'firstAt']) ||
-        !integer(repeated.calls, 10_000_000) ||
-        repeated.calls < 1 ||
+        !keys(repeated, ['times', 'entries', 'bytes', 'busy', 'firstAt']) ||
+        !integer(repeated.times, 10_000_000) ||
+        repeated.times < 1 ||
         !integer(repeated.entries, 2 ** 32 - 1) ||
-        repeated.entries < repeated.calls ||
+        repeated.entries < repeated.times ||
         !integer(repeated.bytes, Number.MAX_SAFE_INTEGER) ||
+        (repeated.busy !== undefined && (!integer(repeated.busy, 2 ** 32 - 1) || repeated.busy < 1)) ||
         !timestamp(repeated.firstAt)
     )
         throw new Error('Invalid repeated calls')

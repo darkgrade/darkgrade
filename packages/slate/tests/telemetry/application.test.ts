@@ -351,10 +351,11 @@ test('transient failures retry an immutable batch, bounded queues drop overflow,
         for (let index = 0; index < 2100; index++) await observed.transport.send(bytes, 1, index)
         assert.ok(client.status().queuedEntries <= 2000, 'at most one immutable retry batch and one bounded queue')
         assert.ok(client.status().droppedEntries > 0)
-        // The attach marker, the reset and the commands.
-        assert.equal(client.status().queuedEntries + client.status().droppedEntries, 2102)
         assert.equal(resets, 1)
         assert.equal(await client.flush(), 'retry')
+        // The attach marker, the reset and the commands: each queued or dropped. (The last command waited for its
+        // response, as a repeat would, until the upload took it.)
+        assert.equal(client.status().queuedEntries + client.status().droppedEntries, 2102)
         assert.equal(await client.flush(), 'retry')
         assert.equal(uploads.length, 1) // Backoff prevents a busy loop.
         await client.setConsent(false)
