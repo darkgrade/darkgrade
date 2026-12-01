@@ -810,10 +810,14 @@ export class CanonCamera extends GenericCamera {
                 throw new Error('Canon live-view position is outside the measured crop bounds')
             const result = await this.send(this.registry.operations.CanonViewfinderPosition, { X: x, Y: y })
             this.assertResponseOk(result.code, 'live-view position')
+            // Bodies round the origin to their own grid: the R6 III by a few units (2786 -> 2788), the 80D (3-1.0.3) to
+            // about 32 (2204, 1171 -> 2208, 1150, Mac 2026-12-01). A sixteenth of the box covers both; a stale frame or an
+            // ignored 200-unit pan is still farther than that from the request.
+            const toleranceX = Math.max(4, Math.ceil(before.width / 16))
+            const toleranceY = Math.max(4, Math.ceil(before.height / 16))
             for (let attempt = 0; attempt < 15; attempt++) {
                 const position = await this.getLiveViewPosition()
-                // The R6 III rounds small requests (2786 -> 2788); a stale or ignored 200-pixel pan cannot match.
-                if (Math.abs(position.x - x) <= 4 && Math.abs(position.y - y) <= 4) return position
+                if (Math.abs(position.x - x) <= toleranceX && Math.abs(position.y - y) <= toleranceY) return position
                 await wait(100)
             }
             throw new Error(`Canon did not apply live-view position (${x}, ${y})`)

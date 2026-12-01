@@ -30,14 +30,14 @@ test('an explicit larger service budget preserves existing quota counts and does
     const handle = createTelemetry(database, {
         publicUrl: 'https://telemetry.example',
         now: () => now,
-        dailyBatchLimit: 16384,
+        dailyBatchLimit: 65536,
     })
     const { installKey, installId } = await enroll(handle)
     const key = `uploadQuotas/${installId}_2026-11-17`
     records.set(key, { count: DAILY_BATCH_LIMIT })
     assert.equal((await handle(request('/v2/batches', 'POST', installKey, batch()))).status, 202)
     assert.equal(records.get(key).count, DAILY_BATCH_LIMIT + 1)
-    records.set(key, { count: 16384 })
+    records.set(key, { count: 65536 })
     assert.equal((await handle(request('/v2/batches', 'POST', installKey, batch()))).status, 429)
     assert.equal((await handle(request('/v2/installation', 'DELETE', installKey))).status, 200)
 })

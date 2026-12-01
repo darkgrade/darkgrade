@@ -56,16 +56,18 @@ const store = () => new FileOwnershipStore()
 /**
  * Runs `operation` while this process holds the leases of `cameras` (claimed in a fixed order, so
  * two processes leasing overlapping sets cannot deadlock) and the macOS camera daemons stay
- * stopped. `operation` receives the lease owner id, which child processes inherit.
+ * stopped. `operation` receives the lease owner id, which child processes inherit. `host.studioRunning`
+ * replaces the check for a running Studio, so tests do not depend on what the machine has open.
  */
 export async function withCameraLeases<T>(
     cameras: readonly LeasedCamera[],
     purpose: string,
     waitMinutes: number,
-    operation: (owner: string | undefined) => Promise<T>
+    operation: (owner: string | undefined) => Promise<T>,
+    host: { studioRunning?: () => boolean } = {}
 ): Promise<T> {
     if (!cameras.length) throw new Error('No USB camera is attached to lease')
-    if (studioRunning()) throw new Error('Darkgrade Studio is running and uses the camera; quit it before leasing')
+    if ((host.studioRunning ?? studioRunning)()) throw new Error('Darkgrade Studio is running and uses the camera; quit it before leasing')
     const ownership = store()
     const coordinator = new HardwareCoordinator(ownership)
     const resources = [...new Set(cameras.map(cameraLeaseResource))].sort()

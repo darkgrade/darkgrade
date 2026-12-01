@@ -46,7 +46,7 @@ variable "allowed_origins" {
 }
 variable "daily_batch_limit" {
   type    = number
-  default = 4096
+  default = 16384
   validation {
     condition     = var.daily_batch_limit >= 1 && var.daily_batch_limit <= 65536 && floor(var.daily_batch_limit) == var.daily_batch_limit
     error_message = "Daily upload budget must be an integer from 1 through 65536."

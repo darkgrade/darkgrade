@@ -134,6 +134,26 @@ describe('Canon viewport position readback', () => {
         expect((await camera.setLiveViewPosition(2784, 485)).y).toBe(486)
     })
 
+    it("accepts an 80D's coarse rounding of the origin", async () => {
+        // The 80D (3-1.0.3) asked for (2204, 1171) showed the box at (2208, 1150) after about 900 ms.
+        const { camera, internals } = connectedCamera()
+        internals.supportedOperations!.add(0x9159)
+        const at = (x: number, y: number) => {
+            const frame = frameAt(x, y, 1)
+            const words = (type: number, values: number[]) => {
+                const view = new DataView(frame.segments.find(segment => segment.type === type)!.data.buffer)
+                values.forEach((value, index) => view.setUint32(index * 4, value, true))
+            }
+            words(13, [x, y, 1200, 800])
+            words(14, [6000, 3996])
+            words(19, [0, 0, 6000, 3996])
+            return frame
+        }
+        const frames = [at(2400, 1598), at(2400, 1598), at(2208, 1150)]
+        camera.captureViewfinderFrame = async () => frames.shift() ?? at(2208, 1150)
+        expect(await camera.setLiveViewPosition(2204, 1171)).toMatchObject({ x: 2208, y: 1150 })
+    })
+
     it('does not mistake an ignored large movement for coordinate rounding', async () => {
         const { camera, internals } = connectedCamera()
         internals.supportedOperations!.add(0x9159)

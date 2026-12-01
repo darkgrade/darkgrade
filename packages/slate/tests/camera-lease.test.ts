@@ -23,11 +23,17 @@ describe('camera:lease', () => {
     it('runs different cameras in parallel and keeps one camera exclusive', async () => {
         const events: string[] = []
         const hold = (camera: typeof sonyA, name: string) =>
-            withCameraLeases([camera], name, 1, async () => {
-                events.push(`${name} start`)
-                await new Promise(resolve => setTimeout(resolve, 300))
-                events.push(`${name} end`)
-            })
+            withCameraLeases(
+                [camera],
+                name,
+                1,
+                async () => {
+                    events.push(`${name} start`)
+                    await new Promise(resolve => setTimeout(resolve, 300))
+                    events.push(`${name} end`)
+                },
+                { studioRunning: () => false }
+            )
         await Promise.all([hold(sonyA, 'first'), hold(sonyB, 'other'), hold(sonyA, 'second')])
         expect(events.slice(0, 2).sort()).toEqual(['first start', 'other start'])
         expect(events.indexOf('second start')).toBeGreaterThan(events.indexOf('first end'))
