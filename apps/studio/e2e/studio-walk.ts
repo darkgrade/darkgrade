@@ -97,6 +97,16 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
         await page.keyboard.press('Escape')
     })
 
+    /** Picks a choice in the open menu once it has finished opening and the choice is scrolled into view. */
+    const pick = async (choice: string) => {
+        const option = page.getByRole('option', { name: choice, exact: true })
+        await expect(page.getByRole('listbox')).toBeVisible()
+        await page.waitForTimeout(250)
+        await option.scrollIntoViewIfNeeded()
+        await expect(option).toBeInViewport()
+        await option.click()
+    }
+
     await test.step('each setting row', async () => {
         const triggers = sidebar.locator('button[aria-haspopup]')
         const labels = await triggers.evaluateAll(elements => elements.map(element => element.getAttribute('aria-label') ?? ''))
@@ -108,13 +118,15 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
             const before = await probe.state()
             await trigger.click()
             const choices = (await page.getByRole('option').allInnerTexts()).map(text => text.trim())
-            const choice = choices.find(text => text !== original)
+            // The choice next to the current one: a step a person would take (not 30″ from 1/50), and in view.
+            const at = choices.indexOf(original)
+            const choice = choices[at + 1] ?? choices[at - 1] ?? choices.find(text => text !== original)
             if (!choice) {
                 await page.keyboard.press('Escape')
                 continue
             }
             const errorsBefore = await errorCount()
-            await page.getByRole('option', { name: choice, exact: true }).click()
+            await pick(choice)
             await expect(trigger, `${label} shows the confirmed value`).toHaveText(choice, { timeout: 15000 })
             const changes = await waitFor(`the camera to report a new ${label}`, 15000, async () => {
                 const changed = changedControls(before.controls, (await probe.state()).controls)
@@ -122,7 +134,7 @@ export async function walkStudio(options: WalkOptions): Promise<void> {
             })
             await screenshot(`setting-${label}`)
             await trigger.click()
-            await page.getByRole('option', { name: original, exact: true }).click()
+            await pick(original)
             await expect(trigger, `${label} restored`).toHaveText(original, { timeout: 15000 })
             await waitFor(`${label} to read back as before (changed: ${changes.join(', ')})`, 15000, async () =>
                 changedControls(before.controls, (await probe.state()).controls).length === 0 ? true : undefined
