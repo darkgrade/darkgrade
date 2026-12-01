@@ -26,6 +26,7 @@ test(`Studio feature walk (${camera})`, async () => {
             screenshotDirectory,
             connectTimeoutMilliseconds: 90000,
             includeVisionOverlays: process.env.DARKGRADE_E2E_VISION === '1',
+            application,
         })
     } finally {
         await application.close()
