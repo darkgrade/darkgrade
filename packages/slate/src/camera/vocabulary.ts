@@ -162,6 +162,64 @@ const driverTerms = {
     settingWritten: { summary: 'Told after setControl confirmed a write', serves: 'setControl', aliases: [] },
 } as const satisfies Record<Exclude<CameraSessionOperation, CameraOperationName>, SurfaceEntry>
 
+/**
+ * The vendor properties behind each setting, as `@vendors/<vendor>/control-properties` maps them: a
+ * vendor's own property under its brand, and a standard PTP name under `ptp` (also where a vendor
+ * redefines that property with its own codec, as Sony and Nikon do for WhiteBalance and FocusMode).
+ * Written out here, not imported, so this module stays free of codecs and driver code;
+ * `tests/camera-operations.test.ts` checks it against the maps. Sony's photo/video switch is composed
+ * from ExposureProgramMode (`@vendors/photo-video-mode`), which stays exposureMode's word.
+ */
+export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, ProtocolTerms>>> = {
+    shutterSpeed: {
+        ptp: ['ExposureTime'],
+        canon: ['CanonShutterSpeed'],
+        nikon: ['NikonPhotoShutterSpeed', 'NikonMovieShutterSpeed'],
+        sony: ['ShutterSpeed'],
+    },
+    iso: { ptp: ['ExposureIndex'], canon: ['CanonIso'], nikon: ['NikonMovieISO'], sony: ['Iso'] },
+    aperture: { ptp: ['FNumber'], canon: ['CanonAperture'], nikon: ['NikonMovieFNumber'], sony: ['Aperture'] },
+    exposureMode: { ptp: ['ExposureProgramMode'], canon: ['CanonAutoExposureMode'] },
+    exposureCompensation: { ptp: ['ExposureBiasCompensation'], canon: ['CanonExpCompensation'], sony: ['ExposureCompensation'] },
+    meteringMode: { ptp: ['ExposureMeteringMode'], canon: ['CanonMeteringMode'] },
+    photoVideoMode: { nikon: ['LiveViewSelector'] },
+    driveMode: { ptp: ['StillCaptureMode'], canon: ['CanonDriveMode'] },
+    whiteBalance: { ptp: ['WhiteBalance'], canon: ['CanonWhiteBalance'], nikon: ['NikonMovieWhiteBalance'] },
+    colorTemperature: {
+        canon: ['CanonColorTemperature'],
+        nikon: ['NikonWhiteBalanceKelvin', 'NikonMovieWhiteBalanceKelvin'],
+        sony: ['ColorTemperature'],
+    },
+    pictureStyle: {
+        canon: ['CanonPictureStyle'],
+        nikon: ['NikonPictureControl', 'NikonMoviePictureControl'],
+        sony: ['CreativeLook', 'CreativeStyle'],
+    },
+    pictureProfile: { sony: ['PictureProfile'] },
+    focusMode: {
+        ptp: ['FocusMode'],
+        canon: ['CanonFocusMode', 'CanonMovieServoAutofocus'],
+        nikon: ['NikonStillFocusMode', 'NikonMovieFocusMode'],
+    },
+    focusArea: { canon: ['CanonLiveViewAutofocusMode'], nikon: ['FocusMeteringMode'], sony: ['FocusArea'] },
+    subjectDetection: { sony: ['SubjectRecognitionInAF'] },
+    detectionSubject: { sony: ['RecognitionTarget'] },
+    eyeSelection: { sony: ['RightLeftEyeSelect'] },
+    continuousAutofocus: { canon: ['CanonContinuousAutofocus'] },
+    photoFormat: { canon: ['CanonImageFormat', 'CanonImageFormatSd'], sony: ['StillFileFormat', 'CompressionSetting'] },
+    photoSize: { ptp: ['ImageSize'], sony: ['SonyImageSize'] },
+    aspectRatio: { sony: ['AspectRatio'] },
+    jpegQuality: { sony: ['JpegQuality'] },
+    rawCompression: { nikon: ['NikonRawCompression'] },
+    flashMode: { ptp: ['FlashMode'] },
+    videoFormat: { canon: ['CanonMovieFormat'], sony: ['MovieFileFormat'] },
+    videoQuality: { sony: ['MovieRecordingSetting'] },
+    frameRate: { sony: ['MovieRecordingFrameRate'] },
+    audioRecording: { canon: ['CanonMovieSoundRecording'] },
+    digitalZoom: { sony: ['ZoomSetting'] },
+    liveViewQuality: { sony: ['LiveViewImageQuality'] },
+}
+
 /** Other names a surface gives a Camera operation, each canonical on that surface. */
 const surfaceNames: Partial<Record<OperationTermName, readonly string[]>> = {
     discover: ['cameras'],
@@ -226,7 +284,7 @@ export function cameraVocabulary(): readonly CameraTerm[] {
                 kind: 'setting',
                 names: [id, ...['get', 'set'].map(verb => `${verb}${id[0]!.toUpperCase()}${id.slice(1)}`)],
                 aliases: cameraControlDefinitions[id].aliases,
-                protocol: {},
+                protocol: settingProtocolTerms[id] ?? {},
                 summary: cameraControlDefinitions[id].label,
             })
         ),

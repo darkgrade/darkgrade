@@ -214,7 +214,7 @@ export function vocabularyPageSource(): string {
     })
     const settings = terms
         .filter(term => term.kind === 'setting')
-        .map(term => `| ${cells([code(term.name), term.names.slice(1).map(code).join(' / '), term.aliases.join(', ')])} |`)
+        .map(term => `| ${cells([code(term.name), term.names.slice(1).map(code).join(' / '), term.aliases.join(', '), protocolCell(term)])} |`)
     const words = Object.entries(canonicalWords).map(([word, synonyms]) => `| ${cells([word, synonyms.join(', ')])} |`)
     return [
         '---',
@@ -238,8 +238,8 @@ export function vocabularyPageSource(): string {
         '',
         'Every setting is also `setControl(id, value)` and `darkgrade camera set-<setting>`.',
         '',
-        '| Setting | Library | Also called |',
-        '| --- | --- | --- |',
+        '| Setting | Library | Also called | Protocol |',
+        '| --- | --- | --- | --- |',
         ...settings,
         '',
         '## Words',

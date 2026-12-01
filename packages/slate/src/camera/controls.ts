@@ -13,9 +13,13 @@ export const cameraControlDefinitions = {
     },
     iso: { label: 'ISO', aliases: ['sensitivity', 'exposure index', 'gain', 'EI'] },
     aperture: { label: 'Aperture', aliases: ['f number', 'f-stop', 'iris', 'T-stop'] },
+    /**
+     * On Sony, ExposureProgramMode also carries the Movie and S&Q programs: that half is photoVideoMode.
+     * Sony's cine MovieShootingMode (0xe000: Cine EI, Flexible ISO) is not mapped to any setting.
+     */
     exposureMode: {
         label: 'Exposure mode',
-        aliases: ['exposure mode', 'exposure program', 'shooting mode', 'PASM', 'mode dial', 'exposureProgramMode'],
+        aliases: ['exposure mode', 'exposure program', 'shooting mode', 'PASM', 'mode dial'],
     },
     exposureCompensation: {
         label: 'Exposure compensation',
@@ -24,7 +28,7 @@ export const cameraControlDefinitions = {
     meteringMode: { label: 'Metering', aliases: ['metering mode', 'metering'] },
     photoVideoMode: {
         label: 'Photo / video',
-        aliases: ['photo video', 'photo/video', 'still/movie', 'movie mode', 'video mode', 'stills', 'motion'],
+        aliases: ['photo video', 'photo/video', 'still/movie', 'Still/Movie/S&Q', 'S&Q', 'movie mode', 'video mode', 'stills', 'motion'],
     },
     driveMode: {
         label: 'Drive mode',
@@ -39,7 +43,7 @@ export const cameraControlDefinitions = {
     pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log'] },
     focusMode: {
         label: 'Focus mode',
-        aliases: ['focus mode', 'One-Shot', 'AI Servo', 'Movie Servo AF', 'movie servo autofocus'],
+        aliases: ['focus mode', 'One-Shot', 'AI Servo', 'AF-S', 'AF-C', 'AF-F', 'DMF', 'Movie Servo AF', 'movie servo autofocus'],
     },
     focusArea: { label: 'Focus area', aliases: ['focus area', 'AF area', 'AF method'] },
     subjectDetection: {
@@ -68,7 +72,17 @@ export const cameraControlDefinitions = {
     videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format'] },
     videoQuality: {
         label: 'Video quality',
-        aliases: ['resolution', 'bit rate', 'bitrate', 'record setting', 'movie setting', 'movieSetting', 'movie quality'],
+        aliases: [
+            'resolution',
+            'bit rate',
+            'bitrate',
+            'record setting',
+            'movie setting',
+            'movieSetting',
+            'movie quality',
+            'movie rec size',
+            'frame size',
+        ],
     },
     frameRate: { label: 'Frame rate', aliases: ['fps', 'movie frame rate', 'movieFrameRate'] },
     audioRecording: { label: 'Audio recording', aliases: ['sound', 'movie audio', 'movie sound', 'sound recording'] },
