@@ -553,6 +553,8 @@ test("live view and Canon's polling are counted, busy replies are counted with t
     const frames = recorded.filter(entry => entry.kind === 'call').at(-1)
     // Frames 4, 9, … 99 waited first: all twenty are among the counted ninety-seven.
     expect(frames.repeated).toMatchObject({ times: 97, busy: 20, entries: 97 * 4 + 20 * 2, bytes: 97 * (24 + 158_434 + 12) + 20 * (24 + 12) })
+    expect(frames.repeated.work.map((item: any) => [item.kind, item.code, item.count]).sort()).toEqual(
+        [['call', undefined, 97], ['command', 0x9153, 117], ['data', 0x9153, 97], ['response', 0x2001, 97], ['response', 0xa102, 20]].sort())
     const polls = recorded.filter(entry => entry.kind === 'command' && entry.code === 0x9116).at(-1)
     expect(polls.repeated).toMatchObject({ times: 97, entries: 97 * 3, bytes: 97 * (12 + 20 + 12) })
     expect(polls.repeated).not.toHaveProperty('busy')
@@ -565,6 +567,57 @@ test("live view and Canon's polling are counted, busy replies are counted with t
     frame(false, 0x2005)
     expect(recorded.slice(-5).map(entry => entry.repeated?.times ?? entry.code ?? entry.kind)).toEqual([1, 0x9153, 0x9153, 0x2005, 'call'])
     folding.flush()
+})
+
+test('Matrix counts counted repeats as the work they stand for: the same patterns as every entry recorded', async () => {
+    const { busyReply, foldRepeatedCalls } = await import('@contribute/fold')
+    const { diagnosticPattern } = await import('#telemetry-server/review')
+    const { BATCH_SCHEMA } = await import('@contribute/batch')
+    const { createHash } = await import('node:crypto')
+    const camera = { manufacturer: 'Canon.Inc', model: 'Canon EOS 80D', firmware: '3-1.0.3', revision: 'abcdef0', dirty: false,
+        transport: 'usb' as const, backend: 'ptp' as const, evidence: 'hardware' as const }
+    const session = crypto.randomUUID(), at = '2026-12-01T16:06:00.000Z'
+    const call = { operation: 'getLiveViewFrame', tool: 'camera_get_live_view_frame', command: 'darkgrade camera get-live-view-frame',
+        surface: 'studio' as const, outcome: 'ok' as const, attribution: 'async-context' as const }
+    const entries: any[] = []
+    let transaction = 0
+    const add = (entry: any) => entries.push({ sessionId: session, occurredAt: at, durationMilliseconds: 7, failed: false, ...entry })
+    for (let index = 0; index < 80; index++) {
+        const callId = crypto.randomUUID()
+        if (index % 4 === 3) {
+            const id = ++transaction
+            add({ kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+            add({ kind: 'response', direction: 'in', code: 0xa102, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        }
+        const id = ++transaction
+        add({ kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId })
+        add({ kind: 'data', direction: 'in', code: 0x9153, commandCode: 0x9153, transactionId: id, bytes: 150_000 + index, callId })
+        add({ kind: 'response', direction: 'in', code: 0x2001, commandCode: 0x9153, transactionId: id, bytes: 12, callId })
+        add({ kind: 'call', direction: 'lifecycle', bytes: 0, callId, call, durationMilliseconds: 9 })
+        const poll = ++transaction
+        add({ kind: 'command', direction: 'out', code: 0x9116, transactionId: poll, bytes: 12 })
+        add({ kind: 'data', direction: 'in', code: 0x9116, commandCode: 0x9116, transactionId: poll, bytes: index === 40 ? 68 : 20 })
+        add({ kind: 'response', direction: 'in', code: 0x2001, commandCode: 0x9116, transactionId: poll, bytes: 12 })
+    }
+    const refused = crypto.randomUUID(), id = ++transaction
+    add({ kind: 'command', direction: 'out', code: 0x9153, transactionId: id, bytes: 24, callId: refused })
+    add({ kind: 'response', direction: 'in', code: 0x2005, commandCode: 0x9153, transactionId: id, bytes: 12, callId: refused })
+    add({ kind: 'call', direction: 'lifecycle', bytes: 0, callId: refused, failed: true,
+        call: { ...call, outcome: 'refused', error: { type: 'CameraRefusedError' } } })
+    const folded: any[] = []
+    const folding = foldRepeatedCalls(entry => folded.push(entry), entry => busyReply(entry, camera.manufacturer))
+    for (const entry of entries) folding.record(entry)
+    folding.flush()
+    expect(folded.length).toBeLessThan(entries.length / 5)
+    const observed = (list: any[]) => {
+        const batch = { schema: BATCH_SCHEMA, id: crypto.randomUUID(), contributions: [{ schema: 'darkgrade.diagnostics/v1',
+            disclosure: 'protocol-metadata-only/v1', id: crypto.randomUUID(), camera, entries: list, droppedEntries: 0 }] }
+        const payload = JSON.stringify(batch)
+        const record = { payload, sha256: createHash('sha256').update(payload).digest('hex'), installId: crypto.randomUUID(), noticeVersion: 'v1' }
+        const pattern = diagnosticPattern(`${record.installId}_${batch.id}`, record) as any
+        return pattern.patterns[0].observed.sort((a: any, b: any) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    }
+    expect(observed(folded)).toEqual(observed(entries))
 })
 
 test('call inputs keep setting values and listed choices but never media ids, and messages lose paths, addresses and serials', async () => {

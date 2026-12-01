@@ -17,9 +17,25 @@ const OK = 0x2001
 export const busyReply = (entry: Pick<DiagnosticEntry, 'kind' | 'code'>, manufacturer: string) =>
     entry.kind === 'response' && (entry.code === 0x2019 || (entry.code === 0xa102 && /^canon/i.test(manufacturer)))
 
+/** One kind of counted work: what a summary stands for, so an export can count it as if it were recorded. */
+export interface RepeatedWork {
+    kind: DiagnosticEntry['kind']
+    direction: DiagnosticEntry['direction']
+    operation?: string
+    code?: number
+    commandCode?: number
+    count: number
+    bytes: number
+    durationMilliseconds: number
+}
+/** Kinds of work one summary carries; a run that would need more is recorded in full. */
+export const MAXIMUM_REPEATED_WORK = 16
+const workKey = (entry: DiagnosticEntry) => JSON.stringify([entry.kind, entry.direction, entry.operation, entry.code, entry.commandCode])
+
 interface Run {
     key: string
     seen: number
+    work: Map<string, RepeatedWork>
     template?: DiagnosticEntry
     times: number
     entries: number
@@ -71,10 +87,12 @@ export function foldRepeatedCalls(record: (entry: DiagnosticEntry) => void, busy
                 bytes: run.bytes,
                 ...(run.busy && { busy: run.busy }),
                 firstAt: run.firstAt ?? run.lastAt ?? '',
+                work: [...run.work.values()],
             },
         })
         run.times = run.entries = run.bytes = run.busy = run.durationMilliseconds = 0
         run.firstAt = run.lastAt = undefined
+        run.work = new Map()
     }
     const end = (which: 'call' | 'background') => {
         summarize(runs[which])
@@ -86,12 +104,35 @@ export function foldRepeatedCalls(record: (entry: DiagnosticEntry) => void, busy
         if (key === undefined || run?.key !== key) {
             end(which)
             run = runs[which] =
-                key === undefined ? undefined : { key, seen: 0, times: 0, entries: 0, bytes: 0, busy: 0, durationMilliseconds: 0 }
+                key === undefined ? undefined : { key, seen: 0, work: new Map(), times: 0, entries: 0, bytes: 0, busy: 0, durationMilliseconds: 0 }
+        }
+        const added = new Set(work.map(workKey).filter(name => !run?.work.has(name)))
+        if (run && run.seen >= FULL_REPEATS && run.work.size + added.size > MAXIMUM_REPEATED_WORK) {
+            // Too many kinds of work to stand for: end the run and keep this repeat as it was.
+            end(which)
+            run = undefined
         }
         if (!run || ++run.seen <= FULL_REPEATS) {
             for (const entry of work) record(entry)
             if (run) run.template = summary
             return
+        }
+        for (const entry of work) {
+            const name = workKey(entry)
+            const counted = run.work.get(name) ?? {
+                kind: entry.kind,
+                direction: entry.direction,
+                ...(entry.operation !== undefined && { operation: entry.operation }),
+                ...(entry.code !== undefined && { code: entry.code }),
+                ...(entry.commandCode !== undefined && { commandCode: entry.commandCode }),
+                count: 0,
+                bytes: 0,
+                durationMilliseconds: 0,
+            }
+            counted.count++
+            counted.bytes += entry.bytes
+            counted.durationMilliseconds = Math.min(3_600_000, counted.durationMilliseconds + entry.durationMilliseconds)
+            run.work.set(name, counted)
         }
         run.times++
         run.entries += work.length

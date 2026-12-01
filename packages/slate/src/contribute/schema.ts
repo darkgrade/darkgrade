@@ -46,6 +46,17 @@ export interface Repeated {
     bytes: number
     busy?: number
     firstAt: string
+    /** The counted work by kind (at most 16), so an export can count it as if each entry had been recorded. */
+    work?: {
+        kind: DiagnosticEntry['kind']
+        direction: DiagnosticEntry['direction']
+        operation?: string
+        code?: number
+        commandCode?: number
+        count: number
+        bytes: number
+        durationMilliseconds: number
+    }[]
 }
 
 /** One input of a public call. Values are kept only for switches, numbers, listed choices and setting values. */
@@ -321,7 +332,23 @@ function validateRepeated(entry: Record<string, unknown>) {
     if (
         !['call', 'command'].includes(String(entry.kind)) ||
         entry.failed ||
-        !keys(repeated, ['times', 'entries', 'bytes', 'busy', 'firstAt']) ||
+        !keys(repeated, ['times', 'entries', 'bytes', 'busy', 'firstAt', 'work']) ||
+        (repeated.work !== undefined &&
+            (!Array.isArray(repeated.work) ||
+                repeated.work.length > 16 ||
+                !repeated.work.every(
+                    item =>
+                        keys(item, ['kind', 'direction', 'operation', 'code', 'commandCode', 'count', 'bytes', 'durationMilliseconds']) &&
+                        ['connect', 'disconnect', 'reset', 'command', 'response', 'data', 'event', 'unknown', 'call', 'attach'].includes(String(item.kind)) &&
+                        ['out', 'in', 'lifecycle'].includes(String(item.direction)) &&
+                        (item.operation === undefined || (typeof item.operation === 'string' && /^[a-z_]{1,40}$/.test(item.operation))) &&
+                        (item.code === undefined || integer(item.code, 65535)) &&
+                        (item.commandCode === undefined || integer(item.commandCode, 65535)) &&
+                        integer(item.count, 10_000_000) && Number(item.count) >= 1 &&
+                        integer(item.bytes, Number.MAX_SAFE_INTEGER) &&
+                        integer(item.durationMilliseconds, 3_600_000)
+                ) ||
+                repeated.work.reduce((sum: number, item: { count: number }) => sum + item.count, 0) !== repeated.entries)) ||
         !integer(repeated.times, 10_000_000) ||
         repeated.times < 1 ||
         !integer(repeated.entries, 2 ** 32 - 1) ||
