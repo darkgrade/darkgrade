@@ -57,3 +57,29 @@ describe("Studio's connect with no camera found", () => {
         }
     })
 })
+
+describe("Studio's quit while a camera is still connecting", () => {
+    it('waits for the opening session and closes it again, so no USB handle outlives the quit', async () => {
+        vi.spyOn(Camera, 'discover').mockResolvedValue([{ vendorId: 0x04a9, productId: 0x3294, manufacturer: 'Canon Inc.', model: 'Canon EOS 80D' }])
+        let opened!: () => void
+        vi.spyOn(Camera.prototype, 'connect').mockImplementation(() => new Promise<void>(resolve => (opened = resolve)))
+        const disconnect = vi.spyOn(Camera.prototype, 'disconnect').mockResolvedValue()
+        const getInfo = vi.spyOn(Camera.prototype, 'getInfo')
+        const service = new CameraService()
+        const connecting = service.connect()
+        await vi.waitFor(() => expect(opened).toBeTypeOf('function'))
+
+        let disposed = false
+        const disposing = service.dispose().then(() => (disposed = true))
+        await new Promise(resolve => setTimeout(resolve, 10))
+        expect(disposed).toBe(false)
+
+        opened()
+        await expect(connecting).rejects.toThrow('Studio is quitting')
+        await disposing
+        expect(disconnect).toHaveBeenCalledTimes(1)
+        expect(getInfo).not.toHaveBeenCalled()
+        expect(service.connected).toBe(false)
+        await expect(service.connect()).rejects.toThrow('Studio is quitting')
+    })
+})
