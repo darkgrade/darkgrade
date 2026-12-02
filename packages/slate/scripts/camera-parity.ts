@@ -149,8 +149,8 @@ const absences: Partial<Record<VendorKey, Record<string, Absence>>> = {
     nikon: {
         'getLiveViewFrame overlay': { none: 'Nikon live view (GetLiveViewImageEx) carries a picture and status header, no on-screen display' },
         eyeSelection: { none: 'no Z-series USB reference (Z 5 to Z9, ZR) has a left/right eye setting; Z 6-era bodies have face/eye detection on or off only' },
-        startZoom: { needs: 'a power-zoom lens (PowerZoomDrive 0x9464 answers Invalid_Parameter when LensTypeML reports none)' },
-        stopZoom: { needs: 'a power-zoom lens (PowerZoomDrive 0x9464 answers Invalid_Parameter when LensTypeML reports none)' },
+        startZoom: { needs: 'a power-zoom lens (on a Z6 III with an ordinary lens, PowerZoomDrive 0x9464 answered Access_Denied with Hi-Res Zoom off and on, 2026-12-02)' },
+        stopZoom: { needs: 'a power-zoom lens (on a Z6 III with an ordinary lens, PowerZoomDrive 0x9464 answered Access_Denied with Hi-Res Zoom off and on, 2026-12-02)' },
     },
 }
 const absence = (row: Row, vendor: VendorKey) => absences[vendor]?.[row.name]
