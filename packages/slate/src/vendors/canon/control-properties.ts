@@ -1,4 +1,4 @@
-import { formatExposureCompensation, type ExposureMode, type MeteringMode } from '@camera/settings/values'
+import { formatExposureCompensation, videoValueNames, type ExposureMode, type MeteringMode } from '@camera/settings/values'
 import type { CodecType } from '@ptp/types/codec'
 import * as canon from '@vendors/canon/definitions/canon-property-definitions'
 import {
@@ -41,9 +41,11 @@ export const canonControlProperties = {
     photoSize: [CanonPhotoSize],
     jpegQuality: [CanonJpegQuality],
     aspectRatio: [canon.CanonMultiAspect],
+    digitalZoom: [canon.CanonDigitalZoom],
     // "Subject to detect" (0xD229) as two settings, see `@vendors/canon/control-views`.
     subjectDetection: [CanonSubjectDetection],
     detectionSubject: [CanonDetectionSubject],
+    eyeSelection: [canon.CanonEyeDetection],
     // The EOS 80D's movie format (0xD1CD) or an EOS R body's movie record (0xD29E); each body has one.
     videoFormat: [canon.CanonMovieFormat, canon.CanonMovieRecord],
     videoQuality: [CanonMovieFrameSize],
@@ -138,6 +140,14 @@ const canonContinuous = { on: 'On', off: 'Off' } as const satisfies Names<
 /** The canonical name of each Canon value, per setting and property (see `sonyControlValueNames`). */
 /** The subject views already speak canonical names. */
 const canonDetection = { Off: 'Off', On: 'On' } as const satisfies Names<CodecType<typeof CanonSubjectDetection.codec>>
+/** Canon's eye detection as Sony's eye selection; Off is eye detection off (faces still detected). */
+const canonEyes = {
+    Off: 'Off',
+    Auto: 'Auto',
+    'Left Eye': 'Left',
+    'Right Eye': 'Right',
+} as const satisfies Names<CodecType<typeof canon.CanonEyeDetection.codec>>
+
 const canonDetectionSubjects = {
     People: 'People',
     Animals: 'Animals',
@@ -151,6 +161,8 @@ export const canonControlValueNames = {
     continuousAutofocus: { CanonContinuousAutofocus: canonContinuous },
     subjectDetection: { CanonSubjectDetection: canonDetection },
     detectionSubject: { CanonDetectionSubject: canonDetectionSubjects },
+    eyeSelection: { CanonEyeDetection: canonEyes },
+    digitalZoom: videoValueNames,
 } as const satisfies ControlValueNameTable
 
 /**

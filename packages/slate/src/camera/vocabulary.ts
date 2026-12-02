@@ -216,7 +216,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonDetectionSubject', 'NikonMovieDetectionSubject'],
         sony: ['RecognitionTarget'],
     },
-    eyeSelection: { sony: ['RightLeftEyeSelect'] },
+    eyeSelection: { canon: ['CanonEyeDetection'], sony: ['RightLeftEyeSelect'] },
     continuousAutofocus: { canon: ['CanonContinuousAutofocus'] },
     photoFormat: {
         canon: ['CanonImageFormat', 'CanonImageFormatSd'],
@@ -232,7 +232,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     videoQuality: { canon: ['CanonMovieFrameSize'], nikon: ['NikonMovieFrameSize'], sony: ['MovieRecordingSetting'] },
     frameRate: { canon: ['CanonMovieFrameRate'], nikon: ['NikonMovieFrameRate'], sony: ['MovieRecordingFrameRate'] },
     audioRecording: { canon: ['CanonMovieSoundRecording'] },
-    digitalZoom: { nikon: ['NikonHiResZoom'], sony: ['ZoomSetting'] },
+    digitalZoom: { canon: ['CanonDigitalZoom'], nikon: ['NikonHiResZoom'], sony: ['ZoomSetting'] },
     liveViewQuality: { nikon: ['NikonLiveViewImageSize'], sony: ['LiveViewImageQuality'] },
 }
 

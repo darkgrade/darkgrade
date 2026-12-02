@@ -1161,6 +1161,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "type": "choice",
                 "choices": [
                     "Auto",
+                    "Off",
                     "Right",
                     "Left"
                 ],
@@ -1921,7 +1922,9 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "Off",
                     "Clear Image Zoom",
                     "Digital Zoom",
-                    "Hi-Res Zoom"
+                    "Hi-Res Zoom",
+                    "Digital Zoom 2x",
+                    "Digital Zoom 4x"
                 ],
                 "required": true,
                 "description": "the new digital zoom",

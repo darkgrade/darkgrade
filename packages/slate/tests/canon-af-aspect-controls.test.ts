@@ -289,3 +289,39 @@ describe('Canon photo size and JPEG quality', () => {
         expect(writes).toEqual([])
     })
 })
+
+describe('Canon digital zoom', () => {
+    it('reads and writes the digital teleconverter (0xD243: 10 off, 20 2x, 40 4x)', async () => {
+        // EDSDK's property table maps kEdsPropID_DigitalZoomSetting to 0xD243; an R6 III photo at 20 and 40 kept
+        // its size with half and a quarter of the field of view (2026-12-02).
+        const { camera, writes } = canonBody({ 0xd243: { current: 10, choices: [10, 20, 40] } })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.digitalZoom).toMatchObject({ value: 'Off', allowedValues: ['Off', 'Digital Zoom 2x', 'Digital Zoom 4x'] })
+        expect(await camera.setDigitalZoom('Digital Zoom 2x')).toBe('Digital Zoom 2x')
+        expect(await camera.getDigitalZoom()).toBe('Digital Zoom 2x')
+        expect(writes).toEqual([{ code: 0xd243, value: 20 }])
+    })
+})
+
+describe('Canon eye selection', () => {
+    it('reads and writes eye detection by eye (0xD12C: 0 Off, 1 Auto, 2 Left, 3 Right)', async () => {
+        // Photos an R6 III took at each value carried that EyeDetection in their maker notes (2026-12-02).
+        const { camera, writes } = canonBody({ 0xd12c: { current: 1, choices: [0, 1, 2, 3] }, [SUBJECT]: { current: 1, choices: [0, 1, 2, 3, 4] } })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.eyeSelection).toMatchObject({ value: 'Auto', allowedValues: ['Off', 'Auto', 'Left', 'Right'] })
+        expect(await camera.setEyeSelection('Right')).toBe('Right')
+        expect(await camera.setEyeSelection('Left')).toBe('Left')
+        expect(writes).toEqual([
+            { code: 0xd12c, value: 3 },
+            { code: 0xd12c, value: 2 },
+        ])
+    })
+
+    it('offers only Off while there is no subject to detect, as the camera does', async () => {
+        const { camera, writes } = canonBody({ 0xd12c: { current: 0, choices: [0] }, [SUBJECT]: { current: 0, choices: [0, 1, 2, 3, 4] } })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.eyeSelection).toMatchObject({ value: 'Off', allowedValues: ['Off'] })
+        await expect(camera.setEyeSelection('Left')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+    })
+})

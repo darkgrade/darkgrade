@@ -378,6 +378,29 @@ export const CanonSubjectToDetect = enumProperty(0xd229, 'CanonSubjectToDetect',
     { value: 4, name: 'Auto', description: 'The camera chooses the subject' },
 ])
 
+/**
+ * Eye detection: EDSDK's property table maps kEdsPropID_AFEyeDetect here. An R6 Mark III offers 0–3; photos
+ * taken at each carried ExifTool's Canon AFConfig EyeDetection 0 Off, 1 Auto, 2 Left Eye, 3 Right Eye in
+ * their maker notes (darkgrade02, 2026-12-02). With no subject to detect the camera offers only 0.
+ */
+export const CanonEyeDetection = enumProperty(0xd12c, 'CanonEyeDetection', 'Eye detection', 'uint32', [
+    { value: 0, name: 'Off', description: 'Eye detection off' },
+    { value: 1, name: 'Auto', description: 'Either eye' },
+    { value: 2, name: 'Left Eye', description: "The subject's left eye" },
+    { value: 3, name: 'Right Eye', description: "The subject's right eye" },
+])
+
+/**
+ * Digital zoom (a digital teleconverter): EDSDK 13.21.10's kEdsPropID_DigitalZoomSetting is this code in the
+ * SDK's own property table. An R6 Mark III offers 10, 20 and 40 in photo mode and only 10 in video; photos
+ * at 20 and 40 kept 6960x4640 with half and a quarter of the field of view (darkgrade02, 2026-12-02).
+ */
+export const CanonDigitalZoom = enumProperty(0xd243, 'CanonDigitalZoom', 'Digital zoom (teleconverter)', 'uint32', [
+    { value: 10, name: 'x1.0', description: 'Off' },
+    { value: 20, name: 'x2.0', description: 'About 2x' },
+    { value: 40, name: 'x4.0', description: 'About 4x' },
+])
+
 export const CanonMovieServoAutofocus = enumProperty(0xd179, 'CanonMovieServoAutofocus', 'Canon Movie Servo AF', 'uint32', [
     { value: 0, name: 'off', description: 'Movie Servo AF off' },
     { value: 1, name: 'on', description: 'Movie Servo AF on' },
@@ -484,6 +507,8 @@ export const canonPropertyRegistry = {
     CanonMovieSoundRecording,
     CanonMultiAspect,
     CanonSubjectToDetect,
+    CanonEyeDetection,
+    CanonDigitalZoom,
     CanonMovieServoAutofocus,
     CanonLiveViewMode,
     CanonRecordStatus,

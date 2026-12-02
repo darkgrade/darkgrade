@@ -7,6 +7,7 @@ import type { CanonMovieRecordValue } from '@vendors/canon/datasets/canon-movie-
 import type { CanonicalValueNames, CodecValue, NamedControlValue } from '@vendors/control-properties'
 import type * as sony from '@vendors/sony/definitions/sony-property-definitions'
 import type * as nikon from '@vendors/nikon/definitions/nikon-format-property-definitions'
+import type * as canon from '@vendors/canon/definitions/canon-property-definitions'
 
 /**
  * The canonical value types of the typed settings, their spellings and conversions. Values are
@@ -207,7 +208,7 @@ export type SubjectDetection = NamedControlValue<'subjectDetection'>
 export type ContinuousAutofocus = NamedControlValue<'continuousAutofocus'>
 /** What subject detection looks for: People, Animals, Birds, ... */
 export type DetectionSubject = NamedControlValue<'detectionSubject'>
-/** Which eye subject detection focuses on: Auto, Right or Left. */
+/** Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). */
 export type EyeSelection = NamedControlValue<'eyeSelection'>
 
 /**
@@ -252,15 +253,18 @@ export type FrameRate = CodecValue<'frameRate'>
 export type AudioRecording = CodecValue<'audioRecording'>
 
 /**
- * Canonical names for the digital zoom codec values: Sony's zoom setting and Nikon's video Hi-Res Zoom
- * (a crop of the sensor kept at the frame size). Type-only imports keep it browser-safe.
+ * Canonical names for the digital zoom codec values: Sony's zoom setting, Nikon's video Hi-Res Zoom (a crop
+ * of the sensor kept at the frame size) and Canon's digital teleconverter (2x, 4x). Type-only imports keep
+ * it browser-safe.
  */
 export const videoValueNames = {
     ZoomSetting: { 'Optical Zoom Only': 'Off', 'Clear Image Zoom': 'Clear Image Zoom', 'Digital Zoom': 'Digital Zoom' },
     NikonHiResZoom: { OFF: 'Off', ON: 'Hi-Res Zoom' },
+    CanonDigitalZoom: { 'x1.0': 'Off', 'x2.0': 'Digital Zoom 2x', 'x4.0': 'Digital Zoom 4x' },
 } as const satisfies {
     ZoomSetting: CanonicalValueNames<typeof sony.ZoomSetting>
     NikonHiResZoom: CanonicalValueNames<typeof nikon.NikonHiResZoom>
+    CanonDigitalZoom: CanonicalValueNames<typeof canon.CanonDigitalZoom>
 }
 
 type NameValues<Table> = { [Property in keyof Table]: Table[Property][keyof Table[Property]] }[keyof Table]
