@@ -71,7 +71,13 @@ export function canonMovieRecordFromWire(wireValues: number[]): CanonMovieRecord
     if (wireValues.length !== 8 || wireValues[0] !== 32) throw new Error(`Invalid Canon movie record (${wireValues.length} fields)`)
     if (wireValues.some(value => !Number.isInteger(value) || value < 0 || value > 0xffffffff))
         throw new Error('Canon movie record fields must be unsigned 32-bit integers')
-    const [, , size, containerA, containerB, compressionCode, option, exact] = wireValues as [number, number, number, number, number, number, number, number]
+    const [, nominal, size, containerA, containerB, compressionCode, option, exact] = wireValues as [number, number, number, number, number, number, number, number]
+    // A real record's exact rate is its nominal rate or the NTSC one below it (29.97 for 30). In photo mode
+    // both bodies sent a choice that is no record; written, it hung an R6 III and an R8 II (2026-12-02),
+    // so anything else is refused here and stays unrecognized, never offered or written.
+    const ntsc = Math.round((nominal * 1000) / 1001)
+    if (nominal <= 0 || exact <= 0 || (exact !== nominal && Math.abs(exact - ntsc) > 1) || size > 0x0f)
+        throw new Error(`Not a Canon movie record: ${wireValues.join(':')}`)
     const container = containerA === 3 && containerB === 1 ? 'MP4' : 'unknown'
     const compression = container === 'MP4' && compressionCode === 0 ? 'IPB (Standard)' : 'unknown'
     const optionLabel = option === 0 ? '' : option === 16 ? ' (option 16)' : undefined

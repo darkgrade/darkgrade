@@ -53,6 +53,10 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
     const raw = camera.listPropertyStates()
     const all = [...states, ...canonSubjectViewStates(camera, states), ...canonMovieRecordViewStates(raw), ...canonStillFormatViewStates(raw)]
+    // The EOS R movie record is offered for writes in video mode only: in photo mode its choices are not
+    // records, and writing one hung two bodies.
+    if (!videoMode)
+        for (const state of all) if (state.name === 'CanonMovieRecord' || isCanonMovieRecordView(state.name)) state.writable = false
     return { states: canonFocusModeStates(all, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
 }
 
@@ -72,6 +76,8 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
         return
     }
     if (isCanonMovieRecordView(state.source.name) || state.source.name === 'CanonMovieRecord') {
+        if (!driver.listUnknownPropertyStates().some(property => property.name === 'FixedMovie' && property.rawValue === 1))
+            throw new CameraRefusedError(id, 'Canon movie settings change only in video mode')
         const record = driver.registry.properties.CanonMovieRecord
         const choices = driver.getPropertyAllowedValues(record) ?? []
         const current = driver.listPropertyStates().find(property => property.code === record.code)?.value

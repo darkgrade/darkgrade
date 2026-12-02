@@ -134,7 +134,7 @@ const uhd2997 = record(3000, 5, 2997),
     fhd2997 = record(3000, 0, 2997),
     fhd17982 = record(18000, 0, 17982)
 
-function canonRecordBody(current: number[], choices: number[][]) {
+function canonRecordBody(current: number[], choices: number[][], fixedMovie = 1) {
     const camera = new Camera({ vendorId: 0x04a9, transport: fakeTransport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     Reflect.set(driver, 'supportedOperations', new Set([0x1001]))
@@ -152,7 +152,7 @@ function canonRecordBody(current: number[], choices: number[][]) {
         expect(operation.name).toBe('CanonGetEventData')
         const valueEvent = concat(words(12 + 32, 0xc189, RECORD), words(...value))
         const choicesEvent = concat(words(20 + choices.length * 32, 0xc18a, RECORD, 3, choices.length), ...choices.map(choice => words(...choice)))
-        return { code: 0x2001, data: canonEvents(driver.registry, [canonValue(FIXED_MOVIE, 1), valueEvent, choicesEvent]) }
+        return { code: 0x2001, data: canonEvents(driver.registry, [canonValue(FIXED_MOVIE, fixedMovie), valueEvent, choicesEvent]) }
     }
     vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
     return { camera, writes }
@@ -191,6 +191,25 @@ describe('Canon EOS R movie record', () => {
     it('refuses a frame rate the current frame size does not offer, without a write', async () => {
         const { camera, writes } = canonRecordBody(uhd2997, choices)
         await expect(camera.setFrameRate('179.82p')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+    })
+
+    it('never offers or writes a choice that is no record, as both R bodies sent in photo mode', async () => {
+        // [32, 3000, 0, 3, 1, 0, 2997, 0]: an exact rate of 0. Written on 2026-12-02, it hung an R6 III and an R8 II.
+        const { camera, writes } = canonRecordBody(uhd2997, [uhd2997, [32, 3000, 0, 3, 1, 0, 2997, 0]])
+        const { controls } = await camera.getCapabilities()
+        expect(controls.videoFormat?.allowedValues).toEqual(['3840x2160 29.97 fps · MP4 · IPB (Standard)'])
+        expect(controls.videoFormat?.unrecognized?.choices).toHaveLength(1)
+        await expect(camera.setVideoFormat('size 0 option 2997 0 fps · MP4 · IPB (Standard)' as never)).rejects.toThrow()
+        expect(writes).toEqual([])
+    })
+
+    it('offers movie record writes in video mode only', async () => {
+        const { camera, writes } = canonRecordBody(uhd2997, choices, 0)
+        const { controls } = await camera.getCapabilities()
+        expect(controls.videoFormat?.writable).toBe(false)
+        expect(controls.frameRate?.writable).toBe(false)
+        await expect(camera.setFrameRate('59.94p')).rejects.toThrow()
         expect(writes).toEqual([])
     })
 
