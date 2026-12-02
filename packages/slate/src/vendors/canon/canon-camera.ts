@@ -808,7 +808,13 @@ export class CanonCamera extends GenericCamera {
             const before = await this.getLiveViewPosition()
             if (x < before.minimumX || y < before.minimumY || x > before.maximumX || y > before.maximumY)
                 throw new Error('Canon live-view position is outside the measured crop bounds')
-            const result = await this.send(this.registry.operations.CanonViewfinderPosition, { X: x, Y: y })
+            // DeviceBusy applies nothing (as for a property write), so only it is sent again, briefly: an R8 II and an
+            // R6 III answered it once each during resetFocusPoint (darkgrade01/02, 2026-12-02).
+            let result = await this.send(this.registry.operations.CanonViewfinderPosition, { X: x, Y: y })
+            for (let attempt = 0; result.code === DeviceBusy.code && attempt < 5; attempt++) {
+                await wait(100)
+                result = await this.send(this.registry.operations.CanonViewfinderPosition, { X: x, Y: y })
+            }
             this.assertResponseOk(result.code, 'live-view position')
             // Bodies round the origin to their own grid: the R6 III by a few units (2786 -> 2788), the 80D (3-1.0.3) to
             // about 32 (2204, 1171 -> 2208, 1150, Mac 2026-12-01). A sixteenth of the box covers both; a stale frame or an
