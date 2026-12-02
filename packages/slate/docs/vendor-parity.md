@@ -1,10 +1,10 @@
 # Vendor parity
 
-✓ Slate implements it for that vendor · ✗ it doesn't · ? not measured. In brackets: the best outcome a real-camera run saw (each run is one body in one mode). Measured by camera:api-check: canon Canon Digital Camera (2026-12-02 22:06 UTC), canon Canon Digital Camera (2026-12-02 21:51 UTC), canon Canon Digital Camera (2026-12-02 22:06 UTC), canon Canon Digital Camera (2026-12-02 21:51 UTC), nikon NIKON DSC Z5_2 (2026-12-02 22:12 UTC), nikon NIKON DSC Z6_3 (2026-12-02 22:13 UTC), sony ILCE-6700 (2026-12-02 22:12 UTC), sony ILME-FX2 (2026-12-02 22:12 UTC). Results depend on the body's mode and lens.
+✓ Slate implements it for that vendor · ✗ it doesn't · "none on the camera": that vendor's cameras do not have it (see the notes) · ? not measured. In brackets: the best outcome a real-camera run saw (each run is one body in one mode). Measured by camera:api-check: canon Canon Digital Camera (2026-12-02 23:17 UTC), canon Canon Digital Camera (2026-12-02 23:18 UTC), canon Canon Digital Camera (2026-12-02 23:15 UTC), canon Canon Digital Camera (2026-12-02 23:16 UTC), nikon NIKON DSC Z5_2 (2026-12-02 23:15 UTC), nikon NIKON DSC Z6_3 (2026-12-02 23:16 UTC), sony ILCE-6700 (2026-12-02 23:14 UTC), sony ILME-FX2 (2026-12-02 23:15 UTC). Results depend on the body's mode and lens.
 
-Operations: Sony 18/19, Canon 14/19, Nikon 15/19. Settings: Sony 27/30, Canon 24/30, Nikon 26/30.
+Operations: Sony 18/19, Canon 14/19, Nikon 15/19. Settings: Sony 27/30, Canon 26/30, Nikon 26/30.
 
-## Needed for Canon and Nikon parity with Sony in Studio (6)
+## Needed for Canon and Nikon parity with Sony in Studio (2)
 
 Sony has these, Studio uses them, and Canon or Nikon does not.
 
@@ -12,10 +12,6 @@ Sony has these, Studio uses them, and Canon or Nikon does not.
 | --- | --- | --- | --- |
 | startZoom | ✓ (works) | ✗ | ✗ |
 | stopZoom | ✓ (works) | ✗ | ✗ |
-| getLiveViewFrame({ overlay: true }) (camera on-screen display) | ✓ (works) | ✗ | ✗ |
-| Eye selection (`eyeSelection`) | ✓ (works) | ✗ | ✗ |
-| Digital zoom (`digitalZoom`) | ✓ (works) | ✗ | ✓ (works) |
-| Live-view quality (`liveViewQuality`) | ✓ (works) | ✗ | ✓ (works) |
 
 ## Other gaps against Sony (3)
 
@@ -56,7 +52,7 @@ Sony has these, Studio uses them, and Canon or Nikon does not.
 | operation | downloadMedia | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | operation | getBattery | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | operation | setClock | ✓ (works) | ✓ (works) | ✓ (works) | yes |
-| operation | getLiveViewFrame({ overlay: true }) (camera on-screen display) | ✓ (works) | ✗ | ✗ | yes |
+| operation | getLiveViewFrame({ overlay: true }) (camera on-screen display) | ✓ (works) | none on the camera [1] | none on the camera [2] | yes |
 | setting | Shutter speed (`shutterSpeed`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Aperture (`aperture`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | ISO (`iso`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
@@ -74,7 +70,7 @@ Sony has these, Studio uses them, and Canon or Nikon does not.
 | setting | Subject detection (`subjectDetection`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Continuous AF (`continuousAutofocus`) | ✗ | ✓ (works) | ✗ |  |
 | setting | Detection subject (`detectionSubject`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
-| setting | Eye selection (`eyeSelection`) | ✓ (works) | ✗ | ✗ | yes |
+| setting | Eye selection (`eyeSelection`) | ✓ (works) | ✓ (works) | none on the camera [3] | yes |
 | setting | Photo format (`photoFormat`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Photo size (`photoSize`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Aspect ratio (`aspectRatio`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
@@ -85,5 +81,12 @@ Sony has these, Studio uses them, and Canon or Nikon does not.
 | setting | Video quality (`videoQuality`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Frame rate (`frameRate`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Audio recording (`audioRecording`) | ✗ | ✓ (works) | ✗ | yes |
-| setting | Digital zoom (`digitalZoom`) | ✓ (works) | ✗ | ✓ (works) | yes |
-| setting | Live-view quality (`liveViewQuality`) | ✓ (works) | ✗ | ✓ (works) | yes |
+| setting | Digital zoom (`digitalZoom`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | Live-view quality (`liveViewQuality`) | ✓ (works) | none on the camera [4] | ✓ (works) | yes |
+
+## Notes
+
+1. Canon, getLiveViewFrame({ overlay: true }) (camera on-screen display): Canon sends its on-screen display over HDMI only (EDSDK kEdsPropID_HDMI_OSD_State, 0xD2BE), not with USB live view.
+2. Nikon, getLiveViewFrame({ overlay: true }) (camera on-screen display): Nikon live view (GetLiveViewImageEx) carries a picture and status header, no on-screen display.
+3. Nikon, Eye selection (`eyeSelection`): no Z-series USB reference (Z 5 to Z9, ZR) has a left/right eye setting; Z 6-era bodies have face/eye detection on or off only.
+4. Canon, Live-view quality (`liveViewQuality`): EDSDK 13.21.10's property table has no live-view size or quality (kEdsPropID_LiveViewDispSize, 0xD244, is magnification), nor does libgphoto2 for EOS.
