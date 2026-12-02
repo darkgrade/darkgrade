@@ -26,7 +26,7 @@ import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { NikonShotControls } from '@vendors/nikon/shot-controls'
 import { MovieShutterAngle } from '@vendors/nikon/video-properties'
-import { nikonControlView, nikonViewChoice, nikonViewState } from '@vendors/nikon/control-views'
+import { nikonControlView, nikonViewChoice, nikonViewState, rememberNikonView } from '@vendors/nikon/control-views'
 
 /*
  * Nikon's controls(): photo and movie are two inventories, chosen by LiveViewSelector, and every
@@ -101,6 +101,7 @@ async function nikonStates(
             const descriptor = await camera.propertyDescriptor(property)
             if (viewed.has(name)) {
                 for (const view of viewed.get(name)!) {
+                    rememberNikonView(camera, view, descriptor)
                     const state = nikonViewState(view, descriptor)
                     if (state) states.push(state)
                 }
@@ -171,7 +172,8 @@ export async function writeNikonControl(driver: NikonCamera, { id, state, reques
         const descriptor = await driver.propertyDescriptor(property)
         if (descriptor.getSet !== 'GET_SET' || descriptor.formFlag !== 2)
             throw new CameraRefusedError(id, 'Nikon control is no longer writable or advertised')
-        const index = nikonViewChoice(state.source.name, descriptor, vendorLabel)
+        rememberNikonView(driver, state.source.name, descriptor)
+        const index = nikonViewChoice(state.source.name, descriptor, vendorLabel, driver)
         // The complete advertised value, as the source's codec decodes it; confirmed by the shared readback.
         await driver.set(property, descriptor.supportedValuesDecoded![index])
         return

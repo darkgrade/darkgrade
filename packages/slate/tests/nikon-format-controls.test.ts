@@ -190,9 +190,10 @@ describe('Nikon video settings', () => {
         await camera.setControl('subjectDetection', 'Off')
         expect((await camera.getCapabilities()).controls.detectionSubject).toBeUndefined()
         await camera.setControl('subjectDetection', 'On')
+        // People, as before Off; a camera Slate never saw with a subject would get Auto.
         expect(writes).toEqual([
             { code: code.movieSubjectDetection, value: 0 },
-            { code: code.movieSubjectDetection, value: 1 },
+            { code: code.movieSubjectDetection, value: 2 },
         ])
         await camera.setControl('detectionSubject', 'Animals')
         expect(writes.at(-1)).toEqual({ code: code.movieSubjectDetection, value: 3 })
@@ -239,6 +240,27 @@ describe('Nikon photo settings', () => {
         expect(await camera.setJpegQuality('Fine★')).toBe('Fine★')
         expect(await camera.getAspectRatio()).toBe('3:2')
         expect(await camera.setAspectRatio('1:1')).toBe('1:1')
+    })
+
+    it('turns subject detection on with Auto when it has never seen a subject', async () => {
+        const { camera, writes } = nikonBody('video', {
+            [code.movieSubjectDetection]: { datatype: UINT8, current: 0, choices: [0, 1, 2, 3, 4, 6] },
+        })
+        await camera.setControl('subjectDetection', 'On')
+        expect(writes).toEqual([{ code: code.movieSubjectDetection, value: 1 }])
+    })
+
+    it('brings back the JPEG quality the camera had before RAW', async () => {
+        // A Z5 II went JPEG Normal -> RAW -> JPEG Fine before this (darkgrade01, 2026-12-02).
+        const { camera, properties, writes } = nikonBody('photo')
+        properties.get(code.imageQuality)!.current = 2
+        expect((await camera.getCapabilities()).controls.jpegQuality?.value).toBe('Normal')
+        await camera.setControl('photoFormat', 'RAW')
+        await camera.setControl('photoFormat', 'JPEG')
+        expect(writes).toEqual([
+            { code: code.imageQuality, value: 7 },
+            { code: code.imageQuality, value: 2 },
+        ])
     })
 
     it('changes the JPEG quality and keeps RAW+JPEG', async () => {

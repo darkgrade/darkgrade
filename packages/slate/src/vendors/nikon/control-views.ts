@@ -247,10 +247,29 @@ export function nikonViewState(name: string, descriptor: DevicePropDesc): Proper
 }
 
 /**
- * The index of the advertised value a view write sends: it has the requested label, keeps the other
- * views, and, where the current value has no part of another view, takes the preferred one.
+ * The parts last seen on each source, per camera, so a view a value lost comes back as it was: JPEG
+ * Normal, then RAW (no JPEG quality), then JPEG is Normal again, not the preferred Fine.
  */
-export function nikonViewChoice(name: string, descriptor: DevicePropDesc, requested: string): number {
+const remembered = new WeakMap<object, Map<string, Record<string, string>>>()
+
+/** Records the parts of a source's current value for `camera`; call on every read of the source. */
+export function rememberNikonView(camera: object, name: string, descriptor: DevicePropDesc): void {
+    const spec = views[name]
+    const current = spec && parts(spec, descriptor.currentValueRaw)
+    if (!spec || !current) return
+    const sources = remembered.get(camera) ?? new Map<string, Record<string, string>>()
+    remembered.set(camera, sources)
+    const seen = sources.get(spec.source) ?? {}
+    for (const [part, value] of Object.entries(current)) if (value !== undefined) seen[part] = value
+    sources.set(spec.source, seen)
+}
+
+/**
+ * The index of the advertised value a view write sends: it has the requested label, keeps the other
+ * views, and, where the current value has no part of another view, takes the one this camera last had
+ * (see `rememberNikonView`), else the preferred one.
+ */
+export function nikonViewChoice(name: string, descriptor: DevicePropDesc, requested: string, camera?: object): number {
     const spec = views[name]
     if (!spec) throw new Error(`${name} is not a Nikon control view`)
     const current = parts(spec, descriptor.currentValueRaw)
@@ -259,9 +278,11 @@ export function nikonViewChoice(name: string, descriptor: DevicePropDesc, reques
         const choice = parts(spec, raw)
         return choice && choice[spec.part] === requested && keepsOthers(spec.part, choice, current) ? [{ index, choice }] : []
     })
+    const lastSeen = camera ? remembered.get(camera)?.get(spec.source) : undefined
     const rank = ({ choice }: { choice: Parts }) =>
-        Object.entries(spec.preferred ?? {}).reduce((sum, [other, order]) => {
+        Object.entries({ ...spec.preferred }).reduce((sum, [other, preferred]) => {
             if (current[other] !== undefined) return sum
+            const order = [...(lastSeen?.[other] !== undefined ? [lastSeen[other]] : []), ...preferred]
             const at = choice[other] === undefined ? -1 : order.indexOf(choice[other]!)
             return sum * 100 + (at < 0 ? 99 : at)
         }, 0)
