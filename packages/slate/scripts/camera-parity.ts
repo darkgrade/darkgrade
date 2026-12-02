@@ -15,12 +15,9 @@ import { protocolSession } from '@camera/protocol-session'
 import { typedSettingIds } from '@camera/settings/typed-settings'
 import { surfaceOperations } from '@runtime/operations'
 import type { TransportInterface } from '@transport/interfaces/transport.interface'
-import {
-    canonControlProperties,
-    nikonMovieControlProperties,
-    nikonPhotoControlProperties,
-    sonyControlProperties,
-} from '@vendors/control-properties'
+import { canonControlProperties } from '@vendors/canon/control-properties'
+import { nikonMovieControlProperties, nikonPhotoControlProperties } from '@vendors/nikon/control-properties'
+import { sonyControlProperties } from '@vendors/sony/control-properties'
 
 const argument = (flag: string) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : undefined)
 const resultsPath = argument('--results') ?? '/tmp/camera-api-check.json'
