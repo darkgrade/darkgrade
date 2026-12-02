@@ -40,7 +40,7 @@ export const cameraControlDefinitions = {
         label: 'Look',
         aliases: ['look', 'picture style', 'picture control', 'creative look', 'creative style', 'film simulation'],
     },
-    pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log'] },
+    pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log', 'tone mode', 'N-Log', 'HLG'] },
     focusMode: {
         label: 'Focus mode',
         aliases: ['focus mode', 'One-Shot', 'AI Servo', 'AF-S', 'AF-C', 'AF-F', 'DMF', 'Movie Servo AF', 'movie servo autofocus'],

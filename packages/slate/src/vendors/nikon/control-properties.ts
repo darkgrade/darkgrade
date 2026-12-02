@@ -45,6 +45,7 @@ export const nikonPhotoControlProperties = {
     subjectDetection: [nikonView.NikonSubjectDetection],
     detectionSubject: [nikonView.NikonDetectionSubject],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
+    pictureProfile: [nikonFormat.NikonToneMode],
 } as const satisfies ControlPropertyMap
 
 /**
@@ -72,6 +73,13 @@ export const nikonMovieControlProperties = {
     frameRate: [nikonView.NikonMovieFrameRate],
     digitalZoom: [nikonFormat.NikonHiResZoom],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
+    // The tone mode of the current 10-bit file type; `nikonStates` keeps only that one (none for 8-bit).
+    pictureProfile: [
+        nikonFormat.NikonMovieH265ToneMode,
+        nikonFormat.NikonMovieProResToneMode,
+        nikonFormat.NikonMovieNRawToneMode,
+        nikonFormat.NikonMovieProResRawToneMode,
+    ],
 } as const satisfies ControlPropertyMap
 
 /**

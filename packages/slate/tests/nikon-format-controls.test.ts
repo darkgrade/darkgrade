@@ -30,6 +30,9 @@ const code = {
     imageArea: 0xd030,
     hiResZoom: 0x0001d033,
     liveViewSize: 0xd1ac,
+    h265Tone: 0x0001d001,
+    nRawTone: 0x0001d028,
+    photoTone: 0x0001d01c,
 }
 
 /** "Image size/frame rate" as the Z6 III packs it: width, height, rate, then scan and special shooting. */
@@ -70,6 +73,9 @@ function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> 
             [code.imageArea]: { datatype: UINT8, current: 0, choices: [0, 2, 4, 5] },
             [code.hiResZoom]: { datatype: UINT8, current: 0, choices: [0, 1] },
             [code.liveViewSize]: { datatype: UINT8, current: 2, choices: [1, 2, 3] },
+            [code.h265Tone]: { datatype: UINT8, current: 0, choices: [0, 1, 2] },
+            [code.nRawTone]: { datatype: UINT8, current: 1, choices: [0, 1] },
+            [code.photoTone]: { datatype: UINT8, current: 0, choices: [0, 2] },
             ...overrides,
         }).map(([key, value]) => [Number(key), value])
     )
@@ -199,6 +205,20 @@ describe('Nikon video settings', () => {
         expect(writes.at(-1)).toEqual({ code: code.movieSubjectDetection, value: 3 })
     })
 
+    it('offers the tone mode of the current file type as the picture profile', async () => {
+        const { camera, writes } = nikonBody('video')
+        expect((await camera.getCapabilities()).controls.pictureProfile).toMatchObject({ value: 'SDR', allowedValues: ['SDR', 'N-Log', 'HLG'], writable: true })
+        expect(await camera.setPictureProfile('N-Log')).toBe('N-Log')
+        expect(writes).toEqual([{ code: code.h265Tone, value: 1 }])
+        // N-RAW keeps its own tone mode (SDR or N-Log); 8-bit video has none.
+        await camera.setControl('videoFormat', 'N-RAW 12-bit (NEV)')
+        expect((await camera.getCapabilities()).controls.pictureProfile).toMatchObject({ value: 'N-Log', allowedValues: ['SDR', 'N-Log'] })
+        await camera.setControl('videoFormat', 'H.264 8-bit (MP4)')
+        expect((await camera.getCapabilities()).controls.pictureProfile).toBeUndefined()
+        await expect(camera.setControl('pictureProfile', 'HLG')).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(writes.filter(write => write.code !== code.fileType)).toEqual([{ code: code.h265Tone, value: 1 }])
+    })
+
     it('reads a first-generation Z body\'s UINT8 file type as unrecognized and never writes it', async () => {
         const { camera, writes } = nikonBody('video', { [code.fileType]: { datatype: UINT8, current: 0, choices: [0, 1] } })
         const control = (await camera.getCapabilities()).controls.videoFormat
@@ -267,6 +287,13 @@ describe('Nikon photo settings', () => {
         const { camera, writes } = nikonBody('photo')
         await camera.setControl('jpegQuality', 'Normal')
         expect(writes).toEqual([{ code: code.imageQuality, value: 10 }])
+    })
+
+    it('offers the photo tone mode (SDR or HLG) as the picture profile', async () => {
+        const { camera, writes } = nikonBody('photo')
+        expect((await camera.getCapabilities()).controls.pictureProfile).toMatchObject({ value: 'SDR', allowedValues: ['SDR', 'HLG'] })
+        await camera.setControl('pictureProfile', 'HLG')
+        expect(writes).toEqual([{ code: code.photoTone, value: 2 }])
     })
 
     it('sets the image area by its aspect ratio', async () => {

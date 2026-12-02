@@ -976,6 +976,8 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "value",
                 "type": "choice",
                 "choices": [
+                    "N-Log",
+                    "HLG",
                     "Off",
                     "PP1",
                     "PP2",
@@ -991,7 +993,8 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "PP LUT 1",
                     "PP LUT 2",
                     "PP LUT 3",
-                    "PP LUT 4"
+                    "PP LUT 4",
+                    "SDR"
                 ],
                 "required": true,
                 "description": "the new picture profile",

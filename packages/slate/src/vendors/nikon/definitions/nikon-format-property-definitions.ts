@@ -116,6 +116,29 @@ export const NikonLiveViewImageSize = enumProperty('NikonLiveViewImageSize', 0xd
     { value: 3, name: 'XGA', description: 'Equivalent to XGA (up to 1024×768)' },
 ])
 
+/**
+ * Tone mode (gamma): SDR, N-Log or HLG, a picture profile in Slate's words. Video keeps one per 10-bit file type
+ * (§6.5.3.3–6.5.3.6), photos one of their own (§6.5.2.5, SDR or HLG); 8-bit video is SDR only.
+ */
+const toneValues = [
+    { value: 0, name: 'SDR', description: 'Standard dynamic range' },
+    { value: 1, name: 'N-Log', description: 'Nikon log' },
+    { value: 2, name: 'HLG', description: 'Hybrid log-gamma' },
+] as const
+export const NikonToneMode = enumProperty('NikonToneMode', 0x0001d01c, 'uint8', 'Photo tone mode', toneValues)
+export const NikonMovieH265ToneMode = enumProperty('NikonMovieH265ToneMode', 0x0001d001, 'uint8', 'H.265 10-bit video tone mode', toneValues)
+export const NikonMovieProResToneMode = enumProperty('NikonMovieProResToneMode', 0x0001d000, 'uint8', 'ProRes 422 HQ video tone mode', toneValues)
+export const NikonMovieNRawToneMode = enumProperty('NikonMovieNRawToneMode', 0x0001d028, 'uint8', 'N-RAW 12-bit video tone mode', toneValues)
+export const NikonMovieProResRawToneMode = enumProperty('NikonMovieProResRawToneMode', 0x0001d029, 'uint8', 'ProRes RAW HQ video tone mode', toneValues)
+
+/** The video tone mode property that applies to each 10-bit file type (MovieFileType raw value). */
+export const nikonMovieToneModeByFileType: Readonly<Record<number, string>> = {
+    0x00010a00: 'NikonMovieH265ToneMode',
+    0x00100a00: 'NikonMovieProResToneMode',
+    0x00020c02: 'NikonMovieNRawToneMode',
+    0x00110c00: 'NikonMovieProResRawToneMode',
+}
+
 export const nikonFormatPropertyRegistry = {
     NikonMovieFileType,
     NikonMovieRecordScreenSize,
@@ -125,4 +148,9 @@ export const nikonFormatPropertyRegistry = {
     NikonCaptureAreaCrop,
     NikonHiResZoom,
     NikonLiveViewImageSize,
+    NikonToneMode,
+    NikonMovieH265ToneMode,
+    NikonMovieProResToneMode,
+    NikonMovieNRawToneMode,
+    NikonMovieProResRawToneMode,
 } as const

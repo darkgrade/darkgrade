@@ -27,6 +27,7 @@ import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { NikonShotControls } from '@vendors/nikon/shot-controls'
 import { MovieShutterAngle } from '@vendors/nikon/video-properties'
 import { nikonControlView, nikonViewChoice, nikonViewState, rememberNikonView } from '@vendors/nikon/control-views'
+import { nikonMovieToneModeByFileType } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 
 /*
  * Nikon's controls(): photo and movie are two inventories, chosen by LiveViewSelector, and every
@@ -72,6 +73,16 @@ async function nikonStates(
         const mode = await camera.get(camera.registry.properties.MovieShutterMode)
         if (mode === 'SHUTTER_ANGLE') mappings.shutterSpeed = [MovieShutterAngle]
         else if (mode !== 'SHUTTER_SPEED') throw new PTPDecodeError('Unknown Nikon shutter control mode')
+    }
+    // Each 10-bit video file type has its own tone mode; 8-bit video has none (SDR only).
+    if (movie && mappings.pictureProfile && (requested === undefined || requested === 'pictureProfile')) {
+        const fileType = camera.registry.properties.NikonMovieFileType
+        const raw = advertised.has(fileType.code)
+            ? (await camera.propertyDescriptor(fileType).catch(() => undefined))?.currentValueRaw
+            : undefined
+        const tone = typeof raw === 'number' ? nikonMovieToneModeByFileType[raw] : undefined
+        if (tone) mappings.pictureProfile = mappings.pictureProfile.filter(property => property.name === tone)
+        else delete mappings.pictureProfile
     }
     const states: PropertyState[] = []
     const readISO = requested === undefined || requested === 'iso'

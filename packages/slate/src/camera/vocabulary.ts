@@ -195,7 +195,10 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonPictureControl', 'NikonMoviePictureControl'],
         sony: ['CreativeLook', 'CreativeStyle'],
     },
-    pictureProfile: { sony: ['PictureProfile'] },
+    pictureProfile: {
+        nikon: ['NikonToneMode', 'NikonMovieH265ToneMode', 'NikonMovieProResToneMode', 'NikonMovieNRawToneMode', 'NikonMovieProResRawToneMode'],
+        sony: ['PictureProfile'],
+    },
     focusMode: {
         ptp: ['FocusMode'],
         canon: ['CanonFocusMode', 'CanonMovieServoAutofocus'],
