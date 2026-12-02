@@ -4,6 +4,7 @@
  * Method: packages/slate/docs/camera-api-check.md
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import type { CameraCapabilities } from '@camera/controls'
 import { Camera } from '@camera/index'
 import { typedSettingIds } from '@camera/settings/typed-settings'
 import { killMacCameraDaemons } from '@transport/usb/macos-camera-daemons'
@@ -79,7 +80,7 @@ async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[n
     const ordered = [...typedSettingIds].sort((left, right) => Number(left === 'photoVideoMode') - Number(right === 'photoVideoMode'))
     for (const id of ordered) {
         const control = latestCapabilities?.controls[id as keyof typeof latestCapabilities.controls]
-        const original = await step(`get${capitalized(id)}`, () => methods[`get${capitalized(id)}`]())
+        await step(`get${capitalized(id)}`, () => methods[`get${capitalized(id)}`]())
         if (!control) continue
         const choice = control.allowedValues?.find(value => value !== control.value)
         if (!control.writable || choice === undefined) {
@@ -88,7 +89,17 @@ async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[n
         }
         const written = await step(`set${capitalized(id)} ${choice}`, () => methods[`set${capitalized(id)}`](choice))
         if (written !== undefined) await step(`setControl ${id} back to ${control.value}`, () => camera.setControl(id as never, control.value as never))
-        else if (original !== undefined) await methods[`set${capitalized(id)}`](control.value).catch(() => undefined)
+        // A failed setter may still have written (a readback its typed reader could not name): put the
+        // original back through setControl, which needs no typed name, and record whether it took.
+        else {
+            const now = (await camera.getCapabilities().catch(() => undefined))?.controls[id as keyof CameraCapabilities['controls']]
+            if (now && now.value !== control.value)
+                await step(`setControl ${id} back to ${control.value} after the failed write`, async () => {
+                    const restored = await camera.setControl(id as never, control.value as never)
+                    if (restored.value !== control.value) throw new Error(`${id} reads ${restored.value}, not ${control.value}`)
+                    return restored.value
+                })
+        }
     }
 
     await step('autofocus', () => camera.autofocus(), 'autofocus')
