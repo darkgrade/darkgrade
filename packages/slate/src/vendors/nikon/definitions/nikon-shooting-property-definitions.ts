@@ -25,12 +25,24 @@ export function scalarProperty<const Name extends string>(
     } satisfies PropertyDefinition<number>
 }
 
+/** A 64-bit property read as its raw wire value (a packed record decoded by its reader). */
+export function uint64Property<const Name extends string>(name: Name, code: number, description: string) {
+    return {
+        name,
+        code,
+        description,
+        datatype: getDatatypeByName('UINT64')!.code,
+        access: 'GetSet',
+        codec: registry => registry.codecs.uint64,
+    } as const satisfies PropertyDefinition<bigint>
+}
+
 /** A property whose wire values carry the given names. */
 export function enumProperty<
     const Name extends string,
     const Values extends readonly EnumValue<number>[],
     const Access extends 'Get' | 'GetSet' = 'GetSet',
->(name: Name, code: number, type: 'uint8' | 'uint16', description: string, values: Values, access?: Access) {
+>(name: Name, code: number, type: 'uint8' | 'uint16' | 'uint32', description: string, values: Values, access?: Access) {
     return {
         name,
         code,

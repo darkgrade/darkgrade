@@ -5,6 +5,7 @@ import type { CanonImageFormat, CanonImageFormatLabel } from '@vendors/canon/dat
 import type { CanonMovieFormat } from '@vendors/canon/datasets/canon-movie-format-dataset'
 import type { CanonicalValueNames, CodecValue, NamedControlValue } from '@vendors/control-properties'
 import type * as sony from '@vendors/sony/definitions/sony-property-definitions'
+import type * as nikon from '@vendors/nikon/definitions/nikon-format-property-definitions'
 
 /**
  * The canonical value types of the typed settings, their spellings and conversions. Values are
@@ -237,8 +238,11 @@ export type FlashMode = CodecValue<'flashMode'>
  */
 export type CanonMovieRecord = `${string} fps · ${CanonMovieFormat['container']} · ${CanonMovieFormat['compression']}`
 
-/** A video format: Sony's codec names (`XAVC S 4K`) or Canon's complete movie record. */
-export type VideoFormat = Exclude<CodecValue<'videoFormat'>, CanonMovieFormat> | CanonMovieRecord
+/**
+ * A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's
+ * complete movie record. A raw number a body reports without a name is not a value to write.
+ */
+export type VideoFormat = Exclude<CodecValue<'videoFormat'>, CanonMovieFormat | number> | CanonMovieRecord
 /** A video quality (bit rate, sampling and depth), as the vendor codecs name it: `150M 4:2:0 10-bit`. */
 export type VideoQuality = CodecValue<'videoQuality'>
 /** A frame rate: `24p`, `23.98p`, `60p`, `50i`. */
@@ -246,24 +250,42 @@ export type FrameRate = CodecValue<'frameRate'>
 /** Movie sound, Canon only for now: `On`, `Off` or `On (manual level)`. */
 export type AudioRecording = CodecValue<'audioRecording'>
 
-/** Canonical names for Sony's digital zoom codec values; type-only imports keep it browser-safe. */
+/**
+ * Canonical names for the digital zoom codec values: Sony's zoom setting and Nikon's video Hi-Res Zoom
+ * (a crop of the sensor kept at the frame size). Type-only imports keep it browser-safe.
+ */
 export const videoValueNames = {
     ZoomSetting: { 'Optical Zoom Only': 'Off', 'Clear Image Zoom': 'Clear Image Zoom', 'Digital Zoom': 'Digital Zoom' },
-} as const satisfies { ZoomSetting: CanonicalValueNames<typeof sony.ZoomSetting> }
+    NikonHiResZoom: { OFF: 'Off', ON: 'Hi-Res Zoom' },
+} as const satisfies {
+    ZoomSetting: CanonicalValueNames<typeof sony.ZoomSetting>
+    NikonHiResZoom: CanonicalValueNames<typeof nikon.NikonHiResZoom>
+}
+
+type NameValues<Table> = { [Property in keyof Table]: Table[Property][keyof Table[Property]] }[keyof Table]
 
 /** How far zoom reaches past the optics: Off is optical only. From the codecs. */
-export type DigitalZoom = (typeof videoValueNames.ZoomSetting)[keyof typeof videoValueNames.ZoomSetting]
+export type DigitalZoom = NameValues<typeof videoValueNames>
 
 /** Every digital zoom name, for its reader. */
-export const digitalZoomValues: readonly DigitalZoom[] = Object.values(videoValueNames.ZoomSetting)
+export const digitalZoomValues: readonly DigitalZoom[] = [
+    ...new Set(Object.values(videoValueNames).flatMap(names => Object.values(names) as DigitalZoom[])),
+]
 
-/** Canonical names for Sony's live-view quality codec values; type-only imports keep it browser-safe. */
+/**
+ * Canonical names for the live-view quality codec values: Sony's two qualities and Nikon's three
+ * picture sizes (QVGA, VGA, XGA). Type-only imports keep it browser-safe.
+ */
 export const liveViewValueNames = {
     LiveViewImageQuality: { LOW: 'Low', HIGH: 'High' },
-} as const satisfies { LiveViewImageQuality: CanonicalValueNames<typeof sony.LiveViewImageQuality> }
+    NikonLiveViewImageSize: { QVGA: 'Low', VGA: 'Medium', XGA: 'High' },
+} as const satisfies {
+    LiveViewImageQuality: CanonicalValueNames<typeof sony.LiveViewImageQuality>
+    NikonLiveViewImageSize: CanonicalValueNames<typeof nikon.NikonLiveViewImageSize>
+}
 
 /** The live-view picture's quality: High is sharper, Low lighter on the connection. From the codecs. */
-export type LiveViewQuality =
-    (typeof liveViewValueNames.LiveViewImageQuality)[keyof typeof liveViewValueNames.LiveViewImageQuality]
+export type LiveViewQuality = NameValues<typeof liveViewValueNames>
 
-export const liveViewQualityValues: readonly LiveViewQuality[] = Object.values(liveViewValueNames.LiveViewImageQuality)
+/** Every live-view quality name, lightest first. */
+export const liveViewQualityValues: readonly LiveViewQuality[] = ['Low', 'Medium', 'High'] satisfies readonly LiveViewQuality[]

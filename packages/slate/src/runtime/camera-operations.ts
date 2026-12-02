@@ -1138,12 +1138,13 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "choices": [
                     "Auto",
                     "People",
-                    "Animals and birds",
                     "Animals",
+                    "Vehicles",
+                    "Planes",
+                    "Animals and birds",
                     "Birds",
                     "Insects",
-                    "Cars and trains",
-                    "Planes"
+                    "Cars and trains"
                 ],
                 "required": true,
                 "description": "the new detection subject",
@@ -1646,7 +1647,8 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "3:2",
                     "16:9",
                     "4:3",
-                    "1:1"
+                    "1:1",
+                    "3:2 (DX crop)"
                 ],
                 "required": true,
                 "description": "the new aspect ratio",
@@ -1662,10 +1664,15 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "value",
                 "type": "choice",
                 "choices": [
+                    "Normal",
                     "Standard",
                     "Light",
                     "Extra Fine",
-                    "Fine"
+                    "Fine",
+                    "Basic",
+                    "Basic★",
+                    "Normal★",
+                    "Fine★"
                 ],
                 "required": true,
                 "description": "the new JPEG quality",
@@ -1803,7 +1810,19 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "25M 4:2:0 8-bit",
                     "16M 4:2:0 8-bit",
                     "520M 4:2:2 10-bit",
-                    "260M 4:2:2 10-bit"
+                    "260M 4:2:2 10-bit",
+                    "1920x1080",
+                    "3840x2160",
+                    "3984x2240",
+                    "4032x2268",
+                    "4128x2322",
+                    "5376x3024",
+                    "5392x3032",
+                    "6048x3402",
+                    "7680x4320",
+                    "8256x4644",
+                    "1920x1080 4x slow motion",
+                    "1920x1080 5x slow motion"
                 ],
                 "required": true,
                 "description": "the new video quality",
@@ -1847,7 +1866,9 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "60i",
                     "50i",
                     "30i",
-                    "25i"
+                    "25i",
+                    "200p",
+                    "240p"
                 ],
                 "required": true,
                 "description": "the new frame rate",
@@ -1883,7 +1904,8 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "choices": [
                     "Off",
                     "Clear Image Zoom",
-                    "Digital Zoom"
+                    "Digital Zoom",
+                    "Hi-Res Zoom"
                 ],
                 "required": true,
                 "description": "the new digital zoom",
@@ -1899,6 +1921,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "value",
                 "type": "choice",
                 "choices": [
+                    "Medium",
                     "Low",
                     "High"
                 ],

@@ -1,0 +1,128 @@
+import { createOpenEnumCodec } from '@ptp/types/codec'
+import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
+import type { PropertyDefinition } from '@ptp/types/property'
+import { enumProperty, uint64Property } from '@vendors/nikon/definitions/nikon-shooting-property-definitions'
+
+/*
+ * Movie format, subject detection, image area, Hi-Res Zoom and live-view size, from the Nikon Z6 III
+ * USB/MTP command reference Rev.2.00 (Z6IIIUsbMtpE_02) and checked against the Z5 II (Z5_2UsbMtpE_01),
+ * Z8, Z9, Zf, Z50II and ZR references of the same SDK (S-SDKZ-210BF). Section numbers are the Z6 III's.
+ * Choices, writability and mode restrictions come from each body's own descriptor.
+ */
+
+/**
+ * "Video file type" (§6.5.3.2): codec in bits 16–23, bit depth in 8–15, container in 0–7. These are
+ * the UINT32 bodies' values (Z5 II, Z6 III, Z8, Z9, Zf, Z50II, ZR). The first Z bodies (Z 5, Z 6, Z 7
+ * and their II models, Z 30, Z 50, Z fc) send a UINT8 MOV/MP4 here instead: it does not decode as
+ * these and reads as unrecognized, so it is never written.
+ */
+export const NikonMovieFileType = {
+    name: 'NikonMovieFileType',
+    code: 0xd0af,
+    description: 'Video file type: codec, bit depth and container',
+    datatype: getDatatypeByName('UINT32')!.code,
+    access: 'GetSet',
+    codec: registry =>
+        createOpenEnumCodec(
+            registry,
+            [
+                { value: 0x00000801, name: 'H.264 8-bit (MP4)', description: 'H.264/AVC, 8-bit, MP4' },
+                { value: 0x00010800, name: 'H.265 8-bit (MOV)', description: 'H.265/HEVC, 8-bit, MOV' },
+                { value: 0x00010a00, name: 'H.265 10-bit (MOV)', description: 'H.265/HEVC, 10-bit, MOV' },
+                { value: 0x00020c02, name: 'N-RAW 12-bit (NEV)', description: 'N-RAW, 12-bit, NEV' },
+                { value: 0x00100a00, name: 'ProRes 422 HQ 10-bit (MOV)', description: 'ProRes 422 HQ, 10-bit, MOV' },
+                { value: 0x00110c00, name: 'ProRes RAW HQ 12-bit (MOV)', description: 'ProRes RAW HQ, 12-bit, MOV' },
+            ],
+            registry.codecs.uint32
+        ),
+} as const satisfies PropertyDefinition
+
+/**
+ * "Image size/frame rate" (§6.5.3.7): one packed UINT64 per choice (width 48–63, height 32–47, frame
+ * rate 16–23, scan 14–15, special shooting 8–13 with its supplement in 0–7). The choices change with
+ * the file type. Read through `nikonMovieFrame`; its frame size and frame rate are offered separately.
+ */
+export const NikonMovieRecordScreenSize = uint64Property(
+    'NikonMovieRecordScreenSize',
+    0xd0a0,
+    'Video frame size and frame rate, packed; choices depend on the video file type'
+)
+
+/** "AF-area mode" in video recording (§6.5.3.62); MF forces single-point. Target tracking is video only. */
+export const NikonMovieFocusMeteringMode = enumProperty(
+    'NikonMovieFocusMeteringMode',
+    0xd1f8,
+    'uint16',
+    'Video AF-area mode',
+    [
+        // The photo AF-area names (NIKON_AF_AREA_VALUES), for the values video offers, plus target tracking.
+        { value: 0x8010, name: 'Single-point AF', description: 'Single-point AF' },
+        { value: 0x8011, name: 'Auto-area AF', description: 'Auto-area AF: the camera chooses the focus point' },
+        { value: 0x8018, name: 'Wide-area AF (S)', description: 'Wide-area AF, small' },
+        { value: 0x8019, name: 'Wide-area AF (L)', description: 'Wide-area AF, large' },
+        { value: 0x801e, name: 'Wide-area AF (C1)', description: 'Wide-area AF, custom 1' },
+        { value: 0x801f, name: 'Wide-area AF (C2)', description: 'Wide-area AF, custom 2' },
+        { value: 0x8033, name: 'Target tracking AF', description: 'Target tracking AF' },
+    ]
+)
+
+const subjectDetectionValues = [
+    { value: 0, name: 'Off', description: 'Subject detection off' },
+    { value: 1, name: 'Auto', description: 'Detects people, animals and vehicles' },
+    { value: 2, name: 'People', description: 'People' },
+    { value: 3, name: 'Animal', description: 'Animals' },
+    { value: 4, name: 'Vehicle', description: 'Vehicles' },
+    { value: 6, name: 'Airplanes', description: 'Airplanes' },
+] as const
+
+/** "Subject detection" for photos (§6.5.2.68): Off, or the subject the camera looks for. */
+export const NikonAFSubjectDetection = enumProperty(
+    'NikonAFSubjectDetection',
+    0x0001d005,
+    'uint8',
+    'Photo subject detection: off or the subject to detect',
+    subjectDetectionValues
+)
+/** "Subject detection" for video (§6.5.3.65), the same values. */
+export const NikonMovieAFSubjectDetection = enumProperty(
+    'NikonMovieAFSubjectDetection',
+    0x0001d006,
+    'uint8',
+    'Video subject detection: off or the subject to detect',
+    subjectDetectionValues
+)
+
+/**
+ * "Image area" for photos (§6.5.2.4), named by aspect ratio: FX is 3:2, DX is a 3:2 crop of the
+ * sensor, and 1:1 and 16:9 are the others. A DX lens or high-speed frame capture restricts the choices.
+ */
+export const NikonCaptureAreaCrop = enumProperty('NikonCaptureAreaCrop', 0xd030, 'uint8', 'Photo image area', [
+    { value: 0, name: '3:2', description: 'FX (36×24), 3:2' },
+    { value: 2, name: '3:2 (DX crop)', description: 'DX (24×16) crop, 3:2' },
+    { value: 4, name: '1:1', description: '1:1 (24×24)' },
+    { value: 5, name: '16:9', description: '16:9 (36×20)' },
+])
+
+/** "Hi-Res Zoom" for video (§6.5.3.81): applies only in FX with the frame sizes and file types it allows. */
+export const NikonHiResZoom = enumProperty('NikonHiResZoom', 0x0001d033, 'uint8', 'Video Hi-Res Zoom', [
+    { value: 0, name: 'OFF', description: 'Hi-Res Zoom off' },
+    { value: 1, name: 'ON', description: 'Hi-Res Zoom on' },
+])
+
+/** The size of the GetLiveViewImage picture (§6.5.11.4). */
+export const NikonLiveViewImageSize = enumProperty('NikonLiveViewImageSize', 0xd1ac, 'uint8', 'Live-view image size', [
+    { value: 1, name: 'QVGA', description: 'Equivalent to QVGA (up to 320×240)' },
+    { value: 2, name: 'VGA', description: 'Equivalent to VGA (up to 640×480)' },
+    { value: 3, name: 'XGA', description: 'Equivalent to XGA (up to 1024×768)' },
+])
+
+export const nikonFormatPropertyRegistry = {
+    NikonMovieFileType,
+    NikonMovieRecordScreenSize,
+    NikonMovieFocusMeteringMode,
+    NikonAFSubjectDetection,
+    NikonMovieAFSubjectDetection,
+    NikonCaptureAreaCrop,
+    NikonHiResZoom,
+    NikonLiveViewImageSize,
+} as const

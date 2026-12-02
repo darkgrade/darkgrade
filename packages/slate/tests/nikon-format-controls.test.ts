@@ -1,0 +1,238 @@
+/**
+ * Nikon's movie format, frame size and rate, AF area, subject detection, image quality, image area,
+ * Hi-Res Zoom and live-view size on a simulated Z body whose descriptors are encoded with the real
+ * codecs (Z6 III USB/MTP reference Rev.2.00 values). The packed properties are offered as separate
+ * settings that keep each other's values; a write sends the camera's complete advertised value.
+ */
+import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
+import { Camera } from '@camera/index'
+import { protocolSession } from '@camera/protocol-session'
+import type { OperationDefinition } from '@ptp/types/operation'
+import { deviceInfo, fakeTransport, propertyDescriptor, vendorCodeList } from '@tests/fixtures/camera-fixtures'
+import { nikonImageQuality, nikonMovieFrame, nikonSubjectDetection } from '@vendors/nikon/control-views'
+import type { NikonCamera } from '@vendors/nikon/nikon-camera'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+afterEach(() => vi.restoreAllMocks())
+
+const UINT8 = 2,
+    UINT16 = 4,
+    UINT32 = 6,
+    UINT64 = 8
+const code = {
+    selector: 0xd1a6,
+    fileType: 0xd0af,
+    screenSize: 0xd0a0,
+    movieAfArea: 0xd1f8,
+    subjectDetection: 0x0001d005,
+    movieSubjectDetection: 0x0001d006,
+    imageQuality: 0x5004,
+    imageArea: 0xd030,
+    hiResZoom: 0x0001d033,
+    liveViewSize: 0xd1ac,
+}
+
+/** "Image size/frame rate" as the Z6 III packs it: width, height, rate, then scan and special shooting. */
+const frame = (width: number, height: number, rate: number, special = 0) =>
+    (BigInt(width) << 48n) | (BigInt(height) << 32n) | (BigInt(rate) << 16n) | BigInt(special)
+const uhd30 = frame(3840, 2160, 30),
+    uhd60 = frame(3840, 2160, 60),
+    uhd120 = frame(3840, 2160, 120),
+    fhd30 = frame(1920, 1080, 30),
+    fhd60 = frame(1920, 1080, 60),
+    fhd240 = frame(1920, 1080, 240),
+    fhd30Slow = frame(1920, 1080, 30, 0x0128)
+
+interface Property {
+    datatype: number
+    current: number | bigint
+    choices?: (number | bigint)[]
+    writable?: boolean
+}
+
+function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> = {}) {
+    const camera = new Camera({ vendorId: 0x04b0, transport: fakeTransport() })
+    const driver = protocolSession(camera).driver as NikonCamera
+    driver.sessionId = 1
+    const properties = new Map<number, Property>(
+        Object.entries({
+            [code.selector]: { datatype: UINT8, current: mode === 'video' ? 1 : 0, choices: [0, 1] },
+            [code.fileType]: { datatype: UINT32, current: 0x00010a00, choices: [0x00000801, 0x00010800, 0x00010a00, 0x00020c02] },
+            [code.screenSize]: {
+                datatype: UINT64,
+                current: uhd30,
+                choices: [uhd30, uhd60, uhd120, fhd30, fhd60, fhd240, fhd30Slow],
+            },
+            [code.movieAfArea]: { datatype: UINT16, current: 0x8010, choices: [0x8010, 0x8011, 0x8018, 0x8033] },
+            [code.subjectDetection]: { datatype: UINT8, current: 2, choices: [0, 1, 2, 3, 4, 6] },
+            [code.movieSubjectDetection]: { datatype: UINT8, current: 2, choices: [0, 1, 2, 3, 4, 6] },
+            [code.imageQuality]: { datatype: UINT8, current: 12, choices: [0, 2, 4, 5, 7, 8, 10, 12, 13] },
+            [code.imageArea]: { datatype: UINT8, current: 0, choices: [0, 2, 4, 5] },
+            [code.hiResZoom]: { datatype: UINT8, current: 0, choices: [0, 1] },
+            [code.liveViewSize]: { datatype: UINT8, current: 2, choices: [1, 2, 3] },
+            ...overrides,
+        }).map(([key, value]) => [Number(key), value])
+    )
+    const writes: { code: number; value: number | bigint }[] = []
+    const standard = [code.imageQuality, code.selector]
+    const vendor = [...properties.keys()].filter(key => !standard.includes(key))
+    const send = async (operation: OperationDefinition, parameters: Record<string, number>, data?: Uint8Array) => {
+        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(camera, standard, [0x1001, 0x9439]) }
+        if (operation.name === 'GetVendorCodes') return { code: 0x2001, data: vendorCodeList(driver.registry, vendor) }
+        if (operation.name === 'DeviceReady') return { code: 0x2001 }
+        const key = parameters.DevicePropCode!
+        const property = properties.get(key)
+        if (operation.name === 'SetDevicePropValueEx') {
+            const view = new DataView(data!.buffer, data!.byteOffset, data!.byteLength)
+            const value =
+                data!.length === 8 ? view.getBigUint64(0, true) : data!.length === 4 ? view.getUint32(0, true) : data!.length === 2 ? view.getUint16(0, true) : view.getUint8(0)
+            writes.push({ code: key, value })
+            if (property) property.current = value
+            return { code: 0x2001 }
+        }
+        if (!property) return { code: 0x200a }
+        return { code: 0x2001, data: propertyDescriptor(driver.registry, { ...property, code: key }, true) }
+    }
+    vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
+    return { camera, properties, writes }
+}
+
+describe('Nikon packed values', () => {
+    it('reads the frame size and rate from "Image size/frame rate"', () => {
+        expect(nikonMovieFrame(uhd30)).toEqual({ frameSize: '3840x2160', frameRate: '30p' })
+        expect(nikonMovieFrame(fhd30Slow)).toEqual({ frameSize: '1920x1080 4x slow motion', frameRate: '30p' })
+        expect(nikonMovieFrame(frame(1234, 567, 30))).toBeUndefined()
+        expect(nikonMovieFrame(uhd30 | (1n << 24n))).toBeUndefined()
+    })
+
+    it('reads the photo format and JPEG quality from "Image quality"', () => {
+        expect(nikonImageQuality(4)).toEqual({ photoFormat: 'JPEG', jpegQuality: 'Fine' })
+        expect(nikonImageQuality(7)).toEqual({ photoFormat: 'RAW' })
+        expect(nikonImageQuality(13)).toEqual({ photoFormat: 'RAW+JPEG', jpegQuality: 'Fine★' })
+        expect(nikonImageQuality(6)).toBeUndefined()
+        expect(nikonImageQuality(14)).toBeUndefined()
+    })
+
+    it('reads subject detection as Off or the subject', () => {
+        expect(nikonSubjectDetection(0)).toEqual({ subjectDetection: 'Off' })
+        expect(nikonSubjectDetection(6)).toEqual({ subjectDetection: 'On', detectionSubject: 'Planes' })
+        expect(nikonSubjectDetection(5)).toBeUndefined()
+    })
+})
+
+describe('Nikon video settings', () => {
+    it('offers the file type, frame size and the frame rates of the current size', async () => {
+        const { camera } = nikonBody('video')
+        const { controls } = await camera.getCapabilities()
+        expect(controls.videoFormat).toMatchObject({ value: 'H.265 10-bit (MOV)', writable: true })
+        expect(controls.videoFormat?.allowedValues).toEqual(['H.264 8-bit (MP4)', 'H.265 8-bit (MOV)', 'H.265 10-bit (MOV)', 'N-RAW 12-bit (NEV)'])
+        expect(controls.videoQuality).toMatchObject({ value: '3840x2160', allowedValues: ['3840x2160', '1920x1080', '1920x1080 4x slow motion'] })
+        expect(controls.frameRate).toMatchObject({ value: '30p', allowedValues: ['30p', '60p', '120p'], writable: true })
+        expect(controls.focusArea).toMatchObject({ value: 'Single Point', allowedValues: ['Single Point', 'Auto Area', 'Wide S', 'Tracking'] })
+        expect(controls.subjectDetection).toMatchObject({ value: 'On', allowedValues: ['Off', 'On'] })
+        expect(controls.detectionSubject).toMatchObject({ value: 'People', allowedValues: ['Auto', 'People', 'Animals', 'Vehicles', 'Planes'] })
+        expect(controls.digitalZoom).toMatchObject({ value: 'Off', allowedValues: ['Off', 'Hi-Res Zoom'] })
+        expect(controls.liveViewQuality).toMatchObject({ value: 'Medium', allowedValues: ['Low', 'Medium', 'High'] })
+    })
+
+    it('changes the frame rate and keeps the frame size', async () => {
+        const { camera, writes } = nikonBody('video')
+        expect((await camera.setControl('frameRate', '60p')).value).toBe('60p')
+        expect(writes).toEqual([{ code: code.screenSize, value: uhd60 }])
+        expect((await camera.getCapabilities()).controls.videoQuality?.value).toBe('3840x2160')
+    })
+
+    it('changes the frame size and keeps the frame rate', async () => {
+        const { camera, writes } = nikonBody('video')
+        expect((await camera.setControl('videoQuality', '1920x1080')).value).toBe('1920x1080')
+        expect(writes).toEqual([{ code: code.screenSize, value: fhd30 }])
+    })
+
+    it('refuses a frame rate the current frame size does not offer, without a write', async () => {
+        const { camera, writes } = nikonBody('video')
+        await expect(camera.setControl('frameRate', '240p')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+    })
+
+    it('sets the file type, AF area, Hi-Res Zoom and live-view size as advertised values', async () => {
+        const { camera, writes } = nikonBody('video')
+        await camera.setControl('videoFormat', 'H.264 8-bit (MP4)')
+        await camera.setControl('focusArea', 'Tracking')
+        await camera.setControl('digitalZoom', 'Hi-Res Zoom')
+        await camera.setControl('liveViewQuality', 'High')
+        expect(writes).toEqual([
+            { code: code.fileType, value: 0x00000801 },
+            { code: code.movieAfArea, value: 0x8033 },
+            { code: code.hiResZoom, value: 1 },
+            { code: code.liveViewSize, value: 3 },
+        ])
+    })
+
+    it('turns subject detection off and back on with the subject it had, or Auto', async () => {
+        const { camera, writes } = nikonBody('video')
+        await camera.setControl('subjectDetection', 'Off')
+        expect((await camera.getCapabilities()).controls.detectionSubject).toBeUndefined()
+        await camera.setControl('subjectDetection', 'On')
+        expect(writes).toEqual([
+            { code: code.movieSubjectDetection, value: 0 },
+            { code: code.movieSubjectDetection, value: 1 },
+        ])
+        await camera.setControl('detectionSubject', 'Animals')
+        expect(writes.at(-1)).toEqual({ code: code.movieSubjectDetection, value: 3 })
+    })
+
+    it('reads a first-generation Z body\'s UINT8 file type as unrecognized and never writes it', async () => {
+        const { camera, writes } = nikonBody('video', { [code.fileType]: { datatype: UINT8, current: 0, choices: [0, 1] } })
+        const control = (await camera.getCapabilities()).controls.videoFormat
+        expect(control).toMatchObject({ writable: false })
+        expect(control?.value).toMatch(/^Unrecognized/)
+        // No choice Slate can name: not writable, under the shared rule for a control without choices.
+        await expect(camera.setControl('videoFormat', 'H.264 8-bit (MP4)')).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(writes).toEqual([])
+    })
+})
+
+describe('Nikon photo settings', () => {
+    it('offers the photo format, its JPEG quality and the image area by aspect ratio', async () => {
+        const { camera } = nikonBody('photo')
+        const { controls } = await camera.getCapabilities()
+        expect(controls.photoFormat).toMatchObject({ value: 'RAW+JPEG', allowedValues: ['JPEG', 'RAW', 'RAW+JPEG'] })
+        expect(controls.jpegQuality).toMatchObject({ value: 'Fine', allowedValues: ['Basic', 'Normal', 'Fine', 'Fine★'] })
+        expect(controls.aspectRatio).toMatchObject({ value: '3:2', allowedValues: ['3:2', '3:2 (DX crop)', '1:1', '16:9'] })
+        expect(controls.subjectDetection?.value).toBe('On')
+    })
+
+    it('keeps the JPEG quality when the format changes, and chooses Fine coming from RAW', async () => {
+        const { camera, writes } = nikonBody('photo')
+        await camera.setControl('photoFormat', 'JPEG')
+        expect(writes).toEqual([{ code: code.imageQuality, value: 4 }])
+        await camera.setControl('photoFormat', 'RAW')
+        expect((await camera.getCapabilities()).controls.jpegQuality).toBeUndefined()
+        await camera.setControl('photoFormat', 'RAW+JPEG')
+        expect(writes.slice(1)).toEqual([
+            { code: code.imageQuality, value: 7 },
+            { code: code.imageQuality, value: 12 },
+        ])
+    })
+
+    it('changes the JPEG quality and keeps RAW+JPEG', async () => {
+        const { camera, writes } = nikonBody('photo')
+        await camera.setControl('jpegQuality', 'Normal')
+        expect(writes).toEqual([{ code: code.imageQuality, value: 10 }])
+    })
+
+    it('sets the image area by its aspect ratio', async () => {
+        const { camera, writes } = nikonBody('photo')
+        await camera.setControl('aspectRatio', '16:9')
+        expect(writes).toEqual([{ code: code.imageArea, value: 5 }])
+    })
+
+    it('refuses a photo view write when the camera switched to video', async () => {
+        const { camera, properties, writes } = nikonBody('photo')
+        const { controls } = await camera.getCapabilities()
+        expect(controls.photoFormat?.writable).toBe(true)
+        properties.get(code.selector)!.current = 1
+        await expect(camera.setControl('photoFormat', 'JPEG')).rejects.toThrow()
+        expect(writes).toEqual([])
+    })
+})

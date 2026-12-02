@@ -12,6 +12,9 @@ import {
 import type { NikonFocusModeLabel } from '@vendors/nikon/control-values'
 import * as nikonCamera from '@vendors/nikon/definitions/nikon-property-definitions'
 import * as nikon from '@vendors/nikon/definitions/nikon-shooting-property-definitions'
+import * as nikonFormat from '@vendors/nikon/definitions/nikon-format-property-definitions'
+import * as nikonView from '@vendors/nikon/control-views'
+import { liveViewValueNames, videoValueNames } from '@camera/settings/values'
 
 /**
  * Nikon's properties in photo mode (LiveViewSelector PHOTO): for each canonical id, the properties
@@ -35,11 +38,18 @@ export const nikonPhotoControlProperties = {
     photoSize: [standard.ImageSize],
     flashMode: [standard.FlashMode],
     rawCompression: [nikon.NikonRawCompression],
+    // Image quality (0x5004) is the photo format and its JPEG quality together, settable in photo mode only.
+    photoFormat: [nikonView.NikonPhotoFileFormat],
+    jpegQuality: [nikonView.NikonJpegQuality],
+    aspectRatio: [nikonFormat.NikonCaptureAreaCrop],
+    subjectDetection: [nikonView.NikonSubjectDetection],
+    detectionSubject: [nikonView.NikonDetectionSubject],
+    liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
 } as const satisfies ControlPropertyMap
 
 /**
- * Nikon's properties in movie mode (LiveViewSelector VIDEO). Nikon's movie format, size and frame
- * rate have no decoded properties yet.
+ * Nikon's properties in movie mode (LiveViewSelector VIDEO). The frame size (videoQuality) and frame
+ * rate are the two halves of "Image size/frame rate" (see `@vendors/nikon/control-views`).
  */
 export const nikonMovieControlProperties = {
     shutterSpeed: [nikon.NikonMovieShutterSpeed, standard.ExposureTime],
@@ -53,7 +63,15 @@ export const nikonMovieControlProperties = {
     colorTemperature: [nikon.NikonMovieWhiteBalanceKelvin],
     pictureStyle: [nikon.NikonMoviePictureControl],
     focusMode: [nikon.NikonMovieFocusMode],
+    focusArea: [nikonFormat.NikonMovieFocusMeteringMode],
+    subjectDetection: [nikonView.NikonMovieSubjectDetection],
+    detectionSubject: [nikonView.NikonMovieDetectionSubject],
     photoSize: [standard.ImageSize],
+    videoFormat: [nikonFormat.NikonMovieFileType],
+    videoQuality: [nikonView.NikonMovieFrameSize],
+    frameRate: [nikonView.NikonMovieFrameRate],
+    digitalZoom: [nikonFormat.NikonHiResZoom],
+    liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
 } as const satisfies ControlPropertyMap
 
 /**
@@ -102,12 +120,41 @@ const nikonFocusAreas = {
     'Wide-area AF (C2)': 'Wide C2',
 } as const satisfies Names<CodecType<typeof nikonCamera.FocusMeteringMode.codec>>
 
+/** Video's AF-area modes: the photo names Nikon video offers, and target tracking. */
+const nikonMovieFocusAreas = {
+    'Single-point AF': 'Single Point',
+    'Auto-area AF': 'Auto Area',
+    'Wide-area AF (S)': 'Wide S',
+    'Wide-area AF (L)': 'Wide L',
+    'Wide-area AF (C1)': 'Wide C1',
+    'Wide-area AF (C2)': 'Wide C2',
+    'Target tracking AF': 'Tracking',
+} as const satisfies Names<CodecType<typeof nikonFormat.NikonMovieFocusMeteringMode.codec>>
+
+/** The views already speak canonical names (see `@vendors/nikon/control-views`). */
+const onOff = { Off: 'Off', On: 'On' } as const satisfies Names<CodecType<typeof nikonView.NikonSubjectDetection.codec>>
+const nikonDetectionSubjects = {
+    Auto: 'Auto',
+    People: 'People',
+    Animals: 'Animals',
+    Vehicles: 'Vehicles',
+    Planes: 'Planes',
+} as const satisfies Names<CodecType<typeof nikonView.NikonDetectionSubject.codec>>
+
 /** The canonical name of each Nikon value, per setting and property (see `sonyControlValueNames`). */
 export const nikonPhotoControlValueNames = {
     focusMode: { NikonStillFocusMode: nikonFocusModes, FocusMode: nikonStandardFocusModes },
     focusArea: { FocusMeteringMode: nikonFocusAreas },
+    subjectDetection: { NikonSubjectDetection: onOff },
+    detectionSubject: { NikonDetectionSubject: nikonDetectionSubjects },
+    liveViewQuality: liveViewValueNames,
 } as const satisfies ControlValueNameTable
 
 export const nikonMovieControlValueNames = {
     focusMode: { NikonMovieFocusMode: nikonFocusModes },
+    focusArea: { NikonMovieFocusMeteringMode: nikonMovieFocusAreas },
+    subjectDetection: { NikonMovieSubjectDetection: onOff },
+    detectionSubject: { NikonMovieDetectionSubject: nikonDetectionSubjects },
+    digitalZoom: videoValueNames,
+    liveViewQuality: liveViewValueNames,
 } as const satisfies ControlValueNameTable

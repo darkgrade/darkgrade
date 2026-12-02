@@ -58,23 +58,23 @@ Every setting is also `setControl(id, value)` and `darkgrade camera set-<setting
 | `pictureStyle` | `getPictureStyle` / `setPictureStyle` | look, picture style, picture control, creative look, creative style, film simulation | CanonPictureStyle, NikonPictureControl, NikonMoviePictureControl, CreativeLook (Sony), CreativeStyle (Sony) |
 | `pictureProfile` | `getPictureProfile` / `setPictureProfile` | picture profile, gamma, log | PictureProfile (Sony) |
 | `focusMode` | `getFocusMode` / `setFocusMode` | focus mode, One-Shot, AI Servo, AF-S, AF-C, AF-F, DMF, Movie Servo AF, movie servo autofocus | FocusMode, CanonFocusMode, CanonMovieServoAutofocus, NikonStillFocusMode, NikonMovieFocusMode |
-| `focusArea` | `getFocusArea` / `setFocusArea` | focus area, AF area, AF method | CanonLiveViewAutofocusMode, FocusMeteringMode (Nikon), FocusArea (Sony) |
-| `subjectDetection` | `getSubjectDetection` / `setSubjectDetection` | subject recognition, subjectRecognition, eye tracking, eye AF, face detection, subject detection | SubjectRecognitionInAF (Sony) |
-| `detectionSubject` | `getDetectionSubject` / `setDetectionSubject` | recognition target, recognitionTarget, subject to detect, detection subject | RecognitionTarget (Sony) |
+| `focusArea` | `getFocusArea` / `setFocusArea` | focus area, AF area, AF method | CanonLiveViewAutofocusMode, FocusMeteringMode (Nikon), NikonMovieFocusMeteringMode, FocusArea (Sony) |
+| `subjectDetection` | `getSubjectDetection` / `setSubjectDetection` | subject recognition, subjectRecognition, eye tracking, eye AF, face detection, subject detection | NikonSubjectDetection, NikonMovieSubjectDetection, SubjectRecognitionInAF (Sony) |
+| `detectionSubject` | `getDetectionSubject` / `setDetectionSubject` | recognition target, recognitionTarget, subject to detect, detection subject | NikonDetectionSubject, NikonMovieDetectionSubject, RecognitionTarget (Sony) |
 | `eyeSelection` | `getEyeSelection` / `setEyeSelection` | eye select, eyeSelect, eye selection | RightLeftEyeSelect (Sony) |
 | `continuousAutofocus` | `getContinuousAutofocus` / `setContinuousAutofocus` | continuous AF, continuous autofocus | CanonContinuousAutofocus |
-| `photoFormat` | `getPhotoFormat` / `setPhotoFormat` | still format, stillFormat, image format, imageFormat, file format, file type, image quality | CanonImageFormat, CanonImageFormatSd, StillFileFormat (Sony), CompressionSetting (Sony) |
+| `photoFormat` | `getPhotoFormat` / `setPhotoFormat` | still format, stillFormat, image format, imageFormat, file format, file type, image quality | CanonImageFormat, CanonImageFormatSd, NikonPhotoFileFormat, StillFileFormat (Sony), CompressionSetting (Sony) |
 | `photoSize` | `getPhotoSize` / `setPhotoSize` | image size, imageSize | ImageSize, SonyImageSize |
-| `aspectRatio` | `getAspectRatio` / `setAspectRatio` | aspect ratio | AspectRatio (Sony) |
-| `jpegQuality` | `getJpegQuality` / `setJpegQuality` | jpeg quality | JpegQuality (Sony) |
+| `aspectRatio` | `getAspectRatio` / `setAspectRatio` | aspect ratio | NikonCaptureAreaCrop, AspectRatio (Sony) |
+| `jpegQuality` | `getJpegQuality` / `setJpegQuality` | jpeg quality | NikonJpegQuality, JpegQuality (Sony) |
 | `rawCompression` | `getRawCompression` / `setRawCompression` | raw compression, NEF compression, raw file type | NikonRawCompression |
 | `flashMode` | `getFlashMode` / `setFlashMode` | flash mode, flash | FlashMode |
-| `videoFormat` | `getVideoFormat` / `setVideoFormat` | codec, movie format, movieFormat, recording format | CanonMovieFormat, MovieFileFormat (Sony) |
-| `videoQuality` | `getVideoQuality` / `setVideoQuality` | resolution, bit rate, bitrate, record setting, movie setting, movieSetting, movie quality, movie rec size, frame size | MovieRecordingSetting (Sony) |
-| `frameRate` | `getFrameRate` / `setFrameRate` | fps, movie frame rate, movieFrameRate | MovieRecordingFrameRate (Sony) |
+| `videoFormat` | `getVideoFormat` / `setVideoFormat` | codec, movie format, movieFormat, recording format | CanonMovieFormat, NikonMovieFileType, MovieFileFormat (Sony) |
+| `videoQuality` | `getVideoQuality` / `setVideoQuality` | resolution, bit rate, bitrate, record setting, movie setting, movieSetting, movie quality, movie rec size, frame size | NikonMovieFrameSize, MovieRecordingSetting (Sony) |
+| `frameRate` | `getFrameRate` / `setFrameRate` | fps, movie frame rate, movieFrameRate | NikonMovieFrameRate, MovieRecordingFrameRate (Sony) |
 | `audioRecording` | `getAudioRecording` / `setAudioRecording` | sound, movie audio, movie sound, sound recording | CanonMovieSoundRecording |
-| `digitalZoom` | `getDigitalZoom` / `setDigitalZoom` | zoom setting, zoomSetting, zoom mode, zoomMode, zoom range | ZoomSetting (Sony) |
-| `liveViewQuality` | `getLiveViewQuality` / `setLiveViewQuality` | live view quality, preview quality, live view image quality | LiveViewImageQuality (Sony) |
+| `digitalZoom` | `getDigitalZoom` / `setDigitalZoom` | zoom setting, zoomSetting, zoom mode, zoomMode, zoom range | NikonHiResZoom, ZoomSetting (Sony) |
+| `liveViewQuality` | `getLiveViewQuality` / `setLiveViewQuality` | live view quality, preview quality, live view image quality | NikonLiveViewImageSize, LiveViewImageQuality (Sony) |
 
 ## Words
 

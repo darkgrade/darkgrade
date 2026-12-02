@@ -26,6 +26,7 @@ import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { NikonShotControls } from '@vendors/nikon/shot-controls'
 import { MovieShutterAngle } from '@vendors/nikon/video-properties'
+import { nikonControlView, nikonViewChoice, nikonViewState } from '@vendors/nikon/control-views'
 
 /*
  * Nikon's controls(): photo and movie are two inventories, chosen by LiveViewSelector, and every
@@ -86,11 +87,26 @@ async function nikonStates(
                   : []),
         ]),
     ]
+    // A view (frame rate, JPEG quality, ...) reads its packed source once, for every view of it.
+    const viewed = new Map<string, string[]>()
     for (const name of names) {
-        const property = (camera.registry.properties as Record<string, PropertyDefinition>)[name]
+        const view = nikonControlView(name)
+        if (view) viewed.set(view.property, [...(viewed.get(view.property) ?? []), name])
+    }
+    const registry = camera.registry.properties as Record<string, PropertyDefinition>
+    for (const name of [...names.filter(name => !nikonControlView(name)), ...viewed.keys()]) {
+        const property = registry[name]
         if (!property || !advertised.has(property.code)) continue
         try {
-            states.push(withWireRange(standardPropertyState(await camera.propertyDescriptor(property))))
+            const descriptor = await camera.propertyDescriptor(property)
+            if (viewed.has(name)) {
+                for (const view of viewed.get(name)!) {
+                    const state = nikonViewState(view, descriptor)
+                    if (state) states.push(state)
+                }
+                if (!names.includes(name)) continue
+            }
+            states.push(withWireRange(standardPropertyState(descriptor)))
         } catch (error) {
             if (!(error instanceof PTPResponseError) || ![0x2005, 0x200a].includes(error.code)) throw error
         }
@@ -146,6 +162,20 @@ export async function observeNikonControls(
 
 /** One admitted Nikon write: the mode and shutter guards, then the advertised encoding, sent once. */
 export async function writeNikonControl(driver: NikonCamera, { id, state, requested, vendorLabel }: ControlWrite): Promise<void> {
+    const view = nikonControlView(state.source.name)
+    if (view) {
+        if ((await driver.get(driver.registry.properties.LiveViewSelector)) !== view.mode)
+            throw new CameraRefusedError(id, 'Nikon photo/movie mode changed before the control write')
+        const property = (driver.registry.properties as Record<string, PropertyDefinition>)[view.property]
+        if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
+        const descriptor = await driver.propertyDescriptor(property)
+        if (descriptor.getSet !== 'GET_SET' || descriptor.formFlag !== 2)
+            throw new CameraRefusedError(id, 'Nikon control is no longer writable or advertised')
+        const index = nikonViewChoice(state.source.name, descriptor, vendorLabel)
+        // The complete advertised value, as the source's codec decodes it; confirmed by the shared readback.
+        await driver.set(property, descriptor.supportedValuesDecoded![index])
+        return
+    }
     const expectedMode =
         state.source.name.startsWith('NikonMovie') || state.source.name === 'MovieShutterAngle'
             ? 'VIDEO'
