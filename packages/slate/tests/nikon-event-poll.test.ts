@@ -61,9 +61,15 @@ describe('Nikon event polling', () => {
         camera.sessionId = 1
         const send = vi.spyOn(camera, 'send')
             .mockResolvedValueOnce({ code: 0x2005 })
-            .mockResolvedValueOnce({ code: 0x2001, data: legacy.decode(legacy.encode([{ code: 0x4006, parameter: 0x500f }])).value })
-            .mockResolvedValueOnce({ code: 0x2001, data: legacy.decode(legacy.encode([])).value })
-            .mockResolvedValueOnce({ code: 0x2001, data: extended.decode(extended.encode([{ code: 0xc108, parameters: [2, 3] }])).value })
+            .mockImplementationOnce(async () => ({
+                code: 0x2001,
+                data: legacy.decode(legacy.encode([{ code: 0x4006, parameter: 0x500f }])).value,
+            }))
+            .mockImplementationOnce(async () => ({ code: 0x2001, data: legacy.decode(legacy.encode([])).value }))
+            .mockImplementationOnce(async () => ({
+                code: 0x2001,
+                data: extended.decode(extended.encode([{ code: 0xc108, parameters: [2, 3] }])).value,
+            }))
 
         expect(await camera.pollEvents()).toEqual([{ code: 0x4006, parameters: [0x500f] }])
         expect(await camera.pollEvents()).toEqual([])
@@ -78,7 +84,7 @@ describe('Nikon event polling', () => {
         const send = vi.spyOn(camera, 'send')
             .mockResolvedValueOnce({ code: 0x2005 })
             .mockResolvedValueOnce({ code: 0x2019 })
-            .mockResolvedValueOnce({ code: 0x2001, data: [] })
+            .mockImplementationOnce(async () => ({ code: 0x2001, data: [] }))
 
         await expect(camera.pollEvents()).rejects.toMatchObject({ code: 0x2019, operation: 'GetEvent' })
         expect(await camera.pollEvents()).toEqual([])
