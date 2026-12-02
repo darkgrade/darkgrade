@@ -325,3 +325,45 @@ describe('Canon eye selection', () => {
         expect(writes).toEqual([])
     })
 })
+
+describe('Canon EOS DSLR movie format (0xD1CD)', () => {
+    // [36, ?, resolution, fps x100, ..., container (6, 7), compression (8)], as the EOS 80D sends it.
+    const fhd25 = [36, 0, 0, 2500, 12, 0, 3, 1, 0],
+        fhd50 = [36, 0, 0, 5000, 12, 0, 3, 1, 0],
+        hd50 = [36, 0, 1, 5000, 12, 0, 3, 1, 0],
+        hd25 = [36, 0, 1, 2500, 12, 0, 3, 1, 0],
+        fhd25Light = [36, 0, 0, 2500, 12, 0, 3, 1, 1]
+
+    function dslrBody(current: number[], choices: number[][]) {
+        const camera = new Camera({ vendorId: 0x04a9, transport: fakeTransport(), keepAlive: false })
+        const driver = protocolSession(camera).driver as CanonCamera
+        Reflect.set(driver, 'supportedOperations', new Set([0x1001]))
+        let value = current
+        const writes: number[][] = []
+        const send = async (operation: OperationDefinition, _parameters: unknown, data?: Uint8Array) => {
+            if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(camera, [], [0x1001, 0x9110, 0x9116]) }
+            if (operation.name === 'CanonSetPropValue') {
+                const view = new DataView(data!.buffer, data!.byteOffset, data!.byteLength)
+                value = Array.from({ length: 9 }, (_, index) => view.getUint32(8 + index * 4, true))
+                writes.push(value)
+                return { code: 0x2001 }
+            }
+            const valueEvent = concat(words(12 + 36, 0xc189, 0xd1cd), words(...value))
+            const choicesEvent = concat(words(20 + choices.length * 36, 0xc18a, 0xd1cd, 3, choices.length), ...choices.map(choice => words(...choice)))
+            return { code: 0x2001, data: canonEvents(driver.registry, [canonValue(FIXED_MOVIE, 1), valueEvent, choicesEvent]) }
+        }
+        vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
+        return { camera, writes }
+    }
+
+    it('offers its frame size and frame rate, each keeping the other and the compression', async () => {
+        const { camera, writes } = dslrBody(fhd25, [fhd25, fhd50, hd50, hd25, fhd25Light])
+        const { controls } = await camera.getCapabilities()
+        expect(controls.videoQuality).toMatchObject({ value: '1920x1080', allowedValues: ['1920x1080', '1280x720'] })
+        expect(controls.frameRate).toMatchObject({ value: '25p', allowedValues: ['25p', '50p'] })
+        expect(await camera.setFrameRate('50p')).toBe('50p')
+        expect(writes.at(-1)).toEqual(fhd50)
+        expect(await camera.setVideoQuality('1280x720')).toBe('1280x720')
+        expect(writes.at(-1)).toEqual(hd50)
+    })
+})

@@ -11,6 +11,7 @@ import {
 } from '@vendors/generic/control-observation'
 import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
 import {
+    canonDslrMovieFormatChoice,
     canonMovieRecordChoice,
     canonMovieRecordViewStates,
     canonStillFormatChoice,
@@ -73,6 +74,12 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
     if (isCanonStillFormatView(state.source.name)) {
         const source = driver.listPropertyStates().find(property => property.code === state.source.code)
         await driver.setImageFormat(canonStillFormatChoice(state.source.name, requested, source?.value, source?.allowedValues ?? []))
+        return
+    }
+    if (isCanonMovieRecordView(state.source.name) && state.source.code === driver.registry.properties.CanonMovieFormat.code) {
+        const format = driver.registry.properties.CanonMovieFormat
+        const current = driver.listPropertyStates().find(property => property.code === format.code)
+        await driver.setMovieFormat(canonDslrMovieFormatChoice(state.source.name, requested, current?.value, current?.allowedValues ?? []))
         return
     }
     if (isCanonMovieRecordView(state.source.name) || state.source.name === 'CanonMovieRecord') {

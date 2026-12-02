@@ -94,15 +94,23 @@ export const CanonMovieFrameSize = view('CanonMovieFrameSize', 'Movie frame size
 export const CanonMovieFrameRate = view('CanonMovieFrameRate', 'Movie frame rate (from the movie record)', canonMovieRecordFrameRates)
 
 const RECORD = 'CanonMovieRecord'
-type Record = CanonMovieRecordValue
+type MovieRecord = CanonMovieRecordValue
 
-const isRecord = (value: unknown): value is Record =>
+const isRecord = (value: unknown): value is MovieRecord =>
     typeof value === 'object' && value !== null && 'wireValues' in value && 'key' in value
-/** The record's fields other than one view's: what a view's choice must keep. */
-const rest = (record: Record, part: 'frameSize' | 'frameRate') =>
-    JSON.stringify([record.container, record.compression, part === 'frameSize' ? record.frameRate : record.frameSize, part === 'frameRate' ? record.wireValues[6] : undefined])
+/** A DSLR format's fields beyond size and rate, exactly (see `dslrRecord`). */
+const otherFields = new WeakMap<MovieRecord, string>()
 
-function recordViews(record: Record, choices: readonly Record[], writable: boolean, code: number): PropertyState[] {
+/** The record's fields other than one view's: what a view's choice must keep. */
+const rest = (record: MovieRecord, part: 'frameSize' | 'frameRate') =>
+    JSON.stringify([
+        record.container,
+        record.compression,
+        part === 'frameSize' ? record.frameRate : record.frameSize,
+        part === 'frameRate' ? (otherFields.get(record) ?? record.wireValues[6]) : otherFields.get(record),
+    ])
+
+function recordViews(record: MovieRecord, choices: readonly MovieRecord[], writable: boolean, code: number): PropertyState[] {
     const states: PropertyState[] = []
     for (const [name, part] of [
         [CanonMovieFrameSize.name, 'frameSize'],
@@ -118,18 +126,55 @@ function recordViews(record: Record, choices: readonly Record[], writable: boole
     return states
 }
 
-/** The frame size and frame rate views of the camera's movie record, from its raw (codec-decoded) state. */
+/**
+ * The EOS DSLR movie format (0xD1CD, the EOS 80D's) as a record: its resolution field uses EDSDK's movie size
+ * codes too (0 1920x1080, 1 1280x720) and its frame rate field is fps x100, so the same views apply, keeping
+ * its container and compression. Its 4K (code 5) is left unnamed: DSLRs record UHD or DCI behind it.
+ */
+const dslrSizes: Readonly<Record<number, string>> = { 0: '1920x1080', 1: '1280x720' }
+const dslrRates: Readonly<Record<number, string>> = { 2398: '23.98p', 2400: '24p', 2500: '25p', 2997: '29.97p', 3000: '30p', 5000: '50p', 5994: '59.94p', 6000: '60p', 10000: '100p', 11988: '119.88p', 12000: '120p' }
+const isDslrFormat = (value: unknown): value is { key: string; container: string; compression: string; wireValues: number[] } =>
+    typeof value === 'object' && value !== null && 'wireValues' in value && 'key' in value && 'compression' in value && !('frameSize' in value)
+function dslrRecord(format: { key: string; container: string; compression: string; wireValues: number[] }): MovieRecord {
+    const frameSize = dslrSizes[format.wireValues[2]!]
+    const frameRate = dslrRates[format.wireValues[3]!]
+    const record: MovieRecord = {
+        key: format.key,
+        label: '',
+        ...(frameSize && { frameSize }),
+        ...(frameRate && { frameRate }),
+        container: format.container as MovieRecord['container'],
+        compression: format.compression as MovieRecord['compression'],
+        wireValues: format.wireValues,
+    }
+    // Every field but size (2) and rate (3) stays with the record.
+    otherFields.set(record, JSON.stringify([format.wireValues[1], ...format.wireValues.slice(4)]))
+    return record
+}
+
+/** The frame size and frame rate views of the camera's movie record (EOS R) or movie format (EOS DSLR). */
 export function canonMovieRecordViewStates(raw: readonly { name: string; code: number; value: unknown; allowedValues?: unknown[]; access: string }[]): PropertyState[] {
     const source = raw.find(state => state.name === RECORD)
-    if (!source || !isRecord(source.value)) return []
-    const choices = (source.allowedValues ?? []).filter(isRecord)
-    return recordViews(source.value, choices, source.access === 'GetSet' && choices.length > 0, source.code)
+    if (source && isRecord(source.value)) {
+        const choices = (source.allowedValues ?? []).filter(isRecord)
+        return recordViews(source.value, choices, source.access === 'GetSet' && choices.length > 0, source.code)
+    }
+    const dslr = raw.find(state => state.name === 'CanonMovieFormat')
+    if (!dslr || !isDslrFormat(dslr.value)) return []
+    const choices = (dslr.allowedValues ?? []).filter(isDslrFormat).map(dslrRecord)
+    return recordViews(dslrRecord(dslr.value), choices, dslr.access === 'GetSet' && choices.length > 0, dslr.code)
+}
+
+/** The EOS DSLR movie format a view write sends (its key, for setMovieFormat), keeping the rest of the record. */
+export function canonDslrMovieFormatChoice(view: string, requested: string, current: unknown, choices: readonly unknown[]): string {
+    if (!isDslrFormat(current)) throw new CameraRefusedError(view === CanonMovieFrameSize.name ? 'videoQuality' : 'frameRate', 'Canon movie format is not readable now')
+    return canonMovieRecordChoice(view, requested, dslrRecord(current), choices.filter(isDslrFormat).map(dslrRecord)).key
 }
 
 export const isCanonMovieRecordView = (name: string) => name === CanonMovieFrameSize.name || name === CanonMovieFrameRate.name
 
 /** The advertised movie record a view write sends: the requested part, with the rest of the current record. */
-export function canonMovieRecordChoice(view: string, requested: string, current: unknown, choices: readonly unknown[]): Record {
+export function canonMovieRecordChoice(view: string, requested: string, current: unknown, choices: readonly unknown[]): MovieRecord {
     const part = view === CanonMovieFrameSize.name ? 'frameSize' : 'frameRate'
     const id = part === 'frameSize' ? 'videoQuality' : 'frameRate'
     if (!isRecord(current)) throw new CameraRefusedError(id, 'Canon movie record is not readable now')
