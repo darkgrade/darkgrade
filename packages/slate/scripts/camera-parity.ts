@@ -128,28 +128,44 @@ const rows: Row[] = [
  * What a vendor's cameras do not have at all, with the evidence: no driver could add these, so they are
  * not Slate's gaps. Anything not established here stays a gap.
  */
-const cameraHasNone: Partial<Record<VendorKey, Record<string, string>>> = {
+/**
+ * Why a vendor has no row's feature, where that is established: `none` the cameras lack it, `usb` the
+ * camera has it but offers no USB control for it, `needs` it needs hardware the benches lack (still a gap).
+ */
+type Absence = { none: string } | { usb: string } | { needs: string }
+const absences: Partial<Record<VendorKey, Record<string, Absence>>> = {
     canon: {
-        'getLiveViewFrame overlay': 'Canon sends its on-screen display over HDMI only (EDSDK kEdsPropID_HDMI_OSD_State, 0xD2BE), not with USB live view',
-        liveViewQuality: "EDSDK 13.21.10's property table has no live-view size or quality (kEdsPropID_LiveViewDispSize, 0xD244, is magnification), nor does libgphoto2 for EOS",
+        'getLiveViewFrame overlay': { none: 'Canon sends its on-screen display over HDMI only (EDSDK kEdsPropID_HDMI_OSD_State, 0xD2BE), not with USB live view' },
+        liveViewQuality: { none: "EDSDK 13.21.10's property table has no live-view size or quality (kEdsPropID_LiveViewDispSize, 0xD244, is magnification), nor does libgphoto2 for EOS" },
+        pictureProfile: {
+            usb: 'Canon Log is a camera menu setting; EDSDK 13.21.10 has no property for it and 0xD176 (libgphoto2 CanonLogGamma) reads 0 with no choices on an R6 III and R8 II in both modes. Picture styles are pictureStyle',
+        },
+        flashMode: {
+            needs: 'EOS R bodies have no built-in flash; EDSDK 13.21.10 sets flash firing (Fire/Off) only on an attached, switched-on Speedlite (kEdsPropID_Flash_Firing, section 6.32), which the benches lack',
+        },
+        startZoom: { needs: 'a power-zoom lens or PZ-E adapter (DrivePowerZoom 0x914D, decoded from EDSDK 13.21.10)' },
+        stopZoom: { needs: 'a power-zoom lens or PZ-E adapter (DrivePowerZoom 0x914D, decoded from EDSDK 13.21.10)' },
     },
     nikon: {
-        'getLiveViewFrame overlay': 'Nikon live view (GetLiveViewImageEx) carries a picture and status header, no on-screen display',
-        eyeSelection: 'no Z-series USB reference (Z 5 to Z9, ZR) has a left/right eye setting; Z 6-era bodies have face/eye detection on or off only',
+        'getLiveViewFrame overlay': { none: 'Nikon live view (GetLiveViewImageEx) carries a picture and status header, no on-screen display' },
+        eyeSelection: { none: 'no Z-series USB reference (Z 5 to Z9, ZR) has a left/right eye setting; Z 6-era bodies have face/eye detection on or off only' },
+        startZoom: { needs: 'a power-zoom lens (PowerZoomDrive 0x9464 answers Invalid_Parameter when LensTypeML reports none)' },
+        stopZoom: { needs: 'a power-zoom lens (PowerZoomDrive 0x9464 answers Invalid_Parameter when LensTypeML reports none)' },
     },
 }
-const hasNone = (row: Row, vendor: VendorKey) => cameraHasNone[vendor]?.[row.name]
+const absence = (row: Row, vendor: VendorKey) => absences[vendor]?.[row.name]
 const footnotes: string[] = []
 
 /** The measured note only where the code supports it: it says whether it works in the body's current mode. */
 const cell = (row: Row, vendor: VendorKey) => {
     if (row.support[vendor] === undefined) return '?'
     if (row.support[vendor]) return `✓${measuredOutcome(vendor, row.name, row.kind)}`
-    const reason = hasNone(row, vendor)
-    if (!reason) return '✗'
+    const why = absence(row, vendor)
+    if (!why) return '✗'
+    const [mark, reason] = 'none' in why ? ['none on the camera', why.none] : 'usb' in why ? ['not over USB', why.usb] : ['✗ needs hardware', why.needs]
     const note = `${vendors.find(entry => entry.key === vendor)!.label}, ${row.label}: ${reason}.`
     if (!footnotes.includes(note)) footnotes.push(note)
-    return `none on the camera [${footnotes.indexOf(note) + 1}]`
+    return `${mark} [${footnotes.indexOf(note) + 1}]`
 }
 const table = (selected: Row[], withStudio: boolean) => [
     `| ${withStudio ? '' : 'Kind | '}Feature | Sony | Canon | Nikon${withStudio ? '' : ' | Studio uses'} |`,
@@ -160,7 +176,10 @@ const table = (selected: Row[], withStudio: boolean) => [
 ]
 
 /** A gap is a vendor without the feature that its cameras do have (or not established either way). */
-const lacks = (row: Row, vendor: VendorKey) => !row.support[vendor] && !hasNone(row, vendor)
+const lacks = (row: Row, vendor: VendorKey) => {
+    const why = absence(row, vendor)
+    return !row.support[vendor] && (!why || 'needs' in why)
+}
 const gap = (row: Row) => row.support.sony && (lacks(row, 'canon') || lacks(row, 'nikon'))
 const studioGaps = rows.filter(row => gap(row) && studio.has(row.name))
 const otherGaps = rows.filter(row => gap(row) && !studio.has(row.name))

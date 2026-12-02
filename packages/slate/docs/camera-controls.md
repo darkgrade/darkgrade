@@ -172,6 +172,11 @@ How a view behaves:
 - **Frame rates** are spelled by their actual frequency, in Sony's spellings. Nikon's and Canon's "30p"
   is `29.97p` and their "24p" is `23.98p`, while a true 24.00 fps is `24p`.
 
+Nikon keeps a tone mode per 10-bit video file type, and one for photos. `pictureProfile` is the tone
+mode of the current file type: `SDR`, `N-Log` or `HLG` for H.265 10-bit, `SDR` or `N-Log` for ProRes and
+the RAW types, and `SDR` or `HLG` for photos. 8-bit video has none, so the control is absent there.
+Changing `videoFormat` changes which tone mode `pictureProfile` shows.
+
 Codes and their evidence are in each brand's definitions. Canon codes the vendor documents only by SDK
 name come from EDSDK 13.21.10's own property table, which pairs each `kEdsPropID` with its PTP code,
 and were then checked on a body.
