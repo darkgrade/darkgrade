@@ -144,6 +144,38 @@ An absent control is unobserved in this session, not proof the body can never do
 The shared setting contract does not claim parity of pairing, recording, media or
 other operations between SDK/Wi-Fi and native PTP.
 
+## Settings a camera stores together
+
+Some bodies keep two settings in one property. Each brand's `control-views.ts` offers them as
+separate controls, and a write still sends the camera's complete advertised value:
+
+| Property | Controls |
+| --- | --- |
+| Nikon "Image size/frame rate" (`0xD0A0`) | `videoQuality` (frame size), `frameRate` |
+| Nikon "Image quality" (`0x5004`) | `photoFormat`, `jpegQuality` |
+| Nikon subject detection (`0x1D005` photo, `0x1D006` video) | `subjectDetection`, `detectionSubject` |
+| Canon "Subject to detect" (`0xD229`) | `subjectDetection`, `detectionSubject` |
+| Canon EOS R movie record (`0xD29E`) | `videoFormat`, `videoQuality`, `frameRate` |
+| Canon still format (`0xD120` / `0xD122`) | `photoFormat`, `photoSize`, `jpegQuality` |
+
+How a view behaves:
+
+- **Choices.** A view's `allowedValues` lists only the camera's choices that keep the other views' values,
+  so changing the frame rate never changes the frame size. A value the current combination doesn't offer
+  is refused before anything is sent.
+- **Lost parts come back.** A part a value loses, such as the JPEG quality of a RAW format or the subject
+  while detection is off, comes back as the camera last had it.
+- **Unknown values.** A packed value Slate can't name reads as unrecognized, offers no views, and is
+  never written.
+- **Canon movie records.** These are written in video mode only. In photo mode an R6 Mark III and an
+  R8 Mark II send choices that are not records, and writing one hung both bodies (2026-12-02).
+- **Frame rates** are spelled by their actual frequency, in Sony's spellings. Nikon's and Canon's "30p"
+  is `29.97p` and their "24p" is `23.98p`, while a true 24.00 fps is `24p`.
+
+Codes and their evidence are in each brand's definitions. Canon codes the vendor documents only by SDK
+name come from EDSDK 13.21.10's own property table, which pairs each `kEdsPropID` with its PTP code,
+and were then checked on a body.
+
 ## Confirmed recording changes
 
 `Camera.getRecordingState()` and the Sony SDK camera return `idle`, `recording`,

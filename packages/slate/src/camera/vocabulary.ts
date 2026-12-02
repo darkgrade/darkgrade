@@ -114,7 +114,7 @@ const operationTerms = {
         },
     },
     getLiveViewFrame: {
-        aliases: ['live view', 'live preview', 'get frame', 'preview frame', 'monitor feed'],
+        aliases: ['live view', 'live preview', 'get frame', 'preview frame', 'monitor feed', 'on-screen display', 'OSD'],
         protocol: {
             canon: ['CanonGetViewfinderData', 'CanonInitiateViewfinder'],
             nikon: ['StartLiveView', 'GetLiveViewImageEx', 'GetLiveViewImg'],

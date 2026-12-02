@@ -53,6 +53,23 @@ await camera.setShutterSpeed('180°', { framesPerSecond: 24000 / 1001 })
 
 Converting between angle and duration needs the real frame rate, which you pass in: `180°` at 25 fps is 1/50 s. A camera in angle mode stays in angle mode.
 
+## Settings a camera stores together
+
+Some cameras keep two settings in one menu item. Slate gives each its own id:
+- Nikon's "Image size/frame rate" is `videoQuality` and `frameRate`.
+- Nikon's "Image quality" is `photoFormat` and `jpegQuality`.
+- Canon's "Subject to detect" is `subjectDetection` and `detectionSubject`.
+
+Each lists only the choices that keep the other as it is, so a new frame rate never changes the frame size:
+
+```typescript
+const { controls } = await camera.getCapabilities()
+console.log(controls.videoQuality?.value, controls.frameRate?.allowedValues) // 3840x2160 [ '23.98p', '25p', '29.97p', ... ]
+await camera.setFrameRate('59.94p') // still 3840x2160
+```
+
+Frame rates are spelled by their actual frequency, so a camera menu's "30p" is `29.97p` and its "24p" is `23.98p`.
+
 ## Types and availability
 
 - The compiler accepts only values Slate knows on some camera, in their canonical spelling.

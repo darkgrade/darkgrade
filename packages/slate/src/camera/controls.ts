@@ -45,16 +45,16 @@ export const cameraControlDefinitions = {
         label: 'Focus mode',
         aliases: ['focus mode', 'One-Shot', 'AI Servo', 'AF-S', 'AF-C', 'AF-F', 'DMF', 'Movie Servo AF', 'movie servo autofocus'],
     },
-    focusArea: { label: 'Focus area', aliases: ['focus area', 'AF area', 'AF method'] },
+    focusArea: { label: 'Focus area', aliases: ['focus area', 'AF area', 'AF method', 'AF-area mode'] },
     subjectDetection: {
         label: 'Subject detection',
-        aliases: ['subject recognition', 'subjectRecognition', 'eye tracking', 'eye AF', 'face detection', 'subject detection'],
+        aliases: ['subject recognition', 'subjectRecognition', 'eye tracking', 'eye AF', 'face detection', 'subject detection', 'face and eye detection'],
     },
     detectionSubject: {
         label: 'Detection subject',
-        aliases: ['recognition target', 'recognitionTarget', 'subject to detect', 'detection subject'],
+        aliases: ['recognition target', 'recognitionTarget', 'subject to detect', 'detection subject', 'tracking object'],
     },
-    eyeSelection: { label: 'Eye selection', aliases: ['eye select', 'eyeSelect', 'eye selection'] },
+    eyeSelection: { label: 'Eye selection', aliases: ['eye select', 'eyeSelect', 'eye selection', 'eye detection'] },
     /**
      * Canon's Continuous AF: in One-Shot it keeps the lens roughly focused before the AF press, then
      * locks like One-Shot. That is not AF-C, so it is a setting of its own, present only where offered.
@@ -64,12 +64,12 @@ export const cameraControlDefinitions = {
         label: 'Photo format',
         aliases: ['still format', 'stillFormat', 'image format', 'imageFormat', 'file format', 'file type', 'image quality'],
     },
-    photoSize: { label: 'Photo size', aliases: ['image size', 'imageSize'] },
-    aspectRatio: { label: 'Aspect ratio', aliases: ['aspect ratio'] },
-    jpegQuality: { label: 'JPEG quality', aliases: ['jpeg quality'] },
+    photoSize: { label: 'Photo size', aliases: ['image size', 'imageSize', 'jpeg size'] },
+    aspectRatio: { label: 'Aspect ratio', aliases: ['aspect ratio', 'image area', 'still crop', 'cropping'] },
+    jpegQuality: { label: 'JPEG quality', aliases: ['jpeg quality', 'jpeg compression'] },
     rawCompression: { label: 'RAW compression', aliases: ['raw compression', 'NEF compression', 'raw file type'] },
     flashMode: { label: 'Flash', aliases: ['flash mode', 'flash'] },
-    videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format'] },
+    videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format', 'video file type', 'movie file type'] },
     videoQuality: {
         label: 'Video quality',
         aliases: [
@@ -82,14 +82,27 @@ export const cameraControlDefinitions = {
             'movie quality',
             'movie rec size',
             'frame size',
+            'video size',
+            'movie size',
         ],
     },
-    frameRate: { label: 'Frame rate', aliases: ['fps', 'movie frame rate', 'movieFrameRate'] },
+    frameRate: { label: 'Frame rate', aliases: ['fps', 'movie frame rate', 'movieFrameRate', 'recording frame rate'] },
     audioRecording: { label: 'Audio recording', aliases: ['sound', 'movie audio', 'movie sound', 'sound recording'] },
-    digitalZoom: { label: 'Digital zoom', aliases: ['zoom setting', 'zoomSetting', 'zoom mode', 'zoomMode', 'zoom range'] },
+    digitalZoom: { label: 'Digital zoom', aliases: [
+            'zoom setting',
+            'zoomSetting',
+            'zoom mode',
+            'zoomMode',
+            'zoom range',
+            'Hi-Res Zoom',
+            'digital teleconverter',
+            'teleconverter',
+            'clear image zoom',
+            'movie digital zoom',
+        ] },
     liveViewQuality: {
         label: 'Live-view quality',
-        aliases: ['live view quality', 'preview quality', 'live view image quality'],
+        aliases: ['live view quality', 'preview quality', 'live view image quality', 'live view image size', 'live view size', 'live view resolution'],
     },
 } as const
 
