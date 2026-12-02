@@ -206,8 +206,16 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['FocusMeteringMode', 'NikonMovieFocusMeteringMode'],
         sony: ['FocusArea'],
     },
-    subjectDetection: { nikon: ['NikonSubjectDetection', 'NikonMovieSubjectDetection'], sony: ['SubjectRecognitionInAF'] },
-    detectionSubject: { nikon: ['NikonDetectionSubject', 'NikonMovieDetectionSubject'], sony: ['RecognitionTarget'] },
+    subjectDetection: {
+        canon: ['CanonSubjectDetection'],
+        nikon: ['NikonSubjectDetection', 'NikonMovieSubjectDetection'],
+        sony: ['SubjectRecognitionInAF'],
+    },
+    detectionSubject: {
+        canon: ['CanonDetectionSubject'],
+        nikon: ['NikonDetectionSubject', 'NikonMovieDetectionSubject'],
+        sony: ['RecognitionTarget'],
+    },
     eyeSelection: { sony: ['RightLeftEyeSelect'] },
     continuousAutofocus: { canon: ['CanonContinuousAutofocus'] },
     photoFormat: {
@@ -216,7 +224,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         sony: ['StillFileFormat', 'CompressionSetting'],
     },
     photoSize: { ptp: ['ImageSize'], sony: ['SonyImageSize'] },
-    aspectRatio: { nikon: ['NikonCaptureAreaCrop'], sony: ['AspectRatio'] },
+    aspectRatio: { canon: ['CanonMultiAspect'], nikon: ['NikonCaptureAreaCrop'], sony: ['AspectRatio'] },
     jpegQuality: { nikon: ['NikonJpegQuality'], sony: ['JpegQuality'] },
     rawCompression: { nikon: ['NikonRawCompression'] },
     flashMode: { ptp: ['FlashMode'] },

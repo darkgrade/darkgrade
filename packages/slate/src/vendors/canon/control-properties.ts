@@ -1,6 +1,7 @@
 import { formatExposureCompensation, type ExposureMode, type MeteringMode } from '@camera/settings/values'
 import type { CodecType } from '@ptp/types/codec'
 import * as canon from '@vendors/canon/definitions/canon-property-definitions'
+import { CanonDetectionSubject, CanonSubjectDetection } from '@vendors/canon/control-views'
 import type { ControlPropertyMap, ControlValueNameTable, ControlValueTable } from '@vendors/control-properties'
 import { fNumberLabel, isoLabel, lookup } from '@vendors/generic/control-properties'
 
@@ -29,6 +30,10 @@ export const canonControlProperties = {
     focusArea: [canon.CanonLiveViewAutofocusMode],
     continuousAutofocus: [canon.CanonContinuousAutofocus],
     photoFormat: [canon.CanonImageFormat, canon.CanonImageFormatSd],
+    aspectRatio: [canon.CanonMultiAspect],
+    // "Subject to detect" (0xD229) as two settings, see `@vendors/canon/control-views`.
+    subjectDetection: [CanonSubjectDetection],
+    detectionSubject: [CanonDetectionSubject],
     videoFormat: [canon.CanonMovieFormat],
     audioRecording: [canon.CanonMovieSoundRecording],
 } as const satisfies ControlPropertyMap
@@ -118,10 +123,21 @@ const canonContinuous = { on: 'On', off: 'Off' } as const satisfies Names<
 >
 
 /** The canonical name of each Canon value, per setting and property (see `sonyControlValueNames`). */
+/** The subject views already speak canonical names. */
+const canonDetection = { Off: 'Off', On: 'On' } as const satisfies Names<CodecType<typeof CanonSubjectDetection.codec>>
+const canonDetectionSubjects = {
+    People: 'People',
+    Animals: 'Animals',
+    Vehicles: 'Vehicles',
+    Auto: 'Auto',
+} as const satisfies Names<CodecType<typeof CanonDetectionSubject.codec>>
+
 export const canonControlValueNames = {
     focusMode: { CanonFocusMode: canonFocusModes, CanonMovieServoAutofocus: canonMovieServo },
     focusArea: { CanonLiveViewAutofocusMode: canonFocusAreas },
     continuousAutofocus: { CanonContinuousAutofocus: canonContinuous },
+    subjectDetection: { CanonSubjectDetection: canonDetection },
+    detectionSubject: { CanonDetectionSubject: canonDetectionSubjects },
 } as const satisfies ControlValueNameTable
 
 /**

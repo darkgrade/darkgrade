@@ -351,6 +351,32 @@ export const CanonMovieSoundRecording = enumProperty(0xd195, 'CanonMovieSoundRec
     { value: 3, name: 'On (manual level)', description: 'Sound recorded at a manually set level' },
 ])
 
+/**
+ * Still crop/aspect ratio: EDSDK 13.21.10 §5.2.93 kEdsPropID_Aspect and libgphoto2 canon_eos_aspectratio
+ * agree on the values. The R6 Mark III and R8 Mark II offer all five (darkgrade01/02, 2026-12-02).
+ */
+export const CanonMultiAspect = enumProperty(0xd194, 'CanonMultiAspect', 'Still crop/aspect ratio', 'uint32', [
+    { value: 0x00, name: '3:2', description: 'Full frame, 3:2' },
+    { value: 0x01, name: '1:1', description: '1:1' },
+    { value: 0x02, name: '4:3', description: '4:3' },
+    { value: 0x07, name: '16:9', description: '16:9' },
+    { value: 0x0d, name: '3:2 (1.6x crop)', description: '1.6x crop, 3:2' },
+])
+
+/**
+ * "Subject to detect". EDSDK 13.21.10 §5.2.111 kEdsPropID_AFTrackingObject names 1 People, 2 Animals and
+ * 3 Vehicles. On the R6 Mark III 0xD229 offers 0–4 and, set to 0, turned eye detection (0xD12C) off
+ * with no other choice, while at 4 eye detection stayed available (darkgrade02, 2026-12-02): 0 is
+ * None (subject detection off) and 4 is Auto.
+ */
+export const CanonSubjectToDetect = enumProperty(0xd229, 'CanonSubjectToDetect', 'Subject to detect', 'uint32', [
+    { value: 0, name: 'None', description: 'No subject detection' },
+    { value: 1, name: 'People', description: 'People' },
+    { value: 2, name: 'Animals', description: 'Animals' },
+    { value: 3, name: 'Vehicles', description: 'Vehicles' },
+    { value: 4, name: 'Auto', description: 'The camera chooses the subject' },
+])
+
 export const CanonMovieServoAutofocus = enumProperty(0xd179, 'CanonMovieServoAutofocus', 'Canon Movie Servo AF', 'uint32', [
     { value: 0, name: 'off', description: 'Movie Servo AF off' },
     { value: 1, name: 'on', description: 'Movie Servo AF on' },
@@ -453,6 +479,8 @@ export const canonPropertyRegistry = {
     CanonPictureStyleExStandard,
     CanonExposureSimMode,
     CanonMovieSoundRecording,
+    CanonMultiAspect,
+    CanonSubjectToDetect,
     CanonMovieServoAutofocus,
     CanonLiveViewMode,
     CanonRecordStatus,

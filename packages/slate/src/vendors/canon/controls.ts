@@ -10,6 +10,7 @@ import {
     type ControlWrite,
 } from '@vendors/generic/control-observation'
 import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
+import { canonSubjectChoice, canonSubjectViewStates, isCanonSubjectView } from '@vendors/canon/control-views'
 
 /*
  * Canon's controls(): one EOS event inventory read in bulk; movie and photo formats are written as
@@ -40,13 +41,20 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
             ...(state.unrecognized && { unrecognized: state.unrecognized }),
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
-    return { states: canonFocusModeStates(states, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
+    const all = [...states, ...canonSubjectViewStates(camera, states)]
+    return { states: canonFocusModeStates(all, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
 }
 
 export async function writeCanonControl(driver: CanonCamera, write: ControlWrite): Promise<void> {
     const { id, state, requested } = write
     const property = propertyWithCode(driver, state.source.code)
     if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
+    if (isCanonSubjectView(state.source.name)) {
+        const subject = driver.registry.properties.CanonSubjectToDetect
+        const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []
+        await driver.set(subject, canonSubjectChoice(driver, state.source.name, requested, advertised))
+        return
+    }
     if (id === 'videoFormat') {
         const choices = driver.getPropertyAllowedValues(driver.registry.properties.CanonMovieFormat)
         const choice = choices?.find(format => format.label === requested)
