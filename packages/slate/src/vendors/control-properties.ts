@@ -1,5 +1,5 @@
 import type { CameraControlId, UnrecognizedValues } from '@camera/controls'
-import { EnumCodec, type CodecType } from '@ptp/types/codec'
+import { EnumCodec, OpenEnumCodec, type CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
 import {
     canonControlProperties,
@@ -85,7 +85,9 @@ export function videoCodecValueNames(id: VideoSettingId): ReadonlySet<string> {
     for (const inventory of inventories)
         for (const property of inventory[id] ?? []) {
             const codec = typeof property.codec === 'function' ? property.codec(registry) : property.codec
-            if (codec instanceof EnumCodec) for (const value of codec.getAllValues()) names.add(String(value.name))
+            // An open enumeration's names count too; its raw numbers never do.
+            if (codec instanceof EnumCodec || codec instanceof OpenEnumCodec)
+                for (const value of codec.getAllValues()) names.add(String(value.name))
         }
     videoValueNames.set(id, names)
     return names

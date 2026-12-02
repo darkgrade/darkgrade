@@ -135,6 +135,22 @@ describe('Nikon video settings', () => {
         expect(controls.liveViewQuality).toMatchObject({ value: 'Medium', allowedValues: ['Low', 'Medium', 'High'] })
     })
 
+    it('reads and writes every video view through its typed accessor', async () => {
+        // A typed getter refuses a value its reader has no name for; on a Z6 III that left a written file
+        // type unconfirmed (2026-12-02), so each accessor is checked against the view's own names.
+        const { camera } = nikonBody('video')
+        expect(await camera.getVideoFormat()).toBe('H.265 10-bit (MOV)')
+        expect(await camera.setVideoFormat('H.264 8-bit (MP4)')).toBe('H.264 8-bit (MP4)')
+        expect(await camera.getVideoQuality()).toBe('3840x2160')
+        expect(await camera.getFrameRate()).toBe('30p')
+        expect(await camera.setFrameRate('60p')).toBe('60p')
+        expect(await camera.getFocusArea()).toBe('Single Point')
+        expect(await camera.getSubjectDetection()).toBe('On')
+        expect(await camera.getDetectionSubject()).toBe('People')
+        expect(await camera.getDigitalZoom()).toBe('Off')
+        expect(await camera.getLiveViewQuality()).toBe('Medium')
+    })
+
     it('changes the frame rate and keeps the frame size', async () => {
         const { camera, writes } = nikonBody('video')
         expect((await camera.setControl('frameRate', '60p')).value).toBe('60p')
@@ -213,6 +229,15 @@ describe('Nikon photo settings', () => {
             { code: code.imageQuality, value: 7 },
             { code: code.imageQuality, value: 12 },
         ])
+    })
+
+    it('reads and writes every photo view through its typed accessor', async () => {
+        const { camera } = nikonBody('photo')
+        expect(await camera.getPhotoFormat()).toBe('RAW+JPEG')
+        expect(await camera.getJpegQuality()).toBe('Fine')
+        expect(await camera.setJpegQuality('Fine★')).toBe('Fine★')
+        expect(await camera.getAspectRatio()).toBe('3:2')
+        expect(await camera.setAspectRatio('1:1')).toBe('1:1')
     })
 
     it('changes the JPEG quality and keeps RAW+JPEG', async () => {
