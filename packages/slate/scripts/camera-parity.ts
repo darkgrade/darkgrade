@@ -62,13 +62,17 @@ if (existsSync(resultsPath)) {
     const results = JSON.parse(readFileSync(resultsPath, 'utf8')) as { vendor: string; model?: string; checkedAt?: string; steps: Step[] }[]
     const when = (result: { checkedAt?: string }) => (result.checkedAt ?? statSync(resultsPath).mtime.toISOString()).slice(0, 16).replace('T', ' ')
     measuredNote = `Measured by camera:api-check: ${results.map(result => `${result.vendor} ${result.model ?? ''} (${when(result)} UTC)`.replace(/ +/g, ' ')).join(', ')}. Results depend on the body's mode and lens.`
+    // Within one run a step that did not pass outweighs one that did; across runs (another body, or the
+    // same body in its other mode) a pass outweighs the rest, since each run sees one mode and lens.
     for (const result of results) {
         const byName = new Map<string, Step>()
         for (const step of result.steps) {
             const name = step.step.includes(' overlay') ? `${step.step.split(' ')[0]} overlay` : step.step.split(' ')[0]!
             if (!byName.has(name) || step.outcome !== 'pass') byName.set(name, step)
         }
-        measured.set(result.vendor, byName)
+        const vendor = measured.get(result.vendor) ?? new Map<string, Step>()
+        for (const [name, step] of byName) if (vendor.get(name)?.outcome !== 'pass') vendor.set(name, step)
+        measured.set(result.vendor, vendor)
     }
 }
 function measuredOutcome(vendor: VendorKey, name: string, kind: 'operation' | 'setting'): string {
@@ -141,7 +145,7 @@ const count = (vendor: VendorKey, kind: Row['kind']) =>
 const report = [
     '# Vendor parity',
     '',
-    `✓ Slate implements it for that vendor · ✗ it doesn't · ? not measured. In brackets: what the last real-camera run saw. ${measuredNote}`,
+    `✓ Slate implements it for that vendor · ✗ it doesn't · ? not measured. In brackets: the best outcome a real-camera run saw (each run is one body in one mode). ${measuredNote}`,
     '',
     `Operations: Sony ${count('sony', 'operation')}, Canon ${count('canon', 'operation')}, Nikon ${count('nikon', 'operation')}. ` +
         `Settings: Sony ${count('sony', 'setting')}, Canon ${count('canon', 'setting')}, Nikon ${count('nikon', 'setting')}.`,

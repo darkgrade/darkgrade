@@ -1,10 +1,10 @@
 # Vendor parity
 
-✓ Slate implements it for that vendor · ✗ it doesn't · ? not measured. In brackets: what the last real-camera run saw. Measured by camera:api-check: nikon NIKON DSC Z6_3 (2026-11-25 10:14 UTC), sony ILCE-7M5 (2026-11-25 10:14 UTC), canon Canon Digital Camera (2026-11-25 10:20 UTC). Results depend on the body's mode and lens.
+✓ Slate implements it for that vendor · ✗ it doesn't · ? not measured. In brackets: the best outcome a real-camera run saw (each run is one body in one mode). Measured by camera:api-check: canon Canon Digital Camera (2026-12-02 22:06 UTC), canon Canon Digital Camera (2026-12-02 21:51 UTC), canon Canon Digital Camera (2026-12-02 22:06 UTC), canon Canon Digital Camera (2026-12-02 21:51 UTC), nikon NIKON DSC Z5_2 (2026-12-02 22:12 UTC), nikon NIKON DSC Z6_3 (2026-12-02 22:13 UTC), sony ILCE-6700 (2026-12-02 22:12 UTC), sony ILME-FX2 (2026-12-02 22:12 UTC). Results depend on the body's mode and lens.
 
-Operations: Sony 18/19, Canon 14/19, Nikon 15/19. Settings: Sony 27/29, Canon 16/29, Nikon 15/29.
+Operations: Sony 18/19, Canon 14/19, Nikon 15/19. Settings: Sony 27/30, Canon 24/30, Nikon 26/30.
 
-## Needed for Canon and Nikon parity with Sony in Studio (16)
+## Needed for Canon and Nikon parity with Sony in Studio (6)
 
 Sony has these, Studio uses them, and Canon or Nikon does not.
 
@@ -13,34 +13,25 @@ Sony has these, Studio uses them, and Canon or Nikon does not.
 | startZoom | ✓ (works) | ✗ | ✗ |
 | stopZoom | ✓ (works) | ✗ | ✗ |
 | getLiveViewFrame({ overlay: true }) (camera on-screen display) | ✓ (works) | ✗ | ✗ |
-| Focus area (`focusArea`) | ✓ (read-only now) | ✓ (works) | ✗ |
-| Subject detection (`subjectDetection`) | ✓ (read-only now) | ✗ | ✗ |
-| Detection subject (`detectionSubject`) | ✓ (works) | ✗ | ✗ |
 | Eye selection (`eyeSelection`) | ✓ (works) | ✗ | ✗ |
-| Photo format (`photoFormat`) | ✓ (works) | ✓ (works) | ✗ |
-| Photo size (`photoSize`) | ✓ (works) | ✗ | ✓ (read-only now) |
-| Aspect ratio (`aspectRatio`) | ✓ (works) | ✗ | ✗ |
-| JPEG quality (`jpegQuality`) | ✓ (works) | ✗ | ✗ |
-| Video format (`videoFormat`) | ✓ (works) | ✓ (not in this mode) | ✗ |
-| Video quality (`videoQuality`) | ✓ (read-only now) | ✗ | ✗ |
-| Frame rate (`frameRate`) | ✓ (works) | ✗ | ✗ |
-| Digital zoom (`digitalZoom`) | ✓ (works) | ✗ | ✗ |
-| Live-view quality (`liveViewQuality`) | ✓ (works) | ✗ | ✗ |
+| Digital zoom (`digitalZoom`) | ✓ (works) | ✗ | ✓ (works) |
+| Live-view quality (`liveViewQuality`) | ✓ (works) | ✗ | ✓ (works) |
 
 ## Other gaps against Sony (3)
 
 | Feature | Sony | Canon | Nikon |
 | --- | --- | --- | --- |
-| zoomTo | ✓ (unsupported) | ✗ | ✗ |
+| zoomTo | ✓ (works) | ✗ | ✗ |
 | Picture profile (`pictureProfile`) | ✓ (works) | ✗ | ✗ |
-| Flash (`flashMode`) | ✓ (failed) | ✗ | ✓ (not in this mode) |
+| Flash (`flashMode`) | ✓ (works) | ✗ | ✓ (works) |
 
-## Missing on Sony too (3)
+## Missing on Sony too (4)
 
 | Feature | Sony | Canon | Nikon |
 | --- | --- | --- | --- |
 | nudgeFocus | ✗ | ✗ | ✓ (works) |
-| RAW compression (`rawCompression`) | ✗ | ✗ | ✓ (not in this mode) |
+| Continuous AF (`continuousAutofocus`) | ✗ | ✓ (works) | ✗ |
+| RAW compression (`rawCompression`) | ✗ | ✗ | ✓ (works) |
 | Audio recording (`audioRecording`) | ✗ | ✓ (works) | ✗ |
 
 ## Everything
@@ -48,10 +39,10 @@ Sony has these, Studio uses them, and Canon or Nikon does not.
 | Kind | Feature | Sony | Canon | Nikon | Studio uses |
 | --- | --- | --- | --- | --- | --- |
 | operation | autofocus | ✓ (works) | ✓ (works) | ✓ (works) | yes |
-| operation | setFocusPoint | ✓ (not in this mode) | ✓ (works) | ✓ (works) | yes |
+| operation | setFocusPoint | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | operation | resetFocusPoint | ✓ (works) | ✓ (works) | ✓ (works) |  |
 | operation | nudgeFocus | ✗ | ✗ | ✓ (works) |  |
-| operation | zoomTo | ✓ (unsupported) | ✗ | ✗ |  |
+| operation | zoomTo | ✓ (works) | ✗ | ✗ |  |
 | operation | startZoom | ✓ (works) | ✗ | ✗ | yes |
 | operation | stopZoom | ✓ (works) | ✗ | ✗ | yes |
 | operation | takePhoto | ✓ (works) | ✓ (works) | ✓ (works) | yes |
@@ -64,34 +55,35 @@ Sony has these, Studio uses them, and Canon or Nikon does not.
 | operation | getMediaPreview | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | operation | downloadMedia | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | operation | getBattery | ✓ (works) | ✓ (works) | ✓ (works) | yes |
-| operation | setClock | ✓ (works) | ✓ (unsupported) | ✓ (works) | yes |
+| operation | setClock | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | operation | getLiveViewFrame({ overlay: true }) (camera on-screen display) | ✓ (works) | ✗ | ✗ | yes |
-| setting | Shutter speed (`shutterSpeed`) | ✓ (read-only now) | ✓ (works) | ✓ (read-only now) | yes |
+| setting | Shutter speed (`shutterSpeed`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Aperture (`aperture`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
-| setting | ISO (`iso`) | ✓ (works) | ✓ (works) | ✓ (read-only now) | yes |
+| setting | ISO (`iso`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Exposure mode (`exposureMode`) | ✓ (works) | ✓ (read-only now) | ✓ (read-only now) | yes |
-| setting | Exposure compensation (`exposureCompensation`) | ✓ (works) | ✓ (works) | ✓ (read-only now) | yes |
-| setting | Metering (`meteringMode`) | ✓ (read-only now) | ✓ (works) | ✓ (works) | yes |
+| setting | Exposure compensation (`exposureCompensation`) | ✓ (read-only now) | ✓ (works) | ✓ (works) | yes |
+| setting | Metering (`meteringMode`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Photo / video (`photoVideoMode`) | ✓ (works) | ✓ (works) | ✓ (read-only now) | yes |
-| setting | Drive mode (`driveMode`) | ✓ (works) | ✓ (works) | ✓ (not in this mode) |  |
+| setting | Drive mode (`driveMode`) | ✓ (works) | ✓ (works) | ✓ (works) |  |
 | setting | White balance (`whiteBalance`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Colour temperature (`colorTemperature`) | ✓ (read-only now) | ✓ (works) | ✓ (read-only now) | yes |
 | setting | Look (`pictureStyle`) | ✓ (works) | ✓ (works) | ✓ (works) |  |
 | setting | Picture profile (`pictureProfile`) | ✓ (works) | ✗ | ✗ |  |
 | setting | Focus mode (`focusMode`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
-| setting | Focus area (`focusArea`) | ✓ (read-only now) | ✓ (works) | ✗ | yes |
-| setting | Subject detection (`subjectDetection`) | ✓ (read-only now) | ✗ | ✗ | yes |
-| setting | Detection subject (`detectionSubject`) | ✓ (works) | ✗ | ✗ | yes |
+| setting | Focus area (`focusArea`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | Subject detection (`subjectDetection`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | Continuous AF (`continuousAutofocus`) | ✗ | ✓ (works) | ✗ |  |
+| setting | Detection subject (`detectionSubject`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Eye selection (`eyeSelection`) | ✓ (works) | ✗ | ✗ | yes |
-| setting | Photo format (`photoFormat`) | ✓ (works) | ✓ (works) | ✗ | yes |
-| setting | Photo size (`photoSize`) | ✓ (works) | ✗ | ✓ (read-only now) | yes |
-| setting | Aspect ratio (`aspectRatio`) | ✓ (works) | ✗ | ✗ | yes |
-| setting | JPEG quality (`jpegQuality`) | ✓ (works) | ✗ | ✗ | yes |
-| setting | RAW compression (`rawCompression`) | ✗ | ✗ | ✓ (not in this mode) |  |
-| setting | Flash (`flashMode`) | ✓ (failed) | ✗ | ✓ (not in this mode) |  |
-| setting | Video format (`videoFormat`) | ✓ (works) | ✓ (not in this mode) | ✗ | yes |
-| setting | Video quality (`videoQuality`) | ✓ (read-only now) | ✗ | ✗ | yes |
-| setting | Frame rate (`frameRate`) | ✓ (works) | ✗ | ✗ | yes |
+| setting | Photo format (`photoFormat`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | Photo size (`photoSize`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | Aspect ratio (`aspectRatio`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | JPEG quality (`jpegQuality`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | RAW compression (`rawCompression`) | ✗ | ✗ | ✓ (works) |  |
+| setting | Flash (`flashMode`) | ✓ (works) | ✗ | ✓ (works) |  |
+| setting | Video format (`videoFormat`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | Video quality (`videoQuality`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
+| setting | Frame rate (`frameRate`) | ✓ (works) | ✓ (works) | ✓ (works) | yes |
 | setting | Audio recording (`audioRecording`) | ✗ | ✓ (works) | ✗ | yes |
-| setting | Digital zoom (`digitalZoom`) | ✓ (works) | ✗ | ✗ | yes |
-| setting | Live-view quality (`liveViewQuality`) | ✓ (works) | ✗ | ✗ | yes |
+| setting | Digital zoom (`digitalZoom`) | ✓ (works) | ✗ | ✓ (works) | yes |
+| setting | Live-view quality (`liveViewQuality`) | ✓ (works) | ✗ | ✓ (works) | yes |
