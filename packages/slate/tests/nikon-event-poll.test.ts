@@ -3,6 +3,7 @@ import { protocolSession } from '@camera/protocol-session'
 import { fakeTransport } from '@tests/fixtures/camera-fixtures'
 import { nikonCamera } from '@tests/fixtures/nikon'
 import { vendorDriver } from '@tests/fixtures/vendor-driver'
+import { TransportType } from '@transport/interfaces/transport-types'
 import { NikonEventListCodec } from '@vendors/nikon/datasets/nikon-event-list-dataset'
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
 import { NikonCamera } from '@vendors/nikon/nikon-camera'
@@ -51,5 +52,36 @@ describe('Nikon event polling', () => {
         expect(send).toHaveBeenCalledTimes(1)
         send.mockReset().mockResolvedValue({ code: 0x2001 } as any)
         await expect(camera.pollEvents()).rejects.toThrow('no event dataset')
+    })
+
+    it('reuses a successful USB fallback within a session and renegotiates after reopening', async () => {
+        const camera = nikonCamera({ getType: () => TransportType.USB })
+        const legacy = new NikonEventListCodec(camera.registry)
+        const extended = new NikonEventDataCodec(camera.registry)
+        camera.sessionId = 1
+        const send = vi.spyOn(camera, 'send')
+            .mockResolvedValueOnce({ code: 0x2005 })
+            .mockResolvedValueOnce({ code: 0x2001, data: legacy.decode(legacy.encode([{ code: 0x4006, parameter: 0x500f }])).value })
+            .mockResolvedValueOnce({ code: 0x2001, data: legacy.decode(legacy.encode([])).value })
+            .mockResolvedValueOnce({ code: 0x2001, data: extended.decode(extended.encode([{ code: 0xc108, parameters: [2, 3] }])).value })
+
+        expect(await camera.pollEvents()).toEqual([{ code: 0x4006, parameters: [0x500f] }])
+        expect(await camera.pollEvents()).toEqual([])
+        camera.sessionId = 2
+        expect(await camera.pollEvents()).toEqual([{ code: 0xc108, parameters: [2, 3] }])
+        expect(send.mock.calls.map(([operation]) => operation.code)).toEqual([0x941c, 0x90c7, 0x90c7, 0x941c])
+    })
+
+    it('tries the extended queue again after a failed legacy poll', async () => {
+        const camera = nikonCamera({ getType: () => TransportType.USB })
+        camera.sessionId = 1
+        const send = vi.spyOn(camera, 'send')
+            .mockResolvedValueOnce({ code: 0x2005 })
+            .mockResolvedValueOnce({ code: 0x2019 })
+            .mockResolvedValueOnce({ code: 0x2001, data: [] })
+
+        await expect(camera.pollEvents()).rejects.toMatchObject({ code: 0x2019, operation: 'GetEvent' })
+        expect(await camera.pollEvents()).toEqual([])
+        expect(send.mock.calls.map(([operation]) => operation.code)).toEqual([0x941c, 0x90c7, 0x941c])
     })
 })

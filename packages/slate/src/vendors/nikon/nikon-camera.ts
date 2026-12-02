@@ -128,6 +128,7 @@ export class NikonCamera extends GenericCamera {
     private ownsLiveView = false
     private manualVideoExposureRequested = false
     private lostSessionId?: number
+    #legacyEventSession?: number
     /** SDRAM objects announced by any event poll (an event listener's pump or a capture), oldest first. */
     private announcedSdramObjects: number[] = []
 
@@ -333,15 +334,20 @@ export class NikonCamera extends GenericCamera {
 
     /** Drain one event batch explicitly; opening a camera does not start a background poll. */
     async pollEvents(): Promise<NikonQueuedEvent[]> {
-        const extended = await this.send(this.registry.operations.GetEventEx, {})
-        const legacy = extended.code === OperationNotSupported.code ? await this.send(this.registry.operations.GetEvent, {}) : undefined
-        const response = legacy ?? extended
-        const operation = legacy ? 'GetEvent' : 'GetEventEx'
+        const session = this.sessionId
+        const legacyOnly = session !== null && session === this.#legacyEventSession
+        const extended = legacyOnly ? undefined : await this.send(this.registry.operations.GetEventEx, {})
+        const useLegacy = extended === undefined || extended.code === OperationNotSupported.code
+        const response = useLegacy ? await this.send(this.registry.operations.GetEvent, {}) : extended
+        const operation = useLegacy ? 'GetEvent' : 'GetEventEx'
         if (response.code !== OK.code) throw new PTPResponseError(response.code, undefined, { operation })
         if (!Array.isArray(response.data)) throw new Error(`Nikon ${operation} returned no event dataset`)
-        const events: NikonQueuedEvent[] = legacy
-            ? legacy.data.map(event => ({ code: event.code, parameters: [event.parameter] }))
-            : extended.data.map(event => ({ code: event.code, parameters: [...event.parameters] }))
+        if (useLegacy && session !== null && session === this.sessionId && this.transport.getType() === TransportType.USB)
+            this.#legacyEventSession = session
+        const events: NikonQueuedEvent[] = response.data.map(event => ({
+            code: event.code,
+            parameters: 'parameters' in event ? [...event.parameters] : [event.parameter],
+        }))
         const { ObjectAddedInSdram, ObjectAdded } = this.registry.events
         for (const event of events) {
             const handle = event.parameters[0]
