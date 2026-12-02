@@ -3,6 +3,11 @@ import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import { createEnumCodec, type CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
 import type { CanonSubjectToDetect } from '@vendors/canon/definitions/canon-property-definitions'
+import {
+    canonMovieRecordFrameRates,
+    canonMovieRecordFrameSizes,
+    type CanonMovieRecordValue,
+} from '@vendors/canon/datasets/canon-movie-record-dataset'
 import type { PropertyState } from '@vendors/generic/control-observation'
 
 /*
@@ -76,5 +81,59 @@ export function canonSubjectChoice(camera: object, view: string, requested: stri
               : [lastSubject.get(camera), 'Auto', ...subjects]
     const choice = wanted.find(subject => known(subject) && advertised.includes(subject))
     if (!known(choice)) throw new CameraRefusedError(id, `Canon does not offer ${requested} as the subject to detect now`)
+    return choice
+}
+
+/*
+ * The EOS R movie record (0xD29E) carries the frame size and frame rate together, offered as
+ * videoQuality and frameRate besides the whole record as videoFormat. A view offers only the camera's
+ * records that keep the other view and the rest of the record (container, compression, option).
+ */
+
+export const CanonMovieFrameSize = view('CanonMovieFrameSize', 'Movie frame size (from the movie record)', canonMovieRecordFrameSizes)
+export const CanonMovieFrameRate = view('CanonMovieFrameRate', 'Movie frame rate (from the movie record)', canonMovieRecordFrameRates)
+
+const RECORD = 'CanonMovieRecord'
+type Record = CanonMovieRecordValue
+
+const isRecord = (value: unknown): value is Record =>
+    typeof value === 'object' && value !== null && 'wireValues' in value && 'key' in value
+/** The record's fields other than one view's: what a view's choice must keep. */
+const rest = (record: Record, part: 'frameSize' | 'frameRate') =>
+    JSON.stringify([record.container, record.compression, part === 'frameSize' ? record.frameRate : record.frameSize, part === 'frameRate' ? record.wireValues[6] : undefined])
+
+function recordViews(record: Record, choices: readonly Record[], writable: boolean, code: number): PropertyState[] {
+    const states: PropertyState[] = []
+    for (const [name, part] of [
+        [CanonMovieFrameSize.name, 'frameSize'],
+        [CanonMovieFrameRate.name, 'frameRate'],
+    ] as const) {
+        const value = record[part]
+        if (value === undefined) continue
+        const allowedValues = [
+            ...new Set(choices.filter(choice => choice[part] !== undefined && rest(choice, part) === rest(record, part)).map(choice => choice[part]!)),
+        ]
+        states.push({ code, name, value, allowedValues, writable: writable && allowedValues.length > 0 })
+    }
+    return states
+}
+
+/** The frame size and frame rate views of the camera's movie record, from its raw (codec-decoded) state. */
+export function canonMovieRecordViewStates(raw: readonly { name: string; code: number; value: unknown; allowedValues?: unknown[]; access: string }[]): PropertyState[] {
+    const source = raw.find(state => state.name === RECORD)
+    if (!source || !isRecord(source.value)) return []
+    const choices = (source.allowedValues ?? []).filter(isRecord)
+    return recordViews(source.value, choices, source.access === 'GetSet' && choices.length > 0, source.code)
+}
+
+export const isCanonMovieRecordView = (name: string) => name === CanonMovieFrameSize.name || name === CanonMovieFrameRate.name
+
+/** The advertised movie record a view write sends: the requested part, with the rest of the current record. */
+export function canonMovieRecordChoice(view: string, requested: string, current: unknown, choices: readonly unknown[]): Record {
+    const part = view === CanonMovieFrameSize.name ? 'frameSize' : 'frameRate'
+    const id = part === 'frameSize' ? 'videoQuality' : 'frameRate'
+    if (!isRecord(current)) throw new CameraRefusedError(id, 'Canon movie record is not readable now')
+    const choice = choices.filter(isRecord).find(candidate => candidate[part] === requested && rest(candidate, part) === rest(current, part))
+    if (!choice) throw new CameraRefusedError(id, `Canon does not offer ${requested} with the current movie settings`)
     return choice
 }

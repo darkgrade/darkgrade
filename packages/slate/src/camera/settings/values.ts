@@ -3,6 +3,7 @@ import type { ExposureTime } from '@camera/exposure-time'
 import type { CodecType } from '@ptp/types/codec'
 import type { CanonImageFormat, CanonImageFormatLabel } from '@vendors/canon/datasets/canon-image-format-dataset'
 import type { CanonMovieFormat } from '@vendors/canon/datasets/canon-movie-format-dataset'
+import type { CanonMovieRecordValue } from '@vendors/canon/datasets/canon-movie-record-dataset'
 import type { CanonicalValueNames, CodecValue, NamedControlValue } from '@vendors/control-properties'
 import type * as sony from '@vendors/sony/definitions/sony-property-definitions'
 import type * as nikon from '@vendors/nikon/definitions/nikon-format-property-definitions'
@@ -242,7 +243,7 @@ export type CanonMovieRecord = `${string} fps · ${CanonMovieFormat['container']
  * A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's
  * complete movie record. A raw number a body reports without a name is not a value to write.
  */
-export type VideoFormat = Exclude<CodecValue<'videoFormat'>, CanonMovieFormat | number> | CanonMovieRecord
+export type VideoFormat = Exclude<CodecValue<'videoFormat'>, CanonMovieFormat | CanonMovieRecordValue | number> | CanonMovieRecord
 /** A video quality (bit rate, sampling and depth), as the vendor codecs name it: `150M 4:2:0 10-bit`. */
 export type VideoQuality = CodecValue<'videoQuality'>
 /** A frame rate: `24p`, `23.98p`, `60p`, `50i`. */

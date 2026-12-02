@@ -1,5 +1,6 @@
 import { CanonImageFormatCodec } from '@vendors/canon/datasets/canon-image-format-dataset'
 import { CanonMovieFormatCodec } from '@vendors/canon/datasets/canon-movie-format-dataset'
+import { CanonMovieRecordCodec } from '@vendors/canon/datasets/canon-movie-record-dataset'
 import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import { baseCodecs, createEnumCodec, type CodecInstance, type EnumValue, type PTPRegistry } from '@ptp/types/codec'
 import { PropertyAccess, PropertyDefinition } from '@ptp/types/property'
@@ -412,6 +413,8 @@ export const CanonRecordStatus = enumProperty(0xd1b8, 'CanonRecordStatus', 'Movi
 export const CanonLvViewTypeSelect = uint16Property(0xd1bc, 'CanonLvViewTypeSelect', 'Canon Live View Type Select')
 export const CanonMovieSize = uint32Property(0xd1bb, 'CanonMovieSize', 'Canon movie recording size/format (camera-specific raw value)')
 
+/** The EOS R movie record (0xD29E): frame size, exact frame rate, container and compression; see its dataset. */
+export const CanonMovieRecord = codecProperty(0xd29e, 'CanonMovieRecord', 'Canon movie frame size, frame rate, container and compression (EOS R)', UINT32, registry => new CanonMovieRecordCodec(registry))
 export const CanonMovieFormat = codecProperty(0xd1cd, 'CanonMovieFormat', 'Canon movie resolution, frame rate, container, and compression', UINT32, registry => new CanonMovieFormatCodec(registry))
 
 export const CanonContinuousAutofocus = enumProperty(0xd1c9, 'CanonContinuousAutofocus', 'Canon continuous autofocus mode', 'uint32', [
@@ -488,6 +491,7 @@ export const canonPropertyRegistry = {
     CanonLvViewTypeSelect,
     CanonMovieSize,
     CanonMovieFormat,
+    CanonMovieRecord,
     CanonContinuousAutofocus,
     CanonFlashChargingState,
     CanonAloMode,

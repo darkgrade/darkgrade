@@ -10,7 +10,14 @@ import {
     type ControlWrite,
 } from '@vendors/generic/control-observation'
 import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
-import { canonSubjectChoice, canonSubjectViewStates, isCanonSubjectView } from '@vendors/canon/control-views'
+import {
+    canonMovieRecordChoice,
+    canonMovieRecordViewStates,
+    canonSubjectChoice,
+    canonSubjectViewStates,
+    isCanonMovieRecordView,
+    isCanonSubjectView,
+} from '@vendors/canon/control-views'
 
 /*
  * Canon's controls(): one EOS event inventory read in bulk; movie and photo formats are written as
@@ -41,7 +48,7 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
             ...(state.unrecognized && { unrecognized: state.unrecognized }),
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
-    const all = [...states, ...canonSubjectViewStates(camera, states)]
+    const all = [...states, ...canonSubjectViewStates(camera, states), ...canonMovieRecordViewStates(camera.listPropertyStates())]
     return { states: canonFocusModeStates(all, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
 }
 
@@ -53,6 +60,18 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
         const subject = driver.registry.properties.CanonSubjectToDetect
         const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []
         await driver.set(subject, canonSubjectChoice(driver, state.source.name, requested, advertised))
+        return
+    }
+    if (isCanonMovieRecordView(state.source.name) || state.source.name === 'CanonMovieRecord') {
+        const record = driver.registry.properties.CanonMovieRecord
+        const choices = driver.getPropertyAllowedValues(record) ?? []
+        const current = driver.listPropertyStates().find(property => property.code === record.code)?.value
+        const choice =
+            state.source.name === 'CanonMovieRecord'
+                ? choices.find(candidate => candidate.label === requested)
+                : canonMovieRecordChoice(state.source.name, requested, current, choices)
+        if (!choice) throw new CameraRefusedError(id, 'Canon movie record is no longer advertised')
+        await driver.set(record, choice)
         return
     }
     if (id === 'videoFormat') {

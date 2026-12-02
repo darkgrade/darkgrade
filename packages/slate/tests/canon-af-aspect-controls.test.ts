@@ -109,3 +109,95 @@ describe('Canon subject detection', () => {
         expect(controls.detectionSubject).toBeUndefined()
     })
 })
+
+// ---------------------------------------------------------------- EOS R movie record (0xD29E)
+
+const RECORD = 0xd29e
+const words = (...fields: number[]) => {
+    const view = new DataView(new ArrayBuffer(fields.length * 4))
+    fields.forEach((field, index) => view.setUint32(index * 4, field, true))
+    return new Uint8Array(view.buffer)
+}
+const concat = (...parts: Uint8Array[]) => {
+    const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
+    let offset = 0
+    for (const part of parts) out.set(part, (offset += part.length) - part.length)
+    return out
+}
+/** A record as the R6 Mark III sends it: [32, nominal x100, size, 3, 1, 0, option, exact x100]. */
+const record = (nominal: number, size: number, exact: number, option = 0) => [32, nominal, size, 3, 1, 0, option, exact]
+const uhd2997 = record(3000, 5, 2997),
+    uhd5994 = record(6000, 5, 5994),
+    uhd2997Option = record(3000, 5, 2997, 16),
+    dci2400 = record(2400, 7, 2400),
+    fhd2997 = record(3000, 0, 2997),
+    fhd17982 = record(18000, 0, 17982)
+
+function canonRecordBody(current: number[], choices: number[][]) {
+    const camera = new Camera({ vendorId: 0x04a9, transport: fakeTransport(), keepAlive: false })
+    const driver = protocolSession(camera).driver as CanonCamera
+    Reflect.set(driver, 'supportedOperations', new Set([0x1001]))
+    let value = current
+    const writes: number[][] = []
+    const send = async (operation: OperationDefinition, _parameters: unknown, data?: Uint8Array) => {
+        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(camera, [], [0x1001, 0x9110, 0x9116]) }
+        if (operation.name === 'CanonSetPropValue') {
+            const view = new DataView(data!.buffer, data!.byteOffset, data!.byteLength)
+            expect(view.getUint32(4, true)).toBe(RECORD)
+            value = Array.from({ length: 8 }, (_, index) => view.getUint32(8 + index * 4, true))
+            writes.push(value)
+            return { code: 0x2001 }
+        }
+        expect(operation.name).toBe('CanonGetEventData')
+        const valueEvent = concat(words(12 + 32, 0xc189, RECORD), words(...value))
+        const choicesEvent = concat(words(20 + choices.length * 32, 0xc18a, RECORD, 3, choices.length), ...choices.map(choice => words(...choice)))
+        return { code: 0x2001, data: canonEvents(driver.registry, [canonValue(FIXED_MOVIE, 1), valueEvent, choicesEvent]) }
+    }
+    vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
+    return { camera, writes }
+}
+
+describe('Canon EOS R movie record', () => {
+    const choices = [uhd5994, uhd2997, uhd2997Option, dci2400, fhd17982, fhd2997]
+
+    it('names the record, its frame size and its exact frame rate', async () => {
+        const { camera } = canonRecordBody(uhd2997, choices)
+        const { controls } = await camera.getCapabilities()
+        expect(controls.videoFormat).toMatchObject({ value: '3840x2160 29.97 fps · MP4 · IPB (Standard)', writable: true })
+        expect(controls.videoFormat?.allowedValues).toContain('3840x2160 (option 16) 29.97 fps · MP4 · IPB (Standard)')
+        expect(controls.videoFormat?.allowedValues).toContain('2048x1080 24 fps · MP4 · IPB (Standard)')
+        expect(controls.videoQuality).toMatchObject({ value: '3840x2160', allowedValues: ['3840x2160', '3840x2160 (option 16)', '1920x1080'] })
+        expect(controls.frameRate).toMatchObject({ value: '29.97p', allowedValues: ['59.94p', '29.97p'] })
+        expect(await camera.getFrameRate()).toBe('29.97p')
+        expect(await camera.getVideoQuality()).toBe('3840x2160')
+    })
+
+    it('changes the frame rate and keeps the frame size, and the frame size keeping the rate', async () => {
+        const { camera, writes } = canonRecordBody(uhd2997, choices)
+        expect(await camera.setFrameRate('59.94p')).toBe('59.94p')
+        expect(writes.at(-1)).toEqual(uhd5994)
+        expect(await camera.setFrameRate('29.97p')).toBe('29.97p')
+        expect(await camera.setVideoQuality('1920x1080')).toBe('1920x1080')
+        expect(writes.at(-1)).toEqual(fhd2997)
+    })
+
+    it('sets a whole record by its label', async () => {
+        const { camera, writes } = canonRecordBody(uhd2997, choices)
+        expect(await camera.setVideoFormat('2048x1080 24 fps · MP4 · IPB (Standard)')).toBe('2048x1080 24 fps · MP4 · IPB (Standard)')
+        expect(writes).toEqual([dci2400])
+    })
+
+    it('refuses a frame rate the current frame size does not offer, without a write', async () => {
+        const { camera, writes } = canonRecordBody(uhd2997, choices)
+        await expect(camera.setFrameRate('179.82p')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+    })
+
+    it('keeps the record\'s numbers for a size code Slate cannot name, and offers no frame size for it', async () => {
+        const { camera } = canonRecordBody(record(3000, 4, 2997), [record(3000, 4, 2997), uhd2997])
+        const { controls } = await camera.getCapabilities()
+        expect(controls.videoFormat?.value).toBe('size 4 29.97 fps · MP4 · IPB (Standard)')
+        expect(controls.videoQuality).toBeUndefined()
+        expect(controls.frameRate?.value).toBe('29.97p')
+    })
+})

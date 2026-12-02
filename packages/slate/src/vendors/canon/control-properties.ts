@@ -1,7 +1,7 @@
 import { formatExposureCompensation, type ExposureMode, type MeteringMode } from '@camera/settings/values'
 import type { CodecType } from '@ptp/types/codec'
 import * as canon from '@vendors/canon/definitions/canon-property-definitions'
-import { CanonDetectionSubject, CanonSubjectDetection } from '@vendors/canon/control-views'
+import { CanonDetectionSubject, CanonMovieFrameRate, CanonMovieFrameSize, CanonSubjectDetection } from '@vendors/canon/control-views'
 import type { ControlPropertyMap, ControlValueNameTable, ControlValueTable } from '@vendors/control-properties'
 import { fNumberLabel, isoLabel, lookup } from '@vendors/generic/control-properties'
 
@@ -34,7 +34,10 @@ export const canonControlProperties = {
     // "Subject to detect" (0xD229) as two settings, see `@vendors/canon/control-views`.
     subjectDetection: [CanonSubjectDetection],
     detectionSubject: [CanonDetectionSubject],
-    videoFormat: [canon.CanonMovieFormat],
+    // The EOS 80D's movie format (0xD1CD) or an EOS R body's movie record (0xD29E); each body has one.
+    videoFormat: [canon.CanonMovieFormat, canon.CanonMovieRecord],
+    videoQuality: [CanonMovieFrameSize],
+    frameRate: [CanonMovieFrameRate],
     audioRecording: [canon.CanonMovieSoundRecording],
 } as const satisfies ControlPropertyMap
 
