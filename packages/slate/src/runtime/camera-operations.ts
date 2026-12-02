@@ -1868,7 +1868,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "30i",
                     "25i",
                     "200p",
-                    "240p"
+                    "239.76p"
                 ],
                 "required": true,
                 "description": "the new frame rate",

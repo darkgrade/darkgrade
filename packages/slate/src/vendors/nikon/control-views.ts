@@ -40,7 +40,23 @@ const frameSizes = [
     '1920x1080 4x slow motion',
     '1920x1080 5x slow motion',
 ] as const
-const frameRates = ['24p', '25p', '30p', '50p', '60p', '100p', '120p', '200p', '240p'] as const
+/**
+ * Frame rates by their actual frequency, in Sony's spellings: Nikon's menus say 24p, 30p, 60p, 120p and
+ * 240p for 23.976, 29.97, 59.94, 119.88 and 239.76 fps (its user manuals' footnote; a Z6 III "24p" clip
+ * probed 24000/1001, darkgrade02, 2026-12-02). 25p, 50p, 100p and 200p are exact.
+ */
+const nikonRates: Readonly<Record<number, string>> = {
+    24: '23.98p',
+    25: '25p',
+    30: '29.97p',
+    50: '50p',
+    60: '59.94p',
+    100: '100p',
+    120: '119.88p',
+    200: '200p',
+    240: '239.76p',
+}
+const frameRates = ['23.98p', '25p', '29.97p', '50p', '59.94p', '100p', '119.88p', '200p', '239.76p'] as const
 const photoFormats = ['JPEG', 'RAW', 'RAW+JPEG'] as const
 const jpegQualities = ['Basic', 'Basic★', 'Normal', 'Normal★', 'Fine', 'Fine★'] as const
 const detections = ['Off', 'On'] as const
@@ -61,9 +77,10 @@ export function nikonMovieFrame(raw: number | bigint): { frameSize: string; fram
     if (special !== 0 && !slowMotion) return undefined
     if (special === 0 && supplement !== 0) return undefined
     const frameSize = `${width}x${height}${slowMotion ?? ''}`
-    const frameRate = `${rate}${scan === 1 ? 'i' : 'p'}`
-    if (!(frameSizes as readonly string[]).includes(frameSize) || !(frameRates as readonly string[]).includes(frameRate))
-        return undefined
+    // No Z body offers an interlaced size; one would need its own field rate and is left unnamed.
+    const frameRate = scan === 0 ? nikonRates[rate] : undefined
+    if (frameRate === undefined) return undefined
+    if (!(frameSizes as readonly string[]).includes(frameSize)) return undefined
     return { frameSize, frameRate }
 }
 

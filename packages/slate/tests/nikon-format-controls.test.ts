@@ -99,8 +99,9 @@ function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> 
 
 describe('Nikon packed values', () => {
     it('reads the frame size and rate from "Image size/frame rate"', () => {
-        expect(nikonMovieFrame(uhd30)).toEqual({ frameSize: '3840x2160', frameRate: '30p' })
-        expect(nikonMovieFrame(fhd30Slow)).toEqual({ frameSize: '1920x1080 4x slow motion', frameRate: '30p' })
+        expect(nikonMovieFrame(uhd30)).toEqual({ frameSize: '3840x2160', frameRate: '29.97p' })
+        expect(nikonMovieFrame(frame(3840, 2160, 25))).toEqual({ frameSize: '3840x2160', frameRate: '25p' })
+        expect(nikonMovieFrame(fhd30Slow)).toEqual({ frameSize: '1920x1080 4x slow motion', frameRate: '29.97p' })
         expect(nikonMovieFrame(frame(1234, 567, 30))).toBeUndefined()
         expect(nikonMovieFrame(uhd30 | (1n << 24n))).toBeUndefined()
     })
@@ -127,7 +128,7 @@ describe('Nikon video settings', () => {
         expect(controls.videoFormat).toMatchObject({ value: 'H.265 10-bit (MOV)', writable: true })
         expect(controls.videoFormat?.allowedValues).toEqual(['H.264 8-bit (MP4)', 'H.265 8-bit (MOV)', 'H.265 10-bit (MOV)', 'N-RAW 12-bit (NEV)'])
         expect(controls.videoQuality).toMatchObject({ value: '3840x2160', allowedValues: ['3840x2160', '1920x1080', '1920x1080 4x slow motion'] })
-        expect(controls.frameRate).toMatchObject({ value: '30p', allowedValues: ['30p', '60p', '120p'], writable: true })
+        expect(controls.frameRate).toMatchObject({ value: '29.97p', allowedValues: ['29.97p', '59.94p', '119.88p'], writable: true })
         expect(controls.focusArea).toMatchObject({ value: 'Single Point', allowedValues: ['Single Point', 'Auto Area', 'Wide S', 'Tracking'] })
         expect(controls.subjectDetection).toMatchObject({ value: 'On', allowedValues: ['Off', 'On'] })
         expect(controls.detectionSubject).toMatchObject({ value: 'People', allowedValues: ['Auto', 'People', 'Animals', 'Vehicles', 'Planes'] })
@@ -142,8 +143,8 @@ describe('Nikon video settings', () => {
         expect(await camera.getVideoFormat()).toBe('H.265 10-bit (MOV)')
         expect(await camera.setVideoFormat('H.264 8-bit (MP4)')).toBe('H.264 8-bit (MP4)')
         expect(await camera.getVideoQuality()).toBe('3840x2160')
-        expect(await camera.getFrameRate()).toBe('30p')
-        expect(await camera.setFrameRate('60p')).toBe('60p')
+        expect(await camera.getFrameRate()).toBe('29.97p')
+        expect(await camera.setFrameRate('59.94p')).toBe('59.94p')
         expect(await camera.getFocusArea()).toBe('Single Point')
         expect(await camera.getSubjectDetection()).toBe('On')
         expect(await camera.getDetectionSubject()).toBe('People')
@@ -153,7 +154,7 @@ describe('Nikon video settings', () => {
 
     it('changes the frame rate and keeps the frame size', async () => {
         const { camera, writes } = nikonBody('video')
-        expect((await camera.setControl('frameRate', '60p')).value).toBe('60p')
+        expect((await camera.setControl('frameRate', '59.94p')).value).toBe('59.94p')
         expect(writes).toEqual([{ code: code.screenSize, value: uhd60 }])
         expect((await camera.getCapabilities()).controls.videoQuality?.value).toBe('3840x2160')
     })
@@ -166,7 +167,7 @@ describe('Nikon video settings', () => {
 
     it('refuses a frame rate the current frame size does not offer, without a write', async () => {
         const { camera, writes } = nikonBody('video')
-        await expect(camera.setControl('frameRate', '240p')).rejects.toBeInstanceOf(CameraRefusedError)
+        await expect(camera.setControl('frameRate', '239.76p')).rejects.toBeInstanceOf(CameraRefusedError)
         expect(writes).toEqual([])
     })
 
