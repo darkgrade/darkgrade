@@ -249,6 +249,19 @@ describe('Sony recording through the generic Camera', () => {
         expect(sony.modeWrites).toEqual([sonyMovieManual, sonyManual])
     })
 
+    it('returns a clip finalized after the Stop timeout without releasing the record button again', async () => {
+        const sony = sonyCamera()
+        await settled(sony.camera.startRecording())
+        sony.body.stopWorks = false
+        expect(await failure(sony.camera.stopRecording())).toBeInstanceOf(CameraConfirmationError)
+
+        sony.body.recording = 0
+        sony.card.finalize('C0002.MP4')
+        expect((await settled(sony.camera.stopRecording())).name).toBe('C0002.MP4')
+        expect(sony.stop).toHaveBeenCalledOnce()
+        expect(sony.modeWrites).toEqual([sonyMovieManual, sonyManual])
+    })
+
     it('says so when the camera stopped but no new clip reached the card, after restoring the mode', async () => {
         const sony = sonyCamera()
         await settled(sony.camera.startRecording())
@@ -372,14 +385,16 @@ const canonEvent = {
     fixedMovie: 0xd1c2,
 }
 
-function canonCamera(options: { movie?: boolean; sound?: number; access?: number } = {}) {
+function canonCamera(
+    options: { movie?: boolean; sound?: number; access?: number; captureDestination?: number; announceOldClipOnModeChange?: boolean } = {}
+) {
     const camera = new Camera({ vendorId: 0x04a9, transport: transport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     const registry = driver.registry
     const card = simulatedCard(registry, options.access ?? 0)
     const values = new Map<number, number>([
         [canonEvent.destination, 0],
-        [canonEvent.captureDestination, 2],
+        [canonEvent.captureDestination, options.captureDestination ?? 2],
         [canonEvent.exposureMode, 1],
         [canonEvent.sound, options.sound ?? 2],
         [canonEvent.fixedMovie, options.movie ? 1 : 0],
@@ -393,6 +408,7 @@ function canonCamera(options: { movie?: boolean; sound?: number; access?: number
     const writes: [number, number][] = []
     // Each GetEvent reports every value and choice list, then the files announced since the last one.
     const announced: Uint8Array[] = []
+    if (options.announceOldClipOnModeChange) card.finalize('MVI_0000.MP4', 2048)
     const events = () =>
         canonEvents(registry, [
             ...[...values].map(([code, value]) => canonValue(code, value)),
@@ -415,6 +431,8 @@ function canonCamera(options: { movie?: boolean; sound?: number; access?: number
         if (operation.name === 'CanonMovieSelectSwitchOn' || operation.name === 'CanonMovieSelectSwitchOff') {
             commands.push(operation.name)
             values.set(canonEvent.fixedMovie, operation.name === 'CanonMovieSelectSwitchOn' ? 1 : 0)
+            if (operation.name === 'CanonMovieSelectSwitchOn' && options.announceOldClipOnModeChange)
+                announced.push(canonObjectAdded(2, 'MVI_0000.MP4', 2048, 0x10001))
             return { code: 0x2001 }
         }
         throw new Error(`Unexpected Canon operation ${operation.name}`)
@@ -424,14 +442,16 @@ function canonCamera(options: { movie?: boolean; sound?: number; access?: number
     const start = vi.spyOn(driver, 'sendStartRecording').mockImplementation(async () => {
         if (body.startWorks) values.set(canonEvent.destination, 4)
     })
-    const stop = vi.spyOn(driver, 'sendStopRecording').mockImplementation(async () => {
-        if (!body.stopWorks) return
+    const finalize = () => {
         values.set(canonEvent.destination, 0)
         card.finalize('MVI_0002.MP4', 8192)
         const handle = Math.max(...card.files.keys())
         announced.push(canonObjectAdded(handle, 'MVI_0002.MP4', 8192, 0x10001))
+    }
+    const stop = vi.spyOn(driver, 'sendStopRecording').mockImplementation(async () => {
+        if (body.stopWorks) finalize()
     })
-    return { camera, driver, body, values, writes, commands, start, stop }
+    return { camera, driver, body, values, writes, commands, start, stop, finalize }
 }
 
 /** The id listMedia gives the clip: the same card object, name and size. */
@@ -449,6 +469,12 @@ describe('Canon recording through the generic Camera', () => {
         expect(canon.commands).toEqual(['CanonMovieSelectSwitchOn', 'CanonMovieSelectSwitchOff'])
         expect(canon.start).toHaveBeenCalledOnce()
         expect(canon.stop).toHaveBeenCalledOnce()
+    })
+
+    it('ignores a card movie announced during mode selection before Record', async () => {
+        const canon = canonCamera({ announceOldClipOnModeChange: true })
+        await settled(canon.camera.startRecording())
+        expect(await settled(canon.camera.stopRecording())).toEqual({ mediaId: canonClipId(3), name: 'MVI_0002.MP4', sizeBytes: 8192 })
     })
 
     it('records with sound off after setAudioRecording("Off"): Record and Stop write no sound change', async () => {
@@ -490,6 +516,20 @@ describe('Canon recording through the generic Camera', () => {
         expect(error).toBeInstanceOf(CameraOutcomeUnknownError)
         expect(canon.commands).toEqual(['CanonMovieSelectSwitchOn'])
         expect(await canon.camera.getRecordingState()).toBe('recording')
+    })
+
+    it('restores the capture destination once a late Stop finishes, without sending a second Stop', async () => {
+        const canon = canonCamera({ captureDestination: 4 })
+        await settled(canon.camera.startRecording())
+        canon.body.stopWorks = false
+        expect(await failure(canon.camera.stopRecording())).toBeInstanceOf(CameraConfirmationError)
+        expect(canon.values.get(canonEvent.captureDestination)).toBe(2)
+
+        canon.finalize()
+        expect((await settled(canon.camera.stopRecording())).mediaId).toBe(canonClipId(2))
+        expect(canon.stop).toHaveBeenCalledOnce()
+        expect(canon.values.get(canonEvent.captureDestination)).toBe(4)
+        expect(canon.commands).toEqual(['CanonMovieSelectSwitchOn', 'CanonMovieSelectSwitchOff'])
     })
 
     it('after recover on the same Camera: Stop is sent once, movie mode is put back, and a new file is not claimed', async () => {

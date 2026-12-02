@@ -1318,12 +1318,15 @@ export class CanonCamera extends GenericCamera {
                 if (!cards.some(card => card.writable && card.freeBytes > 0))
                     throw new CameraRefusedError('startRecording', 'Insert a writable memory card with free space before recording')
             },
-            prepare: () => this.openMovieMode(),
-            listHandles: async () => {
-                clipWatch?.stop()
-                clipWatch = this.watchAddedObjects(name => mediaKind(name) === 'clip')
-                return new Set<number>()
+            prepare: async () => {
+                const restore = await this.openMovieMode()
+                return async () => {
+                    clipWatch?.stop()
+                    clipWatch = undefined
+                    await restore()
+                }
             },
+            listHandles: async () => new Set<number>(),
             findClip: async () => {
                 const watch = clipWatch
                 if (!watch) throw new Error('No Canon recording was watched for its clip')
@@ -1342,7 +1345,10 @@ export class CanonCamera extends GenericCamera {
                     if (clipWatch === watch) clipWatch = undefined
                 }
             },
-            sendStart: () => this.sendStartRecording(),
+            sendStart: () => {
+                clipWatch = this.watchAddedObjects(name => mediaKind(name) === 'clip')
+                return this.sendStartRecording()
+            },
             sendStop: () => this.sendStopRecording(),
         }
     }

@@ -44,6 +44,7 @@ interface RecordingSession {
     baseline: Set<number>
     handleSession: number | null
     restore?: () => Promise<void>
+    stopRequested: boolean
     stopConfirmed: boolean
     clip?: Clip
     clipError?: CameraClipNotFoundError
@@ -168,6 +169,7 @@ export function recordingCapability(vendor: VendorRecording): VideoCapability {
             baseline,
             handleSession: vendor.handleSession(),
             restore,
+            stopRequested: false,
             stopConfirmed: false,
         }
         session = prepared
@@ -220,26 +222,24 @@ export function recordingCapability(vendor: VendorRecording): VideoCapability {
     }
 
     async function stop(): Promise<Clip> {
-        if (session?.stopConfirmed) return finish(session)
-        const before = await observe()
-        if (!session && before === 'idle')
-            throw new CameraClipNotFoundError('stopRecording', 'The camera is not recording, so there is no new clip')
-        if (session && before === 'idle' && renewed(session)) {
-            // The take ended while the camera was reconnected: nothing to stop, only the setup to put back.
-            session.stopConfirmed = true
-            await locateClip(session)
-            return finish(session)
-        }
-        try {
-            await vendor.serialize(async () => {
-                await vendor.sendStop()
-                await confirmCameraValue('record_stop', 'idle', () => vendor.readState(), stopConfirmationMilliseconds)
-            })
-        } catch (error) {
-            // A lost Stop reply can still leave a confirmed idle camera; anything else keeps Stop available.
-            if ((await observe()) !== 'idle') throw transitionFailure('stopRecording', error, false)
-        }
         const stopped = session
+        if (stopped?.stopConfirmed) return finish(stopped)
+        const before = await observe()
+        if (!stopped && before === 'idle')
+            throw new CameraClipNotFoundError('stopRecording', 'The camera is not recording, so there is no new clip')
+        // A previous Stop or a reconnect can leave the camera idle by the next call.
+        if (!(stopped && before === 'idle' && (stopped.stopRequested || renewed(stopped)))) {
+            try {
+                await vendor.serialize(async () => {
+                    if (stopped) stopped.stopRequested = true
+                    await vendor.sendStop()
+                    await confirmCameraValue('record_stop', 'idle', () => vendor.readState(), stopConfirmationMilliseconds)
+                })
+            } catch (error) {
+                // A lost Stop reply can still leave a confirmed idle camera; anything else keeps Stop available.
+                if ((await observe()) !== 'idle') throw transitionFailure('stopRecording', error, false)
+            }
+        }
         if (!stopped)
             throw new CameraClipNotFoundError(
                 'stopRecording',
