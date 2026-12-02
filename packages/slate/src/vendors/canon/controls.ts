@@ -13,6 +13,9 @@ import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
 import {
     canonMovieRecordChoice,
     canonMovieRecordViewStates,
+    canonStillFormatChoice,
+    canonStillFormatViewStates,
+    isCanonStillFormatView,
     canonSubjectChoice,
     canonSubjectViewStates,
     isCanonMovieRecordView,
@@ -48,7 +51,8 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
             ...(state.unrecognized && { unrecognized: state.unrecognized }),
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
-    const all = [...states, ...canonSubjectViewStates(camera, states), ...canonMovieRecordViewStates(camera.listPropertyStates())]
+    const raw = camera.listPropertyStates()
+    const all = [...states, ...canonSubjectViewStates(camera, states), ...canonMovieRecordViewStates(raw), ...canonStillFormatViewStates(raw)]
     return { states: canonFocusModeStates(all, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
 }
 
@@ -60,6 +64,11 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
         const subject = driver.registry.properties.CanonSubjectToDetect
         const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []
         await driver.set(subject, canonSubjectChoice(driver, state.source.name, requested, advertised))
+        return
+    }
+    if (isCanonStillFormatView(state.source.name)) {
+        const source = driver.listPropertyStates().find(property => property.code === state.source.code)
+        await driver.setImageFormat(canonStillFormatChoice(state.source.name, requested, source?.value, source?.allowedValues ?? []))
         return
     }
     if (isCanonMovieRecordView(state.source.name) || state.source.name === 'CanonMovieRecord') {

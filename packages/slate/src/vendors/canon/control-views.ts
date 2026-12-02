@@ -137,3 +137,81 @@ export function canonMovieRecordChoice(view: string, requested: string, current:
     if (!choice) throw new CameraRefusedError(id, `Canon does not offer ${requested} with the current movie settings`)
     return choice
 }
+
+/*
+ * Canon's still format names the RAW and the JPEG it records together (`RAW+L`, `cM`): the JPEG's
+ * size (L, M, S, M1, M2, S1–S3) and quality (Fine; Normal is the `c` prefix, compression 2) are
+ * offered as photoSize and jpegQuality besides the whole format. A view keeps the RAW part and the
+ * other view; a RAW-only format has neither.
+ */
+
+const jpegSizes = {
+    L: 'Large',
+    M: 'Medium',
+    S: 'Small',
+    M1: 'Medium 1',
+    M2: 'Medium 2',
+    S1: 'Small 1',
+    S2: 'Small 2',
+    S3: 'Small 3',
+} as const
+const jpegQualities = { 3: 'Fine', 2: 'Normal' } as const
+
+export const CanonPhotoSize = view('CanonPhotoSize', 'JPEG size (from the still format)', Object.values(jpegSizes) as [(typeof jpegSizes)[keyof typeof jpegSizes]])
+export const CanonJpegQuality = view('CanonJpegQuality', 'JPEG quality (from the still format)', ['Fine', 'Normal'])
+
+type StillFormat = { packed: number; label: string; entries: { type: 'jpeg' | 'raw'; compression: number; code: number; label: string }[] }
+const isStillFormat = (value: unknown): value is StillFormat =>
+    typeof value === 'object' && value !== null && 'packed' in value && 'entries' in value && Array.isArray(value.entries)
+
+function stillParts(format: StillFormat): { photoSize: string; jpegQuality: string; raw: string } | undefined {
+    const jpeg = format.entries.filter(entry => entry.type === 'jpeg')
+    if (jpeg.length !== 1) return undefined
+    const size = jpegSizes[jpeg[0]!.label.replace(/^c/, '') as keyof typeof jpegSizes]
+    const quality = jpegQualities[jpeg[0]!.compression as keyof typeof jpegQualities]
+    if (!size || !quality) return undefined
+    const raw = format.entries.filter(entry => entry.type === 'raw').map(entry => entry.code).join()
+    return { photoSize: size, jpegQuality: quality, raw }
+}
+
+const STILL_SOURCES = ['CanonImageFormatSd', 'CanonImageFormat']
+const stillViews = [
+    [CanonPhotoSize.name, 'photoSize', 'jpegQuality'],
+    [CanonJpegQuality.name, 'jpegQuality', 'photoSize'],
+] as const
+
+/** The photo size and JPEG quality views of the camera's still format, from its raw (codec-decoded) state. */
+export function canonStillFormatViewStates(raw: readonly { name: string; code: number; value: unknown; allowedValues?: unknown[]; access: string }[]): PropertyState[] {
+    const source = STILL_SOURCES.map(name => raw.find(state => state.name === name)).find(state => state && isStillFormat(state.value))
+    if (!source || !isStillFormat(source.value)) return []
+    const current = stillParts(source.value)
+    if (!current) return []
+    const choices = (source.allowedValues ?? []).filter(isStillFormat)
+    return stillViews.map(([name, part, other]) => {
+        const allowedValues = [
+            ...new Set(
+                choices.flatMap(choice => {
+                    const parts = stillParts(choice)
+                    return parts && parts.raw === current.raw && parts[other] === current[other] ? [parts[part]] : []
+                })
+            ),
+        ]
+        return { code: source.code, name, value: current[part], allowedValues, writable: source.access === 'GetSet' && allowedValues.length > 0 }
+    })
+}
+
+export const isCanonStillFormatView = (name: string) => name === CanonPhotoSize.name || name === CanonJpegQuality.name
+
+/** The packed still format a view write sends: the requested part, with the RAW part and the other view kept. */
+export function canonStillFormatChoice(view: string, requested: string, current: unknown, choices: readonly unknown[]): number {
+    const [, part, other] = stillViews.find(([name]) => name === view)!
+    const id = part === 'photoSize' ? 'photoSize' : 'jpegQuality'
+    const now = isStillFormat(current) ? stillParts(current) : undefined
+    if (!now) throw new CameraRefusedError(id, 'Canon still format has no JPEG to change now')
+    const choice = choices.filter(isStillFormat).find(candidate => {
+        const parts = stillParts(candidate)
+        return parts && parts[part] === requested && parts[other] === now[other] && parts.raw === now.raw
+    })
+    if (!choice) throw new CameraRefusedError(id, `Canon does not offer ${requested} with the current still format`)
+    return choice.packed
+}

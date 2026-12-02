@@ -10,6 +10,7 @@ import type { OperationDefinition } from '@ptp/types/operation'
 import { deviceInfo, fakeTransport } from '@tests/fixtures/camera-fixtures'
 import { canonAllowedValues, canonEvents, canonValue } from '@tests/fixtures/canon-events'
 import type { CanonCamera } from '@vendors/canon/canon-camera'
+import { CanonImageFormatCodec, canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(() => vi.restoreAllMocks())
@@ -199,5 +200,73 @@ describe('Canon EOS R movie record', () => {
         expect(controls.videoFormat?.value).toBe('size 4 29.97 fps · MP4 · IPB (Standard)')
         expect(controls.videoQuality).toBeUndefined()
         expect(controls.frameRate?.value).toBe('29.97p')
+    })
+})
+
+// ---------------------------------------------------------------- still format (0xD120)
+
+const STILL = 0xd120
+/** Packed Canon still formats: high byte the first entry, low byte the second (0xff none). */
+const still = { RAW_L: 0x0c03, RAW_cL: 0x0c02, RAW_M: 0x0c13, RAW: 0x0cff, L: 0x03ff, cL: 0x02ff, M: 0x13ff, cM: 0x12ff }
+
+function canonStillBody(current: number, choices: number[]) {
+    const camera = new Camera({ vendorId: 0x04a9, transport: fakeTransport(), keepAlive: false })
+    const driver = protocolSession(camera).driver as CanonCamera
+    Reflect.set(driver, 'supportedOperations', new Set([0x1001]))
+    const codec = new CanonImageFormatCodec(driver.registry)
+    let value = current
+    const writes: number[] = []
+    const send = async (operation: OperationDefinition, _parameters: unknown, data?: Uint8Array) => {
+        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(camera, [], [0x1001, 0x9110, 0x9116]) }
+        if (operation.name === 'CanonSetPropValue') {
+            const written = codec.decode(data!.slice(8)).value.packed
+            writes.push(written)
+            value = written
+            return { code: 0x2001 }
+        }
+        expect(operation.name).toBe('CanonGetEventData')
+        const encoded = codec.encode(canonImageFormatFromPacked(value))
+        const valueEvent = concat(words(12 + encoded.length, 0xc189, STILL), encoded)
+        const encodedChoices = choices.map(packed => codec.encode(canonImageFormatFromPacked(packed)))
+        const choicesEvent = concat(
+            words(20 + encodedChoices.reduce((sum, choice) => sum + choice.length, 0), 0xc18a, STILL, 3, choices.length),
+            ...encodedChoices
+        )
+        return { code: 0x2001, data: canonEvents(driver.registry, [canonValue(FIXED_MOVIE, 0), valueEvent, choicesEvent]) }
+    }
+    vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
+    return { camera, writes }
+}
+
+describe('Canon photo size and JPEG quality', () => {
+    const choices = Object.values(still)
+
+    it('offers the JPEG size and quality of the still format, keeping its RAW part', async () => {
+        const { camera } = canonStillBody(still.RAW_L, choices)
+        const { controls } = await camera.getCapabilities()
+        expect(controls.photoFormat?.value).toBe('RAW+L')
+        expect(controls.photoSize).toMatchObject({ value: 'Large', allowedValues: ['Large', 'Medium'] })
+        expect(controls.jpegQuality).toMatchObject({ value: 'Fine', allowedValues: ['Fine', 'Normal'] })
+    })
+
+    it('changes the size keeping the quality and RAW, and the quality keeping the size', async () => {
+        const { camera, writes } = canonStillBody(still.RAW_L, choices)
+        expect(await camera.setPhotoSize('Medium')).toBe('Medium')
+        expect(await camera.setPhotoSize('Large')).toBe('Large')
+        expect(await camera.setJpegQuality('Normal')).toBe('Normal')
+        expect(writes).toEqual([still.RAW_M, still.RAW_L, still.RAW_cL])
+    })
+
+    it('has no JPEG size or quality for RAW alone', async () => {
+        const { camera } = canonStillBody(still.RAW, choices)
+        const { controls } = await camera.getCapabilities()
+        expect(controls.photoSize).toBeUndefined()
+        expect(controls.jpegQuality).toBeUndefined()
+    })
+
+    it('refuses a size the camera does not offer with this quality, without a write', async () => {
+        const { camera, writes } = canonStillBody(still.cL, [still.cL, still.L, still.M])
+        await expect(camera.setPhotoSize('Medium')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
     })
 })

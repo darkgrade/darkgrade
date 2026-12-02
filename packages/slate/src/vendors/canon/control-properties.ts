@@ -1,7 +1,14 @@
 import { formatExposureCompensation, type ExposureMode, type MeteringMode } from '@camera/settings/values'
 import type { CodecType } from '@ptp/types/codec'
 import * as canon from '@vendors/canon/definitions/canon-property-definitions'
-import { CanonDetectionSubject, CanonMovieFrameRate, CanonMovieFrameSize, CanonSubjectDetection } from '@vendors/canon/control-views'
+import {
+    CanonDetectionSubject,
+    CanonJpegQuality,
+    CanonMovieFrameRate,
+    CanonMovieFrameSize,
+    CanonPhotoSize,
+    CanonSubjectDetection,
+} from '@vendors/canon/control-views'
 import type { ControlPropertyMap, ControlValueNameTable, ControlValueTable } from '@vendors/control-properties'
 import { fNumberLabel, isoLabel, lookup } from '@vendors/generic/control-properties'
 
@@ -30,6 +37,9 @@ export const canonControlProperties = {
     focusArea: [canon.CanonLiveViewAutofocusMode],
     continuousAutofocus: [canon.CanonContinuousAutofocus],
     photoFormat: [canon.CanonImageFormat, canon.CanonImageFormatSd],
+    // The still format's JPEG size and quality, see `@vendors/canon/control-views`.
+    photoSize: [CanonPhotoSize],
+    jpegQuality: [CanonJpegQuality],
     aspectRatio: [canon.CanonMultiAspect],
     // "Subject to detect" (0xD229) as two settings, see `@vendors/canon/control-views`.
     subjectDetection: [CanonSubjectDetection],
