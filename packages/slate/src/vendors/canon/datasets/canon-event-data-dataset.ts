@@ -33,6 +33,13 @@ function addedObject(body: Uint8Array): CanonAddedObject | undefined {
 
 const imageFormatPropertyCodes = new Set([0xd120, 0xd121, 0xd122, 0xd123])
 const lengthPrefixedPropertyCodes = new Set([0xd1cd])
+/**
+ * The movie record of current EOS R bodies (0xD29E, and 0xD29F beside it): each choice is a 32-byte
+ * record that starts with its length, as an R6 Mark III (27 choices) and R8 Mark II (8) send it
+ * (darkgrade01/02, 2026-12-02). A choice that is not such a record reads as plain words, so a body
+ * that uses the code differently never fails the whole event read.
+ */
+const movieRecordPropertyCodes = new Set([0xd29e, 0xd29f])
 
 export class CanonEventDataCodec extends CustomCodec<CanonEventRecord[]> {
     encode(_value: CanonEventRecord[]): Uint8Array {
@@ -93,6 +100,12 @@ export class CanonEventDataCodec extends CustomCodec<CanonEventRecord[]> {
                             if ((word !== 1 && word !== 2) || currentOffset + valueSize > eventEnd)
                                 throw new Error('Invalid Canon image-format choice')
                             takeChoice(valueSize)
+                        } else if (
+                            movieRecordPropertyCodes.has(propCode) &&
+                            word === 32 &&
+                            currentOffset + word <= eventEnd
+                        ) {
+                            takeChoice(word)
                         } else if (lengthPrefixedPropertyCodes.has(propCode)) {
                             if (word < 4 || word % 4 !== 0 || currentOffset + word > eventEnd)
                                 throw new Error('Invalid Canon length-prefixed choice')
