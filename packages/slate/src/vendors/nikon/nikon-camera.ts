@@ -1,3 +1,4 @@
+import type { EventDefinition } from '@ptp/types/event'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
 import type {
@@ -72,6 +73,8 @@ import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 
 /** How often Nikon's event queue is read while someone is listening. */
 const NIKON_EVENT_POLL_INTERVAL_MILLISECONDS = 500
+/** How long Record waits for a Nikon to settle after entering application mode, and Stop for its finished movie. */
+const NIKON_SETTLE_MILLISECONDS = 5000
 /**
  * MfDrive steps per nudge. Nikon's USB reference takes 1–32767 lens drive steps without a unit;
  * these follow the small/medium/large steps of tethering apps and are not yet bench-calibrated.
@@ -782,7 +785,7 @@ export class NikonCamera extends GenericCamera {
             ownsLiveView = this.liveViewStatus !== 'ON'
             await this.enableLiveView()
             ownsApplicationMode = this.applicationMode !== 'ON'
-            await this.changeApplicationMode('ON')
+            await this.changeApplicationMode('ON', { settle: true })
             await this.waitForImageBufferReady()
             const prohibitionCondition = await this.get(this.registry.properties.MovieRecProhibitionCondition)
             if (prohibitionCondition !== 'none') throw new Error(`Movie recording is prohibited: ${prohibitionCondition}`)
@@ -808,12 +811,19 @@ export class NikonCamera extends GenericCamera {
     }
 
     async sendStopRecording(): Promise<void> {
-        const response = await this.send(this.registry.operations.EndMovieRecord, {})
-        if (response.code !== OK.code) throw failedWithResponse(response.code, 'EndMovieRecord')
-        await this.pollDeviceReady()
-        const unconfirmed = 'Nikon movie stop was not confirmed within ten seconds; recording mode was preserved'
-        await this.waitUntilProhibitionClears('alreadyRecording', 10000, 50, unconfirmed)
-        await this.waitForImageBufferReady()
+        const finished = this.watchEvent(this.registry.events.MovieRecordComplete)
+        try {
+            const response = await this.send(this.registry.operations.EndMovieRecord, {})
+            if (response.code !== OK.code) throw failedWithResponse(response.code, 'EndMovieRecord')
+            await this.pollDeviceReady()
+            const unconfirmed = 'Nikon movie stop was not confirmed within ten seconds; recording mode was preserved'
+            await this.waitUntilProhibitionClears('alreadyRecording', 10000, 50, unconfirmed)
+            await this.waitForImageBufferReady()
+            // Leaving application mode before the body has finished the movie file makes a Z6 III beep.
+            await finished.wait(NIKON_SETTLE_MILLISECONDS)
+        } finally {
+            finished.stop()
+        }
         await this.disableLiveView()
         await this.changeApplicationMode('OFF')
         await this.changeCameraMode('PC_CAMERA')
@@ -855,11 +865,50 @@ export class NikonCamera extends GenericCamera {
         await this.pollDeviceReady()
     }
 
-    private async changeApplicationMode(mode: 'ON' | 'OFF'): Promise<void> {
+    /**
+     * With `settle`, Record waits until the body announces its recording prohibition again (DevicePropChanged
+     * MovieRecProhibitionCondition, about a second after application mode ON on a Z6 III): a Z6 III sent
+     * StartMovieRecord before that beeps from its speaker, Silent mode or not. The card it hides from the host
+     * comes back (StoreAdded) only when application mode ends, so that is not the signal.
+     */
+    private async changeApplicationMode(mode: 'ON' | 'OFF', { settle = false } = {}): Promise<void> {
         if (this.applicationMode === mode) return
-        await this.sendApplicationMode(mode)
-        this.applicationMode = mode
-        await this.pollDeviceReady()
+        const { DevicePropChanged } = this.registry.events
+        const prohibition = this.registry.properties.MovieRecProhibitionCondition.code
+        const remounted = settle
+            ? this.watchEvent(DevicePropChanged, event => Number(event.DevicePropCode) === prohibition)
+            : undefined
+        try {
+            await this.sendApplicationMode(mode)
+            this.applicationMode = mode
+            await this.pollDeviceReady()
+            await remounted?.wait(NIKON_SETTLE_MILLISECONDS)
+        } finally {
+            remounted?.stop()
+        }
+    }
+
+    /**
+     * Listens for one Nikon event from now on. `wait` reads the event queue (reads only, never resending a
+     * command) until the event arrives, the bound passes or the queue cannot be read, and resolves either way:
+     * settling never fails a take.
+     */
+    private watchEvent(event: EventDefinition, matches: (parameters: Record<string, unknown>) => boolean = () => true) {
+        let seen = false
+        const heard = (parameters: unknown) => void (seen ||= matches((parameters ?? {}) as Record<string, unknown>))
+        this.on(event, heard)
+        return {
+            wait: async (timeoutMilliseconds: number) => {
+                const deadline = Date.now() + timeoutMilliseconds
+                while (!seen && Date.now() < deadline) {
+                    // A queue that cannot be read only ends the wait early.
+                    if (!(await this.pollEvents().then(() => true, () => false))) break
+                    if (!seen) await this.waitMs(50)
+                }
+                return seen
+            },
+            stop: () => this.off(event, heard),
+        }
     }
 
     private async sendApplicationMode(mode: 'ON' | 'OFF'): Promise<void> {

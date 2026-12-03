@@ -364,3 +364,48 @@ it('prepares remote mode before starting a Wi-Fi preview', async () => {
  expect(calls.find(call=>call.name==='ChangeCameraMode')?.params).toEqual({Mode:'REMOTE'})
  expect(calls.findIndex(call=>call.name==='ChangeCameraMode')).toBeLessThan(calls.findIndex(call=>call.name==='StartLiveView'))
 })
+
+// A Z6 III (firmware 2.00) beeps from its speaker, Silent mode or not, when Record follows application mode ON
+// before the body re-announces its prohibition (about 1 s), or when application mode ends before the movie is done.
+describe('Nikon recording waits for the body to settle around application mode', () => {
+    const queued = (send: any, calls: { name: string; params: any }[], polls: unknown[][]) => {
+        const original = send.getMockImplementation()!
+        send.mockImplementation(async (operation: any, ...rest: any[]) => {
+            const response = await original(operation, ...rest)
+            return operation.name === 'GetEventEx' ? { ...response, data: polls.shift() ?? [] } : response
+        })
+        return () => calls.map(call => call.name + (call.params?.Mode ? ' ' + call.params.Mode : ''))
+    }
+
+    it('sends StartMovieRecord only after DevicePropChanged MovieRecProhibitionCondition, and leaves application mode after MovieRecordComplete', async () => {
+        const { camera, calls, send } = fixture()
+        observe(camera, 'ON', 'VIDEO')
+        const other = { code: 0x4006, parameters: [0x5007] }
+        const prohibition = { code: 0x4006, parameters: [0xd0a4] }
+        const finished = { code: 0xc108, parameters: [0, 0] }
+        const names = queued(send, calls, [[], [other], [prohibition], [], [finished]])
+        await camera.sendStartRecording()
+        const started = names()
+        const entered = started.indexOf('ChangeApplicationMode ON')
+        const recorded = started.indexOf('StartMovieRecord')
+        expect(entered).toBeGreaterThan(-1)
+        expect(started.slice(entered, recorded).filter(name => name === 'GetEventEx')).toHaveLength(3)
+        calls.length = 0
+        await camera.sendStopRecording()
+        const stopped = names()
+        expect(stopped.indexOf('EndMovieRecord')).toBe(0)
+        const left = stopped.indexOf('ChangeApplicationMode OFF')
+        expect(stopped.slice(0, left).filter(name => name === 'GetEventEx')).toHaveLength(2)
+    })
+
+    it('records anyway when the body never announces it, after the bound', async () => {
+        vi.useFakeTimers()
+        const { camera, calls, send } = fixture()
+        observe(camera, 'ON', 'VIDEO')
+        const names = queued(send, calls, [])
+        const start = camera.sendStartRecording()
+        await vi.advanceTimersByTimeAsync(5200)
+        await start
+        expect(names()).toContain('StartMovieRecord')
+    })
+})
