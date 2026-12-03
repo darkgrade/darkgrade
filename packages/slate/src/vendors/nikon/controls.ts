@@ -188,6 +188,24 @@ export async function observeNikonControls(
     }
 }
 
+/** The tone mode properties that each belong to one video file type. */
+const toneModeFileTypes = Object.fromEntries(Object.values(nikonMovieToneModeByFileType).map(name => [name, true]))
+
+/**
+ * The photo/movie selector a property belongs to: the one inventory that lists it (Hi-Res Zoom is video
+ * only, image area and the photo tone mode photo only), the movie-named properties, or neither.
+ */
+function nikonModeOf(name: string): { mode: 'PHOTO' | 'VIDEO'; inferred: boolean } | undefined {
+    if (name.startsWith('NikonMovie') || name === 'MovieShutterAngle') return { mode: 'VIDEO', inferred: false }
+    if (name === 'NikonPhotoShutterSpeed' || name === 'NikonStillFocusMode') return { mode: 'PHOTO', inferred: false }
+    const listed = (map: ControlPropertyMap) => Object.values(map).some(properties => properties.some(property => property.name === name))
+    const photo = listed(nikonPhotoControlProperties),
+        movie = listed(nikonMovieControlProperties)
+    if (movie && !photo) return { mode: 'VIDEO', inferred: true }
+    if (photo && !movie) return { mode: 'PHOTO', inferred: true }
+    return undefined
+}
+
 /** One admitted Nikon write: the mode and shutter guards, then the advertised encoding, sent once. */
 export async function writeNikonControl(driver: NikonCamera, { id, state, requested, vendorLabel }: ControlWrite): Promise<void> {
     const view = nikonControlView(state.source.name)
@@ -206,14 +224,23 @@ export async function writeNikonControl(driver: NikonCamera, { id, state, reques
         await driver.set(property, descriptor.supportedValuesDecoded![index])
         return
     }
-    const expectedMode =
-        state.source.name.startsWith('NikonMovie') || state.source.name === 'MovieShutterAngle'
-            ? 'VIDEO'
-            : state.source.name === 'NikonPhotoShutterSpeed' || state.source.name === 'NikonStillFocusMode'
-              ? 'PHOTO'
-              : undefined
-    if (expectedMode && (await driver.get(driver.registry.properties.LiveViewSelector)) !== expectedMode)
-        throw new CameraRefusedError(id, 'Nikon photo/movie mode changed before the control write')
+    const expectedMode = nikonModeOf(state.source.name)
+    if (expectedMode) {
+        const selector = await driver.get(driver.registry.properties.LiveViewSelector).catch(error => {
+            // A body without the selector (no photo/movie switch) has only the mode its inventory was read in.
+            if (expectedMode.inferred && error instanceof PTPResponseError && [0x2005, 0x200a].includes(error.code)) return undefined
+            throw error
+        })
+        if (selector !== undefined && selector !== expectedMode.mode)
+            throw new CameraRefusedError(id, 'Nikon photo/movie mode changed before the control write')
+    }
+    // Each 10-bit file type has its own tone mode: one chosen for an earlier file type is not written.
+    if (state.source.name in toneModeFileTypes) {
+        const fileType = await driver.propertyDescriptor(driver.registry.properties.NikonMovieFileType)
+        const raw = fileType.currentValueRaw
+        if (typeof raw !== 'number' || nikonMovieToneModeByFileType[raw] !== state.source.name)
+            throw new CameraRefusedError(id, 'Nikon video file type changed before the tone mode write')
+    }
     if (state.source.name === 'MovieShutterAngle') {
         if ((await driver.get(driver.registry.properties.MovieShutterMode)) !== 'SHUTTER_ANGLE')
             throw new CameraRefusedError(id, 'Nikon shutter mode changed before the control write')
