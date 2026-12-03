@@ -7,6 +7,7 @@ import {
     CanonMovieFrameRate,
     CanonMovieFrameSize,
     CanonPhotoSize,
+    CanonRawCompression,
     CanonSubjectDetection,
 } from '@vendors/canon/control-views'
 import type { ControlPropertyMap, ControlValueNameTable, ControlValueTable } from '@vendors/control-properties'
@@ -40,6 +41,7 @@ export const canonControlProperties = {
     // The still format's JPEG size and quality, see `@vendors/canon/control-views`.
     photoSize: [CanonPhotoSize],
     jpegQuality: [CanonJpegQuality],
+    rawCompression: [CanonRawCompression],
     aspectRatio: [canon.CanonMultiAspect],
     digitalZoom: [canon.CanonDigitalZoom],
     // "Subject to detect" (0xD229) as two settings, see `@vendors/canon/control-views`.

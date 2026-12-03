@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 afterEach(() => vi.restoreAllMocks())
 
 const UINT8 = 2,
+    INT16 = 3,
     UINT16 = 4,
     UINT32 = 6,
     UINT64 = 8
@@ -34,6 +35,9 @@ const code = {
     h265Tone: 0x0001d001,
     nRawTone: 0x0001d028,
     photoTone: 0x0001d01c,
+    movieMicrophone: 0xd0a2,
+    movieExposureBias: 0xd1ab,
+    movieMetering: 0xd1af,
 }
 
 /** "Image size/frame rate" as the Z6 III packs it: width, height, rate, then scan and special shooting. */
@@ -206,6 +210,27 @@ describe('Nikon video settings', () => {
         ])
         await camera.setControl('detectionSubject', 'Animals')
         expect(writes.at(-1)).toEqual({ code: code.movieSubjectDetection, value: 3 })
+    })
+
+    it("uses video mode's own exposure compensation, metering and audio input", async () => {
+        // Z6 III §6.5.12.4, §6.5.3.60, §6.5.3.71: the standard 0x5010 and 0x500B are settable in photo mode only.
+        const { camera, writes } = nikonBody('video', {
+            [code.movieExposureBias]: { datatype: INT16, current: 333, choices: [-333, 0, 333, 666] },
+            [code.movieMetering]: { datatype: UINT16, current: 3, choices: [2, 3, 0x8010] },
+            [code.movieMicrophone]: { datatype: UINT8, current: 0, choices: [0, 1, 2] },
+        })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.exposureCompensation).toMatchObject({ value: '+0.3', source: { name: 'NikonMovieExposureBiasCompensation' } })
+        expect(controls.meteringMode).toMatchObject({ value: 'Multi', allowedValues: ['Center-weighted', 'Multi', 'Highlight'] })
+        expect(controls.audioRecording).toMatchObject({ value: 'On', allowedValues: ['On', 'On (manual level)', 'Off'] })
+        await camera.setControl('exposureCompensation', '+0.7')
+        await camera.setControl('meteringMode', 'Highlight')
+        await camera.setAudioRecording('Off')
+        expect(writes).toEqual([
+            { code: code.movieExposureBias, value: 666 },
+            { code: code.movieMetering, value: 0x8010 },
+            { code: code.movieMicrophone, value: 2 },
+        ])
     })
 
     it('offers the tone mode of the current file type as the picture profile', async () => {

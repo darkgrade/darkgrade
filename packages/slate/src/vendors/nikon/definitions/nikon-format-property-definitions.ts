@@ -1,3 +1,4 @@
+import * as standard from '@ptp/definitions/property-definitions'
 import { createOpenEnumCodec } from '@ptp/types/codec'
 import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import type { PropertyDefinition } from '@ptp/types/property'
@@ -139,7 +140,35 @@ export const nikonMovieToneModeByFileType: Readonly<Record<number, string>> = {
     0x00110c00: 'NikonMovieProResRawToneMode',
 }
 
+/**
+ * Video mode's own exposure compensation (§6.5.12.4) and metering (§6.5.3.60): the standard encodings
+ * (INT16 thousandths of a stop; metering 2 centre-weighted, 3 matrix, 0x8010 highlight-weighted).
+ * The standard 0x5010 and 0x500B are settable in photo mode only on Z bodies.
+ */
+export const NikonMovieExposureBiasCompensation = {
+    ...standard.ExposureBiasCompensation,
+    code: 0xd1ab,
+    name: 'NikonMovieExposureBiasCompensation',
+    description: 'Video exposure compensation (thousandths of a stop)',
+} as const
+export const NikonMovieExposureMeteringMode = {
+    ...standard.ExposureMeteringMode,
+    code: 0xd1af,
+    name: 'NikonMovieExposureMeteringMode',
+    description: 'Video exposure metering mode',
+} as const
+
+/** "Audio input sensitivity" (§6.5.3.71), in Canon's names for movie sound: Auto and Manual record, 2 is off. */
+export const NikonMovieMicrophoneLevel = enumProperty('NikonMovieMicrophoneLevel', 0xd0a2, 'uint8', 'Video audio input sensitivity', [
+    { value: 0, name: 'On', description: 'Auto sensitivity' },
+    { value: 1, name: 'On (manual level)', description: 'Manual sensitivity' },
+    { value: 2, name: 'Off', description: 'Recording off' },
+] as const)
+
 export const nikonFormatPropertyRegistry = {
+    NikonMovieExposureBiasCompensation,
+    NikonMovieExposureMeteringMode,
+    NikonMovieMicrophoneLevel,
     NikonMovieFileType,
     NikonMovieRecordScreenSize,
     NikonMovieFocusMeteringMode,

@@ -287,6 +287,17 @@ describe('Canon photo size and JPEG quality', () => {
         expect(writes).toEqual([still.RAW_M, still.RAW_L, still.RAW_cL])
     })
 
+    it('offers RAW compression from the still format, keeping its JPEG part: RAW is Lossless, C-RAW Compressed', async () => {
+        const formats = { RAW_L: 0x0c03, cRAW_L: 0x0b03, RAW: 0x0cff, cRAW: 0x0bff, L: 0x03ff }
+        const { camera, writes } = canonStillBody(formats.RAW_L, Object.values(formats))
+        expect((await camera.getCapabilities()).controls.rawCompression).toMatchObject({ value: 'Lossless', allowedValues: ['Lossless', 'Compressed'] })
+        expect(await camera.setRawCompression('Compressed')).toBe('Compressed')
+        expect(writes).toEqual([formats.cRAW_L])
+        // A JPEG-only format has no RAW compression to change.
+        const jpeg = canonStillBody(formats.L, Object.values(formats))
+        expect((await jpeg.camera.getCapabilities()).controls.rawCompression).toBeUndefined()
+    })
+
     it('has no JPEG size or quality for RAW alone', async () => {
         const { camera } = canonStillBody(still.RAW, choices)
         const { controls } = await camera.getCapabilities()

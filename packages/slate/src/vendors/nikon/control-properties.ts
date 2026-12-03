@@ -57,8 +57,9 @@ export const nikonMovieControlProperties = {
     iso: [nikon.NikonMovieISO],
     aperture: [nikon.NikonMovieFNumber],
     exposureMode: [standard.ExposureProgramMode],
-    exposureCompensation: [standard.ExposureBiasCompensation],
-    meteringMode: [standard.ExposureMeteringMode],
+    // Video mode's own compensation and metering first; the standard ones are settable in photo mode only.
+    exposureCompensation: [nikonFormat.NikonMovieExposureBiasCompensation, standard.ExposureBiasCompensation],
+    meteringMode: [nikonFormat.NikonMovieExposureMeteringMode, standard.ExposureMeteringMode],
     photoVideoMode: [nikonCamera.LiveViewSelector],
     whiteBalance: [nikon.NikonMovieWhiteBalance],
     colorTemperature: [nikon.NikonMovieWhiteBalanceKelvin],
@@ -73,6 +74,7 @@ export const nikonMovieControlProperties = {
     frameRate: [nikonView.NikonMovieFrameRate],
     digitalZoom: [nikonFormat.NikonHiResZoom],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
+    audioRecording: [nikonFormat.NikonMovieMicrophoneLevel],
     // The tone mode of the current 10-bit file type; `nikonStates` keeps only that one (none for 8-bit).
     pictureProfile: [
         nikonFormat.NikonMovieH265ToneMode,
