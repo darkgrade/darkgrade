@@ -85,6 +85,7 @@ import { sonyControlProperties, sonyMovieControlProperties } from '@vendors/sony
 import { sonyPhotoVideoModeState } from '@vendors/photo-video-mode'
 import { propertyWithCode, writeObservedProperty, type ControlObservation, type ControlWrite } from '@vendors/generic/control-observation'
 import { minimumZoomTravel, SONY_ZOOM_MOTION, ZoomMovement, type ZoomMotion } from '@vendors/sony/zoom-motion'
+import { HeldZoom, requireZoom } from '@vendors/generic/held-zoom'
 import { findSonyCardItem, sonyMediaCapability, type SonyNewestContent } from '@vendors/sony/media'
 import { openSonyRecordingMode, sonyStillMode } from '@vendors/sony/photo-mode'
 import { readSonyPtpRecordingState } from '@vendors/sony/ptp-video-recording'
@@ -107,7 +108,6 @@ const SONY_DEFAULT_SPOT = 'Flexible Spot M'
 const SONY_TRACKING_PREFIXES = ['Lock on AF ', 'Tracking '] as const
 /** After this long without an overlay request, the next frame switches the camera's overlay output off. */
 const OVERLAY_IDLE_MILLISECONDS = 2_000
-const ZOOM_SPEEDS: readonly ZoomSpeed[] = ['slow', 'medium', 'fast']
 /**
  * A landing within this distance of the requested focal length counts as arrived: ZoomDistance
  * reports whole millimetres (the a6700's descriptor says 100 µm steps; its values never have them).
@@ -1420,8 +1420,7 @@ export class SonyCamera extends GenericCamera {
     /** Throws the camera's response by name (Sony's own and the standard ones) and code. */
     private assertOk(responseCode: number, action: string): void {
         if (responseCode === OK.code) return
-        const name = Object.values(this.registry.responses).find(response => response.code === responseCode)?.name
-        throw new PTPResponseError(responseCode, `${action} returned ${name ?? 'PTP response'} (0x${responseCode.toString(16)})`)
+        throw new PTPResponseError(responseCode, `${action} returned ${this.responseDescription(responseCode)}`)
     }
 
     /**
@@ -1624,11 +1623,17 @@ export class SonyCamera extends GenericCamera {
     #overlayOutput = false
     /** When the overlay output may next be switched off: an idle interval after the last overlay request or failed attempt. */
     #overlaySwitchOffDueMs = 0
-    #zoomSafetyStop?: ReturnType<typeof setTimeout>
-    /** True while a zoom this session started may still be moving. */
-    #zooming = false
-    /** Advanced by every stopZoom call, so a start or zoomTo in progress sends nothing more once the caller stops. */
-    #zoomStops = 0
+    /** Zoom Operation's value is the signed speed level (see ZOOM_SPEED's range): positive tele, negative wide, 0 stops. */
+    readonly #zoom = new HeldZoom(
+        async drive => {
+            if (drive === 'stop') return this.sendZoomOperation(0, 'Sony zoom stop')
+            const reported = this.listPropertyStates().find(state => state.name === 'ZoomSpeed')?.range?.maximum
+            const maximum = reported !== undefined && Number.isInteger(reported) && reported >= 1 ? reported : 1
+            const level = drive.speed === 'slow' ? 1 : drive.speed === 'fast' ? maximum : Math.max(1, Math.round(maximum / 2))
+            await this.sendZoomOperation(drive.direction === 'in' ? level : -level, `Sony zoom ${drive.direction}`)
+        },
+        () => (this.#zoomStoppedAtMs = Date.now())
+    )
     /** When Slate last stopped a zoom it started, until the reading is seen to hold still: the lens may still be coasting. */
     #zoomStoppedAtMs?: number
     /** How each lens has moved at each speed in this session, learned from zoomTo landings. */
@@ -2109,14 +2114,11 @@ export class SonyCamera extends GenericCamera {
      * power-zoom lens, Clear Image or digital otherwise, until stopZoom.
      */
     async startZoom(direction: ZoomDirection, options: ZoomOptions): Promise<void> {
-        const stopsAtStart = this.#zoomStops
-        if (direction !== 'in' && direction !== 'out')
-            throw new CameraRefusedError('startZoom', 'Zoom direction must be in or out')
-        if (!ZOOM_SPEEDS.includes(options?.speed))
-            throw new CameraRefusedError('startZoom', 'Zoom speed must be slow, medium or fast')
+        const stopsAtStart = this.#zoom.stops
+        requireZoom(direction, options?.speed)
         const states = await this.refreshPropertyStates()
         if (!remoteZoomAvailable(states)) throw new CameraUnsupportedError('startZoom', zoomUnavailableReason)
-        await this.driveZoom('startZoom', direction, options.speed, states, stopsAtStart)
+        await this.#zoom.start('startZoom', direction, options.speed, stopsAtStart)
     }
 
     /**
@@ -2126,8 +2128,7 @@ export class SonyCamera extends GenericCamera {
      * was asked: a reading that cannot be had, or does not settle, leaves the next zoomTo to settle first.
      */
     async stopZoom(): Promise<void> {
-        this.#zoomStops++
-        await this.haltZoom()
+        await this.#zoom.stop()
         if (this.zoomSettling) await this.settledFocalLength(false).catch(() => undefined)
     }
 
@@ -2152,11 +2153,11 @@ export class SonyCamera extends GenericCamera {
      * Right after a zoom Slate stopped, the starting focal length is read once it holds still.
      */
     async zoomTo(focalLengthMillimetres: number): Promise<number> {
-        const stopsAtStart = this.#zoomStops
+        const stopsAtStart = this.#zoom.stops
         if (!Number.isFinite(focalLengthMillimetres) || focalLengthMillimetres <= 0)
             throw new CameraRefusedError('zoomTo', 'The focal length must be a positive number of millimetres')
         // A press still driving is stopped first: zoomTo starts from where the lens comes to rest.
-        if (this.#zooming) await this.haltZoom()
+        if (this.#zoom.zooming) await this.#zoom.halt()
         let states = await this.refreshPropertyStates()
         if (!remoteZoomAvailable(states)) throw new CameraUnsupportedError('zoomTo', zoomUnavailableReason)
         let start = sonyFocalLengthMillimetres(states)
@@ -2257,7 +2258,7 @@ export class SonyCamera extends GenericCamera {
         const direction: ZoomDirection = aim > from ? 'in' : 'out'
         const sign = direction === 'in' ? 1 : -1
         const motion = this.zoomMotion(states, speed, sign)
-        const sent = await this.driveZoom('zoomTo', direction, speed, states, stopsAtStart)
+        const sent = await this.#zoom.start('zoomTo', direction, speed, stopsAtStart)
         // A stop came in before the start went out: the lens was not moved, and `from` was just read.
         if (!sent) return { landed: from, interrupted: true, sent, stalled: false }
         const movement = new ZoomMovement(from, sign, motion, SONY_ZOOM_MOTION[speed], Date.now())
@@ -2268,11 +2269,11 @@ export class SonyCamera extends GenericCamera {
         let onEstimate = false
         const deadline = Date.now() + ZOOM_SAFETY_STOP_MILLISECONDS
         try {
-            while (Date.now() < deadline && this.#zoomStops === stopsAtStart) {
+            while (Date.now() < deadline && this.#zoom.stops === stopsAtStart) {
                 const untilStop = movement.millisecondsUntilStop(aim, Date.now())
                 if (untilStop < ZOOM_POLL_MILLISECONDS + lastReadMs) {
                     if (untilStop > 0) await this.waitMs(Math.round(untilStop))
-                    onEstimate = this.#zoomStops === stopsAtStart
+                    onEstimate = this.#zoom.stops === stopsAtStart
                     break
                 }
                 await this.waitMs(ZOOM_POLL_MILLISECONDS)
@@ -2290,12 +2291,12 @@ export class SonyCamera extends GenericCamera {
                 }
             }
         } catch (error) {
-            await this.haltZoom()
+            await this.#zoom.halt()
             throw new CameraOutcomeUnknownError('zoomTo', `The focal length could not be read while zooming: ${errorText(error)}`)
         }
-        const interrupted = this.#zoomStops !== stopsAtStart
+        const interrupted = this.#zoom.stops !== stopsAtStart
         movement.stopped(Date.now())
-        if (!interrupted) await this.haltZoom()
+        if (!interrupted) await this.#zoom.halt()
         const landed = await this.settledFocalLength(movement.moved)
         const learned = learn && onEstimate ? movement.learn(landed) : undefined
         if (learned) this.#zoomMotion.set(zoomMotionKey(states, speed, sign), learned)
@@ -2353,63 +2354,6 @@ export class SonyCamera extends GenericCamera {
      * Sony's speed is 1 (slowest) to the top of Zoom Speed Range from the inventory just read; a
      * fixed-speed body, or one that reports no range, gets 1.
      */
-    private async driveZoom(
-        operation: 'startZoom' | 'zoomTo',
-        direction: ZoomDirection,
-        speed: ZoomSpeed,
-        states: readonly SonyPropertyState[],
-        stopsAtStart: number
-    ): Promise<boolean> {
-        const reported = states.find(state => state.name === 'ZoomSpeed')?.range?.maximum
-        const maximum = reported !== undefined && Number.isInteger(reported) && reported >= 1 ? reported : 1
-        const level = speed === 'slow' ? 1 : speed === 'fast' ? maximum : Math.max(1, Math.round(maximum / 2))
-        if (this.#zoomStops !== stopsAtStart) return false
-        this.armZoomSafetyStop()
-        try {
-            await this.sendZoomOperation(direction === 'in' ? level : -level, `Sony zoom ${direction}`)
-            this.#zooming = this.#zoomStops === stopsAtStart
-            return true
-        } catch (error) {
-            if (error instanceof PTPResponseError) {
-                this.clearZoomSafetyStop()
-                throw new CameraRefusedError(operation, `The camera refused to zoom ${direction}: ${error.message}`)
-            }
-            this.#zooming = this.#zoomStops === stopsAtStart
-            throw new CameraOutcomeUnknownError(operation, `Zooming ${direction} was not confirmed: ${errorText(error)}`)
-        }
-    }
-
-    /** Sends the zoom stop. Internal stops (end of a zoomTo pass, the safety stop) do not count as stopZoom calls. */
-    private async haltZoom(): Promise<void> {
-        this.clearZoomSafetyStop()
-        const wasZooming = this.#zooming
-        this.#zooming = false
-        // Confirmed or not, the lens may coast on: the next reading is not trusted until it holds still.
-        if (wasZooming) this.#zoomStoppedAtMs = Date.now()
-        try {
-            await this.sendZoomOperation(0, 'Sony zoom stop')
-        } catch (error) {
-            // Nothing this session started was moving, so a refused stop changed nothing.
-            if (error instanceof PTPResponseError && !wasZooming) return
-            if (error instanceof PTPResponseError)
-                throw new CameraRefusedError('stopZoom', `The camera refused to stop zooming: ${error.message}`)
-            throw new CameraOutcomeUnknownError('stopZoom', `Stopping the zoom was not confirmed: ${errorText(error)}`)
-        }
-    }
-
-    private armZoomSafetyStop(): void {
-        this.clearZoomSafetyStop()
-        this.#zoomSafetyStop = setTimeout(() => void this.haltZoom().catch(() => undefined), ZOOM_SAFETY_STOP_MILLISECONDS)
-        // A pending safety stop never keeps a Node process alive by itself.
-        if (typeof this.#zoomSafetyStop === 'object' && 'unref' in this.#zoomSafetyStop) this.#zoomSafetyStop.unref()
-    }
-
-    private clearZoomSafetyStop(): void {
-        if (this.#zoomSafetyStop) clearTimeout(this.#zoomSafetyStop)
-        this.#zoomSafetyStop = undefined
-    }
-
-    /** Zoom Operation's value is the signed speed: positive tele, negative wide, 0 stops. */
     private async sendZoomOperation(value: number, action: string): Promise<void> {
         await this.controlDevice(SONY_ZOOM_OPERATION_CODE, this.registry.codecs.int8.encode(value), action)
     }

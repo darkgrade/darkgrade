@@ -32,6 +32,7 @@ import { MovieShutterAngle } from '@vendors/nikon/video-properties'
 import {
     NikonDriveBracket,
     nikonBracketingProperties,
+    nikonBracketRestore,
     nikonControlView,
     nikonDriveBracketState,
     nikonDriveBracketWrites,
@@ -39,6 +40,7 @@ import {
     nikonViewState,
     rememberNikonView,
     type NikonBracketing,
+    type NikonBracketWrite,
     type NikonViewContext,
 } from '@vendors/nikon/control-views'
 import { nikonMovieToneModeByFileType } from '@vendors/nikon/definitions/nikon-format-property-definitions'
@@ -207,6 +209,14 @@ async function nikonBracketing(camera: NikonCamera, advertised: Set<number> | un
     return { release, enable, type, step, pattern }
 }
 
+/** One release-mode or bracketing property write, typed by its property. */
+async function sendBracketWrite(driver: NikonCamera, write: NikonBracketWrite): Promise<void> {
+    const properties = driver.registry.properties
+    if (write.property === 'StillCaptureMode') await driver.set(properties.StillCaptureMode, write.value)
+    else if (write.property === 'NikonBracketingType') await driver.set(properties.NikonBracketingType, write.value)
+    else await driver.set(properties[write.property], write.value)
+}
+
 /** Nikon reads its DeviceInfo on every observation: the vendor codes and selector depend on it. */
 export async function observeNikonControls(
     camera: NikonCamera,
@@ -254,12 +264,14 @@ export async function writeNikonControl(driver: NikonCamera, { id, state, reques
         const release = standardPropertyState(await driver.propertyDescriptor(driver.registry.properties.StillCaptureMode))
         const bracketing = await nikonBracketing(driver, undefined, release)
         if (!bracketing) throw new CameraUnsupportedError(id, 'Nikon bracketing properties disappeared')
-        const properties = driver.registry.properties
-        // Bracketing goes off before the release mode changes and on after its step and frames: confirmed by the shared readback.
-        for (const write of nikonDriveBracketWrites(requested, bracketing)) {
-            if (write.property === 'StillCaptureMode') await driver.set(properties.StillCaptureMode, write.value)
-            else if (write.property === 'NikonBracketingType') await driver.set(properties.NikonBracketingType, write.value)
-            else await driver.set(properties[write.property], write.value)
+        // Bracketing goes off before the release mode changes and on after its step and frames: confirmed by the shared
+        // readback. A failure part way puts back what was read (best effort) before it is rethrown.
+        const writes = nikonDriveBracketWrites(requested, bracketing)
+        try {
+            for (const write of writes) await sendBracketWrite(driver, write)
+        } catch (error) {
+            for (const write of nikonBracketRestore(bracketing)) await sendBracketWrite(driver, write).catch(() => undefined)
+            throw error
         }
         return
     }

@@ -60,17 +60,11 @@ export function canonFocusFrames(frame: CanonLiveViewFrame): FocusFrame[] {
 
 /** R6 III position/crop records; return unknown when a body's record layout differs. */
 export function canonLiveViewPosition(frame: CanonLiveViewFrame): CanonLiveViewPosition | undefined {
-    const words = (type: number, count: number): number[] | undefined => {
-        const data = frame.segments.find(segment => segment.type === type)?.data
-        if (data?.length !== count * 4) return undefined
-        const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
-        return Array.from({ length: count }, (_, index) => view.getUint32(index * 4, true))
-    }
-    const zoom = words(4, 1)
-    const position = words(5, 2)
-    const crop = words(13, 4)
-    const sensor = words(14, 2)
-    const visible = words(19, 4)
+    const zoom = segmentWords(frame, 4, 1)
+    const position = segmentWords(frame, 5, 2)
+    const crop = segmentWords(frame, 13, 4)
+    const sensor = segmentWords(frame, 14, 2)
+    const visible = segmentWords(frame, 19, 4)
     if (!zoom || !position || !crop || !sensor || !visible) return undefined
     const [x, y] = position
     const [, , width, height] = crop

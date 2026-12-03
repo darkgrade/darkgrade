@@ -1,12 +1,15 @@
 import { CameraConfirmationError, confirmCameraValue } from '@camera/confirmation'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
-import { cameraControlDefinitions,
+import {
+    cameraControlDefinitions,
+    isNumericControl,
+    withoutInapplicableValues,
     type CameraCapabilities,
     type CameraControlId,
     type CameraControlInputs,
     type CameraControlState,
     type UnrecognizedValues,
-    withoutInapplicableValues, isNumericControl } from '@camera/controls'
+} from '@camera/controls'
 import {
     exposureSeconds,
     matchExposureTime,
@@ -15,7 +18,7 @@ import {
     type ExposureTimeInput,
 } from '@camera/exposure-time'
 import type { GenericCamera } from '@vendors/generic/generic-camera'
-import { formatShutterSpeed, kelvinInput } from '@camera/settings/values'
+import { formatShutterSpeed, numberSettingInput } from '@camera/settings/values'
 import { canonicalControlInput } from '@camera/settings/typed-settings'
 import { canonicalControlValues, vendorControlWord, type ControlValueInventory } from '@vendors/control-properties'
 import {
@@ -235,12 +238,12 @@ export async function writeCameraControl<Id extends CameraControlId>(
             requested = String(numeric) + (state.source.name === 'MovieShutterAngle' ? '°' : '')
         } else throw new CameraRefusedError(id, 'Requested exposure time is not advertised by the camera')
     } else {
-        // Kelvin is typed as a number, but the capabilities list it as strings ("2500"): accept either
-        // spelling of the same whole number, so every advertised choice can be written back.
-        const kelvin = isNumericControl(id) ? kelvinInput(value) : undefined
-        if (isNumericControl(id) ? kelvin === undefined : typeof value !== 'string')
+        // A number setting is typed as a number, but the capabilities list it as strings ("2500"): accept
+        // either spelling of the same whole number, so every advertised choice can be written back.
+        const number = isNumericControl(id) ? numberSettingInput(value) : undefined
+        if (isNumericControl(id) ? number === undefined : typeof value !== 'string')
             throw new CameraRefusedError(id, `Invalid ${id} value`)
-        requested = kelvin !== undefined ? String(kelvin) : canonicalControlInput(id, String(value))
+        requested = number !== undefined ? String(number) : canonicalControlInput(id, String(value))
         if (state.allowedValues && !state.allowedValues.includes(requested))
             throw new CameraRefusedError(id, `Requested ${id} value is not advertised by the camera`)
         if (state.range) {

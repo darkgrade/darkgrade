@@ -327,20 +327,27 @@ const nikonFrameCounts = { 0x0403: 3, 0x0405: 5, 0x0407: 7, 0x0409: 9 } as const
 type NikonFrames = (typeof nikonFrameCounts)[keyof typeof nikonFrameCounts]
 const nikonFrames = (raw: number): NikonFrames | undefined => (nikonFrameCounts as Readonly<Record<number, NikonFrames>>)[raw]
 type ReleaseName = (typeof nikonReleaseModes)[number]['name']
-type NikonBracketName = `${'Single' | 'Continuous'} bracket ${NikonAeStep} EV ${NikonFrames} frames`
-const nikonBracketName = (kind: 'Single' | 'Continuous', step: NikonAeStep, frames: NikonFrames): NikonBracketName =>
-    `${kind} bracket ${step} EV ${frames} frames`
+/** 7 and 9 frames only below 2.0 EV (§6.5.8.3), so no name exists that the camera would refuse. */
+type NikonWideStep = Extract<NikonAeStep, '2.0' | '2.3' | '2.5' | '2.7' | '3.0'>
+type NikonBracketName =
+    | `${'Single' | 'Continuous'} bracket ${Exclude<NikonAeStep, NikonWideStep>} EV ${NikonFrames} frames`
+    | `${'Single' | 'Continuous'} bracket ${NikonWideStep} EV ${Extract<NikonFrames, 3 | 5>} frames`
+const nikonBracketName = (kind: 'Single' | 'Continuous', step: NikonAeStep, frames: NikonFrames) =>
+    `${kind} bracket ${step} EV ${frames} frames` as NikonBracketName
 const releaseKind = (name: string) => (name === 'Single' ? 'Single' : name === 'Continuous high' || name === 'Continuous low' ? 'Continuous' : undefined)
 /** 7 and 9 frames are refused from 2.0 EV up (§6.5.8.3). */
 const nikonBracketAllowed = (stepRaw: number, frames: number) => frames < 7 || stepRaw < 12
 
+/** Every bracket name for these kinds, steps (raw sixths) and frame-count patterns that the camera accepts together. */
+function nikonBracketChoices(kinds: readonly ('Single' | 'Continuous')[], stepValues: readonly number[], patternValues: readonly number[]): NikonBracketName[] {
+    const pairs = stepValues.flatMap(stepRaw => patternValues.map(patternRaw => ({ step: nikonAeStep(stepRaw), frames: nikonFrames(patternRaw), stepRaw })))
+    const accepted = pairs.filter(pair => pair.step && pair.frames && nikonBracketAllowed(pair.stepRaw, pair.frames))
+    return kinds.flatMap(kind => accepted.map(pair => nikonBracketName(kind, pair.step!, pair.frames!)))
+}
+
 export const NikonDriveBracket = view('NikonDriveBracket', 0x5013, 'Release mode with auto exposure bracketing', [
     ...(nikonReleaseModes.map(mode => mode.name) as ReleaseName[]),
-    ...(['Single', 'Continuous'] as const).flatMap(kind =>
-        (Object.entries(nikonAeSteps) as [string, NikonAeStep][]).flatMap(([raw, step]) =>
-            (Object.values(nikonFrameCounts) as NikonFrames[]).filter(frames => nikonBracketAllowed(Number(raw), frames)).map(frames => nikonBracketName(kind, step, frames))
-        )
-    ),
+    ...nikonBracketChoices(['Single', 'Continuous'], Object.keys(nikonAeSteps).map(Number), Object.keys(nikonFrameCounts).map(Number)),
 ])
 
 /** The bracketing properties a driveMode read and write use, by registry name. */
@@ -354,25 +361,18 @@ export interface NikonBracketing {
     pattern: DevicePropDesc
 }
 
-const raws = (descriptor: DevicePropDesc) => (descriptor.supportedValuesRaw ?? []).map(Number)
+const descriptorValues = (descriptor: DevicePropDesc) => (descriptor.supportedValuesRaw ?? []).map(Number)
 const writableDescriptor = (descriptor: DevicePropDesc) => descriptor.getSet === 'GET_SET'
 
 /** The release mode and exposure bracketing as one driveMode state. */
 export function nikonDriveBracketState({ release, enable, type, step, pattern }: NikonBracketing): PropertyState | undefined {
     if (typeof release.value !== 'string' || release.unrecognized?.value !== undefined) return undefined
     const releases = (release.allowedValues ?? []).map(String)
-    const exposureType = raws(type).some(raw => raw === 0 || raw === 1)
-    const steps = raws(step).filter(raw => nikonAeStep(raw) !== undefined)
-    const patterns = raws(pattern).filter(raw => nikonFrames(raw) !== undefined)
+    // Bracket choices need every bracketing property writable; the release modes themselves never depend on them.
+    const exposureType = [enable, type, step, pattern].every(writableDescriptor) && descriptorValues(type).some(raw => raw === 0 || raw === 1)
     const kinds = (['Single', 'Continuous'] as const).filter(kind => releases.some(name => releaseKind(name) === kind))
-    const brackets = exposureType
-        ? kinds.flatMap(kind => steps.flatMap(stepRaw => patterns.flatMap(patternRaw => {
-              const frames = nikonFrames(patternRaw)!
-              return nikonBracketAllowed(stepRaw, frames) ? [nikonBracketName(kind, nikonAeStep(stepRaw)!, frames)] : []
-          })))
-        : []
-    const writable = release.writable && [enable, type, step, pattern].every(writableDescriptor)
-    const state = { code: release.code, name: NikonDriveBracket.name, allowedValues: [...releases, ...brackets], writable }
+    const brackets = exposureType ? nikonBracketChoices(kinds, descriptorValues(step), descriptorValues(pattern)) : []
+    const state = { code: release.code, name: NikonDriveBracket.name, allowedValues: [...releases, ...brackets], writable: release.writable }
     if (Number(enable.currentValueRaw) === 0) return { ...state, value: release.value }
     const kind = releaseKind(release.value)
     const stepName = nikonAeStep(Number(step.currentValueRaw))
@@ -383,9 +383,29 @@ export function nikonDriveBracketState({ release, enable, type, step, pattern }:
     return { ...state, value: nikonBracketName(kind, stepName, frames) }
 }
 
+/** The bracketing sets by their raw value (§6.5.8.2), as NikonBracketingType names them. */
+type BracketingSet = 'AE & flash' | 'AE only' | 'Flash only' | 'WB bracketing' | 'ADL bracketing'
+const bracketingSets: readonly BracketingSet[] = ['AE & flash', 'AE only', 'Flash only', 'WB bracketing', 'ADL bracketing']
+
+/** Whether a value is one of Nikon's release mode names (what StillCaptureMode reads and writes). */
+export const isNikonReleaseMode = (value: unknown): value is ReleaseName => nikonReleaseModes.some(mode => mode.name === value)
+
+/** The writes that put the release mode and bracketing back as they were read, bracketing off first. */
+export function nikonBracketRestore({ release, enable, type, step, pattern }: NikonBracketing): NikonBracketWrite[] {
+    const raw = (descriptor: DevicePropDesc) => Number(descriptor.currentValueRaw)
+    return [
+        { property: 'NikonEnableBracketing', value: 0 },
+        ...(isNikonReleaseMode(release.value) ? [{ property: 'StillCaptureMode', value: release.value } as const] : []),
+        { property: 'NikonAEBracketingStep', value: raw(step) },
+        { property: 'NikonAEBracketingPattern', value: raw(pattern) },
+        ...(bracketingSets[raw(type)] ? [{ property: 'NikonBracketingType', value: bracketingSets[raw(type)]! } as const] : []),
+        ...(raw(enable) ? [{ property: 'NikonEnableBracketing', value: raw(enable) } as const] : []),
+    ]
+}
+
 export type NikonBracketWrite =
     | { property: 'StillCaptureMode'; value: ReleaseName }
-    | { property: 'NikonBracketingType'; value: 'AE only' }
+    | { property: 'NikonBracketingType'; value: BracketingSet }
     | { property: 'NikonEnableBracketing' | 'NikonAEBracketingStep' | 'NikonAEBracketingPattern'; value: number }
 
 /** The property values a driveMode write sends, in order; unchanged ones are left out. */
@@ -401,8 +421,8 @@ export function nikonDriveBracketWrites(requested: string, { release, enable, ty
         ]
     }
     const kind = match[1] as 'Single' | 'Continuous'
-    const stepRaw = raws(step).find(raw => nikonAeStep(raw) === match[2])
-    const patternRaw = raws(pattern).find(raw => nikonFrames(raw) === Number(match[3]))
+    const stepRaw = descriptorValues(step).find(raw => nikonAeStep(raw) === match[2])
+    const patternRaw = descriptorValues(pattern).find(raw => nikonFrames(raw) === Number(match[3]))
     const current = String(release.value)
     const chosen: ReleaseName | undefined =
         releaseKind(current) === kind ? (current as ReleaseName) : kind === 'Single' ? 'Single' : (['Continuous high', 'Continuous low'] as const).find(name => releases.includes(name))

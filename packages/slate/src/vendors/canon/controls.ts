@@ -11,6 +11,7 @@ import {
 } from '@vendors/generic/control-observation'
 import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
 import {
+    isCanonDriveMode,
     canonLiveViewQualityState,
     isCanonLiveViewQualityView,
     canonDriveChoice,
@@ -64,7 +65,7 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
         ...canonMovieRecordViewStates(raw),
         ...canonStillFormatViewStates(raw),
         ...canonDriveViewStates(states),
-        ...canonLiveViewQualityState(states, camera.liveViewQuality),
+        ...canonLiveViewQualityState(states),
     ]
     // The EOS R movie record is offered for writes in video mode only: in photo mode its choices are not
     // records, and writing one hung two bodies.
@@ -95,9 +96,17 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
         if (!drive || !aeb) throw new CameraUnsupportedError(id, 'Canon drive mode or AEB disappeared')
         const choice = canonDriveChoice(requested, drive, aeb)
         // AEB goes off before the drive mode changes and on after it, so no drive mode brackets unasked.
-        if (choice.aeb === 0 && aeb.value !== 0) await driver.set(CanonAeb, 0)
-        if (drive.value !== choice.drive) await driver.set(CanonDriveMode, choice.drive)
-        if (choice.aeb !== 0 && aeb.value !== choice.aeb) await driver.set(CanonAeb, choice.aeb)
+        const writes = [
+            ...(choice.aeb === 0 && aeb.value !== 0 ? [() => driver.set(CanonAeb, 0)] : []),
+            ...(drive.value !== choice.drive ? [() => driver.set(CanonDriveMode, choice.drive)] : []),
+            ...(choice.aeb !== 0 && aeb.value !== choice.aeb ? [() => driver.set(CanonAeb, choice.aeb)] : []),
+        ]
+        const restore = async () => {
+            await driver.set(CanonAeb, 0).catch(() => undefined)
+            if (isCanonDriveMode(drive.value)) await driver.set(CanonDriveMode, drive.value).catch(() => undefined)
+            if (aeb.value !== 0) await driver.set(CanonAeb, Number(aeb.value)).catch(() => undefined)
+        }
+        await writeAllOrRestore(writes, restore)
         return
     }
     if (isCanonStillFormatView(state.source.name)) {
@@ -142,3 +151,14 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
     }
     await writeObservedProperty(driver, write)
 }
+
+/** Sends the writes in order; a failure puts back what the camera had (best effort, AEB off first) and is rethrown. */
+async function writeAllOrRestore(writes: readonly (() => Promise<unknown>)[], restore: () => Promise<void>): Promise<void> {
+    try {
+        for (const write of writes) await write()
+    } catch (error) {
+        await restore()
+        throw error
+    }
+}
+

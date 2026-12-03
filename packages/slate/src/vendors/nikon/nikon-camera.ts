@@ -18,7 +18,7 @@ import type {
     ZoomOptions,
     ZoomSpeed,
 } from '@camera/driver'
-import { HeldZoom } from '@vendors/generic/held-zoom'
+import { HeldZoom, requireZoom } from '@vendors/generic/held-zoom'
 import { CameraClipNotFoundError, CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { Logger } from '@core/logger'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
@@ -990,11 +990,6 @@ export class NikonCamera extends GenericCamera {
         this.ownsLiveView = false
     }
 
-    private responseDescription(code: number): string {
-        const name = Object.values(this.registry.responses).find(response => response.code === code)?.name
-        return `${name || 'UnknownResponse'} (0x${code.toString(16)})`
-    }
-
     /** Nikon activation commands may return DeviceBusy while pending; other refusals are terminal. */
     private async pollDeviceReady(
         timeoutMilliseconds = 5000,
@@ -1218,29 +1213,36 @@ export class NikonCamera extends GenericCamera {
 
     /**
      * Why power zoom cannot be driven now, or undefined: the camera must advertise PowerZoomDrive and report a
-     * power-zoom lens (LensTypeML bit 8). A Z6 III with an ordinary lens read 0x80 and answered PowerZoomDrive with
+     * power-zoom lens (LensTypeML bit 8, counted from bit 0, the mount adapter). A Z6 III with an ordinary lens read 0x80
+     * (bit 7 only) and answered PowerZoomDrive with
      * Access_Denied (darkgrade02, 2026-12-02/03). Built from the reference, not yet run on a power-zoom lens.
      */
     private async powerZoomUnavailable(): Promise<string | undefined> {
         if (!(await this.deviceInformation()).operationsSupportedRaw.includes(this.registry.operations.PowerZoomDrive.code))
             return 'The camera does not advertise PowerZoomDrive'
-        const lens = await this.propertyDescriptor(this.registry.properties.NikonLensTypeML).catch(() => undefined)
-        const bits = typeof lens?.currentValueRaw === 'bigint' || typeof lens?.currentValueRaw === 'number' ? BigInt(lens.currentValueRaw) : 0n
-        if ((bits & NIKON_POWER_ZOOM_LENS) === 0n) return 'Power zoom needs a power-zoom lens; the attached lens is not one'
+        const lens = await this.propertyDescriptor(this.registry.properties.NikonLensTypeML).catch(error => {
+            if (error instanceof PTPResponseError) return undefined
+            throw error
+        })
+        const lensType = typeof lens?.currentValueRaw === 'bigint' || typeof lens?.currentValueRaw === 'number' ? BigInt(lens.currentValueRaw) : 0n
+        if ((lensType & NIKON_POWER_ZOOM_LENS) === 0n) return 'Power zoom needs a power-zoom lens; the attached lens is not one'
     }
 
     /** Starts power zoom (in is tele) and returns; it stops after ZOOM_SAFETY_STOP_MILLISECONDS by itself. */
     async startZoom(direction: ZoomDirection, options: ZoomOptions): Promise<void> {
+        const stopsAtStart = this.#powerZoom.stops
+        requireZoom(direction, options?.speed)
         const unavailable = await this.powerZoomUnavailable()
         if (unavailable) throw new CameraUnsupportedError('startZoom', unavailable)
-        await this.#powerZoom.start(direction, options?.speed)
+        await this.#powerZoom.start('startZoom', direction, options.speed, stopsAtStart)
     }
 
-    /** Always sent where the camera has the command; a refused stop with nothing moving changed nothing. */
+    /** Sent whenever a zoom this session started may be moving, or a power-zoom lens is attached; unsupported otherwise. */
     async stopZoom(): Promise<void> {
-        if (!(await this.deviceInformation()).operationsSupportedRaw.includes(this.registry.operations.PowerZoomDrive.code))
-            throw new CameraUnsupportedError('stopZoom', 'The camera does not advertise PowerZoomDrive')
-        await this.#powerZoom.stop()
+        await this.#powerZoom.stop(async () => {
+            const unavailable = await this.powerZoomUnavailable()
+            if (unavailable) throw new CameraUnsupportedError('stopZoom', unavailable)
+        })
     }
 
     async nudgeFocus(direction: FocusDirection, size: FocusStepSize): Promise<FocusNudge> {

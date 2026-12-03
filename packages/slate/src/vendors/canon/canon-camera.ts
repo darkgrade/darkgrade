@@ -40,7 +40,7 @@ import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendor
 import { standardClockUnavailable } from '@vendors/generic/standard-clock'
 import { GenericCamera, type CameraRecoveryOptions, type CameraRecoveryReport } from '@vendors/generic/generic-camera'
 import { normalizeCameraPower, readStandardPower } from '@vendors/power-reading'
-import { HeldZoom } from '@vendors/generic/held-zoom'
+import { HeldZoom, requireZoom } from '@vendors/generic/held-zoom'
 import { observeCanonControls, writeCanonControl } from '@vendors/canon/controls'
 import type { ControlWrite } from '@vendors/generic/control-observation'
 import {
@@ -208,7 +208,7 @@ export class CanonCamera extends GenericCamera {
     #powerZoom = new HeldZoom(async drive => {
         const value = drive === 'stop' ? 0 : (drive.direction === 'in' ? 0x2 : 0x1) | (drive.speed === 'slow' ? 0x10 : 0)
         const response = await this.send(this.registry.operations.CanonDrivePowerZoom, { Drive: value })
-        if (response.code !== OK.code) throw new PTPResponseError(response.code, `Canon DrivePowerZoom returned 0x${response.code.toString(16)}`)
+        if (response.code !== OK.code) throw new PTPResponseError(response.code, `Canon DrivePowerZoom returned ${this.responseDescription(response.code)}`)
     })
     /** The computer's live-view picture size Slate turns on (liveViewQuality): High 960x640, Low 480x320 on an R6 Mark III. */
     #liveViewQuality: 'High' | 'Low' = 'High'
@@ -1129,17 +1129,7 @@ export class CanonCamera extends GenericCamera {
         this.liveViewEnabled = true
     }
 
-    /** The live-view quality now: the computer picture's size while it is on, else the size Slate will turn on. */
-    get liveViewQuality(): 'High' | 'Low' {
-        const output = this.propertyCache.get(this.registry.properties.CanonLiveViewMode)?.current
-        return output === 'HOST' || output === 'CAMERA_AND_HOST'
-            ? 'High'
-            : typeof output === 'string' && /_(MEDIUM|SMALL)$/.test(output)
-              ? 'Low'
-              : this.#liveViewQuality
-    }
-
-    /** Chooses the computer's live-view picture size; a live view already on changes now, its camera screen kept. */
+    /** Chooses the computer's live-view picture size, for a live view that is on (its camera screen kept) and the next one. */
     async setLiveViewQuality(quality: 'High' | 'Low'): Promise<void> {
         this.#liveViewQuality = quality
         await this.withoutPolling(async () => {
@@ -1248,17 +1238,21 @@ export class CanonCamera extends GenericCamera {
 
     /** Starts power zoom (in is tele) and returns; it stops after ZOOM_SAFETY_STOP_MILLISECONDS by itself. */
     async startZoom(direction: ZoomDirection, options: ZoomOptions): Promise<void> {
+        const stopsAtStart = this.#powerZoom.stops
+        requireZoom(direction, options?.speed)
         await this.refreshEventProperties()
         const unavailable = this.powerZoomUnavailable()
         if (unavailable) throw new CameraUnsupportedError('startZoom', unavailable)
-        await this.withoutPolling(() => this.#powerZoom.start(direction, options?.speed))
+        await this.withoutPolling(() => this.#powerZoom.start('startZoom', direction, options.speed, stopsAtStart))
     }
 
-    /** Always sent where the camera has the command; a refused stop with nothing moving changed nothing. */
+    /** Sent whenever a zoom this session started may be moving, or a power-zoom lens is attached; unsupported otherwise. */
     async stopZoom(): Promise<void> {
-        if (!this.supportedOperations?.has(this.registry.operations.CanonDrivePowerZoom.code))
-            throw new CameraUnsupportedError('stopZoom', 'The camera does not advertise DrivePowerZoom')
-        await this.#powerZoom.stop()
+        await this.#powerZoom.stop(async () => {
+            await this.refreshEventProperties()
+            const unavailable = this.powerZoomUnavailable()
+            if (unavailable) throw new CameraUnsupportedError('stopZoom', unavailable)
+        })
     }
 
     /**
@@ -1274,21 +1268,13 @@ export class CanonCamera extends GenericCamera {
             if (!this.supportedOperations?.has(needed.code))
                 throw new CameraUnsupportedError('nudgeFocus', `The camera does not advertise ${needed.name}, which a focus step needs`)
         const step = CANON_FOCUS_STEPS[size] | (direction === 'far' ? 0x8000 : 0)
-        await this.withoutPolling(async () => {
+        const response = await this.withoutPolling(async () => {
             await this.enableLiveView()
-            for (let attempt = 0; ; attempt++) {
-                let code: number
-                try {
-                    code = (await this.send(operation, { Step: step })).code
-                } catch (error) {
-                    throw new CameraOutcomeUnknownError('nudgeFocus', `The focus step was not confirmed: ${error instanceof Error ? error.message : String(error)}`)
-                }
-                if (code === OK.code) break
-                if (code !== DeviceBusy.code || attempt >= 10)
-                    throw new CameraRefusedError('nudgeFocus', `The camera refused the focus step: ${Object.values(this.registry.responses).find(response => response.code === code)?.name ?? 'UnknownResponse'} (0x${code.toString(16)})`)
-                await wait(100)
-            }
+            return this.sendRetryingWhileBusy(operation, { Step: step }).catch(error => {
+                throw new CameraOutcomeUnknownError('nudgeFocus', `The focus step was not confirmed: ${error instanceof Error ? error.message : String(error)}`)
+            })
         })
+        if (response.code !== OK.code) throw new CameraRefusedError('nudgeFocus', `The camera refused the focus step: ${this.responseDescription(response.code)}`)
         await wait(CANON_FOCUS_SETTLE_MILLISECONDS)
         return { atLimit: false }
     }

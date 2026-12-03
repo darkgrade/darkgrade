@@ -84,6 +84,8 @@ describe('Canon power zoom', () => {
         const plain = canonBody({ powerZoomLens: false })
         expect((await plain.camera.getCapabilities()).operations?.startZoom).toMatchObject({ supported: false, reason: expect.stringContaining('power-zoom lens') })
         await expect(plain.camera.startZoom('in', { speed: 'fast' })).rejects.toBeInstanceOf(CameraUnsupportedError)
+        // No stop reaches an ordinary lens either: nothing this session started is moving.
+        await expect(plain.camera.stopZoom()).rejects.toBeInstanceOf(CameraUnsupportedError)
         expect(plain.drives).toEqual([])
         const refused = canonBody({ powerZoomLens: true })
         refused.response.code = 0x2019
@@ -107,7 +109,8 @@ describe('Nikon power zoom', () => {
         const { camera, zooms } = nikonBody({ lensType: 0x80n })
         expect((await camera.getCapabilities()).operations?.startZoom).toMatchObject({ supported: false, reason: expect.stringContaining('power-zoom lens') })
         await expect(camera.startZoom('in', { speed: 'fast' })).rejects.toBeInstanceOf(CameraUnsupportedError)
-        await expect(camera.startZoom('sideways' as never, { speed: 'fast' })).rejects.toBeInstanceOf(CameraUnsupportedError)
+        await expect(camera.startZoom('sideways' as never, { speed: 'fast' })).rejects.toBeInstanceOf(CameraRefusedError)
+        await expect(camera.stopZoom()).rejects.toBeInstanceOf(CameraUnsupportedError)
         expect(zooms).toEqual([])
     })
 
@@ -119,3 +122,15 @@ describe('Nikon power zoom', () => {
         await expect(camera.startZoom('in', { speed: 'fast' })).rejects.toBeInstanceOf(CameraRefusedError)
     })
 })
+
+describe('a stop wins over a start still being prepared', () => {
+    it('sends only the stop when stopZoom comes while startZoom reads the lens (Canon and Nikon)', async () => {
+        const nikon = nikonBody({ lensType: 0x100n })
+        await Promise.all([nikon.camera.startZoom('in', { speed: 'fast' }), nikon.camera.stopZoom()])
+        expect(nikon.zooms).toEqual([{ Action: 0 }])
+        const canon = canonBody({ powerZoomLens: true })
+        await Promise.all([canon.camera.startZoom('in', { speed: 'fast' }), canon.camera.stopZoom()])
+        expect(canon.drives).toEqual([0x00])
+    })
+})
+

@@ -773,14 +773,16 @@ describe('focus on a simulated Canon body', () => {
 
     it('offers live-view quality as High and Low, applied when live view turns on and at once while it runs', async () => {
         // R6 Mark III (2026-12-03): output 3 sent 960x640, 5 and 9 sent 480x320.
+        // With the computer's live view off the camera reports no size, so there is no setting to read or write.
         const off = canonCamera()
         off.body.values.get(off.properties.CanonLiveViewMode.code)!.current = 1
-        expect((await off.camera.getCapabilities()).controls.liveViewQuality).toMatchObject({ value: 'High', allowedValues: ['Low', 'High'], writable: true })
-        expect(await off.camera.setLiveViewQuality('Low')).toBe('Low')
-        expect(off.writes).toEqual([])
+        expect((await off.camera.getCapabilities()).controls.liveViewQuality).toBeUndefined()
+        await expect(off.camera.setLiveViewQuality('Low')).rejects.toBeInstanceOf(CameraUnsupportedError)
         await off.camera.getLiveViewFrame()
-        expect(off.writes).toEqual([{ code: off.properties.CanonLiveViewMode.code, value: 5 }])
-        expect(await off.camera.getLiveViewQuality()).toBe('Low')
+        expect(off.writes).toEqual([{ code: off.properties.CanonLiveViewMode.code, value: 3 }])
+        expect(await off.camera.getLiveViewQuality()).toBe('High')
+        expect(await off.camera.setLiveViewQuality('Low')).toBe('Low')
+        expect(off.writes.at(-1)).toEqual({ code: off.properties.CanonLiveViewMode.code, value: 5 })
 
         const on = canonCamera()
         expect(await on.camera.setLiveViewQuality('Low')).toBe('Low')

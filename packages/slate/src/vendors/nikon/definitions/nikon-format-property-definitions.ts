@@ -49,7 +49,7 @@ export const NikonMovieRecordScreenSize = uint64Property(
     'Video frame size and frame rate, packed; choices depend on the video file type'
 )
 
-/** Lens type bits (§6.5.10.2): bit 8 a power-zoom lens, bit 4 VR, bit 5 DX, bit 0 a mount adapter. A Z6 III with an ordinary VR zoom read 0x80. */
+/** Lens type bits (§6.5.10.2, from bit 0, a mount adapter): bit 4 VR, bit 5 DX, bit 7 distortion correction always on, bit 8 a power-zoom lens. The Z6 III bench lens reads 0x80. */
 export const NikonLensTypeML = uint64Property('NikonLensTypeML', 0xd0e7, 'Attached Z-mount lens type bits')
 
 /** "AF-area mode" in video recording (§6.5.3.62); MF forces single-point. Target tracking is video only. */

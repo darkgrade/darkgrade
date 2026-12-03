@@ -181,12 +181,12 @@ export type WhiteBalance = CodecValue<'whiteBalance'>
 export type ColorTemperature = number
 
 /**
- * A requested colour temperature as kelvin: a finite number, or the whole-number spelling the
- * capabilities list it in (`'2500'`), so every advertised choice can be written back. Otherwise undefined.
+ * A requested number setting (colour temperature in kelvin, audio level): a finite number, or the whole-number
+ * spelling the capabilities list it in (`'2500'`), so every advertised choice can be written back. Otherwise undefined.
  */
-export function kelvinInput(value: unknown): number | undefined {
-    const kelvin = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : NaN
-    return Number.isFinite(kelvin) ? kelvin : undefined
+export function numberSettingInput(value: unknown): number | undefined {
+    const number = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : NaN
+    return Number.isFinite(number) ? number : undefined
 }
 
 /**

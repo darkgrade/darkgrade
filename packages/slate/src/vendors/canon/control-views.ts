@@ -329,22 +329,22 @@ export const CanonDriveBracket = view('CanonDriveBracket', 0xd106, 'Drive mode w
     ...driveNames, ...bracketNames('Single'), ...bracketNames('Continuous'),
 ])
 
-const DRIVE = 'CanonDriveMode'
-const AEB = 'CanonAeb'
+const DRIVE_MODE_PROPERTY = 'CanonDriveMode'
+const AUTO_EXPOSURE_BRACKETING_PROPERTY = 'CanonAeb'
 const bracketKind = (drive: string) =>
     (singleDrives as readonly string[]).includes(drive) ? 'Single' : (continuousDrives as readonly string[]).includes(drive) ? 'Continuous' : undefined
 
 /** The drive mode and AEB as one driveMode state, or nothing when the camera reports no AEB. */
 export function canonDriveViewStates(states: readonly PropertyState[]): PropertyState[] {
-    const drive = states.find(state => state.name === DRIVE)
-    const aeb = states.find(state => state.name === AEB)
+    const drive = states.find(state => state.name === DRIVE_MODE_PROPERTY)
+    const aeb = states.find(state => state.name === AUTO_EXPOSURE_BRACKETING_PROPERTY)
     if (!drive || !aeb || typeof drive.value !== 'string' || drive.unrecognized?.value !== undefined || typeof aeb.value !== 'number') return []
     const drives = (drive.allowedValues ?? []).map(String)
     const steps = (aeb.allowedValues ?? []).map(Number).filter(value => aebStep(value) !== undefined)
-    const kinds = (['Single', 'Continuous'] as const).filter(kind => drives.some(name => bracketKind(name) === kind))
+    // Bracket choices need a writable AEB; the drive modes themselves never depend on it.
+    const kinds = aeb.writable ? (['Single', 'Continuous'] as const).filter(kind => drives.some(name => bracketKind(name) === kind)) : []
     const allowedValues = [...drives, ...kinds.flatMap(kind => steps.map(step => bracketName(kind, aebStep(step)!)))]
-    const writable = drive.writable && aeb.writable
-    const state = { code: drive.code, name: CanonDriveBracket.name, allowedValues, writable }
+    const state = { code: drive.code, name: CanonDriveBracket.name, allowedValues, writable: drive.writable }
     if (aeb.value === 0) return [{ ...state, value: drive.value }]
     const kind = bracketKind(drive.value)
     const step = aebStep(aeb.value)
@@ -375,18 +375,27 @@ export function canonDriveChoice(
 
 export const isCanonDriveView = (name: string) => name === CanonDriveBracket.name
 
+/** Whether a value is one of Canon's drive mode names (what CanonDriveMode reads and writes). */
+export const isCanonDriveMode = (value: unknown): value is DriveName => (driveNames as readonly unknown[]).includes(value)
+
 /*
- * The computer's live-view picture size lives in the live-view output (0xD1B0, see CanonLiveViewMode), which also
- * switches live view on and off. liveViewQuality offers it as High (960x640 on an R6 Mark III) and Low (480x320):
- * the driver keeps the choice and applies it whenever it turns the computer's live view on.
+ * The computer's live-view picture size is part of the live-view output (0xD1B0, see CanonLiveViewMode), which
+ * also switches the computer's live view on and off. liveViewQuality reads it back while that live view runs: High
+ * (960x640 on an R6 Mark III) or Low (480x320). With it off the camera reports no size, so there is no setting; the
+ * driver turns live view on at the size last chosen.
  */
 export const CanonLiveViewQuality = view('CanonLiveViewQuality', 0xd1b0, 'Live-view picture size (from the live-view output)', ['Low', 'High'])
 
-/** The live-view quality state, or nothing when the body reports no live-view output. */
-export function canonLiveViewQualityState(states: readonly PropertyState[], quality: 'High' | 'Low'): PropertyState[] {
+const liveViewSizes: Readonly<Record<string, 'High' | 'Low'>> = {
+    HOST: 'High', CAMERA_AND_HOST: 'High', HOST_MEDIUM: 'Low', CAMERA_AND_HOST_MEDIUM: 'Low', HOST_SMALL: 'Low', CAMERA_AND_HOST_SMALL: 'Low',
+}
+
+/** The live-view quality the camera's output reports, while the computer's live view is on. */
+export function canonLiveViewQualityState(states: readonly PropertyState[]): PropertyState[] {
     const output = states.find(state => state.name === 'CanonLiveViewMode')
-    if (!output) return []
-    return [{ code: output.code, name: CanonLiveViewQuality.name, value: quality, allowedValues: ['Low', 'High'], writable: true }]
+    const quality = output && liveViewSizes[String(output.value)]
+    // The camera advertises no choices for its output; both sizes were written and read back on an R6 Mark III.
+    return quality ? [{ code: output.code, name: CanonLiveViewQuality.name, value: quality, allowedValues: ['Low', 'High'], writable: true }] : []
 }
 
 export const isCanonLiveViewQualityView = (name: string) => name === CanonLiveViewQuality.name

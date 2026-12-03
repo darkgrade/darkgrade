@@ -19,7 +19,7 @@ const ASPECT = 0xd194,
     SUBJECT = 0xd229,
     FIXED_MOVIE = 0xd1c2
 
-function canonBody(properties: Record<number, { current: number; choices?: number[] }>) {
+function canonBody(properties: Record<number, { current: number; choices?: number[] }>, refusedWrites: ReadonlySet<number> = new Set()) {
     const camera = new Camera({ vendorId: 0x04a9, transport: fakeTransport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     Reflect.set(driver, 'supportedOperations', new Set([0x1001]))
@@ -33,6 +33,7 @@ function canonBody(properties: Record<number, { current: number; choices?: numbe
             const code = view.getUint32(4, true),
                 value = view.getUint32(8, true)
             writes.push({ code, value })
+            if (refusedWrites.has(code)) return { code: 0x2005 }
             const property = body.get(code)
             if (property) property.current = value
             return { code: 0x2001 }
@@ -444,6 +445,23 @@ describe('Canon drive mode with auto exposure bracketing', () => {
         await expect(camera.setDriveMode('Single bracket 1.0 EV 3 frames' as never)).rejects.toBeInstanceOf(CameraRefusedError)
         expect(writes).toEqual([])
         expect((await body(0x10, 8).camera.getCapabilities()).controls.driveMode).toMatchObject({ value: 'Unrecognized (Self-timer 10 s, AEB 8)', writable: false })
+    })
+
+    it('keeps the drive mode writable when AEB is not, offering no bracket then', async () => {
+        const { camera, writes } = canonBody({ [DRIVE]: { current: 0x00, choices: [0x00, 0x04] }, [AEB]: { current: 0 } })
+        expect((await camera.getCapabilities()).controls.driveMode).toMatchObject({ value: 'Single', allowedValues: ['Single', 'Continuous high'], writable: true })
+        expect(await camera.setDriveMode('Continuous high')).toBe('Continuous high')
+        expect(writes).toEqual([{ code: DRIVE, value: 0x04 }])
+    })
+
+    it('puts the drive mode and AEB back when a bracket write fails part way', async () => {
+        const choices = { [DRIVE]: { current: 0x00, choices: [0x00, 0x04] }, [AEB]: { current: 8, choices: [0, 3, 8, 16] } }
+        const { camera, writes } = canonBody(choices, new Set([DRIVE]))
+        await expect(camera.setDriveMode('Continuous bracket 2.0 EV')).rejects.toThrow()
+        // Its own AEB write was not needed (the step was 8, now 16 after the drive): the restore turns AEB off,
+        // tries the drive mode back, then puts AEB 8 back.
+        expect(writes.at(-1)).toEqual({ code: AEB, value: 8 })
+        expect((await camera.getCapabilities()).controls.driveMode?.value).toBe('Single bracket 1.0 EV')
     })
 
     it('is the plain drive mode on a body that reports no AEB', async () => {

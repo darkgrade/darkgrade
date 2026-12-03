@@ -70,7 +70,7 @@ interface Property {
     unsupported?: boolean
 }
 
-function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> = {}) {
+function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> = {}, refusedWrites: ReadonlySet<number> = new Set()) {
     const camera = new Camera({ vendorId: 0x04b0, transport: fakeTransport() })
     const driver = protocolSession(camera).driver as NikonCamera
     driver.sessionId = 1
@@ -110,6 +110,8 @@ function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> 
             const value =
                 data!.length === 8 ? view.getBigUint64(0, true) : data!.length === 4 ? view.getUint32(0, true) : data!.length === 2 ? view.getUint16(0, true) : view.getUint8(0)
             writes.push({ code: key, value })
+            // Access_Denied, as §6.5.8 refuses a bracketing write.
+            if (refusedWrites.has(key)) return { code: 0x200f }
             if (property) property.current = value
             return { code: 0x2001 }
         }
@@ -436,6 +438,24 @@ describe('Nikon drive mode with auto exposure bracketing (§6.5.8)', () => {
         const wb = nikonBody('photo', bracketing(0, 0x0001, 3))
         expect(await wb.camera.setDriveMode('Single bracket 1.0 EV 3 frames')).toBe('Single bracket 1.0 EV 3 frames')
         expect(wb.writes).toEqual([{ code: code.bracketingType, value: 1 }, { code: code.enableBracketing, value: 1 }])
+    })
+
+    it('keeps the release mode writable when the bracketing properties are not, offering no bracket then', async () => {
+        const readOnly = { ...bracketing(0), [code.enableBracketing]: { datatype: UINT8, current: 0, range: [0, 1, 1] as [number, number, number], writable: false } }
+        const { camera, writes } = nikonBody('photo', readOnly)
+        const state = (await camera.getCapabilities()).controls.driveMode
+        expect(state).toMatchObject({ value: 'Single', allowedValues: ['Single', 'Continuous high', 'Continuous low', 'Self-timer'], writable: true })
+        expect(await camera.setDriveMode('Continuous low')).toBe('Continuous low')
+        expect(writes).toEqual([{ code: code.releaseMode, value: 0x8010 }])
+    })
+
+    it('puts the release mode and bracketing back when a bracket write fails part way', async () => {
+        const { camera, properties } = nikonBody('photo', bracketing(0), new Set([code.aeBracketingPattern]))
+        await expect(camera.setDriveMode('Continuous bracket 2.0 EV 5 frames')).rejects.toThrow()
+        expect(properties.get(code.releaseMode)?.current).toBe(0x0001)
+        expect(properties.get(code.aeBracketingStep)?.current).toBe(6)
+        expect(properties.get(code.enableBracketing)?.current).toBe(0)
+        expect((await camera.getCapabilities()).controls.driveMode?.value).toBe('Single')
     })
 
     it('shows other bracketing as unrecognized, refuses what it does not offer, and has none in video mode', async () => {
