@@ -42,6 +42,11 @@ const code = {
     movieVibrationReduction: 0xd1f9,
     shutterType: 0xd20d,
     movieMicrophoneLevel: 0xd0a8,
+    releaseMode: 0x5013,
+    enableBracketing: 0xd0c0,
+    bracketingType: 0xd078,
+    aeBracketingStep: 0xd0c1,
+    aeBracketingPattern: 0xd0c2,
 }
 
 /** "Image size/frame rate" as the Z6 III packs it: width, height, rate, then scan and special shooting. */
@@ -92,7 +97,7 @@ function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> 
         }).map(([key, value]) => [Number(key), value])
     )
     const writes: { code: number; value: number | bigint }[] = []
-    const standard = [code.imageQuality, code.selector]
+    const standard = [code.imageQuality, code.selector, ...(properties.has(code.releaseMode) ? [code.releaseMode] : [])]
     const vendor = [...properties.keys()].filter(key => !standard.includes(key))
     const send = async (operation: OperationDefinition, parameters: Record<string, number>, data?: Uint8Array) => {
         if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(camera, standard, [0x1001, 0x9439]) }
@@ -393,3 +398,53 @@ describe('Nikon photo settings', () => {
         expect(writes).toEqual([])
     })
 })
+
+describe('Nikon drive mode with auto exposure bracketing (§6.5.8)', () => {
+    // Z6 III (2026-12-03): release modes 1 Single, 2 high, 0x8010 low, 0x8011 self-timer; bracketing off, AE & flash,
+    // 1.0 EV (6, in sixths), 3 frames (0x0403); steps in thirds and 3 to 9 frames.
+    const bracketing = (enabled: number, release = 0x0001, type = 0, step = 6, pattern = 0x0403) => ({
+        [code.releaseMode]: { datatype: UINT16, current: release, choices: [0x0001, 0x0002, 0x8010, 0x8011] },
+        [code.enableBracketing]: { datatype: UINT8, current: enabled, range: [0, 1, 1] as [number, number, number] },
+        [code.bracketingType]: { datatype: UINT8, current: type, choices: [0, 1, 2, 3, 4] },
+        [code.aeBracketingStep]: { datatype: UINT8, current: step, choices: [2, 4, 6, 8, 10, 12, 14, 16, 18] },
+        [code.aeBracketingPattern]: { datatype: UINT16, current: pattern, choices: [0x0403, 0x0405, 0x0407, 0x0409] },
+    })
+
+    it("names exposure bracketing in Sony's spelling, frame count included, and leaves out 7 and 9 frames from 2.0 EV", async () => {
+        const { camera } = nikonBody('photo', bracketing(0))
+        const state = (await camera.getCapabilities()).controls.driveMode
+        expect(state).toMatchObject({ value: 'Single', writable: true })
+        expect(state?.allowedValues).toEqual(expect.arrayContaining(['Single', 'Self-timer', 'Single bracket 0.3 EV 3 frames', 'Single bracket 1.7 EV 9 frames', 'Continuous bracket 3.0 EV 5 frames']))
+        expect(state?.allowedValues).not.toContain('Single bracket 2.0 EV 7 frames')
+        expect(state?.allowedValues).not.toContain('Single bracket 0.5 EV 3 frames')
+        expect((await nikonBody('photo', bracketing(1, 0x8010, 1, 4, 0x0405)).camera.getCapabilities()).controls.driveMode?.value).toBe('Continuous bracket 0.7 EV 5 frames')
+    })
+
+    it('writes the release mode, step and frames before turning bracketing on, and turns it off first', async () => {
+        const on = nikonBody('photo', bracketing(0))
+        expect(await on.camera.setDriveMode('Continuous bracket 2.0 EV 5 frames')).toBe('Continuous bracket 2.0 EV 5 frames')
+        expect(on.writes).toEqual([
+            { code: code.releaseMode, value: 0x0002 },
+            { code: code.aeBracketingStep, value: 12 },
+            { code: code.aeBracketingPattern, value: 0x0405 },
+            { code: code.enableBracketing, value: 1 },
+        ])
+        const off = nikonBody('photo', bracketing(1))
+        expect(await off.camera.setDriveMode('Self-timer')).toBe('Self-timer')
+        expect(off.writes).toEqual([{ code: code.enableBracketing, value: 0 }, { code: code.releaseMode, value: 0x8011 }])
+        // White balance bracketing set: exposure bracketing switches the set to AE only.
+        const wb = nikonBody('photo', bracketing(0, 0x0001, 3))
+        expect(await wb.camera.setDriveMode('Single bracket 1.0 EV 3 frames')).toBe('Single bracket 1.0 EV 3 frames')
+        expect(wb.writes).toEqual([{ code: code.bracketingType, value: 1 }, { code: code.enableBracketing, value: 1 }])
+    })
+
+    it('shows other bracketing as unrecognized, refuses what it does not offer, and has none in video mode', async () => {
+        expect((await nikonBody('photo', bracketing(1, 0x0001, 3)).camera.getCapabilities()).controls.driveMode).toMatchObject({ value: 'Unrecognized (Single, bracketing set 3)', writable: false })
+        const { camera, writes } = nikonBody('photo', bracketing(0))
+        await expect(camera.setDriveMode('Single bracket 2.0 EV 9 frames' as never)).rejects.toBeInstanceOf(CameraRefusedError)
+        await expect(camera.setDriveMode('Single bracket 1.0 EV' as never)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+        expect((await nikonBody('video', bracketing(0)).camera.getCapabilities()).controls.driveMode).toBeUndefined()
+    })
+})
+

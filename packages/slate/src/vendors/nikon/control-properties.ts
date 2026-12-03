@@ -29,7 +29,7 @@ export const nikonPhotoControlProperties = {
     exposureCompensation: [standard.ExposureBiasCompensation],
     meteringMode: [standard.ExposureMeteringMode],
     photoVideoMode: [nikonCamera.LiveViewSelector],
-    driveMode: [nikon.NikonStillCaptureMode],
+    driveMode: [nikonView.NikonDriveBracket, nikon.NikonStillCaptureMode],
     whiteBalance: [nikon.NikonWhiteBalance],
     colorTemperature: [nikon.NikonWhiteBalanceKelvin],
     pictureStyle: [nikon.NikonPictureControl],

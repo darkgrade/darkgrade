@@ -61,6 +61,10 @@ Some cameras keep two settings in one menu item. Slate gives each its own id:
 - Nikon's "Image quality" is `photoFormat` and `jpegQuality`.
 - Canon's "Subject to detect" is `subjectDetection` and `detectionSubject`.
 
+Some settings are the other way round, several camera properties for one setting. Exposure bracketing is part of `driveMode`, in Sony's spellings, on all three brands:
+- Canon's drive mode and AEB step are `Single bracket 1.0 EV` or `Continuous bracket 1.0 EV`. There is no frame count, because Canon keeps it in a menu the camera does not report.
+- Nikon's release mode and auto bracketing are `Single bracket 1.0 EV 3 frames`, in photo mode.
+
 Each lists only the choices that keep the other as it is, so a new frame rate never changes the frame size:
 
 ```typescript

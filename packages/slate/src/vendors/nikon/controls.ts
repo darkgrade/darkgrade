@@ -5,6 +5,7 @@ import { parseExposureTime } from '@camera/exposure-time'
 import { forgetCallResponse } from '@core/call-context'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
+import type { DevicePropDesc } from '@ptp/datasets/device-prop-desc-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
 import type { PropertyDefinition } from '@ptp/types/property'
 import type { ControlPropertyMap, ControlValueInventory } from '@vendors/control-properties'
@@ -28,7 +29,18 @@ import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { NikonShotControls } from '@vendors/nikon/shot-controls'
 import { MovieShutterAngle } from '@vendors/nikon/video-properties'
-import { nikonControlView, nikonViewChoice, nikonViewState, rememberNikonView, type NikonViewContext } from '@vendors/nikon/control-views'
+import {
+    NikonDriveBracket,
+    nikonBracketingProperties,
+    nikonControlView,
+    nikonDriveBracketState,
+    nikonDriveBracketWrites,
+    nikonViewChoice,
+    nikonViewState,
+    rememberNikonView,
+    type NikonBracketing,
+    type NikonViewContext,
+} from '@vendors/nikon/control-views'
 import { nikonMovieToneModeByFileType } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 
 /*
@@ -127,6 +139,12 @@ async function nikonStates(
             forgetCallResponse(error.code)
         }
     }
+    if (names.includes(NikonDriveBracket.name)) {
+        const release = states.find(state => state.name === 'StillCaptureMode')
+        const bracketing = release && (await nikonBracketing(camera, advertised, release))
+        const state = bracketing && nikonDriveBracketState(bracketing)
+        if (state) states.push(state)
+    }
     if (movie) {
         const iso = states.find(state => state.name === 'NikonMovieISO')
         const auto = states.find(state => state.name === 'NikonMovieAutoISO')
@@ -170,6 +188,25 @@ async function nikonRecordsHeif(camera: NikonCamera, advertised?: Set<number>): 
     }
 }
 
+/** The bracketing descriptors beside a release mode state, or undefined on a body without them all. */
+async function nikonBracketing(camera: NikonCamera, advertised: Set<number> | undefined, release: PropertyState): Promise<NikonBracketing | undefined> {
+    const registry = camera.registry.properties as Record<string, PropertyDefinition>
+    const descriptors: DevicePropDesc[] = []
+    for (const name of nikonBracketingProperties) {
+        const property = registry[name]
+        if (!property || (advertised && !advertised.has(property.code))) return undefined
+        try {
+            descriptors.push(await camera.propertyDescriptor(property))
+        } catch (error) {
+            if (!(error instanceof PTPResponseError) || ![0x2005, 0x200a].includes(error.code)) throw error
+            forgetCallResponse(error.code)
+            return undefined
+        }
+    }
+    const [enable, type, step, pattern] = descriptors as [DevicePropDesc, DevicePropDesc, DevicePropDesc, DevicePropDesc]
+    return { release, enable, type, step, pattern }
+}
+
 /** Nikon reads its DeviceInfo on every observation: the vendor codes and selector depend on it. */
 export async function observeNikonControls(
     camera: NikonCamera,
@@ -211,6 +248,21 @@ function nikonModeOf(name: string): { mode: 'PHOTO' | 'VIDEO'; inferred: boolean
 
 /** One admitted Nikon write: the mode and shutter guards, then the advertised encoding, sent once. */
 export async function writeNikonControl(driver: NikonCamera, { id, state, requested, vendorLabel }: ControlWrite): Promise<void> {
+    if (state.source.name === NikonDriveBracket.name) {
+        if ((await driver.get(driver.registry.properties.LiveViewSelector)) !== 'PHOTO')
+            throw new CameraRefusedError(id, 'Nikon brackets only in photo mode')
+        const release = standardPropertyState(await driver.propertyDescriptor(driver.registry.properties.StillCaptureMode))
+        const bracketing = await nikonBracketing(driver, undefined, release)
+        if (!bracketing) throw new CameraUnsupportedError(id, 'Nikon bracketing properties disappeared')
+        const properties = driver.registry.properties
+        // Bracketing goes off before the release mode changes and on after its step and frames: confirmed by the shared readback.
+        for (const write of nikonDriveBracketWrites(requested, bracketing)) {
+            if (write.property === 'StillCaptureMode') await driver.set(properties.StillCaptureMode, write.value)
+            else if (write.property === 'NikonBracketingType') await driver.set(properties.NikonBracketingType, write.value)
+            else await driver.set(properties[write.property], write.value)
+        }
+        return
+    }
     const view = nikonControlView(state.source.name)
     if (view) {
         if ((await driver.get(driver.registry.properties.LiveViewSelector)) !== view.mode)

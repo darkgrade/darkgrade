@@ -6,6 +6,7 @@ import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import { createEnumCodec } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
 import type { PropertyState } from '@vendors/generic/control-observation'
+import { nikonReleaseModes } from '@vendors/nikon/definitions/nikon-shooting-property-definitions'
 
 /*
  * Settings Nikon packs into one property, offered as separate controls. The movie frame size and frame
@@ -307,3 +308,113 @@ export function nikonViewChoice(
     if (!best) throw new CameraRefusedError(spec.id, `Nikon does not offer ${requested} with the current ${spec.source} settings`)
     return best.index
 }
+
+/*
+ * Auto bracketing (§6.5.8) is four properties beside the release mode (0x5013): on/off (0xD0C0), the
+ * set (0xD078), the AE step in sixths of a stop (0xD0C1) and the frame count (0xD0C2's low byte).
+ * driveMode offers exposure bracketing with the release mode in Sony's spellings: `Single bracket 1.0 EV
+ * 3 frames` brackets one frame per release, `Continuous bracket 1.0 EV 3 frames` a burst. 7 and 9 frames
+ * are refused at 2.0 EV and above (§6.5.8.3), so they are not offered there. White balance, Active
+ * D-Lighting or flash-only bracketing, and bracketing with a self-timer, are shown as unrecognized.
+ */
+
+const nikonAeSteps = {
+    2: '0.3', 3: '0.5', 4: '0.7', 6: '1.0', 8: '1.3', 9: '1.5', 10: '1.7', 12: '2.0', 14: '2.3', 15: '2.5', 16: '2.7', 18: '3.0',
+} as const satisfies Readonly<Record<number, string>>
+type NikonAeStep = (typeof nikonAeSteps)[keyof typeof nikonAeSteps]
+const nikonAeStep = (raw: number): NikonAeStep | undefined => (nikonAeSteps as Readonly<Record<number, NikonAeStep>>)[raw]
+const nikonFrameCounts = { 0x0403: 3, 0x0405: 5, 0x0407: 7, 0x0409: 9 } as const satisfies Readonly<Record<number, number>>
+type NikonFrames = (typeof nikonFrameCounts)[keyof typeof nikonFrameCounts]
+const nikonFrames = (raw: number): NikonFrames | undefined => (nikonFrameCounts as Readonly<Record<number, NikonFrames>>)[raw]
+type ReleaseName = (typeof nikonReleaseModes)[number]['name']
+type NikonBracketName = `${'Single' | 'Continuous'} bracket ${NikonAeStep} EV ${NikonFrames} frames`
+const nikonBracketName = (kind: 'Single' | 'Continuous', step: NikonAeStep, frames: NikonFrames): NikonBracketName =>
+    `${kind} bracket ${step} EV ${frames} frames`
+const releaseKind = (name: string) => (name === 'Single' ? 'Single' : name === 'Continuous high' || name === 'Continuous low' ? 'Continuous' : undefined)
+/** 7 and 9 frames are refused from 2.0 EV up (§6.5.8.3). */
+const nikonBracketAllowed = (stepRaw: number, frames: number) => frames < 7 || stepRaw < 12
+
+export const NikonDriveBracket = view('NikonDriveBracket', 0x5013, 'Release mode with auto exposure bracketing', [
+    ...(nikonReleaseModes.map(mode => mode.name) as ReleaseName[]),
+    ...(['Single', 'Continuous'] as const).flatMap(kind =>
+        (Object.entries(nikonAeSteps) as [string, NikonAeStep][]).flatMap(([raw, step]) =>
+            (Object.values(nikonFrameCounts) as NikonFrames[]).filter(frames => nikonBracketAllowed(Number(raw), frames)).map(frames => nikonBracketName(kind, step, frames))
+        )
+    ),
+])
+
+/** The bracketing properties a driveMode read and write use, by registry name. */
+export const nikonBracketingProperties = ['NikonEnableBracketing', 'NikonBracketingType', 'NikonAEBracketingStep', 'NikonAEBracketingPattern'] as const
+
+export interface NikonBracketing {
+    release: PropertyState
+    enable: DevicePropDesc
+    type: DevicePropDesc
+    step: DevicePropDesc
+    pattern: DevicePropDesc
+}
+
+const raws = (descriptor: DevicePropDesc) => (descriptor.supportedValuesRaw ?? []).map(Number)
+const writableDescriptor = (descriptor: DevicePropDesc) => descriptor.getSet === 'GET_SET'
+
+/** The release mode and exposure bracketing as one driveMode state. */
+export function nikonDriveBracketState({ release, enable, type, step, pattern }: NikonBracketing): PropertyState | undefined {
+    if (typeof release.value !== 'string' || release.unrecognized?.value !== undefined) return undefined
+    const releases = (release.allowedValues ?? []).map(String)
+    const exposureType = raws(type).some(raw => raw === 0 || raw === 1)
+    const steps = raws(step).filter(raw => nikonAeStep(raw) !== undefined)
+    const patterns = raws(pattern).filter(raw => nikonFrames(raw) !== undefined)
+    const kinds = (['Single', 'Continuous'] as const).filter(kind => releases.some(name => releaseKind(name) === kind))
+    const brackets = exposureType
+        ? kinds.flatMap(kind => steps.flatMap(stepRaw => patterns.flatMap(patternRaw => {
+              const frames = nikonFrames(patternRaw)!
+              return nikonBracketAllowed(stepRaw, frames) ? [nikonBracketName(kind, nikonAeStep(stepRaw)!, frames)] : []
+          })))
+        : []
+    const writable = release.writable && [enable, type, step, pattern].every(writableDescriptor)
+    const state = { code: release.code, name: NikonDriveBracket.name, allowedValues: [...releases, ...brackets], writable }
+    if (Number(enable.currentValueRaw) === 0) return { ...state, value: release.value }
+    const kind = releaseKind(release.value)
+    const stepName = nikonAeStep(Number(step.currentValueRaw))
+    const frames = nikonFrames(Number(pattern.currentValueRaw))
+    const typeRaw = Number(type.currentValueRaw)
+    if (!kind || !stepName || !frames || (typeRaw !== 0 && typeRaw !== 1))
+        return { ...state, value: release.value, writable: false, unrecognized: { value: `${release.value}, bracketing set ${typeRaw}` } }
+    return { ...state, value: nikonBracketName(kind, stepName, frames) }
+}
+
+export type NikonBracketWrite =
+    | { property: 'StillCaptureMode'; value: ReleaseName }
+    | { property: 'NikonBracketingType'; value: 'AE only' }
+    | { property: 'NikonEnableBracketing' | 'NikonAEBracketingStep' | 'NikonAEBracketingPattern'; value: number }
+
+/** The property values a driveMode write sends, in order; unchanged ones are left out. */
+export function nikonDriveBracketWrites(requested: string, { release, enable, type, step, pattern }: NikonBracketing): NikonBracketWrite[] {
+    const releases = (release.allowedValues ?? []).map(String)
+    const enabled = Number(enable.currentValueRaw) !== 0
+    const match = /^(Single|Continuous) bracket (\d\.\d) EV (\d) frames$/.exec(requested)
+    if (!match) {
+        if (!releases.includes(requested)) throw new CameraRefusedError('driveMode', `Nikon does not offer ${requested} now`)
+        return [
+            ...(enabled ? [{ property: 'NikonEnableBracketing', value: 0 } as const] : []),
+            ...(release.value !== requested ? [{ property: 'StillCaptureMode', value: requested as ReleaseName } as const] : []),
+        ]
+    }
+    const kind = match[1] as 'Single' | 'Continuous'
+    const stepRaw = raws(step).find(raw => nikonAeStep(raw) === match[2])
+    const patternRaw = raws(pattern).find(raw => nikonFrames(raw) === Number(match[3]))
+    const current = String(release.value)
+    const chosen: ReleaseName | undefined =
+        releaseKind(current) === kind ? (current as ReleaseName) : kind === 'Single' ? 'Single' : (['Continuous high', 'Continuous low'] as const).find(name => releases.includes(name))
+    if (stepRaw === undefined || patternRaw === undefined || !chosen || !releases.includes(chosen) || !nikonBracketAllowed(stepRaw, Number(match[3])))
+        throw new CameraRefusedError('driveMode', `Nikon does not offer ${requested} now`)
+    const typeRaw = Number(type.currentValueRaw)
+    return [
+        ...(chosen !== current ? [{ property: 'StillCaptureMode', value: chosen } as const] : []),
+        ...(typeRaw !== 0 && typeRaw !== 1 ? [{ property: 'NikonBracketingType', value: 'AE only' } as const] : []),
+        ...(Number(step.currentValueRaw) !== stepRaw ? [{ property: 'NikonAEBracketingStep', value: stepRaw } as const] : []),
+        ...(Number(pattern.currentValueRaw) !== patternRaw ? [{ property: 'NikonAEBracketingPattern', value: patternRaw } as const] : []),
+        ...(!enabled ? [{ property: 'NikonEnableBracketing', value: 1 } as const] : []),
+    ]
+}
+
