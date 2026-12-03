@@ -22,10 +22,11 @@ const SOURCE = 'CanonSubjectToDetect'
 const NONE = 'None' satisfies Subject
 const subjects = ['People', 'Animals', 'Vehicles', 'Auto'] as const satisfies readonly Subject[]
 
-function view<const Name extends string, const Labels extends readonly string[]>(name: Name, description: string, labels: Labels) {
+/** A view as a property definition: its name, the code of the property it is a part of, and its labels. */
+function view<const Name extends string, const Labels extends readonly string[]>(name: Name, code: number, description: string, labels: Labels) {
     return {
         name,
-        code: 0xd229,
+        code,
         description,
         datatype: getDatatypeByName('UINT32')!.code,
         access: 'GetSet',
@@ -42,8 +43,8 @@ function view<const Name extends string, const Labels extends readonly string[]>
     } as const satisfies PropertyDefinition
 }
 
-export const CanonSubjectDetection = view('CanonSubjectDetection', 'Subject detection on or off (from subject to detect)', ['Off', 'On'])
-export const CanonDetectionSubject = view('CanonDetectionSubject', 'Subject to detect, when detection is on', subjects)
+export const CanonSubjectDetection = view('CanonSubjectDetection', 0xd229, 'Subject detection on or off (from subject to detect)', ['Off', 'On'])
+export const CanonDetectionSubject = view('CanonDetectionSubject', 0xd229, 'Subject to detect, when detection is on', subjects)
 
 const lastSubject = new WeakMap<object, string>()
 
@@ -90,8 +91,8 @@ export function canonSubjectChoice(camera: object, view: string, requested: stri
  * records that keep the other view and the rest of the record (container, compression, option).
  */
 
-export const CanonMovieFrameSize = view('CanonMovieFrameSize', 'Movie frame size (from the movie record)', canonMovieRecordFrameSizes)
-export const CanonMovieFrameRate = view('CanonMovieFrameRate', 'Movie frame rate (from the movie record)', canonMovieRecordFrameRates)
+export const CanonMovieFrameSize = view('CanonMovieFrameSize', 0xd29e, 'Movie frame size (from the movie record)', canonMovieRecordFrameSizes)
+export const CanonMovieFrameRate = view('CanonMovieFrameRate', 0xd29e, 'Movie frame rate (from the movie record)', canonMovieRecordFrameRates)
 
 const RECORD = 'CanonMovieRecord'
 type MovieRecord = CanonMovieRecordValue
@@ -205,8 +206,8 @@ const jpegSizes = {
 } as const
 const jpegQualities = { 3: 'Fine', 2: 'Normal' } as const
 
-export const CanonPhotoSize = view('CanonPhotoSize', 'JPEG size (from the still format)', Object.values(jpegSizes) as [(typeof jpegSizes)[keyof typeof jpegSizes]])
-export const CanonJpegQuality = view('CanonJpegQuality', 'JPEG quality (from the still format)', ['Fine', 'Normal'])
+export const CanonPhotoSize = view('CanonPhotoSize', 0xd122, 'JPEG size (from the still format)', Object.values(jpegSizes) as [(typeof jpegSizes)[keyof typeof jpegSizes]])
+export const CanonJpegQuality = view('CanonJpegQuality', 0xd122, 'JPEG quality (from the still format)', ['Fine', 'Normal'])
 
 type StillFormat = { packed: number; label: string; entries: { type: 'jpeg' | 'raw'; compression: number; code: number; label: string }[] }
 const isStillFormat = (value: unknown): value is StillFormat =>
