@@ -5,6 +5,7 @@
  * settings that keep each other's values; a write sends the camera's complete advertised value.
  */
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
+import { runInCall, type CallScope } from '@core/call-context'
 import { Camera } from '@camera/index'
 import { protocolSession } from '@camera/protocol-session'
 import type { OperationDefinition } from '@ptp/types/operation'
@@ -51,6 +52,8 @@ interface Property {
     current: number | bigint
     choices?: (number | bigint)[]
     writable?: boolean
+    /** Advertised, but its descriptor read answers DevicePropNotSupported (0x200A), as Nikon bodies sometimes do. */
+    unsupported?: boolean
 }
 
 function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> = {}) {
@@ -96,7 +99,7 @@ function nikonBody(mode: 'photo' | 'video', overrides: Record<number, Property> 
             if (property) property.current = value
             return { code: 0x2001 }
         }
-        if (!property) return { code: 0x200a }
+        if (!property || property.unsupported) return { code: 0x200a }
         return { code: 0x2001, data: propertyDescriptor(driver.registry, { ...property, code: key }, true) }
     }
     vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
@@ -217,6 +220,15 @@ describe('Nikon video settings', () => {
         expect((await camera.getCapabilities()).controls.pictureProfile).toBeUndefined()
         await expect(camera.setControl('pictureProfile', 'HLG')).rejects.toBeInstanceOf(CameraUnsupportedError)
         expect(writes.filter(write => write.code !== code.fileType)).toEqual([{ code: code.h265Tone, value: 1 }])
+    })
+
+    it('leaves a call no "not supported" from a descriptor read it tolerated, to name a refusal by', async () => {
+        // Telemetry named 0x200A, from Nikon's capability read, as the camera's answer to a view refusal.
+        const { camera, writes } = nikonBody('video', { [code.liveViewSize]: { datatype: UINT8, current: 2, unsupported: true } })
+        const scope: CallScope = { id: 'set-frame-rate', active: true }
+        await expect(runInCall(scope, () => camera.setControl('frameRate', '239.76p'))).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+        expect(scope.response).toBeUndefined()
     })
 
     it('reads a first-generation Z body\'s UINT8 file type as unrecognized and never writes it', async () => {

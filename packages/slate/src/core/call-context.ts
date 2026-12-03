@@ -64,6 +64,15 @@ export function noteCallResponse(code: number): void {
     if (scope) scope.response = code
 }
 
+/**
+ * Forgets a response the call's own work answered and moved past (Nikon tolerates "not supported" for an
+ * advertised descriptor while reading capabilities): it is not what the camera answered the call.
+ */
+export function forgetCallResponse(code: number): void {
+    const scope = enclosingCall()
+    if (scope?.response === code) scope.response = undefined
+}
+
 export function callFinished(scope: CallScope): void {
     scope.active = false
     running.delete(scope)

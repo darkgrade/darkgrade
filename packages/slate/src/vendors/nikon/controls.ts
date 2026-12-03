@@ -1,6 +1,7 @@
 import type { CameraControlId } from '@camera/controls'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { parseExposureTime } from '@camera/exposure-time'
+import { forgetCallResponse } from '@core/call-context'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
@@ -122,6 +123,7 @@ async function nikonStates(
             states.push(withWireRange(standardPropertyState(descriptor)))
         } catch (error) {
             if (!(error instanceof PTPResponseError) || ![0x2005, 0x200a].includes(error.code)) throw error
+            forgetCallResponse(error.code)
         }
     }
     if (movie) {
