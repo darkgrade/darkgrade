@@ -13,7 +13,7 @@ function fixture(initialMode = 2) {
     const descriptor = (code: number, raw: number, choices: number[], enabled: boolean): SonyDevicePropDesc => ({
         devicePropertyCode: code, dataType: code === 0xd01c ? 2 : 6,
         devicePropertyName: code === 0xd01c ? 'GainControlSetting' : 'Iso',
-        currentValueRaw: raw, currentValueDecoded: code === 0xd01c ? (raw === 1 ? 'Auto' : 'Manual') : `ISO ${raw}`,
+        currentValueRaw: raw, currentValueDecoded: code === 0xd01c ? (raw === 1 ? 'Auto' : 'Manual') : raw === 0xffffff ? 'ISO AUTO' : `ISO ${raw}`,
         supportedValuesRaw: choices, supportedValuesDecoded: choices.map(value =>
             code === 0xd01c ? (value === 1 ? 'Auto' : 'Manual') : value === 0xffffff ? 'ISO AUTO' : `ISO ${value}`),
         vendorExtensions: { enabled }, sonyGetSetFlag: 1, sonyEnabledFlag: enabled ? 1 : 2,
@@ -51,7 +51,7 @@ function fixture(initialMode = 2) {
         }
         return { code: 0x2001 }
     }) as typeof camera.send
-    return { owner, writes, setManualChoices: (choices: number[]) => { manualChoices = choices } }
+    return { owner, writes, setManualChoices: (choices: number[]) => { manualChoices = choices }, setIso: (value: number) => { iso = value } }
 }
 
 describe('Sony Flexible Exposure ISO', () => {
@@ -68,8 +68,19 @@ describe('Sony Flexible Exposure ISO', () => {
         expect(await owner.getIso()).toBe('ISO 100')
         expect(writes).toEqual([{ code: 0xd01c, value: 1 }, { code: 0xd01c, value: 2 }, { code: 0xd21e, value: 100 }])
     })
-    it('does not invent a manual sensitivity when the first observed inventory is Auto', async () => {
+    it('first seeing Auto, offers only the manual sensitivity the camera reports it returns to', async () => {
         const { owner, writes } = fixture(1)
+        expect((await owner.getCapabilities()).controls.iso).toMatchObject({ value: 'Auto', writable: true, allowedValues: ['Auto', 'ISO 1250'] })
+        await expect(owner.setControl('iso', 'ISO 100')).rejects.toThrow('not advertised')
+        expect(writes).toEqual([])
+        await owner.setControl('iso', 'ISO 1250')
+        expect(await owner.getIso()).toBe('ISO 1250')
+        expect(writes).toEqual([{ code: 0xd01c, value: 2 }, { code: 0xd21e, value: 1250 }])
+        expect((await owner.getCapabilities()).controls.iso?.allowedValues).toEqual(['Auto', 'ISO 100', 'ISO 1250'])
+    })
+    it('does not invent a manual sensitivity when the camera at Auto reports none', async () => {
+        const { owner, writes, setIso } = fixture(1)
+        setIso(0xffffff)
         expect((await owner.getCapabilities()).controls.iso).toMatchObject({ value: 'Auto', writable: false })
         await expect(owner.setControl('iso', 'ISO 100')).rejects.toThrow('not writable')
         expect(writes).toEqual([])
@@ -79,7 +90,8 @@ describe('Sony Flexible Exposure ISO', () => {
         await owner.getCapabilities()
         await owner.setControl('iso', 'ISO AUTO')
         await owner.disconnect()
-        expect((await owner.getCapabilities()).controls.iso?.writable).toBe(false)
+        // Only the sensitivity the camera itself reports is left, not the list the closed session saw.
+        expect((await owner.getCapabilities()).controls.iso?.allowedValues).toEqual(['Auto', 'ISO 1250'])
     })
     it('revalidates retained manual values and restores Auto if the fresh inventory rejects them', async () => {
         const { owner, writes, setManualChoices } = fixture()

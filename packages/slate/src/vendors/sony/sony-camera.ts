@@ -524,14 +524,17 @@ export class SonyCamera extends GenericCamera {
     }
 
     /** Application ISO includes the advertised gain-mode switch. Raw descriptors stay unchanged.
-     * Retained manual choices belong to this session only; setIso revalidates after switching mode.
+     * At Auto the camera lists no sensitivities. It still reports the manual one it returns to (an FX2 at Auto in
+     * Flexible priority: Iso disabled, ISO 1250), so a session that first sees Auto offers that one; a session that saw
+     * the manual list keeps it. Retained choices belong to this session only; setIso revalidates after switching mode.
      */
     isoControlState(states: SonyPropertyState[]): SonyPropertyState | undefined {
         const iso = states.find(state => state.name === 'Iso')
         if (!iso) return undefined
         const gain = states.find(state => state.name === 'GainControlSetting')
         const automatic = gain?.enabled && gain.value === 'Auto'
-        const choices = iso.allowedValues?.length ? iso.allowedValues : automatic ? this.manualIsoChoices : undefined
+        const returnsTo = typeof iso.value === 'string' && /^ISO \d+$/.test(iso.value) ? [iso.value] : undefined
+        const choices = iso.allowedValues?.length ? iso.allowedValues : automatic ? (this.manualIsoChoices ?? returnsTo) : undefined
         const switchable =
             gain?.enabled &&
             gain.writable &&
