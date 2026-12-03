@@ -26,10 +26,10 @@ const frameSizes = {
     9: '7680x4320',
 } as const satisfies Readonly<Record<number, string>>
 
-/** Frame rates by their exact frequency, in Sony's spellings. */
+/** Frame rates by their exact frequency, in Sony's spellings: a true 24.00 fps is Sony's `24.00p` (0x16). */
 const frameRates = {
     2398: '23.98p',
-    2400: '24p',
+    2400: '24.00p',
     2500: '25p',
     2997: '29.97p',
     3000: '30p',
@@ -50,7 +50,7 @@ export const canonMovieRecordFrameSizes = [
     '3840x2160 (option 16)', '2048x1080 (option 16)', '8192x4320 (option 16)', '7680x4320 (option 16)',
 ] as const satisfies readonly `${(typeof frameSizes)[keyof typeof frameSizes]}${'' | ' (option 16)'}`[]
 export const canonMovieRecordFrameRates = [
-    '23.98p', '24p', '25p', '29.97p', '30p', '50p', '59.94p', '60p', '100p', '119.88p', '120p', '150p', '179.82p', '200p',
+    '23.98p', '24.00p', '25p', '29.97p', '30p', '50p', '59.94p', '60p', '100p', '119.88p', '120p', '150p', '179.82p', '200p',
 ] as const satisfies readonly (typeof frameRates)[keyof typeof frameRates][]
 
 export interface CanonMovieRecordValue {

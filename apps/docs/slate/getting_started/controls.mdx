@@ -68,7 +68,7 @@ console.log(controls.videoQuality?.value, controls.frameRate?.allowedValues) // 
 await camera.setFrameRate('59.94p') // still 3840x2160
 ```
 
-Frame rates are spelled by their actual frequency, so a camera menu's "30p" is `29.97p` and its "24p" is `23.98p`.
+Frame rates are spelled by their actual frequency, so a camera menu's "30p" is `29.97p` and its "24p" is `23.98p`; a true 24.00 fps is `24.00p`.
 
 Nikon keeps a tone mode per 10-bit video file type, and one for photos. `pictureProfile` is the tone
 mode of the current file type: `SDR`, `N-Log` or `HLG` for H.265 10-bit, `SDR` or `N-Log` for ProRes and

@@ -170,7 +170,7 @@ How a view behaves:
 - **Canon movie records.** These are written in video mode only. In photo mode an R6 Mark III and an
   R8 Mark II send choices that are not records, and writing one hung both bodies (2026-12-02).
 - **Frame rates** are spelled by their actual frequency, in Sony's spellings. Nikon's and Canon's "30p"
-  is `29.97p` and their "24p" is `23.98p`, while a true 24.00 fps is `24p`.
+  is `29.97p` and their "24p" is `23.98p`, while a true 24.00 fps is `24.00p`, as Sony spells it.
 
 Nikon keeps a tone mode per 10-bit video file type, and one for photos. `pictureProfile` is the tone
 mode of the current file type: `SDR`, `N-Log` or `HLG` for H.265 10-bit, `SDR` or `N-Log` for ProRes and

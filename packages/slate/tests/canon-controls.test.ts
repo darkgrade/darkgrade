@@ -111,6 +111,12 @@ describe('Canon camera controls', () => {
         expect(canonImageFormatFromPacked(0x0c03).label).toBe('RAW+L')
     })
 
+    it('names a true 24.00 fps Canon movie record 24.00p, as Sony spells it, not 24p', () => {
+        // Sony's frame-rate table has 24p (0x07), 23.98p (0x08) and 24.00p (0x16): Slate keeps one name per rate.
+        expect(canonMovieRecordFromWire([32, 2400, 3, 3, 1, 0, 0, 2400]).frameRate).toBe('24.00p')
+        expect(canonMovieRecordFromWire([32, 2400, 3, 3, 1, 0, 0, 2398]).frameRate).toBe('23.98p')
+    })
+
     it('refuses a HEIF still format rather than reading it as JPEG', () => {
         // EDSDK image type 8 is HEIF (HDR PQ on EOS R bodies); it must never decode as JPEG L and be written back as one.
         const codec = new CanonImageFormatCodec(createCanonRegistry(true))

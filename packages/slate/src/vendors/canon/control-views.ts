@@ -136,7 +136,7 @@ function recordViews(record: MovieRecord, choices: readonly MovieRecord[], writa
  * its container and compression. Its 4K (code 5) is left unnamed: DSLRs record UHD or DCI behind it.
  */
 const dslrSizes: Readonly<Record<number, string>> = { 0: '1920x1080', 1: '1280x720' }
-const dslrRates: Readonly<Record<number, string>> = { 2398: '23.98p', 2400: '24p', 2500: '25p', 2997: '29.97p', 3000: '30p', 5000: '50p', 5994: '59.94p', 6000: '60p', 10000: '100p', 11988: '119.88p', 12000: '120p' }
+const dslrRates: Readonly<Record<number, string>> = { 2398: '23.98p', 2400: '24.00p', 2500: '25p', 2997: '29.97p', 3000: '30p', 5000: '50p', 5994: '59.94p', 6000: '60p', 10000: '100p', 11988: '119.88p', 12000: '120p' }
 const isDslrFormat = (value: unknown): value is { key: string; container: string; compression: string; wireValues: number[] } =>
     typeof value === 'object' && value !== null && 'wireValues' in value && 'key' in value && 'compression' in value && !('frameSize' in value)
 function dslrRecord(format: { key: string; container: string; compression: string; wireValues: number[] }): MovieRecord {
