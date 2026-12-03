@@ -27,17 +27,18 @@ try {
 
 ## Setting ids
 
-The 30 settings are `shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposureCompensation`,
+The 33 settings are `shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposureCompensation`,
 `meteringMode`, `photoVideoMode`, `driveMode`, `whiteBalance`, `colorTemperature`, `pictureStyle`,
 `pictureProfile`, `focusMode`, `focusArea`, `subjectDetection`, `continuousAutofocus`, `detectionSubject`, `eyeSelection`,
-`photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`,
-`videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `digitalZoom` and `liveViewQuality`.
+`photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`, `imageStabilization`,
+`shutterType`, `videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `audioLevel`, `digitalZoom` and `liveViewQuality`.
 
-Each has `get<Setting>()` and `set<Setting>()` on `Camera`, a `camera_set_<setting>` MCP tool and a `darkgrade camera set-<setting>` command. A vendor's own word is only a search alias: `'picture control'` and `'film simulation'` resolve to `pictureStyle`, `'PASM'` to `exposureMode`, `'codec'` to `videoFormat`.
+Each has `get<Setting>()` and `set<Setting>()` on `Camera`, `camera_get_<setting>` and `camera_set_<setting>` MCP tools and `darkgrade camera get-<setting>` and `set-<setting>` commands. A vendor's own word is only a search alias: `'picture control'` and `'film simulation'` resolve to `pictureStyle`, `'PASM'` to `exposureMode`, `'codec'` to `videoFormat`.
 
 ```typescript
 const exposure = await camera.setExposureMode('A') // resolves to 'Aperture priority'
 const kelvin = await camera.setColorTemperature(5600) // Kelvin is a number
+const level = await camera.setAudioLevel(15) // on the camera's own scale: read its range first
 console.log(exposure, kelvin)
 ```
 
@@ -52,6 +53,54 @@ await camera.setShutterSpeed('180°', { framesPerSecond: 24000 / 1001 })
 ```
 
 Converting between angle and duration needs the real frame rate, which you pass in: `180°` at 25 fps is 1/50 s. A camera in angle mode stays in angle mode.
+
+## Settings a camera stores together
+
+Some cameras keep two settings in one menu item. Slate gives each its own id:
+- Nikon's "Image size/frame rate" is `videoQuality` and `frameRate`.
+- Nikon's "Image quality" is `photoFormat` and `jpegQuality`.
+- Canon's "Subject to detect" is `subjectDetection` and `detectionSubject`.
+
+Some settings are the other way round, several camera properties for one setting. Exposure bracketing is part of `driveMode` on all three brands, spelled as Sony spells it (`Single bracket 1.0 EV 3 frames`) wherever the camera reports what Sony does:
+- Canon's drive mode and AEB step are `Single bracket 1.0 EV` or `Continuous bracket 1.0 EV`. There is no frame count, because Canon keeps it in a menu the camera does not report.
+- Nikon's release mode and auto bracketing are `Single bracket 1.0 EV 3 frames`, in photo mode.
+
+Each lists only the choices that keep the other as it is, so a new frame rate never changes the frame size:
+
+```typescript
+const { controls } = await camera.getCapabilities()
+console.log(controls.videoQuality?.value, controls.frameRate?.allowedValues) // 3840x2160 [ '23.98p', '25p', '29.97p', ... ]
+await camera.setFrameRate('59.94p') // still 3840x2160
+```
+
+Frame rates are spelled by their actual frequency, so a camera menu's "30p" is `29.97p` and its "24p" is `23.98p`; a true 24.00 fps is `24.00p`.
+
+Nikon keeps a tone mode per 10-bit video file type, and one for photos. `pictureProfile` is the tone
+mode of the current file type: `SDR`, `N-Log` or `HLG` for H.265 10-bit, `SDR` or `N-Log` for ProRes and
+the RAW types, and `SDR` or `HLG` for photos. 8-bit video has none, so the control is absent there.
+Changing `videoFormat` changes which tone mode `pictureProfile` shows.
+With the photo tone mode at `HLG`, Nikon records HEIF instead of JPEG, so `photoFormat` reads `HEIF` or `RAW+HEIF`.
+
+## One name per value
+
+A value has one name on every brand, like a setting. The vocabulary guard (`bun run --cwd packages/slate
+check:guards`) keeps it so:
+
+- **Frame rates** come from one table, `frameRateNames` in `src/camera/settings/values.ts`, keyed by frequency.
+  A Canon or Nikon "30p" is `29.97p`, its "24p" `23.98p`, and a true 24.00 fps is `24.00p`, Sony's
+  spelling. A brand never adds its own name for a rate already in the table.
+- **Retired spellings** (`retiredValueSpellings` in `src/camera/vocabulary.ts`) may not be offered again:
+  Canon's "1.6x crop" and Nikon's "DX crop" are both `3:2 (APS-C crop)`.
+- **Refused aliases** (`rejectedAliases`) name something else already: `teleconverter` is an optical lens
+  adapter, not `digitalZoom`.
+
+Some names stay with their brand on purpose, because the values are not the same thing:
+
+- `pictureProfile`: Nikon's standard tone mode is `SDR`, and Sony's picture profile off is `Off`.
+- `jpegQuality`: Canon's and Nikon's `Normal` and Sony's `Standard` are each brand's middle tier, at different compressions.
+- `videoQuality`: on Sony it is the bitrate and sampling (`45M 4:2:0 10-bit`), beside the frame rate in
+  `frameRate`. On Canon and Nikon it is the frame size (`3840x2160`) of the movie record. Read `allowedValues`
+  rather than assuming either form.
 
 ## Types and availability
 

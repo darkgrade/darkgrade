@@ -64,6 +64,9 @@ test('MCP runs each tool as the same Camera call, after the host allows it, and 
         await client.connect(clientTransport)
         const { tools } = await client.listTools()
         expect(tools.map(tool => tool.name)).toContain('camera_set_shutter_speed')
+        // Every listed tool says it is Slate's and which Camera operation it runs, for hosts that relay them (Fleet).
+        expect(tools.every(tool => typeof (tool._meta?.['darkgrade/slate'] as { operation?: unknown } | undefined)?.operation === 'string')).toBe(true)
+        expect(tools.find(tool => tool.name === 'camera_nudge_focus')?._meta).toEqual({ 'darkgrade/slate': { operation: 'nudgeFocus' } })
         for (const tool of tools) {
             const required = Object.fromEntries((tool.inputSchema.required || []).map(key => [key, key === 'camera' ? 'sony' : 'x']))
             const rejected = await client.callTool({ name: tool.name, arguments: { ...required, misspelledOption: true } })

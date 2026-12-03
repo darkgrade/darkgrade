@@ -574,6 +574,17 @@ export class GenericCamera {
         if ('recoverTransport' in policy && this.recovery?.status === 'failed') this.recovery = undefined
     }
 
+    /** The camera's response by name (the vendor's own and the standard ones) and code, as `DeviceBusy (0x2019)`. */
+    protected responseDescription(code: number): string {
+        const name = Object.values(this.registry.responses).find(response => response.code === code)?.name
+        return `${name || 'UnknownResponse'} (0x${code.toString(16)})`
+    }
+
+    /** A vendor operation sent again while the camera answers DeviceBusy, within the transaction policy's budget (standard operations already are). */
+    protected sendRetryingWhileBusy<Op extends OperationDefinition>(operation: Op, params: OperationParams<Op>): Promise<OperationResponse<Op>> {
+        return this.channel.retryWhileBusy(() => this.send(operation, params), response => response.code === DeviceBusy.code, milliseconds => this.waitMs(milliseconds))
+    }
+
     /**
      * Queues one transaction: PTP allows only one in flight, and overlapping vendor event polls would
      * interleave on the shared endpoints. Every phase is bounded by the transaction policy's timeout

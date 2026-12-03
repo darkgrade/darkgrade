@@ -498,6 +498,59 @@ export const RightLeftEyeSelect = sonyProperty(0xd159, 'RightLeftEyeSelect', 'So
     { value: 0x03, name: 'Left Eye', description: 'Left Eye' },
 ]))
 
+/**
+ * Pre-AF (0xD1AF): focus before a half-press, Canon's "Continuous AF". SDK CrPreAF names 1 Off, 2 On; the a6700
+ * and FX2 offer both over PTP (UINT8, 2026-12-02).
+ */
+export const PreAF = sonyProperty(0xd1af, 'PreAF', 'Sony Pre-AF: focus before a half-press.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'On', description: 'On' },
+]))
+
+/**
+ * Movie audio recording (0xD0D2), UINT8, choices 1 and 0 on the a6700 and FX2. SDK CrAudioRecording names
+ * 0 Off and 1 On; an FX2 clip at each was checked for its audio track and samples (2026-12-02).
+ */
+export const AudioRecording = sonyProperty(0xd0d2, 'AudioRecording', 'Sony movie audio recording.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x00, name: 'Off', description: 'Off' },
+    { value: 0x01, name: 'On', description: 'On' },
+]))
+
+/**
+ * RAW file type (0xD288), UINT8. PTP values are not the SDK's CrRAWFileCompressionType numbers: an a6700 offers
+ * PTP 1 and 6 where the SDK reports 1 and 2. Names come from the ARW files themselves (ExifTool RAWFileType),
+ * one photo at each value (2026-12-02); a value not yet checked that way reads as unrecognized and is never written.
+ */
+export const RawFileCompressionType = sonyProperty(0xd288, 'RawFileCompressionType', 'Sony RAW file type (compression).', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Compressed', description: 'Compressed RAW' },
+    { value: 0x06, name: 'Lossless', description: 'Lossless compressed RAW' },
+]))
+
+/**
+ * SteadyShot, photo (0xD0D9) and movie (0xD0DA), and the shutter type (0xD0DF): UINT8, the SDK's CrImageStabilizationSteadyShot,
+ * CrImageStabilizationSteadyShotMovie and CrShutterType numbers, which an FX2 reads identically over PTP and the SDK (2026-12-03).
+ */
+export const ImageStabilizationSteadyShot = sonyProperty(0xd0d9, 'ImageStabilizationSteadyShot', 'Sony SteadyShot (photo).', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'On', description: 'On' },
+]))
+export const MovieImageStabilizationSteadyShot = sonyProperty(0xd0da, 'MovieImageStabilizationSteadyShot', 'Sony SteadyShot (movie).', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'Standard', description: 'Standard' },
+    { value: 0x03, name: 'Active', description: 'Active' },
+    { value: 0x04, name: 'Dynamic Active', description: 'Dynamic active' },
+]))
+export const ShutterType = sonyProperty(0xd0df, 'ShutterType', 'Sony shutter type.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Auto', description: 'Auto' },
+    { value: 0x02, name: 'Mechanical', description: 'Mechanical shutter' },
+    { value: 0x03, name: 'Electronic', description: 'Electronic shutter' },
+]))
+/** Audio input master level (0xE050), UINT16; its range is the body's own (an FX2: 0 to 31). */
+export const AudioInputMasterLevel = sonyProperty(0xe050, 'AudioInputMasterLevel', 'Sony audio recording level.', UINT16, 'GetSet', baseCodecs.uint16)
+
+/** The lens focus position (0xE043, UINT16, read-only): 0 and 0xFFFF are the two ends of its travel. */
+export const FocusPositionCurrentValue = sonyProperty(0xe043, 'FocusPositionCurrentValue', 'Sony current focus position (0 to 0xFFFF).', UINT16, 'Get', baseCodecs.uint16)
+
 export const FaceEyeFrameDisplay = sonyProperty(0xd1b8, 'FaceEyeFrameDisplay', 'Sony face/eye frame display.', UINT8, 'GetSet', sonyEnum('uint8', [
     { value: 0x01, name: 'OFF', description: 'OFF' },
     { value: 0x02, name: 'ON', description: 'ON' },
@@ -1152,6 +1205,14 @@ export const sonyPropertyRegistry = {
     SubjectRecognitionInAF,
     RecognitionTarget,
     RightLeftEyeSelect,
+    PreAF,
+    AudioRecording,
+    RawFileCompressionType,
+    FocusPositionCurrentValue,
+    ImageStabilizationSteadyShot,
+    MovieImageStabilizationSteadyShot,
+    ShutterType,
+    AudioInputMasterLevel,
     FaceEyeFrameDisplay,
     CompressionSetting,
     SonyImageSize,

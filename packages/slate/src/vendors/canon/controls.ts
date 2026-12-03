@@ -10,6 +10,24 @@ import {
     type ControlWrite,
 } from '@vendors/generic/control-observation'
 import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
+import {
+    isCanonDriveMode,
+    canonLiveViewQualityState,
+    isCanonLiveViewQualityView,
+    canonDriveChoice,
+    canonDriveViewStates,
+    isCanonDriveView,
+    canonDslrMovieFormatChoice,
+    canonMovieRecordChoice,
+    canonMovieRecordViewStates,
+    canonStillFormatChoice,
+    canonStillFormatViewStates,
+    isCanonStillFormatView,
+    canonSubjectChoice,
+    canonSubjectViewStates,
+    isCanonMovieRecordView,
+    isCanonSubjectView,
+} from '@vendors/canon/control-views'
 
 /*
  * Canon's controls(): one EOS event inventory read in bulk; movie and photo formats are written as
@@ -40,13 +58,82 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
             ...(state.unrecognized && { unrecognized: state.unrecognized }),
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
-    return { states: canonFocusModeStates(states, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
+    const raw = camera.listPropertyStates()
+    const all = [
+        ...states,
+        ...canonSubjectViewStates(camera, states),
+        ...canonMovieRecordViewStates(raw),
+        ...canonStillFormatViewStates(raw),
+        ...canonDriveViewStates(states),
+        ...canonLiveViewQualityState(states),
+    ]
+    // The EOS R movie record is offered for writes in video mode only: in photo mode its choices are not
+    // records, and writing one hung two bodies.
+    if (!videoMode)
+        for (const state of all) if (state.name === 'CanonMovieRecord' || isCanonMovieRecordView(state.name)) state.writable = false
+    return { states: canonFocusModeStates(all, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
 }
 
 export async function writeCanonControl(driver: CanonCamera, write: ControlWrite): Promise<void> {
     const { id, state, requested } = write
     const property = propertyWithCode(driver, state.source.code)
     if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
+    if (isCanonSubjectView(state.source.name)) {
+        const subject = driver.registry.properties.CanonSubjectToDetect
+        const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []
+        await driver.set(subject, canonSubjectChoice(driver, state.source.name, requested, advertised))
+        return
+    }
+    if (isCanonLiveViewQualityView(state.source.name)) {
+        if (requested !== 'High' && requested !== 'Low') throw new CameraRefusedError(id, `Canon live view is High or Low, not ${requested}`)
+        await driver.setLiveViewQuality(requested)
+        return
+    }
+    if (isCanonDriveView(state.source.name)) {
+        const { CanonDriveMode, CanonAeb } = driver.registry.properties
+        const observed = (code: number) => driver.listPropertyStates().find(property => property.code === code)
+        const [drive, aeb] = [observed(CanonDriveMode.code), observed(CanonAeb.code)]
+        if (!drive || !aeb) throw new CameraUnsupportedError(id, 'Canon drive mode or AEB disappeared')
+        const choice = canonDriveChoice(requested, drive, aeb)
+        // AEB goes off before the drive mode changes and on after it, so no drive mode brackets unasked.
+        const writes = [
+            ...(choice.aeb === 0 && aeb.value !== 0 ? [() => driver.set(CanonAeb, 0)] : []),
+            ...(drive.value !== choice.drive ? [() => driver.set(CanonDriveMode, choice.drive)] : []),
+            ...(choice.aeb !== 0 && aeb.value !== choice.aeb ? [() => driver.set(CanonAeb, choice.aeb)] : []),
+        ]
+        const restore = async () => {
+            await driver.set(CanonAeb, 0).catch(() => undefined)
+            if (isCanonDriveMode(drive.value)) await driver.set(CanonDriveMode, drive.value).catch(() => undefined)
+            if (aeb.value !== 0) await driver.set(CanonAeb, Number(aeb.value)).catch(() => undefined)
+        }
+        await writeAllOrRestore(writes, restore)
+        return
+    }
+    if (isCanonStillFormatView(state.source.name)) {
+        const source = driver.listPropertyStates().find(property => property.code === state.source.code)
+        await driver.setImageFormat(canonStillFormatChoice(state.source.name, requested, source?.value, source?.allowedValues ?? []))
+        return
+    }
+    if (isCanonMovieRecordView(state.source.name) && state.source.code === driver.registry.properties.CanonMovieFormat.code) {
+        const format = driver.registry.properties.CanonMovieFormat
+        const current = driver.listPropertyStates().find(property => property.code === format.code)
+        await driver.setMovieFormat(canonDslrMovieFormatChoice(state.source.name, requested, current?.value, current?.allowedValues ?? []))
+        return
+    }
+    if (isCanonMovieRecordView(state.source.name) || state.source.name === 'CanonMovieRecord') {
+        if (!driver.listUnknownPropertyStates().some(property => property.name === 'FixedMovie' && property.rawValue === 1))
+            throw new CameraRefusedError(id, 'Canon movie settings change only in video mode')
+        const record = driver.registry.properties.CanonMovieRecord
+        const choices = driver.getPropertyAllowedValues(record) ?? []
+        const current = driver.listPropertyStates().find(property => property.code === record.code)?.value
+        const choice =
+            state.source.name === 'CanonMovieRecord'
+                ? choices.find(candidate => candidate.label === requested)
+                : canonMovieRecordChoice(state.source.name, requested, current, choices)
+        if (!choice) throw new CameraRefusedError(id, 'Canon movie record is no longer advertised')
+        await driver.set(record, choice)
+        return
+    }
     if (id === 'videoFormat') {
         const choices = driver.getPropertyAllowedValues(driver.registry.properties.CanonMovieFormat)
         const choice = choices?.find(format => format.label === requested)
@@ -64,3 +151,14 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
     }
     await writeObservedProperty(driver, write)
 }
+
+/** Sends the writes in order; a failure puts back what the camera had (best effort, AEB off first) and is rethrown. */
+async function writeAllOrRestore(writes: readonly (() => Promise<unknown>)[], restore: () => Promise<void>): Promise<void> {
+    try {
+        for (const write of writes) await write()
+    } catch (error) {
+        await restore()
+        throw error
+    }
+}
+

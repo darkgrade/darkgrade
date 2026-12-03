@@ -8,12 +8,15 @@ import {
 } from '@contribute/batch'
 import { busyReply, foldRepeatedCalls } from '@contribute/fold'
 import { environmentDisabled, newContribution, observeTransport, type CameraTransport } from '@contribute/observe'
+import { protocolPropertiesAdded20261202 } from '@contribute/protocol-properties'
 import {
     INSTALLATION_KEY,
+    isLegacyArgumentText,
     installationIdOf,
     installationKey,
     MAXIMUM_BODY_BYTES,
     MAXIMUM_ENTRIES,
+    redactMessage,
     validateContribution,
     type CameraContext,
     type Contribution,
@@ -97,6 +100,38 @@ function legacyBatch(batch: DiagnosticBatch): DiagnosticBatch | undefined {
     return { ...batch, contributions: contributions.filter(camera => camera.entries.length || camera.droppedEntries) }
 }
 
+/** Whether protocol evidence is about a property a collector from before 2026-12-02 does not know. */
+const addedProperty = (vendorId: number, property: number) => protocolPropertiesAdded20261202[vendorId]?.includes(property) ?? false
+
+/** An entry as a collector from before 2026-12-02 accepts it, or undefined when it is about a property that collector does not know. */
+function entryBefore20261202(entry: DiagnosticEntry): DiagnosticEntry | undefined {
+    const protocol = entry.protocol
+    if (protocol && 'property' in protocol && protocol.type !== 'warning-status' && addedProperty(protocol.vendorId, protocol.property)) return
+    if (protocol?.type === 'state-snapshot')
+        return { ...entry, protocol: { ...protocol, settings: protocol.settings.filter(setting => !addedProperty(protocol.vendorId, setting.property)) } }
+    if (entry.kind !== 'call' || !entry.call) return entry
+    const { arguments: args, error } = entry.call
+    return {
+        ...entry,
+        call: {
+            ...entry.call,
+            // Values that collector's argument rule refuses (Nikon's `Fine★`, long Canon record labels) are kept by type only.
+            ...(args && { arguments: args.map(({ value, ...argument }) => ({ ...argument, ...(value !== undefined && (typeof value !== 'string' || isLegacyArgumentText(value)) && { value }) })) }),
+            ...(error && { error: { ...error, ...(error.message !== undefined && { message: redactMessage(error.message, true) }) } }),
+        },
+    }
+}
+
+/**
+ * The batch as a collector from before 2026-12-02 accepts it, or undefined when it has nothing that
+ * collector refuses: evidence of the properties added then, wider argument text, and frame sizes in messages.
+ */
+function before20261202(batch: DiagnosticBatch): DiagnosticBatch | undefined {
+    const contributions = batch.contributions.map(camera => ({ ...camera, entries: camera.entries.flatMap(entry => entryBefore20261202(entry) ?? []) }))
+    if (JSON.stringify(contributions) === JSON.stringify(batch.contributions)) return
+    return { ...batch, contributions: contributions.filter(camera => camera.entries.length || camera.droppedEntries) }
+}
+
 /** The batch without counted repeats (Slate 2026-12-01), or undefined when it has none: each summary stays a plain call. */
 function withoutRepeats(batch: DiagnosticBatch): DiagnosticBatch | undefined {
     if (!batch.contributions.some(camera => camera.entries.some(entry => entry.repeated !== undefined))) return
@@ -125,7 +160,7 @@ function withoutResultCodes(batch: DiagnosticBatch): DiagnosticBatch | undefined
  * before that field accepts it, or undefined when the batch has nothing it would remove. A collector
  * that rejects only the newest field keeps everything older (command codes, calls, request evidence).
  */
-const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [withoutRepeats, withoutResultCodes, legacyBatch]
+const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [before20261202, withoutRepeats, withoutResultCodes, legacyBatch]
 /** The batch with the first `steps` steps down applied. */
 function steppedDown(batch: DiagnosticBatch, steps: number): DiagnosticBatch {
     return STEPS_DOWN.slice(0, steps).reduce((lowered, step) => step(lowered) ?? lowered, batch)

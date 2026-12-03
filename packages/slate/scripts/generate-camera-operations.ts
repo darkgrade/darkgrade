@@ -2,7 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { canonicalWords, cameraVocabulary, type CameraTerm } from '@camera/vocabulary'
+import { canonicalWords, cameraVocabulary, rejectedAliases, retiredValueSpellings, type CameraTerm } from '@camera/vocabulary'
+import { frameRateNames } from '@camera/settings/values'
 import { kebabCase, snakeCase } from '@runtime/operations'
 
 /**
@@ -212,9 +213,27 @@ export function vocabularyPageSource(): string {
             protocolCell(term),
         ])} |`
     })
-    const settings = terms
-        .filter(term => term.kind === 'setting')
-        .map(term => `| ${cells([code(term.name), term.names.slice(1).map(code).join(' / '), term.aliases.join(', '), protocolCell(term)])} |`)
+    const settings = terms.filter(term => term.kind === 'setting').map(term => {
+        const words = snakeCase(term.name), kebab = kebabCase(term.name)
+        return `| ${cells([
+            code(term.name),
+            term.names.slice(1).map(code).join(' / '),
+            `${code(`camera_get_${words}`)} / ${code(`camera_set_${words}`)}`,
+            `${code(`darkgrade camera get-${kebab}`)} / ${code(`set-${kebab}`)}`,
+            term.aliases.join(', '),
+            protocolCell(term),
+        ])} |`
+    })
+    // Tools and commands beside the Camera operations: the benchmark tool, the CLI's own groups and helpers.
+    const surfaces = terms.filter(term => term.kind === 'surface').map(term => {
+        const tool = term.names.find(name => name.startsWith('camera_'))
+        const command = term.names.find(name => !name.startsWith('camera_'))
+        return `| ${cells([tool ? code(tool) : '', command ? code(`darkgrade ${command}`) : '', term.summary ?? '', term.aliases.join(', ')])} |`
+    })
+    const rates = Object.entries(frameRateNames).map(([hundredths, name]) => `| ${cells([code(name), `${(Number(hundredths) / 100).toFixed(2)} fps`])} |`)
+    const retired = Object.entries(retiredValueSpellings).flatMap(([setting, spellings]) =>
+        Object.entries(spellings).map(([old, now]) => `| ${cells([code(setting), code(old), code(now)])} |`))
+    const refused = Object.entries(rejectedAliases).map(([word, why]) => `| ${cells([word, why])} |`)
     const words = Object.entries(canonicalWords).map(([word, synonyms]) => `| ${cells([word, synonyms.join(', ')])} |`)
     return [
         '---',
@@ -236,11 +255,41 @@ export function vocabularyPageSource(): string {
         '',
         '## Settings',
         '',
-        'Every setting is also `setControl(id, value)` and `darkgrade camera set-<setting>`.',
+        'Every setting is also `setControl(id, value)`, `camera_set_control` and `darkgrade camera set-control`.',
         '',
-        '| Setting | Library | Also called | Protocol |',
-        '| --- | --- | --- | --- |',
+        '| Setting | Library | MCP tools | CLI | Also called | Protocol |',
+        '| --- | --- | --- | --- | --- | --- |',
         ...settings,
+        '',
+        '## Tools and commands',
+        '',
+        'Beside the camera operations: the benchmark, and the CLI commands for diagnostics sharing and the CLI itself.',
+        '',
+        '| MCP tool | CLI | Does | Also called |',
+        '| --- | --- | --- | --- |',
+        ...surfaces,
+        '',
+        '## Values',
+        '',
+        'A value has one name too. Frame rates are named by their frequency, as Sony spells them (23.98p is 24000/1001):',
+        '',
+        '| Frame rate | Frequency |',
+        '| --- | --- |',
+        ...rates,
+        '',
+        'A camera menu\'s "24p" or "30p" is usually 23.98p or 29.97p; a true 24.00 fps is `24.00p`.',
+        '',
+        'Spellings retired for another name of the same value. The vocabulary guard fails if a setting offers one:',
+        '',
+        '| Setting | Retired | Use |',
+        '| --- | --- | --- |',
+        ...retired,
+        '',
+        'Words refused as aliases, because each already names something else:',
+        '',
+        '| Word | Why |',
+        '| --- | --- |',
+        ...refused,
         '',
         '## Words',
         '',

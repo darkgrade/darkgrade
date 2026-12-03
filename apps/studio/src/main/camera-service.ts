@@ -60,6 +60,8 @@ export class CameraService {
     batteryTimer: ReturnType<typeof setInterval> | null = null
     recoveryInProgress = false
     disconnecting = false
+    /** Set once Studio is quitting: no new connection starts, and one still opening closes the camera again. */
+    disposing = false
     /** Sony property reads leave content-transfer mode, invalidating object handles mid-transfer. */
     storageSessionActive = false
     recording = false

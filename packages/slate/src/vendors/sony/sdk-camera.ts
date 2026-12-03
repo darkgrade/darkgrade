@@ -17,7 +17,7 @@ import {repairSonyRecordingIndex} from '@vendors/sony/media-index'
 import { isSonyModelName } from '@vendors/sony/model-name'
 import { isVerifiedFeature } from '@camera/validated-models'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
-import { kelvinInput } from '@camera/settings/values'
+import { numberSettingInput } from '@camera/settings/values'
 import { canonicalControlInput, installTypedSettings, type TypedSettingMethods } from '@camera/settings/typed-settings'
 import type { Battery, CameraSession, CardStatus, FocusResult } from '@camera/driver'
 import { batteryFromPower, normalizeCameraPower } from '@vendors/power-reading'
@@ -188,7 +188,7 @@ export class SonyWifiCamera implements Partial<Omit<CameraSession, 'stopRecordin
         const properties = await this.getSonyPropertyStates()
         const control = sonySdkCapabilities(properties).controls[id]
         if (!control?.writable) throw new CameraUnsupportedError(id, `${id} is not writable in the current SDK camera mode`)
-        const kelvin = id === 'colorTemperature' ? kelvinInput(value) : undefined
+        const kelvin = id === 'colorTemperature' ? numberSettingInput(value) : undefined
         if (id !== 'shutterSpeed' && (id === 'colorTemperature' ? kelvin === undefined : typeof value !== 'string'))
             throw new CameraRefusedError(id, `Invalid ${id} value`)
         const requested = id === 'shutterSpeed'

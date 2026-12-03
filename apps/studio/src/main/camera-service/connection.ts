@@ -8,7 +8,6 @@ import {
     DiscoveredCamera,
     FILES_REFRESH_DELAY_MS,
     HOTPLUG_CONNECT_DELAY_MS,
-    KNOWN_CAMERA_VENDOR_IDS,
     TRANSACTION_POLICY,
     VENDOR_NAMES,
     delay,
@@ -31,7 +30,7 @@ export interface ConnectionOperations {
      * device, node-usb cannot open it and it is invisible to enumeration.
      * Kill, wait, retry — the 1s killer loop guarantees a clear window.
      */
-    discoverWithRetry(attempts: number): Promise<DiscoveredCamera | null>
+    discoverWithRetry(attempts: number): Promise<{ camera: DiscoveredCamera | null; listed: boolean }>
     connectInternal(): Promise<CameraState>
     // --------------------------------------------------------------- hotplug
 
@@ -52,6 +51,7 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
     async connect(): Promise<CameraState> {
         if (this.connected) return this.getState()
         if (this.connectPromise) return this.connectPromise
+        if (this.disposing) throw new Error('Studio is quitting')
         if (!this.recoveryInProgress) this.phase = 'connecting'
         this.broadcastState()
         this.connectPromise = this.connectInternal()
@@ -71,26 +71,33 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
      * device, node-usb cannot open it and it is invisible to enumeration.
      * Kill, wait, retry — the 1s killer loop guarantees a clear window.
      */
-    async discoverWithRetry(attempts: number): Promise<DiscoveredCamera | null> {
-        for (let attempt = 0; attempt < attempts; attempt++) {
+    async discoverWithRetry(attempts: number): Promise<{ camera: DiscoveredCamera | null; listed: boolean }> {
+        let listed = false
+        for (let attempt = 0; attempt < attempts && !this.disposing; attempt++) {
             await killMacCameraDaemons()
-            const discovered = await discoverCamera()
-            if (discovered) return discovered
+            const discovery = await discoverCamera()
+            if (discovery.camera) return discovery
+            listed ||= discovery.listed
             await delay(DISCOVERY_RETRY_DELAY_MS)
         }
-        return null
+        return { camera: null, listed }
     },
 
     async connectInternal(): Promise<CameraState> {
         // Discover the device first so Camera opens that exact body; DARKGRADE_CAMERA=VID:PID picks one of several.
         const requested = requestedCamera()
-        const discovered = await this.discoverWithRetry(DISCOVERY_ATTEMPTS)
+        const discovery = await this.discoverWithRetry(DISCOVERY_ATTEMPTS)
+        if (this.disposing) throw new Error('Studio is quitting')
+        const discovered = discovery.camera
         if (discovered) {
             this.detectedVendorId = discovered.vendorId
             this.detectedName = discovered.name
             this.detectedModel = discovered.model
             this.log('system', `Found ${discovered.name} (VID 0x${discovered.vendorId.toString(16).padStart(4, '0')})`)
         } else {
+            // Discovery lists every make's PTP interface, as a connect without a device searches: when it
+            // listed and found none, a generic connect would only fail twice and record two failed sessions.
+            if (!requested && discovery.listed) throw new Error('No camera is connected')
             this.log('system', 'No camera found via USB discovery — trying generic PTP connect', 'error')
         }
 
@@ -107,6 +114,7 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
         try {
             await camera.connect()
         } catch (firstError) {
+            if (this.disposing) throw firstError
             // The daemon may have re-claimed the device between kill and claim
             // (launchd respawns it on USB activity). Kill again and retry once.
             this.log(
@@ -116,6 +124,11 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
             await killMacCameraDaemons()
             await delay(CONNECT_RETRY_DELAY_MS)
             await camera.connect()
+        }
+        if (this.disposing) {
+            // Studio began quitting while the camera opened: close it again, so no USB handle outlives the quit.
+            await camera.disconnect().catch(error => this.log('system', `Disconnect error: ${errorMessage(error)}`, 'error'))
+            throw new Error('Studio is quitting')
         }
 
         // Slate selects the actual opened USB body's driver, including when discovery missed it.
@@ -154,20 +167,24 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
 
     // --------------------------------------------------------------- hotplug
 
-    /** Auto-connect when a known camera is plugged in; clean up when unplugged. */
+    /** Auto-connect when a camera of any make is plugged in; clean up when unplugged. */
     startAutoDetect(): void {
         void (async () => {
             try {
                 const { usb } = await import('usb')
                 usb.on('attach', device => {
                     const vendorId = device?.deviceDescriptor?.idVendor
-                    if (!vendorId || !KNOWN_CAMERA_VENDOR_IDS.has(vendorId) || this.connected) return
+                    if (!vendorId || this.connected) return
                     const productId = device.deviceDescriptor.idProduct
                     void delay(HOTPLUG_CONNECT_DELAY_MS)
-                        .then(() => {
+                        .then(async () => {
+                            if (this.disposing) return
                             const requested = requestedCamera()
                             if (requested && (requested.vendorId !== vendorId || requested.productId !== productId)) return
-                            this.log('system', `${VENDOR_NAMES[vendorId]} camera plugged in — connecting…`)
+                            // Any device can be plugged in; only one with a PTP interface (any make) is a camera to open.
+                            const { camera } = await discoverCamera()
+                            if (!camera || this.connected) return
+                            this.log('system', `${VENDOR_NAMES[vendorId] ?? camera.name} camera plugged in — connecting…`)
                             return this.connect()
                         })
                         .catch(error => this.log('system', `Auto-connect failed: ${errorMessage(error)}`, 'error'))
@@ -251,7 +268,14 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
         }
     },
 
+    /**
+     * Closes the camera before Studio exits. A connection still opening is waited for (it closes the camera
+     * itself once it sees `disposing`): a USB handle left open at exit aborts Electron in libusb_close, and a
+     * camera left mid-transaction stops answering until it is power-cycled.
+     */
     async dispose(): Promise<void> {
+        this.disposing = true
+        await this.connectPromise?.catch(() => {})
         if (this.connected) await this.disconnect().catch(() => {})
     },
 }

@@ -25,12 +25,24 @@ export function scalarProperty<const Name extends string>(
     } satisfies PropertyDefinition<number>
 }
 
+/** A 64-bit property read as its raw wire value (a packed record decoded by its reader). */
+export function uint64Property<const Name extends string>(name: Name, code: number, description: string) {
+    return {
+        name,
+        code,
+        description,
+        datatype: getDatatypeByName('UINT64')!.code,
+        access: 'GetSet',
+        codec: registry => registry.codecs.uint64,
+    } as const satisfies PropertyDefinition<bigint>
+}
+
 /** A property whose wire values carry the given names. */
 export function enumProperty<
     const Name extends string,
     const Values extends readonly EnumValue<number>[],
     const Access extends 'Get' | 'GetSet' = 'GetSet',
->(name: Name, code: number, type: 'uint8' | 'uint16', description: string, values: Values, access?: Access) {
+>(name: Name, code: number, type: 'uint8' | 'uint16' | 'uint32', description: string, values: Values, access?: Access) {
     return {
         name,
         code,
@@ -151,13 +163,14 @@ export const NikonMovieWhiteBalance = enumProperty(
 )
 
 /** Release mode: the standard 0x5013 code with Nikon's values (Z 9 USB/MTP reference §6.5.1.15). */
-export const NikonStillCaptureMode = enumProperty('StillCaptureMode', 0x5013, 'uint16', 'Release mode (Nikon values)', [
+export const nikonReleaseModes = [
     { value: 0x0001, name: 'Single', description: 'Single-frame shooting' },
     { value: 0x0002, name: 'Continuous high', description: 'Continuous high-speed shooting' },
     { value: 0x8010, name: 'Continuous low', description: 'Continuous low-speed shooting' },
     { value: 0x8011, name: 'Self-timer', description: 'Self-timer' },
     { value: 0x8100, name: 'Quick setting', description: 'Release-mode dial at the quick setting position' },
-])
+] as const
+export const NikonStillCaptureMode = enumProperty('StillCaptureMode', 0x5013, 'uint16', 'Release mode (Nikon values)', nikonReleaseModes)
 
 /**
  * Picture Control, named in Slate's canonical look spelling (Z 9 USB/MTP reference §6.5.13.1 and
@@ -222,6 +235,23 @@ export const NikonMoviePictureControl = enumProperty(
     nikonPictureControlValues
 )
 
+/**
+ * Auto bracketing (Z6 III USB/MTP reference Rev.2.00 §6.5.8): driveMode offers it with the release mode
+ * (`@vendors/nikon/control-views`). Each is photo only; Nikon does not bracket in video mode.
+ */
+export const NikonEnableBracketing = scalarProperty('NikonEnableBracketing', 0xd0c0, 'uint8', 'Auto bracketing on (1) or off (0), §6.5.8.1')
+export const NikonBracketingType = enumProperty('NikonBracketingType', 0xd078, 'uint8', 'Auto bracketing set, §6.5.8.2', [
+    { value: 0, name: 'AE & flash', description: 'AE and flash bracketing' },
+    { value: 1, name: 'AE only', description: 'AE bracketing' },
+    { value: 2, name: 'Flash only', description: 'Flash bracketing' },
+    { value: 3, name: 'WB bracketing', description: 'White balance bracketing' },
+    { value: 4, name: 'ADL bracketing', description: 'Active D-Lighting bracketing' },
+])
+/** The AE bracketing step in sixths of a stop: 2 is 0.3 EV, 6 is 1.0 EV, 18 is 3.0 EV (§6.5.8.4). */
+export const NikonAEBracketingStep = scalarProperty('NikonAEBracketingStep', 0xd0c1, 'uint8', 'AE bracketing step, §6.5.8.4')
+/** The AE bracketing frame count in the low byte: 0x0403 is 3 frames, 0x0409 is 9 (§6.5.8.3). */
+export const NikonAEBracketingPattern = scalarProperty('NikonAEBracketingPattern', 0xd0c2, 'uint16', 'AE bracketing number of shots, §6.5.8.3')
+
 export const nikonShootingPropertyRegistry = {
     NikonWhiteBalanceKelvin,
     NikonMovieWhiteBalanceKelvin,
@@ -232,6 +262,10 @@ export const nikonShootingPropertyRegistry = {
     WhiteBalance: NikonWhiteBalance,
     NikonMovieWhiteBalance,
     StillCaptureMode: NikonStillCaptureMode,
+    NikonEnableBracketing,
+    NikonBracketingType,
+    NikonAEBracketingStep,
+    NikonAEBracketingPattern,
     NikonPictureControl,
     NikonMoviePictureControl,
     NikonMovieShutterSpeed,

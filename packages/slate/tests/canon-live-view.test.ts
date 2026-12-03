@@ -126,6 +126,27 @@ describe('Canon viewport position readback', () => {
         await expect(camera.setLiveViewPosition(2584, 1856)).rejects.toThrow('position returned 0x2005')
     })
 
+    it('sends the position again after DeviceBusy, which applied nothing, and still refuses a lasting busy', async () => {
+        // An R8 II and an R6 III answered 0x2019 once each during resetFocusPoint (2026-12-02).
+        const { camera, internals } = connectedCamera()
+        internals.supportedOperations!.add(0x9159)
+        let position = frameAt(2784, 1856)
+        camera.captureViewfinderFrame = async () => position
+        const replies = [0x2019, 0x2019, 0x2001]
+        let sent = 0
+        camera.send = (async () => {
+            sent++
+            const code = replies.shift()!
+            if (code === 0x2001) position = frameAt(2584, 1856)
+            return { code }
+        }) as typeof camera.send
+        expect((await camera.setLiveViewPosition(2584, 1856)).x).toBe(2584)
+        expect(sent).toBe(3)
+
+        camera.send = (async () => ({ code: 0x2019 })) as typeof camera.send
+        await expect(camera.setLiveViewPosition(2784, 1856)).rejects.toThrow('position returned 0x2019')
+    })
+
     it('returns the camera-rounded origin at the visible boundary', async () => {
         const { camera, internals } = connectedCamera()
         internals.supportedOperations!.add(0x9159)

@@ -21,12 +21,12 @@ Slate has one name for each thing a camera does, the same on every brand: the li
 | `autofocus` | `camera_autofocus` | `darkgrade camera autofocus` | focus, focus once, half press, half-press shutter, AF on, S1 | CanonDoAutofocus, AfDrive (Nikon), ShutterHalfReleaseButton (Sony) |
 | `setFocusPoint` | `camera_set_focus_point` | `darkgrade camera set-focus-point` | focus position, tap to focus, touch focus, touch AF, move focus point | CanonTouchFramePoint, ChangeAfArea (Nikon) |
 | `resetFocusPoint` | `camera_reset_focus_point` | `darkgrade camera reset-focus-point` | centre focus point, center focus point, clear focus point |  |
-| `nudgeFocus` | `camera_nudge_focus` | `darkgrade camera nudge-focus` | manual focus, focus near, focus far, focus by step | MfDrive (Nikon), NearFar (Sony) |
+| `nudgeFocus` | `camera_nudge_focus` | `darkgrade camera nudge-focus` | manual focus, focus near, focus far, focus by step | DriveLensEvf (Canon), MfDrive (Nikon), NearFar (Sony) |
 | `zoomTo` | `camera_zoom_to` | `darkgrade camera zoom-to` | go to focal length, set focal length, zoom position, set zoom | ZoomPosition (Sony) |
 | `startZoom` | `camera_start_zoom` | `darkgrade camera start-zoom` | zoom in, zoom out, hold zoom rocker, power zoom |  |
 | `stopZoom` | `camera_stop_zoom` | `darkgrade camera stop-zoom` | zoom stop |  |
 | `takePhoto` | `camera_take_photo` | `darkgrade camera take-photo` | capture, capture photo, shoot, snap, release shutter, shutter, press shutter, S2, remote release | InitiateCapture, CanonRemoteReleaseOn, CanonRemoteReleaseOff, CanonRemoteRelease, InitiateCaptureRecInMedia (Nikon), InitiateCaptureRecInSdram (Nikon), AfCaptureSDRAM (Nikon), ShutterReleaseButton (Sony), S1S2Button (Sony) |
-| `getLiveViewFrame` | `camera_get_live_view_frame` | `darkgrade camera get-live-view-frame` | live view, live preview, get frame, preview frame, monitor feed | CanonGetViewfinderData, CanonInitiateViewfinder, StartLiveView (Nikon), GetLiveViewImageEx (Nikon), GetLiveViewImg (Nikon) |
+| `getLiveViewFrame` | `camera_get_live_view_frame` | `darkgrade camera get-live-view-frame` | live view, live preview, get frame, preview frame, monitor feed, on-screen display, OSD | CanonGetViewfinderData, CanonInitiateViewfinder, StartLiveView (Nikon), GetLiveViewImageEx (Nikon), GetLiveViewImg (Nikon) |
 | `getRecordingState` | `camera_get_recording_state` | `darkgrade camera get-recording-state` | is recording, recording status | MovieRecordingState (Sony) |
 | `startRecording` | `camera_start_recording` | `darkgrade camera start-recording` | record, start video, start movie, roll | StartMovieRecord (Nikon), MovieRecButton (Sony) |
 | `stopRecording` | `camera_stop_recording` | `darkgrade camera stop-recording` | stop video, stop movie, cut | EndMovieRecord (Nikon), MovieRecButton (Sony) |
@@ -41,40 +41,103 @@ Slate has one name for each thing a camera does, the same on every brand: the li
 
 ## Settings
 
-Every setting is also `setControl(id, value)` and `darkgrade camera set-<setting>`.
+Every setting is also `setControl(id, value)`, `camera_set_control` and `darkgrade camera set-control`.
 
-| Setting | Library | Also called | Protocol |
+| Setting | Library | MCP tools | CLI | Also called | Protocol |
+| --- | --- | --- | --- | --- | --- |
+| `shutterSpeed` | `getShutterSpeed` / `setShutterSpeed` | `camera_get_shutter_speed` / `camera_set_shutter_speed` | `darkgrade camera get-shutter-speed` / `set-shutter-speed` | shutter speed, shutter angle, shutterAngle, exposureTime, exposure time | ExposureTime, CanonShutterSpeed, NikonPhotoShutterSpeed, NikonMovieShutterSpeed, ShutterSpeed (Sony) |
+| `iso` | `getIso` / `setIso` | `camera_get_iso` / `camera_set_iso` | `darkgrade camera get-iso` / `set-iso` | sensitivity, exposure index, gain, EI | ExposureIndex, CanonIso, NikonMovieISO, Iso (Sony) |
+| `aperture` | `getAperture` / `setAperture` | `camera_get_aperture` / `camera_set_aperture` | `darkgrade camera get-aperture` / `set-aperture` | f number, f-stop, iris, T-stop | FNumber, CanonAperture, NikonMovieFNumber, Aperture (Sony) |
+| `exposureMode` | `getExposureMode` / `setExposureMode` | `camera_get_exposure_mode` / `camera_set_exposure_mode` | `darkgrade camera get-exposure-mode` / `set-exposure-mode` | exposure mode, exposure program, shooting mode, PASM, mode dial | ExposureProgramMode, CanonAutoExposureMode |
+| `exposureCompensation` | `getExposureCompensation` / `setExposureCompensation` | `camera_get_exposure_compensation` / `camera_set_exposure_compensation` | `darkgrade camera get-exposure-compensation` / `set-exposure-compensation` | exposure compensation, EV, exposure comp, exposure bias | ExposureBiasCompensation, CanonExpCompensation, NikonMovieExposureBiasCompensation, ExposureCompensation (Sony) |
+| `meteringMode` | `getMeteringMode` / `setMeteringMode` | `camera_get_metering_mode` / `camera_set_metering_mode` | `darkgrade camera get-metering-mode` / `set-metering-mode` | metering mode, metering | ExposureMeteringMode, CanonMeteringMode, NikonMovieExposureMeteringMode |
+| `photoVideoMode` | `getPhotoVideoMode` / `setPhotoVideoMode` | `camera_get_photo_video_mode` / `camera_set_photo_video_mode` | `darkgrade camera get-photo-video-mode` / `set-photo-video-mode` | photo video, photo/video, still/movie, Still/Movie/S&Q, S&Q, movie mode, video mode, stills, motion | LiveViewSelector (Nikon) |
+| `driveMode` | `getDriveMode` / `setDriveMode` | `camera_get_drive_mode` / `camera_set_drive_mode` | `darkgrade camera get-drive-mode` / `set-drive-mode` | drive, release mode, burst, continuous shooting, still capture mode | StillCaptureMode, CanonDriveBracket, CanonDriveMode, NikonDriveBracket |
+| `whiteBalance` | `getWhiteBalance` / `setWhiteBalance` | `camera_get_white_balance` / `camera_set_white_balance` | `darkgrade camera get-white-balance` / `set-white-balance` | white balance, wb | WhiteBalance, CanonWhiteBalance, NikonMovieWhiteBalance |
+| `colorTemperature` | `getColorTemperature` / `setColorTemperature` | `camera_get_color_temperature` / `camera_set_color_temperature` | `darkgrade camera get-color-temperature` / `set-color-temperature` | colour temperature, color temperature, kelvin | CanonColorTemperature, NikonWhiteBalanceKelvin, NikonMovieWhiteBalanceKelvin, ColorTemperature (Sony) |
+| `pictureStyle` | `getPictureStyle` / `setPictureStyle` | `camera_get_picture_style` / `camera_set_picture_style` | `darkgrade camera get-picture-style` / `set-picture-style` | look, picture style, picture control, creative look, creative style, film simulation | CanonPictureStyle, NikonPictureControl, NikonMoviePictureControl, CreativeLook (Sony), CreativeStyle (Sony) |
+| `pictureProfile` | `getPictureProfile` / `setPictureProfile` | `camera_get_picture_profile` / `camera_set_picture_profile` | `darkgrade camera get-picture-profile` / `set-picture-profile` | picture profile, gamma, log, tone mode, N-Log, HLG | NikonToneMode, NikonMovieH265ToneMode, NikonMovieProResToneMode, NikonMovieNRawToneMode, NikonMovieProResRawToneMode, PictureProfile (Sony) |
+| `focusMode` | `getFocusMode` / `setFocusMode` | `camera_get_focus_mode` / `camera_set_focus_mode` | `darkgrade camera get-focus-mode` / `set-focus-mode` | focus mode, One-Shot, AI Servo, AF-S, AF-C, AF-F, DMF, Movie Servo AF, movie servo autofocus | FocusMode, CanonFocusMode, CanonMovieServoAutofocus, NikonStillFocusMode, NikonMovieFocusMode |
+| `focusArea` | `getFocusArea` / `setFocusArea` | `camera_get_focus_area` / `camera_set_focus_area` | `darkgrade camera get-focus-area` / `set-focus-area` | focus area, AF area, AF method, AF-area mode | CanonLiveViewAutofocusMode, NikonStillFocusMeteringMode, FocusMeteringMode (Nikon), NikonMovieFocusMeteringMode, FocusArea (Sony) |
+| `subjectDetection` | `getSubjectDetection` / `setSubjectDetection` | `camera_get_subject_detection` / `camera_set_subject_detection` | `darkgrade camera get-subject-detection` / `set-subject-detection` | subject recognition, subjectRecognition, eye tracking, eye AF, face detection, subject detection, face and eye detection | CanonSubjectDetection, NikonSubjectDetection, NikonMovieSubjectDetection, SubjectRecognitionInAF (Sony) |
+| `detectionSubject` | `getDetectionSubject` / `setDetectionSubject` | `camera_get_detection_subject` / `camera_set_detection_subject` | `darkgrade camera get-detection-subject` / `set-detection-subject` | recognition target, recognitionTarget, subject to detect, detection subject, tracking object | CanonDetectionSubject, NikonDetectionSubject, NikonMovieDetectionSubject, RecognitionTarget (Sony) |
+| `eyeSelection` | `getEyeSelection` / `setEyeSelection` | `camera_get_eye_selection` / `camera_set_eye_selection` | `darkgrade camera get-eye-selection` / `set-eye-selection` | eye select, eyeSelect, eye selection, eye detection | CanonEyeDetection, RightLeftEyeSelect (Sony) |
+| `continuousAutofocus` | `getContinuousAutofocus` / `setContinuousAutofocus` | `camera_get_continuous_autofocus` / `camera_set_continuous_autofocus` | `darkgrade camera get-continuous-autofocus` / `set-continuous-autofocus` | continuous AF, continuous autofocus, Pre-AF, pre AF | CanonContinuousAutofocus, PreAF (Sony) |
+| `photoFormat` | `getPhotoFormat` / `setPhotoFormat` | `camera_get_photo_format` / `camera_set_photo_format` | `darkgrade camera get-photo-format` / `set-photo-format` | still format, stillFormat, image format, imageFormat, file format, file type, image quality | CanonImageFormat, CanonImageFormatSd, NikonPhotoFileFormat, StillFileFormat (Sony), CompressionSetting (Sony) |
+| `photoSize` | `getPhotoSize` / `setPhotoSize` | `camera_get_photo_size` / `camera_set_photo_size` | `darkgrade camera get-photo-size` / `set-photo-size` | image size, imageSize, jpeg size | ImageSize, CanonPhotoSize, SonyImageSize |
+| `aspectRatio` | `getAspectRatio` / `setAspectRatio` | `camera_get_aspect_ratio` / `camera_set_aspect_ratio` | `darkgrade camera get-aspect-ratio` / `set-aspect-ratio` | aspect ratio, image area, cropping | CanonMultiAspect, NikonCaptureAreaCrop, AspectRatio (Sony) |
+| `jpegQuality` | `getJpegQuality` / `setJpegQuality` | `camera_get_jpeg_quality` / `camera_set_jpeg_quality` | `darkgrade camera get-jpeg-quality` / `set-jpeg-quality` | jpeg quality, jpeg compression | CanonJpegQuality, NikonJpegQuality, JpegQuality (Sony) |
+| `rawCompression` | `getRawCompression` / `setRawCompression` | `camera_get_raw_compression` / `camera_set_raw_compression` | `darkgrade camera get-raw-compression` / `set-raw-compression` | raw compression, NEF compression, raw file type, ARW compression | CanonRawCompression, NikonRawCompression, RawFileCompressionType (Sony) |
+| `flashMode` | `getFlashMode` / `setFlashMode` | `camera_get_flash_mode` / `camera_set_flash_mode` | `darkgrade camera get-flash-mode` / `set-flash-mode` | flash mode, flash | FlashMode |
+| `imageStabilization` | `getImageStabilization` / `setImageStabilization` | `camera_get_image_stabilization` / `camera_set_image_stabilization` | `darkgrade camera get-image-stabilization` / `set-image-stabilization` | image stabilisation, image stabilization, stabilization, stabilisation, IBIS, SteadyShot, steady shot, vibration reduction, VR, lens IS | CanonLensIsSetting, NikonVibrationReduction, NikonMovieVibrationReduction, ImageStabilizationSteadyShot (Sony), MovieImageStabilizationSteadyShot (Sony) |
+| `audioLevel` | `getAudioLevel` / `setAudioLevel` | `camera_get_audio_level` / `camera_set_audio_level` | `darkgrade camera get-audio-level` / `set-audio-level` | audio level, audio input level, recording level, record level, mic level, microphone level, audio input sensitivity | CanonMovieRecVolumeIntMic, NikonMovieMicrophoneLevelValue, AudioInputMasterLevel (Sony) |
+| `shutterType` | `getShutterType` / `setShutterType` | `camera_get_shutter_type` / `camera_set_shutter_type` | `darkgrade camera get-shutter-type` / `set-shutter-type` | shutter type, electronic shutter, silent shutter, electronic front curtain, front curtain, EFCS | CanonShutterType, NikonShutterType, ShutterType (Sony) |
+| `videoFormat` | `getVideoFormat` / `setVideoFormat` | `camera_get_video_format` / `camera_set_video_format` | `darkgrade camera get-video-format` / `set-video-format` | codec, movie format, movieFormat, recording format, video file type, movie file type | CanonMovieFormat, CanonMovieRecord, NikonMovieFileType, MovieFileFormat (Sony) |
+| `videoQuality` | `getVideoQuality` / `setVideoQuality` | `camera_get_video_quality` / `camera_set_video_quality` | `darkgrade camera get-video-quality` / `set-video-quality` | resolution, bit rate, bitrate, record setting, movie setting, movieSetting, movie quality, movie rec size, frame size, video size, movie size | CanonMovieFrameSize, NikonMovieFrameSize, MovieRecordingSetting (Sony) |
+| `frameRate` | `getFrameRate` / `setFrameRate` | `camera_get_frame_rate` / `camera_set_frame_rate` | `darkgrade camera get-frame-rate` / `set-frame-rate` | fps, movie frame rate, movieFrameRate, recording frame rate | CanonMovieFrameRate, NikonMovieFrameRate, MovieRecordingFrameRate (Sony) |
+| `audioRecording` | `getAudioRecording` / `setAudioRecording` | `camera_get_audio_recording` / `camera_set_audio_recording` | `darkgrade camera get-audio-recording` / `set-audio-recording` | sound, movie audio, movie sound, sound recording | CanonMovieSoundRecording, NikonMovieMicrophoneLevel, AudioRecording (Sony) |
+| `digitalZoom` | `getDigitalZoom` / `setDigitalZoom` | `camera_get_digital_zoom` / `camera_set_digital_zoom` | `darkgrade camera get-digital-zoom` / `set-digital-zoom` | zoom setting, zoomSetting, zoom mode, zoomMode, zoom range, Hi-Res Zoom, digital teleconverter, clear image zoom, movie digital zoom | CanonDigitalZoom, NikonHiResZoom, ZoomSetting (Sony) |
+| `liveViewQuality` | `getLiveViewQuality` / `setLiveViewQuality` | `camera_get_live_view_quality` / `camera_set_live_view_quality` | `darkgrade camera get-live-view-quality` / `set-live-view-quality` | live view quality, preview quality, live view image quality, live view image size, live view size, live view resolution | CanonLiveViewQuality, NikonLiveViewImageSize, LiveViewImageQuality (Sony) |
+
+## Tools and commands
+
+Beside the camera operations: the benchmark, and the CLI commands for diagnostics sharing and the CLI itself.
+
+| MCP tool | CLI | Does | Also called |
 | --- | --- | --- | --- |
-| `shutterSpeed` | `getShutterSpeed` / `setShutterSpeed` | shutter speed, shutter angle, shutterAngle, exposureTime, exposure time | ExposureTime, CanonShutterSpeed, NikonPhotoShutterSpeed, NikonMovieShutterSpeed, ShutterSpeed (Sony) |
-| `iso` | `getIso` / `setIso` | sensitivity, exposure index, gain, EI | ExposureIndex, CanonIso, NikonMovieISO, Iso (Sony) |
-| `aperture` | `getAperture` / `setAperture` | f number, f-stop, iris, T-stop | FNumber, CanonAperture, NikonMovieFNumber, Aperture (Sony) |
-| `exposureMode` | `getExposureMode` / `setExposureMode` | exposure mode, exposure program, shooting mode, PASM, mode dial | ExposureProgramMode, CanonAutoExposureMode |
-| `exposureCompensation` | `getExposureCompensation` / `setExposureCompensation` | exposure compensation, EV, exposure comp, exposure bias | ExposureBiasCompensation, CanonExpCompensation, ExposureCompensation (Sony) |
-| `meteringMode` | `getMeteringMode` / `setMeteringMode` | metering mode, metering | ExposureMeteringMode, CanonMeteringMode |
-| `photoVideoMode` | `getPhotoVideoMode` / `setPhotoVideoMode` | photo video, photo/video, still/movie, Still/Movie/S&Q, S&Q, movie mode, video mode, stills, motion | LiveViewSelector (Nikon) |
-| `driveMode` | `getDriveMode` / `setDriveMode` | drive, release mode, burst, continuous shooting, still capture mode | StillCaptureMode, CanonDriveMode |
-| `whiteBalance` | `getWhiteBalance` / `setWhiteBalance` | white balance, wb | WhiteBalance, CanonWhiteBalance, NikonMovieWhiteBalance |
-| `colorTemperature` | `getColorTemperature` / `setColorTemperature` | colour temperature, color temperature, kelvin | CanonColorTemperature, NikonWhiteBalanceKelvin, NikonMovieWhiteBalanceKelvin, ColorTemperature (Sony) |
-| `pictureStyle` | `getPictureStyle` / `setPictureStyle` | look, picture style, picture control, creative look, creative style, film simulation | CanonPictureStyle, NikonPictureControl, NikonMoviePictureControl, CreativeLook (Sony), CreativeStyle (Sony) |
-| `pictureProfile` | `getPictureProfile` / `setPictureProfile` | picture profile, gamma, log | PictureProfile (Sony) |
-| `focusMode` | `getFocusMode` / `setFocusMode` | focus mode, One-Shot, AI Servo, AF-S, AF-C, AF-F, DMF, Movie Servo AF, movie servo autofocus | FocusMode, CanonFocusMode, CanonMovieServoAutofocus, NikonStillFocusMode, NikonMovieFocusMode |
-| `focusArea` | `getFocusArea` / `setFocusArea` | focus area, AF area, AF method | CanonLiveViewAutofocusMode, FocusMeteringMode (Nikon), FocusArea (Sony) |
-| `subjectDetection` | `getSubjectDetection` / `setSubjectDetection` | subject recognition, subjectRecognition, eye tracking, eye AF, face detection, subject detection | SubjectRecognitionInAF (Sony) |
-| `detectionSubject` | `getDetectionSubject` / `setDetectionSubject` | recognition target, recognitionTarget, subject to detect, detection subject | RecognitionTarget (Sony) |
-| `eyeSelection` | `getEyeSelection` / `setEyeSelection` | eye select, eyeSelect, eye selection | RightLeftEyeSelect (Sony) |
-| `continuousAutofocus` | `getContinuousAutofocus` / `setContinuousAutofocus` | continuous AF, continuous autofocus | CanonContinuousAutofocus |
-| `photoFormat` | `getPhotoFormat` / `setPhotoFormat` | still format, stillFormat, image format, imageFormat, file format, file type, image quality | CanonImageFormat, CanonImageFormatSd, StillFileFormat (Sony), CompressionSetting (Sony) |
-| `photoSize` | `getPhotoSize` / `setPhotoSize` | image size, imageSize | ImageSize, SonyImageSize |
-| `aspectRatio` | `getAspectRatio` / `setAspectRatio` | aspect ratio | AspectRatio (Sony) |
-| `jpegQuality` | `getJpegQuality` / `setJpegQuality` | jpeg quality | JpegQuality (Sony) |
-| `rawCompression` | `getRawCompression` / `setRawCompression` | raw compression, NEF compression, raw file type | NikonRawCompression |
-| `flashMode` | `getFlashMode` / `setFlashMode` | flash mode, flash | FlashMode |
-| `videoFormat` | `getVideoFormat` / `setVideoFormat` | codec, movie format, movieFormat, recording format | CanonMovieFormat, MovieFileFormat (Sony) |
-| `videoQuality` | `getVideoQuality` / `setVideoQuality` | resolution, bit rate, bitrate, record setting, movie setting, movieSetting, movie quality, movie rec size, frame size | MovieRecordingSetting (Sony) |
-| `frameRate` | `getFrameRate` / `setFrameRate` | fps, movie frame rate, movieFrameRate | MovieRecordingFrameRate (Sony) |
-| `audioRecording` | `getAudioRecording` / `setAudioRecording` | sound, movie audio, movie sound, sound recording | CanonMovieSoundRecording |
-| `digitalZoom` | `getDigitalZoom` / `setDigitalZoom` | zoom setting, zoomSetting, zoom mode, zoomMode, zoom range | ZoomSetting (Sony) |
-| `liveViewQuality` | `getLiveViewQuality` / `setLiveViewQuality` | live view quality, preview quality, live view image quality | LiveViewImageQuality (Sony) |
+| `camera_run_benchmark` | `darkgrade telemetry benchmark` | Reads every advertised operation, event and safe setting of an idle camera into a shared profile | profile camera, deep benchmark, camera profile |
+|  | `darkgrade camera` | The CLI group of camera operations |  |
+|  | `darkgrade doctor` | Checks this computer and any attached camera | diagnose, check setup, health check |
+|  | `darkgrade telemetry` | The CLI group of diagnostics sharing commands | diagnostics sharing |
+|  | `darkgrade telemetry status` | Shows the sharing preference | sharing status |
+|  | `darkgrade telemetry opt-in` | Shares diagnostics | enable sharing, start sharing |
+|  | `darkgrade telemetry opt-out` | Stops sharing diagnostics | disable sharing, stop sharing |
+|  | `darkgrade telemetry delete` | Turns sharing off and deletes what was shared | delete diagnostics, withdraw |
+|  | `darkgrade telemetry whoami` | Prints the diagnostic ID | diagnostic id, installation id |
+|  | `darkgrade telemetry login` | Links an email to contributions | link email |
+|  | `darkgrade telemetry logout` | Removes the linked email | unlink email |
+|  | `darkgrade completions` | Prints a shell completion script | completion script, tab completion |
+|  | `darkgrade man` | Opens the manual page | manual |
+|  | `darkgrade help` | Shows help for a command | usage |
+|  | `darkgrade version` | Prints the version |  |
+
+## Values
+
+A value has one name too. Frame rates are named by their frequency, as Sony spells them (23.98p is 24000/1001):
+
+| Frame rate | Frequency |
+| --- | --- |
+| `23.98p` | 23.98 fps |
+| `24.00p` | 24.00 fps |
+| `25p` | 25.00 fps |
+| `29.97p` | 29.97 fps |
+| `30p` | 30.00 fps |
+| `50p` | 50.00 fps |
+| `59.94p` | 59.94 fps |
+| `60p` | 60.00 fps |
+| `100p` | 100.00 fps |
+| `119.88p` | 119.88 fps |
+| `120p` | 120.00 fps |
+| `150p` | 150.00 fps |
+| `179.82p` | 179.82 fps |
+| `200p` | 200.00 fps |
+| `239.76p` | 239.76 fps |
+
+A camera menu's "24p" or "30p" is usually 23.98p or 29.97p; a true 24.00 fps is `24.00p`.
+
+Spellings retired for another name of the same value. The vocabulary guard fails if a setting offers one:
+
+| Setting | Retired | Use |
+| --- | --- | --- |
+| `aspectRatio` | `3:2 (1.6x crop)` | `3:2 (APS-C crop)` |
+| `aspectRatio` | `3:2 (DX crop)` | `3:2 (APS-C crop)` |
+
+Words refused as aliases, because each already names something else:
+
+| Word | Why |
+| --- | --- |
+| teleconverter | an optical lens adapter, not the digital zoom setting (digital teleconverter is the setting) |
+| still crop | no camera menu, SDK or reference names it |
 
 ## Words
 

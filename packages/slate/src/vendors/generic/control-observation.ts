@@ -1,3 +1,4 @@
+import { isNumericControl } from '@camera/controls'
 import type { CameraCapabilities, CameraControlId, CameraControlState, CameraLens, UnrecognizedValues } from '@camera/controls'
 import { CameraUnsupportedError } from '@camera/errors'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
@@ -143,6 +144,6 @@ export async function observeStandardControls(
 export async function writeObservedProperty(driver: GenericCamera, { id, state, requested, vendorLabel, vendorChoice }: ControlWrite) {
     const property = propertyWithCode(driver, state.source.code)
     if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
-    const written = vendorChoice ? vendorChoice.raw : id === 'colorTemperature' ? Number(requested) : vendorLabel
+    const written = vendorChoice ? vendorChoice.raw : isNumericControl(id) ? Number(requested) : vendorLabel
     await driver.set(property, written as never)
 }

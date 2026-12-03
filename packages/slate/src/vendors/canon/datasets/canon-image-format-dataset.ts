@@ -94,6 +94,9 @@ export class CanonImageFormatCodec extends CustomCodec<CanonImageFormat> {
             const type = read()
             const size = read()
             const compression = read()
+            // EDSDK's image types: 1 JPEG, 6 RAW (CR2/CR3), 8 HEIF (HDR PQ). Only JPEG and RAW are named; a
+            // HEIF choice packed as JPEG would read as the wrong format and be written back as one.
+            if (type !== 1 && type !== 6) throw new Error(`Canon image format type ${type} is not JPEG or RAW`)
             codes.push((normalizeSize(size) << 4) | (compression & 0x07) | (type === 6 ? 0x08 : 0))
         }
         const packed = ((codes[0] ?? 0xff) << 8) | (codes[1] ?? 0xff)

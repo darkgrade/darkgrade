@@ -91,8 +91,13 @@ export interface CameraToolDefinition {
     description: string
     inputSchema: z.ZodObject
     annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: false }
+    /** Marks the tool as Slate's, naming its Camera operation, so a host that relays tools (Fleet) offers exactly these. */
+    _meta: { [slateToolMeta]: { operation: string } }
     operation: SurfaceOperation
 }
+
+/** The `_meta` key on every tool Slate generates, with the Camera operation it runs. */
+export const slateToolMeta = 'darkgrade/slate'
 
 /**
  * One tool per public Camera operation, named and described from Camera itself: `camera_` + the
@@ -115,6 +120,7 @@ export function cameraToolDefinitions(options: { cameraArgument?: boolean } = {}
                 idempotentHint: operation.readOnly,
                 openWorldHint: false,
             },
+            _meta: { [slateToolMeta]: { operation: operation.name } },
             operation,
         }
     })
@@ -139,6 +145,7 @@ export function registerCameraTools(server: McpServer, client: CameraClient) {
                 ].join(' '),
                 inputSchema: z.object({ camera: z.string().min(1) }).strict(),
                 annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+                _meta: { [slateToolMeta]: { operation: 'runBenchmark' } },
             },
             protect(async ({ camera }: Record<string, unknown>) => client.benchmark!(String(camera)))
         )

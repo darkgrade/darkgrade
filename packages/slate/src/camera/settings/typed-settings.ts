@@ -14,6 +14,7 @@ import {
     meteringModes,
     type Aperture,
     type AspectRatio,
+    type AudioLevel,
     type AudioRecording,
     type ColorTemperature,
     type ContinuousAutofocus,
@@ -28,6 +29,7 @@ import {
     type FocusArea,
     type FocusMode,
     type FrameRate,
+    type ImageStabilization,
     type Iso,
     type JpegQuality,
     type LiveViewQuality,
@@ -39,6 +41,7 @@ import {
     type PictureStyle,
     type RawCompression,
     type ShutterSpeed,
+    type ShutterType,
     type SubjectDetection,
     type VideoFormat,
     type VideoQuality,
@@ -80,6 +83,9 @@ export interface TypedSettingTypes {
     focusArea: SettingTypes<FocusArea>
     subjectDetection: SettingTypes<SubjectDetection>
     continuousAutofocus: SettingTypes<ContinuousAutofocus>
+    imageStabilization: SettingTypes<ImageStabilization>
+    audioLevel: SettingTypes<AudioLevel>
+    shutterType: SettingTypes<ShutterType>
     detectionSubject: SettingTypes<DetectionSubject>
     eyeSelection: SettingTypes<EyeSelection>
     photoFormat: SettingTypes<PhotoFormat>
@@ -189,6 +195,14 @@ export const typedSettingReaders: { [Id in TypedSettingId]: SettingReader<Settin
     focusArea: enumeratedSettingReader<FocusArea>(namedControlValues('focusArea')),
     subjectDetection: enumeratedSettingReader<SubjectDetection>(namedControlValues('subjectDetection')),
     continuousAutofocus: enumeratedSettingReader<ContinuousAutofocus>(namedControlValues('continuousAutofocus')),
+    imageStabilization: enumeratedSettingReader<ImageStabilization>(namedControlValues('imageStabilization')),
+    audioLevel: state => {
+        const level = Number(state.value)
+        if (state.unrecognized?.value !== undefined || !Number.isFinite(level))
+            throw new CameraUnsupportedError('audioLevel', `Audio level: the camera reports a value Slate cannot read (${state.value})`)
+        return level
+    },
+    shutterType: enumeratedSettingReader<ShutterType>(namedControlValues('shutterType')),
     detectionSubject: enumeratedSettingReader<DetectionSubject>(namedControlValues('detectionSubject')),
     eyeSelection: enumeratedSettingReader<EyeSelection>(namedControlValues('eyeSelection')),
     photoFormat: settingReader<PhotoFormat>(),

@@ -16,6 +16,22 @@
         {
             "source": "/slate/getting_started/sony-wifi-wip",
             "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/getting_started/:slug*",
+            "destination": "/slate/getting_started/:slug*"
+        },
+        {
+            "source": "/slate/ptp-reference/vendors/sony/sony-device-property-definitions",
+            "destination": "/slate/ptp-reference/vendors/sony/sony-property-definitions"
+        },
+        {
+            "source": "/slate/ptp-reference/vendors/sony/sony-device-properties",
+            "destination": "/slate/ptp-reference/vendors/sony/sony-property-definitions"
+        },
+        {
+            "source": "/slate/ptp-reference/vendors/nikon/nikon-device-properties",
+            "destination": "/slate/ptp-reference/vendors/nikon/nikon-property-definitions"
         }
     ],
     "logo": {
