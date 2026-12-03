@@ -176,6 +176,7 @@ Nikon keeps a tone mode per 10-bit video file type, and one for photos. `picture
 mode of the current file type: `SDR`, `N-Log` or `HLG` for H.265 10-bit, `SDR` or `N-Log` for ProRes and
 the RAW types, and `SDR` or `HLG` for photos. 8-bit video has none, so the control is absent there.
 Changing `videoFormat` changes which tone mode `pictureProfile` shows.
+With the photo tone mode at `HLG`, Nikon records HEIF instead of JPEG, so `photoFormat` reads `HEIF` or `RAW+HEIF`.
 
 Codes and their evidence are in each brand's definitions. Canon codes the vendor documents only by SDK
 name come from EDSDK 13.21.10's own property table, which pairs each `kEdsPropID` with its PTP code,
