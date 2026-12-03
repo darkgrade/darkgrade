@@ -308,6 +308,23 @@ A change that lands in another repository is a pull request there, not a file co
 Say in the darkgrade pull request which other repositories still need the same change, so the
 batch can be finished rather than half-applied.
 
+## Agent discoverability
+
+The public docs are at darkgrade.com/docs, served by Mintlify through the rewrites in
+`apps/darkgrade.com/vercel.json`; Mintlify serves its own `/docs/robots.txt`, `/docs/sitemap.xml`
+and `llms.txt`. Crawlers read only the root `darkgrade.com/robots.txt`, which is
+`apps/darkgrade.com/app/robots.txt/route.ts` (a route handler, because `MetadataRoute.Robots` cannot
+write a `Content-Signal` line). Keep its Content-Signal equal to the one in `/docs/robots.txt` and
+its sitemap list complete; a signal declared only under `/docs` is not seen. The docs describe a
+Node.js library with no HTTP API, so there is no OpenAPI document or API catalog to publish; add
+them (and link the catalog from `/.well-known/api-catalog`) only if a public HTTP API ships.
+
+## Accuracy
+
+Check the code, config or live output before you answer or write a doc claim, and say what you
+read. If you did not verify something, say you don't know rather than guess; never state behaviour,
+hosts, paths or versions from memory.
+
 ## Metrics
 
 Everything we publish reports to the one PostHog project, through our own proxy at
