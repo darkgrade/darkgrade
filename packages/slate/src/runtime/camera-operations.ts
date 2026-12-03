@@ -1209,6 +1209,8 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "S1",
                     "S2",
                     "S3",
+                    "HEIF",
+                    "RAW+HEIF",
                     "mRAW",
                     "sRAW",
                     "cRAW",

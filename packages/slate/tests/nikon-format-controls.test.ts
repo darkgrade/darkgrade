@@ -296,6 +296,19 @@ describe('Nikon photo settings', () => {
         expect(writes).toEqual([{ code: code.photoTone, value: 2 }])
     })
 
+    it('names the photo format HEIF while the photo tone mode is HLG, as the camera records it', async () => {
+        // At HLG a Z5 II recorded DSC_0587.HIF (HEVC Main 10) with image quality still JPEG (NORMAL), 2026-12-02.
+        const { camera, writes } = nikonBody('photo', { [code.photoTone]: { datatype: UINT8, current: 2, choices: [0, 2] } })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.photoFormat).toMatchObject({ value: 'RAW+HEIF', allowedValues: ['HEIF', 'RAW', 'RAW+HEIF'] })
+        expect(controls.jpegQuality?.value).toBe('Fine')
+        await expect(camera.setControl('photoFormat', 'RAW+JPEG')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(await camera.setPhotoFormat('HEIF')).toBe('HEIF')
+        expect(writes).toEqual([{ code: code.imageQuality, value: 4 }])
+        await camera.setControl('pictureProfile', 'SDR')
+        expect((await camera.getCapabilities()).controls.photoFormat?.value).toBe('JPEG')
+    })
+
     it('sets the image area by its aspect ratio', async () => {
         const { camera, writes } = nikonBody('photo')
         await camera.setControl('aspectRatio', '16:9')

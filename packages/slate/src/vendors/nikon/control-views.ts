@@ -57,7 +57,8 @@ const nikonRates: Readonly<Record<number, string>> = {
     240: '239.76p',
 }
 const frameRates = ['23.98p', '25p', '29.97p', '50p', '59.94p', '100p', '119.88p', '200p', '239.76p'] as const
-const photoFormats = ['JPEG', 'RAW', 'RAW+JPEG'] as const
+// With the photo tone mode at HLG the same JPEG values record HEIF (a Z5 II wrote DSC_0587.HIF, HEVC Main 10, 2026-12-02).
+const photoFormats = ['JPEG', 'RAW', 'RAW+JPEG', 'HEIF', 'RAW+HEIF'] as const
 const jpegQualities = ['Basic', 'Basic★', 'Normal', 'Normal★', 'Fine', 'Fine★'] as const
 const detections = ['Off', 'On'] as const
 const detectionSubjects = ['Auto', 'People', 'Animals', 'Vehicles', 'Planes'] as const
@@ -206,8 +207,17 @@ export function nikonControlView(name: string): (ViewSpec & { property: string }
     return spec && { ...spec, property: sources[spec.source].property }
 }
 
-const parts = (spec: ViewSpec, raw: unknown): Parts | undefined =>
-    typeof raw === 'number' || typeof raw === 'bigint' ? sources[spec.source].parts(raw) : undefined
+/** What else decides a view's names: the photo tone mode at HLG makes the JPEG part HEIF. */
+export interface NikonViewContext {
+    heif?: boolean
+}
+
+const parts = (spec: ViewSpec, raw: unknown, context?: NikonViewContext): Parts | undefined => {
+    if (typeof raw !== 'number' && typeof raw !== 'bigint') return undefined
+    const decoded = sources[spec.source].parts(raw)
+    if (!decoded || !('photoFormat' in decoded) || !context?.heif) return decoded
+    return { ...decoded, photoFormat: decoded.photoFormat.replace('JPEG', 'HEIF') }
+}
 
 /** Whether a choice keeps every other part where both the choice and the current value have one. */
 function keepsOthers(part: string, choice: Parts, current: Parts): boolean {
@@ -217,10 +227,10 @@ function keepsOthers(part: string, choice: Parts, current: Parts): boolean {
 }
 
 /** The view's state from its source's descriptor; undefined when the current value has no such part. */
-export function nikonViewState(name: string, descriptor: DevicePropDesc): PropertyState | undefined {
+export function nikonViewState(name: string, descriptor: DevicePropDesc, context?: NikonViewContext): PropertyState | undefined {
     const spec = views[name]
     if (!spec) return undefined
-    const current = parts(spec, descriptor.currentValueRaw)
+    const current = parts(spec, descriptor.currentValueRaw, context)
     const base = { code: descriptor.devicePropertyCode, name }
     if (!current)
         return {
@@ -233,7 +243,7 @@ export function nikonViewState(name: string, descriptor: DevicePropDesc): Proper
     if (value === undefined) return undefined
     const allowedValues: string[] = []
     for (const raw of descriptor.supportedValuesRaw ?? []) {
-        const choice = parts(spec, raw)
+        const choice = parts(spec, raw, context)
         const label = choice?.[spec.part]
         if (choice && label !== undefined && keepsOthers(spec.part, choice, current) && !allowedValues.includes(label))
             allowedValues.push(label)
@@ -269,13 +279,19 @@ export function rememberNikonView(camera: object, name: string, descriptor: Devi
  * views, and, where the current value has no part of another view, takes the one this camera last had
  * (see `rememberNikonView`), else the preferred one.
  */
-export function nikonViewChoice(name: string, descriptor: DevicePropDesc, requested: string, camera?: object): number {
+export function nikonViewChoice(
+    name: string,
+    descriptor: DevicePropDesc,
+    requested: string,
+    camera?: object,
+    context?: NikonViewContext
+): number {
     const spec = views[name]
     if (!spec) throw new Error(`${name} is not a Nikon control view`)
-    const current = parts(spec, descriptor.currentValueRaw)
+    const current = parts(spec, descriptor.currentValueRaw, context)
     if (!current) throw new CameraRefusedError(spec.id, `Nikon ${spec.source} reads a value Slate cannot name`)
     const candidates = (descriptor.supportedValuesRaw ?? []).flatMap((raw, index) => {
-        const choice = parts(spec, raw)
+        const choice = parts(spec, raw, context)
         return choice && choice[spec.part] === requested && keepsOthers(spec.part, choice, current) ? [{ index, choice }] : []
     })
     const lastSeen = camera ? remembered.get(camera)?.get(spec.source) : undefined

@@ -26,7 +26,7 @@ import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { NikonShotControls } from '@vendors/nikon/shot-controls'
 import { MovieShutterAngle } from '@vendors/nikon/video-properties'
-import { nikonControlView, nikonViewChoice, nikonViewState, rememberNikonView } from '@vendors/nikon/control-views'
+import { nikonControlView, nikonViewChoice, nikonViewState, rememberNikonView, type NikonViewContext } from '@vendors/nikon/control-views'
 import { nikonMovieToneModeByFileType } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 
 /*
@@ -105,6 +105,7 @@ async function nikonStates(
         if (view) viewed.set(view.property, [...(viewed.get(view.property) ?? []), name])
     }
     const registry = camera.registry.properties as Record<string, PropertyDefinition>
+    const context: NikonViewContext = viewed.has('CompressionSetting') ? { heif: await nikonRecordsHeif(camera, advertised) } : {}
     for (const name of [...names.filter(name => !nikonControlView(name)), ...viewed.keys()]) {
         const property = registry[name]
         if (!property || !advertised.has(property.code)) continue
@@ -113,7 +114,7 @@ async function nikonStates(
             if (viewed.has(name)) {
                 for (const view of viewed.get(name)!) {
                     rememberNikonView(camera, view, descriptor)
-                    const state = nikonViewState(view, descriptor)
+                    const state = nikonViewState(view, descriptor, context)
                     if (state) states.push(state)
                 }
                 if (!names.includes(name)) continue
@@ -151,6 +152,21 @@ async function nikonStates(
     return { states, mappings, inventory }
 }
 
+/**
+ * Whether photos record HEIF rather than JPEG: the photo tone mode (0x1D01C) at HLG. A body without
+ * the property (older Z bodies) records JPEG.
+ */
+async function nikonRecordsHeif(camera: NikonCamera, advertised?: Set<number>): Promise<boolean> {
+    const tone = camera.registry.properties.NikonToneMode
+    if (advertised && !advertised.has(tone.code)) return false
+    try {
+        return (await camera.get(tone)) === 'HLG'
+    } catch (error) {
+        if (error instanceof PTPResponseError && [0x2005, 0x200a].includes(error.code)) return false
+        throw error
+    }
+}
+
 /** Nikon reads its DeviceInfo on every observation: the vendor codes and selector depend on it. */
 export async function observeNikonControls(
     camera: NikonCamera,
@@ -184,7 +200,8 @@ export async function writeNikonControl(driver: NikonCamera, { id, state, reques
         if (descriptor.getSet !== 'GET_SET' || descriptor.formFlag !== 2)
             throw new CameraRefusedError(id, 'Nikon control is no longer writable or advertised')
         rememberNikonView(driver, state.source.name, descriptor)
-        const index = nikonViewChoice(state.source.name, descriptor, vendorLabel, driver)
+        const context = view.property === 'CompressionSetting' ? { heif: await nikonRecordsHeif(driver) } : {}
+        const index = nikonViewChoice(state.source.name, descriptor, vendorLabel, driver, context)
         // The complete advertised value, as the source's codec decodes it; confirmed by the shared readback.
         await driver.set(property, descriptor.supportedValuesDecoded![index])
         return
