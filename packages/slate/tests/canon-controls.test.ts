@@ -111,6 +111,14 @@ describe('Canon camera controls', () => {
         expect(canonImageFormatFromPacked(0x0c03).label).toBe('RAW+L')
     })
 
+    it('refuses a HEIF still format rather than reading it as JPEG', () => {
+        // EDSDK image type 8 is HEIF (HDR PQ on EOS R bodies); it must never decode as JPEG L and be written back as one.
+        const codec = new CanonImageFormatCodec(createCanonRegistry(true))
+        const heifL = new Uint8Array(20)
+        new Uint32Array(heifL.buffer).set([1, 0x10, 8, 0, 3])
+        expect(() => codec.decode(heifL)).toThrow('Canon image format type 8 is not JPEG or RAW')
+    })
+
     it('round-trips and labels complete Canon movie-format records', () => {
         const registry = createCanonRegistry(true)
         const codec = new CanonMovieFormatCodec(registry)
