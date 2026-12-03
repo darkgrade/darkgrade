@@ -174,6 +174,12 @@ export const CanonGetViewfinderData = {
     responseParameters: [] as const,
 } as const satisfies OperationDefinition
 
+/**
+ * EDSDK kEdsCameraCommand_DrivePowerZoom (libgphoto2 PTP_OC_CANON_EOS_DrivePowerZoom, one argument): 0 stop, 1 wide and
+ * 2 tele at the fast speed, 0x11 wide and 0x12 tele at the slow speed. Only with a power-zoom lens or adapter.
+ */
+export const CanonDrivePowerZoom = command(0x914d, 'CanonDrivePowerZoom', 'Start or stop power zoom (power-zoom lens or adapter only).', [uint32Parameter('Drive', '0 stop, 1/2 wide/tele fast, 0x11/0x12 wide/tele slow')], [])
+
 /** EDSDK kEdsCameraCommand_DriveLensEvf: one focus step with live view on; Near1-3 are 1-3, Far1-3 0x8001-0x8003. */
 export const CanonDriveLens = command(0x9155, 'CanonDriveLens', 'Move the lens focus one step near or far (live view only).', [uint32Parameter('Step', 'Near1-3 (1-3) or Far1-3 (0x8001-0x8003)')], [])
 
@@ -292,6 +298,7 @@ export const canonOperationRegistry = {
     CanonMovieSelectSwitchOff,
     CanonGetViewfinderData,
     CanonDriveLens,
+    CanonDrivePowerZoom,
     CanonViewfinderZoom,
     CanonViewfinderPosition,
     CanonTouchFramePoint,

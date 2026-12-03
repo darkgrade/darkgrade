@@ -12,6 +12,8 @@ import type {
     FocusPointOptions,
     FocusResult,
     FocusStepSize,
+    ZoomDirection,
+    ZoomOptions,
     LiveViewFrame,
     PhotoRequest,
 } from '@camera/driver'
@@ -38,6 +40,7 @@ import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendor
 import { standardClockUnavailable } from '@vendors/generic/standard-clock'
 import { GenericCamera, type CameraRecoveryOptions, type CameraRecoveryReport } from '@vendors/generic/generic-camera'
 import { normalizeCameraPower, readStandardPower } from '@vendors/power-reading'
+import { HeldZoom } from '@vendors/generic/held-zoom'
 import { observeCanonControls, writeCanonControl } from '@vendors/canon/controls'
 import type { ControlWrite } from '@vendors/generic/control-observation'
 import {
@@ -66,6 +69,8 @@ const MAXIMUM_INITIAL_EVENT_ROUNDS = 64
 const CANON_RELEASE_RESULT_FOCUS_FAILED = 1
 const canonClockUnpublished = 'This camera does not publish its clock (EOS UTCTime) over USB'
 const CANON_FOCUS_DURATION_MILLISECONDS = 800
+/** PowerZoomPosition (libgphoto2 PTP_DPC_CANON_EOS_PowerZoomPosition): valued only with a power-zoom lens or adapter. */
+const CANON_POWER_ZOOM_POSITION = 0xd055
 /** DriveLens step sizes: Near1/Far1 is the smallest the camera offers, 3 the largest. */
 const CANON_FOCUS_STEPS: Record<FocusStepSize, number> = { small: 1, medium: 2, large: 3 }
 /** The drive is asynchronous; steps 400 ms apart all moved the lens. */
@@ -199,6 +204,14 @@ export class CanonCamera extends GenericCamera {
     private addedObjectWatchers = new Set<(object: CanonAddedObject) => void>()
     private pollingLoop?: Promise<void>
     private liveViewEnabled = false
+    /** Power zoom by DrivePowerZoom: slow is the lens's slow speed, medium and fast its fast one. */
+    #powerZoom = new HeldZoom(async drive => {
+        const value = drive === 'stop' ? 0 : (drive.direction === 'in' ? 0x2 : 0x1) | (drive.speed === 'slow' ? 0x10 : 0)
+        const response = await this.send(this.registry.operations.CanonDrivePowerZoom, { Drive: value })
+        if (response.code !== OK.code) throw new PTPResponseError(response.code, `Canon DrivePowerZoom returned 0x${response.code.toString(16)}`)
+    })
+    /** The computer's live-view picture size Slate turns on (liveViewQuality): High 960x640, Low 480x320 on an R6 Mark III. */
+    #liveViewQuality: 'High' | 'Low' = 'High'
     private liveViewOriginalOutput?: CodecType<CanonRegistry['properties']['CanonLiveViewMode']['codec']>
     private supportedOperations?: Set<number>
     private advertisedPropertyData = new Map<PropertyDefinition, Uint8Array[]>()
@@ -1109,11 +1122,33 @@ export class CanonCamera extends GenericCamera {
     private async enableLiveView(): Promise<void> {
         if (this.liveViewEnabled) return
         const original = await this.get(this.registry.properties.CanonLiveViewMode)
-        if (original !== 'HOST' && original !== 'CAMERA_AND_HOST') {
+        if (original === 'NONE' || original === 'CAMERA') {
             this.liveViewOriginalOutput = original
-            await this.set(this.registry.properties.CanonLiveViewMode, 'CAMERA_AND_HOST')
+            await this.set(this.registry.properties.CanonLiveViewMode, this.#liveViewQuality === 'Low' ? 'CAMERA_AND_HOST_MEDIUM' : 'CAMERA_AND_HOST')
         }
         this.liveViewEnabled = true
+    }
+
+    /** The live-view quality now: the computer picture's size while it is on, else the size Slate will turn on. */
+    get liveViewQuality(): 'High' | 'Low' {
+        const output = this.propertyCache.get(this.registry.properties.CanonLiveViewMode)?.current
+        return output === 'HOST' || output === 'CAMERA_AND_HOST'
+            ? 'High'
+            : typeof output === 'string' && /_(MEDIUM|SMALL)$/.test(output)
+              ? 'Low'
+              : this.#liveViewQuality
+    }
+
+    /** Chooses the computer's live-view picture size; a live view already on changes now, its camera screen kept. */
+    async setLiveViewQuality(quality: 'High' | 'Low'): Promise<void> {
+        this.#liveViewQuality = quality
+        await this.withoutPolling(async () => {
+            const output = await this.get(this.registry.properties.CanonLiveViewMode)
+            if (output === 'NONE' || output === 'CAMERA') return
+            const screen = output.startsWith('CAMERA_AND_')
+            const wanted = quality === 'High' ? (screen ? 'CAMERA_AND_HOST' : 'HOST') : screen ? 'CAMERA_AND_HOST_MEDIUM' : 'HOST_MEDIUM'
+            if (output !== wanted) await this.set(this.registry.properties.CanonLiveViewMode, wanted)
+        })
     }
 
     private async disableLiveView(): Promise<void> {
@@ -1198,6 +1233,32 @@ export class CanonCamera extends GenericCamera {
 
     async autofocus(): Promise<FocusResult> {
         return this.performAutofocus(CANON_FOCUS_DURATION_MILLISECONDS)
+    }
+
+    /**
+     * Why power zoom cannot be driven now, or undefined. A power-zoom lens or adapter gives the power-zoom position
+     * (0xD055, EDSDK Evf_PowerZoom_CurPosition) a value; an R6 Mark III with an RF24-105 F4 L reported it with none
+     * (2026-12-03). Built from EDSDK 13.21.10 and libgphoto2, not yet run on a power-zoom lens.
+     */
+    private powerZoomUnavailable(): string | undefined {
+        if (!this.supportedOperations?.has(this.registry.operations.CanonDrivePowerZoom.code)) return 'The camera does not advertise DrivePowerZoom'
+        if (this.unknownPropertyCache.get(CANON_POWER_ZOOM_POSITION)?.rawValue === undefined)
+            return 'Power zoom needs a power-zoom lens or adapter; the attached lens reports no power-zoom position'
+    }
+
+    /** Starts power zoom (in is tele) and returns; it stops after ZOOM_SAFETY_STOP_MILLISECONDS by itself. */
+    async startZoom(direction: ZoomDirection, options: ZoomOptions): Promise<void> {
+        await this.refreshEventProperties()
+        const unavailable = this.powerZoomUnavailable()
+        if (unavailable) throw new CameraUnsupportedError('startZoom', unavailable)
+        await this.withoutPolling(() => this.#powerZoom.start(direction, options?.speed))
+    }
+
+    /** Always sent where the camera has the command; a refused stop with nothing moving changed nothing. */
+    async stopZoom(): Promise<void> {
+        if (!this.supportedOperations?.has(this.registry.operations.CanonDrivePowerZoom.code))
+            throw new CameraUnsupportedError('stopZoom', 'The camera does not advertise DrivePowerZoom')
+        await this.#powerZoom.stop()
     }
 
     /**
@@ -1559,6 +1620,10 @@ export class CanonCamera extends GenericCamera {
             return { supported: true, options: { overlay: { supported: false, reason: overlayUnsupported } } }
         if (operation === 'nudgeFocus')
             return operationsAdvertised(capabilities, [operations.CanonGetViewfinderData, operations.CanonDriveLens])
+        if (operation === 'startZoom' || operation === 'stopZoom') {
+            const unavailable = this.powerZoomUnavailable()
+            return unavailable ? unsupported(unavailable) : supported
+        }
         return super.availability(operation, capabilities)
     }
 }

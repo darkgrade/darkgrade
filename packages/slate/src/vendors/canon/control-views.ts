@@ -375,3 +375,19 @@ export function canonDriveChoice(
 
 export const isCanonDriveView = (name: string) => name === CanonDriveBracket.name
 
+/*
+ * The computer's live-view picture size lives in the live-view output (0xD1B0, see CanonLiveViewMode), which also
+ * switches live view on and off. liveViewQuality offers it as High (960x640 on an R6 Mark III) and Low (480x320):
+ * the driver keeps the choice and applies it whenever it turns the computer's live view on.
+ */
+export const CanonLiveViewQuality = view('CanonLiveViewQuality', 0xd1b0, 'Live-view picture size (from the live-view output)', ['Low', 'High'])
+
+/** The live-view quality state, or nothing when the body reports no live-view output. */
+export function canonLiveViewQualityState(states: readonly PropertyState[], quality: 'High' | 'Low'): PropertyState[] {
+    const output = states.find(state => state.name === 'CanonLiveViewMode')
+    if (!output) return []
+    return [{ code: output.code, name: CanonLiveViewQuality.name, value: quality, allowedValues: ['Low', 'High'], writable: true }]
+}
+
+export const isCanonLiveViewQualityView = (name: string) => name === CanonLiveViewQuality.name
+

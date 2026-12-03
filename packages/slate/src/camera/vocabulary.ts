@@ -248,7 +248,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     audioLevel: { canon: ['CanonMovieRecVolumeIntMic'], nikon: ['NikonMovieMicrophoneLevelValue'], sony: ['AudioInputMasterLevel'] },
     audioRecording: { canon: ['CanonMovieSoundRecording'], nikon: ['NikonMovieMicrophoneLevel'], sony: ['AudioRecording'] },
     digitalZoom: { canon: ['CanonDigitalZoom'], nikon: ['NikonHiResZoom'], sony: ['ZoomSetting'] },
-    liveViewQuality: { nikon: ['NikonLiveViewImageSize'], sony: ['LiveViewImageQuality'] },
+    liveViewQuality: { canon: ['CanonLiveViewQuality'], nikon: ['NikonLiveViewImageSize'], sony: ['LiveViewImageQuality'] },
 }
 
 /** Other names a surface gives a Camera operation, each canonical on that surface. */

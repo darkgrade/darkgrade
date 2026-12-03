@@ -431,11 +431,20 @@ export const CanonMovieServoAutofocus = enumProperty(0xd179, 'CanonMovieServoAut
 ])
 
 // validated, https://julianschroden.com/post/2023-08-19-remote-live-view-using-ptp-ip-on-canon-eos-cameras/
+/**
+ * Live-view output (EDSDK kEdsPropID_Evf_OutputDevice): bit 0 the camera's screen, bits 1-3 the computer's picture at
+ * its size (libgphoto2 _put_Canon_LiveViewSize: 2 Large, 4 Medium, 8 Small). An R6 Mark III sent 960x640 at 2 and
+ * 480x320 at both 4 and 8 (darkgrade02, 2026-12-03).
+ */
 export const CanonLiveViewMode = enumProperty(0xd1b0, 'CanonLiveViewMode', 'Set live view mode.', 'uint32', [
     { value: 0x0, name: 'NONE', description: 'None' },
     { value: 0x1, name: 'CAMERA', description: 'Camera' },
     { value: 0x2, name: 'HOST', description: 'Host' },
     { value: 0x3, name: 'CAMERA_AND_HOST', description: 'Camera and Host' },
+    { value: 0x4, name: 'HOST_MEDIUM', description: 'Host, medium picture' },
+    { value: 0x5, name: 'CAMERA_AND_HOST_MEDIUM', description: 'Camera and Host, medium picture' },
+    { value: 0x8, name: 'HOST_SMALL', description: 'Host, small picture' },
+    { value: 0x9, name: 'CAMERA_AND_HOST_SMALL', description: 'Camera and Host, small picture' },
 ], UINT16)
 
 /**

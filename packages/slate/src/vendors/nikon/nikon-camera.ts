@@ -14,7 +14,11 @@ import type {
     FocusStepSize,
     LiveViewFrame,
     PhotoRequest,
+    ZoomDirection,
+    ZoomOptions,
+    ZoomSpeed,
 } from '@camera/driver'
+import { HeldZoom } from '@vendors/generic/held-zoom'
 import { CameraClipNotFoundError, CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { Logger } from '@core/logger'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
@@ -50,6 +54,7 @@ import {
     requireImage,
     requireNudge,
     requirePoint,
+    supported,
     unsupported,
 } from '@vendors/generic/generic-operations'
 import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
@@ -77,6 +82,10 @@ const NIKON_EVENT_POLL_INTERVAL_MILLISECONDS = 500
  * these follow the small/medium/large steps of tethering apps and are not yet bench-calibrated.
  */
 const NIKON_FOCUS_STEPS: Record<FocusStepSize, number> = { small: 10, medium: 100, large: 500 }
+/** PowerZoomDrive speeds, 0 slow to 10 fast; 5 is the camera menu's 0 (§6.2.5.4). */
+const NIKON_ZOOM_SPEEDS: Record<ZoomSpeed, number> = { slow: 2, medium: 5, fast: 8 }
+/** LensTypeML bit 8: a power-zoom lens (§6.5.10.2). */
+const NIKON_POWER_ZOOM_LENS = 0x100n
 /** How long a card capture waits for its file after the readout allowance. */
 const NIKON_CARD_FILE_TIMEOUT_MS = 15_000
 /** How long a RAW announced first waits for its JPEG pair, which may arrive in a later event poll. */
@@ -1198,6 +1207,42 @@ export class NikonCamera extends GenericCamera {
         if (id === 'focusArea') this.focusChanges.forget(this.registry.properties.FocusMeteringMode.name)
     }
 
+    /** Power zoom by PowerZoomDrive; it answers OK whether or not the lens moved, so FocalLength is the evidence. */
+    #powerZoom = new HeldZoom(async drive => {
+        const parameters = drive === 'stop'
+            ? { Action: 0 }
+            : { Action: 1, Direction: drive.direction === 'in' ? 2 : 1, Speed: NIKON_ZOOM_SPEEDS[drive.speed] }
+        const response = await this.send(this.registry.operations.PowerZoomDrive, parameters)
+        if (response.code !== OK.code) throw new PTPResponseError(response.code, `Nikon PowerZoomDrive: ${this.responseDescription(response.code)}`)
+    })
+
+    /**
+     * Why power zoom cannot be driven now, or undefined: the camera must advertise PowerZoomDrive and report a
+     * power-zoom lens (LensTypeML bit 8). A Z6 III with an ordinary lens read 0x80 and answered PowerZoomDrive with
+     * Access_Denied (darkgrade02, 2026-12-02/03). Built from the reference, not yet run on a power-zoom lens.
+     */
+    private async powerZoomUnavailable(): Promise<string | undefined> {
+        if (!(await this.deviceInformation()).operationsSupportedRaw.includes(this.registry.operations.PowerZoomDrive.code))
+            return 'The camera does not advertise PowerZoomDrive'
+        const lens = await this.propertyDescriptor(this.registry.properties.NikonLensTypeML).catch(() => undefined)
+        const bits = typeof lens?.currentValueRaw === 'bigint' || typeof lens?.currentValueRaw === 'number' ? BigInt(lens.currentValueRaw) : 0n
+        if ((bits & NIKON_POWER_ZOOM_LENS) === 0n) return 'Power zoom needs a power-zoom lens; the attached lens is not one'
+    }
+
+    /** Starts power zoom (in is tele) and returns; it stops after ZOOM_SAFETY_STOP_MILLISECONDS by itself. */
+    async startZoom(direction: ZoomDirection, options: ZoomOptions): Promise<void> {
+        const unavailable = await this.powerZoomUnavailable()
+        if (unavailable) throw new CameraUnsupportedError('startZoom', unavailable)
+        await this.#powerZoom.start(direction, options?.speed)
+    }
+
+    /** Always sent where the camera has the command; a refused stop with nothing moving changed nothing. */
+    async stopZoom(): Promise<void> {
+        if (!(await this.deviceInformation()).operationsSupportedRaw.includes(this.registry.operations.PowerZoomDrive.code))
+            throw new CameraUnsupportedError('stopZoom', 'The camera does not advertise PowerZoomDrive')
+        await this.#powerZoom.stop()
+    }
+
     async nudgeFocus(direction: FocusDirection, size: FocusStepSize): Promise<FocusNudge> {
         requireNudge(direction, size)
         const { atLimit } = await publicOutcome('nudgeFocus', () => this.driveFocus(direction, NIKON_FOCUS_STEPS[size]))
@@ -1355,6 +1400,11 @@ export class NikonCamera extends GenericCamera {
                 return operationsAdvertised(capabilities, this.focusOperations('nudge'))
             case 'getLiveViewFrame':
                 return { supported: true, options: { overlay: { supported: false, reason: overlayUnsupported } } }
+            case 'startZoom':
+            case 'stopZoom': {
+                const unavailable = await this.powerZoomUnavailable()
+                return unavailable ? unsupported(unavailable) : supported
+            }
             default:
                 return super.availability(operation, capabilities)
         }

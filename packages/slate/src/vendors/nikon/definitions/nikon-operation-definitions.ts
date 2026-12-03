@@ -124,6 +124,17 @@ export const AfDriveCancel = command(0x9206, 'AfDriveCancel', 'Cancel autofocus 
 
 export const ChangeAfArea = operation(0x9205, 'ChangeAfArea', 'Place the autofocus area in Nikon live-view whole-size coordinates', 'none', [required('X', 'Horizontal coordinate'), required('Y', 'Vertical coordinate')], [])
 
+/**
+ * Power zoom on a power-zoom lens (Z6 III USB/MTP reference Rev.2.00 §6.2.5.4): Action 0 stop or 1 start, Direction
+ * 1 wide, 2 tele (3 a stored position, unused), Speed 0 slow to 10 fast. It answers OK whether or not the lens moved;
+ * FocalLength shows it. An ordinary lens answers Access_Denied.
+ */
+export const PowerZoomDrive = operation(0x9464, 'PowerZoomDrive', 'Start or stop power zoom on a power-zoom lens', 'none', [
+    required('Action', '0 stop, 1 start'),
+    optional('Direction', '1 wide, 2 tele'),
+    optional('Speed', '0 slow to 10 fast'),
+], [])
+
 export const MfDrive = operation(0x9204, 'MfDrive', 'Drive manual focus by bounded lens steps in live view', 'none', [
     required('Direction', '1 nearer, 2 farther'),
     required('Steps', 'Number of lens steps'),
@@ -223,6 +234,7 @@ export const nikonOperationRegistry = {
     AfDriveCancel,
     ChangeAfArea,
     MfDrive,
+    PowerZoomDrive,
     GetPartialObjectEx,
     GetDevicePropDescEx,
     GetDevicePropValueEx,

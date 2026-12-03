@@ -771,6 +771,27 @@ describe('focus on a simulated Canon body', () => {
         expect((await camera.getLiveViewFrame()).focusFrames).toEqual([])
     })
 
+    it('offers live-view quality as High and Low, applied when live view turns on and at once while it runs', async () => {
+        // R6 Mark III (2026-12-03): output 3 sent 960x640, 5 and 9 sent 480x320.
+        const off = canonCamera()
+        off.body.values.get(off.properties.CanonLiveViewMode.code)!.current = 1
+        expect((await off.camera.getCapabilities()).controls.liveViewQuality).toMatchObject({ value: 'High', allowedValues: ['Low', 'High'], writable: true })
+        expect(await off.camera.setLiveViewQuality('Low')).toBe('Low')
+        expect(off.writes).toEqual([])
+        await off.camera.getLiveViewFrame()
+        expect(off.writes).toEqual([{ code: off.properties.CanonLiveViewMode.code, value: 5 }])
+        expect(await off.camera.getLiveViewQuality()).toBe('Low')
+
+        const on = canonCamera()
+        expect(await on.camera.setLiveViewQuality('Low')).toBe('Low')
+        expect(await on.camera.setLiveViewQuality('High')).toBe('High')
+        expect(on.writes).toEqual([
+            { code: on.properties.CanonLiveViewMode.code, value: 5 },
+            { code: on.properties.CanonLiveViewMode.code, value: 3 },
+        ])
+        await expect(on.camera.setLiveViewQuality('Medium')).rejects.toBeInstanceOf(CameraRefusedError)
+    })
+
     it('steps focus with DriveLens in live view: Near1-3 and Far1-3, never claiming the end of travel', async () => {
         const { camera, body, calls, writes, properties } = canonCamera({ driveLens: true })
         body.values.get(properties.CanonLiveViewMode.code)!.current = 1

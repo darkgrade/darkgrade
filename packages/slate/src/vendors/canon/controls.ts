@@ -11,6 +11,8 @@ import {
 } from '@vendors/generic/control-observation'
 import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
 import {
+    canonLiveViewQualityState,
+    isCanonLiveViewQualityView,
     canonDriveChoice,
     canonDriveViewStates,
     isCanonDriveView,
@@ -62,6 +64,7 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
         ...canonMovieRecordViewStates(raw),
         ...canonStillFormatViewStates(raw),
         ...canonDriveViewStates(states),
+        ...canonLiveViewQualityState(states, camera.liveViewQuality),
     ]
     // The EOS R movie record is offered for writes in video mode only: in photo mode its choices are not
     // records, and writing one hung two bodies.
@@ -78,6 +81,11 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
         const subject = driver.registry.properties.CanonSubjectToDetect
         const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []
         await driver.set(subject, canonSubjectChoice(driver, state.source.name, requested, advertised))
+        return
+    }
+    if (isCanonLiveViewQualityView(state.source.name)) {
+        if (requested !== 'High' && requested !== 'Low') throw new CameraRefusedError(id, `Canon live view is High or Low, not ${requested}`)
+        await driver.setLiveViewQuality(requested)
         return
     }
     if (isCanonDriveView(state.source.name)) {

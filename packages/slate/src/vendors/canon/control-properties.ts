@@ -4,6 +4,7 @@ import * as canon from '@vendors/canon/definitions/canon-property-definitions'
 import {
     CanonDetectionSubject,
     CanonDriveBracket,
+    CanonLiveViewQuality,
     CanonJpegQuality,
     CanonMovieFrameRate,
     CanonMovieFrameSize,
@@ -32,6 +33,7 @@ export const canonControlProperties = {
     exposureCompensation: [canon.CanonExpCompensation],
     meteringMode: [canon.CanonMeteringMode],
     driveMode: [CanonDriveBracket, canon.CanonDriveMode],
+    liveViewQuality: [CanonLiveViewQuality],
     whiteBalance: [canon.CanonWhiteBalance],
     colorTemperature: [canon.CanonColorTemperature],
     pictureStyle: [canon.CanonPictureStyle],
