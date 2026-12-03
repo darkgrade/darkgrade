@@ -1,3 +1,4 @@
+import type { FocusFrame } from '@camera/driver'
 import { CustomCodec } from '@ptp/types/codec'
 
 export interface CanonLiveViewFrame {
@@ -17,6 +18,44 @@ export interface CanonLiveViewPosition {
     minimumY: number
     maximumX: number
     maximumY: number
+}
+
+/** A segment's little-endian words, or undefined when it is absent or not `count` words (any count when omitted). */
+function segmentWords(frame: CanonLiveViewFrame, type: number, count?: number): number[] | undefined {
+    const data = frame.segments.find(segment => segment.type === type)?.data
+    if (!data || data.length % 4 || (count !== undefined && data.length !== count * 4)) return undefined
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+    return Array.from({ length: data.length / 4 }, (_, index) => view.getUint32(index * 4, true))
+}
+
+/**
+ * The AF frames an EOS body draws over its live view (viewfinder segment 8): a count, then six words per frame
+ * (flags, kind, x, y, width, height) in sensor coordinates, shown within the visible area (segment 19) at 1x. On an
+ * R6 Mark III single points set at 0.5,0.5 and 0.8,0.7 were centred exactly there (darkgrade02, 2026-12-03); in Wide
+ * area it sends none. Flags bit 0 is set while the shutter is half-pressed, focused or not, so no frame is ever
+ * reported in focus. Magnified live view is not mapped yet: it reports none.
+ */
+export function canonFocusFrames(frame: CanonLiveViewFrame): FocusFrame[] {
+    const list = segmentWords(frame, 8)
+    const visible = segmentWords(frame, 19, 4)
+    if (!list?.length || !visible || segmentWords(frame, 4, 1)?.[0] !== 1) return []
+    const [count] = list as [number]
+    const [left, top, width, height] = visible as [number, number, number, number]
+    if (count > 64 || list.length !== 1 + count * 6 || !width || !height) return []
+    const frames: FocusFrame[] = []
+    for (let index = 0; index < count; index++) {
+        const [, , x, y, frameWidth, frameHeight] = list.slice(1 + index * 6, 7 + index * 6) as number[]
+        if (!frameWidth || !frameHeight || x! < left || y! < top || x! + frameWidth > left + width || y! + frameHeight > top + height) continue
+        frames.push({
+            kind: 'focus',
+            focused: false,
+            centerX: (x! + frameWidth / 2 - left) / width,
+            centerY: (y! + frameHeight / 2 - top) / height,
+            width: frameWidth / width,
+            height: frameHeight / height,
+        })
+    }
+    return frames
 }
 
 /** R6 III position/crop records; return unknown when a body's record layout differs. */

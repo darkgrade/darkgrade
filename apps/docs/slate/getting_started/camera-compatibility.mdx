@@ -152,8 +152,8 @@ The same method works on every brand that has a ✅. "When offered" means the ca
 | **Settings** (`getCapabilities`, typed setters) | ✅ | ✅ | ✅ | ✅ when offered |
 | **Events** (`settingsChanged`, `mediaAdded`) | ✅ | ✅ | ✅ | ✅ |
 | **Photo** (`takePhoto`) | ✅ | ✅ | ✅ | ✅ when offered |
-| **Live view** (`getLiveViewFrame`) | ✅ with focus frames and overlay | 🟡 picture only | ✅ with focus frames | ❌ |
-| **Video** (`startRecording`, `stopRecording`) | ✅ | 🟡 | ✅ | ❌ |
+| **Live view** (`getLiveViewFrame`) | ✅ with focus frames and overlay | ✅ with focus frames | ✅ with focus frames | ❌ |
+| **Video** (`startRecording`, `stopRecording`) | ✅ | ✅ | ✅ | ❌ |
 | **Autofocus** (`autofocus`) | ✅ | ✅ when offered | ✅ | ❌ |
 | **Focus point** (`setFocusPoint`) | ✅ | ✅ when offered | ✅ | ❌ |
 | **Manual focus steps** (`nudgeFocus`) | ✅ | ✅ | ✅ | ❌ |
@@ -176,7 +176,7 @@ Every setting has the same name and values on every brand: Sony's Creative Look,
 | Focus area, subject detection, detection subject | ✅ | ✅ | ✅ | ❌ |
 | Eye selection, continuous AF | ✅ | ✅ | ❌ | ❌ |
 | Photo format, aspect ratio, JPEG quality, RAW compression | ✅ | ✅ | ✅ | ❌ |
-| Flash | ✅ | ❌ | ✅ | ✅ when offered |
+| Flash | ✅ | ❌ needs a Speedlite | ✅ | ✅ when offered |
 | Image stabilisation | ✅ | 🟡 when offered | ✅ | ❌ |
 | Shutter type | ✅ | ✅ | ✅ | ❌ |
 | Video format, video quality, frame rate, audio recording, digital zoom | ✅ | ✅ | ✅ | ❌ |
@@ -186,6 +186,6 @@ Every setting has the same name and values on every brand: Sony's Creative Look,
 ## Good to know
 
 - **Sony:** set **Setup → USB → USB Connection Mode** to **Remote Shoot (PC Remote)** so the camera connects without asking. In a movie program, `takePhoto` switches to the matching photo mode and back. Files over 4 GB download in full. Focus steps need MF or DMF. In video mode, image stabilisation is the movie SteadyShot (`On`, `Active`, `Dynamic Active`).
-- **Canon:** Slate keeps the camera awake during a session (`new Camera({ keepAlive: false })` turns this off). Bodies with a physical photo/movie lever must have it at Photo for `takePhoto`. Focus steps turn host live view on and never report `atLimit`, since EOS does not report its focus position. The mic level is read only: Canon sets it only with sound recording at Manual, which an R6 Mark III does not offer over USB. Image stabilisation appears only on bodies that report the lens IS setting.
+- **Canon:** Slate keeps the camera awake during a session (`new Camera({ keepAlive: false })` turns this off). Bodies with a physical photo/movie lever must have it at Photo for `takePhoto`. Live view's focus frames show where the AF points are; they never report `focused`, because EOS sends no focus result with them (in Wide area it draws none). `startRecording` switches the camera to movie mode and back by itself. Focus steps turn host live view on and never report `atLimit`, since EOS does not report its focus position. EOS R bodies have no built-in flash, and without an attached Speedlite they report no flash setting over USB, so `flashMode` is absent. The mic level is read only: Canon sets it only with sound recording at Manual, which an R6 Mark III does not offer over USB. Image stabilisation appears only on bodies that report the lens IS setting.
 - **Nikon:** the photo/movie switch on the body chooses which mode is fully available. Focus points and focus steps work in live view, in AF-S. The audio level can be set only with the microphone at manual sensitivity.
 - **Focus:** only `'acquired'` from `autofocus()` means the camera confirmed focus; Sony in movie mode answers `'unknown'`.

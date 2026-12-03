@@ -668,6 +668,8 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
         halfPressResponse: 0x2001,
         /** DriveLens answers in turn; OK once they run out. */
         driveLensResponses: [] as number[],
+        /** Viewfinder segment 8: per AF frame flags, kind, x, y, width, height in sensor coordinates. */
+        afFrames: [] as number[][],
     }
     const advertised = [
         'CanonGetEventData',
@@ -717,6 +719,7 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
                 words(24, 24, 13, x, y, 600, 400),
                 words(16, 16, 14, 6000, 4000),
                 words(24, 24, 19, 0, 0, 6000, 4000),
+                ...(body.afFrames.length ? [words(12 + body.afFrames.length * 24, 12 + body.afFrames.length * 24, 8, body.afFrames.length, ...body.afFrames.flat())] : []),
             ])
             return { code: 0x2001, data: new CanonLiveViewDatasetCodec(driver.registry).decode(wire).value }
         }
@@ -751,6 +754,21 @@ describe('focus on a simulated Canon body', () => {
         const { camera, calls } = canonCamera({ magnification: 5 })
         await expect(camera.setFocusPoint(0.5, 0.5)).rejects.toBeInstanceOf(CameraUnsupportedError)
         expect(calls.some(call => call.name === 'CanonViewfinderPosition')).toBe(false)
+    })
+
+    it('reports the AF frames the camera draws, never as in focus, and none when magnified or in Wide area', async () => {
+        const { camera, body } = canonCamera()
+        expect((await camera.getLiveViewFrame()).focusFrames).toEqual([])
+        // R6 Mark III layout: a 528-pixel point centred at 0.5,0.5, and one at 0.8,0.7 with its half-press flag set.
+        body.afFrames = [[16, 3, 2736, 1736, 528, 528], [17, 1, 4536, 2536, 528, 528]]
+        const frames = (await camera.getLiveViewFrame()).focusFrames
+        expect(frames).toHaveLength(2)
+        expect(frames[0]).toMatchObject({ kind: 'focus', focused: false })
+        expect(frames.map(frame => [frame.centerX, frame.centerY].map(value => Number(value.toFixed(3))))).toEqual([[0.5, 0.5], [0.8, 0.7]])
+        expect(frames[0]!.width).toBeCloseTo(0.088)
+        expect(frames[1]!.focused).toBe(false)
+        body.frame.magnification = 5
+        expect((await camera.getLiveViewFrame()).focusFrames).toEqual([])
     })
 
     it('steps focus with DriveLens in live view: Near1-3 and Far1-3, never claiming the end of travel', async () => {

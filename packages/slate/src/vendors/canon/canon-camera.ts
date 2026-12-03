@@ -31,7 +31,7 @@ import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
 import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-extended-device-info-dataset'
 import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
-import { canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
+import { canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
 import { canonControlProperties } from '@vendors/canon/control-properties'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendors/generic/body-mode'
@@ -1328,10 +1328,11 @@ export class CanonCamera extends GenericCamera {
         })
     }
 
-    /** Canon's viewfinder frames carry no focus frames Slate decodes yet; none is invented. */
+    /** The picture and the AF frames the camera draws on it (`canonFocusFrames`); EOS sends no on-screen overlay. */
     async getLiveViewFrame({ overlay }: { overlay: boolean }): Promise<LiveViewFrame> {
         if (overlay) throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
-        return { jpeg: requireImage((await this.captureViewfinderFrame()).image), focusFrames: [] }
+        const frame = await this.captureViewfinderFrame()
+        return { jpeg: requireImage(frame.image), focusFrames: canonFocusFrames(frame) }
     }
 
     private video() {
