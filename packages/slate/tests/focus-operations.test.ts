@@ -650,7 +650,7 @@ function words(length: number, ...values: number[]): Uint8Array {
  * CanonSetPropValue writes, and a viewfinder frame whose zoom-border segments follow
  * CanonViewfinderPosition.
  */
-function canonCamera(initial: { focusMode?: number; servo?: number; video?: boolean; magnification?: number } = {}) {
+function canonCamera(initial: { focusMode?: number; servo?: number; video?: boolean; magnification?: number; driveLens?: boolean } = {}) {
     const camera = new Camera({ vendorId: 0x04a9, transport: transport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     const properties = driver.registry.properties
@@ -666,6 +666,8 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
         frame: { x: 2700, y: 1800, magnification: initial.magnification ?? 1 },
         autofocusResponse: 0x2001,
         halfPressResponse: 0x2001,
+        /** DriveLens answers in turn; OK once they run out. */
+        driveLensResponses: [] as number[],
     }
     const advertised = [
         'CanonGetEventData',
@@ -676,6 +678,7 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
         'CanonRemoteReleaseOff',
         'CanonGetViewfinderData',
         'CanonViewfinderPosition',
+        ...(initial.driveLens ? ['CanonDriveLens'] : []),
     ].map(name => Object.values(operations).find(operation => operation.name === name)!.code)
     Reflect.set(driver, 'supportedOperations', new Set(advertised))
     const calls: { name: string; parameters: Record<string, unknown> }[] = []
@@ -699,6 +702,7 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
             return { code: 0x2001 }
         }
         if (operation.name === 'CanonDoAutofocus') return { code: body.autofocusResponse }
+        if (operation.name === 'CanonDriveLens') return { code: body.driveLensResponses.shift() ?? 0x2001 }
         if (operation.name === 'CanonRemoteReleaseOn') return { code: body.halfPressResponse, parameters: [0] }
         if (operation.name === 'CanonViewfinderPosition') {
             ;[body.frame.x, body.frame.y] = [parameters.X!, parameters.Y!]
@@ -743,12 +747,36 @@ describe('focus on a simulated Canon body', () => {
         expect(body.frame).toMatchObject({ x: 5400, y: 3600 })
     })
 
-    it('does not place a point in magnified live view, and has no manual focus steps', async () => {
+    it('does not place a point in magnified live view', async () => {
         const { camera, calls } = canonCamera({ magnification: 5 })
         await expect(camera.setFocusPoint(0.5, 0.5)).rejects.toBeInstanceOf(CameraUnsupportedError)
         expect(calls.some(call => call.name === 'CanonViewfinderPosition')).toBe(false)
-        await expect(camera.nudgeFocus('near', 'large')).rejects.toBeInstanceOf(CameraUnsupportedError)
-        expect((await camera.getCapabilities()).operations?.nudgeFocus).toMatchObject({ supported: false })
+    })
+
+    it('steps focus with DriveLens in live view: Near1-3 and Far1-3, never claiming the end of travel', async () => {
+        const { camera, body, calls, writes, properties } = canonCamera({ driveLens: true })
+        body.values.get(properties.CanonLiveViewMode.code)!.current = 1
+        expect((await camera.getCapabilities()).operations?.nudgeFocus).toEqual({ supported: true })
+        expect(await camera.nudgeFocus('near', 'small')).toEqual({ atLimit: false })
+        expect(await camera.nudgeFocus('near', 'large')).toEqual({ atLimit: false })
+        body.driveLensResponses = [0x2019, 0x2019]
+        expect(await camera.nudgeFocus('far', 'medium')).toEqual({ atLimit: false })
+        expect(await camera.nudgeFocus('far', 'large')).toEqual({ atLimit: false })
+        expect(calls.filter(call => call.name === 'CanonDriveLens').map(call => call.parameters.Step)).toEqual([
+            0x0001, 0x0003, 0x8002, 0x8002, 0x8002, 0x8003,
+        ])
+        // The drive needs host live view: the camera-only output is switched on once.
+        expect(writes).toEqual([{ code: properties.CanonLiveViewMode.code, value: 3 }])
+    })
+
+    it('refuses a step the camera rejects, and has none when DriveLens is not advertised', async () => {
+        const { camera, body } = canonCamera({ driveLens: true })
+        body.driveLensResponses = [0x2005]
+        await expect(camera.nudgeFocus('near', 'small')).rejects.toBeInstanceOf(CameraRefusedError)
+        await expect(camera.nudgeFocus('sideways' as never, 'small')).rejects.toBeInstanceOf(CameraRefusedError)
+        const without = canonCamera()
+        expect((await without.camera.getCapabilities()).operations?.nudgeFocus).toMatchObject({ supported: false })
+        await expect(without.camera.nudgeFocus('near', 'large')).rejects.toBeInstanceOf(CameraUnsupportedError)
     })
 
     it('resets the point in magnified live view too: the frame goes back to the centre', async () => {

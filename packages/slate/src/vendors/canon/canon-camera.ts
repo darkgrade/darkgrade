@@ -7,8 +7,11 @@ import type {
     CameraOperationName,
     Clip,
     ConfirmedPhotoFile,
+    FocusDirection,
+    FocusNudge,
     FocusPointOptions,
     FocusResult,
+    FocusStepSize,
     LiveViewFrame,
     PhotoRequest,
 } from '@camera/driver'
@@ -45,6 +48,7 @@ import {
     operationsAdvertised,
     overlayUnsupported,
     requireImage,
+    requireNudge,
     requirePoint,
     supported,
     unsupported,
@@ -62,6 +66,10 @@ const MAXIMUM_INITIAL_EVENT_ROUNDS = 64
 const CANON_RELEASE_RESULT_FOCUS_FAILED = 1
 const canonClockUnpublished = 'This camera does not publish its clock (EOS UTCTime) over USB'
 const CANON_FOCUS_DURATION_MILLISECONDS = 800
+/** DriveLens step sizes: Near1/Far1 is the smallest the camera offers, 3 the largest. */
+const CANON_FOCUS_STEPS: Record<FocusStepSize, number> = { small: 1, medium: 2, large: 3 }
+/** The drive is asynchronous; steps 400 ms apart all moved the lens. */
+const CANON_FOCUS_SETTLE_MILLISECONDS = 400
 /** FixedMovie: 1 while the body is in movie mode (libgphoto2 PTP_DPC_CANON_EOS_FixedMovie). */
 const FIXED_MOVIE = 0xd1c2
 const MODE_SETTLE_MILLISECONDS = 700
@@ -1193,6 +1201,38 @@ export class CanonCamera extends GenericCamera {
     }
 
     /**
+     * One DriveLens step (EDSDK DriveLensEvf) with host live view on, which the drive needs. On the
+     * R6 Mark III's RF24-105 in AF-S, Far3 x8 defocused a mid-distance subject and Near3 x8 then
+     * sharpened the foreground (2026-12-03 live-view frames). EOS reports no focus position, so the
+     * end of the lens's travel is never claimed.
+     */
+    async nudgeFocus(direction: FocusDirection, size: FocusStepSize): Promise<FocusNudge> {
+        requireNudge(direction, size)
+        const operation = this.registry.operations.CanonDriveLens
+        for (const needed of [operation, this.registry.operations.CanonGetViewfinderData])
+            if (!this.supportedOperations?.has(needed.code))
+                throw new CameraUnsupportedError('nudgeFocus', `The camera does not advertise ${needed.name}, which a focus step needs`)
+        const step = CANON_FOCUS_STEPS[size] | (direction === 'far' ? 0x8000 : 0)
+        await this.withoutPolling(async () => {
+            await this.enableLiveView()
+            for (let attempt = 0; ; attempt++) {
+                let code: number
+                try {
+                    code = (await this.send(operation, { Step: step })).code
+                } catch (error) {
+                    throw new CameraOutcomeUnknownError('nudgeFocus', `The focus step was not confirmed: ${error instanceof Error ? error.message : String(error)}`)
+                }
+                if (code === OK.code) break
+                if (code !== DeviceBusy.code || attempt >= 10)
+                    throw new CameraRefusedError('nudgeFocus', `The camera refused the focus step: ${Object.values(this.registry.responses).find(response => response.code === code)?.name ?? 'UnknownResponse'} (0x${code.toString(16)})`)
+                await wait(100)
+            }
+        })
+        await wait(CANON_FOCUS_SETTLE_MILLISECONDS)
+        return { atLimit: false }
+    }
+
+    /**
      * EOS has one rectangle for the AF point and the magnify frame (EDSDK Evf_ZoomPosition, "the
      * focus and zoom border"). At 1x live view, moving it moves the AF point; the camera reads it back.
      */
@@ -1516,6 +1556,8 @@ export class CanonCamera extends GenericCamera {
         }
         if (operation === 'getLiveViewFrame')
             return { supported: true, options: { overlay: { supported: false, reason: overlayUnsupported } } }
+        if (operation === 'nudgeFocus')
+            return operationsAdvertised(capabilities, [operations.CanonGetViewfinderData, operations.CanonDriveLens])
         return super.availability(operation, capabilities)
     }
 }

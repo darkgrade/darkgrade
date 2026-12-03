@@ -100,7 +100,7 @@ const operationTerms = {
         protocol: { canon: ['CanonTouchFramePoint'], nikon: ['ChangeAfArea'] },
     },
     resetFocusPoint: { aliases: ['centre focus point', 'center focus point', 'clear focus point'] },
-    nudgeFocus: { aliases: ['manual focus', 'focus near', 'focus far', 'focus by step'], protocol: { nikon: ['MfDrive'], sony: ['NearFar'] } },
+    nudgeFocus: { aliases: ['manual focus', 'focus near', 'focus far', 'focus by step'], protocol: { canon: ['DriveLensEvf'], nikon: ['MfDrive'], sony: ['NearFar'] } },
     zoomTo: { aliases: ['go to focal length', 'set focal length', 'zoom position', 'set zoom'], protocol: { sony: ['ZoomPosition'] } },
     startZoom: { aliases: ['zoom in', 'zoom out', 'hold zoom rocker', 'power zoom'] },
     stopZoom: { aliases: ['zoom stop'] },

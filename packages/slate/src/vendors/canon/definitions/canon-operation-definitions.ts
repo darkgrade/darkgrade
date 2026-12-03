@@ -174,6 +174,9 @@ export const CanonGetViewfinderData = {
     responseParameters: [] as const,
 } as const satisfies OperationDefinition
 
+/** EDSDK kEdsCameraCommand_DriveLensEvf: one focus step with live view on; Near1-3 are 1-3, Far1-3 0x8001-0x8003. */
+export const CanonDriveLens = command(0x9155, 'CanonDriveLens', 'Move the lens focus one step near or far (live view only).', [uint32Parameter('Step', 'Near1-3 (1-3) or Far1-3 (0x8001-0x8003)')], [])
+
 export const CanonViewfinderZoom = command(0x9158, 'CanonViewfinderZoom', 'Set live-view magnification (not optical or recorded-image zoom).', [uint32Parameter('Magnification', 'Preview magnification')], [])
 
 export const CanonViewfinderPosition = command(0x9159, 'CanonViewfinderPosition', 'Move the magnified live-view viewport in camera sensor coordinates.', [
@@ -288,6 +291,7 @@ export const canonOperationRegistry = {
     CanonMovieSelectSwitchOn,
     CanonMovieSelectSwitchOff,
     CanonGetViewfinderData,
+    CanonDriveLens,
     CanonViewfinderZoom,
     CanonViewfinderPosition,
     CanonTouchFramePoint,
