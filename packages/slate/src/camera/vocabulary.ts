@@ -211,7 +211,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     },
     focusArea: {
         canon: ['CanonLiveViewAutofocusMode'],
-        nikon: ['FocusMeteringMode', 'NikonMovieFocusMeteringMode'],
+        nikon: ['NikonStillFocusMeteringMode', 'FocusMeteringMode', 'NikonMovieFocusMeteringMode'],
         sony: ['FocusArea'],
     },
     subjectDetection: {

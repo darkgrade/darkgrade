@@ -125,6 +125,15 @@ export const AfDriveCancel = command(0x9206, 'AfDriveCancel', 'Cancel autofocus 
 export const ChangeAfArea = operation(0x9205, 'ChangeAfArea', 'Place the autofocus area in Nikon live-view whole-size coordinates', 'none', [required('X', 'Horizontal coordinate'), required('Y', 'Vertical coordinate')], [])
 
 /**
+ * Tracking in auto-area AF and 3D-tracking (photo) or auto-area and target tracking AF (video), Z6 III USB/MTP
+ * reference §6.2.6.7-8: StartTracking takes ChangeAfArea's live-view coordinates. On a subject the camera detected
+ * there it selects that subject (LiveViewObject's selected index); elsewhere it tracks from that point. Any other
+ * AF-area mode answers Access_Denied. EndTracking returns the tracking state to waiting.
+ */
+export const StartTracking = operation(0x9424, 'StartTracking', 'Select the detected subject at, or start tracking from, a live-view point', 'none', [required('X', 'Horizontal coordinate'), required('Y', 'Vertical coordinate')], [])
+export const EndTracking = command(0x9425, 'EndTracking', 'End tracking in auto-area AF, 3D-tracking or target tracking AF')
+
+/**
  * Power zoom on a power-zoom lens (Z6 III USB/MTP reference Rev.2.00 §6.2.5.4): Action 0 stop or 1 start, Direction
  * 1 wide, 2 tele (3 a stored position, unused), Speed 0 slow to 10 fast. It answers OK whether or not the lens moved;
  * FocalLength shows it. An ordinary lens answers Access_Denied.
@@ -233,6 +242,8 @@ export const nikonOperationRegistry = {
     AfDrive,
     AfDriveCancel,
     ChangeAfArea,
+    StartTracking,
+    EndTracking,
     MfDrive,
     PowerZoomDrive,
     GetPartialObjectEx,

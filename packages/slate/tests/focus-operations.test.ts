@@ -440,7 +440,7 @@ function nikonCamera(
     const advertised = (options.advertised ?? ['AfDrive', 'AfDriveCancel', 'ChangeAfArea', 'MfDrive', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx'])
         .map(name => Object.values(operations).find(operation => operation.name === name)!.code)
     const frame = { centerX: 3024, centerY: 1700, judgement: 0, driving: 0, afModeState: options.afModeState ?? 0 }
-    const body = { acquires: true, followsPoint: true, responses: new Map<string, number>(), afArea: options.afArea }
+    const body = { acquires: true, followsPoint: true, ignoredTracking: 0, responses: new Map<string, number>(), afArea: options.afArea }
     const { FocusMeteringMode: afArea, LiveViewSelector: selector } = driver.registry.properties
     const calls: { name: string; parameters: Record<string, unknown> }[] = []
     const send = async (operation: OperationDefinition, parameters: Record<string, number>, data?: Uint8Array) => {
@@ -479,6 +479,13 @@ function nikonCamera(
         }
         if (operation.name === 'ChangeAfArea') {
             if (body.followsPoint) [frame.centerX, frame.centerY] = [parameters.X!, parameters.Y!]
+            return { code: 0x2001 }
+        }
+        // StartTracking tracks from the point; `ignoredTracking` of them are accepted without effect first, as a bench
+        // Z5 II did right after live view started.
+        if (operation.name === 'StartTracking') {
+            if (body.ignoredTracking > 0) body.ignoredTracking--
+            else if (body.followsPoint) [frame.centerX, frame.centerY] = [parameters.X!, parameters.Y!]
             return { code: 0x2001 }
         }
         if (operation.name === 'GetDevicePropDesc' || operation.name === 'GetDevicePropDescEx') return { code: 0x200a }
@@ -616,6 +623,52 @@ describe('focus on a simulated Nikon body', () => {
         expect(refused.message).toContain('auto-area AF')
         for (const { calls } of [fixed, z5])
             expect(calls.filter(call => ['ChangeAfArea', 'AfDrive', 'SetDevicePropValueEx'].includes(call.name))).toEqual([])
+    })
+
+    it('in auto-area AF, a point starts tracking there (StartTracking) and keeps the AF-area mode; reset ends tracking', async () => {
+        const tracking = ['AfDrive', 'AfDriveCancel', 'ChangeAfArea', 'StartTracking', 'EndTracking', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx']
+        // The bench Z5 II in AF-A: auto-area, and its first StartTracking after live view starts does nothing.
+        const z5 = nikonCamera({ afModeState: 2, advertised: tracking })
+        z5.body.ignoredTracking = 1
+        await z5.camera.getLiveViewFrame()
+        expect((await z5.camera.getCapabilities()).operations?.setFocusPoint).toEqual({ supported: true })
+        await z5.camera.setFocusPoint(0.3, 0.35, { autofocus: false })
+        expect(z5.calls.filter(call => call.name === 'StartTracking').map(call => call.parameters)).toEqual([
+            { X: 1814, Y: 1190 },
+            { X: 1814, Y: 1190 },
+        ])
+        expect(z5.calls.map(call => call.name)).not.toContain('ChangeAfArea')
+        await z5.camera.resetFocusPoint()
+        expect(z5.calls.filter(call => call.name === 'EndTracking')).toHaveLength(1)
+        expect(z5.calls.map(call => call.name)).not.toContain('ChangeAfArea')
+
+        // An advertised AF-area mode that tracks is kept, never switched to a single point.
+        const autoArea = 0x8011
+        const z6 = nikonCamera({ afArea: { current: autoArea, choices: [autoArea, 0x8010] }, advertised: tracking })
+        await z6.camera.setFocusPoint(0.7, 0.65, { autofocus: false })
+        expect(z6.body.afArea!.current).toBe(autoArea)
+        expect(z6.calls.filter(call => call.name === 'StartTracking')).toHaveLength(1)
+        expect(z6.calls.map(call => call.name)).not.toContain('SetDevicePropValueEx')
+    })
+
+    it('goes by the advertised AF-area mode, not a live view that still shows the previous one', async () => {
+        // Live view reports a new AF-area mode about half a second late (Z5 II): Single Point is read from the property.
+        const lagging = nikonCamera({ afArea: { current: 0x8010, choices: [0x8010, 0x8011] }, afModeState: 2 })
+        await lagging.camera.setFocusPoint(0.25, 0.75, { autofocus: false })
+        expect(lagging.calls.find(call => call.name === 'ChangeAfArea')?.parameters).toEqual({ X: 1512, Y: 2549 })
+    })
+
+    it('reports tracking the camera does not show as unknown after two StartTracking, and a refusal as refused', async () => {
+        const tracking = ['AfDrive', 'AfDriveCancel', 'ChangeAfArea', 'StartTracking', 'EndTracking', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx']
+        const stuck = nikonCamera({ afModeState: 2, advertised: tracking })
+        stuck.body.followsPoint = false
+        await expect(stuck.camera.setFocusPoint(0.1, 0.1, { autofocus: false })).rejects.toBeInstanceOf(CameraOutcomeUnknownError)
+        expect(stuck.calls.filter(call => call.name === 'StartTracking')).toHaveLength(2)
+        const refusing = nikonCamera({ afModeState: 2, advertised: tracking })
+        refusing.body.responses.set('StartTracking', 0x200f)
+        await expect(refusing.camera.setFocusPoint(0.5, 0.5)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(refusing.calls.filter(call => call.name === 'StartTracking')).toHaveLength(1)
+        expect(refusing.calls.map(call => call.name)).not.toContain('AfDrive')
     })
 
     it('judges a point in getCapabilities from live view as the call does, and never starts live view to find out', async () => {

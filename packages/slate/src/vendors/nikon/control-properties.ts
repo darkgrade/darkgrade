@@ -34,7 +34,8 @@ export const nikonPhotoControlProperties = {
     colorTemperature: [nikon.NikonWhiteBalanceKelvin],
     pictureStyle: [nikon.NikonPictureControl],
     focusMode: [nikon.NikonStillFocusMode, nikonCamera.FocusMode],
-    focusArea: [nikonCamera.FocusMeteringMode],
+    // Z bodies list their photo AF-area mode among the vendor codes; other bodies use the standard property.
+    focusArea: [nikonFormat.NikonStillFocusMeteringMode, nikonCamera.FocusMeteringMode],
     photoSize: [standard.ImageSize],
     flashMode: [standard.FlashMode],
     rawCompression: [nikon.NikonRawCompression],
@@ -134,6 +135,21 @@ const nikonFocusAreas = {
     'Wide-area AF (C2)': 'Wide C2',
 } as const satisfies Names<CodecType<typeof nikonCamera.FocusMeteringMode.codec>>
 
+/** A Z body's photo AF-area modes: its dynamic-area sizes are S, M and L, not the DSLR point counts. */
+const nikonStillFocusAreas = {
+    'Dynamic-area AF (S)': 'Dynamic S',
+    'Single-point AF': 'Single Point',
+    'Auto-area AF': 'Auto Area',
+    '3D-tracking': '3D Tracking',
+    'Dynamic-area AF (M)': 'Dynamic M',
+    'Dynamic-area AF (L)': 'Dynamic L',
+    'Pinpoint AF': 'Pinpoint',
+    'Wide-area AF (S)': 'Wide S',
+    'Wide-area AF (L)': 'Wide L',
+    'Wide-area AF (C1)': 'Wide C1',
+    'Wide-area AF (C2)': 'Wide C2',
+} as const satisfies Names<CodecType<typeof nikonFormat.NikonStillFocusMeteringMode.codec>>
+
 /** Video's AF-area modes: the photo names Nikon video offers, and target tracking. */
 const nikonMovieFocusAreas = {
     'Single-point AF': 'Single Point',
@@ -169,7 +185,7 @@ const nikonShutterTypes = {
 /** The canonical name of each Nikon value, per setting and property (see `sonyControlValueNames`). */
 export const nikonPhotoControlValueNames = {
     focusMode: { NikonStillFocusMode: nikonFocusModes, FocusMode: nikonStandardFocusModes },
-    focusArea: { FocusMeteringMode: nikonFocusAreas },
+    focusArea: { NikonStillFocusMeteringMode: nikonStillFocusAreas, FocusMeteringMode: nikonFocusAreas },
     subjectDetection: { NikonSubjectDetection: onOff },
     detectionSubject: { NikonDetectionSubject: nikonDetectionSubjects },
     liveViewQuality: liveViewValueNames,

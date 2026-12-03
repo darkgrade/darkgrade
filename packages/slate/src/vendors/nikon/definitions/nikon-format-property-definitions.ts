@@ -52,23 +52,38 @@ export const NikonMovieRecordScreenSize = uint64Property(
 /** Lens type bits (§6.5.10.2, from bit 0, a mount adapter): bit 4 VR, bit 5 DX, bit 7 distortion correction always on, bit 8 a power-zoom lens. The Z6 III bench lens reads 0x80. */
 export const NikonLensTypeML = uint64Property('NikonLensTypeML', 0xd0e7, 'Attached Z-mount lens type bits')
 
+/**
+ * "AF-area mode" for photos on Z bodies (Z6 III reference §6.5.2.65, Z5 II §6.5.2.64), which list it among their vendor
+ * codes in place of the standard FocusMeteringMode (0x501C). Its dynamic-area names are the Z ones (S, M, L), not the
+ * DSLR point counts. The choices follow the focus mode: 3D-tracking and dynamic-area need AF-C, pinpoint AF-S.
+ */
+export const NIKON_STILL_AF_AREA_VALUES = [
+    { value: 0x0002, name: 'Dynamic-area AF (S)', description: 'Dynamic-area AF, small' },
+    { value: 0x8010, name: 'Single-point AF', description: 'Single-point AF' },
+    { value: 0x8011, name: 'Auto-area AF', description: 'Auto-area AF: the camera chooses the focus point' },
+    { value: 0x8012, name: '3D-tracking', description: '3D-tracking' },
+    { value: 0x8013, name: 'Dynamic-area AF (M)', description: 'Dynamic-area AF, medium' },
+    { value: 0x8014, name: 'Dynamic-area AF (L)', description: 'Dynamic-area AF, large' },
+    { value: 0x8017, name: 'Pinpoint AF', description: 'Pinpoint AF' },
+    { value: 0x8018, name: 'Wide-area AF (S)', description: 'Wide-area AF, small' },
+    { value: 0x8019, name: 'Wide-area AF (L)', description: 'Wide-area AF, large' },
+    { value: 0x801e, name: 'Wide-area AF (C1)', description: 'Wide-area AF, custom 1' },
+    { value: 0x801f, name: 'Wide-area AF (C2)', description: 'Wide-area AF, custom 2' },
+] as const
+export const NikonStillFocusMeteringMode = enumProperty('NikonStillFocusMeteringMode', 0xd05d, 'uint16', 'Photo AF-area mode', NIKON_STILL_AF_AREA_VALUES)
+
 /** "AF-area mode" in video recording (§6.5.3.62); MF forces single-point. Target tracking is video only. */
-export const NikonMovieFocusMeteringMode = enumProperty(
-    'NikonMovieFocusMeteringMode',
-    0xd1f8,
-    'uint16',
-    'Video AF-area mode',
-    [
-        // The photo AF-area names (NIKON_AF_AREA_VALUES), for the values video offers, plus target tracking.
-        { value: 0x8010, name: 'Single-point AF', description: 'Single-point AF' },
-        { value: 0x8011, name: 'Auto-area AF', description: 'Auto-area AF: the camera chooses the focus point' },
-        { value: 0x8018, name: 'Wide-area AF (S)', description: 'Wide-area AF, small' },
-        { value: 0x8019, name: 'Wide-area AF (L)', description: 'Wide-area AF, large' },
-        { value: 0x801e, name: 'Wide-area AF (C1)', description: 'Wide-area AF, custom 1' },
-        { value: 0x801f, name: 'Wide-area AF (C2)', description: 'Wide-area AF, custom 2' },
-        { value: 0x8033, name: 'Target tracking AF', description: 'Target tracking AF' },
-    ]
-)
+export const NIKON_MOVIE_AF_AREA_VALUES = [
+    // The photo AF-area names (NIKON_AF_AREA_VALUES), for the values video offers, plus target tracking.
+    { value: 0x8010, name: 'Single-point AF', description: 'Single-point AF' },
+    { value: 0x8011, name: 'Auto-area AF', description: 'Auto-area AF: the camera chooses the focus point' },
+    { value: 0x8018, name: 'Wide-area AF (S)', description: 'Wide-area AF, small' },
+    { value: 0x8019, name: 'Wide-area AF (L)', description: 'Wide-area AF, large' },
+    { value: 0x801e, name: 'Wide-area AF (C1)', description: 'Wide-area AF, custom 1' },
+    { value: 0x801f, name: 'Wide-area AF (C2)', description: 'Wide-area AF, custom 2' },
+    { value: 0x8033, name: 'Target tracking AF', description: 'Target tracking AF' },
+] as const
+export const NikonMovieFocusMeteringMode = enumProperty('NikonMovieFocusMeteringMode', 0xd1f8, 'uint16', 'Video AF-area mode', NIKON_MOVIE_AF_AREA_VALUES)
 
 const subjectDetectionValues = [
     { value: 0, name: 'Off', description: 'Subject detection off' },
@@ -206,6 +221,7 @@ export const nikonFormatPropertyRegistry = {
     NikonMovieMicrophoneLevel,
     NikonMovieFileType,
     NikonMovieRecordScreenSize,
+    NikonStillFocusMeteringMode,
     NikonMovieFocusMeteringMode,
     NikonAFSubjectDetection,
     NikonMovieAFSubjectDetection,

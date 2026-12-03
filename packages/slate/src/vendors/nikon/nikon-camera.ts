@@ -62,6 +62,7 @@ import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import type { NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
+import { NIKON_MOVIE_AF_AREA_VALUES, NIKON_STILL_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NotLiveView, OutOfFocus, SilentReleaseBusy } from '@vendors/nikon/definitions/nikon-response-definitions'
 import type { NikonQueuedEvent } from '@vendors/nikon/event-data'
 import { prepareNikonManualExposure } from '@vendors/nikon/manual-exposure'
@@ -69,6 +70,7 @@ import { type NikonCaptureCompression, withNikonRawCompression } from '@vendors/
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { nikonStorageCanRecord } from '@vendors/nikon/card-storage'
 import { observeNikonControls, writeNikonControl } from '@vendors/nikon/controls'
+import { readCameraCapabilities } from '@vendors/camera-controls'
 import type { ControlWrite } from '@vendors/generic/control-observation'
 import { decodeNikonVendorCodes, NIKON_VENDOR_CODES_MAXIMUM } from '@vendors/nikon/vendor-codes'
 import { matchesNikonShutter } from '@vendors/nikon/shutter-values'
@@ -1114,10 +1116,18 @@ export class NikonCamera extends GenericCamera {
         return publicOutcome('autofocus', async () => ((await this.performAutofocus()).focusAcquired ? 'acquired' : 'not-acquired'))
     }
 
+    /**
+     * In auto-area AF the point is where tracking starts (StartTracking): the camera selects the subject it detected
+     * there (a face, with its eyes) or tracks from that point, and its AF-area mode and subject detection stay as they
+     * are. In every other AF-area mode the AF area moves to the point.
+     */
     async setFocusPoint(x: number, y: number, options: FocusPointOptions): Promise<void> {
         requirePoint(x, y)
-        await publicOutcome('setFocusPoint', () => this.usePositionedFocusArea())
-        const placed = await publicOutcome('setFocusPoint', () => this.touchFocus(x, y, { focus: options.autofocus }))
+        const tracks = await publicOutcome('setFocusPoint', () => this.tracksFocusPoint())
+        if (!tracks) await publicOutcome('setFocusPoint', () => this.usePositionedFocusArea())
+        const placed = await publicOutcome('setFocusPoint', () =>
+            tracks ? this.trackFrom(x, y, { focus: options.autofocus }) : this.touchFocus(x, y, { focus: options.autofocus })
+        )
         if (!placed.positionVerified)
             throw new CameraOutcomeUnknownError(
                 'setFocusPoint',
@@ -1127,23 +1137,93 @@ export class NikonCamera extends GenericCamera {
 
     async resetFocusPoint(): Promise<void> {
         await this.focusPointChanges()
+        const tracks = await publicOutcome('resetFocusPoint', () => this.tracksFocusPoint())
         await publicOutcome('resetFocusPoint', () =>
             restoreAll('resetFocusPoint', [
-                async () => void (await this.touchFocus(0.5, 0.5, { focus: false })),
+                tracks ? () => this.endTracking() : async () => void (await this.touchFocus(0.5, 0.5, { focus: false })),
                 ...this.focusRestoreSteps(),
             ])
         )
     }
 
     /**
+     * Whether a focus point starts tracking on this body now: it offers StartTracking and EndTracking and is in
+     * auto-area AF. A body that shows its AF-area mode only in live view is judged by that live view.
+     */
+    private async tracksFocusPoint(): Promise<boolean> {
+        const operations = this.registry.operations
+        const supported = (await this.deviceInformation()).operationsSupportedRaw
+        if (![operations.StartTracking, operations.EndTracking].every(operation => supported.includes(operation.code))) return false
+        const area = (await readCameraCapabilities(this, 'focusArea')).controls.focusArea
+        if (area) return NIKON_TRACKING_CHOICES.includes(String(area.value))
+        await this.requireFocusOperations(this.focusOperations('focusPoint'))
+        return this.liveViewInAutoArea()
+    }
+
+    /**
+     * StartTracking at a point, verified like a placed point: the AF frame the live view reports holds it. A bench
+     * Z5 II accepted the first StartTracking after live view started without tracking (2026-12-03), so one that left
+     * the frame elsewhere is sent once more; the camera's own report decides, not the reply.
+     */
+    private async trackFrom(x: number, y: number, options: { focus?: boolean } = {}): Promise<NikonFocusPointResult> {
+        const operations = this.registry.operations
+        await this.requireFocusOperations([
+            ...this.focusOperations('focusPoint'),
+            operations.StartTracking,
+            ...(options.focus === false ? [] : [operations.AfDrive, operations.AfDriveCancel]),
+        ])
+        const before = await this.freshFocusMetadata()
+        const width = before.wholeSize?.horizontal,
+            height = before.wholeSize?.vertical
+        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2)
+            throw new Error('Nikon live view returned invalid AF coordinate dimensions')
+        const deviceX = Math.round(x * (width - 1)),
+            deviceY = Math.round(y * (height - 1))
+        let metadata = before
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const response = await this.send(operations.StartTracking, { X: deviceX, Y: deviceY })
+            if (response.code !== OK.code)
+                throw new CameraRefusedError('setFocusPoint', `Nikon StartTracking failed with response 0x${response.code.toString(16)}`)
+            await this.pollDeviceReady()
+            metadata = await this.freshFocusMetadata()
+            if (frameHolds(metadata, deviceX, deviceY, width, height) || attempt === 1) break
+            // A StartTracking while the camera hands a just-placed point to tracking is ignored too; let it settle.
+            await new Promise(resolve => setTimeout(resolve, NIKON_TRACKING_SETTLE_MILLISECONDS))
+        }
+        const focus = options.focus === false ? undefined : await this.performAutofocus()
+        if (focus) metadata = focus.metadata
+        const halfFrame = (size: number | undefined) => Math.max(1, Math.floor((size || 0) / 2))
+        return {
+            commandSent: true,
+            positionVerified: frameHolds(metadata, deviceX, deviceY, width, height),
+            normalized: { x, y },
+            x: deviceX,
+            y: deviceY,
+            width,
+            height,
+            tolerance: { x: halfFrame(metadata.afFrameSize?.horizontal), y: halfFrame(metadata.afFrameSize?.vertical) },
+            metadata,
+            ...(focus ? { focus } : {}),
+        }
+    }
+
+    private async endTracking(): Promise<void> {
+        const response = await this.send(this.registry.operations.EndTracking, {})
+        if (response.code !== OK.code)
+            throw new CameraRefusedError('resetFocusPoint', `Nikon EndTracking failed with response 0x${response.code.toString(16)}`)
+    }
+
+    /**
      * Auto-area AF picks its own point: a bench Z5 II in auto-area accepted ChangeAfArea and then
-     * showed its AF frame at (0, 0). So a focus point first switches the AF-area mode (FocusMeteringMode,
-     * where the body advertises it) to an advertised Single-point or Pinpoint and remembers the area,
-     * as Canon does. A body in auto-area that cannot be switched is refused before any focus command.
+     * showed its AF frame at (0, 0). So on a body without StartTracking a focus point first switches the AF-area
+     * mode (the property focusArea reads, where the body offers one) to an advertised Single-point or Pinpoint and
+     * remembers the area, as Canon does. A body in auto-area that cannot be switched is refused before any focus
+     * command. The property decides where there is one: live view reports a new AF-area mode about half a second
+     * late (Z5 II, 2026-12-03).
      */
     private async usePositionedFocusArea(): Promise<void> {
-        const property = this.registry.properties.FocusMeteringMode
-        if ((await this.deviceInformation()).devicePropertiesSupported.includes(property.code)) {
+        const property = await this.focusAreaProperty()
+        if (property) {
             const descriptor = await this.propertyDescriptor(property)
             const area = String(descriptor.currentValueDecoded)
             if (area !== NIKON_AUTO_AREA) return
@@ -1179,14 +1259,26 @@ export class NikonCamera extends GenericCamera {
         return this.liveViewStatus === 'ON'
     }
 
-    /** The AF-area mode a focus point replaced, put back where the body still shows the one it chose. */
+    /** The AF-area property focusArea reads on this body now (a Z body's photo or video one, or the standard one). */
+    private async focusAreaProperty(): Promise<PropertyDefinition | undefined> {
+        const name = (await readCameraCapabilities(this, 'focusArea')).controls.focusArea?.source.name
+        return name ? NIKON_AF_AREA_PROPERTIES(this.registry).find(property => property.name === name) : undefined
+    }
+
+    /** The AF-area mode a focus point replaced, put back through its own property where the body still shows the one it chose. */
     private focusRestoreSteps(): (() => Promise<void>)[] {
-        const property = this.registry.properties.FocusMeteringMode
+        const named = (name: string) => NIKON_AF_AREA_PROPERTIES(this.registry).find(property => property.name === name)
         return this.focusChanges.restoreSteps(
-            async () => String(await this.get(property)),
-            async (_name, value) => {
-                const area = NIKON_FOCUS_AREAS.find(candidate => candidate === value)
-                if (area) await this.set(property, area)
+            async name => {
+                const property = named(name)
+                return property ? String(await this.get(property)) : undefined
+            },
+            async (name, value) => {
+                const { NikonStillFocusMeteringMode: still, NikonMovieFocusMeteringMode: movie, FocusMeteringMode: standard } =
+                    this.registry.properties
+                if (name === still.name && namedIn(NIKON_STILL_AF_AREA_VALUES, value)) await this.set(still, value)
+                else if (name === movie.name && namedIn(NIKON_MOVIE_AF_AREA_VALUES, value)) await this.set(movie, value)
+                else if (name === standard.name && namedIn(NIKON_AF_AREA_VALUES, value)) await this.set(standard, value)
             }
         )
     }
@@ -1199,7 +1291,7 @@ export class NikonCamera extends GenericCamera {
     }
 
     settingWritten(id: CameraControlId): void {
-        if (id === 'focusArea') this.focusChanges.forget(this.registry.properties.FocusMeteringMode.name)
+        if (id === 'focusArea') for (const property of NIKON_AF_AREA_PROPERTIES(this.registry)) this.focusChanges.forget(property.name)
     }
 
     /** Power zoom by PowerZoomDrive; it answers OK whether or not the lens moved, so FocalLength is the evidence. */
@@ -1421,13 +1513,16 @@ export class NikonCamera extends GenericCamera {
     private async focusPointAvailability(capabilities: CameraCapabilities): Promise<OperationAvailability> {
         const advertised = operationsAdvertised(capabilities, this.focusOperations('focusPoint'))
         if (!advertised.supported) return advertised
+        const operations = this.registry.operations
+        const tracking = operationsAdvertised(capabilities, [operations.StartTracking, operations.EndTracking]).supported
         const area = capabilities.controls.focusArea
         if (area) {
+            if (NIKON_TRACKING_CHOICES.includes(String(area.value)) && tracking) return advertised
             const switchable = area.writable && NIKON_FOCUS_POINT_CHOICES.some(choice => area.allowedValues?.includes(choice))
             return area.value === NIKON_AUTO_AREA_CHOICE && !switchable ? unsupported(nikonAutoAreaReason) : advertised
         }
         if (!(await this.liveViewRunning())) throw new Error('This Nikon shows its AF-area mode only in live view, which is off')
-        return (await this.liveViewInAutoArea()) ? unsupported(nikonLiveViewAutoAreaReason) : advertised
+        return (await this.liveViewInAutoArea()) && !tracking ? unsupported(nikonLiveViewAutoAreaReason) : advertised
     }
 }
 
@@ -1440,10 +1535,42 @@ const split64 = (value: number) => [value & 0xffffffff, Math.floor(value / 0x100
 /** The AF-area mode without a host position, and the ones a focus point switches to, in preference order. */
 const NIKON_AUTO_AREA = 'Auto-area AF'
 const NIKON_FOCUS_POINT_AREAS = ['Single-point AF', 'Pinpoint AF'] as const
-const NIKON_FOCUS_AREAS = NIKON_AF_AREA_VALUES.map(entry => entry.name)
+/** Whether `value` is one of these enumeration names. */
+const namedIn = <Name extends string>(values: readonly { name: Name }[], value: string): value is Name =>
+    values.some(entry => entry.name === value)
+/** The AF-area properties focusArea reads: a Z body's photo and video ones, and the standard one. */
+const NIKON_AF_AREA_PROPERTIES = (registry: NikonCamera['registry']): PropertyDefinition[] => [
+    registry.properties.NikonStillFocusMeteringMode,
+    registry.properties.NikonMovieFocusMeteringMode,
+    registry.properties.FocusMeteringMode,
+]
 /** The same areas by their canonical names, as getCapabilities shows them. */
 const NIKON_AUTO_AREA_CHOICE = 'Auto Area'
 const NIKON_FOCUS_POINT_CHOICES = ['Single Point', 'Pinpoint']
+/**
+ * The AF-area modes, by canonical name, in which a focus point is StartTracking. The reference (Z6 III §6.2.6.7) also
+ * names 3D-tracking and video target tracking, but a bench Z5 II answered Access_Denied in 3D-tracking (2026-12-03);
+ * there, and in target tracking, ChangeAfArea places the point tracking starts from.
+ */
+const NIKON_TRACKING_CHOICES = ['Auto Area']
+/** Between an ignored StartTracking and the one sent again: a placed point became tracking within 0.8 s on the Z5 II. */
+const NIKON_TRACKING_SETTLE_MILLISECONDS = 500
+
+/** Whether live view reports an AF frame that holds this point (within half its size), in whole-size coordinates. */
+function frameHolds(metadata: NikonLiveViewMetadata, x: number, y: number, width: number, height: number): boolean {
+    const center = metadata.afFrameCenterCoords,
+        size = metadata.afFrameSize
+    return (
+        metadata.wholeSize?.horizontal === width &&
+        metadata.wholeSize?.vertical === height &&
+        (size?.horizontal ?? 0) > 0 &&
+        (size?.vertical ?? 0) > 0 &&
+        Number.isFinite(center?.horizontal) &&
+        Number.isFinite(center?.vertical) &&
+        Math.abs(center.horizontal - x) <= Math.max(1, Math.floor(size.horizontal / 2)) &&
+        Math.abs(center.vertical - y) <= Math.max(1, Math.floor(size.vertical / 2))
+    )
+}
 /** LiveViewObject afModeState: 2 is auto-area AF (Nikon PTP reference §9.7.1). */
 const NIKON_AUTO_AREA_STATE = 2
 const nikonAutoAreaReason =
