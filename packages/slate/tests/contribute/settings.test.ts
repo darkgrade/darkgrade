@@ -435,6 +435,49 @@ test('a collector that rejects only camera results keeps command codes, calls an
     }
 })
 
+test('a collector from before 2026-12-02 gets the batch without the evidence it does not know, and the rest', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'darkgrade-parity-collector-'))
+    const sent: string[] = []
+    const client = await createApplicationDiagnostics({
+        endpoint: 'https://telemetry.example',
+        store: sharedSettings(directory),
+        fetch: async (url, init) => {
+            if (String(url).endsWith('/v2/installations')) {
+                const body = JSON.parse(String(init!.body))
+                return Response.json({ installKey: body.installKey, noticeVersion: body.noticeVersion })
+            }
+            sent.push(String(init!.body))
+            // That collector knows neither the parity properties, nor a star or a long value, nor a frame size in a message.
+            return /"property":53408|★|3840x2160/.test(String(init!.body))
+                ? Response.json({ error: 'Invalid diagnostic entry' }, { status: 400 })
+                : Response.json({ accepted: true }, { status: 202 })
+        },
+    })
+    try {
+        const write = (transactionId: number, property: number, dataType: number, requested: number | string) => ({
+            kind: 'command' as const, direction: 'out' as const, code: 0x9404, transactionId, bytes: 0, failed: false, durationMilliseconds: 0,
+            protocol: { type: 'property-write' as const, vendorId: 0x04b0, property, dataType, requested, transactionId, outcome: 'response' as const, response: 0x2001 },
+        })
+        client.record(camera, write(5, 0xd0a0, 8, '1080863910568919040'))
+        client.record(camera, write(6, 0x5004, 2, 4))
+        const call = { operation: 'setControl', tool: 'camera_set_control', command: 'darkgrade camera set-control',
+            surface: 'library' as const, outcome: 'refused' as const, attribution: 'async-context' as const,
+            arguments: [{ name: 'id', type: 'choice' as const, value: 'jpegQuality' }, { name: 'value', type: 'text' as const, value: 'Fine★' }],
+            error: { type: 'CameraRefusedError', operation: 'jpegQuality', message: 'Nikon does not offer 3840x2160 now' } }
+        client.record(camera, { kind: 'call', direction: 'lifecycle', bytes: 0, failed: true, durationMilliseconds: 2, callId: crypto.randomUUID(), call })
+        assert.equal(await client.flush(), 'sent')
+        assert.equal(sent.length, 2)
+        assert.match(sent[0], /"property":53408/)
+        const delivered = JSON.parse(sent[1]).contributions[0].entries
+        assert.deepEqual(delivered.map((item: { protocol?: { property: number } }) => item.protocol?.property), [0x5004, undefined])
+        assert.deepEqual(delivered[1].call.arguments, [{ name: 'id', type: 'choice', value: 'jpegQuality' }, { name: 'value', type: 'text' }])
+        assert.equal(delivered[1].call.error.message, 'Nikon does not offer [id] now')
+    } finally {
+        client.close()
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
 test('a collector that does not know counted repeats receives the summary as a plain call', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'darkgrade-repeat-collector-'))
     const sent: string[] = []

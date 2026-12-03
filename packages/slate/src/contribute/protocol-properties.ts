@@ -1,4 +1,4 @@
-/** Numeric control allowlist from Slate capturePropertyCodes (ae8fa41).
+/** Numeric control allowlist from Slate capturePropertyCodes (ae8fa41), and the additions below.
  * Canon FixedMovie (0xd1c2 / 53698): libgphoto2 ptp.h and config.c eosmovieswitch,
  * read-only UINT32. Canon EDSDK 13.20.21 calls this FixedMovie (SDK ID differs).
  * Unknown, text, network, clock and identity values are deliberately excluded. */
@@ -29,3 +29,19 @@ export const protocolProperties: Record<number, readonly number[]> = {
         53852, 53853, 53854, 53855, 53856, 53866, 53894, 53909, 53953, 53954, 53960, 53990, 54034, 54035,
     ],
 }
+
+/**
+ * Codes capturePropertyCodes gained after ae8fa41, added 2026-12-02: the Canon and Nikon parity controls,
+ * Nikon's Picture Controls and warning bits, and Sony's looks, picture profile and operating mode. A
+ * collector from before then refuses evidence of them; the client steps down by leaving it out.
+ */
+export const protocolPropertiesAdded20261202: Record<number, readonly number[]> = {
+    '1193': [0xd12c, 0xd194, 0xd229, 0xd243, 0xd29e],
+    '1200': [
+        0xd030, 0xd0a0, 0xd0af, 0xd102, 0xd1ac, 0xd1f8, 0xd200, 0xd237, 0x1d000, 0x1d001, 0x1d005, 0x1d006, 0x1d01c,
+        0x1d028, 0x1d029, 0x1d033,
+    ],
+    '1356': [0xd0bc, 0xd0fa, 0xd23f, 0xd240],
+}
+for (const [vendor, codes] of Object.entries(protocolPropertiesAdded20261202))
+    protocolProperties[Number(vendor)] = [...(protocolProperties[Number(vendor)] ?? []), ...codes]

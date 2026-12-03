@@ -141,23 +141,34 @@ const keys = (value: unknown, allowed: string[]): value is Record<string, unknow
 const label = (value: unknown, maximum: number) =>
     typeof value === 'string' && value.length > 0 && value.length <= maximum && /^[\w .()+/-]+$/.test(value)
 
-/** A setting value as Slate spells it (`1/250`, `F2.8`, `IPB (Standard)`), never a path. */
+/**
+ * A setting value as Slate spells it (`1/250`, `F2.8`, `IPB (Standard)`, Nikon's `Fine★`, a Canon movie
+ * record's label), never a path. Before 2026-12-02 this allowed no `★` and 48 characters (`isLegacyArgumentText`).
+ */
 export const isSafeArgumentText = (value: unknown): value is string =>
     typeof value === 'string' &&
-    /^[A-Za-z0-9 .,:;()+\-/·'"×%]{1,48}$/.test(value) &&
+    /^[A-Za-z0-9 .,:;()+\-/·'"×%★]{1,80}$/.test(value) &&
     !/^[/\\]|\/\/|(?:\/[^/]*){2,}/.test(value)
+/** Argument text as a collector from before 2026-12-02 accepts it. */
+export const isLegacyArgumentText = (value: unknown): value is string =>
+    isSafeArgumentText(value) && /^[A-Za-z0-9 .,:;()+\-/·'"×%]{1,48}$/.test(value)
 const pathLike = /(?:[A-Za-z]:)?(?:[\\/][^\s\\/'"`]+){2,}/
 const emailLike = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/
 const identifierLike = /(?=[A-Za-z0-9]*(?:\d[A-Za-z0-9]*){4})\b[A-Za-z0-9]{7,}\b/
-/** Removes paths, addresses and long identifiers (serials, object ids) from an error message. */
-export function redactMessage(message: string): string {
+/** A frame size (`3840x2160`): a setting, not an identifier. */
+const frameSizeLike = /^\d{3,5}x\d{3,5}$/
+/**
+ * Removes paths, addresses and long identifiers (serials, object ids) from an error message. Hex codes
+ * stay, and frame sizes do too except in the `legacy` form an older collector checks (before 2026-12-02).
+ */
+export function redactMessage(message: string, legacy = false): string {
     return message
         .replace(/\s+/g, ' ')
         .trim()
         .replace(new RegExp(emailLike, 'g'), '[email]')
         .replace(new RegExp(pathLike, 'g'), '[path]')
         .replace(new RegExp(identifierLike, 'g'), (match: string) =>
-            /^0x[0-9a-f]{4,8}$/i.test(match) ? match : '[id]'
+            /^0x[0-9a-f]{4,8}$/i.test(match) || (!legacy && frameSizeLike.test(match)) ? match : '[id]'
         )
         .replace(/[^\x20-\x7e·–—…]/g, '?')
         .slice(0, 200)
