@@ -21,6 +21,9 @@ import {
     type LiveViewFrame,
     type MediaItem,
     type PhotoRequest,
+    type FocusDirection,
+    type FocusNudge,
+    type FocusStepSize,
     type ZoomDirection,
     type ZoomOptions,
     type ZoomSpeed,
@@ -61,6 +64,7 @@ import {
     describedFile,
     overlayUnsupported,
     requireImage,
+    requireNudge,
     requirePoint,
     supported,
     unsupported,
@@ -171,6 +175,15 @@ export function sonyDateTimeString(moment: Date): string {
 // SDIO_ControlDevice (0x9207) codes captured from the Camera Remote SDK on the ILCE-6700 (bench).
 /** Zoom Operation: int8 signed speed, positive tele, negative wide, 0 stops. */
 const SONY_ZOOM_OPERATION_CODE = 0xd2dd
+/**
+ * Near/Far (SDK CrControlCode_NearFar): an int16 step, -7 to 7, positive far. Three +7 steps on an a6700
+ * focused at 1.43 m and three -7 at 0.42 m (EXIF FocusDistance2); an FX2 took +1, +3, +7 as moves of about
+ * 370, 2400 and the rest of its travel (darkgrade01/02, 2026-12-02). Moves only in MF or DMF.
+ */
+const SONY_NEAR_FAR_CODE = 0xd2d1
+const SONY_FOCUS_STEPS: Record<FocusStepSize, number> = { small: 1, medium: 3, large: 7 }
+const SONY_FOCUS_SETTLE_MS = 600
+const nudgeNeedsManualFocus = 'Sony moves focus by a step only in MF or DMF; set focusMode first'
 /** AF area position: uint32 (x << 16 | y) on a 640x480 grid. */
 const SONY_AF_AREA_POSITION_CODE = 0xd2dc
 const SONY_AF_AREA_X_MAX = 639
@@ -1828,10 +1841,16 @@ export class SonyCamera extends GenericCamera {
                 return { mediaId: item.id, name: item.name, sizeBytes: item.sizeBytes }
             }
             const { info, data } = describedFile(capture, destination === 'computer')
+            // The host copy of a RAW-only photo is a JPEG preview with the photo's stem (DSC00451.JPG for the
+            // card's DSC00451.ARW, a6700 2026-12-02): the card file is the photo, by name or else by stem.
+            const stem = (name: string) => name.replace(/\.[^.]*$/, '').toUpperCase()
             const item =
                 watch &&
                 (await afterShutterRelease(() =>
-                    watch.find(candidate => candidate.name === info.filename, SONY_CARD_INDEX_TIMEOUT_MS)
+                    watch.find(
+                        candidate => candidate.name === info.filename || (candidate.kind === 'photo' && stem(candidate.name) === stem(info.filename)),
+                        SONY_CARD_INDEX_TIMEOUT_MS
+                    )
                 ))
             // The host transfer (0xFFFFC001) can be a reduced copy: an a6700 sent 149,462 bytes of a 2,705,530-byte
             // card JPEG (darkgrade01, 2026-11-25). The computer gets the card file, as on every other vendor.
@@ -1841,7 +1860,7 @@ export class SonyCamera extends GenericCamera {
                     : data
             return {
                 ...(item && { mediaId: item.id }),
-                name: info.filename,
+                name: item?.name ?? info.filename,
                 sizeBytes: item?.sizeBytes ?? info.objectCompressedSize,
                 ...(bytes && { data: bytes }),
                 ...(includeInfo && { info }),
@@ -2394,11 +2413,39 @@ export class SonyCamera extends GenericCamera {
         await this.controlDevice(SONY_ZOOM_OPERATION_CODE, this.registry.codecs.int8.encode(value), action)
     }
 
+    /**
+     * One Near/Far step (see SONY_NEAR_FAR_CODE). The lens's end is read from its focus position
+     * (0xE043: 0 at the far end, 0xFFFF at the near end); a body that does not move that reading (an
+     * a6700 kept 14948 while its focus moved) is never said to be at its end.
+     */
+    async nudgeFocus(direction: FocusDirection, size: FocusStepSize): Promise<FocusNudge> {
+        requireNudge(direction, size)
+        const states = await this.refreshPropertyStates()
+        const mode = states.find(state => state.name === this.registry.properties.FocusMode.name)?.value
+        if (mode !== 'Manual' && mode !== 'DMF') throw new CameraUnsupportedError('nudgeFocus', nudgeNeedsManualFocus)
+        const step = SONY_FOCUS_STEPS[size] * (direction === 'far' ? 1 : -1)
+        try {
+            await this.controlDevice(SONY_NEAR_FAR_CODE, this.registry.codecs.int16.encode(step), `Sony focus ${direction}`)
+        } catch (error) {
+            if (error instanceof PTPResponseError) throw new CameraRefusedError('nudgeFocus', `The camera refused the focus step: ${errorText(error)}`)
+            throw new CameraOutcomeUnknownError('nudgeFocus', `The focus step was not confirmed: ${errorText(error)}`)
+        }
+        await this.waitMs(SONY_FOCUS_SETTLE_MS)
+        const after = await this.refreshPropertyStates()
+            .then(read => Number(read.find(state => state.name === this.registry.properties.FocusPositionCurrentValue.name)?.rawValue))
+            .catch(() => NaN)
+        return { atLimit: direction === 'far' ? after === 0 : after === 0xffff }
+    }
+
     override async availability(
         operation: CameraOperationName,
         capabilities: CameraCapabilities
     ): Promise<OperationAvailability | undefined> {
         if (operation === 'autofocus' || operation === 'setClock') return supported
+        if (operation === 'nudgeFocus') {
+            const mode = this.listPropertyStates().find(state => state.name === this.registry.properties.FocusMode.name)?.value
+            return mode === 'Manual' || mode === 'DMF' ? supported : unsupported(nudgeNeedsManualFocus)
+        }
         if (operation === 'setFocusPoint' || operation === 'resetFocusPoint') return this.availabilityOfFocus(capabilities)
         if (operation === 'getLiveViewFrame') return this.liveViewAvailability()
         const states = this.listPropertyStates()

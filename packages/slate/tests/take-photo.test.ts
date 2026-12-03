@@ -105,6 +105,8 @@ function sonyBody() {
          * time, and the card index lists only contents created from the time asked, by that clock.
          */
         clockUtcMs: undefined as number | undefined,
+        /** RAW only: the card holds the ARW alone, and the host copy is still a JPEG preview of it. */
+        rawOnly: false,
         shots: [] as SimulatedSonyContent[],
         /** The creation time each card-index read asked from. */
         listQueries: [] as number[],
@@ -173,8 +175,8 @@ function sonyBody() {
                     contentId: 7,
                     createdLocalMs: Date.UTC(2026, 10, 24, 12),
                     files: [
-                        { fileId: 1, path: 'DCIM/101MSDCF/DSC00001.ARW', size: 24 },
-                        { fileId: 2, path: 'DCIM/101MSDCF/DSC00001.JPG', size: cardFile.length },
+                        { fileId: 1, path: 'DCIM/101MSDCF/DSC00001.ARW', size: body.rawOnly ? cardFile.length : 24 },
+                        ...(body.rawOnly ? [] : [{ fileId: 2, path: 'DCIM/101MSDCF/DSC00001.JPG', size: cardFile.length }]),
                     ],
                 }
                 const listed = body.presses > 0 && body.cardIndex === 'lists' ? [taken, older] : [older]
@@ -190,7 +192,8 @@ function sonyBody() {
             case 'GetObjectInfo': {
                 if (parameters.ObjectHandle === 0xffffc001) return { code: 0x2001, data: objectInfo(camera, 'DSC00001.JPG', hostCopy.length) }
                 const file = card.get(Number(parameters.ObjectHandle))
-                return file ? { code: 0x2001, data: objectInfo(camera, 'DSC00001.JPG', file.length) } : { code: 0x2009 }
+                const cardName = body.rawOnly && file === cardFile ? 'DSC00001.ARW' : 'DSC00001.JPG'
+                return file ? { code: 0x2001, data: objectInfo(camera, cardName, file.length) } : { code: 0x2009 }
             }
             case 'GetObject':
                 return { code: 0x2001, data: hostCopy }
@@ -605,6 +608,16 @@ describe('takePhoto outcomes around the release', () => {
         expect((await camera.listMedia())[0]?.id).toBe(third.mediaId)
         expect(body.listQueries[0]).toBe(Date.UTC(2026, 10, 25, 17, 21) - 2_000)
         expect(body.listQueries).toHaveLength(2) // the lookup, then listMedia
+    })
+
+    it('finds a RAW-only Sony photo by its stem: the host copy is a JPEG preview of the card ARW', async () => {
+        // An a6700 in RAW sent DSC00451.JPG to the computer and saved DSC00451.ARW (darkgrade01, 2026-12-02).
+        const { camera, body } = sonyBody()
+        body.rawOnly = true
+        const photo = await camera.takePhoto({ destination: 'computer' })
+        expect(photo.name).toBe('DSC00001.ARW')
+        expect(photo.mediaId).toBe((await camera.listMedia())[0]?.id)
+        expect(photo.sizeBytes).toBe((await camera.listMedia())[0]?.sizeBytes)
     })
 
     it('reports a Sony photo its card index never lists as unknown, pressing once', async () => {
