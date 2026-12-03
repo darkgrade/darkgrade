@@ -60,6 +60,15 @@ export const sonyControlProperties = {
     continuousAutofocus: [sony.PreAF],
     rawCompression: [sony.RawFileCompressionType],
     audioRecording: [sony.AudioRecording],
+    audioLevel: [sony.AudioInputMasterLevel],
+    // Photo SteadyShot; in video mode `observeControlStates` puts the movie SteadyShot first.
+    imageStabilization: [sony.ImageStabilizationSteadyShot],
+    shutterType: [sony.ShutterType],
+} as const satisfies ControlPropertyMap
+
+/** The movie half of a Sony setting with one property per half: its mapping in video mode. */
+export const sonyMovieControlProperties = {
+    imageStabilization: [sony.MovieImageStabilizationSteadyShot, sony.ImageStabilizationSteadyShot],
 } as const satisfies ControlPropertyMap
 
 /** A signed stop count, with or without Sony's `EV` suffix (`+0.3 EV`, `-1`, `0.7`). */
@@ -231,6 +240,11 @@ export const sonyControlValueNames = {
     detectionSubject: { RecognitionTarget: sonyDetectionSubjects },
     eyeSelection: { RightLeftEyeSelect: sonyEyes },
     continuousAutofocus: { PreAF: onOff },
+    imageStabilization: {
+        ImageStabilizationSteadyShot: onOff,
+        MovieImageStabilizationSteadyShot: { Off: 'Off', Standard: 'On', Active: 'Active', 'Dynamic Active': 'Dynamic Active' },
+    },
+    shutterType: { ShutterType: { Auto: 'Auto', Mechanical: 'Mechanical', Electronic: 'Electronic' } },
     digitalZoom: videoValueNames,
     liveViewQuality: liveViewValueNames,
 } as const satisfies ControlValueNameTable

@@ -16,7 +16,7 @@ import { canonControlProperties } from '@vendors/canon/control-properties'
 import type { ControlPropertyMap } from '@vendors/control-properties'
 import { standardControlProperties } from '@vendors/generic/control-properties'
 import { nikonMovieControlProperties, nikonPhotoControlProperties } from '@vendors/nikon/control-properties'
-import { sonyControlProperties } from '@vendors/sony/control-properties'
+import { sonyControlProperties, sonyMovieControlProperties } from '@vendors/sony/control-properties'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -144,6 +144,7 @@ describe('the vocabulary', () => {
             ['nikon', nikonPhotoControlProperties],
             ['nikon', nikonMovieControlProperties],
             ['sony', sonyControlProperties],
+            ['sony', sonyMovieControlProperties],
         ]
         const expected: Record<string, Partial<Record<keyof ProtocolTerms, string[]>>> = {}
         for (const [brand, map] of maps)

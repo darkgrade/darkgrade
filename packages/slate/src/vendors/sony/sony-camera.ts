@@ -81,7 +81,7 @@ import { parseOsdImageDataset, type OsdImageMetaInfo } from '@vendors/sony/datas
 import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
 import { parseSonyFocalFrameInfo, type SonyFocalFrame } from '@vendors/sony/focal-frame-info'
 import { sonyFocalLengthMillimetres, sonyLens } from '@vendors/sony/lens'
-import { sonyControlProperties } from '@vendors/sony/control-properties'
+import { sonyControlProperties, sonyMovieControlProperties } from '@vendors/sony/control-properties'
 import { sonyPhotoVideoModeState } from '@vendors/photo-video-mode'
 import { propertyWithCode, writeObservedProperty, type ControlObservation, type ControlWrite } from '@vendors/generic/control-observation'
 import { minimumZoomTravel, SONY_ZOOM_MOTION, ZoomMovement, type ZoomMotion } from '@vendors/sony/zoom-motion'
@@ -140,8 +140,8 @@ const noFocalLengthReason = 'The lens does not report its focal length, so zoomT
 const SONY_LIVE_VIEW_OBJECT_HANDLE = 0xffffc002
 /** Zoom Position (0xD214): an incremental property, so its state reports it writable. */
 const SONY_ZOOM_CONTROL_CODE = 0xd214
-/** Properties whose state carries the descriptor's numeric range (Zoom Speed Range bounds the zoom speed). */
-const rangedPropertyNames: ReadonlySet<string> = new Set(['ColorTemperature', 'ZoomSpeed'])
+/** Properties whose state carries the descriptor's numeric range (Zoom Speed Range bounds the zoom speed; the audio level is a range). */
+const rangedPropertyNames: ReadonlySet<string> = new Set(['ColorTemperature', 'ZoomSpeed', 'AudioInputMasterLevel'])
 const SONY_DATE_TIME_RESULT_TIMEOUT_MS = 5_000
 const SONY_CONTENT_LIST_LIMIT = 1000
 /** Each further card-index page starts this far before the newest creation time already read. */
@@ -1120,11 +1120,12 @@ export class SonyCamera extends GenericCamera {
     override async observeControlStates(): Promise<ControlObservation> {
         const observed = await this.refreshPropertyStates()
         const iso = this.isoControlState(observed)
+        const photoVideoMode = sonyPhotoVideoModeState(observed)
         return {
             states: observed.map(state => (state.name === 'Iso' && iso ? iso : state)),
-            mappings: sonyControlProperties,
+            mappings: photoVideoMode?.value === 'video' ? { ...sonyControlProperties, ...sonyMovieControlProperties } : sonyControlProperties,
             inventory: 'sony',
-            composed: { photoVideoMode: sonyPhotoVideoModeState(observed) },
+            composed: { photoVideoMode },
             lens: sonyLens(observed),
         }
     }

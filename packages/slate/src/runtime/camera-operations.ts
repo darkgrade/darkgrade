@@ -1161,7 +1161,9 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "Off",
                     "On",
                     "Same as photo",
-                    "Sports"
+                    "Sports",
+                    "Active",
+                    "Dynamic Active"
                 ],
                 "required": true,
                 "description": "the new image stabilisation",

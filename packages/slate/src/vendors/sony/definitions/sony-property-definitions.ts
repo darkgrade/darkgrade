@@ -526,6 +526,28 @@ export const RawFileCompressionType = sonyProperty(0xd288, 'RawFileCompressionTy
     { value: 0x06, name: 'Lossless', description: 'Lossless compressed RAW' },
 ]))
 
+/**
+ * SteadyShot, photo (0xD0D9) and movie (0xD0DA), and the shutter type (0xD0DF): UINT8, the SDK's CrImageStabilizationSteadyShot,
+ * CrImageStabilizationSteadyShotMovie and CrShutterType numbers, which an FX2 reads identically over PTP and the SDK (2026-12-03).
+ */
+export const ImageStabilizationSteadyShot = sonyProperty(0xd0d9, 'ImageStabilizationSteadyShot', 'Sony SteadyShot (photo).', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'On', description: 'On' },
+]))
+export const MovieImageStabilizationSteadyShot = sonyProperty(0xd0da, 'MovieImageStabilizationSteadyShot', 'Sony SteadyShot (movie).', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'Standard', description: 'Standard' },
+    { value: 0x03, name: 'Active', description: 'Active' },
+    { value: 0x04, name: 'Dynamic Active', description: 'Dynamic active' },
+]))
+export const ShutterType = sonyProperty(0xd0df, 'ShutterType', 'Sony shutter type.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Auto', description: 'Auto' },
+    { value: 0x02, name: 'Mechanical', description: 'Mechanical shutter' },
+    { value: 0x03, name: 'Electronic', description: 'Electronic shutter' },
+]))
+/** Audio input master level (0xE050), UINT16; its range is the body's own (an FX2: 0 to 31). */
+export const AudioInputMasterLevel = sonyProperty(0xe050, 'AudioInputMasterLevel', 'Sony audio recording level.', UINT16, 'GetSet', baseCodecs.uint16)
+
 /** The lens focus position (0xE043, UINT16, read-only): 0 and 0xFFFF are the two ends of its travel. */
 export const FocusPositionCurrentValue = sonyProperty(0xe043, 'FocusPositionCurrentValue', 'Sony current focus position (0 to 0xFFFF).', UINT16, 'Get', baseCodecs.uint16)
 
@@ -1187,6 +1209,10 @@ export const sonyPropertyRegistry = {
     AudioRecording,
     RawFileCompressionType,
     FocusPositionCurrentValue,
+    ImageStabilizationSteadyShot,
+    MovieImageStabilizationSteadyShot,
+    ShutterType,
+    AudioInputMasterLevel,
     FaceEyeFrameDisplay,
     CompressionSetting,
     SonyImageSize,
