@@ -4,7 +4,7 @@
  * Method: packages/slate/docs/camera-api-check.md
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import type { CameraCapabilities } from '@camera/controls'
+import { isNumericControl, type CameraCapabilities, type CameraControlState } from '@camera/controls'
 import { Camera } from '@camera/index'
 import { typedSettingIds } from '@camera/settings/typed-settings'
 import { killMacCameraDaemons } from '@transport/usb/macos-camera-daemons'
@@ -26,6 +26,14 @@ const describe = (value: unknown) => {
     if (value instanceof Uint8Array) return `${value.byteLength} bytes`
     const text = JSON.stringify(value, (_key, item) => (item instanceof Uint8Array ? `${item.byteLength} bytes` : item))
     return text === undefined ? '' : text.length > 160 ? `${text.slice(0, 157)}...` : text
+}
+
+
+/** A value to write that differs from the current one: another advertised choice, or an end of a number setting's range. */
+function otherValue(id: string, control: CameraControlState): string | number | undefined {
+    const choice = control.allowedValues?.find(value => value !== control.value)
+    if (choice !== undefined || !isNumericControl(id) || !control.range) return choice
+    return Number(control.value) === control.range.minimum ? control.range.maximum : control.range.minimum
 }
 
 async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[number]) {
@@ -82,20 +90,21 @@ async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[n
         const control = latestCapabilities?.controls[id as keyof typeof latestCapabilities.controls]
         await step(`get${capitalized(id)}`, () => methods[`get${capitalized(id)}`]())
         if (!control) continue
-        const choice = control.allowedValues?.find(value => value !== control.value)
+        const choice = otherValue(id, control)
         if (!control.writable || choice === undefined) {
             steps.push({ step: `set${capitalized(id)}`, outcome: 'read-only', milliseconds: 0, detail: control.writable ? 'only one choice' : 'not writable now' })
             continue
         }
         const written = await step(`set${capitalized(id)} ${choice}`, () => methods[`set${capitalized(id)}`](choice))
-        if (written !== undefined) await step(`setControl ${id} back to ${control.value}`, () => camera.setControl(id as never, control.value as never))
+        const original = isNumericControl(id) ? Number(control.value) : control.value
+        if (written !== undefined) await step(`setControl ${id} back to ${control.value}`, () => camera.setControl(id as never, original as never))
         // A failed setter may still have written (a readback its typed reader could not name): put the
         // original back through setControl, which needs no typed name, and record whether it took.
         else {
             const now = (await camera.getCapabilities().catch(() => undefined))?.controls[id as keyof CameraCapabilities['controls']]
             if (now && now.value !== control.value)
                 await step(`setControl ${id} back to ${control.value} after the failed write`, async () => {
-                    const restored = await camera.setControl(id as never, control.value as never)
+                    const restored = await camera.setControl(id as never, original as never)
                     if (restored.value !== control.value) throw new Error(`${id} reads ${restored.value}, not ${control.value}`)
                     return restored.value
                 })
