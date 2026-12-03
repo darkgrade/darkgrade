@@ -77,12 +77,13 @@ describe('Sony typed video settings', () => {
         expect(capabilities.controls.frameRate?.allowedValues).toEqual(['60p', '30p', '24p'])
     })
 
-    it('does not offer audio recording: the a7 V recorded sound with AudioRecording at raw 0', async () => {
+    it('offers audio recording: at raw 0 a Sony track is digital silence, so Off records no sound', async () => {
+        // The a7 V's raw-0 take carried a track (2026-11-24); an FX2's raw-0 track measured -91 dB, all zeros,
+        // and its raw-1 track the room at -43 dB mean (darkgrade02, 2026-12-02).
         const { camera, writes } = sonyCamera()
-        expect((await camera.getCapabilities()).controls.audioRecording).toBeUndefined()
-        await expect(camera.getAudioRecording()).rejects.toBeInstanceOf(CameraUnsupportedError)
-        await expect(camera.setAudioRecording('Off')).rejects.toBeInstanceOf(CameraUnsupportedError)
-        expect(writes).toEqual([])
+        expect((await camera.getCapabilities()).controls.audioRecording).toMatchObject({ value: 'On', allowedValues: ['On', 'Off'] })
+        expect(await camera.setAudioRecording('Off')).toBe('Off')
+        expect(writes.at(-1)).toEqual([0xd0d2, 0])
     })
 
     it('does not name a raw value no codec knows', async () => {

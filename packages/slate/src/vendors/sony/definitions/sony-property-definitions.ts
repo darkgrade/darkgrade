@@ -498,6 +498,37 @@ export const RightLeftEyeSelect = sonyProperty(0xd159, 'RightLeftEyeSelect', 'So
     { value: 0x03, name: 'Left Eye', description: 'Left Eye' },
 ]))
 
+/**
+ * Pre-AF (0xD1AF): focus before a half-press, Canon's "Continuous AF". SDK CrPreAF names 1 Off, 2 On; the a6700
+ * and FX2 offer both over PTP (UINT8, 2026-12-02).
+ */
+export const PreAF = sonyProperty(0xd1af, 'PreAF', 'Sony Pre-AF: focus before a half-press.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'On', description: 'On' },
+]))
+
+/**
+ * Movie audio recording (0xD0D2), UINT8, choices 1 and 0 on the a6700 and FX2. SDK CrAudioRecording names
+ * 0 Off and 1 On; an FX2 clip at each was checked for its audio track and samples (2026-12-02).
+ */
+export const AudioRecording = sonyProperty(0xd0d2, 'AudioRecording', 'Sony movie audio recording.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x00, name: 'Off', description: 'Off' },
+    { value: 0x01, name: 'On', description: 'On' },
+]))
+
+/**
+ * RAW file type (0xD288), UINT8. PTP values are not the SDK's CrRAWFileCompressionType numbers: an a6700 offers
+ * PTP 1 and 6 where the SDK reports 1 and 2. Names come from the ARW files themselves (ExifTool RAWFileType),
+ * one photo at each value (2026-12-02); a value not yet checked that way reads as unrecognized and is never written.
+ */
+export const RawFileCompressionType = sonyProperty(0xd288, 'RawFileCompressionType', 'Sony RAW file type (compression).', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Compressed', description: 'Compressed RAW' },
+    { value: 0x06, name: 'Lossless', description: 'Lossless compressed RAW' },
+]))
+
+/** The lens focus position (0xE043, UINT16, read-only): 0 and 0xFFFF are the two ends of its travel. */
+export const FocusPositionCurrentValue = sonyProperty(0xe043, 'FocusPositionCurrentValue', 'Sony current focus position (0 to 0xFFFF).', UINT16, 'Get', baseCodecs.uint16)
+
 export const FaceEyeFrameDisplay = sonyProperty(0xd1b8, 'FaceEyeFrameDisplay', 'Sony face/eye frame display.', UINT8, 'GetSet', sonyEnum('uint8', [
     { value: 0x01, name: 'OFF', description: 'OFF' },
     { value: 0x02, name: 'ON', description: 'ON' },
@@ -1152,6 +1183,10 @@ export const sonyPropertyRegistry = {
     SubjectRecognitionInAF,
     RecognitionTarget,
     RightLeftEyeSelect,
+    PreAF,
+    AudioRecording,
+    RawFileCompressionType,
+    FocusPositionCurrentValue,
     FaceEyeFrameDisplay,
     CompressionSetting,
     SonyImageSize,

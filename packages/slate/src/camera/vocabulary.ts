@@ -220,7 +220,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         sony: ['RecognitionTarget'],
     },
     eyeSelection: { canon: ['CanonEyeDetection'], sony: ['RightLeftEyeSelect'] },
-    continuousAutofocus: { canon: ['CanonContinuousAutofocus'] },
+    continuousAutofocus: { canon: ['CanonContinuousAutofocus'], sony: ['PreAF'] },
     photoFormat: {
         canon: ['CanonImageFormat', 'CanonImageFormatSd'],
         nikon: ['NikonPhotoFileFormat'],
@@ -229,12 +229,12 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     photoSize: { ptp: ['ImageSize'], canon: ['CanonPhotoSize'], sony: ['SonyImageSize'] },
     aspectRatio: { canon: ['CanonMultiAspect'], nikon: ['NikonCaptureAreaCrop'], sony: ['AspectRatio'] },
     jpegQuality: { canon: ['CanonJpegQuality'], nikon: ['NikonJpegQuality'], sony: ['JpegQuality'] },
-    rawCompression: { nikon: ['NikonRawCompression'] },
+    rawCompression: { nikon: ['NikonRawCompression'], sony: ['RawFileCompressionType'] },
     flashMode: { ptp: ['FlashMode'] },
     videoFormat: { canon: ['CanonMovieFormat', 'CanonMovieRecord'], nikon: ['NikonMovieFileType'], sony: ['MovieFileFormat'] },
     videoQuality: { canon: ['CanonMovieFrameSize'], nikon: ['NikonMovieFrameSize'], sony: ['MovieRecordingSetting'] },
     frameRate: { canon: ['CanonMovieFrameRate'], nikon: ['NikonMovieFrameRate'], sony: ['MovieRecordingFrameRate'] },
-    audioRecording: { canon: ['CanonMovieSoundRecording'] },
+    audioRecording: { canon: ['CanonMovieSoundRecording'], sony: ['AudioRecording'] },
     digitalZoom: { canon: ['CanonDigitalZoom'], nikon: ['NikonHiResZoom'], sony: ['ZoomSetting'] },
     liveViewQuality: { nikon: ['NikonLiveViewImageSize'], sony: ['LiveViewImageQuality'] },
 }

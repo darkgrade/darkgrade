@@ -59,7 +59,7 @@ export const cameraControlDefinitions = {
      * Canon's Continuous AF: in One-Shot it keeps the lens roughly focused before the AF press, then
      * locks like One-Shot. That is not AF-C, so it is a setting of its own, present only where offered.
      */
-    continuousAutofocus: { label: 'Continuous AF', aliases: ['continuous AF', 'continuous autofocus'] },
+    continuousAutofocus: { label: 'Continuous AF', aliases: ['continuous AF', 'continuous autofocus', 'Pre-AF', 'pre AF'] },
     photoFormat: {
         label: 'Photo format',
         aliases: ['still format', 'stillFormat', 'image format', 'imageFormat', 'file format', 'file type', 'image quality'],
@@ -67,7 +67,7 @@ export const cameraControlDefinitions = {
     photoSize: { label: 'Photo size', aliases: ['image size', 'imageSize', 'jpeg size'] },
     aspectRatio: { label: 'Aspect ratio', aliases: ['aspect ratio', 'image area', 'still crop', 'cropping'] },
     jpegQuality: { label: 'JPEG quality', aliases: ['jpeg quality', 'jpeg compression'] },
-    rawCompression: { label: 'RAW compression', aliases: ['raw compression', 'NEF compression', 'raw file type'] },
+    rawCompression: { label: 'RAW compression', aliases: ['raw compression', 'NEF compression', 'raw file type', 'ARW compression'] },
     flashMode: { label: 'Flash', aliases: ['flash mode', 'flash'] },
     videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format', 'video file type', 'movie file type'] },
     videoQuality: {

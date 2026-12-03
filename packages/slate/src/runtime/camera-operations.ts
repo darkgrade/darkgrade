@@ -271,6 +271,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "rawCompression",
                 "type": "choice",
                 "choices": [
+                    "Compressed",
                     "Lossless",
                     "High efficiency★",
                     "High efficiency"
@@ -1695,6 +1696,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "value",
                 "type": "choice",
                 "choices": [
+                    "Compressed",
                     "Lossless",
                     "High efficiency★",
                     "High efficiency"

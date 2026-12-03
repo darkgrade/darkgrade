@@ -68,6 +68,7 @@ function sonyCamera(
             [properties.RightLeftEyeSelect, { value: 'Auto', choices: ['Auto', 'Right Eye', 'Left Eye'] }],
             [properties.FaceEyeFrameDisplay, { value: 'OFF', choices: ['OFF', 'ON'] }],
             [properties.FocusIndication, { value: 'UNLOCK' }],
+            [properties.FocusPositionCurrentValue, { value: 16368 as never }],
         ]),
         focusOnPress: 'AF_S_FOCUSED',
         halfPressResponse: 0x2001,
@@ -78,6 +79,9 @@ function sonyCamera(
     /** The bytes of each property write, as sent. */
     const wire: { name: string; data: number[] }[] = []
     const halfPresses: string[] = []
+    /** Near/Far steps sent (SDIO_ControlDevice 0xD2D1), and where the lens then reads (0 far end, 0xFFFF near end). */
+    const focusSteps: number[] = []
+    const focusAfterStep: { position?: number } = {}
     const inventoryReads = { count: 0 }
     const descriptor = (property: PropertyDefinition, state: SonyValue) => {
         const codec = codecOf(property)
@@ -127,6 +131,12 @@ function sonyCamera(
         }
         if (operation.name === 'SDIO_ControlDevice') {
             const code = parameters.sdiControlCode
+            if (code === 0xd2d1) {
+                focusSteps.push(registry.codecs.int16.decode(data!).value)
+                if (focusAfterStep.position !== undefined)
+                    body.values.get(properties.FocusPositionCurrentValue)!.value = focusAfterStep.position as never
+                return { code: 0x2001 }
+            }
             if (code === 0xd2dc) {
                 const packed = registry.codecs.uint32.decode(data!).value
                 positions.push({ x: packed >>> 16, y: packed & 0xffff })
@@ -149,7 +159,7 @@ function sonyCamera(
     }
     vi.spyOn(driver, 'send').mockImplementation(send as never)
     const value = (property: PropertyDefinition) => body.values.get(property)!.value
-    return { camera, driver, body, positions, writes, wire, halfPresses, inventoryReads, value, properties }
+    return { camera, driver, body, positions, writes, wire, halfPresses, inventoryReads, value, properties, focusSteps, focusAfterStep }
 }
 
 describe('focus on a simulated Sony body', () => {
@@ -291,16 +301,35 @@ describe('focus on a simulated Sony body', () => {
         expect([positions, writes]).toEqual([[], []])
     })
 
-    it('says in getCapabilities which focus operations it has, and refuses nudges as unsupported', async () => {
-        const { camera } = sonyCamera()
+    it('says in getCapabilities which focus operations it has; a nudge needs MF or DMF', async () => {
+        const { camera, focusSteps } = sonyCamera()
         const { operations } = await camera.getCapabilities()
         expect(operations).toMatchObject({
             autofocus: { supported: true },
             setFocusPoint: { supported: true },
             resetFocusPoint: { supported: true },
-            nudgeFocus: { supported: false, reason: expect.any(String) },
+            nudgeFocus: { supported: false, reason: expect.stringContaining('MF or DMF') },
         })
         await expect(camera.nudgeFocus('near', 'small')).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(focusSteps).toEqual([])
+    })
+
+    it('nudges by Near/Far steps, positive far, and reads the end of travel from the focus position', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+        try {
+            const { camera, focusSteps, focusAfterStep } = sonyCamera({ focusMode: 'Manual' })
+            expect((await camera.getCapabilities()).operations?.nudgeFocus).toEqual({ supported: true })
+            expect(await camera.nudgeFocus('far', 'small')).toEqual({ atLimit: false })
+            expect(await camera.nudgeFocus('near', 'medium')).toEqual({ atLimit: false })
+            focusAfterStep.position = 0
+            expect(await camera.nudgeFocus('far', 'large')).toEqual({ atLimit: true })
+            focusAfterStep.position = 0xffff
+            expect(await camera.nudgeFocus('near', 'large')).toEqual({ atLimit: true })
+            // An FX2 moved +1, +3 and +7 by about 370, 2400 and the rest of its travel (2026-12-02).
+            expect(focusSteps).toEqual([1, -3, 7, -7])
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     it('names the focus settings canonically and writes the camera’s own value', async () => {
