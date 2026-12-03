@@ -1,5 +1,6 @@
 import type { CameraControlId } from '@camera/controls'
 import { CameraRefusedError } from '@camera/errors'
+import { frameRateNames, type MeasuredFrameRate } from '@camera/settings/values'
 import type { DevicePropDesc } from '@ptp/datasets/device-prop-desc-dataset'
 import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import { createEnumCodec } from '@ptp/types/codec'
@@ -45,18 +46,18 @@ const frameSizes = [
  * 240p for 23.976, 29.97, 59.94, 119.88 and 239.76 fps (its user manuals' footnote; a Z6 III "24p" clip
  * probed 24000/1001, darkgrade02, 2026-12-02). 25p, 50p, 100p and 200p are exact.
  */
-const nikonRates: Readonly<Record<number, string>> = {
-    24: '23.98p',
-    25: '25p',
-    30: '29.97p',
-    50: '50p',
-    60: '59.94p',
-    100: '100p',
-    120: '119.88p',
-    200: '200p',
-    240: '239.76p',
+const nikonRates: Readonly<Record<number, MeasuredFrameRate>> = {
+    24: frameRateNames[2398],
+    25: frameRateNames[2500],
+    30: frameRateNames[2997],
+    50: frameRateNames[5000],
+    60: frameRateNames[5994],
+    100: frameRateNames[10000],
+    120: frameRateNames[11988],
+    200: frameRateNames[20000],
+    240: frameRateNames[23976],
 }
-const frameRates = ['23.98p', '25p', '29.97p', '50p', '59.94p', '100p', '119.88p', '200p', '239.76p'] as const
+const frameRates = ['23.98p', '25p', '29.97p', '50p', '59.94p', '100p', '119.88p', '200p', '239.76p'] as const satisfies readonly MeasuredFrameRate[]
 // With the photo tone mode at HLG the same JPEG values record HEIF (a Z5 II wrote DSC_0587.HIF, HEVC Main 10, 2026-12-02).
 const photoFormats = ['JPEG', 'RAW', 'RAW+JPEG', 'HEIF', 'RAW+HEIF'] as const
 const jpegQualities = ['Basic', 'Basic★', 'Normal', 'Normal★', 'Fine', 'Fine★'] as const

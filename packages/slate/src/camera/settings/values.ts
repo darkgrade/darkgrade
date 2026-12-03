@@ -257,6 +257,34 @@ export type AudioRecording = CodecValue<'audioRecording'>
  * of the sensor kept at the frame size) and Canon's digital teleconverter (2x, 4x). Type-only imports keep
  * it browser-safe.
  */
+/**
+ * One name per frame rate, keyed by its exact frequency in hundredths of a frame per second. Sony's
+ * spellings: 23.98p is 24000/1001 and 24.00p exactly 24 (Sony's table has both, beside its own 24p),
+ * 29.97p and 59.94p the NTSC rates a Canon or Nikon menu calls 30p and 60p. Every vendor that names a
+ * measured frequency takes the name from here, so one rate never gets two names (the vocabulary guard).
+ */
+export const frameRateNames = {
+    2398: '23.98p',
+    2400: '24.00p',
+    2500: '25p',
+    2997: '29.97p',
+    3000: '30p',
+    5000: '50p',
+    5994: '59.94p',
+    6000: '60p',
+    10000: '100p',
+    11988: '119.88p',
+    12000: '120p',
+    15000: '150p',
+    17982: '179.82p',
+    20000: '200p',
+    23976: '239.76p',
+} as const satisfies Readonly<Record<number, string>>
+export type MeasuredFrameRate = (typeof frameRateNames)[keyof typeof frameRateNames]
+/** The name of an exact frequency (hundredths of a frame per second), or undefined for one without a name yet. */
+export const frameRateName = (hundredths: number): MeasuredFrameRate | undefined =>
+    (frameRateNames as Readonly<Record<number, MeasuredFrameRate>>)[hundredths]
+
 export const videoValueNames = {
     ZoomSetting: { 'Optical Zoom Only': 'Off', 'Clear Image Zoom': 'Clear Image Zoom', 'Digital Zoom': 'Digital Zoom' },
     NikonHiResZoom: { OFF: 'Off', ON: 'Hi-Res Zoom' },

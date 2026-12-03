@@ -58,9 +58,9 @@ describe('Canon aspect ratio', () => {
     it('reads and writes the still aspect ratio by its name', async () => {
         const { camera, writes } = r6()
         const { controls } = await camera.getCapabilities()
-        expect(controls.aspectRatio).toMatchObject({ value: '3:2', allowedValues: ['3:2', '1:1', '4:3', '16:9', '3:2 (1.6x crop)'] })
+        expect(controls.aspectRatio).toMatchObject({ value: '3:2', allowedValues: ['3:2', '1:1', '4:3', '16:9', '3:2 (APS-C crop)'] })
         expect(await camera.setAspectRatio('16:9')).toBe('16:9')
-        expect(await camera.setAspectRatio('3:2 (1.6x crop)')).toBe('3:2 (1.6x crop)')
+        expect(await camera.setAspectRatio('3:2 (APS-C crop)')).toBe('3:2 (APS-C crop)')
         expect(writes).toEqual([
             { code: ASPECT, value: 7 },
             { code: ASPECT, value: 13 },

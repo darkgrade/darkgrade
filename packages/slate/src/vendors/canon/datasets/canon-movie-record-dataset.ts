@@ -1,3 +1,4 @@
+import { frameRateName, frameRateNames, type MeasuredFrameRate } from '@camera/settings/values'
 import { CustomCodec } from '@ptp/types/codec'
 
 /*
@@ -26,32 +27,13 @@ const frameSizes = {
     9: '7680x4320',
 } as const satisfies Readonly<Record<number, string>>
 
-/** Frame rates by their exact frequency, in Sony's spellings: a true 24.00 fps is Sony's `24.00p` (0x16). */
-const frameRates = {
-    2398: '23.98p',
-    2400: '24.00p',
-    2500: '25p',
-    2997: '29.97p',
-    3000: '30p',
-    5000: '50p',
-    5994: '59.94p',
-    6000: '60p',
-    10000: '100p',
-    11988: '119.88p',
-    12000: '120p',
-    15000: '150p',
-    17982: '179.82p',
-    20000: '200p',
-} as const satisfies Readonly<Record<number, string>>
-
 export const canonMovieRecordFrameSizes = [
     '1920x1080', '1280x720', '640x480', '4096x2160', '3840x2160', '2048x1080', '8192x4320', '7680x4320',
     '1920x1080 (option 16)', '1280x720 (option 16)', '640x480 (option 16)', '4096x2160 (option 16)',
     '3840x2160 (option 16)', '2048x1080 (option 16)', '8192x4320 (option 16)', '7680x4320 (option 16)',
 ] as const satisfies readonly `${(typeof frameSizes)[keyof typeof frameSizes]}${'' | ' (option 16)'}`[]
-export const canonMovieRecordFrameRates = [
-    '23.98p', '24.00p', '25p', '29.97p', '30p', '50p', '59.94p', '60p', '100p', '119.88p', '120p', '150p', '179.82p', '200p',
-] as const satisfies readonly (typeof frameRates)[keyof typeof frameRates][]
+/** The rates an EOS R record names: frameRateNames up to 200p (no EOS R body offers 239.76p). */
+export const canonMovieRecordFrameRates = Object.values(frameRateNames).filter(name => name !== '239.76p') as Exclude<MeasuredFrameRate, '239.76p'>[]
 
 export interface CanonMovieRecordValue {
     /** The exact advertised fields, joined; what a write chooses by. */
@@ -83,7 +65,7 @@ export function canonMovieRecordFromWire(wireValues: number[]): CanonMovieRecord
     const optionLabel = option === 0 ? '' : option === 16 ? ' (option 16)' : undefined
     const sizeName = (frameSizes as Readonly<Record<number, string>>)[size]
     const frameSize = sizeName !== undefined && optionLabel !== undefined ? `${sizeName}${optionLabel}` : undefined
-    const frameRate = (frameRates as Readonly<Record<number, string>>)[exact]
+    const frameRate = frameRateName(exact)
     const fps = exact / 100
     // A container or compression Slate cannot name keeps its numbers, so two records never share a label.
     const label =

@@ -98,7 +98,7 @@ export const NikonMovieAFSubjectDetection = enumProperty(
  */
 export const NikonCaptureAreaCrop = enumProperty('NikonCaptureAreaCrop', 0xd030, 'uint8', 'Photo image area', [
     { value: 0, name: '3:2', description: 'FX (36×24), 3:2' },
-    { value: 2, name: '3:2 (DX crop)', description: 'DX (24×16) crop, 3:2' },
+    { value: 2, name: '3:2 (APS-C crop)', description: 'DX (24×16) crop, 3:2: an APS-C crop, as Canon\'s 1.6x' },
     { value: 4, name: '1:1', description: '1:1 (24×24)' },
     { value: 5, name: '16:9', description: '16:9 (36×20)' },
 ])

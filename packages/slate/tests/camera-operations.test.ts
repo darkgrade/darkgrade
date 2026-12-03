@@ -2,6 +2,7 @@ import {
     cameraVocabulary,
     findCameraTerm,
     settingProtocolTerms,
+    valueVocabularyFailures,
     vocabularyFailures,
     type CameraTerm,
     type ProtocolTerms,
@@ -86,6 +87,32 @@ describe('the vocabulary', () => {
         expect(meaning('setExposureTime')).toBe('shutterSpeed')
         expect(findCameraTerm('camera_take_photo')).toMatchObject({ match: 'name', term: { name: 'takePhoto' } })
         expect(findCameraTerm('levitate')).toBeUndefined()
+    })
+
+    it('offers no retired value spelling and takes no refused alias, naming what to use instead', () => {
+        const offered = Object.fromEntries(
+            surfaceOperations()
+                .filter(operation => /^set[A-Z]/.test(operation.name))
+                .map(operation => [operation.name[3]!.toLowerCase() + operation.name.slice(4), (operation.parameters.find(p => p.name === 'value')?.choices ?? []).map(String)])
+        )
+        expect(offered.aspectRatio).toContain('3:2 (APS-C crop)')
+        expect(valueVocabularyFailures(offered)).toEqual([])
+        // Canon's 1.6x crop and Nikon's DX crop are one APS-C crop: offering either again fails.
+        expect(valueVocabularyFailures({ aspectRatio: ['3:2', '3:2 (DX crop)'] })).toEqual([
+            expect.stringMatching(/aspectRatio offers 3:2 \(DX crop\), a retired spelling: name it 3:2 \(APS-C crop\)/),
+        ])
+        const zoom = cameraVocabulary().find(term => term.name === 'digitalZoom')!
+        expect(valueVocabularyFailures({}, [{ ...zoom, aliases: [...zoom.aliases, 'Teleconverter'] }])).toEqual([
+            expect.stringMatching(/digitalZoom takes the alias "Teleconverter", which is refused: it is an optical lens adapter/),
+        ])
+    })
+
+    it('names each frame rate once, by its exact frequency, as Sony spells it', async () => {
+        const { frameRateNames } = await import('@camera/settings/values')
+        expect(new Set(Object.values(frameRateNames)).size).toBe(Object.keys(frameRateNames).length)
+        // A true 24.00 is Sony's 24.00p; the 24000/1001 a menu calls 24p is 23.98p.
+        expect(frameRateNames[2400]).toBe('24.00p')
+        expect(frameRateNames[2398]).toBe('23.98p')
     })
 
     it('passes every published name, and refuses a new command that rewords an existing one, naming it', () => {

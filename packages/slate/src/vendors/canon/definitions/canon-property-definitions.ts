@@ -361,7 +361,7 @@ export const CanonMultiAspect = enumProperty(0xd194, 'CanonMultiAspect', 'Still 
     { value: 0x01, name: '1:1', description: '1:1' },
     { value: 0x02, name: '4:3', description: '4:3' },
     { value: 0x07, name: '16:9', description: '16:9' },
-    { value: 0x0d, name: '3:2 (1.6x crop)', description: '1.6x crop, 3:2' },
+    { value: 0x0d, name: '3:2 (APS-C crop)', description: '1.6x crop, 3:2: an APS-C crop, as Nikon\'s DX' },
 ])
 
 /**

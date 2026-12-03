@@ -1655,8 +1655,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "16:9",
                     "4:3",
                     "1:1",
-                    "3:2 (1.6x crop)",
-                    "3:2 (DX crop)"
+                    "3:2 (APS-C crop)"
                 ],
                 "required": true,
                 "description": "the new aspect ratio",

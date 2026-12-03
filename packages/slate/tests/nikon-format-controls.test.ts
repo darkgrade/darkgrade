@@ -248,7 +248,7 @@ describe('Nikon photo settings', () => {
         const { controls } = await camera.getCapabilities()
         expect(controls.photoFormat).toMatchObject({ value: 'RAW+JPEG', allowedValues: ['JPEG', 'RAW', 'RAW+JPEG'] })
         expect(controls.jpegQuality).toMatchObject({ value: 'Fine', allowedValues: ['Basic', 'Normal', 'Fine', 'Fine★'] })
-        expect(controls.aspectRatio).toMatchObject({ value: '3:2', allowedValues: ['3:2', '3:2 (DX crop)', '1:1', '16:9'] })
+        expect(controls.aspectRatio).toMatchObject({ value: '3:2', allowedValues: ['3:2', '3:2 (APS-C crop)', '1:1', '16:9'] })
         expect(controls.subjectDetection?.value).toBe('On')
     })
 

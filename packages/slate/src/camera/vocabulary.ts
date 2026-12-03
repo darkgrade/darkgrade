@@ -448,6 +448,43 @@ export interface PublishedName {
  * What `check:guards` reports about the vocabulary: aliases that read the same under two canonical
  * names, and published names that are not canonical, naming the existing term when one means the same.
  */
+/**
+ * Value spellings retired for another name of the same thing: no setting may offer one again. Canon's
+ * "1.6x crop" and Nikon's "DX crop" are both an APS-C crop of a 3:2 frame (2026-12-02).
+ */
+export const retiredValueSpellings: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+    aspectRatio: { '3:2 (1.6x crop)': '3:2 (APS-C crop)', '3:2 (DX crop)': '3:2 (APS-C crop)' },
+}
+
+/** Words refused as aliases, and why: each already names something else a reader would mean. */
+export const rejectedAliases: Readonly<Record<string, string>> = {
+    teleconverter: 'an optical lens adapter, not the digital zoom setting (digital teleconverter is the setting)',
+    'still crop': 'no camera menu, SDK or reference names it',
+}
+
+/**
+ * The value rules: no setting offers a retired spelling (`retiredValueSpellings`), and no term takes a
+ * rejected alias (`rejectedAliases`). `values` is each setting's offered value names, as the generated
+ * operation table lists them for its setter.
+ */
+export function valueVocabularyFailures(
+    values: Readonly<Record<string, readonly string[]>>,
+    terms: readonly CameraTerm[] = cameraVocabulary()
+): string[] {
+    const failures: string[] = []
+    for (const [setting, retired] of Object.entries(retiredValueSpellings))
+        for (const value of values[setting] ?? [])
+            if (value in retired)
+                failures.push(`${setting} offers ${value}, a retired spelling: name it ${retired[value]} (src/camera/vocabulary.ts retiredValueSpellings).`)
+    const rejected = new Map(Object.entries(rejectedAliases).map(([word, why]) => [vocabularyKey(word), { word, why }]))
+    for (const term of terms)
+        for (const alias of term.aliases) {
+            const refused = rejected.get(vocabularyKey(alias))
+            if (refused) failures.push(`${term.name} takes the alias "${alias}", which is refused: it is ${refused.why}.`)
+        }
+    return failures
+}
+
 export function vocabularyFailures(published: readonly PublishedName[], terms: readonly CameraTerm[] = cameraVocabulary()): string[] {
     const { conflicts } = vocabularyIndex(terms)
     const failures = conflicts.map(conflict => `Vocabulary conflict: ${conflict}. Give each word one canonical name.`)
