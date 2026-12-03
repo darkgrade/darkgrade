@@ -7,6 +7,7 @@ import {
     CanonMovieFormatCodec,
 } from '@vendors/canon/datasets/canon-movie-format-dataset'
 import { CanonEventDataCodec } from '@vendors/canon/datasets/canon-event-data-dataset'
+import { canonMovieRecordFromWire } from '@vendors/canon/datasets/canon-movie-record-dataset'
 import { createCanonRegistry } from '@vendors/registry'
 import { canonTestCamera, recordOperations } from '@tests/fixtures/canon-camera'
 import { describe, expect, it, vi } from 'vitest'
