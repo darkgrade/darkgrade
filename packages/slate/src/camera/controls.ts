@@ -69,6 +69,25 @@ export const cameraControlDefinitions = {
     jpegQuality: { label: 'JPEG quality', aliases: ['jpeg quality', 'jpeg compression'] },
     rawCompression: { label: 'RAW compression', aliases: ['raw compression', 'NEF compression', 'raw file type', 'ARW compression'] },
     flashMode: { label: 'Flash', aliases: ['flash mode', 'flash'] },
+    /** Lens and in-body stabilisation together, as each body's menu offers it: Off, On, and a brand's own modes. */
+    imageStabilization: {
+        label: 'Image stabilisation',
+        aliases: ['image stabilisation', 'image stabilization', 'stabilization', 'stabilisation', 'IBIS', 'SteadyShot', 'steady shot', 'vibration reduction', 'VR', 'lens IS'],
+    },
+    /**
+     * The movie sound recording level, on the camera's own scale (Canon 0 to 63, Nikon 1 to 20, Sony its
+     * advertised range): `allowedValues` or `range` say what this body takes. Whether sound is recorded at
+     * all is audioRecording.
+     */
+    audioLevel: {
+        label: 'Audio level',
+        aliases: ['audio level', 'audio input level', 'recording level', 'record level', 'mic level', 'microphone level', 'audio input sensitivity'],
+    },
+    /** Which shutter takes a photo: mechanical, electronic front curtain, fully electronic, or the camera's choice. */
+    shutterType: {
+        label: 'Shutter type',
+        aliases: ['shutter type', 'electronic shutter', 'silent shutter', 'electronic front curtain', 'front curtain', 'EFCS'],
+    },
     videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format', 'video file type', 'movie file type'] },
     videoQuality: {
         label: 'Video quality',
@@ -106,8 +125,13 @@ export const cameraControlDefinitions = {
 } as const
 
 export type CameraControlId = keyof typeof cameraControlDefinitions
+/** The settings whose value is a number on the camera's own scale: colour temperature in Kelvin, the audio level. */
+export const numericControlIds = ['colorTemperature', 'audioLevel'] as const
+export type NumericControlId = (typeof numericControlIds)[number]
+export const isNumericControl = (id: unknown): id is NumericControlId => (numericControlIds as readonly unknown[]).includes(id)
+
 export type CameraControlInputs = {
-    [Id in CameraControlId]: Id extends 'shutterSpeed' ? ExposureTimeInput : Id extends 'colorTemperature' ? number : string
+    [Id in CameraControlId]: Id extends 'shutterSpeed' ? ExposureTimeInput : Id extends NumericControlId ? number : string
 }
 
 /** Raw wire values the camera reported that Slate has no name for, spelled by `unrecognizedValueLabel`. */

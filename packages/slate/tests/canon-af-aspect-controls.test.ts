@@ -233,6 +233,18 @@ describe('Canon EOS R movie record', () => {
     })
 })
 
+describe('Canon image stabilisation and shutter type', () => {
+    it('reads the lens IS setting as On or Off and the shutter mode by its kind (EDSDK §5.2.119, §5.2.110)', async () => {
+        const { camera, writes } = canonBody({ 0xd295: { current: 0, choices: [1, 0] }, 0xd21a: { current: 2, choices: [0, 2, 3] } })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.imageStabilization).toMatchObject({ value: 'On', allowedValues: ['Off', 'On'] })
+        expect(controls.shutterType).toMatchObject({ value: 'Mechanical', allowedValues: ['Electronic front curtain', 'Mechanical', 'Electronic'] })
+        expect(await camera.setImageStabilization('Off')).toBe('Off')
+        expect(await camera.setShutterType('Electronic front curtain')).toBe('Electronic front curtain')
+        expect(writes).toEqual([{ code: 0xd295, value: 1 }, { code: 0xd21a, value: 0 }])
+    })
+})
+
 // ---------------------------------------------------------------- still format (0xD120)
 
 const STILL = 0xd120

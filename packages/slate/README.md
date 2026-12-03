@@ -111,7 +111,7 @@ methods: Slate picks the Sony, Canon, Nikon or standard PTP driver when it conne
 | Area | Methods |
 | --- | --- |
 | **Connect** | `Camera.discover()`, `connect()`, `disconnect()`, `recover()`, `getInfo()` |
-| **Settings** | `getCapabilities()`; a typed getter and setter for each of 30 settings (`setIso()`, `setAperture()`, `setWhiteBalance()` …); `setControl(id, value)` |
+| **Settings** | `getCapabilities()`; a typed getter and setter for each of 33 settings (`setIso()`, `setAperture()`, `setWhiteBalance()` …); `setControl(id, value)` |
 | **Photos** | `takePhoto({ destination: 'card' \| 'computer' \| 'computerOnly', autofocus, download, rawCompression, includeInfo })` |
 | **Focus and zoom** | `autofocus()`, `setFocusPoint(x, y)`, `resetFocusPoint()`, `nudgeFocus()`, `zoomTo(mm)`, `startZoom()`, `stopZoom()` |
 | **Live view** | `getLiveViewFrame()`: a JPEG, with focus frames where the camera reports them |

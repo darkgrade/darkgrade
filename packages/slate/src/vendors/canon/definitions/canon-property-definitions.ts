@@ -383,6 +383,22 @@ export const CanonSubjectToDetect = enumProperty(0xd229, 'CanonSubjectToDetect',
  * taken at each carried ExifTool's Canon AFConfig EyeDetection 0 Off, 1 Auto, 2 Left Eye, 3 Right Eye in
  * their maker notes (darkgrade02, 2026-12-02). With no subject to detect the camera offers only 0.
  */
+/** Movie recording level of the built-in microphone (EDSDK 13.21.10 §5.2.123, kEdsPropID_MovieRecVolume_IntMic -> 0xD25E): 0 to 63. */
+export const CanonMovieRecVolumeIntMic = uint32Property(0xd25e, 'CanonMovieRecVolumeIntMic', 'Built-in microphone recording level, 0 to 63')
+
+/** Lens IS (EDSDK 13.21.10 §5.2.119, kEdsPropID_LensIsSetting -> 0xD295): 0 Normal, 1 IS Force OFF. */
+export const CanonLensIsSetting = enumProperty(0xd295, 'CanonLensIsSetting', 'Lens image stabiliser', 'uint32', [
+    { value: 0, name: 'Normal', description: 'Normal' },
+    { value: 1, name: 'IS Force OFF', description: 'IS forced off' },
+])
+
+/** Shutter mode (EDSDK 13.21.10 §5.2.110, kEdsPropID_ShutterType -> 0xD21A): 0 Elec. 1st-curtain, 2 Mechanical, 3 Electronic. */
+export const CanonShutterType = enumProperty(0xd21a, 'CanonShutterType', 'Shutter mode', 'uint32', [
+    { value: 0, name: 'Elec. 1st-curtain', description: 'Electronic first curtain' },
+    { value: 2, name: 'Mechanical', description: 'Mechanical' },
+    { value: 3, name: 'Electronic', description: 'Electronic' },
+])
+
 export const CanonEyeDetection = enumProperty(0xd12c, 'CanonEyeDetection', 'Eye detection', 'uint32', [
     { value: 0, name: 'Off', description: 'Eye detection off' },
     { value: 1, name: 'Auto', description: 'Either eye' },
@@ -508,6 +524,9 @@ export const canonPropertyRegistry = {
     CanonMultiAspect,
     CanonSubjectToDetect,
     CanonEyeDetection,
+    CanonLensIsSetting,
+    CanonShutterType,
+    CanonMovieRecVolumeIntMic,
     CanonDigitalZoom,
     CanonMovieServoAutofocus,
     CanonLiveViewMode,

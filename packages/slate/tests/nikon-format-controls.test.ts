@@ -38,6 +38,10 @@ const code = {
     movieMicrophone: 0xd0a2,
     movieExposureBias: 0xd1ab,
     movieMetering: 0xd1af,
+    vibrationReduction: 0xd138,
+    movieVibrationReduction: 0xd1f9,
+    shutterType: 0xd20d,
+    movieMicrophoneLevel: 0xd0a8,
 }
 
 /** "Image size/frame rate" as the Z6 III packs it: width, height, rate, then scan and special shooting. */
@@ -55,6 +59,7 @@ interface Property {
     datatype: number
     current: number | bigint
     choices?: (number | bigint)[]
+    range?: [number, number, number]
     writable?: boolean
     /** Advertised, but its descriptor read answers DevicePropNotSupported (0x200A), as Nikon bodies sometimes do. */
     unsupported?: boolean
@@ -233,6 +238,20 @@ describe('Nikon video settings', () => {
         ])
     })
 
+    it('offers video stabilisation and the manual audio level on the camera scale', async () => {
+        const { camera, writes } = nikonBody('video', {
+            [code.movieVibrationReduction]: { datatype: UINT8, current: 100, choices: [0, 1, 2, 100] },
+            [code.movieMicrophoneLevel]: { datatype: UINT8, current: 15, range: [1, 20, 1] },
+        })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.imageStabilization).toMatchObject({ value: 'Same as photo', allowedValues: ['Off', 'On', 'Sports', 'Same as photo'] })
+        expect(controls.audioLevel).toMatchObject({ value: '15', range: { minimum: 1, maximum: 20, step: 1 } })
+        expect(await camera.setImageStabilization('Off')).toBe('Off')
+        expect(await camera.setAudioLevel(18)).toBe(18)
+        await expect(camera.setAudioLevel(25)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([{ code: code.movieVibrationReduction, value: 0 }, { code: code.movieMicrophoneLevel, value: 18 }])
+    })
+
     it('offers the tone mode of the current file type as the picture profile', async () => {
         const { camera, writes } = nikonBody('video')
         expect((await camera.getCapabilities()).controls.pictureProfile).toMatchObject({ value: 'SDR', allowedValues: ['SDR', 'N-Log', 'HLG'], writable: true })
@@ -324,6 +343,19 @@ describe('Nikon photo settings', () => {
         const { camera, writes } = nikonBody('photo')
         await camera.setControl('jpegQuality', 'Normal')
         expect(writes).toEqual([{ code: code.imageQuality, value: 10 }])
+    })
+
+    it('offers photo stabilisation and the shutter type', async () => {
+        const { camera, writes } = nikonBody('photo', {
+            [code.vibrationReduction]: { datatype: UINT8, current: 1, choices: [0, 1, 2] },
+            [code.shutterType]: { datatype: UINT8, current: 2, choices: [0, 1, 2, 3] },
+        })
+        const { controls } = await camera.getCapabilities()
+        expect(controls.imageStabilization).toMatchObject({ value: 'On', allowedValues: ['Off', 'On', 'Sports'] })
+        expect(controls.shutterType).toMatchObject({ value: 'Auto', allowedValues: ['Mechanical', 'Electronic front curtain', 'Auto', 'Electronic'] })
+        expect(await camera.setShutterType('Electronic')).toBe('Electronic')
+        expect(await camera.setImageStabilization('Sports')).toBe('Sports')
+        expect(writes).toEqual([{ code: code.shutterType, value: 3 }, { code: code.vibrationReduction, value: 2 }])
     })
 
     it('offers the photo tone mode (SDR or HLG) as the picture profile', async () => {

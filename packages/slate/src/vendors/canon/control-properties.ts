@@ -42,6 +42,9 @@ export const canonControlProperties = {
     photoSize: [CanonPhotoSize],
     jpegQuality: [CanonJpegQuality],
     rawCompression: [CanonRawCompression],
+    imageStabilization: [canon.CanonLensIsSetting],
+    shutterType: [canon.CanonShutterType],
+    audioLevel: [canon.CanonMovieRecVolumeIntMic],
     aspectRatio: [canon.CanonMultiAspect],
     digitalZoom: [canon.CanonDigitalZoom],
     // "Subject to detect" (0xD229) as two settings, see `@vendors/canon/control-views`.
@@ -157,7 +160,16 @@ const canonDetectionSubjects = {
     Auto: 'Auto',
 } as const satisfies Names<CodecType<typeof CanonDetectionSubject.codec>>
 
+const canonStabilization = { Normal: 'On', 'IS Force OFF': 'Off' } as const satisfies Names<CodecType<typeof canon.CanonLensIsSetting.codec>>
+const canonShutterTypes = {
+    'Elec. 1st-curtain': 'Electronic front curtain',
+    Mechanical: 'Mechanical',
+    Electronic: 'Electronic',
+} as const satisfies Names<CodecType<typeof canon.CanonShutterType.codec>>
+
 export const canonControlValueNames = {
+    imageStabilization: { CanonLensIsSetting: canonStabilization },
+    shutterType: { CanonShutterType: canonShutterTypes },
     focusMode: { CanonFocusMode: canonFocusModes, CanonMovieServoAutofocus: canonMovieServo },
     focusArea: { CanonLiveViewAutofocusMode: canonFocusAreas },
     continuousAutofocus: { CanonContinuousAutofocus: canonContinuous },

@@ -46,6 +46,8 @@ export const nikonPhotoControlProperties = {
     detectionSubject: [nikonView.NikonDetectionSubject],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
     pictureProfile: [nikonFormat.NikonToneMode],
+    imageStabilization: [nikonFormat.NikonVibrationReduction],
+    shutterType: [nikonFormat.NikonShutterType],
 } as const satisfies ControlPropertyMap
 
 /**
@@ -75,6 +77,8 @@ export const nikonMovieControlProperties = {
     digitalZoom: [nikonFormat.NikonHiResZoom],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
     audioRecording: [nikonFormat.NikonMovieMicrophoneLevel],
+    imageStabilization: [nikonFormat.NikonMovieVibrationReduction],
+    audioLevel: [nikonFormat.NikonMovieMicrophoneLevelValue],
     // The tone mode of the current 10-bit file type; `nikonStates` keeps only that one (none for 8-bit).
     pictureProfile: [
         nikonFormat.NikonMovieH265ToneMode,
@@ -151,6 +155,17 @@ const nikonDetectionSubjects = {
     Planes: 'Planes',
 } as const satisfies Names<CodecType<typeof nikonView.NikonDetectionSubject.codec>>
 
+const nikonStabilization = { Off: 'Off', Normal: 'On', Sports: 'Sports' } as const satisfies Names<CodecType<typeof nikonFormat.NikonVibrationReduction.codec>>
+const nikonMovieStabilization = { ...nikonStabilization, 'Same as photo settings': 'Same as photo' } as const satisfies Names<
+    CodecType<typeof nikonFormat.NikonMovieVibrationReduction.codec>
+>
+const nikonShutterTypes = {
+    'Mechanical shutter': 'Mechanical',
+    'Electronic front-curtain shutter': 'Electronic front curtain',
+    Auto: 'Auto',
+    'Electronic shutter': 'Electronic',
+} as const satisfies Names<CodecType<typeof nikonFormat.NikonShutterType.codec>>
+
 /** The canonical name of each Nikon value, per setting and property (see `sonyControlValueNames`). */
 export const nikonPhotoControlValueNames = {
     focusMode: { NikonStillFocusMode: nikonFocusModes, FocusMode: nikonStandardFocusModes },
@@ -158,6 +173,8 @@ export const nikonPhotoControlValueNames = {
     subjectDetection: { NikonSubjectDetection: onOff },
     detectionSubject: { NikonDetectionSubject: nikonDetectionSubjects },
     liveViewQuality: liveViewValueNames,
+    imageStabilization: { NikonVibrationReduction: nikonStabilization },
+    shutterType: { NikonShutterType: nikonShutterTypes },
 } as const satisfies ControlValueNameTable
 
 export const nikonMovieControlValueNames = {
@@ -167,4 +184,5 @@ export const nikonMovieControlValueNames = {
     detectionSubject: { NikonMovieDetectionSubject: nikonDetectionSubjects },
     digitalZoom: videoValueNames,
     liveViewQuality: liveViewValueNames,
+    imageStabilization: { NikonMovieVibrationReduction: nikonMovieStabilization },
 } as const satisfies ControlValueNameTable

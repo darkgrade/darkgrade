@@ -1,3 +1,4 @@
+import { isNumericControl } from '@camera/controls'
 import type { CameraControlId } from '@camera/controls'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { parseExposureTime } from '@camera/exposure-time'
@@ -272,7 +273,7 @@ export async function writeNikonControl(driver: NikonCamera, { id, state, reques
         target === undefined &&
         descriptor.formFlag === 1 &&
         state.range &&
-        (id === 'colorTemperature' || id === 'shutterSpeed' || canonicalRange(id, property.name))
+        (isNumericControl(id) || id === 'shutterSpeed' || canonicalRange(id, property.name))
     ) {
         const numeric = property.name === 'MovieShutterAngle' ? parseExposureTime(requested) : undefined
         const canonicalWire = canonicalRangeWireValue(id, property.name, requested)

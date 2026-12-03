@@ -1,3 +1,4 @@
+import { isNumericControl } from '@camera/controls'
 import { cameraOperations } from '@runtime/camera-operations'
 import type { Camera } from '@camera/index'
 import { callFromSurface, type CallSurface } from '@core/call-context'
@@ -158,8 +159,8 @@ function argumentsFor(operation: CameraOperationDescription, input: Record<strin
             if (typeof options === 'object' && options) Reflect.set(options, parameter.property, value)
         }
     }
-    // Kelvin is a number to the library; on the command line and in MCP it arrives as text.
-    if (operation.name === 'setControl' && values[0] === 'colorTemperature' && typeof values[1] === 'string' && values[1].trim())
+    // Kelvin and the audio level are numbers to the library; on the command line and in MCP they arrive as text.
+    if (operation.name === 'setControl' && isNumericControl(values[0]) && typeof values[1] === 'string' && values[1].trim())
         values[1] = Number.isFinite(Number(values[1])) ? Number(values[1]) : values[1]
     return values
 }

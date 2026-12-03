@@ -88,6 +88,9 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "focusArea",
                     "subjectDetection",
                     "continuousAutofocus",
+                    "imageStabilization",
+                    "audioLevel",
+                    "shutterType",
                     "detectionSubject",
                     "eyeSelection",
                     "photoFormat",
@@ -458,6 +461,21 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
     {
         "name": "getContinuousAutofocus",
         "summary": "The current continuous AF",
+        "parameters": []
+    },
+    {
+        "name": "getImageStabilization",
+        "summary": "The current image stabilisation",
+        "parameters": []
+    },
+    {
+        "name": "getAudioLevel",
+        "summary": "The current audio level",
+        "parameters": []
+    },
+    {
+        "name": "getShutterType",
+        "summary": "The current shutter type",
         "parameters": []
     },
     {
@@ -1128,6 +1146,57 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 ],
                 "required": true,
                 "description": "the new continuous AF",
+                "argument": 0
+            }
+        ]
+    },
+    {
+        "name": "setImageStabilization",
+        "summary": "Sets the image stabilisation and returns the value read back",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "choice",
+                "choices": [
+                    "Off",
+                    "On",
+                    "Same as photo",
+                    "Sports"
+                ],
+                "required": true,
+                "description": "the new image stabilisation",
+                "argument": 0
+            }
+        ]
+    },
+    {
+        "name": "setAudioLevel",
+        "summary": "Sets the audio level and returns the value read back",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "number",
+                "required": true,
+                "description": "the new audio level",
+                "argument": 0
+            }
+        ]
+    },
+    {
+        "name": "setShutterType",
+        "summary": "Sets the shutter type and returns the value read back",
+        "parameters": [
+            {
+                "name": "value",
+                "type": "choice",
+                "choices": [
+                    "Auto",
+                    "Mechanical",
+                    "Electronic",
+                    "Electronic front curtain"
+                ],
+                "required": true,
+                "description": "the new shutter type",
                 "argument": 0
             }
         ]

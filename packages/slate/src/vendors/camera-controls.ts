@@ -1,14 +1,12 @@
 import { CameraConfirmationError, confirmCameraValue } from '@camera/confirmation'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
-import {
-    cameraControlDefinitions,
+import { cameraControlDefinitions,
     type CameraCapabilities,
     type CameraControlId,
     type CameraControlInputs,
     type CameraControlState,
     type UnrecognizedValues,
-    withoutInapplicableValues,
-} from '@camera/controls'
+    withoutInapplicableValues, isNumericControl } from '@camera/controls'
 import {
     exposureSeconds,
     matchExposureTime,
@@ -239,8 +237,8 @@ export async function writeCameraControl<Id extends CameraControlId>(
     } else {
         // Kelvin is typed as a number, but the capabilities list it as strings ("2500"): accept either
         // spelling of the same whole number, so every advertised choice can be written back.
-        const kelvin = id === 'colorTemperature' ? kelvinInput(value) : undefined
-        if (id === 'colorTemperature' ? kelvin === undefined : typeof value !== 'string')
+        const kelvin = isNumericControl(id) ? kelvinInput(value) : undefined
+        if (isNumericControl(id) ? kelvin === undefined : typeof value !== 'string')
             throw new CameraRefusedError(id, `Invalid ${id} value`)
         requested = kelvin !== undefined ? String(kelvin) : canonicalControlInput(id, String(value))
         if (state.allowedValues && !state.allowedValues.includes(requested))

@@ -204,6 +204,12 @@ export type FocusMode = NamedControlValue<'focusMode'>
 export type FocusArea = NamedControlValue<'focusArea'>
 /** Whether the camera looks for faces, eyes and other subjects to focus on. */
 export type SubjectDetection = NamedControlValue<'subjectDetection'>
+/** The movie sound recording level, on the camera's own scale (see the audioLevel setting). */
+export type AudioLevel = number
+/** Image stabilisation: Off, On, or a body's own mode (Nikon Sports, Sony Active). */
+export type ImageStabilization = NamedControlValue<'imageStabilization'>
+/** The shutter a photo uses: Mechanical, Electronic front curtain, Electronic, or Auto. */
+export type ShutterType = NamedControlValue<'shutterType'>
 /** Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off. */
 export type ContinuousAutofocus = NamedControlValue<'continuousAutofocus'>
 /** What subject detection looks for: People, Animals, Birds, ... */

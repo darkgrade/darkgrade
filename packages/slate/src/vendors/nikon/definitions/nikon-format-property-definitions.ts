@@ -2,7 +2,7 @@ import * as standard from '@ptp/definitions/property-definitions'
 import { createOpenEnumCodec } from '@ptp/types/codec'
 import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import type { PropertyDefinition } from '@ptp/types/property'
-import { enumProperty, uint64Property } from '@vendors/nikon/definitions/nikon-shooting-property-definitions'
+import { enumProperty, scalarProperty, uint64Property } from '@vendors/nikon/definitions/nikon-shooting-property-definitions'
 
 /*
  * Movie format, subject detection, image area, Hi-Res Zoom and live-view size, from the Nikon Z6 III
@@ -165,7 +165,38 @@ export const NikonMovieMicrophoneLevel = enumProperty('NikonMovieMicrophoneLevel
     { value: 2, name: 'Off', description: 'Recording off' },
 ] as const)
 
+/**
+ * Vibration reduction (§6.5.2.70 photo, §6.5.3.68 video): 0 Off, 1 Normal (On with a lens that has no
+ * Sports mode), 2 Sports; video adds 100, the photo setting.
+ */
+export const NikonVibrationReduction = enumProperty('NikonVibrationReduction', 0xd138, 'uint8', 'Photo vibration reduction', [
+    { value: 0, name: 'Off', description: 'Off' },
+    { value: 1, name: 'Normal', description: 'Normal (On with a lens without Sports)' },
+    { value: 2, name: 'Sports', description: 'Sports' },
+] as const)
+export const NikonMovieVibrationReduction = enumProperty('NikonMovieVibrationReduction', 0xd1f9, 'uint8', 'Video vibration reduction', [
+    { value: 0, name: 'Off', description: 'Off' },
+    { value: 1, name: 'Normal', description: 'Normal (On with a lens without Sports)' },
+    { value: 2, name: 'Sports', description: 'Sports' },
+    { value: 100, name: 'Same as photo settings', description: 'Same as the photo setting' },
+] as const)
+
+/** "Audio input sensitivity - Manual sensitivity" (§6.5.3.72): 1 to 20, settable only at Manual sensitivity. */
+export const NikonMovieMicrophoneLevelValue = scalarProperty('NikonMovieMicrophoneLevelValue', 0xd0a8, 'uint8', 'Video manual audio input sensitivity, 1 to 20')
+
+/** Shutter type (§6.5.4.20): 0 mechanical, 1 electronic front curtain, 2 auto, 3 electronic. */
+export const NikonShutterType = enumProperty('NikonShutterType', 0xd20d, 'uint8', 'Shutter type', [
+    { value: 0, name: 'Mechanical shutter', description: 'Mechanical shutter' },
+    { value: 1, name: 'Electronic front-curtain shutter', description: 'Electronic front-curtain shutter' },
+    { value: 2, name: 'Auto', description: 'Auto' },
+    { value: 3, name: 'Electronic shutter', description: 'Electronic shutter' },
+] as const)
+
 export const nikonFormatPropertyRegistry = {
+    NikonVibrationReduction,
+    NikonMovieVibrationReduction,
+    NikonShutterType,
+    NikonMovieMicrophoneLevelValue,
     NikonMovieExposureBiasCompensation,
     NikonMovieExposureMeteringMode,
     NikonMovieMicrophoneLevel,
