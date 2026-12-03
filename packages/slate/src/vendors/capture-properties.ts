@@ -22,3 +22,12 @@ export function capturePropertyCodes(vendorId: number): Set<number> {
             .map(property => property.code)
     )
 }
+
+/**
+ * The text controls a profile capture keeps, with the only values it accepts: a Nikon's standard
+ * ImageSize (0x5003) is pixel sizes (`6048x4032`). Without it, Matrix could not read a Nikon's photo
+ * size, so getCapabilities could not run on a captured Nikon profile (2026-12-02). Never telemetry.
+ */
+export const captureTextProperties: Readonly<Record<number, Readonly<Record<number, RegExp>>>> = {
+    0x04b0: { 0x5003: /^\d{2,5}x\d{2,5}$/ },
+}

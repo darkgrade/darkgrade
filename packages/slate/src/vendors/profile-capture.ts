@@ -11,7 +11,7 @@ import { createCanonRegistry, createNikonRegistry, createSonyRegistry, type Regi
 import type { OperationDefinition } from '@ptp/types/operation'
 import type { TransportInterface } from '@transport/interfaces/transport.interface'
 import { recordPtpTransport, type CapturedPtpTransaction } from '@transport/ptp-trace'
-import { capturePropertyCodes, captureRegistry } from '@vendors/capture-properties'
+import { capturePropertyCodes, captureRegistry, captureTextProperties } from '@vendors/capture-properties'
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
 import { decodeNikonVendorCodes } from '@vendors/nikon/vendor-codes'
 import { qualifyProfileProperty } from '@vendors/profile-qualification'
@@ -184,6 +184,19 @@ export function sanitizeProfileTransaction(
     if (answered && numericCapabilityPayload(answered, vendorId, transaction.operation)) {
         result.response.data = hex(answered)
         return result
+    }
+    const text = captureTextProperties[vendorId]?.[property]
+    if (text && answered && response.code === 0x2001 && !dataFromHost && [0x1014, 0x943a].includes(transaction.operation)) {
+        // A text descriptor is kept only whole, and only when every value it carries has the accepted shape;
+        // anything else stays out like any unscoped payload.
+        const decoded = new DevicePropDescCodec(captureRegistry(vendorId), transaction.operation === 0x943a).decode(answered)
+        const { devicePropertyCode, dataType, factoryDefaultValue, currentValueRaw, supportedValuesRaw, formFlag } = decoded.value
+        const values = [factoryDefaultValue, currentValueRaw, ...(supportedValuesRaw ?? [])]
+        if (devicePropertyCode === property && dataType === 0xffff && decoded.bytesRead === answered.length &&
+            (formFlag === 0 || formFlag === 2) && values.every(value => typeof value === 'string' && text.test(value))) {
+            result.response.data = hex(answered)
+            return result
+        }
     }
     if (propertyOperation && safe.has(property)) {
         if (answered && [0x1014, 0x943a, 0x9251].includes(transaction.operation)) {
@@ -358,7 +371,8 @@ export async function captureCameraProfile(source: TransportInterface, options: 
             Object.assign(device, { manufacturer: identity.manufacturer, model: identity.model, firmware: identity.deviceVersion })
             const supported = new Set(identity.operationsSupportedRaw)
             const safe = capturePropertyCodes(options.vendorId)
-            let properties = identity.devicePropertiesSupported.filter(code => safe.has(code))
+            const text = captureTextProperties[options.vendorId] ?? {}
+            let properties = identity.devicePropertiesSupported.filter(code => safe.has(code) || code in text)
             if (options.vendorId === 0x054c && options.initialize && supported.has(0x9209)) {
                 await check('sony-property-inventory', () =>
                     send(createSonyRegistry(true).operations.SDIO_GetAllExtDevicePropInfo, {
