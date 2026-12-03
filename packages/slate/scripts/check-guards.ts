@@ -15,7 +15,7 @@
 import { Camera } from '@camera/index'
 import { cameraOperationsPath, cameraOperationsSource, vocabularyPagePath, vocabularyPageSource } from '@scripts/generate-camera-operations'
 import { surfaceOperations } from '@runtime/operations'
-import { vocabularyFailures, type PublishedName } from '@camera/vocabulary'
+import { valueVocabularyFailures, vocabularyFailures, type PublishedName } from '@camera/vocabulary'
 import { rootCommand, type CommandDefinition } from '@cli/commands'
 import { registerCameraTools } from '@runtime/mcp'
 import type { CameraClient } from '@runtime/runtime'
@@ -187,6 +187,16 @@ function checkVocabulary() {
         ...cliCommandPaths().map(name => ({ surface: 'CLI command' as const, name })),
     ]
     failures.push(...vocabularyFailures(published))
+    // Each setting's offered value names, from its setter's `value` choices in the generated operation table.
+    const values = Object.fromEntries(
+        surfaceOperations()
+            .filter(operation => /^set[A-Z]/.test(operation.name))
+            .map(operation => [
+                operation.name[3]!.toLowerCase() + operation.name.slice(4),
+                (operation.parameters.find(parameter => parameter.name === 'value')?.choices ?? []).map(String),
+            ])
+    )
+    failures.push(...valueVocabularyFailures(values))
 }
 
 /** Tracked paths that look like a vendor SDK's files: native libraries, SDK names, Nikon modules. */

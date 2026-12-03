@@ -207,6 +207,30 @@ describe('explicit profile capture', () => {
         expect(sanitizeProfileTransaction(privateWrite, 0x04a9, []).dataFromHost).toBeUndefined()
         expect(sanitizeProfileTransaction({ ...write, operation: 0x9205, parameters: [0xd21e, 1], dataFromHost: codecs.uint32.encode(800) }, 0x054c, []).dataFromHost).toBe('20030000')
     })
+    it("keeps a Nikon's ImageSize descriptor only when every value is a pixel size", () => {
+        // Matrix needs it to read a Nikon's photo size; any other text stays out (2026-12-02).
+        const ptpString = (value: string) => {
+            const units = [...value].map(char => char.charCodeAt(0))
+            const bytes = new Uint8Array(1 + (units.length + 1) * 2)
+            bytes[0] = units.length + 1
+            units.forEach((unit, index) => { bytes[1 + index * 2] = unit & 0xff; bytes[2 + index * 2] = unit >> 8 })
+            return bytes
+        }
+        const descriptor = (values: string[]) => {
+            const header = new Uint8Array(7)
+            new DataView(header.buffer).setUint32(0, 0x5003, true)
+            new DataView(header.buffer).setUint16(4, 0xffff, true)
+            header[6] = 1
+            const count = new Uint8Array(2)
+            new DataView(count.buffer).setUint16(0, values.length, true)
+            return join(header, ptpString(values[0]!), ptpString(values[0]!), Uint8Array.of(2), count, ...values.map(ptpString))
+        }
+        const read = (data: Uint8Array) => ({ operation: 0x943a, transactionId: 3, parameters: [0x5003], response: { code: 0x2001, parameters: [], data } })
+        const sizes = descriptor(['6048x4032', '4528x3024', '3024x2016'])
+        expect(sanitizeProfileTransaction(read(sizes), 0x04b0, []).response.data).toBe(Buffer.from(sizes).toString('hex'))
+        expect(sanitizeProfileTransaction(read(descriptor(['6048x4032', 'Owner name'])), 0x04b0, []).response.data).toBeUndefined()
+        expect(sanitizeProfileTransaction(read(sizes), 0x04a9, []).response.data).toBeUndefined()
+    })
     it('captures complete identity and numeric descriptors without writes, serials or private text properties', async () => {
         const { transport, commands, descriptor } = fixture()
         const result = await captureCameraProfile(transport, { vendorId: 0x1234, productId: 1, revision: 'fixture' })

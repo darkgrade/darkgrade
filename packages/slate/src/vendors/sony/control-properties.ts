@@ -24,10 +24,9 @@ import type { SonyFocusAreaName } from '@vendors/sony/definitions/sony-property-
  * photoVideoMode is the photo and movie halves of the exposure program, composed in
  * `@vendors/photo-video-mode`.
  *
- * Sony's AudioRecording (0xd0d2) is not mapped: its value meanings are undocumented, and on the
- * a7 V (2026-11-24) a take recorded with raw 0 still carried a sound track, like one with raw 1.
- * Until the meaning is measured from the audio samples or documented, audioRecording is
- * unsupported on Sony rather than a confirmed "Off" that may still record sound.
+ * Sony's AudioRecording (0xd0d2): at raw 0 an FX2 clip still carried a 48 kHz PCM track, but of digital
+ * silence (-91 dB, every sample zero), and at raw 1 the room's sound (mean -43 dB) (darkgrade02,
+ * 2026-12-02). That explains the a7 V take at raw 0 that carried a track (2026-11-24): Off records none.
  */
 export const sonyControlProperties = {
     shutterSpeed: [sony.ShutterSpeed],
@@ -57,6 +56,19 @@ export const sonyControlProperties = {
     frameRate: [sony.MovieRecordingFrameRate],
     digitalZoom: [sony.ZoomSetting],
     liveViewQuality: [sony.LiveViewImageQuality],
+    // Pre-AF: focusing before a half-press, Canon's "Continuous AF".
+    continuousAutofocus: [sony.PreAF],
+    rawCompression: [sony.RawFileCompressionType],
+    audioRecording: [sony.AudioRecording],
+    audioLevel: [sony.AudioInputMasterLevel],
+    // Photo SteadyShot; in video mode `observeControlStates` puts the movie SteadyShot first.
+    imageStabilization: [sony.ImageStabilizationSteadyShot],
+    shutterType: [sony.ShutterType],
+} as const satisfies ControlPropertyMap
+
+/** The movie half of a Sony setting with one property per half: its mapping in video mode. */
+export const sonyMovieControlProperties = {
+    imageStabilization: [sony.MovieImageStabilizationSteadyShot, sony.ImageStabilizationSteadyShot],
 } as const satisfies ControlPropertyMap
 
 /** A signed stop count, with or without Sony's `EV` suffix (`+0.3 EV`, `-1`, `0.7`). */
@@ -227,6 +239,12 @@ export const sonyControlValueNames = {
     subjectDetection: { SubjectRecognitionInAF: onOff },
     detectionSubject: { RecognitionTarget: sonyDetectionSubjects },
     eyeSelection: { RightLeftEyeSelect: sonyEyes },
+    continuousAutofocus: { PreAF: onOff },
+    imageStabilization: {
+        ImageStabilizationSteadyShot: onOff,
+        MovieImageStabilizationSteadyShot: { Off: 'Off', Standard: 'On', Active: 'Active', 'Dynamic Active': 'Dynamic Active' },
+    },
+    shutterType: { ShutterType: { Auto: 'Auto', Mechanical: 'Mechanical', Electronic: 'Electronic' } },
     digitalZoom: videoValueNames,
     liveViewQuality: liveViewValueNames,
 } as const satisfies ControlValueNameTable

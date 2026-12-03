@@ -522,11 +522,12 @@ describe('digitalZoom and liveViewQuality typed settings', () => {
         expect((await camera.getCapabilities()).controls.liveViewQuality?.allowedValues).toEqual(['Low', 'High'])
     })
 
-    it('reports both settings unsupported on Canon, Nikon and standard bodies', async () => {
-        for (const { camera } of [canonBody(), nikonBody(), standardBody()]) {
+    it('reports both settings unsupported where the body has no such property', async () => {
+        for (const { camera } of [canonBody(), nikonBody(), standardBody()])
             expect(await camera.getDigitalZoom().catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
+        // Canon's live-view quality is the size in its live-view output (see focus-operations.test.ts).
+        for (const { camera } of [nikonBody(), standardBody()])
             expect(await camera.setLiveViewQuality('High').catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
-        }
     })
 })
 
@@ -884,7 +885,9 @@ describe('zoom on bodies without a zoom command', () => {
             expect(await camera.zoomTo(35).catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
             expect(operations?.stopZoom).toMatchObject({ supported: false })
             expect(await camera.stopZoom().catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
-            expect(sent).toHaveLength(before)
+            // Canon and Nikon read the attached lens fresh first (their event inventory, their advertised operations);
+            // nothing but those reads is sent.
+            expect(sent.slice(before).filter(name => name !== 'GetDeviceInfo' && name !== 'CanonGetEventData')).toEqual([])
         }
     })
 })

@@ -40,36 +40,55 @@ export const cameraControlDefinitions = {
         label: 'Look',
         aliases: ['look', 'picture style', 'picture control', 'creative look', 'creative style', 'film simulation'],
     },
-    pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log'] },
+    pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log', 'tone mode', 'N-Log', 'HLG'] },
     focusMode: {
         label: 'Focus mode',
         aliases: ['focus mode', 'One-Shot', 'AI Servo', 'AF-S', 'AF-C', 'AF-F', 'DMF', 'Movie Servo AF', 'movie servo autofocus'],
     },
-    focusArea: { label: 'Focus area', aliases: ['focus area', 'AF area', 'AF method'] },
+    focusArea: { label: 'Focus area', aliases: ['focus area', 'AF area', 'AF method', 'AF-area mode'] },
     subjectDetection: {
         label: 'Subject detection',
-        aliases: ['subject recognition', 'subjectRecognition', 'eye tracking', 'eye AF', 'face detection', 'subject detection'],
+        aliases: ['subject recognition', 'subjectRecognition', 'eye tracking', 'eye AF', 'face detection', 'subject detection', 'face and eye detection'],
     },
     detectionSubject: {
         label: 'Detection subject',
-        aliases: ['recognition target', 'recognitionTarget', 'subject to detect', 'detection subject'],
+        aliases: ['recognition target', 'recognitionTarget', 'subject to detect', 'detection subject', 'tracking object'],
     },
-    eyeSelection: { label: 'Eye selection', aliases: ['eye select', 'eyeSelect', 'eye selection'] },
+    eyeSelection: { label: 'Eye selection', aliases: ['eye select', 'eyeSelect', 'eye selection', 'eye detection'] },
     /**
      * Canon's Continuous AF: in One-Shot it keeps the lens roughly focused before the AF press, then
      * locks like One-Shot. That is not AF-C, so it is a setting of its own, present only where offered.
      */
-    continuousAutofocus: { label: 'Continuous AF', aliases: ['continuous AF', 'continuous autofocus'] },
+    continuousAutofocus: { label: 'Continuous AF', aliases: ['continuous AF', 'continuous autofocus', 'Pre-AF', 'pre AF'] },
     photoFormat: {
         label: 'Photo format',
         aliases: ['still format', 'stillFormat', 'image format', 'imageFormat', 'file format', 'file type', 'image quality'],
     },
-    photoSize: { label: 'Photo size', aliases: ['image size', 'imageSize'] },
-    aspectRatio: { label: 'Aspect ratio', aliases: ['aspect ratio'] },
-    jpegQuality: { label: 'JPEG quality', aliases: ['jpeg quality'] },
-    rawCompression: { label: 'RAW compression', aliases: ['raw compression', 'NEF compression', 'raw file type'] },
+    photoSize: { label: 'Photo size', aliases: ['image size', 'imageSize', 'jpeg size'] },
+    aspectRatio: { label: 'Aspect ratio', aliases: ['aspect ratio', 'image area', 'cropping'] },
+    jpegQuality: { label: 'JPEG quality', aliases: ['jpeg quality', 'jpeg compression'] },
+    rawCompression: { label: 'RAW compression', aliases: ['raw compression', 'NEF compression', 'raw file type', 'ARW compression'] },
     flashMode: { label: 'Flash', aliases: ['flash mode', 'flash'] },
-    videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format'] },
+    /** Lens and in-body stabilisation together, as each body's menu offers it: Off, On, and a brand's own modes. */
+    imageStabilization: {
+        label: 'Image stabilisation',
+        aliases: ['image stabilisation', 'image stabilization', 'stabilization', 'stabilisation', 'IBIS', 'SteadyShot', 'steady shot', 'vibration reduction', 'VR', 'lens IS'],
+    },
+    /**
+     * The movie sound recording level, on the camera's own scale (Canon 0 to 63, Nikon 1 to 20, Sony its
+     * advertised range): `allowedValues` or `range` say what this body takes. Whether sound is recorded at
+     * all is audioRecording.
+     */
+    audioLevel: {
+        label: 'Audio level',
+        aliases: ['audio level', 'audio input level', 'recording level', 'record level', 'mic level', 'microphone level', 'audio input sensitivity'],
+    },
+    /** Which shutter takes a photo: mechanical, electronic front curtain, fully electronic, or the camera's choice. */
+    shutterType: {
+        label: 'Shutter type',
+        aliases: ['shutter type', 'electronic shutter', 'silent shutter', 'electronic front curtain', 'front curtain', 'EFCS'],
+    },
+    videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format', 'video file type', 'movie file type'] },
     videoQuality: {
         label: 'Video quality',
         aliases: [
@@ -82,20 +101,37 @@ export const cameraControlDefinitions = {
             'movie quality',
             'movie rec size',
             'frame size',
+            'video size',
+            'movie size',
         ],
     },
-    frameRate: { label: 'Frame rate', aliases: ['fps', 'movie frame rate', 'movieFrameRate'] },
+    frameRate: { label: 'Frame rate', aliases: ['fps', 'movie frame rate', 'movieFrameRate', 'recording frame rate'] },
     audioRecording: { label: 'Audio recording', aliases: ['sound', 'movie audio', 'movie sound', 'sound recording'] },
-    digitalZoom: { label: 'Digital zoom', aliases: ['zoom setting', 'zoomSetting', 'zoom mode', 'zoomMode', 'zoom range'] },
+    digitalZoom: { label: 'Digital zoom', aliases: [
+            'zoom setting',
+            'zoomSetting',
+            'zoom mode',
+            'zoomMode',
+            'zoom range',
+            'Hi-Res Zoom',
+            'digital teleconverter',
+            'clear image zoom',
+            'movie digital zoom',
+        ] },
     liveViewQuality: {
         label: 'Live-view quality',
-        aliases: ['live view quality', 'preview quality', 'live view image quality'],
+        aliases: ['live view quality', 'preview quality', 'live view image quality', 'live view image size', 'live view size', 'live view resolution'],
     },
 } as const
 
 export type CameraControlId = keyof typeof cameraControlDefinitions
+/** The settings whose value is a number on the camera's own scale: colour temperature in Kelvin, the audio level. */
+export const numericControlIds = ['colorTemperature', 'audioLevel'] as const
+export type NumericControlId = (typeof numericControlIds)[number]
+export const isNumericControl = (id: unknown): id is NumericControlId => (numericControlIds as readonly unknown[]).includes(id)
+
 export type CameraControlInputs = {
-    [Id in CameraControlId]: Id extends 'shutterSpeed' ? ExposureTimeInput : Id extends 'colorTemperature' ? number : string
+    [Id in CameraControlId]: Id extends 'shutterSpeed' ? ExposureTimeInput : Id extends NumericControlId ? number : string
 }
 
 /** Raw wire values the camera reported that Slate has no name for, spelled by `unrecognizedValueLabel`. */

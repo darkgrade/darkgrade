@@ -1,5 +1,6 @@
 import { CanonImageFormatCodec } from '@vendors/canon/datasets/canon-image-format-dataset'
 import { CanonMovieFormatCodec } from '@vendors/canon/datasets/canon-movie-format-dataset'
+import { CanonMovieRecordCodec } from '@vendors/canon/datasets/canon-movie-record-dataset'
 import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import { baseCodecs, createEnumCodec, type CodecInstance, type EnumValue, type PTPRegistry } from '@ptp/types/codec'
 import { PropertyAccess, PropertyDefinition } from '@ptp/types/property'
@@ -247,7 +248,8 @@ export const CanonAutoExposureMode = uint16Property(0xd105, 'CanonAutoExposureMo
  * 13.20.21 MultiCamCui sample drivemode_table and libgphoto2 config.c canon_eos_drive_mode
  * (6d5c61ef7687b74fe792e4aeae7fc40f2ad42d88); the EDSDK property ID differs from this PTP code.
  */
-export const CanonDriveMode = enumProperty(0xd106, 'CanonDriveMode', 'Canon Drive Mode', 'uint16', [
+/** Canon drive modes (0xD106); driveMode also offers them with auto exposure bracketing (`@vendors/canon/control-views`). */
+export const canonDriveModes = [
     { value: 0x00, name: 'Single', description: 'Single shooting' },
     { value: 0x01, name: 'Continuous', description: 'Continuous shooting' },
     { value: 0x04, name: 'Continuous high', description: 'High-speed continuous' },
@@ -261,7 +263,9 @@ export const CanonDriveMode = enumProperty(0xd106, 'CanonDriveMode', 'Canon Driv
     { value: 0x14, name: 'Continuous soft', description: 'Silent (soft) continuous shooting' },
     { value: 0x15, name: 'Continuous silent high', description: 'Silent high-speed continuous' },
     { value: 0x16, name: 'Continuous soft low', description: 'Silent (soft) low-speed continuous' },
-])
+] as const
+
+export const CanonDriveMode = enumProperty(0xd106, 'CanonDriveMode', 'Canon Drive Mode', 'uint16', canonDriveModes)
 
 export const CanonMeteringMode = uint16Property(0xd107, 'CanonMeteringMode', 'Canon Metering Mode')
 
@@ -351,17 +355,96 @@ export const CanonMovieSoundRecording = enumProperty(0xd195, 'CanonMovieSoundRec
     { value: 3, name: 'On (manual level)', description: 'Sound recorded at a manually set level' },
 ])
 
+/**
+ * Still crop/aspect ratio: EDSDK 13.21.10 §5.2.93 kEdsPropID_Aspect and libgphoto2 canon_eos_aspectratio
+ * agree on the values. The R6 Mark III and R8 Mark II offer all five (darkgrade01/02, 2026-12-02).
+ */
+export const CanonMultiAspect = enumProperty(0xd194, 'CanonMultiAspect', 'Still crop/aspect ratio', 'uint32', [
+    { value: 0x00, name: '3:2', description: 'Full frame, 3:2' },
+    { value: 0x01, name: '1:1', description: '1:1' },
+    { value: 0x02, name: '4:3', description: '4:3' },
+    { value: 0x07, name: '16:9', description: '16:9' },
+    { value: 0x0d, name: '3:2 (APS-C crop)', description: '1.6x crop, 3:2: an APS-C crop, as Nikon\'s DX' },
+])
+
+/**
+ * "Subject to detect". EDSDK 13.21.10 §5.2.111 kEdsPropID_AFTrackingObject names 1 People, 2 Animals and
+ * 3 Vehicles. On the R6 Mark III 0xD229 offers 0–4 and, set to 0, turned eye detection (0xD12C) off
+ * with no other choice, while at 4 eye detection stayed available (darkgrade02, 2026-12-02): 0 is
+ * None (subject detection off) and 4 is Auto.
+ */
+export const CanonSubjectToDetect = enumProperty(0xd229, 'CanonSubjectToDetect', 'Subject to detect', 'uint32', [
+    { value: 0, name: 'None', description: 'No subject detection' },
+    { value: 1, name: 'People', description: 'People' },
+    { value: 2, name: 'Animals', description: 'Animals' },
+    { value: 3, name: 'Vehicles', description: 'Vehicles' },
+    { value: 4, name: 'Auto', description: 'The camera chooses the subject' },
+])
+
+/**
+ * Eye detection: EDSDK's property table maps kEdsPropID_AFEyeDetect here. An R6 Mark III offers 0–3; photos
+ * taken at each carried ExifTool's Canon AFConfig EyeDetection 0 Off, 1 Auto, 2 Left Eye, 3 Right Eye in
+ * their maker notes (darkgrade02, 2026-12-02). With no subject to detect the camera offers only 0.
+ */
+export const CanonEyeDetection = enumProperty(0xd12c, 'CanonEyeDetection', 'Eye detection', 'uint32', [
+    { value: 0, name: 'Off', description: 'Eye detection off' },
+    { value: 1, name: 'Auto', description: 'Either eye' },
+    { value: 2, name: 'Left Eye', description: "The subject's left eye" },
+    { value: 3, name: 'Right Eye', description: "The subject's right eye" },
+])
+
+/**
+ * Movie recording level of the built-in microphone (EDSDK 13.21.10 §5.2.123, kEdsPropID_MovieRecVolume_IntMic -> 0xD25E): 0 to 63.
+ * Settable only with sound recording at Manual (§6.31.2). An R6 Mark III reports 47 with no choices or range and offers
+ * only On and Off for sound recording in either mode; every write returned DeviceBusy (darkgrade02, 2026-12-03), so
+ * Slate reports the level read only.
+ */
+export const CanonMovieRecVolumeIntMic = uint32Property(0xd25e, 'CanonMovieRecVolumeIntMic', 'Built-in microphone recording level, 0 to 63')
+
+/** Lens IS (EDSDK 13.21.10 §5.2.119, kEdsPropID_LensIsSetting -> 0xD295): 0 Normal, 1 IS Force OFF. */
+export const CanonLensIsSetting = enumProperty(0xd295, 'CanonLensIsSetting', 'Lens image stabiliser', 'uint32', [
+    { value: 0, name: 'Normal', description: 'Normal' },
+    { value: 1, name: 'IS Force OFF', description: 'IS forced off' },
+])
+
+/** Shutter mode (EDSDK 13.21.10 §5.2.110, kEdsPropID_ShutterType -> 0xD21A): 0 Elec. 1st-curtain, 2 Mechanical, 3 Electronic. */
+export const CanonShutterType = enumProperty(0xd21a, 'CanonShutterType', 'Shutter mode', 'uint32', [
+    { value: 0, name: 'Elec. 1st-curtain', description: 'Electronic first curtain' },
+    { value: 2, name: 'Mechanical', description: 'Mechanical' },
+    { value: 3, name: 'Electronic', description: 'Electronic' },
+])
+
+/**
+ * Digital zoom (a digital teleconverter): EDSDK 13.21.10's kEdsPropID_DigitalZoomSetting is this code in the
+ * SDK's own property table. An R6 Mark III offers 10, 20 and 40 in photo mode and only 10 in video; photos
+ * at 20 and 40 kept 6960x4640 with half and a quarter of the field of view (darkgrade02, 2026-12-02).
+ */
+export const CanonDigitalZoom = enumProperty(0xd243, 'CanonDigitalZoom', 'Digital zoom (teleconverter)', 'uint32', [
+    { value: 10, name: 'x1.0', description: 'Off' },
+    { value: 20, name: 'x2.0', description: 'About 2x' },
+    { value: 40, name: 'x4.0', description: 'About 4x' },
+])
+
 export const CanonMovieServoAutofocus = enumProperty(0xd179, 'CanonMovieServoAutofocus', 'Canon Movie Servo AF', 'uint32', [
     { value: 0, name: 'off', description: 'Movie Servo AF off' },
     { value: 1, name: 'on', description: 'Movie Servo AF on' },
 ])
 
 // validated, https://julianschroden.com/post/2023-08-19-remote-live-view-using-ptp-ip-on-canon-eos-cameras/
+/**
+ * Live-view output (EDSDK kEdsPropID_Evf_OutputDevice): bit 0 the camera's screen, bits 1-3 the computer's picture at
+ * its size (libgphoto2 _put_Canon_LiveViewSize: 2 Large, 4 Medium, 8 Small). An R6 Mark III sent 960x640 at 2 and
+ * 480x320 at both 4 and 8 (darkgrade02, 2026-12-03).
+ */
 export const CanonLiveViewMode = enumProperty(0xd1b0, 'CanonLiveViewMode', 'Set live view mode.', 'uint32', [
     { value: 0x0, name: 'NONE', description: 'None' },
     { value: 0x1, name: 'CAMERA', description: 'Camera' },
     { value: 0x2, name: 'HOST', description: 'Host' },
     { value: 0x3, name: 'CAMERA_AND_HOST', description: 'Camera and Host' },
+    { value: 0x4, name: 'HOST_MEDIUM', description: 'Host, medium picture' },
+    { value: 0x5, name: 'CAMERA_AND_HOST_MEDIUM', description: 'Camera and Host, medium picture' },
+    { value: 0x8, name: 'HOST_SMALL', description: 'Host, small picture' },
+    { value: 0x9, name: 'CAMERA_AND_HOST_SMALL', description: 'Camera and Host, small picture' },
 ], UINT16)
 
 /**
@@ -386,6 +469,8 @@ export const CanonRecordStatus = enumProperty(0xd1b8, 'CanonRecordStatus', 'Movi
 export const CanonLvViewTypeSelect = uint16Property(0xd1bc, 'CanonLvViewTypeSelect', 'Canon Live View Type Select')
 export const CanonMovieSize = uint32Property(0xd1bb, 'CanonMovieSize', 'Canon movie recording size/format (camera-specific raw value)')
 
+/** The EOS R movie record (0xD29E): frame size, exact frame rate, container and compression; see its dataset. */
+export const CanonMovieRecord = codecProperty(0xd29e, 'CanonMovieRecord', 'Canon movie frame size, frame rate, container and compression (EOS R)', UINT32, registry => new CanonMovieRecordCodec(registry))
 export const CanonMovieFormat = codecProperty(0xd1cd, 'CanonMovieFormat', 'Canon movie resolution, frame rate, container, and compression', UINT32, registry => new CanonMovieFormatCodec(registry))
 
 export const CanonContinuousAutofocus = enumProperty(0xd1c9, 'CanonContinuousAutofocus', 'Canon continuous autofocus mode', 'uint32', [
@@ -397,6 +482,7 @@ export const CanonFlashChargingState = uint16Property(0xd1c0, 'CanonFlashChargin
 export const CanonAloMode = uint16Property(0xd1c1, 'CanonAloMode', 'Canon ALO Mode')
 export const CanonOneShotRawOn = uint16Property(0xd1c3, 'CanonOneShotRawOn', 'Canon One Shot RAW On')
 export const CanonBrightness = uint16Property(0xd1d5, 'CanonBrightness', 'Canon Brightness')
+/** Auto exposure bracketing step in eighths of a stop, 0 off (libgphoto2 canon_eos_aeb: 3 is 1/3, 4 is 1/2, 8 is 1). */
 export const CanonAeb = uint16Property(0xd1d9, 'CanonAeb', 'Canon Auto Exposure Bracketing')
 export const CanonNetworkServerRegion = uint32Property(0xd14a, 'CanonNetworkServerRegion', 'Canon network server region', 'Get')
 export const CanonNetworkCommunicationMode = uint32Property(0xd175, 'CanonNetworkCommunicationMode', 'Canon network communication mode')
@@ -453,6 +539,13 @@ export const canonPropertyRegistry = {
     CanonPictureStyleExStandard,
     CanonExposureSimMode,
     CanonMovieSoundRecording,
+    CanonMultiAspect,
+    CanonSubjectToDetect,
+    CanonEyeDetection,
+    CanonLensIsSetting,
+    CanonShutterType,
+    CanonMovieRecVolumeIntMic,
+    CanonDigitalZoom,
     CanonMovieServoAutofocus,
     CanonLiveViewMode,
     CanonRecordStatus,
@@ -460,6 +553,7 @@ export const canonPropertyRegistry = {
     CanonLvViewTypeSelect,
     CanonMovieSize,
     CanonMovieFormat,
+    CanonMovieRecord,
     CanonContinuousAutofocus,
     CanonFlashChargingState,
     CanonAloMode,

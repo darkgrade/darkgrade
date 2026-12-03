@@ -7,8 +7,13 @@ import type {
     CameraOperationName,
     Clip,
     ConfirmedPhotoFile,
+    FocusDirection,
+    FocusNudge,
     FocusPointOptions,
     FocusResult,
+    FocusStepSize,
+    ZoomDirection,
+    ZoomOptions,
     LiveViewFrame,
     PhotoRequest,
 } from '@camera/driver'
@@ -28,13 +33,14 @@ import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
 import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-extended-device-info-dataset'
 import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
-import { canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
+import { canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
 import { canonControlProperties } from '@vendors/canon/control-properties'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendors/generic/body-mode'
 import { standardClockUnavailable } from '@vendors/generic/standard-clock'
 import { GenericCamera, type CameraRecoveryOptions, type CameraRecoveryReport } from '@vendors/generic/generic-camera'
 import { normalizeCameraPower, readStandardPower } from '@vendors/power-reading'
+import { HeldZoom, requireZoom } from '@vendors/generic/held-zoom'
 import { observeCanonControls, writeCanonControl } from '@vendors/canon/controls'
 import type { ControlWrite } from '@vendors/generic/control-observation'
 import {
@@ -45,6 +51,7 @@ import {
     operationsAdvertised,
     overlayUnsupported,
     requireImage,
+    requireNudge,
     requirePoint,
     supported,
     unsupported,
@@ -62,6 +69,12 @@ const MAXIMUM_INITIAL_EVENT_ROUNDS = 64
 const CANON_RELEASE_RESULT_FOCUS_FAILED = 1
 const canonClockUnpublished = 'This camera does not publish its clock (EOS UTCTime) over USB'
 const CANON_FOCUS_DURATION_MILLISECONDS = 800
+/** PowerZoomPosition (libgphoto2 PTP_DPC_CANON_EOS_PowerZoomPosition): valued only with a power-zoom lens or adapter. */
+const CANON_POWER_ZOOM_POSITION = 0xd055
+/** DriveLens step sizes: Near1/Far1 is the smallest the camera offers, 3 the largest. */
+const CANON_FOCUS_STEPS: Record<FocusStepSize, number> = { small: 1, medium: 2, large: 3 }
+/** The drive is asynchronous; steps 400 ms apart all moved the lens. */
+const CANON_FOCUS_SETTLE_MILLISECONDS = 400
 /** FixedMovie: 1 while the body is in movie mode (libgphoto2 PTP_DPC_CANON_EOS_FixedMovie). */
 const FIXED_MOVIE = 0xd1c2
 const MODE_SETTLE_MILLISECONDS = 700
@@ -191,6 +204,14 @@ export class CanonCamera extends GenericCamera {
     private addedObjectWatchers = new Set<(object: CanonAddedObject) => void>()
     private pollingLoop?: Promise<void>
     private liveViewEnabled = false
+    /** Power zoom by DrivePowerZoom: slow is the lens's slow speed, medium and fast its fast one. */
+    #powerZoom = new HeldZoom(async drive => {
+        const value = drive === 'stop' ? 0 : (drive.direction === 'in' ? 0x2 : 0x1) | (drive.speed === 'slow' ? 0x10 : 0)
+        const response = await this.send(this.registry.operations.CanonDrivePowerZoom, { Drive: value })
+        if (response.code !== OK.code) throw new PTPResponseError(response.code, `Canon DrivePowerZoom returned ${this.responseDescription(response.code)}`)
+    })
+    /** The computer's live-view picture size Slate turns on (liveViewQuality): High 960x640, Low 480x320 on an R6 Mark III. */
+    #liveViewQuality: 'High' | 'Low' = 'High'
     private liveViewOriginalOutput?: CodecType<CanonRegistry['properties']['CanonLiveViewMode']['codec']>
     private supportedOperations?: Set<number>
     private advertisedPropertyData = new Map<PropertyDefinition, Uint8Array[]>()
@@ -808,7 +829,13 @@ export class CanonCamera extends GenericCamera {
             const before = await this.getLiveViewPosition()
             if (x < before.minimumX || y < before.minimumY || x > before.maximumX || y > before.maximumY)
                 throw new Error('Canon live-view position is outside the measured crop bounds')
-            const result = await this.send(this.registry.operations.CanonViewfinderPosition, { X: x, Y: y })
+            // DeviceBusy applies nothing (as for a property write), so only it is sent again, briefly: an R8 II and an
+            // R6 III answered it once each during resetFocusPoint (darkgrade01/02, 2026-12-02).
+            let result = await this.send(this.registry.operations.CanonViewfinderPosition, { X: x, Y: y })
+            for (let attempt = 0; result.code === DeviceBusy.code && attempt < 5; attempt++) {
+                await wait(100)
+                result = await this.send(this.registry.operations.CanonViewfinderPosition, { X: x, Y: y })
+            }
             this.assertResponseOk(result.code, 'live-view position')
             // Bodies round the origin to their own grid: the R6 III by a few units (2786 -> 2788), the 80D (3-1.0.3) to
             // about 32 (2204, 1171 -> 2208, 1150, Mac 2026-12-01). A sixteenth of the box covers both; a stale frame or an
@@ -1095,11 +1122,23 @@ export class CanonCamera extends GenericCamera {
     private async enableLiveView(): Promise<void> {
         if (this.liveViewEnabled) return
         const original = await this.get(this.registry.properties.CanonLiveViewMode)
-        if (original !== 'HOST' && original !== 'CAMERA_AND_HOST') {
+        if (original === 'NONE' || original === 'CAMERA') {
             this.liveViewOriginalOutput = original
-            await this.set(this.registry.properties.CanonLiveViewMode, 'CAMERA_AND_HOST')
+            await this.set(this.registry.properties.CanonLiveViewMode, this.#liveViewQuality === 'Low' ? 'CAMERA_AND_HOST_MEDIUM' : 'CAMERA_AND_HOST')
         }
         this.liveViewEnabled = true
+    }
+
+    /** Chooses the computer's live-view picture size, for a live view that is on (its camera screen kept) and the next one. */
+    async setLiveViewQuality(quality: 'High' | 'Low'): Promise<void> {
+        this.#liveViewQuality = quality
+        await this.withoutPolling(async () => {
+            const output = await this.get(this.registry.properties.CanonLiveViewMode)
+            if (output === 'NONE' || output === 'CAMERA') return
+            const screen = output.startsWith('CAMERA_AND_')
+            const wanted = quality === 'High' ? (screen ? 'CAMERA_AND_HOST' : 'HOST') : screen ? 'CAMERA_AND_HOST_MEDIUM' : 'HOST_MEDIUM'
+            if (output !== wanted) await this.set(this.registry.properties.CanonLiveViewMode, wanted)
+        })
     }
 
     private async disableLiveView(): Promise<void> {
@@ -1184,6 +1223,60 @@ export class CanonCamera extends GenericCamera {
 
     async autofocus(): Promise<FocusResult> {
         return this.performAutofocus(CANON_FOCUS_DURATION_MILLISECONDS)
+    }
+
+    /**
+     * Why power zoom cannot be driven now, or undefined. A power-zoom lens or adapter gives the power-zoom position
+     * (0xD055, EDSDK Evf_PowerZoom_CurPosition) a value; an R6 Mark III with an RF24-105 F4 L reported it with none
+     * (2026-12-03). Built from EDSDK 13.21.10 and libgphoto2, not yet run on a power-zoom lens.
+     */
+    private powerZoomUnavailable(): string | undefined {
+        if (!this.supportedOperations?.has(this.registry.operations.CanonDrivePowerZoom.code)) return 'The camera does not advertise DrivePowerZoom'
+        if (this.unknownPropertyCache.get(CANON_POWER_ZOOM_POSITION)?.rawValue === undefined)
+            return 'Power zoom needs a power-zoom lens or adapter; the attached lens reports no power-zoom position'
+    }
+
+    /** Starts power zoom (in is tele) and returns; it stops after ZOOM_SAFETY_STOP_MILLISECONDS by itself. */
+    async startZoom(direction: ZoomDirection, options: ZoomOptions): Promise<void> {
+        const stopsAtStart = this.#powerZoom.stops
+        requireZoom(direction, options?.speed)
+        await this.refreshEventProperties()
+        const unavailable = this.powerZoomUnavailable()
+        if (unavailable) throw new CameraUnsupportedError('startZoom', unavailable)
+        await this.withoutPolling(() => this.#powerZoom.start('startZoom', direction, options.speed, stopsAtStart))
+    }
+
+    /** Sent whenever a zoom this session started may be moving, or a power-zoom lens is attached; unsupported otherwise. */
+    async stopZoom(): Promise<void> {
+        await this.#powerZoom.stop(async () => {
+            await this.refreshEventProperties()
+            const unavailable = this.powerZoomUnavailable()
+            if (unavailable) throw new CameraUnsupportedError('stopZoom', unavailable)
+        })
+    }
+
+    /**
+     * One DriveLens step (EDSDK DriveLensEvf) with host live view on, which the drive needs. On the
+     * R6 Mark III's RF24-105 in AF-S, Far3 x8 defocused a mid-distance subject and Near3 x8 then
+     * sharpened the foreground (2026-12-03 live-view frames). EOS reports no focus position, so the
+     * end of the lens's travel is never claimed.
+     */
+    async nudgeFocus(direction: FocusDirection, size: FocusStepSize): Promise<FocusNudge> {
+        requireNudge(direction, size)
+        const operation = this.registry.operations.CanonDriveLens
+        for (const needed of [operation, this.registry.operations.CanonGetViewfinderData])
+            if (!this.supportedOperations?.has(needed.code))
+                throw new CameraUnsupportedError('nudgeFocus', `The camera does not advertise ${needed.name}, which a focus step needs`)
+        const step = CANON_FOCUS_STEPS[size] | (direction === 'far' ? 0x8000 : 0)
+        const response = await this.withoutPolling(async () => {
+            await this.enableLiveView()
+            return this.sendRetryingWhileBusy(operation, { Step: step }).catch(error => {
+                throw new CameraOutcomeUnknownError('nudgeFocus', `The focus step was not confirmed: ${error instanceof Error ? error.message : String(error)}`)
+            })
+        })
+        if (response.code !== OK.code) throw new CameraRefusedError('nudgeFocus', `The camera refused the focus step: ${this.responseDescription(response.code)}`)
+        await wait(CANON_FOCUS_SETTLE_MILLISECONDS)
+        return { atLimit: false }
     }
 
     /**
@@ -1282,10 +1375,11 @@ export class CanonCamera extends GenericCamera {
         })
     }
 
-    /** Canon's viewfinder frames carry no focus frames Slate decodes yet; none is invented. */
+    /** The picture and the AF frames the camera draws on it (`canonFocusFrames`); EOS sends no on-screen overlay. */
     async getLiveViewFrame({ overlay }: { overlay: boolean }): Promise<LiveViewFrame> {
         if (overlay) throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
-        return { jpeg: requireImage((await this.captureViewfinderFrame()).image), focusFrames: [] }
+        const frame = await this.captureViewfinderFrame()
+        return { jpeg: requireImage(frame.image), focusFrames: canonFocusFrames(frame) }
     }
 
     private video() {
@@ -1510,6 +1604,12 @@ export class CanonCamera extends GenericCamera {
         }
         if (operation === 'getLiveViewFrame')
             return { supported: true, options: { overlay: { supported: false, reason: overlayUnsupported } } }
+        if (operation === 'nudgeFocus')
+            return operationsAdvertised(capabilities, [operations.CanonGetViewfinderData, operations.CanonDriveLens])
+        if (operation === 'startZoom' || operation === 'stopZoom') {
+            const unavailable = this.powerZoomUnavailable()
+            return unavailable ? unsupported(unavailable) : supported
+        }
         return super.availability(operation, capabilities)
     }
 }

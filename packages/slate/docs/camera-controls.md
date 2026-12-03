@@ -24,7 +24,7 @@ try {
 
 Code that sets a known setting uses its typed setter (`setIso('ISO 800')`,
 `setWhiteBalance('Daylight')`); a UI that lists every setting uses `setControl(id, value)`.
-Each of the 30 typed settings is `setControl` for its id: `src/camera/settings/typed-settings.ts`
+Each of the 33 typed settings is `setControl` for its id: `src/camera/settings/typed-settings.ts`
 declares and installs the getter and setter pairs once, over the generic control API, on Camera
 and on every `CameraControlSession`.
 
@@ -143,6 +143,65 @@ getters and setters on either kind of connected session.
 An absent control is unobserved in this session, not proof the body can never do it.
 The shared setting contract does not claim parity of pairing, recording, media or
 other operations between SDK/Wi-Fi and native PTP.
+
+## Settings a camera stores together
+
+Some bodies keep two settings in one property. Each brand's `control-views.ts` offers them as
+separate controls, and a write still sends the camera's complete advertised value:
+
+| Property | Controls |
+| --- | --- |
+| Nikon "Image size/frame rate" (`0xD0A0`) | `videoQuality` (frame size), `frameRate` |
+| Nikon "Image quality" (`0x5004`) | `photoFormat`, `jpegQuality` |
+| Nikon subject detection (`0x1D005` photo, `0x1D006` video) | `subjectDetection`, `detectionSubject` |
+| Canon "Subject to detect" (`0xD229`) | `subjectDetection`, `detectionSubject` |
+| Canon EOS R movie record (`0xD29E`) | `videoFormat`, `videoQuality`, `frameRate` |
+| Canon still format (`0xD120` / `0xD122`) | `photoFormat`, `photoSize`, `jpegQuality` |
+
+How a view behaves:
+
+- **Choices.** A view's `allowedValues` lists only the camera's choices that keep the other views' values,
+  so changing the frame rate never changes the frame size. A value the current combination doesn't offer
+  is refused before anything is sent.
+- **Lost parts come back.** A part a value loses, such as the JPEG quality of a RAW format or the subject
+  while detection is off, comes back as the camera last had it.
+- **Unknown values.** A packed value Slate can't name reads as unrecognized, offers no views, and is
+  never written.
+- **Canon movie records.** These are written in video mode only. In photo mode an R6 Mark III and an
+  R8 Mark II send choices that are not records, and writing one hung both bodies (2026-12-02).
+- **Frame rates** are spelled by their actual frequency, in Sony's spellings. Nikon's and Canon's "30p"
+  is `29.97p` and their "24p" is `23.98p`, while a true 24.00 fps is `24.00p`, as Sony spells it.
+
+Nikon keeps a tone mode per 10-bit video file type, and one for photos. `pictureProfile` is the tone
+mode of the current file type: `SDR`, `N-Log` or `HLG` for H.265 10-bit, `SDR` or `N-Log` for ProRes and
+the RAW types, and `SDR` or `HLG` for photos. 8-bit video has none, so the control is absent there.
+Changing `videoFormat` changes which tone mode `pictureProfile` shows.
+With the photo tone mode at `HLG`, Nikon records HEIF instead of JPEG, so `photoFormat` reads `HEIF` or `RAW+HEIF`.
+
+Codes and their evidence are in each brand's definitions. Canon codes the vendor documents only by SDK
+name come from EDSDK 13.21.10's own property table, which pairs each `kEdsPropID` with its PTP code,
+and were then checked on a body.
+
+## One name per value
+
+A value has one name on every brand, like a setting. The vocabulary guard (`bun run --cwd packages/slate
+check:guards`) keeps it so:
+
+- **Frame rates** come from one table, `frameRateNames` in `src/camera/settings/values.ts`, keyed by frequency.
+  A Canon or Nikon "30p" is `29.97p`, its "24p" `23.98p`, and a true 24.00 fps is `24.00p`, Sony's
+  spelling. A brand never adds its own name for a rate already in the table.
+- **Retired spellings** (`retiredValueSpellings` in `src/camera/vocabulary.ts`) may not be offered again:
+  Canon's "1.6x crop" and Nikon's "DX crop" are both `3:2 (APS-C crop)`.
+- **Refused aliases** (`rejectedAliases`) name something else already: `teleconverter` is an optical lens
+  adapter, not `digitalZoom`.
+
+Some names stay with their brand on purpose, because the values are not the same thing:
+
+- `pictureProfile`: Nikon's standard tone mode is `SDR`, and Sony's picture profile off is `Off`.
+- `jpegQuality`: Canon's and Nikon's `Normal` and Sony's `Standard` are each brand's middle tier, at different compressions.
+- `videoQuality`: on Sony it is the bitrate and sampling (`45M 4:2:0 10-bit`), beside the frame rate in
+  `frameRate`. On Canon and Nikon it is the frame size (`3840x2160`) of the movie record. Read `allowedValues`
+  rather than assuming either form.
 
 ## Confirmed recording changes
 

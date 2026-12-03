@@ -165,6 +165,8 @@ downloadMedia(id: string, options?: { onProgress?: (received: number, total: num
 
 Media ids survive a reconnect. Nothing on the card is ever deleted or changed.
 
+The first `listMedia()` on a full card is slow: the camera describes each file separately. Nikon bodies don't offer a bulk file list in PTP mode, and a Z6 III answers in about 45 ms per file, so 945 files take about 42 seconds. An R6 Mark III took 31 seconds for 775 files, and a second `listMedia()` in the same connection took no time.
+
 ## Battery and clock
 
 ```typescript

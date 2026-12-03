@@ -68,6 +68,7 @@ function sonyCamera(
             [properties.RightLeftEyeSelect, { value: 'Auto', choices: ['Auto', 'Right Eye', 'Left Eye'] }],
             [properties.FaceEyeFrameDisplay, { value: 'OFF', choices: ['OFF', 'ON'] }],
             [properties.FocusIndication, { value: 'UNLOCK' }],
+            [properties.FocusPositionCurrentValue, { value: 16368 as never }],
         ]),
         focusOnPress: 'AF_S_FOCUSED',
         halfPressResponse: 0x2001,
@@ -78,6 +79,9 @@ function sonyCamera(
     /** The bytes of each property write, as sent. */
     const wire: { name: string; data: number[] }[] = []
     const halfPresses: string[] = []
+    /** Near/Far steps sent (SDIO_ControlDevice 0xD2D1), and where the lens then reads (0 far end, 0xFFFF near end). */
+    const focusSteps: number[] = []
+    const focusAfterStep: { position?: number } = {}
     const inventoryReads = { count: 0 }
     const descriptor = (property: PropertyDefinition, state: SonyValue) => {
         const codec = codecOf(property)
@@ -127,6 +131,12 @@ function sonyCamera(
         }
         if (operation.name === 'SDIO_ControlDevice') {
             const code = parameters.sdiControlCode
+            if (code === 0xd2d1) {
+                focusSteps.push(registry.codecs.int16.decode(data!).value)
+                if (focusAfterStep.position !== undefined)
+                    body.values.get(properties.FocusPositionCurrentValue)!.value = focusAfterStep.position as never
+                return { code: 0x2001 }
+            }
             if (code === 0xd2dc) {
                 const packed = registry.codecs.uint32.decode(data!).value
                 positions.push({ x: packed >>> 16, y: packed & 0xffff })
@@ -149,7 +159,7 @@ function sonyCamera(
     }
     vi.spyOn(driver, 'send').mockImplementation(send as never)
     const value = (property: PropertyDefinition) => body.values.get(property)!.value
-    return { camera, driver, body, positions, writes, wire, halfPresses, inventoryReads, value, properties }
+    return { camera, driver, body, positions, writes, wire, halfPresses, inventoryReads, value, properties, focusSteps, focusAfterStep }
 }
 
 describe('focus on a simulated Sony body', () => {
@@ -291,16 +301,35 @@ describe('focus on a simulated Sony body', () => {
         expect([positions, writes]).toEqual([[], []])
     })
 
-    it('says in getCapabilities which focus operations it has, and refuses nudges as unsupported', async () => {
-        const { camera } = sonyCamera()
+    it('says in getCapabilities which focus operations it has; a nudge needs MF or DMF', async () => {
+        const { camera, focusSteps } = sonyCamera()
         const { operations } = await camera.getCapabilities()
         expect(operations).toMatchObject({
             autofocus: { supported: true },
             setFocusPoint: { supported: true },
             resetFocusPoint: { supported: true },
-            nudgeFocus: { supported: false, reason: expect.any(String) },
+            nudgeFocus: { supported: false, reason: expect.stringContaining('MF or DMF') },
         })
         await expect(camera.nudgeFocus('near', 'small')).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(focusSteps).toEqual([])
+    })
+
+    it('nudges by Near/Far steps, positive far, and reads the end of travel from the focus position', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+        try {
+            const { camera, focusSteps, focusAfterStep } = sonyCamera({ focusMode: 'Manual' })
+            expect((await camera.getCapabilities()).operations?.nudgeFocus).toEqual({ supported: true })
+            expect(await camera.nudgeFocus('far', 'small')).toEqual({ atLimit: false })
+            expect(await camera.nudgeFocus('near', 'medium')).toEqual({ atLimit: false })
+            focusAfterStep.position = 0
+            expect(await camera.nudgeFocus('far', 'large')).toEqual({ atLimit: true })
+            focusAfterStep.position = 0xffff
+            expect(await camera.nudgeFocus('near', 'large')).toEqual({ atLimit: true })
+            // An FX2 moved +1, +3 and +7 by about 370, 2400 and the rest of its travel (2026-12-02).
+            expect(focusSteps).toEqual([1, -3, 7, -7])
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     it('names the focus settings canonically and writes the camera’s own value', async () => {
@@ -411,7 +440,7 @@ function nikonCamera(
     const advertised = (options.advertised ?? ['AfDrive', 'AfDriveCancel', 'ChangeAfArea', 'MfDrive', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx'])
         .map(name => Object.values(operations).find(operation => operation.name === name)!.code)
     const frame = { centerX: 3024, centerY: 1700, judgement: 0, driving: 0, afModeState: options.afModeState ?? 0 }
-    const body = { acquires: true, followsPoint: true, responses: new Map<string, number>(), afArea: options.afArea }
+    const body = { acquires: true, followsPoint: true, ignoredTracking: 0, responses: new Map<string, number>(), afArea: options.afArea }
     const { FocusMeteringMode: afArea, LiveViewSelector: selector } = driver.registry.properties
     const calls: { name: string; parameters: Record<string, unknown> }[] = []
     const send = async (operation: OperationDefinition, parameters: Record<string, number>, data?: Uint8Array) => {
@@ -450,6 +479,13 @@ function nikonCamera(
         }
         if (operation.name === 'ChangeAfArea') {
             if (body.followsPoint) [frame.centerX, frame.centerY] = [parameters.X!, parameters.Y!]
+            return { code: 0x2001 }
+        }
+        // StartTracking tracks from the point; `ignoredTracking` of them are accepted without effect first, as a bench
+        // Z5 II did right after live view started.
+        if (operation.name === 'StartTracking') {
+            if (body.ignoredTracking > 0) body.ignoredTracking--
+            else if (body.followsPoint) [frame.centerX, frame.centerY] = [parameters.X!, parameters.Y!]
             return { code: 0x2001 }
         }
         if (operation.name === 'GetDevicePropDesc' || operation.name === 'GetDevicePropDescEx') return { code: 0x200a }
@@ -589,6 +625,52 @@ describe('focus on a simulated Nikon body', () => {
             expect(calls.filter(call => ['ChangeAfArea', 'AfDrive', 'SetDevicePropValueEx'].includes(call.name))).toEqual([])
     })
 
+    it('in auto-area AF, a point starts tracking there (StartTracking) and keeps the AF-area mode; reset ends tracking', async () => {
+        const tracking = ['AfDrive', 'AfDriveCancel', 'ChangeAfArea', 'StartTracking', 'EndTracking', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx']
+        // The bench Z5 II in AF-A: auto-area, and its first StartTracking after live view starts does nothing.
+        const z5 = nikonCamera({ afModeState: 2, advertised: tracking })
+        z5.body.ignoredTracking = 1
+        await z5.camera.getLiveViewFrame()
+        expect((await z5.camera.getCapabilities()).operations?.setFocusPoint).toEqual({ supported: true })
+        await z5.camera.setFocusPoint(0.3, 0.35, { autofocus: false })
+        expect(z5.calls.filter(call => call.name === 'StartTracking').map(call => call.parameters)).toEqual([
+            { X: 1814, Y: 1190 },
+            { X: 1814, Y: 1190 },
+        ])
+        expect(z5.calls.map(call => call.name)).not.toContain('ChangeAfArea')
+        await z5.camera.resetFocusPoint()
+        expect(z5.calls.filter(call => call.name === 'EndTracking')).toHaveLength(1)
+        expect(z5.calls.map(call => call.name)).not.toContain('ChangeAfArea')
+
+        // An advertised AF-area mode that tracks is kept, never switched to a single point.
+        const autoArea = 0x8011
+        const z6 = nikonCamera({ afArea: { current: autoArea, choices: [autoArea, 0x8010] }, advertised: tracking })
+        await z6.camera.setFocusPoint(0.7, 0.65, { autofocus: false })
+        expect(z6.body.afArea!.current).toBe(autoArea)
+        expect(z6.calls.filter(call => call.name === 'StartTracking')).toHaveLength(1)
+        expect(z6.calls.map(call => call.name)).not.toContain('SetDevicePropValueEx')
+    })
+
+    it('goes by the advertised AF-area mode, not a live view that still shows the previous one', async () => {
+        // Live view reports a new AF-area mode about half a second late (Z5 II): Single Point is read from the property.
+        const lagging = nikonCamera({ afArea: { current: 0x8010, choices: [0x8010, 0x8011] }, afModeState: 2 })
+        await lagging.camera.setFocusPoint(0.25, 0.75, { autofocus: false })
+        expect(lagging.calls.find(call => call.name === 'ChangeAfArea')?.parameters).toEqual({ X: 1512, Y: 2549 })
+    })
+
+    it('reports tracking the camera does not show as unknown after two StartTracking, and a refusal as refused', async () => {
+        const tracking = ['AfDrive', 'AfDriveCancel', 'ChangeAfArea', 'StartTracking', 'EndTracking', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx']
+        const stuck = nikonCamera({ afModeState: 2, advertised: tracking })
+        stuck.body.followsPoint = false
+        await expect(stuck.camera.setFocusPoint(0.1, 0.1, { autofocus: false })).rejects.toBeInstanceOf(CameraOutcomeUnknownError)
+        expect(stuck.calls.filter(call => call.name === 'StartTracking')).toHaveLength(2)
+        const refusing = nikonCamera({ afModeState: 2, advertised: tracking })
+        refusing.body.responses.set('StartTracking', 0x200f)
+        await expect(refusing.camera.setFocusPoint(0.5, 0.5)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(refusing.calls.filter(call => call.name === 'StartTracking')).toHaveLength(1)
+        expect(refusing.calls.map(call => call.name)).not.toContain('AfDrive')
+    })
+
     it('judges a point in getCapabilities from live view as the call does, and never starts live view to find out', async () => {
         // The bench Z5 II in AF-A: no FocusMeteringMode, and its live view reports auto-area AF.
         const z5 = nikonCamera({ afModeState: 2 })
@@ -621,7 +703,7 @@ function words(length: number, ...values: number[]): Uint8Array {
  * CanonSetPropValue writes, and a viewfinder frame whose zoom-border segments follow
  * CanonViewfinderPosition.
  */
-function canonCamera(initial: { focusMode?: number; servo?: number; video?: boolean; magnification?: number } = {}) {
+function canonCamera(initial: { focusMode?: number; servo?: number; video?: boolean; magnification?: number; driveLens?: boolean } = {}) {
     const camera = new Camera({ vendorId: 0x04a9, transport: transport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     const properties = driver.registry.properties
@@ -637,6 +719,10 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
         frame: { x: 2700, y: 1800, magnification: initial.magnification ?? 1 },
         autofocusResponse: 0x2001,
         halfPressResponse: 0x2001,
+        /** DriveLens answers in turn; OK once they run out. */
+        driveLensResponses: [] as number[],
+        /** Viewfinder segment 8: per AF frame flags, kind, x, y, width, height in sensor coordinates. */
+        afFrames: [] as number[][],
     }
     const advertised = [
         'CanonGetEventData',
@@ -647,6 +733,7 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
         'CanonRemoteReleaseOff',
         'CanonGetViewfinderData',
         'CanonViewfinderPosition',
+        ...(initial.driveLens ? ['CanonDriveLens'] : []),
     ].map(name => Object.values(operations).find(operation => operation.name === name)!.code)
     Reflect.set(driver, 'supportedOperations', new Set(advertised))
     const calls: { name: string; parameters: Record<string, unknown> }[] = []
@@ -670,6 +757,7 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
             return { code: 0x2001 }
         }
         if (operation.name === 'CanonDoAutofocus') return { code: body.autofocusResponse }
+        if (operation.name === 'CanonDriveLens') return { code: body.driveLensResponses.shift() ?? 0x2001 }
         if (operation.name === 'CanonRemoteReleaseOn') return { code: body.halfPressResponse, parameters: [0] }
         if (operation.name === 'CanonViewfinderPosition') {
             ;[body.frame.x, body.frame.y] = [parameters.X!, parameters.Y!]
@@ -684,6 +772,7 @@ function canonCamera(initial: { focusMode?: number; servo?: number; video?: bool
                 words(24, 24, 13, x, y, 600, 400),
                 words(16, 16, 14, 6000, 4000),
                 words(24, 24, 19, 0, 0, 6000, 4000),
+                ...(body.afFrames.length ? [words(12 + body.afFrames.length * 24, 12 + body.afFrames.length * 24, 8, body.afFrames.length, ...body.afFrames.flat())] : []),
             ])
             return { code: 0x2001, data: new CanonLiveViewDatasetCodec(driver.registry).decode(wire).value }
         }
@@ -714,12 +803,74 @@ describe('focus on a simulated Canon body', () => {
         expect(body.frame).toMatchObject({ x: 5400, y: 3600 })
     })
 
-    it('does not place a point in magnified live view, and has no manual focus steps', async () => {
+    it('does not place a point in magnified live view', async () => {
         const { camera, calls } = canonCamera({ magnification: 5 })
         await expect(camera.setFocusPoint(0.5, 0.5)).rejects.toBeInstanceOf(CameraUnsupportedError)
         expect(calls.some(call => call.name === 'CanonViewfinderPosition')).toBe(false)
-        await expect(camera.nudgeFocus('near', 'large')).rejects.toBeInstanceOf(CameraUnsupportedError)
-        expect((await camera.getCapabilities()).operations?.nudgeFocus).toMatchObject({ supported: false })
+    })
+
+    it('reports the AF frames the camera draws, never as in focus, and none when magnified or in Wide area', async () => {
+        const { camera, body } = canonCamera()
+        expect((await camera.getLiveViewFrame()).focusFrames).toEqual([])
+        // R6 Mark III layout: a 528-pixel point centred at 0.5,0.5, and one at 0.8,0.7 with its half-press flag set.
+        body.afFrames = [[16, 3, 2736, 1736, 528, 528], [17, 1, 4536, 2536, 528, 528]]
+        const frames = (await camera.getLiveViewFrame()).focusFrames
+        expect(frames).toHaveLength(2)
+        expect(frames[0]).toMatchObject({ kind: 'focus', focused: false })
+        expect(frames.map(frame => [frame.centerX, frame.centerY].map(value => Number(value.toFixed(3))))).toEqual([[0.5, 0.5], [0.8, 0.7]])
+        expect(frames[0]!.width).toBeCloseTo(0.088)
+        expect(frames[1]!.focused).toBe(false)
+        body.frame.magnification = 5
+        expect((await camera.getLiveViewFrame()).focusFrames).toEqual([])
+    })
+
+    it('offers live-view quality as High and Low, applied when live view turns on and at once while it runs', async () => {
+        // R6 Mark III (2026-12-03): output 3 sent 960x640, 5 and 9 sent 480x320.
+        // With the computer's live view off the camera reports no size, so there is no setting to read or write.
+        const off = canonCamera()
+        off.body.values.get(off.properties.CanonLiveViewMode.code)!.current = 1
+        expect((await off.camera.getCapabilities()).controls.liveViewQuality).toBeUndefined()
+        await expect(off.camera.setLiveViewQuality('Low')).rejects.toBeInstanceOf(CameraUnsupportedError)
+        await off.camera.getLiveViewFrame()
+        expect(off.writes).toEqual([{ code: off.properties.CanonLiveViewMode.code, value: 3 }])
+        expect(await off.camera.getLiveViewQuality()).toBe('High')
+        expect(await off.camera.setLiveViewQuality('Low')).toBe('Low')
+        expect(off.writes.at(-1)).toEqual({ code: off.properties.CanonLiveViewMode.code, value: 5 })
+
+        const on = canonCamera()
+        expect(await on.camera.setLiveViewQuality('Low')).toBe('Low')
+        expect(await on.camera.setLiveViewQuality('High')).toBe('High')
+        expect(on.writes).toEqual([
+            { code: on.properties.CanonLiveViewMode.code, value: 5 },
+            { code: on.properties.CanonLiveViewMode.code, value: 3 },
+        ])
+        await expect(on.camera.setLiveViewQuality('Medium')).rejects.toBeInstanceOf(CameraRefusedError)
+    })
+
+    it('steps focus with DriveLens in live view: Near1-3 and Far1-3, never claiming the end of travel', async () => {
+        const { camera, body, calls, writes, properties } = canonCamera({ driveLens: true })
+        body.values.get(properties.CanonLiveViewMode.code)!.current = 1
+        expect((await camera.getCapabilities()).operations?.nudgeFocus).toEqual({ supported: true })
+        expect(await camera.nudgeFocus('near', 'small')).toEqual({ atLimit: false })
+        expect(await camera.nudgeFocus('near', 'large')).toEqual({ atLimit: false })
+        body.driveLensResponses = [0x2019, 0x2019]
+        expect(await camera.nudgeFocus('far', 'medium')).toEqual({ atLimit: false })
+        expect(await camera.nudgeFocus('far', 'large')).toEqual({ atLimit: false })
+        expect(calls.filter(call => call.name === 'CanonDriveLens').map(call => call.parameters.Step)).toEqual([
+            0x0001, 0x0003, 0x8002, 0x8002, 0x8002, 0x8003,
+        ])
+        // The drive needs host live view: the camera-only output is switched on once.
+        expect(writes).toEqual([{ code: properties.CanonLiveViewMode.code, value: 3 }])
+    })
+
+    it('refuses a step the camera rejects, and has none when DriveLens is not advertised', async () => {
+        const { camera, body } = canonCamera({ driveLens: true })
+        body.driveLensResponses = [0x2005]
+        await expect(camera.nudgeFocus('near', 'small')).rejects.toBeInstanceOf(CameraRefusedError)
+        await expect(camera.nudgeFocus('sideways' as never, 'small')).rejects.toBeInstanceOf(CameraRefusedError)
+        const without = canonCamera()
+        expect((await without.camera.getCapabilities()).operations?.nudgeFocus).toMatchObject({ supported: false })
+        await expect(without.camera.nudgeFocus('near', 'large')).rejects.toBeInstanceOf(CameraUnsupportedError)
     })
 
     it('resets the point in magnified live view too: the frame goes back to the centre', async () => {

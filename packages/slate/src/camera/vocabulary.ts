@@ -100,7 +100,7 @@ const operationTerms = {
         protocol: { canon: ['CanonTouchFramePoint'], nikon: ['ChangeAfArea'] },
     },
     resetFocusPoint: { aliases: ['centre focus point', 'center focus point', 'clear focus point'] },
-    nudgeFocus: { aliases: ['manual focus', 'focus near', 'focus far', 'focus by step'], protocol: { nikon: ['MfDrive'], sony: ['NearFar'] } },
+    nudgeFocus: { aliases: ['manual focus', 'focus near', 'focus far', 'focus by step'], protocol: { canon: ['DriveLensEvf'], nikon: ['MfDrive'], sony: ['NearFar'] } },
     zoomTo: { aliases: ['go to focal length', 'set focal length', 'zoom position', 'set zoom'], protocol: { sony: ['ZoomPosition'] } },
     startZoom: { aliases: ['zoom in', 'zoom out', 'hold zoom rocker', 'power zoom'] },
     stopZoom: { aliases: ['zoom stop'] },
@@ -114,7 +114,7 @@ const operationTerms = {
         },
     },
     getLiveViewFrame: {
-        aliases: ['live view', 'live preview', 'get frame', 'preview frame', 'monitor feed'],
+        aliases: ['live view', 'live preview', 'get frame', 'preview frame', 'monitor feed', 'on-screen display', 'OSD'],
         protocol: {
             canon: ['CanonGetViewfinderData', 'CanonInitiateViewfinder'],
             nikon: ['StartLiveView', 'GetLiveViewImageEx', 'GetLiveViewImg'],
@@ -180,10 +180,15 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     iso: { ptp: ['ExposureIndex'], canon: ['CanonIso'], nikon: ['NikonMovieISO'], sony: ['Iso'] },
     aperture: { ptp: ['FNumber'], canon: ['CanonAperture'], nikon: ['NikonMovieFNumber'], sony: ['Aperture'] },
     exposureMode: { ptp: ['ExposureProgramMode'], canon: ['CanonAutoExposureMode'] },
-    exposureCompensation: { ptp: ['ExposureBiasCompensation'], canon: ['CanonExpCompensation'], sony: ['ExposureCompensation'] },
-    meteringMode: { ptp: ['ExposureMeteringMode'], canon: ['CanonMeteringMode'] },
+    exposureCompensation: {
+        ptp: ['ExposureBiasCompensation'],
+        canon: ['CanonExpCompensation'],
+        nikon: ['NikonMovieExposureBiasCompensation'],
+        sony: ['ExposureCompensation'],
+    },
+    meteringMode: { ptp: ['ExposureMeteringMode'], canon: ['CanonMeteringMode'], nikon: ['NikonMovieExposureMeteringMode'] },
     photoVideoMode: { nikon: ['LiveViewSelector'] },
-    driveMode: { ptp: ['StillCaptureMode'], canon: ['CanonDriveMode'] },
+    driveMode: { ptp: ['StillCaptureMode'], canon: ['CanonDriveBracket', 'CanonDriveMode'], nikon: ['NikonDriveBracket'] },
     whiteBalance: { ptp: ['WhiteBalance'], canon: ['CanonWhiteBalance'], nikon: ['NikonMovieWhiteBalance'] },
     colorTemperature: {
         canon: ['CanonColorTemperature'],
@@ -195,29 +200,55 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonPictureControl', 'NikonMoviePictureControl'],
         sony: ['CreativeLook', 'CreativeStyle'],
     },
-    pictureProfile: { sony: ['PictureProfile'] },
+    pictureProfile: {
+        nikon: ['NikonToneMode', 'NikonMovieH265ToneMode', 'NikonMovieProResToneMode', 'NikonMovieNRawToneMode', 'NikonMovieProResRawToneMode'],
+        sony: ['PictureProfile'],
+    },
     focusMode: {
         ptp: ['FocusMode'],
         canon: ['CanonFocusMode', 'CanonMovieServoAutofocus'],
         nikon: ['NikonStillFocusMode', 'NikonMovieFocusMode'],
     },
-    focusArea: { canon: ['CanonLiveViewAutofocusMode'], nikon: ['FocusMeteringMode'], sony: ['FocusArea'] },
-    subjectDetection: { sony: ['SubjectRecognitionInAF'] },
-    detectionSubject: { sony: ['RecognitionTarget'] },
-    eyeSelection: { sony: ['RightLeftEyeSelect'] },
-    continuousAutofocus: { canon: ['CanonContinuousAutofocus'] },
-    photoFormat: { canon: ['CanonImageFormat', 'CanonImageFormatSd'], sony: ['StillFileFormat', 'CompressionSetting'] },
-    photoSize: { ptp: ['ImageSize'], sony: ['SonyImageSize'] },
-    aspectRatio: { sony: ['AspectRatio'] },
-    jpegQuality: { sony: ['JpegQuality'] },
-    rawCompression: { nikon: ['NikonRawCompression'] },
+    focusArea: {
+        canon: ['CanonLiveViewAutofocusMode'],
+        nikon: ['NikonStillFocusMeteringMode', 'FocusMeteringMode', 'NikonMovieFocusMeteringMode'],
+        sony: ['FocusArea'],
+    },
+    subjectDetection: {
+        canon: ['CanonSubjectDetection'],
+        nikon: ['NikonSubjectDetection', 'NikonMovieSubjectDetection'],
+        sony: ['SubjectRecognitionInAF'],
+    },
+    detectionSubject: {
+        canon: ['CanonDetectionSubject'],
+        nikon: ['NikonDetectionSubject', 'NikonMovieDetectionSubject'],
+        sony: ['RecognitionTarget'],
+    },
+    eyeSelection: { canon: ['CanonEyeDetection'], sony: ['RightLeftEyeSelect'] },
+    continuousAutofocus: { canon: ['CanonContinuousAutofocus'], sony: ['PreAF'] },
+    photoFormat: {
+        canon: ['CanonImageFormat', 'CanonImageFormatSd'],
+        nikon: ['NikonPhotoFileFormat'],
+        sony: ['StillFileFormat', 'CompressionSetting'],
+    },
+    photoSize: { ptp: ['ImageSize'], canon: ['CanonPhotoSize'], sony: ['SonyImageSize'] },
+    aspectRatio: { canon: ['CanonMultiAspect'], nikon: ['NikonCaptureAreaCrop'], sony: ['AspectRatio'] },
+    jpegQuality: { canon: ['CanonJpegQuality'], nikon: ['NikonJpegQuality'], sony: ['JpegQuality'] },
+    rawCompression: { canon: ['CanonRawCompression'], nikon: ['NikonRawCompression'], sony: ['RawFileCompressionType'] },
     flashMode: { ptp: ['FlashMode'] },
-    videoFormat: { canon: ['CanonMovieFormat'], sony: ['MovieFileFormat'] },
-    videoQuality: { sony: ['MovieRecordingSetting'] },
-    frameRate: { sony: ['MovieRecordingFrameRate'] },
-    audioRecording: { canon: ['CanonMovieSoundRecording'] },
-    digitalZoom: { sony: ['ZoomSetting'] },
-    liveViewQuality: { sony: ['LiveViewImageQuality'] },
+    videoFormat: { canon: ['CanonMovieFormat', 'CanonMovieRecord'], nikon: ['NikonMovieFileType'], sony: ['MovieFileFormat'] },
+    videoQuality: { canon: ['CanonMovieFrameSize'], nikon: ['NikonMovieFrameSize'], sony: ['MovieRecordingSetting'] },
+    frameRate: { canon: ['CanonMovieFrameRate'], nikon: ['NikonMovieFrameRate'], sony: ['MovieRecordingFrameRate'] },
+    imageStabilization: {
+        canon: ['CanonLensIsSetting'],
+        nikon: ['NikonVibrationReduction', 'NikonMovieVibrationReduction'],
+        sony: ['ImageStabilizationSteadyShot', 'MovieImageStabilizationSteadyShot'],
+    },
+    shutterType: { canon: ['CanonShutterType'], nikon: ['NikonShutterType'], sony: ['ShutterType'] },
+    audioLevel: { canon: ['CanonMovieRecVolumeIntMic'], nikon: ['NikonMovieMicrophoneLevelValue'], sony: ['AudioInputMasterLevel'] },
+    audioRecording: { canon: ['CanonMovieSoundRecording'], nikon: ['NikonMovieMicrophoneLevel'], sony: ['AudioRecording'] },
+    digitalZoom: { canon: ['CanonDigitalZoom'], nikon: ['NikonHiResZoom'], sony: ['ZoomSetting'] },
+    liveViewQuality: { canon: ['CanonLiveViewQuality'], nikon: ['NikonLiveViewImageSize'], sony: ['LiveViewImageQuality'] },
 }
 
 /** Other names a surface gives a Camera operation, each canonical on that surface. */
@@ -429,6 +460,43 @@ export interface PublishedName {
  * What `check:guards` reports about the vocabulary: aliases that read the same under two canonical
  * names, and published names that are not canonical, naming the existing term when one means the same.
  */
+/**
+ * Value spellings retired for another name of the same thing: no setting may offer one again. Canon's
+ * "1.6x crop" and Nikon's "DX crop" are both an APS-C crop of a 3:2 frame (2026-12-02).
+ */
+export const retiredValueSpellings: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+    aspectRatio: { '3:2 (1.6x crop)': '3:2 (APS-C crop)', '3:2 (DX crop)': '3:2 (APS-C crop)' },
+}
+
+/** Words refused as aliases, and why: each already names something else a reader would mean. */
+export const rejectedAliases: Readonly<Record<string, string>> = {
+    teleconverter: 'an optical lens adapter, not the digital zoom setting (digital teleconverter is the setting)',
+    'still crop': 'no camera menu, SDK or reference names it',
+}
+
+/**
+ * The value rules: no setting offers a retired spelling (`retiredValueSpellings`), and no term takes a
+ * rejected alias (`rejectedAliases`). `values` is each setting's offered value names, as the generated
+ * operation table lists them for its setter.
+ */
+export function valueVocabularyFailures(
+    values: Readonly<Record<string, readonly string[]>>,
+    terms: readonly CameraTerm[] = cameraVocabulary()
+): string[] {
+    const failures: string[] = []
+    for (const [setting, retired] of Object.entries(retiredValueSpellings))
+        for (const value of values[setting] ?? [])
+            if (value in retired)
+                failures.push(`${setting} offers ${value}, a retired spelling: name it ${retired[value]} (src/camera/vocabulary.ts retiredValueSpellings).`)
+    const rejected = new Map(Object.entries(rejectedAliases).map(([word, why]) => [vocabularyKey(word), { word, why }]))
+    for (const term of terms)
+        for (const alias of term.aliases) {
+            const refused = rejected.get(vocabularyKey(alias))
+            if (refused) failures.push(`${term.name} takes the alias "${alias}", which is refused: it is ${refused.why}.`)
+        }
+    return failures
+}
+
 export function vocabularyFailures(published: readonly PublishedName[], terms: readonly CameraTerm[] = cameraVocabulary()): string[] {
     const { conflicts } = vocabularyIndex(terms)
     const failures = conflicts.map(conflict => `Vocabulary conflict: ${conflict}. Give each word one canonical name.`)

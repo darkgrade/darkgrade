@@ -1,8 +1,11 @@
+import { isNumericControl } from '@camera/controls'
 import type { CameraControlId } from '@camera/controls'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { parseExposureTime } from '@camera/exposure-time'
+import { forgetCallResponse } from '@core/call-context'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
+import type { DevicePropDesc } from '@ptp/datasets/device-prop-desc-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
 import type { PropertyDefinition } from '@ptp/types/property'
 import type { ControlPropertyMap, ControlValueInventory } from '@vendors/control-properties'
@@ -26,6 +29,21 @@ import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { NikonShotControls } from '@vendors/nikon/shot-controls'
 import { MovieShutterAngle } from '@vendors/nikon/video-properties'
+import {
+    NikonDriveBracket,
+    nikonBracketingProperties,
+    nikonBracketRestore,
+    nikonControlView,
+    nikonDriveBracketState,
+    nikonDriveBracketWrites,
+    nikonViewChoice,
+    nikonViewState,
+    rememberNikonView,
+    type NikonBracketing,
+    type NikonBracketWrite,
+    type NikonViewContext,
+} from '@vendors/nikon/control-views'
+import { nikonMovieToneModeByFileType } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 
 /*
  * Nikon's controls(): photo and movie are two inventories, chosen by LiveViewSelector, and every
@@ -72,6 +90,16 @@ async function nikonStates(
         if (mode === 'SHUTTER_ANGLE') mappings.shutterSpeed = [MovieShutterAngle]
         else if (mode !== 'SHUTTER_SPEED') throw new PTPDecodeError('Unknown Nikon shutter control mode')
     }
+    // Each 10-bit video file type has its own tone mode; 8-bit video has none (SDR only).
+    if (movie && mappings.pictureProfile && (requested === undefined || requested === 'pictureProfile')) {
+        const fileType = camera.registry.properties.NikonMovieFileType
+        const raw = advertised.has(fileType.code)
+            ? (await camera.propertyDescriptor(fileType).catch(() => undefined))?.currentValueRaw
+            : undefined
+        const tone = typeof raw === 'number' ? nikonMovieToneModeByFileType[raw] : undefined
+        if (tone) mappings.pictureProfile = mappings.pictureProfile.filter(property => property.name === tone)
+        else delete mappings.pictureProfile
+    }
     const states: PropertyState[] = []
     const readISO = requested === undefined || requested === 'iso'
     const names = [
@@ -86,14 +114,38 @@ async function nikonStates(
                   : []),
         ]),
     ]
+    // A view (frame rate, JPEG quality, ...) reads its packed source once, for every view of it.
+    const viewed = new Map<string, string[]>()
     for (const name of names) {
-        const property = (camera.registry.properties as Record<string, PropertyDefinition>)[name]
+        const view = nikonControlView(name)
+        if (view) viewed.set(view.property, [...(viewed.get(view.property) ?? []), name])
+    }
+    const registry = camera.registry.properties as Record<string, PropertyDefinition>
+    const context: NikonViewContext = viewed.has('CompressionSetting') ? { heif: await nikonRecordsHeif(camera, advertised) } : {}
+    for (const name of [...names.filter(name => !nikonControlView(name)), ...viewed.keys()]) {
+        const property = registry[name]
         if (!property || !advertised.has(property.code)) continue
         try {
-            states.push(withWireRange(standardPropertyState(await camera.propertyDescriptor(property))))
+            const descriptor = await camera.propertyDescriptor(property)
+            if (viewed.has(name)) {
+                for (const view of viewed.get(name)!) {
+                    rememberNikonView(camera, view, descriptor)
+                    const state = nikonViewState(view, descriptor, context)
+                    if (state) states.push(state)
+                }
+                if (!names.includes(name)) continue
+            }
+            states.push(withWireRange(standardPropertyState(descriptor)))
         } catch (error) {
             if (!(error instanceof PTPResponseError) || ![0x2005, 0x200a].includes(error.code)) throw error
+            forgetCallResponse(error.code)
         }
+    }
+    if (names.includes(NikonDriveBracket.name)) {
+        const release = states.find(state => state.name === 'StillCaptureMode')
+        const bracketing = release && (await nikonBracketing(camera, advertised, release))
+        const state = bracketing && nikonDriveBracketState(bracketing)
+        if (state) states.push(state)
     }
     if (movie) {
         const iso = states.find(state => state.name === 'NikonMovieISO')
@@ -123,6 +175,48 @@ async function nikonStates(
     return { states, mappings, inventory }
 }
 
+/**
+ * Whether photos record HEIF rather than JPEG: the photo tone mode (0x1D01C) at HLG. A body without
+ * the property (older Z bodies) records JPEG.
+ */
+async function nikonRecordsHeif(camera: NikonCamera, advertised?: Set<number>): Promise<boolean> {
+    const tone = camera.registry.properties.NikonToneMode
+    if (advertised && !advertised.has(tone.code)) return false
+    try {
+        return (await camera.get(tone)) === 'HLG'
+    } catch (error) {
+        if (error instanceof PTPResponseError && [0x2005, 0x200a].includes(error.code)) return false
+        throw error
+    }
+}
+
+/** The bracketing descriptors beside a release mode state, or undefined on a body without them all. */
+async function nikonBracketing(camera: NikonCamera, advertised: Set<number> | undefined, release: PropertyState): Promise<NikonBracketing | undefined> {
+    const registry = camera.registry.properties as Record<string, PropertyDefinition>
+    const descriptors: DevicePropDesc[] = []
+    for (const name of nikonBracketingProperties) {
+        const property = registry[name]
+        if (!property || (advertised && !advertised.has(property.code))) return undefined
+        try {
+            descriptors.push(await camera.propertyDescriptor(property))
+        } catch (error) {
+            if (!(error instanceof PTPResponseError) || ![0x2005, 0x200a].includes(error.code)) throw error
+            forgetCallResponse(error.code)
+            return undefined
+        }
+    }
+    const [enable, type, step, pattern] = descriptors as [DevicePropDesc, DevicePropDesc, DevicePropDesc, DevicePropDesc]
+    return { release, enable, type, step, pattern }
+}
+
+/** One release-mode or bracketing property write, typed by its property. */
+async function sendBracketWrite(driver: NikonCamera, write: NikonBracketWrite): Promise<void> {
+    const properties = driver.registry.properties
+    if (write.property === 'StillCaptureMode') await driver.set(properties.StillCaptureMode, write.value)
+    else if (write.property === 'NikonBracketingType') await driver.set(properties.NikonBracketingType, write.value)
+    else await driver.set(properties[write.property], write.value)
+}
+
 /** Nikon reads its DeviceInfo on every observation: the vendor codes and selector depend on it. */
 export async function observeNikonControls(
     camera: NikonCamera,
@@ -144,16 +238,76 @@ export async function observeNikonControls(
     }
 }
 
+/** The tone mode properties that each belong to one video file type. */
+const toneModeFileTypes = Object.fromEntries(Object.values(nikonMovieToneModeByFileType).map(name => [name, true]))
+
+/**
+ * The photo/movie selector a property belongs to: the one inventory that lists it (Hi-Res Zoom is video
+ * only, image area and the photo tone mode photo only), the movie-named properties, or neither.
+ */
+function nikonModeOf(name: string): { mode: 'PHOTO' | 'VIDEO'; inferred: boolean } | undefined {
+    if (name.startsWith('NikonMovie') || name === 'MovieShutterAngle') return { mode: 'VIDEO', inferred: false }
+    if (name === 'NikonPhotoShutterSpeed' || name === 'NikonStillFocusMode') return { mode: 'PHOTO', inferred: false }
+    const listed = (map: ControlPropertyMap) => Object.values(map).some(properties => properties.some(property => property.name === name))
+    const photo = listed(nikonPhotoControlProperties),
+        movie = listed(nikonMovieControlProperties)
+    if (movie && !photo) return { mode: 'VIDEO', inferred: true }
+    if (photo && !movie) return { mode: 'PHOTO', inferred: true }
+    return undefined
+}
+
 /** One admitted Nikon write: the mode and shutter guards, then the advertised encoding, sent once. */
 export async function writeNikonControl(driver: NikonCamera, { id, state, requested, vendorLabel }: ControlWrite): Promise<void> {
-    const expectedMode =
-        state.source.name.startsWith('NikonMovie') || state.source.name === 'MovieShutterAngle'
-            ? 'VIDEO'
-            : state.source.name === 'NikonPhotoShutterSpeed' || state.source.name === 'NikonStillFocusMode'
-              ? 'PHOTO'
-              : undefined
-    if (expectedMode && (await driver.get(driver.registry.properties.LiveViewSelector)) !== expectedMode)
-        throw new CameraRefusedError(id, 'Nikon photo/movie mode changed before the control write')
+    if (state.source.name === NikonDriveBracket.name) {
+        if ((await driver.get(driver.registry.properties.LiveViewSelector)) !== 'PHOTO')
+            throw new CameraRefusedError(id, 'Nikon brackets only in photo mode')
+        const release = standardPropertyState(await driver.propertyDescriptor(driver.registry.properties.StillCaptureMode))
+        const bracketing = await nikonBracketing(driver, undefined, release)
+        if (!bracketing) throw new CameraUnsupportedError(id, 'Nikon bracketing properties disappeared')
+        // Bracketing goes off before the release mode changes and on after its step and frames: confirmed by the shared
+        // readback. A failure part way puts back what was read (best effort) before it is rethrown.
+        const writes = nikonDriveBracketWrites(requested, bracketing)
+        try {
+            for (const write of writes) await sendBracketWrite(driver, write)
+        } catch (error) {
+            for (const write of nikonBracketRestore(bracketing)) await sendBracketWrite(driver, write).catch(() => undefined)
+            throw error
+        }
+        return
+    }
+    const view = nikonControlView(state.source.name)
+    if (view) {
+        if ((await driver.get(driver.registry.properties.LiveViewSelector)) !== view.mode)
+            throw new CameraRefusedError(id, 'Nikon photo/movie mode changed before the control write')
+        const property = (driver.registry.properties as Record<string, PropertyDefinition>)[view.property]
+        if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
+        const descriptor = await driver.propertyDescriptor(property)
+        if (descriptor.getSet !== 'GET_SET' || descriptor.formFlag !== 2)
+            throw new CameraRefusedError(id, 'Nikon control is no longer writable or advertised')
+        rememberNikonView(driver, state.source.name, descriptor)
+        const context = view.property === 'CompressionSetting' ? { heif: await nikonRecordsHeif(driver) } : {}
+        const index = nikonViewChoice(state.source.name, descriptor, vendorLabel, driver, context)
+        // The complete advertised value, as the source's codec decodes it; confirmed by the shared readback.
+        await driver.set(property, descriptor.supportedValuesDecoded![index])
+        return
+    }
+    const expectedMode = nikonModeOf(state.source.name)
+    if (expectedMode) {
+        const selector = await driver.get(driver.registry.properties.LiveViewSelector).catch(error => {
+            // A body without the selector (no photo/movie switch) has only the mode its inventory was read in.
+            if (expectedMode.inferred && error instanceof PTPResponseError && [0x2005, 0x200a].includes(error.code)) return undefined
+            throw error
+        })
+        if (selector !== undefined && selector !== expectedMode.mode)
+            throw new CameraRefusedError(id, 'Nikon photo/movie mode changed before the control write')
+    }
+    // Each 10-bit file type has its own tone mode: one chosen for an earlier file type is not written.
+    if (state.source.name in toneModeFileTypes) {
+        const fileType = await driver.propertyDescriptor(driver.registry.properties.NikonMovieFileType)
+        const raw = fileType.currentValueRaw
+        if (typeof raw !== 'number' || nikonMovieToneModeByFileType[raw] !== state.source.name)
+            throw new CameraRefusedError(id, 'Nikon video file type changed before the tone mode write')
+    }
     if (state.source.name === 'MovieShutterAngle') {
         if ((await driver.get(driver.registry.properties.MovieShutterMode)) !== 'SHUTTER_ANGLE')
             throw new CameraRefusedError(id, 'Nikon shutter mode changed before the control write')
@@ -183,7 +337,7 @@ export async function writeNikonControl(driver: NikonCamera, { id, state, reques
         target === undefined &&
         descriptor.formFlag === 1 &&
         state.range &&
-        (id === 'colorTemperature' || id === 'shutterSpeed' || canonicalRange(id, property.name))
+        (isNumericControl(id) || id === 'shutterSpeed' || canonicalRange(id, property.name))
     ) {
         const numeric = property.name === 'MovieShutterAngle' ? parseExposureTime(requested) : undefined
         const canonicalWire = canonicalRangeWireValue(id, property.name, requested)

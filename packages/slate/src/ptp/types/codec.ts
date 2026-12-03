@@ -140,6 +140,11 @@ export class OpenEnumCodec<T, Names extends string = string> extends CustomCodec
     nameOf(value: T): Names | undefined {
         return this.named.getEnumValue(value)?.name as Names | undefined
     }
+
+    /** Every named value, as `EnumCodec.getAllValues` lists them. */
+    getAllValues() {
+        return this.named.getAllValues()
+    }
 }
 
 /** An OpenEnumCodec whose names are inferred from its values. */

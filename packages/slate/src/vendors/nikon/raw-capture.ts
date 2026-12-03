@@ -4,8 +4,10 @@ import { holdModes } from '@vendors/generic/body-mode'
 import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 
 const operation = 'takePhoto'
-const NAMED_COMPRESSIONS: readonly string[] = ['Lossless', 'High efficiency★', 'High efficiency']
-const isNamedCompression = (value: unknown): value is RawCompression => typeof value === 'string' && NAMED_COMPRESSIONS.includes(value)
+/** Nikon's own RAW compressions; another maker's (Sony's `Compressed`) is refused before anything is sent. */
+type NikonCompression = 'Lossless' | 'High efficiency★' | 'High efficiency'
+const NAMED_COMPRESSIONS: readonly string[] = ['Lossless', 'High efficiency★', 'High efficiency'] satisfies NikonCompression[]
+const isNamedCompression = (value: unknown): value is NikonCompression => typeof value === 'string' && NAMED_COMPRESSIONS.includes(value)
 
 /**
  * What the driver's captureImage takes: a RAW compression's name, or `'lossless'`, the word the
@@ -25,7 +27,7 @@ export async function withNikonRawCompression<T>(
     if (requestedCompression === undefined) return capture()
     const compression = requestedCompression === 'lossless' ? 'Lossless' : requestedCompression
     if (!isNamedCompression(compression))
-        throw new CameraRefusedError(operation, `${String(compression)} is not a RAW compression; no shutter command sent`)
+        throw new CameraRefusedError(operation, `Nikon has no ${String(compression)} RAW compression; no shutter command sent`)
     const property = camera.registry.properties.NikonRawCompression
     if (!(await camera.getVendorPropertyCodes()).includes(property.code))
         throw new CameraUnsupportedError(operation, 'Nikon does not advertise RAW compression selection; no shutter command sent')
@@ -48,7 +50,7 @@ export async function withNikonRawCompression<T>(
     if (original === requested) return capture()
     if (descriptor.getSet !== 'GET_SET')
         throw new CameraUnsupportedError(operation, 'Nikon RAW compression is currently read-only; no shutter command sent')
-    const setAndVerify = async (value: RawCompression) => {
+    const setAndVerify = async (value: NikonCompression) => {
         await camera.set(property, value)
         if ((await camera.get(property)) !== value) throw new Error('Nikon RAW compression readback mismatch')
     }

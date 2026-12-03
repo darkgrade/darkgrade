@@ -86,8 +86,8 @@ export function integerCodec(registry: PTPRegistry, datatype: number) {
 export interface PropertyDescriptorRecord {
     code: number
     datatype: number
-    current: number | string
-    choices?: readonly (number | string)[]
+    current: number | string | bigint
+    choices?: readonly (number | string | bigint)[]
     /** Minimum, maximum and step. */
     range?: readonly number[]
     /** Default true. */
@@ -108,7 +108,7 @@ export interface SonyPropertyRecord extends PropertyDescriptorRecord {
 function valueAndForm(registry: PTPRegistry, record: PropertyDescriptorRecord & Pick<SonyPropertyRecord, 'settable'>, settableChoices = false): Uint8Array[] {
     const { uint8, uint16 } = registry.codecs
     const codec = new VariableValueCodec(registry, record.datatype)
-    const encode = (value: number | string) => codec.encode(value)
+    const encode = (value: number | string | bigint) => codec.encode(value)
     const values = [encode(record.current), encode(record.current)]
     if (record.range) return [...values, uint8.encode(1), ...record.range.map(encode)]
     if (!record.choices) return [...values, uint8.encode(0)]

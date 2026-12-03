@@ -1,6 +1,17 @@
-import { formatExposureCompensation, type ExposureMode, type MeteringMode } from '@camera/settings/values'
+import { formatExposureCompensation, videoValueNames, type ExposureMode, type MeteringMode } from '@camera/settings/values'
 import type { CodecType } from '@ptp/types/codec'
 import * as canon from '@vendors/canon/definitions/canon-property-definitions'
+import {
+    CanonDetectionSubject,
+    CanonDriveBracket,
+    CanonLiveViewQuality,
+    CanonJpegQuality,
+    CanonMovieFrameRate,
+    CanonMovieFrameSize,
+    CanonPhotoSize,
+    CanonRawCompression,
+    CanonSubjectDetection,
+} from '@vendors/canon/control-views'
 import type { ControlPropertyMap, ControlValueNameTable, ControlValueTable } from '@vendors/control-properties'
 import { fNumberLabel, isoLabel, lookup } from '@vendors/generic/control-properties'
 
@@ -21,7 +32,8 @@ export const canonControlProperties = {
     exposureMode: [canon.CanonAutoExposureMode],
     exposureCompensation: [canon.CanonExpCompensation],
     meteringMode: [canon.CanonMeteringMode],
-    driveMode: [canon.CanonDriveMode],
+    driveMode: [CanonDriveBracket, canon.CanonDriveMode],
+    liveViewQuality: [CanonLiveViewQuality],
     whiteBalance: [canon.CanonWhiteBalance],
     colorTemperature: [canon.CanonColorTemperature],
     pictureStyle: [canon.CanonPictureStyle],
@@ -29,7 +41,23 @@ export const canonControlProperties = {
     focusArea: [canon.CanonLiveViewAutofocusMode],
     continuousAutofocus: [canon.CanonContinuousAutofocus],
     photoFormat: [canon.CanonImageFormat, canon.CanonImageFormatSd],
-    videoFormat: [canon.CanonMovieFormat],
+    // The still format's JPEG size and quality, see `@vendors/canon/control-views`.
+    photoSize: [CanonPhotoSize],
+    jpegQuality: [CanonJpegQuality],
+    rawCompression: [CanonRawCompression],
+    imageStabilization: [canon.CanonLensIsSetting],
+    shutterType: [canon.CanonShutterType],
+    audioLevel: [canon.CanonMovieRecVolumeIntMic],
+    aspectRatio: [canon.CanonMultiAspect],
+    digitalZoom: [canon.CanonDigitalZoom],
+    // "Subject to detect" (0xD229) as two settings, see `@vendors/canon/control-views`.
+    subjectDetection: [CanonSubjectDetection],
+    detectionSubject: [CanonDetectionSubject],
+    eyeSelection: [canon.CanonEyeDetection],
+    // The EOS 80D's movie format (0xD1CD) or an EOS R body's movie record (0xD29E); each body has one.
+    videoFormat: [canon.CanonMovieFormat, canon.CanonMovieRecord],
+    videoQuality: [CanonMovieFrameSize],
+    frameRate: [CanonMovieFrameRate],
     audioRecording: [canon.CanonMovieSoundRecording],
 } as const satisfies ControlPropertyMap
 
@@ -118,10 +146,40 @@ const canonContinuous = { on: 'On', off: 'Off' } as const satisfies Names<
 >
 
 /** The canonical name of each Canon value, per setting and property (see `sonyControlValueNames`). */
+/** The subject views already speak canonical names. */
+const canonDetection = { Off: 'Off', On: 'On' } as const satisfies Names<CodecType<typeof CanonSubjectDetection.codec>>
+/** Canon's eye detection as Sony's eye selection; Off is eye detection off (faces still detected). */
+const canonEyes = {
+    Off: 'Off',
+    Auto: 'Auto',
+    'Left Eye': 'Left',
+    'Right Eye': 'Right',
+} as const satisfies Names<CodecType<typeof canon.CanonEyeDetection.codec>>
+
+const canonDetectionSubjects = {
+    People: 'People',
+    Animals: 'Animals',
+    Vehicles: 'Vehicles',
+    Auto: 'Auto',
+} as const satisfies Names<CodecType<typeof CanonDetectionSubject.codec>>
+
+const canonStabilization = { Normal: 'On', 'IS Force OFF': 'Off' } as const satisfies Names<CodecType<typeof canon.CanonLensIsSetting.codec>>
+const canonShutterTypes = {
+    'Elec. 1st-curtain': 'Electronic front curtain',
+    Mechanical: 'Mechanical',
+    Electronic: 'Electronic',
+} as const satisfies Names<CodecType<typeof canon.CanonShutterType.codec>>
+
 export const canonControlValueNames = {
+    imageStabilization: { CanonLensIsSetting: canonStabilization },
+    shutterType: { CanonShutterType: canonShutterTypes },
     focusMode: { CanonFocusMode: canonFocusModes, CanonMovieServoAutofocus: canonMovieServo },
     focusArea: { CanonLiveViewAutofocusMode: canonFocusAreas },
     continuousAutofocus: { CanonContinuousAutofocus: canonContinuous },
+    subjectDetection: { CanonSubjectDetection: canonDetection },
+    detectionSubject: { CanonDetectionSubject: canonDetectionSubjects },
+    eyeSelection: { CanonEyeDetection: canonEyes },
+    digitalZoom: videoValueNames,
 } as const satisfies ControlValueNameTable
 
 /**

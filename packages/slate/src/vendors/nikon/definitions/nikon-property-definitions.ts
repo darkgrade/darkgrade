@@ -3,6 +3,7 @@ import { STANDARD_FOCUS_MODES } from '@ptp/definitions/property-definitions'
 import { BitfieldCodec, EnumCodec, type EnumValue } from '@ptp/types/codec'
 import { PropertyDefinition } from '@ptp/types/property'
 import { nikonVideoPropertyRegistry } from '@vendors/nikon/video-properties'
+import { nikonFormatPropertyRegistry } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 import { enumProperty, nikonShootingPropertyRegistry } from '@vendors/nikon/definitions/nikon-shooting-property-definitions'
 
 const UINT8 = getDatatypeByName('UINT8')!.code
@@ -143,6 +144,7 @@ export const ConnectionPath = {
 export const nikonPropertyRegistry = {
     ...nikonVideoPropertyRegistry,
     ...nikonShootingPropertyRegistry,
+    ...nikonFormatPropertyRegistry,
     ConnectionPath,
     NikonWarningStatus,
     FocusMode,
