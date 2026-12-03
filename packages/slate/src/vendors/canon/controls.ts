@@ -11,6 +11,9 @@ import {
 } from '@vendors/generic/control-observation'
 import { canonPhotoVideoModeState } from '@vendors/photo-video-mode'
 import {
+    canonDriveChoice,
+    canonDriveViewStates,
+    isCanonDriveView,
     canonDslrMovieFormatChoice,
     canonMovieRecordChoice,
     canonMovieRecordViewStates,
@@ -53,7 +56,13 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
     const raw = camera.listPropertyStates()
-    const all = [...states, ...canonSubjectViewStates(camera, states), ...canonMovieRecordViewStates(raw), ...canonStillFormatViewStates(raw)]
+    const all = [
+        ...states,
+        ...canonSubjectViewStates(camera, states),
+        ...canonMovieRecordViewStates(raw),
+        ...canonStillFormatViewStates(raw),
+        ...canonDriveViewStates(states),
+    ]
     // The EOS R movie record is offered for writes in video mode only: in photo mode its choices are not
     // records, and writing one hung two bodies.
     if (!videoMode)
@@ -69,6 +78,18 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
         const subject = driver.registry.properties.CanonSubjectToDetect
         const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []
         await driver.set(subject, canonSubjectChoice(driver, state.source.name, requested, advertised))
+        return
+    }
+    if (isCanonDriveView(state.source.name)) {
+        const { CanonDriveMode, CanonAeb } = driver.registry.properties
+        const observed = (code: number) => driver.listPropertyStates().find(property => property.code === code)
+        const [drive, aeb] = [observed(CanonDriveMode.code), observed(CanonAeb.code)]
+        if (!drive || !aeb) throw new CameraUnsupportedError(id, 'Canon drive mode or AEB disappeared')
+        const choice = canonDriveChoice(requested, drive, aeb)
+        // AEB goes off before the drive mode changes and on after it, so no drive mode brackets unasked.
+        if (choice.aeb === 0 && aeb.value !== 0) await driver.set(CanonAeb, 0)
+        if (drive.value !== choice.drive) await driver.set(CanonDriveMode, choice.drive)
+        if (choice.aeb !== 0 && aeb.value !== choice.aeb) await driver.set(CanonAeb, choice.aeb)
         return
     }
     if (isCanonStillFormatView(state.source.name)) {

@@ -3,6 +3,7 @@ import type { CodecType } from '@ptp/types/codec'
 import * as canon from '@vendors/canon/definitions/canon-property-definitions'
 import {
     CanonDetectionSubject,
+    CanonDriveBracket,
     CanonJpegQuality,
     CanonMovieFrameRate,
     CanonMovieFrameSize,
@@ -30,7 +31,7 @@ export const canonControlProperties = {
     exposureMode: [canon.CanonAutoExposureMode],
     exposureCompensation: [canon.CanonExpCompensation],
     meteringMode: [canon.CanonMeteringMode],
-    driveMode: [canon.CanonDriveMode],
+    driveMode: [CanonDriveBracket, canon.CanonDriveMode],
     whiteBalance: [canon.CanonWhiteBalance],
     colorTemperature: [canon.CanonColorTemperature],
     pictureStyle: [canon.CanonPictureStyle],

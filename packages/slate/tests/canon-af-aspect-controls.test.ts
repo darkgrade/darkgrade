@@ -401,3 +401,53 @@ describe('Canon EOS DSLR movie format (0xD1CD)', () => {
         expect(writes.at(-1)).toEqual(hd50)
     })
 })
+
+describe('Canon drive mode with auto exposure bracketing', () => {
+    const DRIVE = 0xd106,
+        AEB = 0xd1d9
+    // R6 Mark III (2026-12-03): drive modes 0x00 Single, 0x12 high+, 0x04 high, 0x05 low, 0x10/0x11 self-timers, 0x07;
+    // AEB 0 off and 3 to 24 in thirds of a stop (eighths: 8 is 1 EV).
+    const body = (drive: number, aeb: number) =>
+        canonBody({
+            [DRIVE]: { current: drive, choices: [0x00, 0x12, 0x04, 0x05, 0x10, 0x11, 0x07] },
+            [AEB]: { current: aeb, choices: [0, 3, 5, 8, 11, 13, 16, 19, 21, 24] },
+        })
+
+    it('names bracketing in Sony spellings, without a frame count, and offers it with single and continuous drive', async () => {
+        const { camera } = body(0x00, 0)
+        const state = (await camera.getCapabilities()).controls.driveMode
+        expect(state).toMatchObject({ value: 'Single', writable: true })
+        expect(state?.allowedValues).toEqual(expect.arrayContaining(['Single', 'Continuous high', 'Self-timer 10 s', 'Single bracket 0.3 EV', 'Single bracket 3.0 EV', 'Continuous bracket 1.0 EV']))
+        expect(state?.allowedValues).not.toContain('Single bracket 0.5 EV')
+        expect((await body(0x00, 8).camera.getCapabilities()).controls.driveMode?.value).toBe('Single bracket 1.0 EV')
+        expect((await body(0x05, 5).camera.getCapabilities()).controls.driveMode?.value).toBe('Continuous bracket 0.7 EV')
+    })
+
+    it('writes AEB after the drive mode, keeps a matching continuous speed, and turns AEB off first', async () => {
+        const single = body(0x00, 0)
+        expect(await single.camera.setDriveMode('Single bracket 1.0 EV')).toBe('Single bracket 1.0 EV')
+        expect(single.writes).toEqual([{ code: AEB, value: 8 }])
+        const low = body(0x05, 0)
+        expect(await low.camera.setDriveMode('Continuous bracket 2.0 EV')).toBe('Continuous bracket 2.0 EV')
+        expect(low.writes).toEqual([{ code: AEB, value: 16 }])
+        const fromSingle = body(0x00, 8)
+        expect(await fromSingle.camera.setDriveMode('Continuous bracket 1.0 EV')).toBe('Continuous bracket 1.0 EV')
+        expect(fromSingle.writes).toEqual([{ code: DRIVE, value: 0x04 }])
+        const off = body(0x04, 8)
+        expect(await off.camera.setDriveMode('Self-timer 2 s')).toBe('Self-timer 2 s')
+        expect(off.writes).toEqual([{ code: AEB, value: 0 }, { code: DRIVE, value: 0x11 }])
+    })
+
+    it('refuses a step the camera does not offer, and shows a self-timer with AEB as unrecognized', async () => {
+        const { camera, writes } = body(0x00, 0)
+        await expect(camera.setDriveMode('Single bracket 0.5 EV' as never)).rejects.toBeInstanceOf(CameraRefusedError)
+        await expect(camera.setDriveMode('Single bracket 1.0 EV 3 frames' as never)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+        expect((await body(0x10, 8).camera.getCapabilities()).controls.driveMode).toMatchObject({ value: 'Unrecognized (Self-timer 10 s, AEB 8)', writable: false })
+    })
+
+    it('is the plain drive mode on a body that reports no AEB', async () => {
+        const { camera } = canonBody({ [DRIVE]: { current: 0x00, choices: [0x00, 0x04] } })
+        expect((await camera.getCapabilities()).controls.driveMode).toMatchObject({ value: 'Single', allowedValues: ['Single', 'Continuous high'] })
+    })
+})

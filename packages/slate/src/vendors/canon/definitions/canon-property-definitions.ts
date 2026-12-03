@@ -248,7 +248,8 @@ export const CanonAutoExposureMode = uint16Property(0xd105, 'CanonAutoExposureMo
  * 13.20.21 MultiCamCui sample drivemode_table and libgphoto2 config.c canon_eos_drive_mode
  * (6d5c61ef7687b74fe792e4aeae7fc40f2ad42d88); the EDSDK property ID differs from this PTP code.
  */
-export const CanonDriveMode = enumProperty(0xd106, 'CanonDriveMode', 'Canon Drive Mode', 'uint16', [
+/** Canon drive modes (0xD106); driveMode also offers them with auto exposure bracketing (`@vendors/canon/control-views`). */
+export const canonDriveModes = [
     { value: 0x00, name: 'Single', description: 'Single shooting' },
     { value: 0x01, name: 'Continuous', description: 'Continuous shooting' },
     { value: 0x04, name: 'Continuous high', description: 'High-speed continuous' },
@@ -262,7 +263,9 @@ export const CanonDriveMode = enumProperty(0xd106, 'CanonDriveMode', 'Canon Driv
     { value: 0x14, name: 'Continuous soft', description: 'Silent (soft) continuous shooting' },
     { value: 0x15, name: 'Continuous silent high', description: 'Silent high-speed continuous' },
     { value: 0x16, name: 'Continuous soft low', description: 'Silent (soft) low-speed continuous' },
-])
+] as const
+
+export const CanonDriveMode = enumProperty(0xd106, 'CanonDriveMode', 'Canon Drive Mode', 'uint16', canonDriveModes)
 
 export const CanonMeteringMode = uint16Property(0xd107, 'CanonMeteringMode', 'Canon Metering Mode')
 
@@ -470,6 +473,7 @@ export const CanonFlashChargingState = uint16Property(0xd1c0, 'CanonFlashChargin
 export const CanonAloMode = uint16Property(0xd1c1, 'CanonAloMode', 'Canon ALO Mode')
 export const CanonOneShotRawOn = uint16Property(0xd1c3, 'CanonOneShotRawOn', 'Canon One Shot RAW On')
 export const CanonBrightness = uint16Property(0xd1d5, 'CanonBrightness', 'Canon Brightness')
+/** Auto exposure bracketing step in eighths of a stop, 0 off (libgphoto2 canon_eos_aeb: 3 is 1/3, 4 is 1/2, 8 is 1). */
 export const CanonAeb = uint16Property(0xd1d9, 'CanonAeb', 'Canon Auto Exposure Bracketing')
 export const CanonNetworkServerRegion = uint32Property(0xd14a, 'CanonNetworkServerRegion', 'Canon network server region', 'Get')
 export const CanonNetworkCommunicationMode = uint32Property(0xd175, 'CanonNetworkCommunicationMode', 'Canon network communication mode')

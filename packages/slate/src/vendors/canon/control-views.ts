@@ -3,7 +3,7 @@ import { frameRateName } from '@camera/settings/values'
 import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
 import { createEnumCodec, type CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
-import type { CanonSubjectToDetect } from '@vendors/canon/definitions/canon-property-definitions'
+import { canonDriveModes, type CanonSubjectToDetect } from '@vendors/canon/definitions/canon-property-definitions'
 import {
     canonMovieRecordFrameRates,
     canonMovieRecordFrameSizes,
@@ -299,3 +299,79 @@ export function canonStillFormatChoice(view: string, requested: string, current:
     if (!choice) throw new CameraRefusedError(id, `Canon does not offer ${requested} with the current still format`)
     return choice.packed
 }
+
+/*
+ * Canon's auto exposure bracketing (AEB, 0xD1D9) is a step beside the drive mode (0xD106). driveMode
+ * offers the two together in Sony's spellings: `Single bracket 1.0 EV` brackets one frame per release,
+ * `Continuous bracket 1.0 EV` a burst. AEB counts eighths of a stop (libgphoto2 canon_eos_aeb). An
+ * R6 Mark III at Single and AEB 8 took frames at 0, -1, +1 and 0 EV (Canon AEBBracketValue, darkgrade02,
+ * 2026-12-03). The number of frames is a menu setting the camera does not report, so a Canon bracket
+ * name has no frame count. A drive mode Slate does not pair with a bracket (a self-timer) is shown as
+ * unrecognized while AEB is on.
+ */
+
+const aebSteps = {
+    3: '0.3', 4: '0.5', 5: '0.7', 8: '1.0', 11: '1.3', 12: '1.5', 13: '1.7', 16: '2.0', 19: '2.3', 20: '2.5', 21: '2.7', 24: '3.0',
+} as const satisfies Readonly<Record<number, string>>
+type AebStep = (typeof aebSteps)[keyof typeof aebSteps]
+const aebStep = (value: number): AebStep | undefined => (aebSteps as Readonly<Record<number, AebStep>>)[value]
+type DriveName = (typeof canonDriveModes)[number]['name']
+type BracketName = `${'Single' | 'Continuous'} bracket ${AebStep} EV`
+const driveNames = canonDriveModes.map(mode => mode.name) as DriveName[]
+const singleDrives: readonly DriveName[] = ['Single', 'Single soft', 'Single silent']
+const continuousDrives: readonly DriveName[] = [
+    'Continuous high', 'Continuous', 'Continuous low', 'Continuous high+', 'Continuous soft', 'Continuous silent high', 'Continuous soft low',
+]
+const bracketName = (kind: 'Single' | 'Continuous', step: AebStep): BracketName => `${kind} bracket ${step} EV`
+const bracketNames = (kind: 'Single' | 'Continuous') => (Object.values(aebSteps) as AebStep[]).map(step => bracketName(kind, step))
+
+export const CanonDriveBracket = view('CanonDriveBracket', 0xd106, 'Drive mode with auto exposure bracketing (from the drive mode and AEB)', [
+    ...driveNames, ...bracketNames('Single'), ...bracketNames('Continuous'),
+])
+
+const DRIVE = 'CanonDriveMode'
+const AEB = 'CanonAeb'
+const bracketKind = (drive: string) =>
+    (singleDrives as readonly string[]).includes(drive) ? 'Single' : (continuousDrives as readonly string[]).includes(drive) ? 'Continuous' : undefined
+
+/** The drive mode and AEB as one driveMode state, or nothing when the camera reports no AEB. */
+export function canonDriveViewStates(states: readonly PropertyState[]): PropertyState[] {
+    const drive = states.find(state => state.name === DRIVE)
+    const aeb = states.find(state => state.name === AEB)
+    if (!drive || !aeb || typeof drive.value !== 'string' || drive.unrecognized?.value !== undefined || typeof aeb.value !== 'number') return []
+    const drives = (drive.allowedValues ?? []).map(String)
+    const steps = (aeb.allowedValues ?? []).map(Number).filter(value => aebStep(value) !== undefined)
+    const kinds = (['Single', 'Continuous'] as const).filter(kind => drives.some(name => bracketKind(name) === kind))
+    const allowedValues = [...drives, ...kinds.flatMap(kind => steps.map(step => bracketName(kind, aebStep(step)!)))]
+    const writable = drive.writable && aeb.writable
+    const state = { code: drive.code, name: CanonDriveBracket.name, allowedValues, writable }
+    if (aeb.value === 0) return [{ ...state, value: drive.value }]
+    const kind = bracketKind(drive.value)
+    const step = aebStep(aeb.value)
+    if (!kind || !step) return [{ ...state, value: drive.value, writable: false, unrecognized: { value: `${drive.value}, AEB ${aeb.value}` } }]
+    return [{ ...state, value: bracketName(kind, step) }]
+}
+
+/** The drive mode and AEB step a driveMode write sends: a bracket keeps a matching current drive mode. */
+export function canonDriveChoice(
+    requested: string,
+    drive: { value: unknown; allowedValues?: readonly unknown[] },
+    aeb: { allowedValues?: readonly unknown[] }
+): { drive: DriveName; aeb: number } {
+    const current = String(drive.value)
+    const drives = (drive.allowedValues ?? []).map(String)
+    const match = /^(Single|Continuous) bracket (\d\.\d) EV$/.exec(requested)
+    if (!match) {
+        if (!drives.includes(requested)) throw new CameraRefusedError('driveMode', `Canon does not offer ${requested} now`)
+        return { drive: requested as DriveName, aeb: 0 }
+    }
+    const kind = match[1] as 'Single' | 'Continuous'
+    const step = (aeb.allowedValues ?? []).map(Number).find(value => aebStep(value) === match[2])
+    const family = kind === 'Single' ? singleDrives : continuousDrives
+    const chosen = bracketKind(current) === kind ? current : family.find(name => drives.includes(name))
+    if (step === undefined || !chosen) throw new CameraRefusedError('driveMode', `Canon does not offer ${requested} now`)
+    return { drive: chosen as DriveName, aeb: step }
+}
+
+export const isCanonDriveView = (name: string) => name === CanonDriveBracket.name
+

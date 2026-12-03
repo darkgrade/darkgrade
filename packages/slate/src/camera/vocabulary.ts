@@ -188,7 +188,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     },
     meteringMode: { ptp: ['ExposureMeteringMode'], canon: ['CanonMeteringMode'], nikon: ['NikonMovieExposureMeteringMode'] },
     photoVideoMode: { nikon: ['LiveViewSelector'] },
-    driveMode: { ptp: ['StillCaptureMode'], canon: ['CanonDriveMode'] },
+    driveMode: { ptp: ['StillCaptureMode'], canon: ['CanonDriveBracket', 'CanonDriveMode'] },
     whiteBalance: { ptp: ['WhiteBalance'], canon: ['CanonWhiteBalance'], nikon: ['NikonMovieWhiteBalance'] },
     colorTemperature: {
         canon: ['CanonColorTemperature'],
