@@ -25,13 +25,33 @@ function remarkMermaid() {
     }
 }
 
+// The link a heading shows on hover, in the gutter to its left (Lucide's link icon).
+const anchor = (id: string): Element => ({
+    type: 'element',
+    tagName: 'a',
+    properties: { href: `#${id}`, className: ['heading-anchor'], ariaLabel: 'Navigate to header' },
+    children: [
+        {
+            type: 'element',
+            tagName: 'svg',
+            properties: { viewBox: '0 0 24 24', width: 12, height: 12, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', ariaHidden: 'true' },
+            children: [
+                { type: 'element', tagName: 'path', properties: { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }, children: [] },
+                { type: 'element', tagName: 'path', properties: { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }, children: [] },
+            ],
+        },
+    ],
+})
+
 /** Heading ids as Mintlify writes them, so every anchor that was shared keeps working. */
 function rehypeHeadingIds() {
     return (tree: HastRoot) => {
         const slug = slugger()
         visit(tree, 'element', (node: Element) => {
             if (!/^h[1-6]$/.test(node.tagName)) return
-            node.properties.id = slug(toString(node))
+            const id = slug(toString(node))
+            node.properties.id = id
+            if (/^h[2-4]$/.test(node.tagName)) node.children.unshift(anchor(id))
         })
     }
 }

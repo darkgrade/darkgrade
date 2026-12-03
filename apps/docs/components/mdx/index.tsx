@@ -125,7 +125,7 @@ export function Card({ title, icon, href, horizontal, img, cta, arrow, color, ch
     const external = !!href && !local(href)
     const iconNode = icon && (
         <div
-            className="shrink-0 text-gray-800 dark:text-gray-100"
+            className="shrink-0 text-primary dark:text-primary-light"
             data-component-part="card-icon"
             style={color ? { color } : undefined}
         >

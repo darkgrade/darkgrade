@@ -2,7 +2,7 @@
 
 import type { TocItem } from '@/lib/content'
 import { AlignLeft } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 /** The heading the reader is in: the last one whose top has passed under the bar. */
 function useActive(ids: string[]) {
@@ -33,7 +33,8 @@ function useActive(ids: string[]) {
 }
 
 export function TableOfContents({ items }: { items: TocItem[] }) {
-    const active = useActive(items.map(i => i.id))
+    const ids = useMemo(() => items.map(i => i.id), [items])
+    const active = useActive(ids)
     if (!items.length) return null
     return (
         <nav id="table-of-contents" aria-label="On this page" className="text-sm leading-6">
@@ -56,10 +57,10 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
                                         ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                                     history.replaceState(null, '', `#${item.id}`)
                                 }}
-                                className={`-ml-px block border-l py-1 break-words transition-colors ${item.depth === 3 ? 'pl-7' : 'pl-4'} ${
+                                className={`block border-l py-1 break-words transition-colors ${item.depth === 3 ? 'pl-7' : 'pl-4'} ${
                                     on
-                                        ? 'border-primary text-primary dark:border-primary-light dark:text-primary-light'
-                                        : 'border-gray-950/5 text-gray-600 hover:border-gray-950/20 hover:text-gray-900 dark:border-white/10 dark:text-gray-400 dark:hover:border-white/20 dark:hover:text-gray-300'
+                                        ? 'border-primary text-primary [text-shadow:-0.15px_0_0_currentColor,0.15px_0_0_currentColor] dark:border-primary-light dark:text-primary-light'
+                                        : `border-gray-950/5 ${item.depth === 3 ? 'text-gray-500' : 'text-gray-600'} hover:border-gray-950/20 hover:text-gray-900 dark:border-white/10 dark:text-gray-400 dark:hover:border-white/20 dark:hover:text-gray-300`
                                 }`}
                             >
                                 {item.text}

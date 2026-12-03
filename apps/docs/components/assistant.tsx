@@ -1,7 +1,7 @@
 'use client'
 
-import { PANEL_WIDTH, PANEL_WIDTH_MAX } from '@/components/frame'
-import { useUI } from '@/components/state'
+import { PANEL_WIDTH_MAX } from '@/components/frame'
+import { PANEL_WIDTH, useUI } from '@/components/state'
 import { BASE_PATH, ORIGIN } from '@/lib/config-client'
 import { useChat } from '@ai-sdk/react'
 import { Conversation, ConversationContent, ConversationScrollButton } from '@kevinschaich/components/ai/chat'
@@ -236,12 +236,26 @@ function Header({ onClear, empty }: { onClear: () => void; empty: boolean }) {
 }
 
 export function Assistant() {
-    const { assistantOpen, maximized, takePending, pending } = useUI()
+    const { assistantOpen, maximized, panelWidth, setPanelWidth, takePending, pending } = useUI()
+    const [dragging, setDragging] = useState(false)
     const pathname = usePathname()
     const where = useRef(pathname)
     where.current = pathname
     const transport = useMemo(
-        () => new DefaultChatTransport({ api: `${BASE_PATH}/api/assistant`, body: () => ({ path: where.current }) }),
+        () =>
+            new DefaultChatTransport({
+                api: `${BASE_PATH}/api/assistant`,
+                // Only the words go up: the server rebuilds the conversation from them and searches again as needed.
+                prepareSendMessagesRequest: ({ messages }) => ({
+                    body: {
+                        path: where.current,
+                        messages: messages.slice(-12).map(m => ({
+                            role: m.role,
+                            parts: m.parts.flatMap(p => (p.type === 'text' ? [{ type: 'text', text: p.text }] : [])),
+                        })),
+                    },
+                }),
+            }),
         []
     )
     const { messages, sendMessage, status, setMessages, regenerate, stop, error } = useChat({
@@ -268,6 +282,26 @@ export function Assistant() {
         if (q) void sendMessage({ text: q })
     }, [assistantOpen, pending, takePending, sendMessage])
 
+    // The messages' scrollbar takes room on some systems: the question box keeps the same right edge as the messages.
+    const [gutter, setGutter] = useState(0)
+    useEffect(() => {
+        const viewport = document.getElementById('chat-content')?.parentElement
+        if (!viewport) return
+        const measure = () => setGutter(viewport.offsetWidth - viewport.clientWidth)
+        measure()
+        const watch = new ResizeObserver(measure)
+        watch.observe(viewport)
+        const content = document.getElementById('chat-content')
+        if (content) watch.observe(content)
+        return () => watch.disconnect()
+    }, [assistantOpen])
+
+    useEffect(() => {
+        if (!assistantOpen) return
+        const t = setTimeout(() => document.getElementById('chat-assistant-textarea')?.focus(), 50)
+        return () => clearTimeout(t)
+    }, [assistantOpen])
+
     const busy = status === 'streaming' || status === 'submitted'
     const clear = () => {
         void stop()
@@ -280,12 +314,39 @@ export function Assistant() {
             id="chat-assistant-sheet"
             aria-label="Assistant"
             aria-hidden={!assistantOpen}
-            className={`fixed inset-0 z-40 flex flex-col bg-background-light transition-transform duration-200 lg:inset-auto lg:top-2 lg:right-2 lg:bottom-2 lg:rounded-2xl lg:border lg:border-gray-950/10 dark:bg-background-dark lg:dark:border-white/10 ${
+            className={`fixed inset-0 z-40 flex flex-col bg-background-light ${dragging ? 'select-none' : 'transition-transform duration-200'} lg:inset-auto lg:top-2 lg:right-2 lg:bottom-2 lg:rounded-2xl lg:border lg:border-gray-950/10 dark:bg-background-dark lg:dark:border-white/10 ${
                 assistantOpen ? 'translate-x-0' : 'pointer-events-none invisible translate-x-[calc(100%+16px)]'
             }`}
-            style={{ width: undefined, ['--panel-w' as string]: maximized ? PANEL_WIDTH_MAX : `${PANEL_WIDTH}px` }}
+            style={{ ['--panel-w' as string]: maximized ? PANEL_WIDTH_MAX : `${panelWidth}px` }}
         >
             <style>{`@media (min-width:1024px){#chat-assistant-sheet{width:var(--panel-w)}}`}</style>
+            {/* Drag the left edge to resize; arrows nudge it, a double-click puts it back. Beside the page only. */}
+            <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize assistant panel"
+                aria-valuenow={panelWidth}
+                tabIndex={0}
+                onPointerDown={e => {
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    setDragging(true)
+                }}
+                onPointerMove={e => dragging && setPanelWidth(window.innerWidth - e.clientX - 8)}
+                onPointerUp={e => {
+                    e.currentTarget.releasePointerCapture(e.pointerId)
+                    setDragging(false)
+                }}
+                onDoubleClick={() => setPanelWidth(PANEL_WIDTH)}
+                onKeyDown={e => {
+                    if (e.key === 'ArrowLeft') setPanelWidth(panelWidth + 24)
+                    if (e.key === 'ArrowRight') setPanelWidth(panelWidth - 24)
+                }}
+                className="group/resize absolute inset-y-0 -left-2 z-10 hidden w-4 cursor-col-resize touch-none outline-none lg:block"
+            >
+                <span
+                    className={`absolute inset-y-6 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-primary transition-opacity group-hover/resize:opacity-60 group-focus-visible/resize:opacity-100 dark:bg-primary-light ${dragging ? 'opacity-100' : 'opacity-0'}`}
+                />
+            </div>
             <Header onClear={clear} empty={!messages.length} />
             <Conversation className="min-h-0 flex-1">
                 <ConversationContent id="chat-content" className="gap-6 px-4 pt-2 pb-6">
@@ -351,7 +412,7 @@ export function Assistant() {
                 </ConversationContent>
                 <ConversationScrollButton />
             </Conversation>
-            <div className="shrink-0 p-4 pt-0">
+            <div className="shrink-0 p-4 pt-0" style={{ paddingRight: 16 + gutter }}>
                 <PromptInput
                     onSubmit={({ text: t }) => {
                         if (busy) return void stop()
@@ -360,7 +421,7 @@ export function Assistant() {
                             setText('')
                         }
                     }}
-                    inputGroupClassName="relative rounded-2xl border-gray-950/20 bg-transparent focus-within:border-primary dark:border-white/20 dark:focus-within:border-primary-light"
+                    inputGroupClassName="relative rounded-2xl border-gray-950/20 bg-transparent shadow-none focus-within:border-primary has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:border-white/20 dark:bg-transparent dark:focus-within:border-primary-light dark:has-[[data-slot=input-group-control]:focus-visible]:border-primary-light"
                 >
                     <PromptInputTextarea
                         id="chat-assistant-textarea"

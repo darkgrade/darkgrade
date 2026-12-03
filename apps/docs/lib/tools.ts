@@ -82,7 +82,11 @@ export async function submitFeedback(path: string, feedback: string): Promise<st
             api_key: ph.apiKey,
             event: 'docs_agent_feedback',
             distinct_id: 'docs-mcp',
-            properties: { path, feedback: feedback.slice(0, 4000), $current_url: `${ORIGIN}${path}` },
+            properties: {
+                path: path.slice(0, 300),
+                feedback: feedback.slice(0, 4000),
+                $current_url: `${ORIGIN}${path.slice(0, 300)}`,
+            },
         }),
     }).catch(() => undefined)
     return 'Thank you, the feedback was sent to the documentation team.'

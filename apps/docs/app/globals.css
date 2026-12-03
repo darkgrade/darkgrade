@@ -178,6 +178,10 @@ body {
     .typeset :where(thead th) {
         color: var(--g900);
         font-weight: 600;
+        padding: 0 0.5rem 0.5rem 0;
+    }
+    .typeset :where(:is(tbody, tfoot) :is(td, th)) {
+        padding: 0.5rem 0.5rem 0.5rem 0;
     }
     .dark .typeset :where(thead th) {
         color: var(--g200);
@@ -198,7 +202,19 @@ body {
         margin-block: 0.5rem;
     }
     /* Components in the flow take its space above them, as a paragraph does; a card's own 8px sits inside it. */
-    #content > :where(.card, .callout, .accordion, .accordion-group, .frame, .steps, .tabs, .update, .field, [data-slot='code-group']) {
+    #content
+        > :where(
+            .card,
+            .callout,
+            .accordion,
+            .accordion-group,
+            .frame,
+            .steps,
+            .tabs,
+            .update,
+            .field,
+            [data-slot='code-group']
+        ) {
         margin-top: var(--typeset-flow);
     }
     #content > :where(.card-group) {
@@ -212,11 +228,40 @@ body {
     }
 }
 
-/* Headings carry a link to themselves on hover, as Mintlify's do. */
-.heading-anchor {
-    opacity: 0;
+/* Headings carry a link to themselves on hover, in the gutter, as Mintlify's do. */
+#content :is(h2, h3, h4) {
+    position: relative;
 }
-:is(h2, h3, h4):hover .heading-anchor {
+.heading-anchor {
+    position: absolute;
+    left: -2.25rem;
+    top: 50%;
+    translate: 0 -50%;
+    display: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgb(13 13 11 / 0.1);
+    background: var(--surface);
+    color: var(--g500);
+    opacity: 0;
+    transition: opacity 150ms;
+}
+.dark .heading-anchor {
+    border-color: rgb(234 230 220 / 0.1);
+}
+.heading-anchor:hover {
+    color: var(--brand);
+}
+@media (min-width: 1024px) {
+    .heading-anchor {
+        display: flex;
+    }
+}
+:is(h2, h3, h4):hover > .heading-anchor,
+.heading-anchor:focus-visible {
     opacity: 1;
 }
 
@@ -282,4 +327,49 @@ mark.search-hit {
 }
 .dark .prose-docs [data-streamdown='code-block'] span[style] {
     color: var(--shiki-dark);
+}
+
+/* Tables, inline code, links and lists in the assistant's answers, set like the page's. */
+.prose-docs [data-streamdown='table-wrapper'],
+.prose-docs [data-streamdown='table-wrapper'] > div {
+    margin-block: 0.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.prose-docs [data-streamdown='table-wrapper'] > div:not(:has(table)) {
+    display: none;
+}
+.prose-docs [data-streamdown='inline-code'] {
+    border-radius: var(--radius-sm);
+    background: rgb(13 13 11 / 0.04);
+    color: var(--g900);
+    padding: 1px 5px;
+    font-size: 0.875em;
+}
+.dark .prose-docs [data-streamdown='inline-code'] {
+    background: rgb(234 230 220 / 0.06);
+    color: var(--g200);
+}
+.prose-docs [data-streamdown='link'],
+.prose-docs a {
+    color: var(--g900);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--brand);
+    text-underline-offset: 3px;
+}
+.dark .prose-docs [data-streamdown='link'],
+.dark .prose-docs a {
+    color: var(--g200);
+}
+.prose-docs :is(ul, ol) {
+    padding-inline-start: 1.25em;
+}
+#chat-assistant-textarea::placeholder {
+    color: var(--g500);
+}
+.prose-docs [data-streamdown='table-header'] {
+    background: transparent;
 }

@@ -29,7 +29,7 @@ function Item({ item, depth, onNavigate }: { item: NavItem; depth: number; onNav
                 data-active={active || undefined}
                 className={`flex items-center gap-x-3 rounded-xl py-1.5 pr-3 text-sm transition-colors ${
                     active
-                        ? 'bg-primary/10 text-primary dark:bg-primary-light/10 dark:text-primary-light'
+                        ? 'bg-primary/10 text-primary [text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor] dark:bg-primary-light/10 dark:text-primary-light'
                         : 'text-gray-700 hover:bg-gray-600/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-200/5 dark:hover:text-gray-300'
                 }`}
                 style={{ paddingLeft: 16 + depth * 12 }}

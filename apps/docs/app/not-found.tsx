@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export default function NotFound() {
     return (
-        <div className="mx-auto flex max-w-[576px] flex-col items-start gap-4 py-24">
+        <div className="mx-auto flex max-w-[692px] flex-col items-start gap-4 py-24">
             <span className="text-sm font-semibold text-primary dark:text-primary-light">404</span>
             <h1 className="text-[36px] leading-10 font-semibold tracking-[-0.025em] text-gray-900 dark:text-gray-200">
                 Page not found

@@ -43,7 +43,7 @@ export function CodeBlock({ inGroup, ...props }: PreProps) {
                 </div>
             )}
             <div
-                className={`absolute right-3 z-10 flex items-center gap-0.5 rounded-lg bg-[var(--surface)] px-1 ${title ? 'top-2' : 'top-2.5'}`}
+                className={`absolute right-0 z-10 flex items-center gap-0.5 bg-[linear-gradient(to_right,transparent,var(--surface)_20px)] pr-3 pl-6 ${title ? 'top-2' : 'top-2.5'}`}
             >
                 <Tooltip>
                     <TooltipTrigger

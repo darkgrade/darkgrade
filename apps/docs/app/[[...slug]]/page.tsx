@@ -29,8 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const page = find((await params).slug)
     if (!page) return {}
     const title = `${page.title} - ${config.name}`
-    const division = navFor(page.path)?.groups.at(-1)
-    const og = `${BASE_PATH}/og?${new URLSearchParams({ title: page.title, ...(division && { division }), ...(page.description && { description: page.description }) }).toString()}`
+    const og = `${BASE_PATH}/og?path=${encodeURIComponent(page.path)}`
     return {
         title,
         description: page.description,
@@ -89,7 +88,7 @@ export default async function DocPage({ params }: Params) {
     return (
         <div className="flex">
             <div className="relative min-w-0 flex-1">
-                <div className={`mx-auto ${wide ? 'max-w-none' : 'max-w-[576px]'}`}>
+                <div className={`mx-auto ${wide ? 'max-w-none' : 'max-w-[692px]'}`}>
                     <header id="header" className="relative pt-0.5">
                         {nav?.groups.length ? (
                             <div className="eyebrow mb-2.5 text-sm font-semibold text-primary dark:text-primary-light">
@@ -99,7 +98,7 @@ export default async function DocPage({ params }: Params) {
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                             <h1
                                 id="page-title"
-                                className="text-2xl font-semibold tracking-[-0.025em] text-gray-900 sm:text-[36px] sm:leading-10 dark:text-gray-200"
+                                className="text-[30px] leading-9 font-semibold tracking-[-0.025em] text-gray-900 sm:text-[36px] sm:leading-10 dark:text-gray-200"
                             >
                                 {page.title}
                             </h1>
@@ -143,10 +142,7 @@ export default async function DocPage({ params }: Params) {
                             </div>
                         )}
                     </div>
-                    <footer
-                        id="footer"
-                        className="mt-10 border-t border-gray-100 pt-10 pb-16 dark:border-gray-800/50"
-                    />
+                    <div id="footer" className="pb-16" />
                     <AskBar />
                 </div>
             </div>

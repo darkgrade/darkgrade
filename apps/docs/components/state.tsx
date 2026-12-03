@@ -7,6 +7,8 @@ interface UI {
     setAssistantOpen: (open: boolean) => void
     maximized: boolean
     setMaximized: (max: boolean) => void
+    panelWidth: number
+    setPanelWidth: (width: number) => void
     /** A question waiting for the assistant to send it (from search, a code block or the bar). */
     pending: string | null
     ask: (question: string) => void
@@ -17,16 +19,43 @@ interface UI {
     setNavOpen: (open: boolean) => void
 }
 
+export const PANEL_WIDTH = 360
+export const PANEL_MIN = 320
+/** Never wider than leaves the page room to read. */
+export const clampPanel = (width: number) =>
+    Math.round(
+        Math.min(
+            Math.max(width, PANEL_MIN),
+            typeof window === 'undefined' ? 900 : Math.max(PANEL_MIN, Math.min(900, window.innerWidth - 600))
+        )
+    )
+
 const Context = createContext<UI | null>(null)
 
 export function UIProvider({ children }: { children: ReactNode }) {
     const [assistantOpen, setOpen] = useState(false)
     const [maximized, setMaximized] = useState(false)
+    const [panelWidth, setWidth] = useState(PANEL_WIDTH)
+    useEffect(() => {
+        const saved = Number(localStorage.getItem('docs-assistant-width'))
+        if (saved) setWidth(clampPanel(saved))
+    }, [])
+    const setPanelWidth = useCallback((width: number) => {
+        const w = clampPanel(width)
+        localStorage.setItem('docs-assistant-width', String(w))
+        setWidth(w)
+        setMaximized(false)
+    }, [])
     const [pending, setPending] = useState<string | null>(null)
     const [searchOpen, setSearchOpen] = useState(false)
     const [navOpen, setNavOpen] = useState(false)
 
-    useEffect(() => setOpen(sessionStorage.getItem('docs-assistant-open') === '1'), [])
+    // Reopened after a reload only beside the page; on a phone it would cover it.
+    useEffect(
+        () =>
+            setOpen(sessionStorage.getItem('docs-assistant-open') === '1' && matchMedia('(min-width: 1024px)').matches),
+        []
+    )
     const setAssistantOpen = useCallback((open: boolean) => {
         sessionStorage.setItem('docs-assistant-open', open ? '1' : '0')
         setOpen(open)
@@ -48,6 +77,15 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
+            if (
+                e.key === 'Escape' &&
+                assistantOpen &&
+                !searchOpen &&
+                !document.querySelector('[data-slot=dropdown-menu-content]')
+            ) {
+                setAssistantOpen(false)
+                return
+            }
             if (!(e.metaKey || e.ctrlKey)) return
             if (e.key.toLowerCase() === 'k') {
                 e.preventDefault()
@@ -59,7 +97,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
         }
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
-    }, [assistantOpen, setAssistantOpen])
+    }, [assistantOpen, searchOpen, setAssistantOpen])
 
     const value = useMemo(
         () => ({
@@ -67,6 +105,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
             setAssistantOpen,
             maximized,
             setMaximized,
+            panelWidth,
+            setPanelWidth,
             pending,
             ask,
             takePending,
@@ -75,7 +115,18 @@ export function UIProvider({ children }: { children: ReactNode }) {
             navOpen,
             setNavOpen,
         }),
-        [assistantOpen, setAssistantOpen, maximized, pending, ask, takePending, searchOpen, navOpen]
+        [
+            assistantOpen,
+            setAssistantOpen,
+            maximized,
+            panelWidth,
+            setPanelWidth,
+            pending,
+            ask,
+            takePending,
+            searchOpen,
+            navOpen,
+        ]
     )
     return <Context.Provider value={value}>{children}</Context.Provider>
 }

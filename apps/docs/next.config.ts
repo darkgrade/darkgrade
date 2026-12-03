@@ -24,9 +24,27 @@ const nextConfig: NextConfig = {
     outputFileTracingIncludes: {
         '/**': ['./slate/**/*', './studio/**/*', './*.mdx', './docs.json', './skill.md', './assets/**/*'],
     },
+    // Where agents find the machine-readable versions, on every page (Mintlify sends the same Link headers).
+    async headers() {
+        const agents = [
+            '</docs/llms.txt>; rel="llms-txt"',
+            '</docs/llms-full.txt>; rel="llms-full-txt"',
+            '</docs/.well-known/mcp/server-card.json>; rel="mcp-server-card"',
+            '</docs/.well-known/agent-card.json>; rel="agent-card"',
+            '</docs/.well-known/agent-skills/index.json>; rel="agent-skills"',
+        ].join(', ')
+        return [
+            {
+                source: '/:path((?!_next|api|mcp|md|files|og|well-known|\\.well-known)[^.]+)',
+                headers: [{ key: 'Link', value: `${agents}, </docs/:path.md>; rel="alternate"; type="text/markdown"` }],
+            },
+        ]
+    },
     async redirects() {
         return [
             { source: '/', destination: home, permanent: true },
+            // The app lives under /docs; a deployment's bare address (a Vercel preview) goes there too.
+            { source: '/', destination: '/docs', basePath: false, permanent: false },
             ...(docs.redirects ?? []).map(r => ({
                 source: r.source,
                 destination: r.destination,

@@ -5,6 +5,8 @@ export interface NavItem {
     kind: 'page'
     href: string
     title: string
+    /** The page's own title, where the sidebar shows a shorter one. */
+    page?: string
     icon?: string
 }
 export interface NavSection {
@@ -30,6 +32,7 @@ function item(path: string): NavItem {
         kind: 'page',
         href: hrefOf(path),
         title: page?.sidebarTitle ?? page?.title ?? path,
+        page: page?.title,
         icon: typeof icon === 'string' ? icon : undefined,
     }
 }

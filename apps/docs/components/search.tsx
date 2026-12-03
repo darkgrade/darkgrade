@@ -70,7 +70,7 @@ export function Search() {
         if (!index || !query.trim()) return []
         let found = index.search(query, queryOptions)
         if (!found.length) found = index.search(query, { ...queryOptions, combineWith: 'OR' })
-        return found.slice(0, 20) as unknown as SearchDoc[]
+        return found.slice(0, 10) as unknown as SearchDoc[]
     }, [index, query])
 
     useEffect(() => setSelected(results[0]?.id ?? ''), [results])

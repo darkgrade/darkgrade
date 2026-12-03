@@ -1,86 +1,10 @@
 import { config } from '@/lib/config'
-import {
-    INSTRUCTIONS,
-    QUERY_DESCRIPTION,
-    runQuery,
-    runSearch,
-    SEARCH_DESCRIPTION,
-    skillDescription,
-    skillMarkdown,
-    SLUG,
-    submitFeedback,
-} from '@/lib/tools'
+import { SKILL_URI, TOOLS } from '@/lib/mcp'
+import { INSTRUCTIONS, runQuery, runSearch, skillDescription, skillMarkdown, SLUG, submitFeedback } from '@/lib/tools'
 
 // The docs' MCP server, stateless over streamable HTTP: the tools and resource Mintlify's had, under the same names.
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
-const SKILL_URI = `mintlify://skills/${SLUG}`
-const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
-
-const TOOLS = [
-    {
-        name: `search_${SLUG}`,
-        title: 'Search documentation',
-        description: SEARCH_DESCRIPTION,
-        inputSchema: {
-            type: 'object',
-            properties: { query: { type: 'string', description: 'Search query' } },
-            required: ['query'],
-            additionalProperties: false,
-        },
-        annotations: { title: 'Search documentation', ...readOnly },
-    },
-    {
-        name: `query_docs_filesystem_${SLUG}`,
-        title: 'Query documentation filesystem',
-        description: QUERY_DESCRIPTION,
-        inputSchema: {
-            type: 'object',
-            properties: {
-                command: {
-                    type: 'string',
-                    description:
-                        'A shell command to run against the virtualized documentation filesystem (e.g., `rg -il "keyword" /`, `tree / -L 2`, `head -80 /path/file.mdx`).',
-                },
-            },
-            required: ['command'],
-            additionalProperties: false,
-        },
-        annotations: { title: 'Query documentation filesystem', ...readOnly },
-    },
-    {
-        name: 'submit_feedback',
-        title: 'Submit documentation feedback',
-        description:
-            'Report a problem with the documentation: a page that is incorrect, outdated, confusing, or incomplete.',
-        inputSchema: {
-            type: 'object',
-            properties: {
-                path: {
-                    type: 'string',
-                    minLength: 1,
-                    description:
-                        'The URL path of the documentation page the feedback is about (the page you were reading, without the `.mdx` extension).',
-                },
-                feedback: {
-                    type: 'string',
-                    minLength: 1,
-                    description:
-                        'A clear description of the documentation issue or suggestion — what is incorrect, outdated, missing, or confusing.',
-                },
-            },
-            required: ['path', 'feedback'],
-            additionalProperties: false,
-        },
-        annotations: {
-            title: 'Submit documentation feedback',
-            readOnlyHint: false,
-            destructiveHint: false,
-            idempotentHint: false,
-            openWorldHint: false,
-        },
-    },
-]
 
 interface Rpc {
     jsonrpc: '2.0'
@@ -151,15 +75,30 @@ const CORS = {
     'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-session-id, authorization',
 }
 
+// One request is at most 64 kB and 20 calls: anyone may call this server, and each call can return 30 kB.
+const MAX_BODY = 64_000
+const MAX_BATCH = 20
+
+export const maxDuration = 10
+
 export async function POST(req: Request) {
+    const text = await req.text()
+    if (text.length > MAX_BODY)
+        return Response.json(fail(null, -32600, 'Request too large'), { status: 413, headers: CORS })
     let body: Rpc | Rpc[]
     try {
-        body = await req.json()
+        body = JSON.parse(text) as Rpc | Rpc[]
     } catch {
         return Response.json(fail(null, -32700, 'Parse error'), { status: 400, headers: CORS })
     }
     const batch = Array.isArray(body)
-    const calls = ((batch ? body : [body]) as Rpc[]).filter(m => m && typeof m.method === 'string')
+    const list: Rpc[] = Array.isArray(body) ? body : [body]
+    if (list.length > MAX_BATCH)
+        return Response.json(fail(null, -32600, `At most ${MAX_BATCH} calls in a batch`), {
+            status: 413,
+            headers: CORS,
+        })
+    const calls = list.filter(m => m && typeof m.method === 'string')
     const replies = (await Promise.all(calls.filter(m => m.id !== undefined).map(handle))).filter(Boolean)
     if (!replies.length) return new Response(null, { status: 202, headers: CORS })
     const payload = batch ? replies : replies[0]

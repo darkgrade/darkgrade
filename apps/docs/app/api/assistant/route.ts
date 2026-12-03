@@ -63,29 +63,75 @@ function limited(ip: string) {
     return recent.length > PER_WINDOW
 }
 
-const textOf = (m: UIMessage) => m.parts.map(p => (p.type === 'text' ? p.text : '')).join('')
+const textOf = (m: Partial<UIMessage>) =>
+    Array.isArray(m.parts)
+        ? m.parts.map(p => (p && p.type === 'text' && typeof p.text === 'string' ? p.text : '')).join('')
+        : ''
+
+// The conversation as the client sends it is not trusted: it is rebuilt from the words of the reader's questions and
+// the assistant's answers only (no tool output, files or other roles, which a client could forge), the oldest turns
+// dropped until it fits, and it always starts with a question.
+const MAX_QUESTION = 4_000
+const MAX_ANSWER = 6_000
+const MAX_TOTAL = 40_000
+interface Turn {
+    id: string
+    role: 'user' | 'assistant'
+    parts: [{ type: 'text'; text: string }]
+}
+
+function conversation(raw: unknown): UIMessage[] | Response {
+    const list = Array.isArray(raw) ? (raw as Partial<UIMessage>[]) : []
+    const turns: Turn[] = list
+        .filter(m => m && (m.role === 'user' || m.role === 'assistant'))
+        .map((m, i) => {
+            const text = textOf(m).trim()
+            const role = m.role as 'user' | 'assistant'
+            const turn: Turn = {
+                id: `m${i}`,
+                role,
+                parts: [{ type: 'text', text: role === 'user' ? text : text.slice(0, MAX_ANSWER) }],
+            }
+            return turn
+        })
+        .filter(m => m.parts[0].text)
+    const last = turns.at(-1)
+    if (!last || last.role !== 'user') return new Response('Ask a question', { status: 400 })
+    if (last.parts[0].text.length > MAX_QUESTION) return new Response('That question is too long', { status: 413 })
+    let recent = turns.slice(-12)
+    const size = () => recent.reduce((n, m) => n + m.parts[0].text.length, 0)
+    while (recent.length > 1 && (recent[0].role !== 'user' || size() > MAX_TOTAL)) recent = recent.slice(1)
+    return recent.map((m): UIMessage =>
+        m.role === 'user' ? { ...m, parts: [{ type: 'text', text: m.parts[0].text.slice(0, MAX_QUESTION) }] } : m
+    )
+}
 
 export async function POST(req: Request) {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'local'
     if (limited(ip)) return new Response('Too many questions at once. Try again in a minute.', { status: 429 })
 
-    let body: { messages?: UIMessage[]; path?: string }
+    const text = await req.text()
+    if (text.length > 200_000) return new Response('That conversation is too long', { status: 413 })
+    let body: { messages?: unknown; path?: unknown }
     try {
-        body = await req.json()
+        body = JSON.parse(text) as { messages?: unknown; path?: unknown }
     } catch {
         return new Response('Bad request', { status: 400 })
     }
-    const messages = (body.messages ?? []).slice(-12)
-    const last = messages.at(-1)
-    if (!last || last.role !== 'user' || !textOf(last).trim()) return new Response('Ask a question', { status: 400 })
-    if (messages.some(m => textOf(m).length > 8000)) return new Response('That message is too long', { status: 413 })
+    const messages = conversation(body.messages)
+    if (messages instanceof Response) return messages
 
-    const path = typeof body.path === 'string' && body.path.startsWith('/') ? body.path.slice(0, 200) : undefined
+    // The reader's page goes into the instructions, so it must look like a docs path and nothing else.
+    const path = typeof body.path === 'string' && /^\/[a-z0-9/_.-]{0,200}$/i.test(body.path) ? body.path : undefined
     const result = streamText({
         model: bedrock(MODEL),
         instructions: [
             // The instructions and the page list are the same for every question: cached, so each costs a tenth.
-            { role: 'system', content: SYSTEM, providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } } },
+            {
+                role: 'system',
+                content: SYSTEM,
+                providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+            },
             ...(path ? [{ role: 'system' as const, content: `The reader is on ${ORIGIN}${path}.` }] : []),
         ],
         messages: await convertToModelMessages(messages, { tools, ignoreIncompleteToolCalls: true }),

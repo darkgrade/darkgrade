@@ -62,7 +62,7 @@ function words(command: string): string[] {
         const c = command[i]
         if (quote) {
             if (c === quote) quote = null
-            else if (c === '\\' && quote === '"' && i + 1 < command.length) cur += command[++i]
+            else if (c === '\\' && quote === '"' && '$`"\\'.includes(command[i + 1] ?? '')) cur += command[++i]
             else cur += c
         } else if (c === '"' || c === "'") {
             quote = c
@@ -95,6 +95,19 @@ function splitPipes(command: string): string[] {
     }
     out.push(cur)
     return out.map(s => s.trim()).filter(Boolean)
+}
+
+// A pattern comes from anyone on the internet, and JavaScript's regular expressions cannot be stopped once they run:
+// refuse the shapes that backtrack without bound (a repeated group holding a repeat or an alternation, and
+// back-references, more than three open-ended repeats), and long patterns. Plain words, classes, anchors and single repeats all still work.
+const NESTED = /\((?:[^()\\]|\\.)*(?:[+*}]|\|)(?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d)/
+function unsafe(source: string) {
+    if (source.length > 200) throw new Error('rg: pattern too long (200 characters at most)')
+    const repeats = source.replace(/\\./g, '').match(/[*+]|\{\d+,\}/g)?.length ?? 0
+    if (NESTED.test(source) || /\\[1-9]|\\k</.test(source) || repeats > 3)
+        throw new Error(
+            'rg: pattern too complex (no repeated groups that repeat or alternate, no back-references); try -F or a simpler pattern'
+        )
 }
 
 const lines = (text: string) => text.replace(/\n$/, '').split('\n')
@@ -187,6 +200,7 @@ function grep(args: string[], stdin: string | null, rg: boolean) {
     }
     if (!patterns.length) throw new Error(`${rg ? 'rg' : 'grep'}: no pattern given`)
     const source = patterns.map(p => (fixed ? p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : p)).join('|')
+    if (!fixed) unsafe(source)
     let re: RegExp
     try {
         re = new RegExp(wordOnly ? `\\b(?:${source})\\b` : source, insensitive ? 'i' : '')
@@ -216,7 +230,7 @@ function grep(args: string[], stdin: string | null, rg: boolean) {
             continue
         }
         if (counting) {
-            out.push(file ? `${file}:${hits.length}` : String(hits.length))
+            out.push(file && many ? `${file}:${hits.length}` : String(hits.length))
             continue
         }
         const show = new Set<number>()

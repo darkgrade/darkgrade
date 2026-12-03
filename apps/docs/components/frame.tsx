@@ -2,20 +2,44 @@
 
 import { useUI } from '@/components/state'
 import { usePathname } from 'next/navigation'
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 
-export const PANEL_WIDTH = 360
 export const PANEL_WIDTH_MAX = 'min(720px, 55vw)'
 
 /** Makes room for the assistant on wide screens, and starts each page at its top. */
 export function Frame({ children }: { children: ReactNode }) {
-    const { assistantOpen, maximized } = useUI()
+    const { assistantOpen, maximized, panelWidth, setAssistantOpen } = useUI()
     const pathname = usePathname()
+    // On a phone the assistant covers the page: a link followed from an answer shows the page.
     useEffect(() => {
-        if (location.hash) return
-        document.getElementById('content-container')?.scrollTo({ top: 0 })
+        if (!matchMedia('(min-width: 1024px)').matches) setAssistantOpen(false)
+    }, [pathname, setAssistantOpen])
+    // The page scrolls inside its card on wide screens, so the browser can't restore it: Back and Forward return to
+    // where the reader was, a new page starts at its top (or its anchor).
+    const popped = useRef(false)
+    useEffect(() => {
+        const onPop = () => (popped.current = true)
+        window.addEventListener('popstate', onPop)
+        return () => window.removeEventListener('popstate', onPop)
+    }, [])
+    useEffect(() => {
+        const box = document.getElementById('content-container')
+        if (!box) return
+        const key = `docs-scroll:${pathname}`
+        if (popped.current) {
+            popped.current = false
+            const y = Number(sessionStorage.getItem(key) ?? 0)
+            requestAnimationFrame(() => box.scrollTo({ top: y }))
+        } else if (!location.hash) box.scrollTo({ top: 0 })
+        let pending = 0
+        const save = () => {
+            cancelAnimationFrame(pending)
+            pending = requestAnimationFrame(() => sessionStorage.setItem(key, String(box.scrollTop)))
+        }
+        box.addEventListener('scroll', save, { passive: true })
+        return () => box.removeEventListener('scroll', save)
     }, [pathname])
-    const width = assistantOpen ? (maximized ? PANEL_WIDTH_MAX : `${PANEL_WIDTH}px`) : '0px'
+    const width = assistantOpen ? (maximized ? PANEL_WIDTH_MAX : `${panelWidth}px`) : '0px'
     return (
         <div
             data-assistant={assistantOpen ? (maximized ? 'max' : 'open') : undefined}
@@ -30,7 +54,7 @@ export function AskBar() {
     const { assistantOpen, ask } = useUI()
     if (assistantOpen) return null
     return (
-        <div className="pointer-events-none sticky bottom-0 z-10 hidden bg-[linear-gradient(to_top,var(--surface)_24px,transparent)] pt-6 pb-6 lg:block">
+        <div className="pointer-events-none sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--surface)_40px,transparent)] pt-10 pb-4 lg:pb-6">
             <form
                 className="pointer-events-auto relative rounded-2xl border border-gray-950/10 bg-background-light focus-within:border-primary dark:border-white/10 dark:bg-background-dark dark:focus-within:border-primary-light"
                 onSubmit={e => {

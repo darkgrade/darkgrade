@@ -6,7 +6,23 @@ import { join } from 'node:path'
 export const dynamic = 'force-static'
 
 /** When a page last changed, from git, where the build has its history. */
+// A shallow clone (Vercel's builds may be one) knows only its newest commit, which would date every page the same.
+const shallow = (() => {
+    try {
+        return (
+            execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+                cwd: ROOT,
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'ignore'],
+            }).trim() !== 'false'
+        )
+    } catch {
+        return true
+    }
+})()
+
 function lastmod(path: string) {
+    if (shallow) return undefined
     for (const ext of ['.mdx', '.md']) {
         try {
             const out = execFileSync('git', ['log', '-1', '--format=%cI', '--', join(ROOT, path + ext)], {

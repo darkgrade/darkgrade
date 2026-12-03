@@ -86,7 +86,7 @@ function Pill({ link }: { link: NavbarLink }) {
             className="flex h-8 items-center gap-1.5 rounded-xl border border-gray-950/5 bg-white/70 px-2.5 text-sm font-medium whitespace-nowrap text-gray-600 hover:text-gray-900 dark:border-white/5 dark:bg-white/5 dark:text-white/90 dark:hover:text-white"
         >
             <span className="shrink-0 text-gray-700 dark:text-white/90">{link.icon}</span>
-            <span>{link.label}</span>
+            <span className="@max-[880px]:hidden">{link.label}</span>
         </a>
     )
 }
@@ -101,7 +101,7 @@ function Primary({ primary }: { primary: NonNullable<Props['primary']> }) {
             className="flex h-8 items-center gap-2 pl-1 text-sm font-medium whitespace-nowrap text-gray-600 hover:text-gray-900 dark:text-white/90 dark:hover:text-white"
         >
             <span className="text-gray-700 dark:text-white/90">{primary.icon}</span>
-            <span>{primary.label}</span>
+            <span className="@max-[880px]:hidden">{primary.label}</span>
             {primary.stars !== undefined && (
                 <span className="flex items-center gap-1 text-gray-500 dark:text-white/60">
                     <Star className="size-4" strokeWidth={1.5} />
@@ -129,7 +129,9 @@ function Breadcrumbs({ tree }: { tree: ProductTree[] }) {
                     <ChevronRight className="size-3.5" />
                 </span>
             ))}
-            <span className="truncate font-semibold text-gray-900 dark:text-gray-200">{hit.item.title}</span>
+            <span className="truncate font-semibold text-gray-900 dark:text-gray-200">
+                {hit.item.page ?? hit.item.title}
+            </span>
         </div>
     )
 }
@@ -142,14 +144,14 @@ export function Navbar({ tree, logo, links, primary }: Props) {
                 id="navbar"
                 className="navbar fixed top-0 right-0 left-0 z-30 h-14 bg-[var(--ground)] lg:right-[var(--assistant-gap)] lg:bg-transparent"
             >
-                <div className="flex h-full items-center gap-x-4 px-4 lg:px-7">
+                <div className="@container flex h-full items-center gap-x-4 px-4 lg:px-7">
                     <div className="flex min-w-0 flex-1 items-center gap-x-9">
                         <Logo logo={logo} />
                         <div className="hidden lg:block">
                             <ProductSwitcher tree={tree} />
                         </div>
                     </div>
-                    <nav className="hidden items-center gap-x-2 lg:flex">
+                    <nav className="hidden shrink-0 items-center gap-x-2 lg:flex @max-[600px]:!hidden">
                         {links.map(l => (
                             <Pill key={l.href} link={l} />
                         ))}
@@ -200,7 +202,7 @@ export function Navbar({ tree, logo, links, primary }: Props) {
                 </div>
             </header>
             <div className="h-14 lg:hidden" />
-            <div className="sticky top-14 z-20 flex h-12 items-center gap-3 bg-[var(--ground)] px-4 lg:hidden">
+            <div className="sticky top-14 z-20 flex h-14 items-center gap-3 bg-[var(--ground)] px-4 lg:hidden">
                 <button
                     aria-label="Open navigation"
                     onClick={() => setNavOpen(true)}

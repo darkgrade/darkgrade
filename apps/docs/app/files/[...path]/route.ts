@@ -29,7 +29,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ path: stri
     try {
         if (!(await stat(file)).isFile()) throw new Error()
         return new Response(new Uint8Array(await readFile(file)), {
-            headers: { 'content-type': type, 'cache-control': 'public, max-age=3600, stale-while-revalidate=86400' },
+            headers: {
+                'content-type': type,
+                'cache-control': 'public, max-age=3600, s-maxage=31536000, stale-while-revalidate=86400',
+            },
         })
     } catch {
         return new Response('Not found', { status: 404 })
