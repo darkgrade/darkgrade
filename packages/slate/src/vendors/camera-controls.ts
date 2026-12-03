@@ -203,7 +203,8 @@ export async function writeCameraControl<Id extends CameraControlId>(
     // rather than reading every unrelated descriptor before each write. No cached admission.
     const observation = await observeControls(driver, id)
     const state = observation.capabilities.controls[id]
-    if (!state) throw new CameraUnsupportedError(id, `${id} is not available on this camera`)
+    // Absent can be for now only: Canon's detection subject while detection is off, Nikon's tone mode on 8-bit video.
+    if (!state) throw new CameraUnsupportedError(id, `${id} is not available on this camera in its current mode`)
     // The same input gets the same answer whether or not the camera lets the control be written this
     // instant (a Sony shows its exposure read-only for a moment after a photo/video switch): a value
     // the camera does not offer is refused first; only an offered one is told the control is read-only.

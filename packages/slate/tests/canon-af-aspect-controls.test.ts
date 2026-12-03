@@ -3,7 +3,7 @@
  * detectionSubject) on a simulated EOS body whose events are encoded with the real codec. Values from
  * EDSDK 13.21.10 and an R6 Mark III probe (darkgrade02, 2026-12-02).
  */
-import { CameraRefusedError } from '@camera/errors'
+import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { Camera } from '@camera/index'
 import { protocolSession } from '@camera/protocol-session'
 import type { OperationDefinition } from '@ptp/types/operation'
@@ -89,6 +89,17 @@ describe('Canon subject detection', () => {
             { code: SUBJECT, value: 0 },
             { code: SUBJECT, value: 2 },
         ])
+    })
+
+    it('says a subject cannot be chosen while detection is off, for now, without a write', async () => {
+        // An R6 III answered "not available on this camera" here (2026-12-02), as if it had no subjects at all.
+        const { camera, writes } = r6()
+        await camera.setSubjectDetection('Off')
+        writes.length = 0
+        const refusal = camera.setControl('detectionSubject', 'Animals')
+        await expect(refusal).rejects.toBeInstanceOf(CameraUnsupportedError)
+        await expect(refusal).rejects.toThrow('detectionSubject is not available on this camera in its current mode')
+        expect(writes).toEqual([])
     })
 
     it('turns detection on with Auto when the camera was never seen with a subject', async () => {
