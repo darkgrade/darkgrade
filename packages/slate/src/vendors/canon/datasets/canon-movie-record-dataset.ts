@@ -85,9 +85,12 @@ export function canonMovieRecordFromWire(wireValues: number[]): CanonMovieRecord
     const frameSize = sizeName !== undefined && optionLabel !== undefined ? `${sizeName}${optionLabel}` : undefined
     const frameRate = (frameRates as Readonly<Record<number, string>>)[exact]
     const fps = exact / 100
+    // A container or compression Slate cannot name keeps its numbers, so two records never share a label.
     const label =
         `${frameSize ?? `size ${size}${option ? ` option ${option}` : ''}`} ` +
-        `${Number.isInteger(fps) ? fps.toFixed(0) : fps.toFixed(2)} fps · ${container} · ${compression}`
+        `${Number.isInteger(fps) ? fps.toFixed(0) : fps.toFixed(2)} fps · ` +
+        `${container === 'MP4' ? container : `container ${containerA}.${containerB}`} · ` +
+        `${compression === 'unknown' ? `compression ${compressionCode}` : compression}`
     return {
         key: wireValues.join(':'),
         label,

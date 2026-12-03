@@ -36,7 +36,7 @@ const lengthPrefixedPropertyCodes = new Set([0xd1cd])
 /**
  * The movie record of current EOS R bodies (0xD29E, and 0xD29F beside it): each choice is a 32-byte
  * record that starts with its length, as an R6 Mark III (27 choices) and R8 Mark II (8) send it
- * (darkgrade01/02, 2026-12-02). A choice that is not such a record reads as plain words, so a body
+ * (darkgrade01/02, 2026-12-02). A list that is not all such records reads as plain words, so a body
  * that uses the code differently never fails the whole event read.
  */
 const movieRecordPropertyCodes = new Set([0xd29e, 0xd29f])
@@ -92,6 +92,15 @@ export class CanonEventDataCodec extends CustomCodec<CanonEventRecord[]> {
                 if (type === 3) {
                     if (count > Math.floor((eventEnd - currentOffset) / 4))
                         throw new Error('Truncated Canon allowed-values list')
+                    // A movie record list is records throughout, or words throughout: decided once for the list,
+                    // by whether the event holds `count` 32-byte records that each begin with their length 32
+                    // (a photo-mode R body sends one word, 32). Anything else reads as words, never failing the event.
+                    const listStart = currentOffset
+                    const recordList =
+                        movieRecordPropertyCodes.has(propCode) &&
+                        count > 0 &&
+                        count * 32 <= eventEnd - listStart &&
+                        Array.from({ length: count }, (_, index) => u32.decode(buffer, listStart + index * 32).value).every(word => word === 32)
                     for (let index = 0; index < count; index++) {
                         if (currentOffset + 4 > eventEnd) throw new Error('Truncated Canon allowed value')
                         const word = u32.decode(buffer, currentOffset).value
@@ -100,12 +109,8 @@ export class CanonEventDataCodec extends CustomCodec<CanonEventRecord[]> {
                             if ((word !== 1 && word !== 2) || currentOffset + valueSize > eventEnd)
                                 throw new Error('Invalid Canon image-format choice')
                             takeChoice(valueSize)
-                        } else if (
-                            movieRecordPropertyCodes.has(propCode) &&
-                            word === 32 &&
-                            currentOffset + word <= eventEnd
-                        ) {
-                            takeChoice(word)
+                        } else if (recordList) {
+                            takeChoice(32)
                         } else if (lengthPrefixedPropertyCodes.has(propCode)) {
                             if (word < 4 || word % 4 !== 0 || currentOffset + word > eventEnd)
                                 throw new Error('Invalid Canon length-prefixed choice')

@@ -98,17 +98,20 @@ type MovieRecord = CanonMovieRecordValue
 
 const isRecord = (value: unknown): value is MovieRecord =>
     typeof value === 'object' && value !== null && 'wireValues' in value && 'key' in value
-/** A DSLR format's fields beyond size and rate, exactly (see `dslrRecord`). */
-const otherFields = new WeakMap<MovieRecord, string>()
+/** The records made from an EOS DSLR movie format (see `dslrRecord`), whose fields are laid out differently. */
+const dslrRecords = new WeakMap<MovieRecord, true>()
 
-/** The record's fields other than one view's: what a view's choice must keep. */
-const rest = (record: MovieRecord, part: 'frameSize' | 'frameRate') =>
-    JSON.stringify([
-        record.container,
-        record.compression,
-        part === 'frameSize' ? record.frameRate : record.frameSize,
-        part === 'frameRate' ? (otherFields.get(record) ?? record.wireValues[6]) : otherFields.get(record),
-    ])
+/**
+ * The record's wire fields other than one view's: what a view's choice must keep, compared as numbers so
+ * that two parts Slate cannot name (two unnamed sizes, two unknown compressions) are never taken as equal.
+ * EOS R record: size is fields 2 and 6 (the option), rate 1 and 7. EOS DSLR format: size 2, rate 3.
+ */
+const viewFields = { frameSize: [2, 6], frameRate: [1, 7] } as const
+const dslrViewFields = { frameSize: [2], frameRate: [3] } as const
+const rest = (record: MovieRecord, part: 'frameSize' | 'frameRate') => {
+    const fields: readonly number[] = dslrRecords.has(record) ? dslrViewFields[part] : viewFields[part]
+    return record.wireValues.filter((_, index) => !fields.includes(index)).join(':')
+}
 
 function recordViews(record: MovieRecord, choices: readonly MovieRecord[], writable: boolean, code: number): PropertyState[] {
     const states: PropertyState[] = []
@@ -147,8 +150,8 @@ function dslrRecord(format: { key: string; container: string; compression: strin
         compression: format.compression as MovieRecord['compression'],
         wireValues: format.wireValues,
     }
-    // Every field but size (2) and rate (3) stays with the record.
-    otherFields.set(record, JSON.stringify([format.wireValues[1], ...format.wireValues.slice(4)]))
+    // Every field but size (2) and rate (3) stays with the record (see `rest`).
+    dslrRecords.set(record, true)
     return record
 }
 
