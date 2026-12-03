@@ -165,10 +165,14 @@ export function requestedCamera(value = process.env.DARKGRADE_CAMERA): { vendorI
     return { vendorId: vendorId!, productId: productId! }
 }
 
-export async function discoverCamera(): Promise<DiscoveredCamera | null> {
-    // Camera.discover lists PTP still-image interfaces only: a known vendor's body in a non-PTP USB
-    // mode (mass storage, webcam) is not listed, so connect takes the generic path and reports why.
-    const devices = await Camera.discover().catch(() => [])
+/**
+ * The body to open, or `null`; `listed` says discovery itself worked. Camera.discover lists every
+ * attached PTP still-image interface of any make, the same set a connect without a device searches,
+ * so a listing that worked and found none leaves a generic connect nothing to open.
+ */
+export async function discoverCamera(): Promise<{ camera: DiscoveredCamera | null; listed: boolean }> {
+    let listed = true
+    const devices = await Camera.discover().catch(() => ((listed = false), []))
     const requested = requestedCamera()
     // The requested body only; otherwise a known vendor's body first, any other still-image-class device after it.
     const device = requested
@@ -176,13 +180,13 @@ export async function discoverCamera(): Promise<DiscoveredCamera | null> {
               candidate => candidate.vendorId === requested.vendorId && candidate.productId === requested.productId
           )
         : (devices.find(candidate => KNOWN_CAMERA_VENDOR_IDS.has(candidate.vendorId)) ?? devices[0])
-    if (!device) return null
-    return {
+    if (!device) return { camera: null, listed }
+    return { listed, camera: {
         vendorId: device.vendorId,
         productId: device.productId,
         name: [device.manufacturer, device.model].filter(Boolean).join(' ') || 'Unknown camera',
         model: describeModel(device.vendorId, device.productId),
-    }
+    } }
 }
 
 

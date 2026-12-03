@@ -26,9 +26,25 @@ test(`Studio feature walk (${camera})`, async () => {
             screenshotDirectory,
             connectTimeoutMilliseconds: 90000,
             includeVisionOverlays: process.env.DARKGRADE_E2E_VISION === '1',
+            application,
         })
     } finally {
-        await application.close()
+        // Quit as a person does, so Studio stops live view and closes the camera's session (its before-quit waits up
+        // to 15 s). A forced close mid-transfer leaves a Canon body waiting in its transaction until power-cycled.
+        // Never throw here: an app that already exited must not hide the step that failed.
+        const child = (() => {
+            try {
+                return application.process()
+            } catch {
+                return undefined
+            }
+        })()
+        if (child && child.exitCode === null && child.signalCode === null) {
+            const exited = new Promise<boolean>(resolve => child.once('exit', () => resolve(true)))
+            await application.evaluate(({ app }) => app.quit()).catch(() => {})
+            const quit = await Promise.race([exited, new Promise<boolean>(resolve => setTimeout(() => resolve(false), 25000))])
+            if (!quit) await application.close().catch(() => {})
+        }
     }
 })
 

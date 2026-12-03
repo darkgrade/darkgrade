@@ -102,8 +102,11 @@ app.on('window-all-closed', () => {
     app.quit()
 })
 
-/** Longest a quit waits for the camera to finish its transfer and close the session. */
-const QUIT_DISCONNECT_TIMEOUT_MS = 5000
+/**
+ * Longest a quit waits for the camera to finish its transfer and close the session, including a connection
+ * still opening (a Canon session takes several seconds to open). Quitting sooner than that aborts in libusb_close.
+ */
+const QUIT_DISCONNECT_TIMEOUT_MS = 15000
 let cameraReleased = false
 
 // Quitting with a transfer in flight leaves the camera mid-transaction (it stops answering until
