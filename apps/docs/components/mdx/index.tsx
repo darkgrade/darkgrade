@@ -1,0 +1,451 @@
+import { Icon } from '@/components/icon'
+import { BASE_PATH, redirected } from '@/lib/config'
+import {
+    ArrowUpRight,
+    ChevronRight,
+    CircleAlert,
+    CircleCheck,
+    Info,
+    Lightbulb,
+    OctagonAlert,
+    TriangleAlert,
+} from 'lucide-react'
+import Link from 'next/link'
+import { Children, cloneElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
+import { CodeBlock } from './code-block'
+import { Mermaid } from './mermaid'
+import { CodeGroup, Tab, Tabs } from './tabs'
+
+const local = (href: string) => href.startsWith('/') && !href.startsWith('//')
+const route = (href: string) => redirected(href.replace(/^\/docs(?=\/|$|#)/, '') || '/')
+
+export function A({ href = '', children, ...props }: ComponentProps<'a'>) {
+    if (local(href))
+        return (
+            <Link href={route(href)} {...props}>
+                {children}
+            </Link>
+        )
+    if (href.startsWith('#'))
+        return (
+            <a href={href} {...props}>
+                {children}
+            </a>
+        )
+    return (
+        <a href={href} target="_blank" rel="noreferrer" {...props}>
+            {children}
+        </a>
+    )
+}
+
+const src = (s?: string) => (s && local(s) && !s.startsWith(BASE_PATH + '/') ? BASE_PATH + s : s)
+
+function Img(props: ComponentProps<'img'>) {
+    return <img {...props} src={src(typeof props.src === 'string' ? props.src : undefined)} alt={props.alt ?? ''} />
+}
+
+function Table(props: ComponentProps<'table'>) {
+    return (
+        <div className="typeset-scroll">
+            <table {...props} />
+        </div>
+    )
+}
+
+// Callouts, in Mintlify's colours: a tinted box, an icon, then the words.
+const CALLOUT = {
+    Note: {
+        Icon: CircleAlert,
+        box: 'border-sky-500/20 bg-sky-50/50 dark:border-sky-500/30 dark:bg-sky-500/10',
+        icon: 'text-sky-500',
+    },
+    Info: {
+        Icon: Info,
+        box: 'border-zinc-500/20 bg-zinc-50/50 dark:border-zinc-500/30 dark:bg-zinc-500/10',
+        icon: 'text-zinc-500 dark:text-zinc-400',
+    },
+    Tip: {
+        Icon: Lightbulb,
+        box: 'border-emerald-500/20 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
+        icon: 'text-emerald-600 dark:text-emerald-400',
+    },
+    Warning: {
+        Icon: TriangleAlert,
+        box: 'border-amber-500/20 bg-amber-50/50 dark:border-amber-500/30 dark:bg-amber-500/10',
+        icon: 'text-amber-500 dark:text-amber-400',
+    },
+    Check: {
+        Icon: CircleCheck,
+        box: 'border-emerald-500/20 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
+        icon: 'text-emerald-600 dark:text-emerald-400',
+    },
+    Danger: {
+        Icon: OctagonAlert,
+        box: 'border-red-500/20 bg-red-50/50 dark:border-red-500/30 dark:bg-red-500/10',
+        icon: 'text-red-500 dark:text-red-400',
+    },
+} as const
+
+function callout(kind: keyof typeof CALLOUT) {
+    const style = CALLOUT[kind]
+    function Callout({ children, icon, color }: { children?: ReactNode; icon?: string; color?: string }) {
+        return (
+            <div
+                data-callout-type={kind.toLowerCase()}
+                className={`callout flex gap-3 overflow-hidden rounded-2xl border px-5 py-4 ${color ? '' : style.box}`}
+                style={color ? { borderColor: `${color}33`, background: `${color}0d` } : undefined}
+            >
+                <div className={`mt-1 shrink-0 ${style.icon}`} style={color ? { color } : undefined}>
+                    {icon ? <Icon icon={icon} size={16} /> : <style.Icon className="size-4" strokeWidth={2} />}
+                </div>
+                <div className="mdx-body callout-content min-w-0 flex-1 text-sm leading-[1.5] text-gray-700 dark:text-gray-300">
+                    {children}
+                </div>
+            </div>
+        )
+    }
+    Callout.displayName = kind
+    return Callout
+}
+
+interface CardProps {
+    title?: string
+    icon?: string
+    href?: string
+    horizontal?: boolean
+    img?: string
+    cta?: string
+    arrow?: boolean
+    color?: string
+    children?: ReactNode
+}
+
+export function Card({ title, icon, href, horizontal, img, cta, arrow, color, children }: CardProps) {
+    const external = !!href && !local(href)
+    const iconNode = icon && (
+        <div
+            className="shrink-0 text-gray-800 dark:text-gray-100"
+            data-component-part="card-icon"
+            style={color ? { color } : undefined}
+        >
+            <Icon icon={icon} size={24} />
+        </div>
+    )
+    const body = (
+        <>
+            {img && <img src={src(img)} alt="" className="w-full object-cover" data-component-part="card-image" />}
+            <div className={`relative px-6 py-5 ${horizontal ? 'flex items-center gap-x-4' : ''}`}>
+                {!horizontal && iconNode && <div className="mb-4 h-6">{iconNode}</div>}
+                {horizontal && iconNode}
+                <div className="min-w-0 flex-1">
+                    {title && (
+                        <div
+                            data-component-part="card-title"
+                            className="text-base font-semibold text-gray-800 dark:text-white"
+                        >
+                            {title}
+                        </div>
+                    )}
+                    {children && (
+                        <div
+                            data-component-part="card-content"
+                            className={`mdx-body card-content ${horizontal ? '' : 'mt-1'} text-base leading-6 font-normal text-gray-600 dark:text-gray-400`}
+                        >
+                            {children}
+                        </div>
+                    )}
+                    {cta && (
+                        <div className="mt-4 flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+                            {cta} <ChevronRight className="size-4" />
+                        </div>
+                    )}
+                </div>
+                {href && (arrow ?? external) && (
+                    <ArrowUpRight className="absolute top-5 right-5 size-4 text-gray-400 group-hover:text-primary dark:text-gray-500 dark:group-hover:text-primary-light" />
+                )}
+            </div>
+        </>
+    )
+    const cls =
+        'card group relative block w-full overflow-hidden rounded-2xl border border-gray-950/10 bg-white font-normal dark:border-white/10 dark:bg-background-dark'
+    if (!href)
+        return (
+            <div data-component-part="card" className={cls}>
+                {body}
+            </div>
+        )
+    const linked = `${cls} cursor-pointer hover:!border-primary dark:hover:!border-primary-light`
+    return local(href) ? (
+        <Link data-component-part="card" href={route(href)} className={linked}>
+            {body}
+        </Link>
+    ) : (
+        <a data-component-part="card" href={href} target="_blank" rel="noreferrer" className={linked}>
+            {body}
+        </a>
+    )
+}
+
+const COLS: Record<number, string> = {
+    1: 'sm:grid-cols-1',
+    2: 'sm:grid-cols-2',
+    3: 'sm:grid-cols-3',
+    4: 'sm:grid-cols-4',
+}
+export function CardGroup({ cols = 2, children }: { cols?: number; children?: ReactNode }) {
+    return <div className={`card-group grid gap-x-4 ${COLS[cols] ?? COLS[2]}`}>{children}</div>
+}
+
+export function Steps({ children, titleSize = 'p' }: { children?: ReactNode; titleSize?: string }) {
+    const steps = Children.toArray(children).filter(isValidElement) as ReactElement<StepProps>[]
+    return (
+        <div data-title-size={titleSize} className="steps mt-5 mb-8 ml-3.5">
+            {steps.map((step, i) =>
+                cloneElement(step, { stepNumber: step.props.stepNumber ?? i + 1, last: i === steps.length - 1 })
+            )}
+        </div>
+    )
+}
+
+interface StepProps {
+    title?: string
+    icon?: string
+    stepNumber?: number
+    last?: boolean
+    children?: ReactNode
+}
+
+export function Step({ title, icon, stepNumber, last, children }: StepProps) {
+    return (
+        <div className="step relative flex items-start pb-5">
+            {!last && <div className="step-line absolute top-9 bottom-0 w-px bg-gray-200/70 dark:bg-white/10" />}
+            <div className="step-number absolute -ml-3.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-gray-50 text-xs font-semibold text-gray-900 dark:bg-white/10 dark:text-gray-50">
+                {icon ? <Icon icon={icon} size={14} /> : <span className="step-index">{stepNumber}</span>}
+            </div>
+            <div className="w-full overflow-hidden pr-px pl-8">
+                {title && <p className="mt-0.5 font-semibold text-gray-900 dark:text-gray-200">{title}</p>}
+                <div className="mdx-body mt-2">{children}</div>
+            </div>
+        </div>
+    )
+}
+
+export function Accordion({
+    title,
+    description,
+    icon,
+    defaultOpen,
+    children,
+}: {
+    title: string
+    description?: string
+    icon?: string
+    defaultOpen?: boolean
+    children?: ReactNode
+}) {
+    return (
+        <details
+            className="accordion group/acc overflow-hidden rounded-2xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-background-dark"
+            open={defaultOpen}
+        >
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-gray-900 hover:bg-gray-100/50 dark:text-gray-200 dark:hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-3.5 shrink-0 text-gray-700 transition-transform group-open/acc:rotate-90 dark:text-gray-400" />
+                {icon && <Icon icon={icon} size={16} />}
+                <div className="min-w-0">
+                    <p className="m-0 font-medium">{title}</p>
+                    {description && <p className="m-0 text-sm text-gray-500 dark:text-gray-400">{description}</p>}
+                </div>
+            </summary>
+            <div className="mdx-body border-t border-gray-950/5 px-5 py-4 dark:border-white/5">{children}</div>
+        </details>
+    )
+}
+
+export function AccordionGroup({ children }: { children?: ReactNode }) {
+    return (
+        <div className="accordion-group overflow-hidden rounded-2xl border border-gray-950/10 dark:border-white/10 [&_.accordion]:my-0 [&_.accordion]:rounded-none [&_.accordion]:border-0 [&_.accordion+.accordion]:border-t">
+            {children}
+        </div>
+    )
+}
+
+export function Expandable({
+    title = 'properties',
+    defaultOpen,
+    children,
+}: {
+    title?: string
+    defaultOpen?: boolean
+    children?: ReactNode
+}) {
+    return (
+        <details
+            className="group/exp mt-4 rounded-xl border border-gray-950/10 dark:border-white/10"
+            open={defaultOpen}
+        >
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-3.5 transition-transform group-open/exp:rotate-90" />
+                <span className="group-open/exp:hidden">Show {title}</span>
+                <span className="hidden group-open/exp:inline">Hide {title}</span>
+            </summary>
+            <div className="mdx-body border-t border-gray-950/5 px-4 dark:border-white/5">{children}</div>
+        </details>
+    )
+}
+
+interface FieldProps {
+    name?: string
+    path?: string
+    query?: string
+    body?: string
+    header?: string
+    type?: string
+    required?: boolean
+    default?: unknown
+    deprecated?: boolean
+    children?: ReactNode
+}
+
+function Field(props: FieldProps) {
+    const name = props.name ?? props.path ?? props.query ?? props.body ?? props.header
+    return (
+        <div className="field border-b border-gray-950/5 py-6 first:pt-2 last:border-b-0 dark:border-white/5">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+                <span className="font-semibold text-primary dark:text-primary-light">{name}</span>
+                {props.type && (
+                    <span className="rounded-md bg-gray-100/50 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-200">
+                        {props.type}
+                    </span>
+                )}
+                {props.default !== undefined && (
+                    <span className="rounded-md bg-gray-100/50 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-200">
+                        default:{String(props.default)}
+                    </span>
+                )}
+                {props.required && (
+                    <span className="rounded-md bg-red-100/50 px-2 py-0.5 text-xs font-medium text-red-600 dark:bg-red-400/10 dark:text-red-300">
+                        required
+                    </span>
+                )}
+                {props.deprecated && (
+                    <span className="rounded-md bg-amber-100/50 px-2 py-0.5 text-xs font-medium text-amber-600 dark:bg-amber-400/10 dark:text-amber-300">
+                        deprecated
+                    </span>
+                )}
+            </div>
+            {props.children && <div className="mdx-body mt-4 text-sm">{props.children}</div>}
+        </div>
+    )
+}
+
+export function Frame({ caption, hint, children }: { caption?: string; hint?: string; children?: ReactNode }) {
+    return (
+        <figure className="frame">
+            {hint && <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">{hint}</p>}
+            <div className="relative overflow-hidden rounded-2xl border border-gray-950/10 bg-gray-50 p-2 dark:border-white/10 dark:bg-white/5 [&_img]:mx-auto [&_img]:mt-0 [&_img]:rounded-lg [&_video]:mt-0 [&_video]:rounded-lg">
+                {children}
+            </div>
+            {caption && (
+                <figcaption className="mt-3 text-center text-sm text-gray-600 dark:text-gray-400">{caption}</figcaption>
+            )}
+        </figure>
+    )
+}
+
+export function Badge({ children, color }: { children?: ReactNode; color?: string }) {
+    return (
+        <span
+            className="inline-flex items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-white/10 dark:text-gray-200"
+            style={color ? { color, background: `${color}1a` } : undefined}
+        >
+            {children}
+        </span>
+    )
+}
+
+export function Tooltip({ tip, children }: { tip: string; children?: ReactNode }) {
+    return (
+        <span title={tip} className="cursor-help underline decoration-dotted underline-offset-4">
+            {children}
+        </span>
+    )
+}
+
+export function Update({
+    label,
+    description,
+    tags,
+    children,
+}: {
+    label: string
+    description?: string
+    tags?: string[]
+    children?: ReactNode
+}) {
+    return (
+        <div className="update relative flex w-full flex-col items-start gap-2 py-8 lg:flex-row lg:gap-6">
+            <div className="flex w-[160px] shrink-0 flex-col gap-2 lg:sticky lg:top-6">
+                <span className="w-fit rounded-lg bg-primary/10 px-2 py-1 text-sm font-medium text-primary dark:text-primary-light">
+                    {label}
+                </span>
+                {description && <span className="text-sm text-gray-500 dark:text-gray-400">{description}</span>}
+                {tags && (
+                    <div className="flex flex-wrap gap-1">
+                        {tags.map(t => (
+                            <Badge key={t}>{t}</Badge>
+                        ))}
+                    </div>
+                )}
+            </div>
+            <div className="mdx-body min-w-0 flex-1">{children}</div>
+        </div>
+    )
+}
+
+function InlineIcon({ icon, size = 16, color }: { icon: string; size?: number; color?: string }) {
+    return (
+        <span className="inline-flex align-[-0.125em]" style={color ? { color } : undefined}>
+            <Icon icon={icon} size={size} />
+        </span>
+    )
+}
+
+const Passthrough = ({ children }: { children?: ReactNode }) => <>{children}</>
+
+export const mdxComponents = {
+    a: A,
+    img: Img,
+    table: Table,
+    pre: CodeBlock,
+    Note: callout('Note'),
+    Info: callout('Info'),
+    Tip: callout('Tip'),
+    Warning: callout('Warning'),
+    Check: callout('Check'),
+    Danger: callout('Danger'),
+    Callout: callout('Note'),
+    Card,
+    CardGroup,
+    Columns: CardGroup,
+    Steps,
+    Step,
+    Tabs,
+    Tab,
+    CodeGroup,
+    RequestExample: CodeGroup,
+    ResponseExample: CodeGroup,
+    Accordion,
+    AccordionGroup,
+    Expandable,
+    ParamField: Field,
+    ResponseField: Field,
+    Frame,
+    Badge,
+    Tooltip,
+    Update,
+    Icon: InlineIcon,
+    Mermaid,
+    Panel: Passthrough,
+    Snippet: Passthrough,
+}

@@ -1,0 +1,328 @@
+import GithubSlugger from 'github-slugger'
+import matter from 'gray-matter'
+import type { Blockquote, Heading, Link, Paragraph, Root, RootContent } from 'mdast'
+import { toString } from 'mdast-util-to-string'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import remarkGfm from 'remark-gfm'
+import remarkMdx from 'remark-mdx'
+import remarkParse from 'remark-parse'
+import remarkStringify from 'remark-stringify'
+import { unified } from 'unified'
+import { visit } from 'unist-util-visit'
+import { config, hrefOf, navFor, navPages, ORIGIN, ROOT } from './config'
+
+export interface Page {
+    path: string
+    href: string
+    title: string
+    description?: string
+    sidebarTitle?: string
+    frontmatter: Record<string, unknown>
+    body: string
+}
+
+const SKIP = new Set(['node_modules', '.next', '.vercel', 'assets', 'app', 'components', 'lib', 'public', 'tests'])
+
+function walk(dir: string, out: string[]) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('.') || SKIP.has(entry.name)) continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full, out)
+        else if (/\.mdx?$/.test(entry.name) && !['README.md', 'skill.md'].includes(entry.name)) out.push(full)
+    }
+}
+
+let files: string[] | undefined
+/** Every page on disk, nav or not: Mintlify serves hidden pages too. Paths without the extension. */
+export function allPaths(): string[] {
+    if (!files) {
+        const found: string[] = []
+        walk(ROOT, found)
+        files = found.map(f => relative(ROOT, f).replace(/\.mdx?$/, '')).sort()
+    }
+    return files
+}
+
+const cache = new Map<string, Page | null>()
+export function loadPage(path: string): Page | null {
+    if (cache.has(path)) return cache.get(path)!
+    const file = ['.mdx', '.md'].map(ext => join(ROOT, path + ext)).find(existsSync)
+    let page: Page | null = null
+    if (file) {
+        const { data, content } = matter(readFileSync(file, 'utf8'))
+        page = {
+            path,
+            href: hrefOf(path),
+            title: String(data.title ?? path.split('/').pop()),
+            description: data.description ? String(data.description) : undefined,
+            sidebarTitle: data.sidebarTitle ? String(data.sidebarTitle) : undefined,
+            frontmatter: data,
+            body: content,
+        }
+    }
+    if (process.env.NODE_ENV === 'production') cache.set(path, page)
+    return page
+}
+
+/** A URL slug to its page path: `slate` is `slate/index`, and `slate/index` is served as well. */
+export function resolve(slug: string[]): string | null {
+    const joined = slug.join('/')
+    const paths = allPaths()
+    if (paths.includes(joined)) return joined
+    if (paths.includes(`${joined}/index`)) return `${joined}/index`
+    return null
+}
+
+/** Mintlify's ids: GitHub's slug, and a repeat numbered from 2 (`valid-values`, `valid-values-2`). */
+export function slugger() {
+    const gh = new GithubSlugger()
+    const seen = new Map<string, number>()
+    return (text: string) => {
+        gh.reset()
+        const base = gh.slug(text) || 'section'
+        const n = seen.get(base) ?? 0
+        seen.set(base, n + 1)
+        return n === 0 ? base : `${base}-${n + 1}`
+    }
+}
+
+// Components that are blocks even when written on consecutive lines, which MDX reads as one paragraph of inline elements.
+const BLOCKS = new Set([
+    'Card',
+    'CardGroup',
+    'Columns',
+    'Note',
+    'Tip',
+    'Warning',
+    'Info',
+    'Check',
+    'Danger',
+    'Callout',
+    'Accordion',
+    'AccordionGroup',
+    'Steps',
+    'Step',
+    'Tabs',
+    'Tab',
+    'CodeGroup',
+    'Frame',
+    'Expandable',
+    'ParamField',
+    'ResponseField',
+    'Update',
+    'Mermaid',
+])
+
+/** A paragraph made only of block components (and the spaces between them) becomes those components as blocks. */
+export function remarkBlocks() {
+    return (tree: Root) => {
+        visit(tree, 'paragraph', (node: Paragraph, index, parent) => {
+            if (!parent || index === undefined) return
+            const kids = node.children as (RootContent & { name?: string; value?: string })[]
+            const isBlock = (k: (typeof kids)[number]) => k.type === 'mdxJsxTextElement' && BLOCKS.has(k.name ?? '')
+            if (!kids.some(isBlock) || !kids.every(k => isBlock(k) || (k.type === 'text' && !k.value?.trim()))) return
+            const blocks = kids.filter(isBlock).map(k => ({ ...k, type: 'mdxJsxFlowElement' }))
+            parent.children.splice(index, 1, ...(blocks as RootContent[]))
+            return index + blocks.length
+        })
+    }
+}
+
+const parser = unified().use(remarkParse).use(remarkMdx).use(remarkGfm)
+const parse = (body: string) => {
+    const tree = parser.parse(body)
+    remarkBlocks()(tree)
+    return tree
+}
+
+export interface TocItem {
+    id: string
+    text: string
+    depth: 2 | 3
+}
+
+export function headings(page: Page): TocItem[] {
+    const tree = parse(page.body)
+    const slug = slugger()
+    const out: TocItem[] = []
+    visit(tree, 'heading', (node: Heading) => {
+        const text = toString(node)
+        const id = slug(text)
+        if (node.depth <= 3) out.push({ id, text, depth: node.depth === 3 ? 3 : 2 })
+    })
+    return out
+}
+
+// LLM markdown, as Mintlify's `.md` pages give it: components as blockquotes, links absolute and to `.md`.
+const CALLOUTS: Record<string, string> = {
+    Note: 'NOTE',
+    Tip: 'TIP',
+    Warning: 'WARNING',
+    Info: 'INFO',
+    Check: 'CHECK',
+    Danger: 'DANGER',
+    Callout: 'NOTE',
+}
+
+const absolute = (url: string, md = true) => {
+    if (!url.startsWith('/') || url.startsWith('//')) return url
+    const [path, hash] = url.split('#')
+    const clean = path.replace(/^\/docs(?=\/|$)/, '') || '/'
+    return `${ORIGIN}${clean}${md && clean !== '/' ? '.md' : ''}${hash ? `#${hash}` : ''}`
+}
+
+type Jsx = RootContent & {
+    name?: string | null
+    attributes?: { name?: string; value?: unknown }[]
+    children?: RootContent[]
+}
+const attr = (node: Jsx, name: string) => {
+    const a = node.attributes?.find(x => x.name === name)
+    return typeof a?.value === 'string' ? a.value : undefined
+}
+
+function quote(children: RootContent[]): Blockquote {
+    return { type: 'blockquote', children: children as Blockquote['children'] }
+}
+const para = (text: string, url?: string): Paragraph => ({
+    type: 'paragraph',
+    children: url
+        ? [{ type: 'link', url, children: [{ type: 'text', value: text }] } as Link]
+        : [{ type: 'text', value: text }],
+})
+
+function lower(nodes: RootContent[]): RootContent[] {
+    const out: RootContent[] = []
+    for (const node of nodes as Jsx[]) {
+        if (node.type !== 'mdxJsxFlowElement' && node.type !== 'mdxJsxTextElement') {
+            if (node.children) node.children = lower(node.children)
+            out.push(node)
+            continue
+        }
+        const name = node.name ?? ''
+        const kids = lower(node.children ?? [])
+        if (CALLOUTS[name])
+            out.push(
+                quote([
+                    { type: 'paragraph', children: [{ type: 'html', value: `[!${CALLOUTS[name]}]` }] } as Paragraph,
+                    ...kids,
+                ])
+            )
+        else if (name === 'Card' || name === 'Update') {
+            const title = attr(node, 'title') ?? attr(node, 'label') ?? ''
+            const href = attr(node, 'href')
+            out.push(
+                quote([
+                    {
+                        type: 'paragraph',
+                        children: [{ type: 'html', value: '[card] ' }, ...para(title, href && absolute(href)).children],
+                    } as Paragraph,
+                    ...kids,
+                ])
+            )
+        } else if (['Tab', 'Accordion', 'Step', 'Expandable'].includes(name)) {
+            const title = attr(node, 'title')
+            out.push(
+                ...(title
+                    ? [{ type: 'heading', depth: 4, children: [{ type: 'text', value: title }] } as Heading]
+                    : []),
+                ...kids
+            )
+        } else if (name === 'ParamField' || name === 'ResponseField') {
+            const field = attr(node, 'path') ?? attr(node, 'query') ?? attr(node, 'body') ?? attr(node, 'name') ?? ''
+            const type = attr(node, 'type')
+            out.push(para(`${field}${type ? ` (${type})` : ''}`), ...kids)
+        } else out.push(...kids)
+    }
+    return out
+}
+
+// Two quotes in a row stay two quotes (a card group's cards), not one run-together quote.
+const apart = (left: { type: string }, right: { type: string }) =>
+    left.type === 'blockquote' && right.type === 'blockquote' ? 1 : undefined
+const stringify = unified()
+    .use(remarkGfm)
+    .use(remarkStringify, { bullet: '-', fences: true, rule: '-', join: [apart] })
+
+export function markdownBody(page: Page): string {
+    const tree = parse(page.body)
+    tree.children = lower(tree.children).filter(n => n.type !== 'mdxjsEsm' && n.type !== 'mdxFlowExpression')
+    visit(tree, node => {
+        if (node.type === 'link' || node.type === 'image') node.url = absolute(node.url, node.type === 'link')
+    })
+    return stringify.stringify(tree).trim()
+}
+
+export const INDEX_NOTE = `> ## Documentation Index\n> Fetch the complete documentation index at: ${ORIGIN}/llms.txt\n> Use this file to discover all available pages before exploring further.`
+
+export function pageMarkdown(page: Page): string {
+    const head = [`# ${page.title}`, page.description && `> ${page.description}`].filter(Boolean).join('\n\n')
+    return `${INDEX_NOTE}\n\n${head}\n\n${markdownBody(page)}\n`
+}
+
+/** Pages in navigation order, then any page not listed (they are still served and searchable). */
+export function orderedPages(): Page[] {
+    const listed = navPages.map(p => p.path)
+    const rest = allPaths().filter(p => !listed.includes(p))
+    return [...listed, ...rest].map(loadPage).filter((p): p is Page => !!p)
+}
+
+export function llmsTxt(): string {
+    const lines = navPages
+        .map(n => loadPage(n.path))
+        .filter((p): p is Page => !!p)
+        .map(p => `- [${p.title}](${ORIGIN}/${p.path}.md)${p.description ? `: ${p.description}` : ''}`)
+    return `# ${config.name}\n\n${lines.join('\n')}\n`
+}
+
+export function llmsFullTxt(): string {
+    const parts = navPages
+        .map(n => loadPage(n.path))
+        .filter((p): p is Page => !!p)
+        .map(
+            p =>
+                `# ${p.title}\nSource: ${ORIGIN}${p.href}\n\n${p.description ? `${p.description}\n\n` : ''}${markdownBody(p)}`
+        )
+    return `# ${config.name}\n\n${parts.join('\n\n\n')}\n`
+}
+
+/** Search sections: a page's lead and each h2/h3 under it, with the text below it. */
+export interface Section {
+    id: string
+    href: string
+    page: string
+    heading?: string
+    trail: string[]
+    text: string
+}
+
+export function sections(page: Page): Section[] {
+    const nav = navFor(page.path)
+    const trail = [nav?.product, ...(nav?.groups ?? [])].filter((x): x is string => !!x)
+    const tree = parse(page.body)
+    tree.children = lower(tree.children)
+    const slug = slugger()
+    const out: Section[] = [{ id: page.path, href: page.href, page: page.title, trail, text: page.description ?? '' }]
+    for (const node of tree.children) {
+        if (node.type === 'heading') {
+            const text = toString(node)
+            const id = slug(text)
+            if (node.depth <= 3) {
+                out.push({
+                    id: `${page.path}#${id}`,
+                    href: `${page.href}#${id}`,
+                    page: page.title,
+                    heading: text,
+                    trail,
+                    text: '',
+                })
+                continue
+            }
+        }
+        const last = out[out.length - 1]
+        if (node.type !== 'code') last.text += ' ' + toString(node)
+    }
+    for (const s of out) s.text = s.text.replace(/\s+/g, ' ').trim().slice(0, 1200)
+    return out
+}

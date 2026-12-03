@@ -310,9 +310,10 @@ batch can be finished rather than half-applied.
 
 ## Agent discoverability
 
-The public docs are at darkgrade.com/docs, served by Mintlify through the rewrites in
-`apps/darkgrade.com/vercel.json`; Mintlify serves its own `/docs/robots.txt`, `/docs/sitemap.xml`
-and `llms.txt`. Crawlers read only the root `darkgrade.com/robots.txt`, which is
+The public docs are at darkgrade.com/docs, reached through the rewrites in `apps/darkgrade.com/vercel.json`:
+`apps/docs` is our own Next.js app in place of Mintlify (same `docs.json` and pages); until those rewrites point
+at its Vercel project they still reach Mintlify. Either serves its own `/docs/robots.txt`, `/docs/sitemap.xml`,
+`llms.txt` and MCP server (`apps/docs/README.md`). Crawlers read only the root `darkgrade.com/robots.txt`, which is
 `apps/darkgrade.com/app/robots.txt/route.ts` (a route handler, because `MetadataRoute.Robots` cannot
 write a `Content-Signal` line). Keep its Content-Signal equal to the one in `/docs/robots.txt` and
 its sitemap list complete; a signal declared only under `/docs` is not seen. The docs describe a

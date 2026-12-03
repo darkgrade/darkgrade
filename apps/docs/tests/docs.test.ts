@@ -1,0 +1,100 @@
+import { POST as mcp, GET as mcpGet } from '@/app/mcp/route'
+import { GET as markdown } from '@/app/md/[...slug]/route'
+import { navPages, redirected } from '@/lib/config'
+import { headings, llmsTxt, loadPage } from '@/lib/content'
+import { describe, expect, test } from 'bun:test'
+
+const rpc = async (method: string, params: Record<string, unknown> = {}, id = 1) => {
+    const res = await mcp(
+        new Request('http://x/docs/mcp', {
+            method: 'POST',
+            headers: { accept: 'application/json, text/event-stream' },
+            body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+        })
+    )
+    return { status: res.status, body: res.status === 202 ? null : await res.json() }
+}
+const call = async (name: string, args: Record<string, unknown>) =>
+    (await rpc('tools/call', { name, arguments: args })).body.result.content[0].text as string
+
+describe('MCP server', () => {
+    test('offers the tools and skill Mintlify did, under the same names', async () => {
+        const init = await rpc('initialize', {
+            protocolVersion: '2025-06-18',
+            capabilities: {},
+            clientInfo: { name: 't', version: '0' },
+        })
+        expect(init.body.result.protocolVersion).toBe('2025-06-18')
+        const tools = (await rpc('tools/list')).body.result.tools.map((t: { name: string }) => t.name)
+        expect(tools).toEqual(['search_darkgrade', 'query_docs_filesystem_darkgrade', 'submit_feedback'])
+        const res = (await rpc('resources/read', { uri: 'mintlify://skills/darkgrade' })).body.result.contents[0]
+        expect(res.text).toContain('# Darkgrade Slate')
+    })
+
+    test('searches and reads the pages', async () => {
+        expect(await call('search_darkgrade', { query: 'shutter speed' })).toContain('ShutterSpeed')
+        expect(
+            await call('query_docs_filesystem_darkgrade', { command: 'head -3 /slate/getting_started/quickstart.mdx' })
+        ).toBe(
+            '---\ntitle: "Quickstart"\ndescription: "Connect a camera, change a setting and take a photo in a few lines."'
+        )
+        expect(
+            await call('query_docs_filesystem_darkgrade', {
+                command: 'rg -l "0x5005" /slate/ptp-reference/vendors/sony',
+            })
+        ).toBe('/slate/ptp-reference/vendors/sony/sony-property-definitions.mdx')
+        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('2')
+        expect(await call('query_docs_filesystem_darkgrade', { command: 'curl https://example.com' })).toContain(
+            'command not supported'
+        )
+    })
+
+    test('answers a notification with 202 and GET with 405', async () => {
+        const note = await mcp(
+            new Request('http://x/docs/mcp', {
+                method: 'POST',
+                body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+            })
+        )
+        expect(note.status).toBe(202)
+        expect(mcpGet().status).toBe(405)
+    })
+})
+
+describe('pages for LLMs', () => {
+    test('a page as markdown: components as blockquotes, links absolute and to .md', async () => {
+        const res = await markdown(new Request('http://x'), { params: Promise.resolve({ slug: ['slate'] }) })
+        const text = await res.text()
+        expect(res.headers.get('content-type')).toContain('text/markdown')
+        expect(text).toStartWith('> ## Documentation Index')
+        expect(text).toContain('# Darkgrade Slate')
+        expect(text).toContain(
+            '> [card] [Will this work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility.md)'
+        )
+        expect(text).toContain('> [!WARNING]')
+    })
+
+    test('llms.txt lists every page in navigation order', () => {
+        const lines = llmsTxt()
+            .split('\n')
+            .filter(l => l.startsWith('- ['))
+        expect(lines.length).toBe(navPages.length)
+        expect(lines[0]).toStartWith('- [Darkgrade Slate](https://darkgrade.com/docs/slate/index.md)')
+    })
+})
+
+describe('addresses', () => {
+    test('heading ids are Mintlify’s, so shared anchors keep working', () => {
+        const ids = headings(loadPage('slate/ptp-reference/vendors/sony/sony-property-definitions')!).map(h => h.id)
+        expect(ids.slice(0, 4)).toEqual(['whitebalance-0x5005', 'valid-values', 'focusmode-0x500a', 'valid-values-2'])
+    })
+
+    test('links follow docs.json redirects', () => {
+        expect(redirected('/link')).toBe('/slate')
+        expect(redirected('/link/getting_started/quickstart#settings')).toBe(
+            '/slate/getting_started/quickstart#settings'
+        )
+        expect(redirected('/slate/getting_started/vendor-features')).toBe('/slate/getting_started/camera-compatibility')
+        expect(redirected('/slate/getting_started/quickstart')).toBe('/slate/getting_started/quickstart')
+    })
+})
