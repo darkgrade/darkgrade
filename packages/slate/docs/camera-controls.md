@@ -182,6 +182,27 @@ Codes and their evidence are in each brand's definitions. Canon codes the vendor
 name come from EDSDK 13.21.10's own property table, which pairs each `kEdsPropID` with its PTP code,
 and were then checked on a body.
 
+## One name per value
+
+A value has one name on every brand, like a setting. The vocabulary guard (`bun run --cwd packages/slate
+check:guards`) keeps it so:
+
+- **Frame rates** come from one table, `frameRateNames` in `src/camera/settings/values.ts`, keyed by frequency.
+  A Canon or Nikon "30p" is `29.97p`, its "24p" `23.98p`, and a true 24.00 fps is `24.00p`, Sony's
+  spelling. A brand never adds its own name for a rate already in the table.
+- **Retired spellings** (`retiredValueSpellings` in `src/camera/vocabulary.ts`) may not be offered again:
+  Canon's "1.6x crop" and Nikon's "DX crop" are both `3:2 (APS-C crop)`.
+- **Refused aliases** (`rejectedAliases`) name something else already: `teleconverter` is an optical lens
+  adapter, not `digitalZoom`.
+
+Some names stay with their brand on purpose, because the values are not the same thing:
+
+- `pictureProfile`: Nikon's standard tone mode is `SDR`, and Sony's picture profile off is `Off`.
+- `jpegQuality`: Canon's and Nikon's `Normal` and Sony's `Standard` are each brand's middle tier, at different compressions.
+- `videoQuality`: on Sony it is the bitrate and sampling (`45M 4:2:0 10-bit`), beside the frame rate in
+  `frameRate`. On Canon and Nikon it is the frame size (`3840x2160`) of the movie record. Read `allowedValues`
+  rather than assuming either form.
+
 ## Confirmed recording changes
 
 `Camera.getRecordingState()` and the Sony SDK camera return `idle`, `recording`,
