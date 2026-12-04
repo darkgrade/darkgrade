@@ -7,7 +7,7 @@ function fixture(codes: number[]) {
     let connected = false
     const transport = { isLittleEndian: () => true, isConnected: () => connected, on: () => {},
         connect: async () => { connected = true }, disconnect: async () => { connected = false } } as unknown as TransportInterface
-    const camera = protocolSession(new Camera({ transport, vendorId: 0x04a9, logger: { renderInTerminal: false, captureConsole: false } })).driver
+    const camera = protocolSession(new Camera({ transport, vendorId: 0x04a9 })).driver
     const operations: string[] = []
     camera.send = (async operation => {
         operations.push(operation.name)

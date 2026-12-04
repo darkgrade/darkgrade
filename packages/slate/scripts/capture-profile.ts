@@ -27,7 +27,7 @@ if ((qualifiedProperty === undefined) !== (qualifiedValue === undefined)) throw 
 if (!identifier || !output) throw new Error('Usage: ' + usage)
 if (existsSync(resolve(output))) throw new Error('Choose a new output file; existing captures are never overwritten')
 const timeoutSeconds = Number(argument('--timeout-seconds') ?? 60)
-const logger = new Logger({ expanded: false })
+const logger = new Logger()
 const transport = new USBTransport(logger, { maxBulkReadBytes: 16_384 })
 const build = await slateBuildMetadata()
 if (!build) throw new Error('This checkout has no readable git revision; a profile is attributed to one')

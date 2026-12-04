@@ -26,7 +26,7 @@ function device(vendorId: number, productId: number, serialNumber = '', interfac
     }
     return { deviceDescriptor: { idVendor: vendorId, idProduct: productId }, allConfigDescriptors: [configDescriptor], webDevice }
 }
-function transport() { return new USBTransport(new Logger({ captureConsole: false, renderInTerminal: false })) }
+function transport() { return new USBTransport(new Logger()) }
 const sony = device(0x054c, 0x0f4a, 'sony')
 const nikon = device(0x04b0, 0x0450, 'nikon')
 const capture = device(0x0fd9, 0x0066, '', 0xff, 0)

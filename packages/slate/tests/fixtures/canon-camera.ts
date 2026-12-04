@@ -15,7 +15,7 @@ export interface CanonInternals {
 /** A CanonCamera on a fake connected transport; `internals` seeds the session state a connect would read. */
 export function canonTestCamera(transportMembers: Record<string, unknown> = {}, operations?: number[]) {
     const transport = fakeTransport({ disconnect: async () => undefined, ...transportMembers })
-    const camera = new CanonCamera(transport, new Logger({ renderInTerminal: false, captureConsole: false }))
+    const camera = new CanonCamera(transport, new Logger())
     const internals = camera as unknown as CanonInternals
     if (operations) internals.supportedOperations = new Set(operations)
     return { camera, transport, internals, cache: internals.propertyCache }

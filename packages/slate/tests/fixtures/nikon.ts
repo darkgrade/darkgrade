@@ -6,7 +6,7 @@ import type { Registry } from '@vendors/registry'
 
 /** A NikonCamera on a connected little-endian transport; each test answers transactions itself. */
 export const nikonCamera = (transport: Record<string, unknown> = {}) =>
-    new NikonCamera(fakeTransport(transport), new Logger({ captureConsole: false, renderInTerminal: false }))
+    new NikonCamera(fakeTransport(transport), new Logger())
 
 /** A Nikon DeviceInfo reply exactly as the codec decodes it from the wire. */
 export const nikonDeviceInfo = (registry: Registry, operationsSupportedRaw: number[]) =>

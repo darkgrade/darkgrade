@@ -47,7 +47,7 @@ function nikonOnTheWire(answer: (sent: SentContainer) => { code?: number; data?:
         const replies = reply.data ? [ptpContainer(2, command!.code, command!.transactionId, reply.data)] : []
         return [...replies, ptpContainer(3, reply.code ?? 0x2001, command!.transactionId)]
     }, { connected: false })
-    const camera = new NikonCamera(transport, new Logger({ captureConsole: false, renderInTerminal: false }))
+    const camera = new NikonCamera(transport, new Logger())
     return { camera, sent }
 }
 const uint = (bytes: number, value: bigint | number) => {

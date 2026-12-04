@@ -2,7 +2,7 @@ import { Logger } from '@core/logger'
 import { describe, expect, it, vi } from 'vitest'
 
 function quietLogger(maxTransactions: number): Logger {
-    return new Logger({ captureConsole: false, renderInTerminal: false, maxTransactions })
+    return new Logger({ maxTransactions })
 }
 
 function logOperation(logger: Logger, transactionId: number): number {

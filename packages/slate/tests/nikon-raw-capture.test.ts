@@ -54,7 +54,6 @@ it.each([{ readonly: true }, { unsupported: true }])('never releases for an unav
 
 it('ordinary capture leaves RAW settings alone and other vendors reject the option', async () => {
     expect(await withNikonRawCompression({} as any, undefined, async () => 'unchanged')).toBe('unchanged')
-    const camera = new Camera({ vendorId: 0x04a9, transport: { isLittleEndian: () => true } as any,
-        logger: { captureConsole: false, renderInTerminal: false } })
+    const camera = new Camera({ vendorId: 0x04a9, transport: { isLittleEndian: () => true } as any })
     await expect(captureDriverImage(camera, { rawCompression: 'lossless' })).rejects.toThrow('requires a Nikon')
 })

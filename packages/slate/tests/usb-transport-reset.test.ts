@@ -29,7 +29,7 @@ function connectedTransport() {
         ),
         controlTransferOut: vi.fn().mockResolvedValue({ status: 'ok', bytesWritten: 0 }),
     }
-    const transport = new USBTransport(new Logger({ captureConsole: false, renderInTerminal: false }))
+    const transport = new USBTransport(new Logger())
     Object.assign(transport, {
         device,
         connected: true,
@@ -96,7 +96,7 @@ describe('USB Device Reset Request', () => {
     })
 
     it('fails instead of silently skipping the reset when no device is open', async () => {
-        const transport = new USBTransport(new Logger({ captureConsole: false, renderInTerminal: false }))
+        const transport = new USBTransport(new Logger())
         await expect(transport.classRequestReset()).rejects.toThrow('Not connected')
     })
 })

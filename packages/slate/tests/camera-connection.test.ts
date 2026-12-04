@@ -38,7 +38,6 @@ afterEach(() => {
     killed.length = 0
 })
 
-const logger = { captureConsole: false, renderInTerminal: false }
 
 const transport = (type = TransportType.USB) => fakeTransport({ getType: () => type, disconnect: async () => undefined })
 
@@ -50,7 +49,7 @@ const deviceInfo = (driver: GenericCamera, fields: Partial<DeviceInfo> = {}) =>
 
 /** Simulated Sony body: the SDIO session and authentication, then the two host-preference writes. */
 function sonyBody() {
-    const camera = new Camera({ vendorId: 0x054c, transport: transport(), logger, firstContact: false })
+    const camera = new Camera({ vendorId: 0x054c, transport: transport(), firstContact: false })
     const driver = protocolSession(camera).driver as SonyCamera
     const sent: string[] = []
     vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
@@ -96,7 +95,7 @@ describe('connect', () => {
 
     it('opens a Nikon and a generic PTP session with OpenSession alone', async () => {
         for (const vendorId of [0x04b0, undefined]) {
-            const camera = new Camera({ vendorId, transport: transport(), logger, firstContact: false })
+            const camera = new Camera({ vendorId, transport: transport(), firstContact: false })
             const driver = protocolSession(camera).driver
             const sent: string[] = []
             vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
@@ -131,7 +130,7 @@ describe('getInfo', () => {
         [0x04b0, TransportType.IP, 'ip', 'Nikon', undefined],
         [undefined, TransportType.USB, 'usb', 'Sony Corporation', undefined],
     ] as const)('reads vendor %s identity from DeviceInfo over %s', async (vendorId, type, connection, manufacturer, lensMount) => {
-        const camera = new Camera({ vendorId, transport: transport(type), logger, keepAlive: false })
+        const camera = new Camera({ vendorId, transport: transport(type), keepAlive: false })
         const driver = protocolSession(camera).driver
         const send = vi.spyOn(driver, 'send').mockResolvedValue({ code: 0x2001, data: deviceInfo(driver) } as never)
         expect(await camera.getInfo()).toEqual({
@@ -149,7 +148,7 @@ describe('getInfo', () => {
         const sdk = new SonyRemoteSdkTransport({ host: '192.0.2.10', username: 'user', password: 'secret' }, async () => {
             throw new Error('not opened in this test')
         })
-        const camera = new Camera({ vendorId: 0x054c, transport: sdk, logger })
+        const camera = new Camera({ vendorId: 0x054c, transport: sdk })
         const driver = protocolSession(camera).driver
         vi.spyOn(driver, 'send').mockResolvedValue({ code: 0x2001, data: deviceInfo(driver, { serialNumber: '' }) } as never)
         const information = await camera.getInfo()
@@ -161,7 +160,7 @@ describe('getInfo', () => {
         ['a refused GetDeviceInfo', { code: 0x2019 }, CameraRefusedError],
         ['a GetDeviceInfo without a dataset', { code: 0x2001 }, CameraOutcomeUnknownError],
     ] as const)('reports %s as its public error', async (_case, reply, ErrorType) => {
-        const camera = new Camera({ vendorId: 0x04b0, transport: transport(), logger })
+        const camera = new Camera({ vendorId: 0x04b0, transport: transport() })
         vi.spyOn(protocolSession(camera).driver, 'send').mockResolvedValue(reply as never)
         const failure = await camera.getInfo().catch(error => error)
         expect(failure).toBeInstanceOf(ErrorType)
@@ -178,12 +177,12 @@ describe('protocol session', () => {
         expect(() => protocolSession(foreign)).toThrow('protocolSession must be called on a Camera instance')
         const double = { vendorId: 0x04b0, sessionId: 1 }
         expect(protocolAccess(double)).toBe(double)
-        const camera = new Camera({ transport: transport(), logger, firstContact: false })
+        const camera = new Camera({ transport: transport(), firstContact: false })
         expect(protocolAccess(camera)).toBe(protocolSession(camera))
     })
 
     it('reports vendor diagnostics on another vendor as CameraUnsupportedError, sending nothing', async () => {
-        const camera = new Camera({ vendorId: 0x04a9, transport: transport(), logger, keepAlive: false })
+        const camera = new Camera({ vendorId: 0x04a9, transport: transport(), keepAlive: false })
         const send = vi.spyOn(protocolSession(camera).driver, 'send')
         const session = protocolSession(camera)
         for (const attempt of [
@@ -195,7 +194,7 @@ describe('protocol session', () => {
             const failure = await attempt().catch(error => error)
             expect(failure).toBeInstanceOf(CameraUnsupportedError)
         }
-        const sony = protocolSession(new Camera({ vendorId: 0x054c, transport: transport(), logger }))
+        const sony = protocolSession(new Camera({ vendorId: 0x054c, transport: transport() }))
         expect(() => sony.getCanonNetworkState()).toThrow(CameraUnsupportedError)
         await expect(sony.keepDeviceOn()).rejects.toThrow(CameraUnsupportedError)
         expect(send).not.toHaveBeenCalled()
@@ -205,7 +204,7 @@ describe('protocol session', () => {
 
 /** Simulated Canon EOS body: OpenSession, DeviceInfo, remote/event modes and one initial event record. */
 function canonBody(recordingDestination = 0) {
-    const camera = new Camera({ vendorId: 0x04a9, transport: transport(), logger, keepAlive: false, firstContact: false })
+    const camera = new Camera({ vendorId: 0x04a9, transport: transport(), keepAlive: false, firstContact: false })
     const driver = protocolSession(camera).driver as CanonCamera
     const sent: string[] = []
     let eventReads = 0
@@ -225,7 +224,7 @@ const openOperations = { 0x054c: 'SDIO_OpenSession', 0x04a9: 'OpenSession', 0x04
 
 /** A simulated body of each vendor whose session opening is answered by `open`; everything else is OK. */
 function bodyAnswering(vendorId: keyof typeof openOperations, open: () => Promise<{ code: number }>) {
-    const camera = new Camera({ vendorId, transport: transport(), logger, keepAlive: false, firstContact: false })
+    const camera = new Camera({ vendorId, transport: transport(), keepAlive: false, firstContact: false })
     const driver = protocolSession(camera).driver
     vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
         if (operation.name === openOperations[vendorId]) return open()
@@ -283,7 +282,7 @@ describe('connection failures', () => {
     })
 
     it('reports a refused CloseSession on disconnect as CameraRefusedError and still releases the session', async () => {
-        const camera = new Camera({ vendorId: 0x04b0, transport: transport(), logger, firstContact: false })
+        const camera = new Camera({ vendorId: 0x04b0, transport: transport(), firstContact: false })
         const driver = protocolSession(camera).driver
         vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => ({
             code: operation.name === 'CloseSession' ? 0x2003 : 0x2001,
@@ -316,7 +315,7 @@ describe('connection failures', () => {
             disconnect: released,
             getDeviceIdentity: () => ({ vendorId: 0x04b0, productId: 1 }),
         })
-        const camera = new Camera({ vendorId: 0x054c, transport: usb, logger, firstContact: false })
+        const camera = new Camera({ vendorId: 0x054c, transport: usb, firstContact: false })
         vi.spyOn(protocolSession(camera).driver, 'connectTransport').mockResolvedValue(undefined)
         const vendorProtocol = vi.spyOn(protocolSession(camera).driver, 'connect')
         const failure = await camera.connect().catch(error => error)
@@ -334,7 +333,7 @@ describe('the macOS camera service', () => {
 
     /** A Sony body on the USB transport Camera makes itself, its USB device opened and closed in name only. */
     function ownUsbBody(options: { stopMacCameraDaemons?: boolean } = {}) {
-        const camera = new Camera({ vendorId: 0x054c, logger, firstContact: false, ...options })
+        const camera = new Camera({ vendorId: 0x054c, firstContact: false, ...options })
         const driver = protocolSession(camera).driver as SonyCamera
         let open = false
         vi.spyOn(USBTransport.prototype, 'connect').mockImplementation(async () => void (open = true))
@@ -386,7 +385,7 @@ describe('the macOS camera service', () => {
         ['on another system', () => (onMac(false), ownUsbBody().camera)],
         ['when switched off', () => (onMac(), ownUsbBody({ stopMacCameraDaemons: false }).camera)],
         ["with the caller's own transport", () => (onMac(), sonyBody().camera)],
-        ['over PTP/IP', () => (onMac(), new Camera({ transport: transport(TransportType.IP), logger, firstContact: false }))],
+        ['over PTP/IP', () => (onMac(), new Camera({ transport: transport(TransportType.IP), firstContact: false }))],
     ])('is not touched %s', async (_case, make) => {
         vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
         const camera = make()

@@ -1,10 +1,5 @@
 import { LoggerConfig, defaultLoggerConfig } from './logger-config'
 
-/** What the logger reads from a driver's registry: its response names (core imports no vendor table). */
-interface ResponseNames {
-    responses: Record<string, { code: number; name: string; description: string }>
-}
-
 type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 type DecodedData = number | bigint | string | Uint8Array | object | number[] | null | undefined
@@ -102,34 +97,8 @@ export class Logger {
     private activeTransfers: Map<number, number> = new Map()
     /** Which transaction each log id belongs to, so updates find their log without a scan. */
     private logKeys: Map<number, string> = new Map()
-    private registry: ResponseNames | null = null
     constructor(config: Partial<LoggerConfig> = {}) {
         this.config = { ...defaultLoggerConfig, ...config }
-
-        if (typeof window === 'undefined' && typeof process !== 'undefined') {
-            if (this.config.captureConsole) this.captureConsole()
-            if (this.config.renderInTerminal) this.setupInkRenderer()
-        }
-    }
-
-    private captureConsole() {
-        const createWrapper =
-            (consoleLevel: ConsoleLog['consoleLevel']) =>
-            (...args: ConsoleLog['args']) =>
-                this.addLog({ type: 'console', level: 'info', consoleLevel, args })
-
-        console.log = createWrapper('log')
-        console.error = createWrapper('error')
-        console.info = createWrapper('info')
-        console.warn = createWrapper('warn')
-    }
-
-    private async setupInkRenderer() {
-        const react = await import('react')
-        const ink = await import('ink')
-        const renderer = await import('./renderers/ink')
-
-        ink.render(react.createElement(renderer.InkLogger, { logger: this }), { patchConsole: false })
     }
 
     onChange(listener: () => void) {
@@ -201,19 +170,6 @@ export class Logger {
 
     getLogsByTransaction(sessionId: number, transactionId: number): Log[] {
         return this.logs.get(this.getKey(sessionId, transactionId)) || []
-    }
-
-    getConfig(): LoggerConfig {
-        return this.config
-    }
-
-    /** The driver's registry, read only for its response names. */
-    setRegistry(registry: ResponseNames): void {
-        this.registry = registry
-    }
-
-    getResponseRegistry(): ResponseNames['responses'] {
-        return this.registry?.responses || {}
     }
 
     clear(): void {

@@ -86,9 +86,10 @@ for strict ESM/CommonJS NodeNext consumer types, including negative input checks
 Update README and docs together; do not publish fixed size/dependency counts without dated
 measurement. Keep pure browser controls in `@darkgrade/slate/controls`; importing the main
 camera entry is not a generic browser integration. Library construction must not take over
-the embedding application's console or process exception handlers by default.
-Opt-in terminal logging must preserve nonzero exits for uncaught errors and unhandled
-promise rejections; verify this in isolated Node consumers, not by swallowing a failure.
+the embedding application's console or process exception handlers, and must preserve
+nonzero exits for uncaught errors and unhandled promise rejections; verify this in isolated
+Node consumers, not by swallowing a failure. Slate draws nothing in a terminal of its own:
+the CLI's output goes through `src/cli/terminal.ts`, and what a call sent is in telemetry.
 
 Keep the requested task on one branch and one PR. Historical PR numbers in technical
 notes are evidence, not instructions to append new work to an old branch or to merge.

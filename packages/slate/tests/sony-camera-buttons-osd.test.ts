@@ -28,7 +28,7 @@ function osdPayload(image: number[]): Uint8Array {
 
 function sonyCamera() {
     const transport = { isLittleEndian: () => true, on: () => undefined } as unknown as TransportInterface
-    const camera = new SonyCamera(transport, new Logger({ expanded: false, captureConsole: false, renderInTerminal: false }))
+    const camera = new SonyCamera(transport, new Logger())
     const operations: Array<{ name: string; params: unknown; data?: number[] }> = []
     const sets: Array<{ name: string; value: unknown }> = []
     camera.send = (async (operation, params, data) => {

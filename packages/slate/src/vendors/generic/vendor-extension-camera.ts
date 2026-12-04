@@ -15,6 +15,5 @@ export class VendorExtensionCamera extends GenericCamera {
         super(transport, logger)
         this.registry = registry
         this.vendorId = vendorId
-        logger.setRegistry(this.registry)
     }
 }

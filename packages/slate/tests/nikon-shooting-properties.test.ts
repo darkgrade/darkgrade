@@ -44,7 +44,6 @@ function fixture() {
     return new Camera({
         vendorId: 0x04b0,
         transport: { isLittleEndian: () => true, on: () => undefined } as unknown as TransportInterface,
-        logger: { captureConsole: false, renderInTerminal: false },
     })
 }
 

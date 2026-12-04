@@ -20,7 +20,7 @@ describe('Sony descriptor-sized exposure mode writes', () => {
             sonyGetSetFlag: 1, sonyEnabledFlag: 1, vendorExtensions: { enabled: true },
         })
         const camera = new SonyCamera({ isLittleEndian: () => true } as TransportInterface,
-            new Logger({ captureConsole: false, renderInTerminal: false }))
+            new Logger())
         camera.send = (async (operation, parameters: any, payload?: Uint8Array) => {
             if (operation.name === 'SDIO_GetAllExtDevicePropInfo')
                 return { code: 0x2001, data: { properties: [descriptor()] } }

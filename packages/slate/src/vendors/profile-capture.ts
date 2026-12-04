@@ -317,7 +317,7 @@ export async function captureCameraProfile(source: TransportInterface, options: 
             transactions.push({ operation, transactionId, parameters, response: { code: response.code, parameters: response.parameters }, redactions })
         }
     })
-    const logger = new Logger({ expanded: false })
+    const logger = new Logger()
     const registry = captureRegistry(options.vendorId)
     const descriptorPolicy = { timeoutMilliseconds: 2000, deviceBusyRetries: 0, automaticUSBReset: false }
     const facade = options.initialize

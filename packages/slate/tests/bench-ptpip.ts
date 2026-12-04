@@ -248,7 +248,7 @@ const recentLimit = boundedInteger('--limit', 8, 1, 20)
 const clipDurationMilliseconds = boundedInteger('--duration-ms', 5_000, 1_000, 30_000)
 const port = boundedInteger('--port', 15_740, 1, 65_535)
 const socketTimeoutMilliseconds = boundedInteger('--timeout', 20_000, 1_000, 120_000)
-const logger = new Logger({ expanded: false, captureConsole: false, renderInTerminal: false })
+const logger = new Logger()
 const transport = new IPTransport(
     {
         address: host,
@@ -262,7 +262,6 @@ const transport = new IPTransport(
 const camera = new Camera({
     transport,
     vendorId: VendorIDs.CANON,
-    logger: { expanded: false, captureConsole: false, renderInTerminal: false },
 })
 const watchdog = setTimeout(() => {
     process.stderr.write(`Darkgrade PTP/IP ${action} timed out for ${host}\n`)

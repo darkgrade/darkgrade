@@ -23,7 +23,7 @@ describe('Canon polled event replay', () => {
         let connected=false,session=0,reads=0
         const transport={isLittleEndian:()=>true,isConnected:()=>connected,on:()=>{},
             connect:async()=>{connected=true},disconnect:async()=>{connected=false}} as unknown as TransportInterface
-        const camera=protocolSession(new Camera({transport,vendorId:0x04a9,logger:{renderInTerminal:false,captureConsole:false}})).driver as CanonCamera
+        const camera=protocolSession(new Camera({transport,vendorId:0x04a9})).driver as CanonCamera
         camera.send=(async operation=>{
             if(operation.code===0x1002){session++;reads=0}
             if(operation.code===0x1001)return{code:0x2001,data:{operationsSupportedRaw:[]}}
@@ -101,7 +101,6 @@ describe('Canon polled event replay', () => {
         const wrapper = new Camera({
             transport,
             vendorId: 0x04a9,
-            logger: { renderInTerminal: false, captureConsole: false },
         })
         const camera = protocolSession(wrapper).driver as CanonCamera
         const polls = [

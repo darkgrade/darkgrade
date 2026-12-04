@@ -292,7 +292,6 @@ export class GenericCamera {
             this.warn(`Discarded PTP container 0x${container.code.toString(16).padStart(4, '0')}: ${reason}`)
         )
         this.registry = createPTPRegistry(transport.isLittleEndian())
-        logger.setRegistry(this.registry)
 
         this.transport.on?.(event => this.handleEvent(event))
         for (const [method, operation, transition] of [

@@ -10,7 +10,7 @@ function fixture() {
         connect: async () => { connected = true }, disconnect: async () => { connected = false },
         classRequestReset: async () => { resets.push('device') }, resetPort: async () => { resets.push('port') },
     } as unknown as TransportInterface
-    const camera = protocolSession(new Camera({ transport, vendorId: 0x04a9, logger: { renderInTerminal: false, captureConsole: false } })).driver
+    const camera = protocolSession(new Camera({ transport, vendorId: 0x04a9 })).driver
     const operations: string[] = []
     let remoteCode = 0x2001
     camera.send = (async operation => {

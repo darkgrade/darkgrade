@@ -13,7 +13,7 @@ describe('public Camera USB connection lifecycle', () => {
     it.each(['disconnect', 'recover'] as const)(
         'restores events, connection state and the same driver after %s on the same object',
         async cleanup => {
-            const transport = new USBTransport(new Logger({ captureConsole: false, renderInTerminal: false }))
+            const transport = new USBTransport(new Logger())
             let connected = false
             let listener: ((event: PTPEvent) => void) | null = null
             vi.spyOn(transport, 'isConnected').mockImplementation(() => connected)
@@ -83,7 +83,7 @@ describe('GenericCamera event dispatch', () => {
                 deliver = listener
             },
         } as unknown as TransportInterface
-        const camera = new GenericCamera(transport, new Logger({ captureConsole: false, renderInTerminal: false }))
+        const camera = new GenericCamera(transport, new Logger())
         return {
             camera,
             deliver: (handle: number) => deliver({ code: 0x4002, transactionId: 1, parameters: [handle] }),

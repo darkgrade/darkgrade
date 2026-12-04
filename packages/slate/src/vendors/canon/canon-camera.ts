@@ -226,7 +226,6 @@ export class CanonCamera extends GenericCamera {
     constructor(transport: TransportInterface, logger: Logger) {
         super(transport, logger)
         this.registry = createCanonRegistry(transport.isLittleEndian())
-        logger.setRegistry(this.registry)
     }
 
     /** Observe initial and later polled events, including opaque vendor records, for capture/replay. */

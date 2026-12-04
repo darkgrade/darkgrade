@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 /** A GenericCamera whose transactions are answered by `send`, with no transport underneath. */
 function answeredCamera(send: (camera: GenericCamera) => GenericCamera['send']) {
     const transport = { isLittleEndian: () => true, on: () => undefined } as unknown as TransportInterface
-    const camera = new GenericCamera(transport, new Logger({ expanded: false, captureConsole: false, renderInTerminal: false }))
+    const camera = new GenericCamera(transport, new Logger())
     camera.send = send(camera)
     return camera
 }

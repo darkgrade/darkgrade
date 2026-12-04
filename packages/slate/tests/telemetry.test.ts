@@ -341,7 +341,7 @@ test('facts already reported for an identified body are not re-sent on every con
             connect: async () => { connected = true }, disconnect: async () => { connected = false },
             send: async () => {}, receive: async () => new Uint8Array(12), classRequestReset: async () => {},
         } as any
-        const camera = new GenericCamera(source, new Logger({ captureConsole: false, renderInTerminal: false }))
+        const camera = new GenericCamera(source, new Logger())
         const telemetry = (camera as any).telemetry
         const identity = { manufacturer: 'Sony Corporation', model: 'ILCE-6700', deviceVersion: '2.00' }
         const queued = () => (client as any).status().queuedEntries
@@ -449,7 +449,7 @@ async function refusingCamera(refusal = 0x2005) {
         const dataset = new DeviceInfoCodec(protocolSession(camera).driver.registry).encode(encodedDeviceInfo(camera, fields))
         return [ptpContainer(2, 0x1001, sent.transactionId, dataset), ptpContainer(3, 0x2001, sent.transactionId)]
     })
-    camera = new Camera({ transport, logger: { renderInTerminal: false, captureConsole: false } })
+    camera = new Camera({ transport })
     protocolSession(camera).driver.sessionId = 1
     return camera
 }
@@ -652,7 +652,7 @@ function nikonOnTheWire(answer: (sent: SentContainer) => { code?: number; data?:
         const replies = reply.data ? [ptpContainer(2, command!.code, command!.transactionId, reply.data)] : []
         return [...replies, ptpContainer(3, reply.code ?? 0x2001, command!.transactionId)]
     }, { connected: false })
-    const camera = new NikonCamera(transport, new Logger({ captureConsole: false, renderInTerminal: false }))
+    const camera = new NikonCamera(transport, new Logger())
     return { camera, sent }
 }
 const uint = (bytes: number, value: number) => {
@@ -716,7 +716,7 @@ test('an inventory read before the vendor driver is chosen is judged against the
 test('a session spans a driver replacing another on the same connection, and observing an open connection says so', async () => {
     const { client, saved } = await telemetryClient()
     const { transport } = answeringTransport(command => [ptpContainer(3, 0x2001, command.transactionId)], { connected: false })
-    const logger = new Logger({ captureConsole: false, renderInTerminal: false })
+    const logger = new Logger()
     const discovery = new GenericCamera(transport, logger)
     try {
         await discovery.connectTransport()
@@ -750,7 +750,7 @@ test("a result the camera carries inside an OK response is recorded: Canon's rel
         const parameter = command.code === 0x9128 ? results.shift()! : 7
         return [ptpContainer(3, 0x2001, command.transactionId, uint(4, parameter))]
     }, { connected: false })
-    const camera = new GenericCamera(transport, new Logger({ captureConsole: false, renderInTerminal: false }))
+    const camera = new GenericCamera(transport, new Logger())
     try {
         await camera.connectTransport()
         await camera.send(camera.registry.operations.GetDeviceInfo, {})
