@@ -81,7 +81,7 @@ resolveCameraControl('codec') // 'videoFormat'
 
 Capabilities are an observation, not a fixed list for a model. Changing the exposure mode, the photo/video mode or the video format can add, remove or re-list other settings. Read `getCapabilities()` again after such a change, or when the camera [says something moved](/slate/guides/events):
 
-```typescript
+```tsx
 camera.on('settingsChanged', async () => {
     const { controls } = await camera.getCapabilities()
     render(controls)

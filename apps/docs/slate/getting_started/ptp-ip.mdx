@@ -50,7 +50,7 @@ In the camera's network menu, choose the mode that lets a computer control it, a
 <Step title="Create the transport">
 Pass the camera's address. Keep `clientName` the same on every run: the computer's identity (its GUID) is derived from it, and a camera remembers a paired computer by that identity.
 
-```typescript
+```tsx
 const transport = new IPTransport({
     address: '192.168.1.1',
     clientName: 'Edit bay controller',
@@ -60,7 +60,7 @@ const transport = new IPTransport({
 <Step title="Tell Slate the brand">
 Over USB, Slate reads the brand from the USB device. A network address carries none, so pass `vendorId`. Without it Slate uses standard PTP only, with no live view, video, focus or brand settings.
 
-```typescript
+```tsx
 const camera = new Camera({
     transport,
     vendorId: VendorIDs.CANON,
@@ -121,7 +121,7 @@ await camera.connect({
 
 Joining a camera's access point usually moves your computer's default route to a network with no internet. Use a second network adapter for the camera and bind the connection to it with `localAddress`:
 
-```typescript
+```tsx
 const transport = new IPTransport({
     // The camera, on its own network.
     address: '192.168.1.1',
@@ -161,7 +161,7 @@ Discovery finds an address. It does not prove the camera can be controlled, so `
 <Step title="Pair once">
 Generate a 16-byte GUID once and save it. Connect a fresh transport with it, without opening a camera, and call `pairNikonWifiProfile`. It reads the code from the camera and hands it to you; return `true` only when a person sees the same code on the camera's screen. Then confirm on the camera.
 
-```typescript
+```tsx
 import {
     IPTransport,
     pairNikonWifiProfile,
@@ -188,7 +188,7 @@ Pairing closes the transport when it finishes, and the camera restarts its Wi-Fi
 <Step title="Connect">
 `connectNikonWifiCamera` opens the paired camera and checks it is the body you expect before it returns a `Camera`.
 
-```typescript
+```tsx
 import {
     connectNikonWifiCamera,
 } from '@darkgrade/slate/protocol'

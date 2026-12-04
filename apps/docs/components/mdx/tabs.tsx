@@ -186,7 +186,12 @@ function useChosenTab(titles: string[]): [number, (i: number) => void, (i: numbe
  */
 export function CodeGroup({ children }: { children: ReactNode }) {
     const blocks = Children.toArray(children).filter(isValidElement) as Pre[]
-    const titles = blocks.map(b => metaTitle(b.props['data-meta']) ?? b.props['data-language'] ?? 'Code')
+    // An untitled TypeScript fence is the Slate tab: Slate's own check compiles the untitled TypeScript fences of
+    // some pages, so those cannot carry a title.
+    const titles = blocks.map(b => {
+        const language = b.props['data-language']
+        return metaTitle(b.props['data-meta']) ?? (language === 'typescript' || language === 'ts' ? 'Slate' : language) ?? 'Code'
+    })
     const [active, setActive, show] = useChosenTab(titles)
     const id = useId()
     const box = useRef<HTMLDivElement>(null)
