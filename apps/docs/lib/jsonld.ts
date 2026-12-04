@@ -5,15 +5,19 @@ import { lastModified } from './dates'
 // What a page is, for search engines: the same graph Mintlify published (Organization, WebSite, WebPage,
 // BreadcrumbList, TechArticle), with the same @ids, so nothing a crawler had learned about these pages changes.
 
-const ORG = `${SITE}/#organization`
 const WEBSITE = `${ORIGIN}#website`
 
-/** The repository's owner on GitHub (github.com/darkgrade), the organization's one official profile we can name. */
-function sameAs(): string[] {
-    const href = config.navbar?.primary?.type === 'github' ? config.navbar.primary.href : undefined
-    const owner = href?.match(/^(https:\/\/github\.com\/[^/]+)/)?.[1]
-    return owner ? [owner] : []
+// The organization exactly as darkgrade.com's home page states it (apps/darkgrade.com/app/page.tsx): same @id, logo
+// and profiles, so the two never disagree about who publishes these docs.
+const ORGANIZATION = {
+    '@type': 'Organization',
+    '@id': 'https://darkgrade.com/#organization',
+    name: 'Darkgrade',
+    url: 'https://darkgrade.com/',
+    logo: { '@type': 'ImageObject', url: 'https://darkgrade.com/darkgrade_combo_light.png' },
+    sameAs: ['https://github.com/darkgrade', 'https://x.com/darkgradehq'],
 }
+const ORG = ORGANIZATION['@id']
 
 /** The trail Mintlify gave a page: its group, linked to the group's first page, then the page; a group's first page
  *  hangs off the docs' home instead. */
@@ -36,14 +40,7 @@ export function pageGraph(page: Page) {
     return {
         '@context': 'https://schema.org',
         '@graph': [
-            {
-                '@type': 'Organization',
-                '@id': ORG,
-                name: config.name,
-                url: SITE,
-                logo: { '@type': 'ImageObject', url: `${ORIGIN}/assets/darkgrade_combo_light.png` },
-                ...(sameAs().length && { sameAs: sameAs() }),
-            },
+            ORGANIZATION,
             {
                 '@type': 'WebSite',
                 '@id': WEBSITE,

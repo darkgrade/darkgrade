@@ -35,10 +35,10 @@ export function CodeBlock({ inGroup, ...props }: PreProps) {
     return (
         <div
             data-slot="code-block"
-            className={`code-block group relative min-w-0 ${inGroup ? '' : 'mt-5 mb-8 rounded-2xl border border-gray-950/10 dark:border-white/10'}`}
+            className={`code-block group relative min-w-0 ${inGroup ? '' : 'mt-5 mb-8 rounded-2xl border border-hair'}`}
         >
             {title && (
-                <div className="flex h-11 items-center border-b border-gray-950/5 px-4 text-sm font-medium text-gray-700 dark:border-white/5 dark:text-gray-300">
+                <div className="flex h-11 items-center border-b border-hair px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
                     {title}
                 </div>
             )}

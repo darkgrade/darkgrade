@@ -33,7 +33,8 @@ export async function GET(req: Request) {
             face('Public Sans', 500, 'heading'),
             face('Public Sans', 600, 'heading'),
             face('Fragment Mono', 400, 'mono'),
-        ]),
+            // Without the faces the card still draws in the renderer's own: a link-preview crawler never gets a 500.
+        ]).catch(() => undefined),
         backdropDataURI(),
     ])
     return new ImageResponse(

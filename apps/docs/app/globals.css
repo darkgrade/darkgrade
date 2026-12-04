@@ -6,9 +6,10 @@
 @source '../node_modules/@kevinschaich/components/dist';
 @source '../node_modules/streamdown/dist';
 
-/* The layout is Mintlify's almond theme, measured from darkgrade.com/docs; the colours and faces are darkgrade.com's.
-   Light: a warm grey scale (the one Mintlify derives from the gold) on white. Dark: darkgrade.com's ink on its
-   near-black, with the gold lamp as the accent. Utilities read --color-gray-*, so each mode sets its own scale. */
+/* The layout is Mintlify's almond theme, measured from darkgrade.com/docs; everything a reader sees in it is
+   darkgrade.com's: its obsidian and bone, its gold lamp, its hairline, Public Sans and Fragment Mono
+   (apps/darkgrade.com/app/globals.css). Dark is the site itself; light is the same family on bone paper.
+   Utilities read --color-gray-*, so each mode sets its own ink scale, and every frame takes one border: hair. */
 @theme inline {
     --radius-sm: 6px;
     --radius-md: 8px;
@@ -20,8 +21,13 @@
     --color-primary: var(--brand);
     --color-primary-light: #f5cd8a;
     --color-primary-dark: #7a5c1e;
-    --color-background-light: #ffffff;
+    --color-gold: #f5cd8a;
+    --color-background-light: var(--surface);
     --color-background-dark: var(--surface);
+    --color-hair: var(--hair);
+    --color-hair-strong: var(--hair-strong);
+    --tracking-label: 0.3em;
+    --tracking-meta: 0.2em;
     --color-gray-50: var(--g50);
     --color-gray-100: var(--g100);
     --color-gray-200: var(--g200);
@@ -36,20 +42,29 @@
 }
 
 :root {
+    /* light: obsidian ink on bone paper, the gold one step deeper so it reads on paper */
     --brand: #7a5c1e;
-    --ground: #f8f8f8;
-    --surface: #ffffff;
-    --g50: #f9f9f8;
-    --g100: #f1f0ee;
-    --g200: #e2e1df;
-    --g300: #d1d0ce;
-    --g400: #a2a19f;
-    --g500: #737270;
-    --g600: #535250;
-    --g700: #42413f;
-    --g800: #292826;
-    --g900: #1a1917;
-    --g950: #0d0d0b;
+    --ground: #f2f0ea;
+    --surface: #fbfaf6;
+    --hair: rgb(11 11 12 / 0.1);
+    --hair-strong: rgb(11 11 12 / 0.24);
+    --g50: #f6f4ef;
+    --g100: #eeebe3;
+    --g200: #e2ded4;
+    --g300: #ccc8be;
+    --g400: #a09d96;
+    --g500: #75736e;
+    --g600: #57554f;
+    --g700: #3f3d39;
+    --g800: #24231f;
+    --g900: #0b0b0c;
+    --g950: #050506;
+
+    --gI: 0.75;
+    --halo-a: 255 230 188;
+    --halo-b: 246 185 97;
+    --halo-c: 239 141 64;
+    --halo-d: 229 91 33;
 
     --background: var(--surface);
     --foreground: var(--g900);
@@ -58,15 +73,15 @@
     --popover: var(--surface);
     --popover-foreground: var(--g900);
     --primary: var(--brand);
-    --primary-foreground: #ffffff;
+    --primary-foreground: #fbfaf6;
     --secondary: var(--g100);
     --secondary-foreground: var(--g900);
     --muted: var(--g100);
     --muted-foreground: var(--g500);
     --accent: var(--g100);
     --accent-foreground: var(--g900);
-    --border: rgb(13 13 11 / 0.1);
-    --input: rgb(13 13 11 / 0.1);
+    --border: var(--hair);
+    --input: var(--hair);
     --ring: var(--brand);
     --radius: 0.75rem;
     --font-mono: var(--font-site-mono), ui-monospace, monospace;
@@ -74,20 +89,25 @@
 }
 
 .dark {
+    /* dark: darkgrade.com's own tokens. Ink scale = bone (#eae6dc) at the site's opacities over #101012 */
     --brand: #f5cd8a;
     --ground: #0a0a0b;
     --surface: #101012;
+    --hair: rgb(234 230 220 / 0.13);
+    --hair-strong: rgb(234 230 220 / 0.28);
     --g50: #f6f3ec;
     --g100: #f0ece2;
     --g200: #eae6dc;
-    --g300: #bdbab2;
-    --g400: #9b9891;
-    --g500: #7e7c78;
-    --g600: #64625f;
-    --g700: #42413e;
-    --g800: #272625;
+    --g300: #c3bfb6;
+    --g400: #a09d97;
+    --g500: #817f7b;
+    --g600: #5f5d5a;
+    --g700: #3b3a38;
+    --g800: #232322;
     --g900: #18181a;
     --g950: #0a0a0b;
+
+    --gI: 1.1;
 
     --background: var(--surface);
     --foreground: var(--g200);
@@ -103,8 +123,8 @@
     --muted-foreground: var(--g400);
     --accent: #1b1b1e;
     --accent-foreground: var(--g200);
-    --border: rgb(234 230 220 / 0.1);
-    --input: rgb(234 230 220 / 0.13);
+    --border: var(--hair);
+    --input: var(--hair);
     --ring: var(--brand);
     color-scheme: dark;
 }
@@ -112,6 +132,52 @@
 html,
 body {
     background: var(--ground);
+}
+/* In the dark the page sits in the site's dust, faint enough to read over. */
+.dark body {
+    background:
+        linear-gradient(rgb(10 10 11 / 0.86), rgb(10 10 11 / 0.92)),
+        url('/docs/assets/backdrop.jpg') center top / cover fixed,
+        var(--ground);
+}
+
+/* ---------- the lamp (darkgrade.com) ----------
+   one gold light; glow-hot for display type, glow-sm below ~40px, mark-glow for the wordmark. --gI is the knob. */
+@utility glow-hot {
+    color: var(--color-gold);
+    text-shadow:
+        0 0 1px rgb(255 244 224 / calc(0.86 * var(--gI))),
+        0 0 5px rgb(var(--halo-a) / calc(0.72 * var(--gI))),
+        0 0 14px rgb(var(--halo-b) / calc(0.57 * var(--gI))),
+        0 0 37px rgb(var(--halo-c) / calc(0.42 * var(--gI))),
+        0 1px 86px rgb(var(--halo-d) / calc(0.31 * var(--gI)));
+}
+@utility glow-sm {
+    color: var(--color-gold);
+    text-shadow:
+        0 0 1px rgb(255 244 224 / calc(0.86 * var(--gI))),
+        0 0 3px rgb(var(--halo-a) / calc(0.72 * var(--gI))),
+        0 0 8px rgb(var(--halo-b) / calc(0.57 * var(--gI))),
+        0 0 21px rgb(var(--halo-c) / calc(0.42 * var(--gI)));
+}
+@utility mark-glow {
+    filter: drop-shadow(0 0 calc(6px * var(--gI)) rgba(234, 230, 220, 0.16))
+        drop-shadow(0 0 calc(22px * var(--gI)) rgba(244, 198, 110, 0.1));
+}
+/* the site's micro-label: Fragment Mono, uppercase, wide */
+@utility label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+}
+@utility label-meta {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    letter-spacing: var(--tracking-meta);
+    text-transform: uppercase;
 }
 
 /* Code: Shiki writes both themes as variables; the page picks one. */
@@ -392,4 +458,19 @@ mark.search-hit {
 }
 .prose-docs [data-streamdown='table-header'] {
     background: transparent;
+}
+
+/* A custom-mode page (a front page) fills the card: no sidebar, no padding, its hero to the card's edges. */
+@media (min-width: 1024px) {
+    body:has([data-custom-page]) #sidebar {
+        display: none;
+    }
+    body:has([data-custom-page]) #content-container {
+        left: 0;
+        padding: 0;
+    }
+}
+body:has([data-custom-page]) #content-container {
+    padding: 0;
+    overflow-x: hidden;
 }

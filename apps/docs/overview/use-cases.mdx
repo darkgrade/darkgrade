@@ -1,0 +1,72 @@
+---
+title: "What you can build"
+description: "Tethered shooting, timelapses, multi-camera rigs, live-view apps, AI agents that drive a camera, and shooting by voice, with code to start from."
+---
+
+## Shoot by voice, from one screen
+
+[Studio](/studio) sets the camera for you and takes orders by voice. Say *"set ISO to 800"*, *"take a photo"* or *"start recording"*, and it does. No code at all.
+
+## Tethered shooting
+
+Shoot from a laptop, get each photo the moment it's taken, and set exposure from your own UI instead of the camera's menus.
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+await camera.setShutterSpeed('1/250')
+const photo = await camera.takePhoto({ destination: 'computer' })
+console.log(photo.name, photo.data.byteLength)
+await camera.disconnect()
+```
+
+## Timelapse and automation
+
+A loop that takes a frame every ten seconds, brackets exposure, or raises ISO as the light falls.
+
+```typescript
+for (let frame = 0; frame < 360; frame++) {
+    const photo = await camera.takePhoto({ destination: 'computer', autofocus: false })
+    fs.writeFileSync(`timelapse-${String(frame).padStart(4, '0')}-${photo.name}`, photo.data)
+    await new Promise((resolve) => setTimeout(resolve, 10_000))
+}
+```
+
+## Multi-camera rigs
+
+Open every attached camera at once and fire them together, for photogrammetry, product turntables or multi-angle video. A rig is one `Camera` per body:
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+
+const cameras = (await Camera.discover()).map(
+    ({ vendorId, productId, serialNumber }) =>
+        new Camera({ device: { usb: { filters: [{ vendorId, productId, serialNumber }] } } })
+)
+await Promise.all(cameras.map((each) => each.connect()))
+const photos = await Promise.all(cameras.map((each) => each.takePhoto()))
+console.log(photos.map((photo) => photo.name))
+await Promise.all(cameras.map((each) => each.disconnect()))
+```
+
+## Live-view apps
+
+Read frames as JPEGs for a monitor, a focus aid, or a vision model watching the scene. The [Camera API](/slate/getting_started/camera) covers live view, focus points and video.
+
+## AI agents that drive a camera
+
+Every operation is also an MCP tool, so an agent can set, focus and shoot with the same calls your code makes. Turn on **Let AI apps control the camera** in Studio, or serve the tools from your own process. [Which part do I need?](/overview/choosing#mcp-tools) shows both.
+
+## From the terminal
+
+No code yet? With a camera plugged in, one command takes a picture:
+
+```bash
+npx darkgrade camera take-photo
+```
+
+<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
+  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
+</Card>

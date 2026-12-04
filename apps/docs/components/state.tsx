@@ -8,6 +8,8 @@ interface UI {
     maximized: boolean
     setMaximized: (max: boolean) => void
     panelWidth: number
+    /** The widest the panel may be in this window. */
+    panelMax: number
     setPanelWidth: (width: number) => void
     /** A question waiting for the assistant to send it (from search, a code block or the bar). */
     pending: string | null
@@ -107,6 +109,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
             maximized,
             setMaximized,
             panelWidth,
+            panelMax: maxPanel(viewport),
             setPanelWidth,
             pending,
             ask,

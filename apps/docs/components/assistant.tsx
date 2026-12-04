@@ -235,7 +235,7 @@ function Header({ onClear, empty }: { onClear: () => void; empty: boolean }) {
 }
 
 export function Assistant() {
-    const { assistantOpen, panelWidth, setPanelWidth, takePending, pending } = useUI()
+    const { assistantOpen, panelWidth, panelMax, setPanelWidth, takePending, pending } = useUI()
     const [dragging, setDragging] = useState(false)
     const pathname = usePathname()
     const where = useRef(pathname)
@@ -313,7 +313,7 @@ export function Assistant() {
             id="chat-assistant-sheet"
             aria-label="Assistant"
             aria-hidden={!assistantOpen}
-            className={`fixed inset-0 z-40 flex flex-col bg-background-light ${dragging ? 'select-none' : 'transition-transform duration-200'} lg:inset-auto lg:top-2 lg:right-2 lg:bottom-2 lg:rounded-2xl lg:border lg:border-gray-950/10 dark:bg-background-dark lg:dark:border-white/10 ${
+            className={`fixed inset-0 z-40 flex flex-col bg-background-light ${dragging ? 'select-none' : 'transition-transform duration-200'} lg:inset-auto lg:top-2 lg:right-2 lg:bottom-2 lg:rounded-2xl lg:border lg:border-hair dark:bg-background-dark lg: ${
                 assistantOpen ? 'translate-x-0' : 'pointer-events-none invisible translate-x-[calc(100%+16px)]'
             }`}
             style={{ ['--panel-w' as string]: `${panelWidth}px` }}
@@ -326,7 +326,7 @@ export function Assistant() {
                 aria-label="Resize assistant panel"
                 aria-valuenow={panelWidth}
                 aria-valuemin={320}
-                aria-valuemax={900}
+                aria-valuemax={panelMax}
                 tabIndex={0}
                 onPointerDown={e => {
                     e.currentTarget.setPointerCapture(e.pointerId)
@@ -422,7 +422,7 @@ export function Assistant() {
                             setText('')
                         }
                     }}
-                    inputGroupClassName="relative rounded-2xl border-gray-950/20 bg-transparent shadow-none focus-within:border-primary has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:border-white/20 dark:bg-transparent dark:focus-within:border-primary-light dark:has-[[data-slot=input-group-control]:focus-visible]:border-primary-light"
+                    inputGroupClassName="relative rounded-2xl border-hair-strong bg-transparent shadow-none focus-within:border-primary has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-transparent dark:focus-within:border-primary-light dark:has-[[data-slot=input-group-control]:focus-visible]:border-primary-light"
                 >
                     <PromptInputTextarea
                         id="chat-assistant-textarea"

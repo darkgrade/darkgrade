@@ -35,6 +35,7 @@ const nextConfig: NextConfig = {
         '/**': [
             './slate/**/*',
             './studio/**/*',
+            './overview/**/*',
             './*.mdx',
             './docs.json',
             './skill.md',
@@ -61,7 +62,17 @@ const nextConfig: NextConfig = {
             },
             // A page's markdown copy is for agents: kept out of search results, pointing back to the page it copies.
             {
-                source: '/:path(.+)\\.md',
+                source: '/:path*',
+                headers: [
+                    { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+                    { key: 'X-Content-Type-Options', value: 'nosniff' },
+                    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+                    { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+                ],
+            },
+            {
+                source: '/:path((?!skill$)(?!\\.well-known/).+)\\.md',
                 headers: [
                     { key: 'X-Robots-Tag', value: 'noindex' },
                     { key: 'Link', value: `<${site}/docs/:path>; rel="canonical"` },

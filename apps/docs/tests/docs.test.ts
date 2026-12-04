@@ -44,13 +44,13 @@ describe('MCP server', () => {
                 command: 'rg -l "0x5005" /slate/ptp-reference/vendors/sony',
             })
         ).toBe('/slate/ptp-reference/vendors/sony/sony-property-definitions.mdx')
-        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('2')
+        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('3')
         expect(await call('query_docs_filesystem_darkgrade', { command: 'curl https://example.com' })).toContain(
             'command not supported'
         )
     })
 
-    test('answers a notification with 202 and GET with 405', async () => {
+    test('answers a notification with 202 and describes itself to a GET', async () => {
         const note = await mcp(
             new Request('http://x/docs/mcp', {
                 method: 'POST',
@@ -58,7 +58,9 @@ describe('MCP server', () => {
             })
         )
         expect(note.status).toBe(202)
-        expect(mcpGet().status).toBe(405)
+        const info = mcpGet()
+        expect(info.status).toBe(200)
+        expect(((await info.json()) as { tools: { name: string }[] }).tools.map(t => t.name)).toContain('search_darkgrade')
     })
 })
 
@@ -80,7 +82,7 @@ describe('pages for LLMs', () => {
             .split('\n')
             .filter(l => l.startsWith('- ['))
         expect(lines.length).toBe(navPages.length)
-        expect(lines[0]).toStartWith('- [Darkgrade Slate](https://darkgrade.com/docs/slate/index.md)')
+        expect(lines[0]).toStartWith('- [Darkgrade documentation](https://darkgrade.com/docs/overview/index.md)')
     })
 })
 

@@ -139,7 +139,7 @@ export function PageActions({
             <button
                 id={ids ? 'page-context-menu-button' : undefined}
                 onClick={() => void copyPage()}
-                className="flex h-[34px] items-center gap-2 rounded-l-xl border border-gray-200 bg-background-light px-3 py-1.5 text-sm leading-4 text-gray-700 hover:bg-gray-600/5 dark:border-white/[0.07] dark:bg-background-dark dark:text-gray-300 dark:hover:bg-white/5"
+                className="flex h-[34px] items-center gap-2 rounded-l-xl border border-hair bg-background-light px-3 py-1.5 text-sm leading-4 text-gray-700 hover:bg-gray-600/5 dark:bg-background-dark dark:text-gray-300 dark:hover:bg-white/5"
             >
                 {copied === 'copied' ? <Check className="size-4" /> : <Clipboard className="size-4" />}
                 <span>{copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Copy failed' : 'Copy page'}</span>
@@ -149,7 +149,7 @@ export function PageActions({
                     render={
                         <button
                             aria-label="More actions"
-                            className="group flex h-[34px] items-center rounded-r-xl border border-l-0 border-gray-200 bg-background-light px-2.5 text-gray-500 hover:bg-gray-600/5 aria-expanded:bg-gray-600/5 dark:border-white/[0.07] dark:bg-background-dark dark:text-gray-400 dark:hover:bg-white/5"
+                            className="group flex h-[34px] items-center rounded-r-xl border border-l-0 border-hair bg-background-light px-2.5 text-gray-500 hover:bg-gray-600/5 aria-expanded:bg-gray-600/5 dark:bg-background-dark dark:text-gray-400 dark:hover:bg-white/5"
                         />
                     }
                 >
@@ -166,7 +166,7 @@ export function PageActions({
                             onClick={() => void o.run()}
                             className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2"
                         >
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-700 dark:border-white/[0.07] dark:text-gray-300">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hair text-gray-700 dark:text-gray-300">
                                 {o.icon}
                             </span>
                             <span className="min-w-0">

@@ -40,7 +40,7 @@ export function RaiseIssue({ repo, title, href, source, generated }: Props) {
             <button
                 id="raise-issue"
                 onClick={open}
-                className="flex items-center gap-2 rounded-xl border border-gray-200/70 bg-white/50 px-3.5 py-2 text-sm text-gray-600 hover:border-gray-500 hover:text-gray-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-gray-400 dark:hover:border-gray-500 dark:hover:text-gray-200"
+                className="flex items-center gap-2 rounded-xl border border-hair bg-background-light/50 px-3.5 py-2 text-sm text-gray-600 hover:border-hair-strong hover:text-gray-900 dark:bg-white/[0.02] dark:text-gray-400 dark:hover:text-gray-200"
             >
                 <CircleAlert className="size-4" />
                 Raise issue

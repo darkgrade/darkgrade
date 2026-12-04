@@ -1,6 +1,6 @@
 import GithubSlugger from 'github-slugger'
 import matter from 'gray-matter'
-import type { Blockquote, Heading, Link, Paragraph, Root, RootContent } from 'mdast'
+import type { Blockquote, Heading, Html, Link, Paragraph, Root, RootContent } from 'mdast'
 import { toString } from 'mdast-util-to-string'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -221,6 +221,25 @@ function lower(nodes: RootContent[]): RootContent[] {
                     ...kids,
                 ])
             )
+        } else if (name === 'Hero') {
+            const title = [attr(node, 'title'), attr(node, 'accent')].filter(Boolean).join(' ')
+            out.push({ type: 'heading', depth: 2, children: [{ type: 'text', value: title }] } as Heading, ...kids)
+        } else if (name === 'Section') {
+            out.push({ type: 'heading', depth: 2, children: [{ type: 'text', value: attr(node, 'title') ?? '' }] } as Heading, ...kids)
+        } else if (name === 'Product') {
+            const href = attr(node, 'href')
+            out.push(
+                { type: 'heading', depth: 3, children: [{ type: 'text', value: `${attr(node, 'name') ?? ''}: ${attr(node, 'tagline') ?? ''}` }] } as Heading,
+                para(attr(node, 'kind') ?? ''),
+                ...kids,
+                ...(href ? [para(`Read the ${attr(node, 'name') ?? ''} docs`, absolute(href))] : [])
+            )
+        } else if (name === 'SpecItem') {
+            out.push({ type: 'html', value: `\n- ${attr(node, 'label') ?? ''}: ${kids.map(k => toString(k)).join(' ')}` } as Html)
+        } else if (name === 'Feature') {
+            out.push({ type: 'html', value: `\n- ${node.attributes?.some(a => 'name' in a && a.name === 'next') ? 'Next' : 'Today'}: ${kids.map(k => toString(k)).join(' ')}` } as Html)
+        } else if (name === 'FlowStep') {
+            out.push({ type: 'html', value: `\n- **${attr(node, 'title') ?? ''}:** ${kids.map(k => toString(k)).join(' ')}` } as Html)
         } else if (['Tab', 'Accordion', 'Step', 'Expandable'].includes(name)) {
             const title = attr(node, 'title')
             out.push(

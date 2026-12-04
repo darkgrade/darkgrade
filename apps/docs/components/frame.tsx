@@ -55,7 +55,7 @@ export function AskBar() {
     return (
         <div className="pointer-events-none sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--surface)_40px,transparent)] pt-10 pb-4 lg:pb-6">
             <form
-                className="pointer-events-auto relative rounded-2xl border border-gray-950/10 bg-background-light focus-within:border-primary dark:border-white/10 dark:bg-background-dark dark:focus-within:border-primary-light"
+                className="pointer-events-auto relative rounded-2xl border border-hair bg-background-light focus-within:border-primary dark:bg-background-dark dark:focus-within:border-primary-light"
                 onSubmit={e => {
                     e.preventDefault()
                     const input = e.currentTarget.elements.namedItem('q') as HTMLTextAreaElement

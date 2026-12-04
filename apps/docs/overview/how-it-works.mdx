@@ -1,0 +1,55 @@
+---
+title: "How it works"
+description: "From the camera's own protocol to the app you shoot with: PTP, Slate's drivers, the library, CLI and MCP tools, and how Studio sits on top."
+---
+
+Darkgrade has one engine, **Slate**, and everything else is built on it: the `darkgrade` command, the MCP tools, and **Studio**.
+
+```mermaid
+flowchart LR
+  camera["Your camera"] -- "PTP over USB or Wi-Fi" --> slate["Slate · one Camera, a driver per brand"]
+  slate --> library["Library · camera.takePhoto()"]
+  slate --> cli["CLI · darkgrade camera take-photo"]
+  slate --> mcp["MCP · camera_take_photo"]
+  library --> app["Your app or script"]
+  mcp --> agent["AI agents"]
+  slate --> studio["Studio · one screen and your voice"]
+```
+
+## The camera already speaks a protocol
+
+Cameras talk to computers over USB in a standard protocol: **PTP**, the Picture Transfer Protocol (ISO 15740). It defines operations (take a picture, read a file), properties (ISO, aperture) and events (a new file is on the card). Each manufacturer extends it with its own codes for live view, focus, video and most settings. The same protocol runs over a network as [PTP/IP](/slate/getting_started/ptp-ip).
+
+Slate implements PTP and those extensions in TypeScript, so there's no manufacturer SDK to install. [What is PTP?](/slate/getting_started/what-is-ptp) explains the protocol, and the [PTP reference](/slate/ptp-reference/property-definitions) lists every code Slate knows, brand by brand.
+
+## One camera, a driver per brand
+
+Each brand's codes and quirks live in its own driver behind one contract, and `Camera` never asks which brand it has: Slate picks the Sony, Canon, Nikon or standard PTP driver when it connects. A camera that isn't listed may still work, since every camera that speaks PTP over USB opens with the standard driver, and `getCapabilities()` says exactly what it offers right now and why not.
+
+- **One name per idea.** A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all `setPictureStyle`. Values use one spelling everywhere: `'f/4'`, `'ISO 1600'`, `'Daylight'`. The [vocabulary](/slate/getting_started/vocabulary) lists every brand's own word for each.
+- **Modes are handled for you.** If a photo needs still mode, or a recording needs video mode, Slate switches and switches back.
+- **Confirmed results.** Each call resolves once the camera shows the result.
+
+## Three surfaces, one set of names
+
+Every operation has the same name on three surfaces, generated from `Camera`'s own signatures:
+
+| Library | MCP tool | Command |
+| --- | --- | --- |
+| `camera.takePhoto()` | `camera_take_photo` | `darkgrade camera take-photo` |
+| `camera.setIso('ISO 800')` | `camera_set_iso` | `darkgrade camera set-iso 'ISO 800'` |
+
+Learn an operation once and it works in code, in a terminal and in an AI agent. The [Camera API](/slate/getting_started/camera) lists them all.
+
+## Studio on top
+
+Studio is an app built on Slate: its controls, live view, recording and file browser make the same calls your code would, and its voice assistant and **Let AI apps control the camera** setting use the same MCP tools. So whatever Slate supports on a camera, Studio does too, and everything you learn in one carries over to the other.
+
+<CardGroup cols={2}>
+  <Card title="Which part do I need?" icon="list-check" href="/overview/choosing">
+    Studio, the CLI, the library and MCP side by side.
+  </Card>
+  <Card title="Camera compatibility" icon="camera" href="/slate/getting_started/camera-compatibility">
+    What each brand supports today.
+  </Card>
+</CardGroup>

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { Children, cloneElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
+import { Feature, Flow, FlowStep, Hero, Product, Products, Section, Spec, SpecItem } from './brand'
 import { CodeBlock } from './code-block'
 import { Mermaid } from './mermaid'
 import { CodeGroup, Tab, Tabs } from './tabs'
@@ -168,14 +169,14 @@ export function Card({ title, icon, href, horizontal, img, cta, arrow, color, ch
         </>
     )
     const cls =
-        'card group relative block w-full overflow-hidden rounded-2xl border border-gray-950/10 bg-white font-normal dark:border-white/10 dark:bg-background-dark'
+        'card group relative block w-full overflow-hidden rounded-2xl border border-hair bg-background-light font-normal dark:bg-background-dark'
     if (!href)
         return (
             <div data-component-part="card" className={cls}>
                 {body}
             </div>
         )
-    const linked = `${cls} cursor-pointer hover:!border-primary dark:hover:!border-primary-light`
+    const linked = `${cls} cursor-pointer transition-[border-color,box-shadow] hover:!border-primary dark:hover:!border-primary-light/60 dark:hover:shadow-[0_0_32px_-8px_rgb(245_205_138/0.35)]`
     return local(href) ? (
         <Link data-component-part="card" href={route(href)} className={linked}>
             {body}
@@ -246,7 +247,7 @@ export function Accordion({
 }) {
     return (
         <details
-            className="accordion group/acc overflow-hidden rounded-2xl border border-gray-950/10 bg-white dark:border-white/10 dark:bg-background-dark"
+            className="accordion group/acc overflow-hidden rounded-2xl border border-hair bg-background-light dark:bg-background-dark"
             open={defaultOpen}
         >
             <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-gray-900 hover:bg-gray-100/50 dark:text-gray-200 dark:hover:bg-white/5 [&::-webkit-details-marker]:hidden">
@@ -257,14 +258,14 @@ export function Accordion({
                     {description && <p className="m-0 text-sm text-gray-500 dark:text-gray-400">{description}</p>}
                 </div>
             </summary>
-            <div className="mdx-body border-t border-gray-950/5 px-5 py-4 dark:border-white/5">{children}</div>
+            <div className="mdx-body border-t border-hair px-5 py-4">{children}</div>
         </details>
     )
 }
 
 export function AccordionGroup({ children }: { children?: ReactNode }) {
     return (
-        <div className="accordion-group overflow-hidden rounded-2xl border border-gray-950/10 dark:border-white/10 [&_.accordion]:my-0 [&_.accordion]:rounded-none [&_.accordion]:border-0 [&_.accordion+.accordion]:border-t">
+        <div className="accordion-group overflow-hidden rounded-2xl border border-hair [&_.accordion]:my-0 [&_.accordion]:rounded-none [&_.accordion]:border-0 [&_.accordion+.accordion]:border-t">
             {children}
         </div>
     )
@@ -281,7 +282,7 @@ export function Expandable({
 }) {
     return (
         <details
-            className="group/exp mt-4 rounded-xl border border-gray-950/10 dark:border-white/10"
+            className="group/exp mt-4 rounded-xl border border-hair"
             open={defaultOpen}
         >
             <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 [&::-webkit-details-marker]:hidden">
@@ -289,7 +290,7 @@ export function Expandable({
                 <span className="group-open/exp:hidden">Show {title}</span>
                 <span className="hidden group-open/exp:inline">Hide {title}</span>
             </summary>
-            <div className="mdx-body border-t border-gray-950/5 px-4 dark:border-white/5">{children}</div>
+            <div className="mdx-body border-t border-hair px-4">{children}</div>
         </details>
     )
 }
@@ -310,7 +311,7 @@ interface FieldProps {
 function Field(props: FieldProps) {
     const name = props.name ?? props.path ?? props.query ?? props.body ?? props.header
     return (
-        <div className="field border-b border-gray-950/5 py-6 first:pt-2 last:border-b-0 dark:border-white/5">
+        <div className="field border-b border-hair py-6 first:pt-2 last:border-b-0">
             <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
                 <span className="font-semibold text-primary dark:text-primary-light">{name}</span>
                 {props.type && (
@@ -343,7 +344,7 @@ export function Frame({ caption, hint, children }: { caption?: string; hint?: st
     return (
         <figure className="frame">
             {hint && <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">{hint}</p>}
-            <div className="relative overflow-hidden rounded-2xl border border-gray-950/10 bg-gray-50 p-2 dark:border-white/10 dark:bg-white/5 [&_img]:mx-auto [&_img]:mt-0 [&_img]:rounded-lg [&_video]:mt-0 [&_video]:rounded-lg">
+            <div className="relative overflow-hidden rounded-2xl border border-hair bg-gray-50 p-2 dark:bg-white/5 [&_img]:mx-auto [&_img]:mt-0 [&_img]:rounded-lg [&_video]:mt-0 [&_video]:rounded-lg">
                 {children}
             </div>
             {caption && (
@@ -446,6 +447,15 @@ export const mdxComponents = {
     Update,
     Icon: InlineIcon,
     Mermaid,
+    Hero,
+    Spec,
+    SpecItem,
+    Section,
+    Products,
+    Product,
+    Feature,
+    Flow,
+    FlowStep,
     Panel: Passthrough,
     Snippet: Passthrough,
 }

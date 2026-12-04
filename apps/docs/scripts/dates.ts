@@ -17,15 +17,19 @@ try {
     console.warn('dates: could not fetch the full history; pages changed before it get no date')
 }
 
-const top = git(['rev-parse', '--show-toplevel']).trim()
 const dates: Record<string, string> = {}
-let when = ''
-for (const line of git(['log', '--format=@%cI', '--name-only', '--', '.']).split('\n')) {
-    if (line.startsWith('@')) when = new Date(line.slice(1)).toISOString()
-    else if (/\.mdx?$/.test(line)) {
-        const path = relative(root, join(top, line)).replace(/\.mdx?$/, '')
-        if (!path.startsWith('..') && !(path in dates)) dates[path] = when
+try {
+    const top = git(['rev-parse', '--show-toplevel']).trim()
+    let when = ''
+    for (const line of git(['log', '--format=@%cI', '--name-only', '--', '.']).split('\n')) {
+        if (line.startsWith('@')) when = new Date(line.slice(1)).toISOString()
+        else if (/\.mdx?$/.test(line)) {
+            const path = relative(root, join(top, line)).replace(/\.mdx?$/, '')
+            if (!path.startsWith('..') && !(path in dates)) dates[path] = when
+        }
     }
+} catch {
+    console.warn('dates: no git history here; pages get no date')
 }
 writeFileSync(join(root, '.dates.json'), JSON.stringify(dates))
 console.log(`dates: ${Object.keys(dates).length} pages`)

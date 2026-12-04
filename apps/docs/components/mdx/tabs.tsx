@@ -17,7 +17,7 @@ function TabBar({ titles, active, onSelect }: { titles: string[]; active: number
     return (
         <div
             role="tablist"
-            className="flex gap-6 overflow-x-auto border-b border-gray-950/10 text-sm font-semibold dark:border-white/10"
+            className="flex gap-6 overflow-x-auto border-b border-hair text-sm font-semibold"
         >
             {titles.map((title, i) => (
                 <button
@@ -28,7 +28,7 @@ function TabBar({ titles, active, onSelect }: { titles: string[]; active: number
                     className={`-mb-px shrink-0 border-b-2 pt-3 pb-2.5 transition-colors ${
                         i === active
                             ? 'border-primary text-primary dark:border-primary-light dark:text-primary-light'
-                            : 'border-transparent text-gray-900 hover:border-gray-300 dark:text-gray-200 dark:hover:border-gray-700'
+                            : 'border-transparent text-gray-900 hover:border-hair-strong dark:text-gray-200'
                     }`}
                 >
                     {title}
@@ -60,9 +60,9 @@ export function CodeGroup({ children }: { children: ReactNode }) {
     return (
         <div
             data-slot="code-group"
-            className="mt-5 mb-8 overflow-hidden rounded-2xl border border-gray-950/10 dark:border-white/10"
+            className="mt-5 mb-8 overflow-hidden rounded-2xl border border-hair"
         >
-            <div className="flex gap-1 border-b border-gray-950/5 px-2 pt-1 text-xs font-medium dark:border-white/5">
+            <div className="flex gap-1 border-b border-hair px-2 pt-1 text-xs font-medium">
                 {titles.map((title, i) => (
                     <button
                         key={`${title}-${i}`}

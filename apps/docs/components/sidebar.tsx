@@ -29,7 +29,7 @@ function Item({ item, depth, onNavigate }: { item: NavItem; depth: number; onNav
                 data-active={active || undefined}
                 className={`flex items-center gap-x-3 rounded-xl py-1.5 pr-3 text-sm transition-colors ${
                     active
-                        ? 'bg-primary/10 text-primary [text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor] dark:bg-primary-light/10 dark:text-primary-light'
+                        ? 'bg-primary/10 text-primary [text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor] dark:bg-primary-light/10 dark:text-primary-light dark:[text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor,0_0_14px_rgb(245_205_138/0.35)]'
                         : 'text-gray-700 hover:bg-gray-600/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-200/5 dark:hover:text-gray-300'
                 }`}
                 style={{ paddingLeft: 16 + depth * 12 }}
@@ -97,7 +97,7 @@ export function NavList({ tree, onNavigate }: { tree: ProductTree[]; onNavigate?
             )}
             {product.groups.map(g => (
                 <div key={g.title} className="mt-8 first:mt-0">
-                    <div className="sidebar-group-header mb-2.5 flex items-center gap-2.5 pl-4 text-sm font-medium text-gray-900 dark:text-gray-200">
+                    <div className="sidebar-group-header label mb-3 flex items-center gap-2.5 pl-4 text-gray-500 dark:text-gray-500">
                         {g.title}
                     </div>
                     <Items items={g.items} depth={0} onNavigate={onNavigate} />
@@ -114,7 +114,7 @@ export function SearchButton({ className = '' }: { className?: string }) {
             id="search-bar-entry"
             type="button"
             onClick={() => setSearchOpen(true)}
-            className={`flex h-9 min-w-0 flex-1 items-center justify-between rounded-xl border border-gray-950/5 bg-white pr-3 pl-3.5 text-sm text-gray-500 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-gray-950/10 dark:border-white/10 dark:bg-background-dark dark:text-white/50 dark:hover:border-white/20 ${className}`}
+            className={`flex h-9 min-w-0 flex-1 items-center justify-between rounded-xl border border-hair bg-background-light pr-3 pl-3.5 text-sm text-gray-500 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-hair-strong dark:bg-background-dark dark:text-white/50 ${className}`}
         >
             <span className="flex min-w-0 items-center gap-2">
                 <Search className="size-4 shrink-0 text-gray-700 dark:text-gray-400" />
@@ -134,7 +134,7 @@ export function AssistantButton({ id = 'assistant-entry' }: { id?: string }) {
             aria-label="Toggle assistant panel"
             aria-pressed={assistantOpen}
             onClick={() => setAssistantOpen(!assistantOpen)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-gray-950/5 bg-white text-gray-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-gray-950/10 aria-pressed:text-primary dark:border-white/10 dark:bg-background-dark dark:text-gray-400 dark:hover:border-white/20 dark:aria-pressed:text-primary-light"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-hair bg-background-light text-gray-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-hair-strong aria-pressed:text-primary dark:bg-background-dark dark:text-gray-400 dark:aria-pressed:text-primary-light"
         >
             <Sparkles className="size-4" />
         </button>
@@ -165,7 +165,7 @@ export function Sidebar({ tree, footer }: { tree: ProductTree[]; footer?: ReactN
             >
                 <NavList tree={tree} />
             </div>
-            <div className="mx-6 flex items-center border-t border-gray-950/5 py-3 dark:border-white/5">
+            <div className="mx-6 flex items-center border-t border-hair py-3">
                 <ThemeToggle />
                 {footer}
             </div>

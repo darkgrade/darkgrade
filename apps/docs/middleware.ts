@@ -21,7 +21,7 @@ function prefersMarkdown(accept: string) {
 // Assistants fetching a page to answer someone get its markdown, as Mintlify serves them. Search and training crawlers
 // (Googlebot, Bingbot, GPTBot, ClaudeBot) get the page itself.
 const ANSWER_AGENTS =
-    /\b(ChatGPT-User|OAI-SearchBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|claude-code)\b/i
+    /\b(ChatGPT-User|OAI-SearchBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|claude-code|DuckAssistBot|MistralAI-User|cohere-ai)\b/i
 
 export function middleware(req: NextRequest) {
     const url = req.nextUrl.clone()
@@ -31,8 +31,10 @@ export function middleware(req: NextRequest) {
         url.pathname = path.replace('/.well-known/', '/well-known/').replace(/\/SKILL\.md$/, '/skill.md')
         return NextResponse.rewrite(url)
     }
+    // The rewrites' own targets are not addresses: fetched directly they would be duplicates of the pages.
+    if (['/md/', '/files/', '/well-known/'].some(p => path.startsWith(p))) return new NextResponse('Not found', { status: 404 })
     // One address per page: /docs/Slate/Getting_Started goes to /docs/slate/getting_started, as on Mintlify.
-    if (/[A-Z]/.test(path) && !FILE.test(path)) {
+    if (/[A-Z]/.test(path) && (!FILE.test(path) || path.endsWith('.md'))) {
         url.pathname = path.toLowerCase()
         return NextResponse.redirect(url, 308)
     }
@@ -45,7 +47,10 @@ export function middleware(req: NextRequest) {
         // The page's own address answered in markdown; only the .md address is marked noindex (next.config.ts).
         url.pathname = `/md${path}`
         const res = NextResponse.rewrite(url)
+        // Never stored by a shared cache under the page's address: a browser or Googlebot must never get it there.
         res.headers.set('Vary', 'Accept, User-Agent')
+        res.headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
+        res.headers.set('Content-Disposition', 'inline')
         return res
     }
     if (page) {

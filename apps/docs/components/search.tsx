@@ -91,7 +91,7 @@ export function Search() {
         >
             <Command shouldFilter={false} value={selected} onValueChange={setSelected} loop className="bg-transparent">
                 <div className="relative h-14 px-1.5 pt-1.5">
-                    <div className="relative flex h-full items-center rounded-xl border border-gray-200 bg-background-light py-1.5 pr-2 pl-1.5 dark:border-white/10 dark:bg-background-dark">
+                    <div className="relative flex h-full items-center rounded-xl border border-hair bg-background-light py-1.5 pr-2 pl-1.5 dark:bg-background-dark">
                         <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
                         <input
                             id="search-input"
@@ -168,7 +168,7 @@ export function Search() {
                                 </CommandItem>
                             ))}
                         </CommandList>
-                        <div className="flex items-center justify-between border-t border-gray-950/5 px-3 py-2.5 text-xs text-gray-500 dark:border-white/5 dark:text-gray-400">
+                        <div className="flex items-center justify-between border-t border-hair px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400">
                             <div className="flex items-center gap-4">
                                 <Hint
                                     keys={[

@@ -104,7 +104,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                             <Sidebar tree={tree} />
                             <main
                                 id="content-container"
-                                className="scroll-thin mx-2 mb-2 rounded-2xl border border-gray-200/70 bg-background-light px-4 pt-6 sm:px-8 sm:pt-8 lg:fixed lg:top-14 lg:right-[calc(var(--assistant-gap)+8px)] lg:bottom-2 lg:left-[264px] lg:mx-0 lg:mb-0 lg:ml-2 lg:overflow-y-auto lg:px-16 lg:pt-12 dark:border-white/[0.07] dark:bg-background-dark"
+                                className="scroll-thin mx-2 mb-2 rounded-2xl border border-hair bg-background-light px-4 pt-6 sm:px-8 sm:pt-8 lg:fixed lg:top-14 lg:right-[calc(var(--assistant-gap)+8px)] lg:bottom-2 lg:left-[264px] lg:mx-0 lg:mb-0 lg:ml-2 lg:overflow-y-auto lg:px-16 lg:pt-12 dark:bg-background-dark"
                             >
                                 {children}
                             </main>

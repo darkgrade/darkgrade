@@ -70,7 +70,7 @@ function Neighbour({ path, label }: { path?: string; label: 'Previous' | 'Next' 
         <Link
             href={page.href}
             rel={label === 'Next' ? 'next' : 'prev'}
-            className={`flex min-w-0 flex-col gap-1 rounded-xl border border-gray-200/70 px-4 py-3 hover:border-gray-500 dark:border-white/10 dark:hover:border-gray-500 ${label === 'Next' ? 'items-end text-right' : ''}`}
+            className={`flex min-w-0 flex-col gap-1 rounded-xl border border-hair px-4 py-3 hover:border-hair-strong ${label === 'Next' ? 'items-end text-right' : ''}`}
         >
             <span className="text-sm text-gray-500 dark:text-gray-400">{label}</span>
             <span className="max-w-full truncate font-medium text-gray-900 dark:text-gray-200">
@@ -95,9 +95,8 @@ export default async function DocPage({ params }: Params) {
             ? config.navbar.primary.href
             : 'https://github.com/darkgrade/darkgrade'
     const wide = page.frontmatter.mode === 'wide'
-
-    return (
-        <div className="flex">
+    const agents = (
+        <>
             {/* For agents reading the HTML: where the same page is as markdown, and the index of every page. */}
             <script
                 type="text/plain"
@@ -107,18 +106,34 @@ export default async function DocPage({ params }: Params) {
                 }}
             />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(pageGraph(page)) }} />
+        </>
+    )
+
+    // Mintlify's custom mode: the page is the whole card (a front page), without the sidebar, header or outline.
+    if (page.frontmatter.mode === 'custom')
+        return (
+            <div data-custom-page className="custom-page">
+                {agents}
+                <h1 className="sr-only">{page.title}</h1>
+                <div id="content">{content}</div>
+            </div>
+        )
+
+    return (
+        <div className="flex">
+            {agents}
             <div className="relative min-w-0 flex-1">
                 <div className={`@container mx-auto ${wide ? 'max-w-none' : 'max-w-[692px]'}`}>
                     <header id="header" className="relative pt-0.5">
                         {nav?.groups.length ? (
-                            <div className="eyebrow mb-2.5 text-sm font-semibold text-primary dark:text-primary-light">
+                            <div className="eyebrow label mb-3 text-primary dark:glow-sm">
                                 {nav.groups.at(-1)}
                             </div>
                         ) : null}
                         <div className="flex flex-col gap-4 @min-[560px]:flex-row @min-[560px]:items-start @min-[560px]:justify-between">
                             <h1
                                 id="page-title"
-                                className="text-[30px] leading-9 font-semibold tracking-[-0.025em] text-gray-900 @min-[560px]:text-[36px] @min-[560px]:leading-10 dark:text-gray-200"
+                                className="text-[30px] leading-9 font-semibold tracking-[-0.035em] text-gray-900 @min-[560px]:text-[36px] @min-[560px]:leading-10 dark:text-gray-200"
                             >
                                 {page.title}
                             </h1>

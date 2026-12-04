@@ -31,7 +31,7 @@ interface Props {
 
 function Logo({ logo }: { logo: Props['logo'] }) {
     return (
-        <Link href="/" aria-label={`${logo.alt} home page`} className="flex shrink-0 items-center">
+        <Link href="/" aria-label={`${logo.alt} home page`} className="flex shrink-0 items-center lg:w-[244px] dark:mark-glow">
             <img
                 src={logo.light}
                 alt={logo.alt}
@@ -65,7 +65,7 @@ function ProductSwitcher({ tree }: { tree: ProductTree[] }) {
                         aria-current={on ? 'page' : undefined}
                         className={`flex h-7 items-center rounded-lg px-3 text-sm font-medium transition-colors ${
                             on
-                                ? 'bg-white text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)] dark:bg-white/10 dark:text-gray-100 dark:shadow-none'
+                                ? 'bg-background-light text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-hair dark:bg-white/[0.08] dark:text-gray-100 dark:shadow-none'
                                 : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
                         }`}
                     >
@@ -84,7 +84,7 @@ function Pill({ link }: { link: NavbarLink }) {
             aria-label={link.label}
             target="_blank"
             rel="noreferrer"
-            className="flex h-8 items-center gap-1.5 rounded-xl border border-gray-950/5 bg-white/70 px-2.5 text-sm font-medium whitespace-nowrap text-gray-600 hover:text-gray-900 dark:border-white/5 dark:bg-white/5 dark:text-white/90 dark:hover:text-white"
+            className="flex h-8 items-center gap-1.5 rounded-xl border border-hair bg-background-light/70 px-2.5 text-sm font-medium whitespace-nowrap text-gray-600 hover:text-gray-900 dark:bg-white/5 dark:text-white/90 dark:hover:text-white"
         >
             <span className="shrink-0 text-gray-700 dark:text-white/90">{link.icon}</span>
             <span className="@max-[880px]:hidden">{link.label}</span>
@@ -147,7 +147,7 @@ export function Navbar({ tree, logo, links, primary }: Props) {
                 className="navbar fixed top-0 right-0 left-0 z-30 h-14 bg-[var(--ground)] lg:right-[var(--assistant-gap)] lg:bg-transparent"
             >
                 <div className="@container flex h-full items-center gap-x-4 px-4 lg:px-7">
-                    <div className="flex min-w-0 flex-1 items-center gap-x-9">
+                    <div className="flex min-w-0 flex-1 items-center gap-x-9 lg:gap-x-0">
                         <Logo logo={logo} />
                         <div className="hidden lg:block">
                             <ProductSwitcher tree={tree} />
