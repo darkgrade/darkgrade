@@ -45,7 +45,7 @@ const SECTIONS: readonly PolicySection[] = [
         collect:
             'The pages you open, how far you scroll, where you click and move the pointer, where you came from, your browser, device, screen size and language, how fast pages load, and your IP address with the approximate location it gives. We use cookies.',
         never: 'Anything for third-party advertisers.',
-        services: 'PostHog, our analytics provider; Vercel, our web hosting provider; and Mintlify, our docs provider.',
+        services: 'PostHog, our analytics provider; and Vercel, our web hosting provider.',
         why: 'To improve our marketing.',
         controls: 'Use an ad blocker.',
     },
