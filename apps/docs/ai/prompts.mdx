@@ -1,31 +1,28 @@
 ---
 title: "What to ask"
-sidebarTitle: "What to ask"
-description: "Prompts for directing a camera with Claude: read the camera, set exposure and a look, focus and shoot, record video and review the card, with the tools Claude calls for each."
+description: "Prompts for directing a camera with Claude, from reading its settings to shooting and reviewing the card, with the tools each one calls."
 eyebrow: "For AI directors"
 ---
 
-Talk to Claude the way you would talk to a camera assistant: say what you want the picture to be, and it works out which settings to change. This page has prompts that work for each part of a shoot, and what Claude does with them.
+Talk to Claude the way you would talk to a camera assistant: say what you want the picture to be, and it works out which settings to change. Here are prompts for each part of a shoot, and the tools Claude calls for them.
 
 Two habits get better results:
 
 - **Say the result, not the menu.** “Freeze the motion” or “blur the background more” is enough. Claude knows which setting that means.
-- **Say when to shoot.** Claude changes settings when you describe the picture, but takes a photo or records only when you ask for it.
+- **Say when to shoot.** Claude changes settings when you describe the picture. It takes a photo or records only when you ask.
 
-<Note>
-  Tools marked **Studio** below are [Studio's own tools](/ai/studio-tools). You have them when Claude is connected through Studio, not when you [serve the tools yourself](/ai/server).
-</Note>
+Tools marked **Studio** are [Studio's own tools](/ai/studio-tools). You have them when Claude is connected through Studio, not when you [serve the tools yourself](/ai/server).
 
 ## Start of the session
 
-Ask Claude to look before it touches anything. It reads every setting, the choices the camera offers for each, and what the camera can do in its current mode.
+Ask Claude to look before it touches anything. One call reads every setting, the choices the camera offers for each, and what the camera can do in its current mode.
 
 | Ask | Claude calls |
 | --- | --- |
 | “What camera is this, and what are its settings right now?” | [`camera_get_info`](/functionality/connection#camera-info), [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) |
 | “How much battery and card space do I have?” | [`camera_get_battery`](/functionality/power#battery), [`camera_get_card_status`](/functionality/media#card-space) |
 | “What lens is on, and can you zoom it?” | `camera_get_capabilities` |
-| “Set the camera's clock.” | [`camera_set_clock`](/functionality/power#set-the-clock) |
+| “Set the camera's clock to now.” | [`camera_set_clock`](/functionality/power#set-the-clock) |
 
 A good opener for a whole shoot:
 
@@ -44,25 +41,25 @@ Name exact values, or describe the result and let Claude choose.
 | “Manual mode, 1/250, f/2.8, ISO 400.” | [`camera_set_exposure_mode`](/functionality/exposure#exposure-mode), [`camera_set_shutter_speed`](/functionality/exposure#shutter-speed), [`camera_set_aperture`](/functionality/exposure#aperture), [`camera_set_iso`](/functionality/exposure#iso) |
 | “Freeze the motion. She's running.” | `camera_set_shutter_speed`, then ISO or aperture to keep the brightness |
 | “More background blur.” | `camera_set_aperture` to a lower f-number |
-| “Half a stop brighter.” | `adjust_exposure` (**Studio**), or [`camera_set_exposure_compensation`](/functionality/exposure#exposure-compensation) |
-| “Is this overexposed?” | `analyze_frame` (**Studio**): a verdict from the live picture's histogram |
+| “Half a stop brighter.” | [`adjust_exposure`](/ai/studio-tools#adjust_exposure) (**Studio**), or [`camera_set_exposure_compensation`](/functionality/exposure#exposure-compensation) |
+| “Is this overexposed?” | [`analyze_frame`](/ai/studio-tools#analyze_frame) (**Studio**): a verdict from the live picture's histogram |
 | “Fix the exposure.” | `analyze_frame`, then `adjust_exposure` by the step it suggests (**Studio**) |
-| “Go back to how it was.” | `undo_last_change` (**Studio**) |
+| “Undo that.” | [`undo_last_change`](/ai/studio-tools#undo_last_change) (**Studio**) |
 
-Every value has to be one the camera offers right now. Ask for ISO 640 on a camera that has no 640 and the tool refuses it, with nothing changed; Claude can then read the choices and offer the nearest. A setting the camera controls itself in the current mode (the shutter speed in aperture priority) can't be set until you change the mode.
+Every value has to be one the camera offers right now. Ask for ISO 640 on a camera that has no 640 and the tool refuses it, with nothing changed. Claude can then read the choices and offer the nearest. A setting the camera controls itself in the current mode (the shutter speed in aperture priority) can't be set until you change the mode.
 
 ## Set a look
 
-A look is white balance plus the camera's own colour settings: its look (a Sony Creative Look, a Canon Picture Style, a Nikon Picture Control) and, for video, its picture profile (gamma and log modes). The choices differ by camera, so ask Claude what yours offers.
+A look is white balance plus the camera's own colour settings: its look (a Sony Creative Look, a Canon Picture Style, a Nikon Picture Control) and, for video, its [picture profile](/overview/glossary#picture-profile) (gamma and log modes). The choices differ by camera, so ask Claude what yours offers.
 
 | Ask | Claude calls |
 | --- | --- |
 | “What looks does this camera have?” | `camera_get_capabilities` |
 | “Daylight white balance.” | [`camera_set_white_balance`](/functionality/color#white-balance) |
 | “Set white balance to 5600 K.” | `camera_set_white_balance` to the colour temperature mode, then [`camera_set_color_temperature`](/functionality/color#colour-temperature) |
-| “A bit warmer.” | `adjust_color_temperature` (**Studio**) |
+| “A bit warmer.” | [`adjust_color_temperature`](/ai/studio-tools#adjust_color_temperature) (**Studio**), once white balance is in its colour temperature mode |
 | “Use the Portrait look.” | [`camera_set_picture_style`](/functionality/color#look) |
-| “Picture profile 8.” | [`camera_set_picture_profile`](/functionality/color#picture-profile) |
+| “Picture profile 8.” | [`camera_set_picture_profile`](/functionality/color#picture-profile) with `PP8` |
 | “Is there a colour cast?” | `analyze_frame` (**Studio**): warmth and tint from the vectorscope |
 
 Describe a whole look in one go and let Claude pick the pieces:
@@ -75,20 +72,20 @@ camera has, suggest a combination, and set it once I agree.
 
 ## Focus and shoot
 
-Claude can focus where the camera chooses, or on a point you describe. Through Studio it can see the live picture, so “the face on the left” works.
+Claude can focus where the camera chooses, or on a point you name. Through Studio it can see the live picture, so “the face on the left” works.
 
 | Ask | Claude calls |
 | --- | --- |
 | “Focus.” | [`camera_autofocus`](/functionality/focus#autofocus) |
 | “Focus on the middle of the frame.” | [`camera_set_focus_point`](/functionality/focus#focus-on-a-point) with `x: 0.5, y: 0.5` |
-| “Focus on the face on the left.” | `get_frame` (**Studio**) to find it, then `camera_set_focus_point` |
+| “Focus on the face on the left.” | [`get_frame`](/ai/studio-tools#get_frame) (**Studio**) to find it, then `camera_set_focus_point` |
 | “Track her eyes.” | [`camera_set_subject_detection`](/functionality/focus#subject-detection), [`camera_set_eye_selection`](/functionality/focus#eye-selection) |
 | “Switch to manual focus and pull a little closer.” | [`camera_set_focus_mode`](/functionality/focus#focus-mode), [`camera_nudge_focus`](/functionality/focus#nudge-manual-focus) |
-| “Zoom to 50 mm.” | [`camera_zoom_to`](/functionality/zoom#zoom-to-a-focal-length) |
+| “Zoom to 50 mm.” | [`camera_zoom_to`](/functionality/zoom#zoom-to-a-focal-length), with a [power-zoom](/overview/glossary#power-zoom) lens |
 | “Take a photo.” | [`camera_take_photo`](/functionality/photos#take-a-photo) |
 | “Take it without refocusing.” | `camera_take_photo` with `autofocus: false` |
 
-`camera_take_photo` focuses first unless told not to, saves to the card, and answers only once the camera shows the new file. Claude tells you the file's name and size. [`camera_autofocus`](/functionality/focus#autofocus) reports `acquired`, `not-acquired` or `unknown` (some cameras don't say), so Claude can tell you when focus missed.
+`camera_take_photo` focuses first unless told not to, saves to the card, and answers only once the camera shows the new file, so Claude can tell you its name and size. `camera_autofocus` reports `acquired`, `not-acquired` or `unknown` (some cameras don't say), so Claude can tell you when focus missed.
 
 For a sequence, give Claude the whole plan:
 
@@ -109,7 +106,7 @@ three file names.
 | “Are we recording?” | [`camera_get_recording_state`](/functionality/video#recording-state) |
 | “Cut.” / “Stop recording.” | [`camera_stop_recording`](/functionality/video#stop-recording) |
 
-`camera_start_recording` switches the camera to video if it has to, checks the card and answers once the camera reports it is recording. `camera_stop_recording` waits for the finished clip and returns it, so Claude can tell you the clip's name. Stopping never waits behind other camera work.
+`camera_start_recording` switches the camera to video if it has to, checks the card, and answers once the camera reports it is recording. `camera_stop_recording` waits for the finished clip, so Claude can tell you its name. Stopping never waits behind other camera work.
 
 <Tip>
   Claude has no stopwatch. “Record ten seconds” works only as well as your AI app can wait, and the length will be approximate. For exact takes, say “roll” and “cut” yourself.
@@ -121,44 +118,45 @@ three file names.
 | --- | --- |
 | “What's on the card?” | [`camera_list_media`](/functionality/media#list-photos-and-clips): newest first |
 | “Show me the last three photos.” | `camera_list_media`, then [`camera_get_media_preview`](/functionality/media#preview-a-file) for each |
-| “Which of those is sharpest?” | Claude compares the previews it was shown |
+| “Which of those is sharpest?” | `camera_get_media_preview` with `size: "preview"`, the larger picture, then Claude compares them |
 | “How many shots are left?” | [`camera_get_card_status`](/functionality/media#card-space) |
 
-Previews come back as pictures, so Claude can describe them, compare them and pick selects. Ask for a short review after each setup:
+Previews come back as pictures, so Claude can describe them, compare them and pick selects. A thumbnail is too small to judge focus, so ask for large previews when sharpness matters:
 
 ```text
-Show me the last five photos and tell me which have closed eyes or
-missed focus. Give me the file names of the two best.
+Show me large previews of the last five photos and tell me which
+have closed eyes or missed focus. Give me the file names of the
+two best.
 ```
 
 <Warning>
-  Through Studio, Claude can't save a file from the card to your Mac: [`camera_download_media`](/functionality/media#download-a-file) reports the file's name and size only. Download from Studio's own window instead. A server you run yourself saves files when you [give it a folder](/ai/server#save-photos-and-downloads).
+  Through Studio, Claude can't save a file from the card to your Mac. [`camera_download_media`](/functionality/media#download-a-file) reads the whole file off the card, then reports its size and keeps nothing. Download from Studio's own window instead. A server you run yourself saves files when you [give it a folder](/ai/server#save-photos-and-downloads).
 </Warning>
 
 ## Use Studio's view
 
-Through Studio, Claude can also change what Studio draws over the preview. These don't touch the camera.
+Through Studio, Claude can also turn on Studio's scopes and overlays. Studio draws them on your Mac, so they change nothing on the camera.
 
 | Ask | Claude calls |
 | --- | --- |
-| “Turn on zebras at 95%.” | `set_studio_view` |
+| “Turn on zebras at 95%.” | [`set_studio_view`](/ai/studio-tools#set_studio_view) |
 | “Show the waveform.” | `set_studio_view` |
 | “Turn on focus peaking.” | `set_studio_view` |
-| “Start live view.” | `set_live_view` |
+| “Start live view.” | [`set_live_view`](/ai/studio-tools#set_live_view) |
 | “What do you see?” | `get_frame` |
 
 ## Prompts that go wrong
 
-| Instead of | Ask | Why |
-| --- | --- | --- |
-| “Make it look good.” | “It's too dark and a bit blue. Fix that.” | Claude needs a direction. Through Studio it can measure the picture; it still can't know your taste. |
-| “Set ISO 640.” (when the camera has no 640) | “Set ISO as close to 640 as the camera allows.” | Values outside the camera's list are refused. |
-| “Shoot whenever it looks right.” | “Tell me when the exposure is right, then wait for me.” | Claude acts when you ask. It doesn't watch the picture between your messages. |
-| “Download everything.” | “List what's on the card.” | Downloads through Studio aren't saved. See the warning above. |
+| Instead of | Ask |
+| --- | --- |
+| “Make it look good.” | “It's too dark and a bit blue. Fix that.” Claude needs a direction. Through Studio it can measure the picture, but it can't know your taste. |
+| “Set ISO 640.” on a camera with no 640 | “Set ISO as close to 640 as the camera allows.” A value outside the camera's list is refused. |
+| “Shoot whenever it looks right.” | “Tell me when the exposure is right, then wait for me.” Claude acts when you ask. It doesn't watch the picture between your messages. |
+| “Download everything.” | “List what's on the card.” Through Studio, downloads aren't saved. |
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Results and safety" icon="shield-check" href="/ai/results">What comes back from each tool, and which tools change the camera.</Card>
-  <Card title="Functionality" icon="sliders" href="/functionality/exposure">Every operation, with what to ask under its MCP tab.</Card>
+  <Card title="Tool reference" icon="wrench" href="/ai/tools">Every camera tool, with its arguments.</Card>
 </CardGroup>

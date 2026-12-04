@@ -1,11 +1,11 @@
 ---
 title: "Analyse and set up a shot"
-description: "Measure a frame's exposure, sharpness and colour with analyseShot, and let optimiseShot lock shutter speed and ISO for video, focus, and verify the result with a fresh frame."
+description: "Measure a frame's exposure, sharpness and colour with analyseShot, and let optimiseShot set exposure and focus and verify the result."
 sidebarTitle: "Shot analysis and setup"
 eyebrow: "For developers"
 ---
 
-Slate can look at a picture from the camera and tell you whether it is too dark, too bright, soft or colour-cast. It can also fix the exposure for you: `optimiseShot` picks a shutter speed and ISO the camera offers, focuses, and checks its work with a new frame.
+`analyseShot` looks at a picture from the camera and tells you whether it is too dark, too bright, soft or colour-cast. `optimiseShot` then fixes the exposure: it picks a shutter speed and ISO the camera offers, focuses, and checks its work on a new frame.
 
 ```typescript
 import { Camera, analyseShot } from '@darkgrade/slate'
@@ -33,18 +33,18 @@ analyseShot(
 ): Promise<ShotAnalysis>
 ```
 
-`image` is any still FFmpeg can read: a [live-view frame](/functionality/live-view), a photo's `data`, or a [preview](/functionality/media#preview-a-file). Slate scales it to 160×90 and measures the middle 70% of the frame, so borders and on-screen overlays at the edges don't count. The whole analysis has a three-second budget and throws when it runs over.
+`image` is any still FFmpeg can read: a [live-view frame](/slate/getting_started/camera#getliveviewframe), a photo's `data`, or a [preview](/slate/getting_started/camera#getmediapreview). Slate scales it to 160×90 and measures the middle 70% of the frame, so borders and on-screen overlays at the edges don't count. Decoding has a three-second budget; past it, `analyseShot` throws `Visual analysis exceeded its three-second budget`.
 
-| Field | Values | Meaning |
-| ----- | ------ | ------- |
-| `exposure` | `'balanced'` `'bright'` `'dark'` | `bright` when more than 2.5% of pixels are clipped or the median is above 0.72. `dark` when the median and highlights are both low. |
-| `focus` | `'detail-visible'` `'soft'` | Whether the frame has fine edge detail. This describes the image; it can't prove your subject is the sharp part. |
-| `colour` | `'neutral'` `'cast'` `'unknown'` | Whether near-grey pixels are balanced between red and blue. `unknown` when under 3% of the frame is near grey. |
-| `metrics` | `ShotMetrics` | The numbers behind the three verdicts (below). |
-| `effectiveIso` | `number`, optional | The ISO in the image's EXIF data, when it has one. |
-| `scene` | object, optional | A vision model's review of the subject, when one ran (below). |
-| `method` | `string` | A sentence saying which of the two methods produced the result. |
-| `durationMilliseconds` | `number` | How long the analysis took. |
+| Field | Meaning |
+| ----- | ------- |
+| `exposure` | `'bright'` when more than 2.5% of pixels are clipped or the median is above 0.72. `'dark'` when the median and highlights are both low. Otherwise `'balanced'`. |
+| `focus` | `'detail-visible'` or `'soft'`: whether the frame has fine edge detail. This describes the image; it can't prove your subject is the sharp part. |
+| `colour` | `'neutral'` or `'cast'`: whether near-grey pixels are balanced between red and blue. `'unknown'` when under 3% of the frame is near grey. |
+| `metrics` | A `ShotMetrics`: the numbers behind the three verdicts (below). |
+| `effectiveIso` | The ISO in the image's EXIF data, when it has one. |
+| `scene` | A vision model's review of the subject, when one ran (below). |
+| `method` | A sentence saying which of the two methods produced the result. |
+| `durationMilliseconds` | How long the analysis took. |
 
 <Accordion title="ShotMetrics">
 
@@ -68,10 +68,10 @@ Edge detail can't tell a sharp background from a sharp face. With `vision` on, `
 
 - By default Slate asks an [Ollama](https://ollama.com) server at `http://127.0.0.1:11434`, and only when a model whose name matches `qwen3.5`, `llava`, `gemma3` or `gemma4` is already loaded there. It never loads one. With no such model, `scene` is absent and the measurements stand alone.
 - Set `DARKGRADE_SHOT_VISION=0` to skip the default review.
-- Pass `reviewer` to use your own model. It receives a JPEG at most 512 pixels wide.
+- Pass `reviewer` to use your own model. It receives the frame as a JPEG 512 pixels wide.
 - Pass `false` for `vision` to measure only.
 
-`subjectFocusVerified(analysis, cameraAcquired)` combines the evidence into one answer. It is `true` when the camera reported focus (pass `true` when [`autofocus()`](/functionality/focus) resolved to `'acquired'`) or a review with confidence of at least 0.8 says the subject is sharp. A confident review that says the subject is soft makes it `false` either way.
+`subjectFocusVerified(analysis, cameraAcquired)` combines the evidence into one answer. It is `true` when the camera reported focus (pass `true` when [`autofocus()`](/slate/getting_started/camera#autofocus) resolved to `'acquired'`) or a review with confidence of at least 0.8 says the subject is sharp. A confident review that says the subject is soft makes it `false` either way.
 
 ### Measure your own pixels
 
@@ -91,7 +91,7 @@ const { exposure, focus, colour } = describeShot(metrics)
 
 `optimiseShot` is built for video: it fixes the shutter speed and ISO so brightness does not drift during a take, then verifies the picture.
 
-It does not hold a camera. You give it a frame, the camera's settings, and four callbacks, so it works with a `Camera`, a remote camera or a test double:
+It holds no camera. You give it a frame, the camera's settings and a few callbacks, so it works with a [`Camera`](/slate/getting_started/camera), a remote camera or a test double:
 
 ```typescript
 import { Camera, optimiseShot } from '@darkgrade/slate'
@@ -137,52 +137,55 @@ console.log(report.status, report.summary, report.changes)
     Picks the offered value closest to a 180° shutter. If the camera lists angles, it picks the one nearest 180°. Otherwise it picks the duration nearest `1 / (2 × frameRate)`, within one stop. Without `frameRate` and without angles, it leaves the shutter alone.
   </Step>
   <Step title="ISO">
-    Picks a fixed ISO between 100 and 25600 from the camera's list: lower when the frame is bright, higher when dark, the nearest fixed value when balanced on Auto.
+    Picks a fixed ISO between 100 and 25600 from the camera's list: lower when the frame is bright, higher when dark. A balanced frame on Auto ISO gets the fixed value nearest the ISO in the frame's EXIF data, or ISO 400 without one.
   </Step>
   <Step title="Aperture, as a last resort">
-    Only when the frame is still dark at ISO 12800 or above: opens the aperture by up to one stop.
+    Only when the first frame was dark and the ISO is now 12800 or above: opens the aperture by up to one stop.
   </Step>
   <Step title="White balance, only if you ask">
-    Only with `tuneWhiteBalance: true` and a `whiteBalanceTarget`. If the new frame shows a colour cast, it puts the old value back and marks the change `reverted`.
+    Only with `tuneWhiteBalance: true` and a `whiteBalanceTarget`. If the new frame shows a colour cast, or has lost most of its near-grey pixels, it puts the old value back and marks the change `reverted`.
   </Step>
   <Step title="Focus">
-    Calls your `focus` when you set `focusRequested`, or when the first frame looked soft. A camera in manual focus is left alone unless `repairFocusMode` is set, which first switches it to a single or continuous autofocus mode the camera offers.
+    Calls your `focus` when you set `focusRequested`, or when the first frame looked soft. A camera in manual focus is left alone, unless you set both `focusRequested` and `repairFocusMode`: then it is first switched to a single or continuous autofocus mode the camera offers.
   </Step>
   <Step title="Verify">
-    Calls `recapture` and analyses the new frame. If exposure is still off, it corrects the ISO up to three more times, each one checked with a fresh frame.
+    If anything changed, calls `recapture` and analyses the new frame. If exposure is still off, it corrects the ISO up to three more times, each one checked on a fresh frame.
   </Step>
 </Steps>
 
-It only ever chooses values from a setting's `allowedValues`, and skips a setting that is not `writable` or not `enabled`.
+It only ever writes values from a setting's `allowedValues`. If a setting it needs to change has `writable: false` or `enabled: false`, it stops there and reports `attention` with the reason in `error`.
 
 ### Options
 
-| Option | Required | Description |
-| ------ | -------- | ----------- |
-| `image` | Yes | The starting frame. |
-| `controls` | Yes | The camera's settings by id: `shutterSpeed`, `iso`, `aperture`, `whiteBalance`, `focusMode`. [`getCapabilities().controls`](/functionality/connection#what-the-camera-can-do) has the right shape. |
-| `apply(action, value)` | Yes | Writes one setting and resolves to the fresh settings. `action` is `'set-shutter-speed'`, `'set-iso'`, `'set-aperture'`, `'set-white-balance'` or `'set-focus-mode'`. |
-| `recapture()` | Yes | Resolves to a new frame taken after the changes. |
-| `publish(stage)` | Yes | Called with a short progress sentence before each step. |
-| `focus()` | No | Runs autofocus and resolves to `{ focusAcquired }`. |
-| `frameRate` | No | Frames per second, for the 180° shutter rule. |
-| `focusRequested` | No | Focus even when the frame looks sharp, and require verified focus for a `verified` result. |
-| `repairFocusMode` | No | Allow switching a manual-focus camera to autofocus. |
-| `focusEvidence` | No | `{ focusAcquired: true }` when the camera already reported focus for `image`. |
-| `tuneWhiteBalance`, `whiteBalanceTarget` | No | Set white balance to this value. Both are needed. |
-| `budgetMilliseconds` | No | Time allowed, default 20000. Kept between 10000 and 60000. |
-| `analyse` | No | A replacement for `analyseShot`. |
+The first five are required.
+
+| Option | Description |
+| ------ | ----------- |
+| `image` | The starting frame. |
+| `controls` | The camera's settings by id: `shutterSpeed`, `iso`, `aperture`, `whiteBalance`, `focusMode`. [`getCapabilities().controls`](/functionality/connection#what-the-camera-can-do) has the right shape. |
+| `apply(action, value)` | Writes one setting and resolves to the fresh settings. `action` is `'set-shutter-speed'`, `'set-iso'`, `'set-aperture'`, `'set-white-balance'` or `'set-focus-mode'`. |
+| `recapture()` | Resolves to a new frame taken after the changes. |
+| `publish(stage)` | Called with a short progress sentence before each step. |
+| `focus()` | Runs autofocus and resolves to `{ focusAcquired }`. Without it, nothing is focused. |
+| `frameRate` | Frames per second, for the 180° shutter rule. |
+| `focusRequested` | Focus even when the frame looks sharp, and require verified focus for a `verified` result. |
+| `repairFocusMode` | With `focusRequested`, allow switching a manual-focus camera to autofocus. |
+| `focusEvidence` | `{ focusAcquired: true }` when the camera already reported focus for `image`. |
+| `tuneWhiteBalance`, `whiteBalanceTarget` | Set white balance to this value. Both are needed. |
+| `budgetMilliseconds` | Time allowed, default 20000. Kept between 10000 and 60000. |
+| `analyse` | A replacement for `analyseShot`. |
 
 ### The report
 
 | Field | Meaning |
 | ----- | ------- |
-| `status` | `'verified'`: exposure is balanced on a fresh frame, every change read back, shutter and ISO are fixed values, and focus is verified if you asked for it. `'attention'`: anything less. |
+| `status` | `'verified'`: exposure is balanced on a frame taken after the last change, every change read back, shutter and ISO are fixed values, and focus is verified if you asked for it. `'attention'`: anything less. The type also allows `'unavailable'`, which `optimiseShot` never returns. |
 | `summary` | One sentence a person can act on, such as `Scene remains too dark at the automatic gain limit; add light or reframe`. |
 | `changes` | Each write: `setting`, `before`, `after`, `verified` (the camera read it back), and `reverted` with `attempted` for a white balance that was put back. |
 | `analysis`, `before` | The final and the first `ShotAnalysis`. |
 | `exposureVerified`, `focusVerified`, `imageVerified` | Which parts were confirmed on a frame taken after the last change. |
 | `budgetExceeded` | The time budget ran out before verification finished. |
+| `durationMilliseconds` | How long the setup took. |
 | `error` | Why it could not finish, when it could not. |
 
 <Warning>

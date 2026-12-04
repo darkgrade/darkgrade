@@ -8,7 +8,7 @@ description: "Zoom a power-zoom lens to a focal length or like a zoom rocker, di
 
 Zoom a power-zoom lens to a focal length or like a zoom rocker, and set digital zoom and stabilisation. Zooming needs a power-zoom lens: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for whether zoom is available.
 
-Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
 | What | Does |
 | --- | --- |
@@ -18,7 +18,7 @@ Your camera offers only some of the values listed here, and it refuses the rest:
 | [Digital zoom](#digital-zoom) | Zooming past the lens, in the camera. |
 | [Image stabilisation](#image-stabilisation) | Steadies the picture against shake. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Zoom to a focal length
 
@@ -26,13 +26,11 @@ Zooms to a focal length, such as 35 mm, and tells you where the lens stopped.
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Zoom to 35 millimetres”
+Click the microphone and say “Zoom to 35 millimetres”.
 ```
 
 ```text MCP
 Ask Claude: “Zoom to 35 millimetres.”
-
 → camera_zoom_to {"focalLengthMillimetres": 35}
 ```
 
@@ -56,16 +54,12 @@ const focalLength = await camera.zoomTo(35)
 
 A number: the focal length, in millimetres, where the lens stopped, read back from the camera.
 
-[What a tool returns](/ai/results#what-a-tool-returns) has the details for MCP.
-
 </Accordion>
 
 - Needs a power-zoom lens that reports its focal length.
 - Asked for a focal length past the lens's range, it stops at the end. If the lens cannot get within a millimetre of what you asked for, you get an error that says where it is.
 
-Also called *go to focal length*, *set focal length*, *zoom position*, *set zoom*.
-
-Slate reference: [`zoomTo`](/slate/getting_started/camera#zoomto)
+Also called *go to focal length*, *set focal length*, *zoom position*, *set zoom*. Slate reference: [`zoomTo`](/slate/getting_started/camera#zoomto)
 
 ## Start zooming
 
@@ -73,17 +67,16 @@ Zooms in or out like holding the zoom rocker, until you stop it.
 
 <CodeGroup>
 ```text Studio
-Sidebar › Lens: hold Zoom in or
-Zoom out. Let go to stop.
-Or click the microphone and say:
-“Zoom in”
+In the sidebar, under Lens, hold the zoom-in or zoom-out button. Let go to stop.
+Or click the microphone and say “Zoom in”.
 A spoken zoom lasts half a second.
 ```
 
 ```text MCP
 Ask Claude: “Zoom in slowly.”
-
 → camera_start_zoom {"direction": "in", "speed": "slow"}
+
+The zoom runs until camera_stop_zoom, or for 10 seconds.
 ```
 
 ```bash CLI
@@ -108,9 +101,7 @@ await camera.stopZoom()
 
 - The zoom stops by itself after 10 seconds.
 
-Also called *zoom in*, *zoom out*, *hold zoom rocker*, *power zoom*.
-
-Slate reference: [`startZoom`](/slate/getting_started/camera#startzoom)
+Also called *zoom in*, *zoom out*, *hold zoom rocker*, *power zoom*. Slate reference: [`startZoom`](/slate/getting_started/camera#startzoom)
 
 ## Stop zooming
 
@@ -118,13 +109,11 @@ Stops a zoom that [Start zooming](#start-zooming) began.
 
 <CodeGroup>
 ```text Studio
-Let go of the zoom button.
-A spoken zoom stops by itself.
+Let go of the zoom button. A spoken zoom stops by itself.
 ```
 
 ```text MCP
 Ask Claude: “Stop zooming.”
-
 → camera_stop_zoom {}
 ```
 
@@ -142,9 +131,7 @@ await camera.stopZoom()
 - Always allowed, even while something else is running.
 - It returns once the lens has come to rest, which takes up to 2.5 seconds on Sony.
 
-Also called *zoom stop*.
-
-Slate reference: [`stopZoom`](/slate/getting_started/camera#stopzoom)
+Also called *zoom stop*. Slate reference: [`stopZoom`](/slate/getting_started/camera#stopzoom)
 
 ## Digital zoom
 
@@ -152,11 +139,8 @@ Zooming past the lens inside the camera: Clear Image Zoom, Hi-Res Zoom, digital 
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Lens › Digital zoom
-Or click the microphone and say:
-“Turn off digital zoom”
-“Is digital zoom on?”
+In the sidebar, choose Lens › Digital zoom.
+Or click the microphone and say “Turn off digital zoom”, or ask “Is digital zoom on?”
 ```
 
 ```text MCP
@@ -186,9 +170,7 @@ const digitalZoom = await camera.getDigitalZoom() // 'Off'
 
 </Accordion>
 
-Also called *zoom setting*, *zoom mode*, *zoom range*, *Hi-Res Zoom*, *digital teleconverter*, *clear image zoom*, *movie digital zoom*.
-
-Slate reference: [Digital zoom](/slate/reference/settings#digital-zoom)
+Also called *zoom setting*, *zoom mode*, *zoom range*, *Hi-Res Zoom*, *digital teleconverter*, *clear image zoom*, *movie digital zoom*. Slate reference: [Digital zoom](/slate/reference/settings#digital-zoom)
 
 ## Image stabilisation
 
@@ -196,9 +178,7 @@ Steadies the picture against camera shake, in the lens, in the body, or both, as
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Turn on stabilisation”
-“Is stabilisation on?”
+Click the microphone and say “Turn on stabilisation”, or ask “Is stabilisation on?”
 ```
 
 ```text MCP
@@ -228,6 +208,4 @@ const imageStabilization = await camera.getImageStabilization() // 'On'
 
 </Accordion>
 
-Also called *image stabilization*, *stabilization*, *IBIS*, *steady shot*, *vibration reduction*, *VR*, *lens IS*.
-
-Slate reference: [Image stabilisation](/slate/reference/settings#image-stabilisation)
+Also called *image stabilization*, *stabilization*, *IBIS*, *steady shot*, *vibration reduction*, *VR*, *lens IS*. Slate reference: [Image stabilisation](/slate/reference/settings#image-stabilisation)

@@ -53,7 +53,7 @@ export function AskBar() {
     const { assistantOpen, ask } = useUI()
     if (assistantOpen) return null
     return (
-        <div className="pointer-events-none sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--surface)_40px,transparent)] pt-10 pb-4 lg:pb-6">
+        <div className="pointer-events-none sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--surface)_28px,transparent)] pt-6 pb-3 sm:bg-[linear-gradient(to_top,var(--surface)_40px,transparent)] sm:pt-10 sm:pb-4 lg:pb-6">
             <form
                 className="pointer-events-auto relative rounded-2xl border border-hair bg-background-light focus-within:border-gray-400 dark:bg-background-dark dark:focus-within:border-primary-light"
                 onSubmit={e => {
@@ -74,9 +74,10 @@ export function AskBar() {
                             e.currentTarget.form?.requestSubmit()
                         }
                     }}
-                    className="block h-[60px] w-full resize-none bg-transparent px-3.5 pt-2.5 pr-20 text-sm text-gray-900 outline-none placeholder:text-gray-600 dark:text-gray-100 dark:placeholder:text-gray-400"
+                    // One line on a phone, where the bar would otherwise cover a fifth of the page; 16px there, so iOS does not zoom.
+                    className="block h-11 w-full resize-none bg-transparent px-3.5 pt-2.5 pr-12 text-base leading-6 text-gray-900 outline-none placeholder:text-gray-600 sm:h-[60px] sm:pr-20 sm:text-sm sm:leading-5 dark:text-gray-100 dark:placeholder:text-gray-400"
                 />
-                <div className="absolute right-3 bottom-2.5 flex items-center gap-2">
+                <div className="absolute right-2.5 bottom-2.5 flex items-center gap-2 sm:right-3">
                     <span className="text-xs text-gray-400 [@media(hover:none)]:hidden dark:text-gray-500">⌘I</span>
                     <button
                         type="submit"

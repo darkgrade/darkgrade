@@ -15,92 +15,39 @@ import type { CameraCapabilities, Photo } from '@darkgrade/slate'
 
 | Group | Types |
 | --- | --- |
-| Camera | [`CameraOptions`](#cameraoptions) |
-| Options and results | [`FocusDirection`](#focusdirection) [`FocusNudge`](#focusnudge) [`FocusResult`](#focusresult) [`FocusStepSize`](#focusstepsize) [`CardPhoto`](#cardphoto) [`ComputerPhoto`](#computerphoto) [`Photo`](#photo) [`PhotoDestination`](#photodestination) [`TakePhotoOptions`](#takephotooptions) [`Clip`](#clip) [`FocusFrame`](#focusframe) [`LiveViewFrame`](#liveviewframe) [`LiveViewFrameOptions`](#liveviewframeoptions) [`LiveViewOverlay`](#liveviewoverlay) [`ZoomDirection`](#zoomdirection) [`ZoomOptions`](#zoomoptions) [`ZoomSpeed`](#zoomspeed) [`CardStatus`](#cardstatus) [`MediaDownloadOptions`](#mediadownloadoptions) [`MediaItem`](#mediaitem) [`MediaPreviewSize`](#mediapreviewsize) [`Battery`](#battery) [`CameraEventHandler`](#cameraeventhandler) [`CameraEventName`](#cameraeventname) [`CameraInfo`](#camerainfo) [`ConnectOptions`](#connectoptions) [`DiscoveredCamera`](#discoveredcamera) [`RecoveryReport`](#recoveryreport) |
-| Capabilities and controls | [`CameraRecordingState`](#camerarecordingstate) [`OperationAvailability`](#operationavailability) [`CameraCapabilities`](#cameracapabilities) [`CameraControlId`](#cameracontrolid) [`CameraControlInputs`](#cameracontrolinputs) [`CameraControlState`](#cameracontrolstate) [`CameraControlSession`](#cameracontrolsession) [`UnrecognizedValues`](#unrecognizedvalues) [`CameraLens`](#cameralens) |
-| Setting values | [`Aperture`](#aperture) [`AspectRatio`](#aspectratio) [`AudioRecording`](#audiorecording) [`ColorTemperature`](#colortemperature) [`DetectionSubject`](#detectionsubject) [`DigitalZoom`](#digitalzoom) [`DriveMode`](#drivemode) [`ExposureCompensation`](#exposurecompensation) [`ExposureMode`](#exposuremode) [`ExposureModeAlias`](#exposuremodealias) [`EyeSelection`](#eyeselection) [`FlashMode`](#flashmode) [`FocusArea`](#focusarea) [`FocusMode`](#focusmode) [`FrameRate`](#framerate) [`Iso`](#iso) [`JpegQuality`](#jpegquality) [`LiveViewQuality`](#liveviewquality) [`MeteringMode`](#meteringmode) [`PhotoFormat`](#photoformat) [`PhotoSize`](#photosize) [`PhotoVideoMode`](#photovideomode) [`PictureProfile`](#pictureprofile) [`PictureStyle`](#picturestyle) [`RawCompression`](#rawcompression) [`ShutterSpeed`](#shutterspeed) [`SubjectDetection`](#subjectdetection) [`ContinuousAutofocus`](#continuousautofocus) [`VideoFormat`](#videoformat) [`VideoQuality`](#videoquality) [`WhiteBalance`](#whitebalance) |
-| Typed settings | [`SettingInput`](#settinginput) [`SettingValue`](#settingvalue) [`TypedSettingId`](#typedsettingid) [`TypedSettingMethods`](#typedsettingmethods) |
-| Exposure time | [`ExposureTime`](#exposuretime) [`ExposureTimeInput`](#exposuretimeinput) [`ExposureContext`](#exposurecontext) |
-| Recovery | [`CameraRecoveryOptions`](#camerarecoveryoptions) [`CameraRecoveryReport`](#camerarecoveryreport) [`CameraRecoveryStep`](#camerarecoverystep) |
-| Identification | [`VerifiedFeature`](#verifiedfeature) [`CameraIdentification`](#cameraidentification) [`CameraIdentityCandidate`](#cameraidentitycandidate) |
-| Workflows | [`BenchmarkCheck`](#benchmarkcheck) [`BenchmarkOptions`](#benchmarkoptions) [`QualificationCamera`](#qualificationcamera) [`QualificationSetting`](#qualificationsetting) [`VideoTakeState`](#videotakestate) [`TakeCamera`](#takecamera) [`TakeCameraState`](#takecamerastate) [`TakeMedia`](#takemedia) [`ShotAnalysis`](#shotanalysis) [`ShotMetrics`](#shotmetrics) [`ShotSetupReport`](#shotsetupreport) [`ShotProperty`](#shotproperty) [`CameraPower`](#camerapower) [`CameraPowerAssessment`](#camerapowerassessment) |
-| Protocol and transport | [`ObjectInfo`](#objectinfo) [`DeviceDescriptor`](#devicedescriptor) [`TransportInterface`](#transportinterface) [`OperationParams`](#operationparams) [`OperationResponse`](#operationresponse) [`EventParams`](#eventparams) [`TransactionPolicy`](#transactionpolicy) [`PTPProtocolViolation`](#ptpprotocolviolation) [`LoggerConfig`](#loggerconfig) |
+| [Options and results](#options-and-results) | [`FocusDirection`](#focusdirection) [`FocusNudge`](#focusnudge) [`FocusResult`](#focusresult) [`FocusStepSize`](#focusstepsize) [`CardPhoto`](#cardphoto) [`ComputerPhoto`](#computerphoto) [`Photo`](#photo) [`PhotoDestination`](#photodestination) [`TakePhotoOptions`](#takephotooptions) [`Clip`](#clip) [`FocusFrame`](#focusframe) [`LiveViewFrame`](#liveviewframe) [`LiveViewFrameOptions`](#liveviewframeoptions) [`LiveViewOverlay`](#liveviewoverlay) [`ZoomDirection`](#zoomdirection) [`ZoomOptions`](#zoomoptions) [`ZoomSpeed`](#zoomspeed) [`CardStatus`](#cardstatus) [`MediaDownloadOptions`](#mediadownloadoptions) [`MediaItem`](#mediaitem) [`MediaPreviewSize`](#mediapreviewsize) [`Battery`](#battery) [`CameraEventHandler`](#cameraeventhandler) [`CameraEventName`](#cameraeventname) [`CameraOptions`](#cameraoptions) [`CameraInfo`](#camerainfo) [`ConnectOptions`](#connectoptions) [`DiscoveredCamera`](#discoveredcamera) [`RecoveryReport`](#recoveryreport) |
+| [Capabilities and controls](#capabilities-and-controls) | [`CameraRecordingState`](#camerarecordingstate) [`OperationAvailability`](#operationavailability) [`CameraCapabilities`](#cameracapabilities) [`CameraControlId`](#cameracontrolid) [`CameraControlInputs`](#cameracontrolinputs) [`CameraControlState`](#cameracontrolstate) [`CameraControlSession`](#cameracontrolsession) [`UnrecognizedValues`](#unrecognizedvalues) [`CameraLens`](#cameralens) |
+| [Setting values](#setting-values) | [`Aperture`](#aperture) [`AspectRatio`](#aspectratio) [`AudioRecording`](#audiorecording) [`ColorTemperature`](#colortemperature) [`DetectionSubject`](#detectionsubject) [`DigitalZoom`](#digitalzoom) [`DriveMode`](#drivemode) [`ExposureCompensation`](#exposurecompensation) [`ExposureMode`](#exposuremode) [`ExposureModeAlias`](#exposuremodealias) [`EyeSelection`](#eyeselection) [`FlashMode`](#flashmode) [`FocusArea`](#focusarea) [`FocusMode`](#focusmode) [`FrameRate`](#framerate) [`Iso`](#iso) [`JpegQuality`](#jpegquality) [`LiveViewQuality`](#liveviewquality) [`MeteringMode`](#meteringmode) [`PhotoFormat`](#photoformat) [`PhotoSize`](#photosize) [`PhotoVideoMode`](#photovideomode) [`PictureProfile`](#pictureprofile) [`PictureStyle`](#picturestyle) [`RawCompression`](#rawcompression) [`ShutterSpeed`](#shutterspeed) [`SubjectDetection`](#subjectdetection) [`ContinuousAutofocus`](#continuousautofocus) [`VideoFormat`](#videoformat) [`VideoQuality`](#videoquality) [`WhiteBalance`](#whitebalance) |
+| [Typed settings](#typed-settings) | [`SettingInput`](#settinginput) [`SettingValue`](#settingvalue) [`TypedSettingId`](#typedsettingid) [`TypedSettingMethods`](#typedsettingmethods) |
+| [Exposure time](#exposure-time) | [`ExposureTime`](#exposuretime) [`ExposureTimeInput`](#exposuretimeinput) [`ExposureContext`](#exposurecontext) |
+| [Recovery](#recovery) | [`CameraRecoveryOptions`](#camerarecoveryoptions) [`CameraRecoveryReport`](#camerarecoveryreport) [`CameraRecoveryStep`](#camerarecoverystep) |
+| [Identification](#identification) | [`VerifiedFeature`](#verifiedfeature) [`CameraIdentification`](#cameraidentification) [`CameraIdentityCandidate`](#cameraidentitycandidate) |
+| [Workflows](#workflows) | [`BenchmarkCheck`](#benchmarkcheck) [`BenchmarkOptions`](#benchmarkoptions) [`QualificationCamera`](#qualificationcamera) [`QualificationSetting`](#qualificationsetting) [`VideoTakeState`](#videotakestate) [`TakeCamera`](#takecamera) [`TakeCameraState`](#takecamerastate) [`TakeMedia`](#takemedia) [`ShotAnalysis`](#shotanalysis) [`ShotMetrics`](#shotmetrics) [`ShotSetupReport`](#shotsetupreport) [`ShotProperty`](#shotproperty) [`CameraPower`](#camerapower) [`CameraPowerAssessment`](#camerapowerassessment) |
+| [Protocol and transport](#protocol-and-transport) | [`ObjectInfo`](#objectinfo) [`DeviceDescriptor`](#devicedescriptor) [`TransportInterface`](#transportinterface) [`OperationParams`](#operationparams) [`OperationResponse`](#operationresponse) [`EventParams`](#eventparams) [`TransactionPolicy`](#transactionpolicy) [`PTPProtocolViolation`](#ptpprotocolviolation) [`LoggerConfig`](#loggerconfig) |
 
-## CameraOptions
+## Options and results
 
-```typescript
-interface CameraOptions
-```
+What the methods of [`Camera`](/slate/getting_started/camera) take and resolve to.
 
-<ResponseField name="logger?" type="Partial<LoggerConfig>" default="off">
+### FocusDirection
 
-Logging. Off unless you turn it on: nothing is drawn in the terminal and the console is left alone.
-
-Type: [`LoggerConfig`](/slate/reference/types#loggerconfig)
-
-</ResponseField>
-
-<ResponseField name="device?" type="DeviceDescriptor" default="the one attached camera">
-
-Which camera to open, such as a USB filter when several are attached. Without it, Slate opens the one attached camera.
-
-Type: [`DeviceDescriptor`](/slate/reference/types#devicedescriptor)
-
-</ResponseField>
-
-<ResponseField name="transport?" type="TransportInterface" default="USB">
-
-A transport other than the built-in USB one, such as `IPTransport` from `@darkgrade/slate/protocol` for [PTP/IP](/slate/getting_started/ptp-ip).
-
-Type: [`TransportInterface`](/slate/reference/types#transportinterface)
-
-</ResponseField>
-
-<ResponseField name="usb?" type="USB">
-
-A WebUSB implementation for the built-in USB transport to use under Node.
-
-</ResponseField>
-
-<ResponseField name="transactionPolicy?" type="Partial<TransactionPolicy>" default="DEFAULT_TRANSACTION_POLICY">
-
-Timeouts and DeviceBusy retries for every transaction (see DEFAULT_TRANSACTION_POLICY).
-
-Type: [`TransactionPolicy`](/slate/reference/types#transactionpolicy)
-
-</ResponseField>
-
-<ResponseField name="keepAlive?" type="boolean" default="true">
-
-Default true: send the advertised Canon session heartbeat without changing saved body settings.
-
-</ResponseField>
-
-<ResponseField name="vendorId?" type="number">
-
-Which vendor's driver to use when the transport cannot tell, as over PTP/IP. On USB the attached camera's own vendor ID decides, and a different `vendorId` here makes [`connect()`](/slate/getting_started/camera#connect) fail with [CameraRefusedError](/slate/reference/errors#camerarefusederror).
-
-</ResponseField>
-
-<ResponseField name="firstContact?" type="boolean" default="true">
-
-Default true: on Node, a body outside Slate's validated list gets one read-only inventory per model+firmware per installation, shared as a `first-contact` profile unless telemetry is off.
-
-</ResponseField>
-
-## FocusDirection
+Which way [`nudgeFocus`](/slate/getting_started/camera#nudgefocus) moves focus: `near` towards the camera, `far` away from it.
 
 ```typescript
 type FocusDirection = 'near' | 'far'
 ```
 
-## FocusNudge
+### FocusNudge
 
 What a focus nudge did.
 
 ```typescript
-interface FocusNudge
+interface FocusNudge {
+    atLimit: boolean
+}
 ```
+
+<Expandable title="FocusNudge fields" defaultOpen>
 
 <ResponseField name="atLimit" type="boolean">
 
@@ -108,7 +55,9 @@ The lens stopped at the end of its focus travel that way: it moved less than the
 
 </ResponseField>
 
-## FocusResult
+</Expandable>
+
+### FocusResult
 
 - `acquired`: the camera reported focus.
 - `not-acquired`: the camera reported it could not focus (low contrast, too dark, too close).
@@ -118,7 +67,7 @@ The lens stopped at the end of its focus travel that way: it moved less than the
 type FocusResult = 'acquired' | 'not-acquired' | 'unknown'
 ```
 
-## FocusStepSize
+### FocusStepSize
 
 A small, medium or large manual-focus step, like the \< \<\< \<\<\< buttons in vendor remote apps.
 
@@ -126,13 +75,21 @@ A small, medium or large manual-focus step, like the \< \<\< \<\<\< buttons in v
 type FocusStepSize = 'small' | 'medium' | 'large'
 ```
 
-## CardPhoto
+### CardPhoto
 
 A photo confirmed on the card.
 
 ```typescript
-interface CardPhoto
+interface CardPhoto {
+    destination: 'card'
+    mediaId?: string
+    name: string
+    sizeBytes: number
+    info?: ObjectInfo
+}
 ```
+
+<Expandable title="CardPhoto fields">
 
 <ResponseField name="destination" type="'card'">
 
@@ -162,17 +119,28 @@ The size of the card file, as [`listMedia()`](/slate/getting_started/camera#list
 
 With `includeInfo`: the [ObjectInfo](/slate/reference/types#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
 
-Type: [`ObjectInfo`](/slate/reference/types#objectinfo)
+See [`ObjectInfo`](/slate/reference/types#objectinfo).
 
 </ResponseField>
 
-## ComputerPhoto
+</Expandable>
+
+### ComputerPhoto
 
 A photo whose bytes reached this computer. With destination 'computer' it is also on the card, and `data` is the card file. With 'computerOnly' it is not on the card: it has no `mediaId`.
 
 ```typescript
-interface ComputerPhoto extends Omit<CardPhoto, 'destination'>
+interface ComputerPhoto extends Omit<CardPhoto, 'destination'> {
+    destination: 'computer' | 'computerOnly'
+    data: Uint8Array
+    name: string
+    mediaId?: string
+    sizeBytes: number
+    info?: ObjectInfo
+}
 ```
+
+<Expandable title="ComputerPhoto fields">
 
 <ResponseField name="destination" type="'computer' | 'computerOnly'">
 
@@ -208,21 +176,23 @@ The size of the card file, as [`listMedia()`](/slate/getting_started/camera#list
 
 With `includeInfo`: the [ObjectInfo](/slate/reference/types#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
 
-Type: [`ObjectInfo`](/slate/reference/types#objectinfo)
+See [`ObjectInfo`](/slate/reference/types#objectinfo).
 
 </ResponseField>
 
+</Expandable>
+
 Extends [`CardPhoto`](/slate/reference/types#cardphoto).
 
-## Photo
+### Photo
+
+What [`takePhoto`](/slate/getting_started/camera#takephoto) resolves to: a [`CardPhoto`](/slate/reference/types#cardphoto) for the destination `card`, a [`ComputerPhoto`](/slate/reference/types#computerphoto) for `computer` and `computerOnly`.
 
 ```typescript
 type Photo = CardPhoto | ComputerPhoto
 ```
 
-Uses [`CardPhoto`](/slate/reference/types#cardphoto), [`ComputerPhoto`](/slate/reference/types#computerphoto).
-
-## PhotoDestination
+### PhotoDestination
 
 Where a photo goes: the camera's card; the card and this computer (its bytes come back); or this computer only, never saved to the card (`computerOnly`).
 
@@ -230,29 +200,39 @@ Where a photo goes: the camera's card; the card and this computer (its bytes com
 type PhotoDestination = 'card' | 'computer' | 'computerOnly'
 ```
 
-## TakePhotoOptions
+### TakePhotoOptions
+
+What [`takePhoto`](/slate/getting_started/camera#takephoto) takes. Every field is optional.
 
 ```typescript
-interface TakePhotoOptions
+interface TakePhotoOptions {
+    autofocus?: boolean
+    destination?: PhotoDestination
+    download?: boolean
+    rawCompression?: RawCompression
+    includeInfo?: boolean
+}
 ```
+
+<Expandable title="TakePhotoOptions fields">
 
 <ResponseField name="autofocus?" type="boolean" default="true">
 
-Default true: focus before the shutter. False releases without waiting for focus.
+Focus before the shutter. False releases without waiting for focus.
 
 </ResponseField>
 
 <ResponseField name="destination?" type="PhotoDestination" default="'card'">
 
-Default 'card'. With 'computer' the photo is still saved to the card, and its bytes are returned. With 'computerOnly' the camera sends it to the computer and does not save it to the card, so it has no media id.
+With 'computer' the photo is still saved to the card, and its bytes are returned. With 'computerOnly' the camera sends it to the computer and does not save it to the card, so it has no media id.
 
-Type: [`PhotoDestination`](/slate/reference/types#photodestination)
+See [`PhotoDestination`](/slate/reference/types#photodestination).
 
 </ResponseField>
 
 <ResponseField name="download?" type="boolean" default="true">
 
-Default true. False keeps every byte of the photo on the camera, even the copy some cameras send the computer to name a new file (Sony); the card's own listing confirms it. Only with destination 'card'.
+False keeps every byte of the photo on the camera, even the copy some cameras send the computer to name a new file (Sony); the card's own listing confirms it. Only with destination 'card'.
 
 </ResponseField>
 
@@ -260,23 +240,31 @@ Default true. False keeps every byte of the photo on the camera, even the copy s
 
 RAW compression for this photo only, put back afterwards, such as 'Lossless'.
 
-Type: [`RawCompression`](/slate/reference/types#rawcompression)
+See [`RawCompression`](/slate/reference/types#rawcompression).
 
 </ResponseField>
 
-<ResponseField name="includeInfo?" type="boolean">
+<ResponseField name="includeInfo?" type="boolean" default="false">
 
 Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/reference/types#objectinfo)) as `info`.
 
 </ResponseField>
 
-## Clip
+</Expandable>
+
+### Clip
 
 A finished movie file the camera wrote to its card during one recording.
 
 ```typescript
-interface Clip
+interface Clip {
+    mediaId: string
+    name: string
+    sizeBytes?: number
+}
 ```
+
+<Expandable title="Clip fields" defaultOpen>
 
 <ResponseField name="mediaId" type="string">
 
@@ -296,13 +284,24 @@ Bytes on the card; absent when the camera reports a size it cannot state (over 4
 
 </ResponseField>
 
-## FocusFrame
+</Expandable>
+
+### FocusFrame
 
 A frame the camera draws over its picture: its focus area, a detected face or a tracked subject.
 
 ```typescript
-interface FocusFrame
+interface FocusFrame {
+    kind: 'focus' | 'face' | 'tracking'
+    focused: boolean
+    centerX: number
+    centerY: number
+    width: number
+    height: number
+}
 ```
+
+<Expandable title="FocusFrame fields">
 
 <ResponseField name="kind" type="'focus' | 'face' | 'tracking'">
 
@@ -318,27 +317,43 @@ True once the camera reports this frame in focus.
 
 <ResponseField name="centerX" type="number">
 
-Centre and size as fractions of the picture, 0–1 from the top-left.
+The centre's horizontal position, 0 (left) to 1 (right).
 
 </ResponseField>
 
 <ResponseField name="centerY" type="number">
 
+The centre's vertical position, 0 (top) to 1 (bottom).
+
 </ResponseField>
 
 <ResponseField name="width" type="number">
+
+The width, as a fraction of the picture.
 
 </ResponseField>
 
 <ResponseField name="height" type="number">
 
+The height, as a fraction of the picture.
+
 </ResponseField>
 
-## LiveViewFrame
+</Expandable>
+
+### LiveViewFrame
+
+What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) resolves to: one picture and the frames the camera draws over it.
 
 ```typescript
-interface LiveViewFrame
+interface LiveViewFrame {
+    jpeg: Uint8Array
+    focusFrames: FocusFrame[]
+    overlay?: LiveViewOverlay
+}
 ```
+
+<Expandable title="LiveViewFrame fields" defaultOpen>
 
 <ResponseField name="jpeg" type="Uint8Array">
 
@@ -350,7 +365,7 @@ The current picture as a JPEG.
 
 The camera's focus frames in this picture.
 
-Type: [`FocusFrame`](/slate/reference/types#focusframe)
+See [`FocusFrame`](/slate/reference/types#focusframe).
 
 </ResponseField>
 
@@ -358,15 +373,23 @@ Type: [`FocusFrame`](/slate/reference/types#focusframe)
 
 Present when the overlay was requested.
 
-Type: [`LiveViewOverlay`](/slate/reference/types#liveviewoverlay)
+See [`LiveViewOverlay`](/slate/reference/types#liveviewoverlay).
 
 </ResponseField>
 
-## LiveViewFrameOptions
+</Expandable>
+
+### LiveViewFrameOptions
+
+What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) takes.
 
 ```typescript
-interface LiveViewFrameOptions
+interface LiveViewFrameOptions {
+    overlay?: boolean
+}
 ```
+
+<Expandable title="LiveViewFrameOptions fields" defaultOpen>
 
 <ResponseField name="overlay?" type="boolean" default="false">
 
@@ -374,13 +397,19 @@ Also read the camera's on-screen info.
 
 </ResponseField>
 
-## LiveViewOverlay
+</Expandable>
+
+### LiveViewOverlay
 
 The camera's own on-screen info (menus, dialogs, shooting info), drawn to lay over the picture.
 
 ```typescript
-interface LiveViewOverlay
+interface LiveViewOverlay {
+    png: Uint8Array
+}
 ```
+
+<Expandable title="LiveViewOverlay fields" defaultOpen>
 
 <ResponseField name="png" type="Uint8Array">
 
@@ -388,39 +417,63 @@ A PNG with transparency, the size of the camera's display.
 
 </ResponseField>
 
-## ZoomDirection
+</Expandable>
+
+### ZoomDirection
+
+Which way [`startZoom`](/slate/getting_started/camera#startzoom) zooms: `in` towards the long end of the lens, `out` towards the wide end.
 
 ```typescript
 type ZoomDirection = 'in' | 'out'
 ```
 
-## ZoomOptions
+### ZoomOptions
+
+What [`startZoom`](/slate/getting_started/camera#startzoom) takes.
 
 ```typescript
-interface ZoomOptions
+interface ZoomOptions {
+    speed: ZoomSpeed
+}
 ```
+
+<Expandable title="ZoomOptions fields" defaultOpen>
 
 <ResponseField name="speed" type="ZoomSpeed">
 
 How fast the lens zooms.
 
-Type: [`ZoomSpeed`](/slate/reference/types#zoomspeed)
+See [`ZoomSpeed`](/slate/reference/types#zoomspeed).
 
 </ResponseField>
 
-## ZoomSpeed
+</Expandable>
+
+### ZoomSpeed
+
+How fast [`startZoom`](/slate/getting_started/camera#startzoom) moves the lens.
 
 ```typescript
 type ZoomSpeed = 'slow' | 'medium' | 'fast'
 ```
 
-## CardStatus
+### CardStatus
 
 One card slot as the camera reports it now. A field the camera does not report is absent.
 
 ```typescript
-interface CardStatus
+interface CardStatus {
+    slot: number
+    state: 'ready' | 'absent' | 'error' | 'unknown'
+    writable?: boolean
+    capacityBytes?: number
+    freeBytes?: number
+    photosRemaining?: number
+    recordingSecondsRemaining?: number
+}
 ```
+
+<Expandable title="CardStatus fields">
 
 <ResponseField name="slot" type="number">
 
@@ -464,11 +517,23 @@ The recording time left, as the camera counts it at its current settings.
 
 </ResponseField>
 
-## MediaDownloadOptions
+</Expandable>
+
+### MediaDownloadOptions
+
+Progress and cancel for [`downloadMedia`](/slate/getting_started/camera#downloadmedia).
 
 ```typescript
-interface MediaDownloadOptions
+interface MediaDownloadOptions {
+    onProgress?: (
+        receivedBytes: number,
+        totalBytes: number,
+    ) => void
+    signal?: AbortSignal
+}
 ```
+
+<Expandable title="MediaDownloadOptions fields" defaultOpen>
 
 <ResponseField name="onProgress?" type="(receivedBytes: number, totalBytes: number) => void">
 
@@ -482,11 +547,27 @@ Cancels between chunks; the download rejects with the signal's reason.
 
 </ResponseField>
 
-## MediaItem
+</Expandable>
+
+### MediaItem
+
+One file on the card, as [`listMedia`](/slate/getting_started/camera#listmedia) lists it.
 
 ```typescript
-interface MediaItem
+interface MediaItem {
+    id: string
+    name: string
+    kind: 'photo' | 'clip' | 'other'
+    slot: number
+    sizeBytes?: number
+    capturedAt?: string
+    widthPixels?: number
+    heightPixels?: number
+    previews: readonly MediaPreviewSize[]
+}
 ```
+
+<Expandable title="MediaItem fields">
 
 <ResponseField name="id" type="string">
 
@@ -540,23 +621,39 @@ The height of the picture, when the camera reports it.
 
 The preview sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) can return for this file.
 
-Type: [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize)
+See [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize).
 
 </ResponseField>
 
-## MediaPreviewSize
+</Expandable>
+
+### MediaPreviewSize
+
+The sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) returns: `thumbnail` is the small one, `preview` a larger one. A file's `previews` lists which it offers.
 
 ```typescript
 type MediaPreviewSize = 'thumbnail' | 'preview'
 ```
 
-## Battery
+### Battery
 
 What the camera reports about its power now. A field the camera does not report is absent.
 
 ```typescript
-interface Battery
+interface Battery {
+    percent?: number
+    level?: 'empty' | 'low' | 'medium' | 'high' | 'full'
+    minutesRemaining?: number
+  powerSource: 'battery'
+    | 'usb'
+    | 'dc'
+    | 'poe'
+    | 'unknown'
+    batteryPresent?: boolean
+}
 ```
+
+<Expandable title="Battery fields">
 
 <ResponseField name="percent?" type="number">
 
@@ -588,13 +685,17 @@ Present only when the camera reports it.
 
 </ResponseField>
 
-## CameraEventHandler
+</Expandable>
+
+### CameraEventHandler
+
+A handler for [`on`](/slate/getting_started/camera#on): called with no arguments each time the event fires.
 
 ```typescript
 type CameraEventHandler = () => void
 ```
 
-## CameraEventName
+### CameraEventName
 
 `settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
 
@@ -602,13 +703,99 @@ type CameraEventHandler = () => void
 type CameraEventName = 'settingsChanged' | 'mediaAdded'
 ```
 
-## CameraInfo
+### CameraOptions
+
+What `new Camera()` takes. Every field is optional.
+
+```typescript
+interface CameraOptions {
+    logger?: Partial<LoggerConfig>
+    device?: DeviceDescriptor
+    transport?: TransportInterface
+    usb?: USB
+    transactionPolicy?: Partial<TransactionPolicy>
+    keepAlive?: boolean
+    vendorId?: number
+    firstContact?: boolean
+}
+```
+
+<Expandable title="CameraOptions fields">
+
+<ResponseField name="logger?" type="Partial<LoggerConfig>" default="off">
+
+Logging. Off unless you turn it on: nothing is drawn in the terminal and the console is left alone.
+
+See [`LoggerConfig`](/slate/reference/types#loggerconfig).
+
+</ResponseField>
+
+<ResponseField name="device?" type="DeviceDescriptor" default="the one attached camera">
+
+Which camera to open, such as a USB filter when several are attached. Without it, Slate opens the one attached camera.
+
+See [`DeviceDescriptor`](/slate/reference/types#devicedescriptor).
+
+</ResponseField>
+
+<ResponseField name="transport?" type="TransportInterface" default="USB">
+
+A transport other than the built-in USB one, such as `IPTransport` from `@darkgrade/slate/protocol` for [PTP/IP](/slate/getting_started/ptp-ip).
+
+See [`TransportInterface`](/slate/reference/types#transportinterface).
+
+</ResponseField>
+
+<ResponseField name="usb?" type="USB">
+
+A WebUSB implementation for the built-in USB transport to use under Node.
+
+</ResponseField>
+
+<ResponseField name="transactionPolicy?" type="Partial<TransactionPolicy>" default="DEFAULT_TRANSACTION_POLICY">
+
+Timeouts and DeviceBusy retries for every transaction (see DEFAULT_TRANSACTION_POLICY).
+
+See [`TransactionPolicy`](/slate/reference/types#transactionpolicy).
+
+</ResponseField>
+
+<ResponseField name="keepAlive?" type="boolean" default="true">
+
+Send the advertised Canon session heartbeat without changing saved body settings.
+
+</ResponseField>
+
+<ResponseField name="vendorId?" type="number">
+
+Which vendor's driver to use when the transport cannot tell, as over PTP/IP. On USB the attached camera's own vendor ID decides, and a different `vendorId` here makes [`connect()`](/slate/getting_started/camera#connect) fail with [CameraRefusedError](/slate/reference/errors#camerarefusederror).
+
+</ResponseField>
+
+<ResponseField name="firstContact?" type="boolean" default="true">
+
+On Node, a body outside Slate's validated list gets one read-only inventory per model+firmware per installation, shared as a `first-contact` profile unless telemetry is off.
+
+</ResponseField>
+
+</Expandable>
+
+### CameraInfo
 
 What the body reports about itself. Fields the body does not report are absent, never guessed.
 
 ```typescript
-interface CameraInfo
+interface CameraInfo {
+    manufacturer: string
+    model: string
+    firmware: string
+    serialNumber?: string
+    lensMount?: string
+    connection: 'usb' | 'wifi' | 'ip'
+}
 ```
+
+<Expandable title="CameraInfo fields">
 
 <ResponseField name="manufacturer" type="string">
 
@@ -646,17 +833,24 @@ Present only for model families whose mount follows from the name (E, A, Z, F, R
 
 </ResponseField>
 
-## ConnectOptions
+</Expandable>
+
+### ConnectOptions
 
 How [`Camera.connect`](/slate/getting_started/camera#connect) opens the camera.
 
 ```typescript
-interface ConnectOptions
+interface ConnectOptions {
+    observeOnly?: boolean
+    device?: DeviceDescriptor
+}
 ```
+
+<Expandable title="ConnectOptions fields" defaultOpen>
 
 <ResponseField name="observeOnly?" type="boolean" default="false">
 
-Read without changing any setting. Slate still opens the vendor's control session (Canon's remote and event modes, Sony's authenticated remote session) because nothing can be read without it, but it writes no host preference: Sony keeps its dial priority and saved image destination. Default false.
+Read without changing any setting. Slate still opens the vendor's control session (Canon's remote and event modes, Sony's authenticated remote session) because nothing can be read without it, but it writes no host preference: Sony keeps its dial priority and saved image destination.
 
 </ResponseField>
 
@@ -664,17 +858,27 @@ Read without changing any setting. Slate still opens the vendor's control sessio
 
 The body to open, when it differs from the `device` given to the constructor.
 
-Type: [`DeviceDescriptor`](/slate/reference/types#devicedescriptor)
+See [`DeviceDescriptor`](/slate/reference/types#devicedescriptor).
 
 </ResponseField>
 
-## DiscoveredCamera
+</Expandable>
+
+### DiscoveredCamera
 
 One attached camera found by [`Camera.discover()`](/slate/getting_started/camera#cameradiscover), without opening a session.
 
 ```typescript
-interface DiscoveredCamera
+interface DiscoveredCamera {
+    vendorId: number
+    productId: number
+    serialNumber?: string
+    manufacturer?: string
+    model?: string
+}
 ```
+
+<Expandable title="DiscoveredCamera fields">
 
 <ResponseField name="vendorId" type="number">
 
@@ -696,7 +900,7 @@ The USB serial number, when the device reports one.
 
 <ResponseField name="manufacturer?" type="string">
 
-The USB manufacturer and product strings, as the device reports them.
+The USB manufacturer string, as the device reports it.
 
 </ResponseField>
 
@@ -706,7 +910,9 @@ The USB product string, as the device reports it.
 
 </ResponseField>
 
-## RecoveryReport
+</Expandable>
+
+### RecoveryReport
 
 What [`Camera.recover()`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered GetDeviceInfo afterwards, and whether only power or hub cycling is left. [`CameraRecoveryReport`](/slate/reference/types#camerarecoveryreport) is the same type.
 
@@ -714,9 +920,13 @@ What [`Camera.recover()`](/slate/getting_started/camera#recover) did: each softw
 type RecoveryReport = CameraRecoveryReport
 ```
 
-Uses [`CameraRecoveryReport`](/slate/reference/types#camerarecoveryreport).
+## Capabilities and controls
 
-## CameraRecordingState
+What [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) returns and [`setControl`](/slate/getting_started/camera#setcontrol) takes.
+
+### CameraRecordingState
+
+What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. `unknown` never counts as idle.
 
 ```typescript
 type CameraRecordingState =
@@ -727,13 +937,19 @@ type CameraRecordingState =
     | 'unknown'
 ```
 
-## OperationAvailability
+### OperationAvailability
 
 One operation's availability now: an unsupported one says why, in words a user can act on. `options` covers optional parts of an operation, such as a live-view overlay.
 
 ```typescript
-interface OperationAvailability
+interface OperationAvailability {
+    supported: boolean
+    reason?: string
+    options?: Partial<Record<string, OperationAvailability>>
+}
 ```
+
+<Expandable title="OperationAvailability fields" defaultOpen>
 
 <ResponseField name="supported" type="boolean">
 
@@ -753,11 +969,25 @@ The same for the operation's optional parts, by name.
 
 </ResponseField>
 
-## CameraCapabilities
+</Expandable>
+
+### CameraCapabilities
+
+What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now.
 
 ```typescript
-interface CameraCapabilities
+interface CameraCapabilities {
+    observedAt: number
+    controls: Partial<Record<CameraControlId, CameraControlState>>
+    advertisedOperations: number[] | null
+    lens?: CameraLens
+    operations?: Partial<
+        Record<CameraOperationName, OperationAvailability>
+    >
+}
 ```
+
+<Expandable title="CameraCapabilities fields">
 
 <ResponseField name="observedAt" type="number">
 
@@ -769,7 +999,7 @@ When the camera was read, in milliseconds since the Unix epoch (`Date.now()`).
 
 Current descriptor/event observations, not a permanent model-level support guarantee.
 
-Type: [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControlState`](/slate/reference/types#cameracontrolstate)
+See [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControlState`](/slate/reference/types#cameracontrolstate).
 
 </ResponseField>
 
@@ -783,7 +1013,7 @@ Raw standard DeviceInfo inventory, or null where unavailable; never workflow qua
 
 The attached lens, from the same observation as `controls`; absent when the camera reports neither field.
 
-Type: [`CameraLens`](/slate/reference/types#cameralens)
+See [`CameraLens`](/slate/reference/types#cameralens).
 
 </ResponseField>
 
@@ -791,11 +1021,15 @@ Type: [`CameraLens`](/slate/reference/types#cameralens)
 
 Whether each public operation is possible right now, with the reason when it is not. Camera fills this from its driver's capability groups; an operation absent here has no availability report yet, and a call still answers [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror) when it cannot run.
 
-Type: [`OperationAvailability`](/slate/reference/types#operationavailability)
+See [`OperationAvailability`](/slate/reference/types#operationavailability).
 
 </ResponseField>
 
-## CameraControlId
+</Expandable>
+
+### CameraControlId
+
+A setting id, such as `iso` or `shutterSpeed`. The [settings reference](/slate/reference/settings) lists every one.
 
 ```typescript
 type CameraControlId = keyof typeof cameraControlDefinitions
@@ -807,7 +1041,9 @@ type CameraControlId = keyof typeof cameraControlDefinitions
 
 </Accordion>
 
-## CameraControlInputs
+### CameraControlInputs
+
+What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting.
 
 ```typescript
 type CameraControlInputs = {
@@ -819,19 +1055,43 @@ type CameraControlInputs = {
 }
 ```
 
-Uses [`CameraControlId`](/slate/reference/types#cameracontrolid), [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput).
+Uses [`CameraControlId`](/slate/reference/types#cameracontrolid).
 
-## CameraControlState
+### CameraControlState
+
+One setting as the camera reports it now: its value, the values it offers, and whether it can be written.
 
 ```typescript
-interface CameraControlState
+interface CameraControlState {
+    id: CameraControlId
+    label: string
+    aliases: readonly string[]
+    source: {
+        name: string
+        code: number
+        protocol: 'ptp' | 'sony-sdk'
+    }
+    value?: string
+    allowedValues?: string[]
+    writable: boolean
+    enabled: boolean
+    range?: {
+        minimum: number
+        maximum: number
+        step: number
+    }
+    exposureTime?: ExposureTime
+    unrecognized?: UnrecognizedValues
+}
 ```
+
+<Expandable title="CameraControlState fields">
 
 <ResponseField name="id" type="CameraControlId">
 
 The setting's id.
 
-Type: [`CameraControlId`](/slate/reference/types#cameracontrolid)
+See [`CameraControlId`](/slate/reference/types#cameracontrolid).
 
 </ResponseField>
 
@@ -887,7 +1147,7 @@ For a numeric setting: the lowest and highest value and the step between them.
 
 Shutter speed only: the value as a duration or an angle.
 
-Type: [`ExposureTime`](/slate/reference/types#exposuretime)
+See [`ExposureTime`](/slate/reference/types#exposuretime).
 
 </ResponseField>
 
@@ -895,45 +1155,61 @@ Type: [`ExposureTime`](/slate/reference/types#exposuretime)
 
 Raw values the camera reported that Slate has no name for.
 
-Type: [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues)
+See [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues).
 
 </ResponseField>
 
-## CameraControlSession
+</Expandable>
+
+### CameraControlSession
 
 The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#shutter-speed), `setShutterSpeed`, ...).
 
 ```typescript
-interface CameraControlSession extends TypedSettingMethods
+interface CameraControlSession extends TypedSettingMethods {
+    getCapabilities: () => Promise<CameraCapabilities>
+    setControl: <Id extends CameraControlId>(
+        id: Id,
+        value: CameraControlInputs[Id],
+        context?: ExposureContext,
+    ) => Promise<CameraControlState>
+}
 ```
+
+<Expandable title="CameraControlSession fields" defaultOpen>
 
 <ResponseField name="getCapabilities" type="() => Promise<CameraCapabilities>">
 
-Type: [`CameraCapabilities`](/slate/reference/types#cameracapabilities)
+The same read as [`Camera.getCapabilities`](/slate/getting_started/camera#getcapabilities).
+
+See [`CameraCapabilities`](/slate/reference/types#cameracapabilities).
 
 </ResponseField>
 
 <ResponseField name="setControl" type="<Id extends CameraControlId>(id: Id, value: CameraContro…">
 
-```typescript
-<Id extends CameraControlId>(
-    id: Id,
-    value: CameraControlInputs[Id],
-    context?: ExposureContext,
-) => Promise<CameraControlState>
-```
+The same write as [`Camera.setControl`](/slate/getting_started/camera#setcontrol).
 
-Type: [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs), [`ExposureContext`](/slate/reference/types#exposurecontext), [`CameraControlState`](/slate/reference/types#cameracontrolstate)
+See [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs), [`ExposureContext`](/slate/reference/types#exposurecontext), [`CameraControlState`](/slate/reference/types#cameracontrolstate).
 
 </ResponseField>
 
+</Expandable>
+
 Extends [`TypedSettingMethods`](/slate/reference/types#typedsettingmethods).
 
-## UnrecognizedValues
+### UnrecognizedValues
+
+Raw values the camera reported that Slate has no name for. They are shown and never written.
 
 ```typescript
-interface UnrecognizedValues
+interface UnrecognizedValues {
+    value?: string
+    choices?: string[]
+}
 ```
+
+<Expandable title="UnrecognizedValues fields" defaultOpen>
 
 <ResponseField name="value?" type="string">
 
@@ -947,13 +1223,20 @@ Advertised choices left out of `allowedValues`; they are never writable.
 
 </ResponseField>
 
-## CameraLens
+</Expandable>
+
+### CameraLens
 
 The attached lens as the camera reports it. Each field is null when the camera does not report it.
 
 ```typescript
-interface CameraLens
+interface CameraLens {
+    name: string | null
+    focalLengthMillimetres: number | null
+}
 ```
+
+<Expandable title="CameraLens fields" defaultOpen>
 
 <ResponseField name="name" type="string | null">
 
@@ -967,7 +1250,13 @@ The current focal length, in millimetres.
 
 </ResponseField>
 
-## Aperture
+</Expandable>
+
+## Setting values
+
+One type per setting: the values its getter returns and its setter takes. The [settings reference](/slate/reference/settings) lists every value of each.
+
+### Aperture
 
 An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`).
 
@@ -977,7 +1266,9 @@ type Aperture = `f/${number}` | 'Auto'
 
 The value of the [Aperture](/slate/reference/settings#aperture) setting.
 
-## AspectRatio
+### AspectRatio
+
+The shape of the photo, or a crop of the sensor.
 
 ```typescript
 type AspectRatio = CodecValue<'aspectRatio'>
@@ -991,7 +1282,7 @@ type AspectRatio = CodecValue<'aspectRatio'>
 
 The value of the [Aspect ratio](/slate/reference/settings#aspect-ratio) setting.
 
-## AudioRecording
+### AudioRecording
 
 Movie sound, Canon only for now: `On`, `Off` or `On (manual level)`.
 
@@ -1007,7 +1298,7 @@ type AudioRecording = CodecValue<'audioRecording'>
 
 The value of the [Audio recording](/slate/reference/settings#audio-recording) setting.
 
-## ColorTemperature
+### ColorTemperature
 
 A colour temperature in kelvin.
 
@@ -1017,9 +1308,9 @@ type ColorTemperature = number
 
 The value of the [Colour temperature](/slate/reference/settings#colour-temperature) setting.
 
-## DetectionSubject
+### DetectionSubject
 
-What subject detection looks for: People, Animals, Birds, ...
+What subject detection looks for: People, Animals, Birds, ..
 
 ```typescript
 type DetectionSubject = NamedControlValue<'detectionSubject'>
@@ -1033,7 +1324,7 @@ type DetectionSubject = NamedControlValue<'detectionSubject'>
 
 The value of the [Detection subject](/slate/reference/settings#detection-subject) setting.
 
-## DigitalZoom
+### DigitalZoom
 
 How far zoom reaches past the optics: Off is optical only. From the codecs.
 
@@ -1049,7 +1340,7 @@ type DigitalZoom = NameValues<typeof videoValueNames>
 
 The value of the [Digital zoom](/slate/reference/settings#digital-zoom) setting.
 
-## DriveMode
+### DriveMode
 
 A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...).
 
@@ -1065,7 +1356,7 @@ type DriveMode = CodecValue<'driveMode'>
 
 The value of the [Drive mode](/slate/reference/settings#drive-mode) setting.
 
-## ExposureCompensation
+### ExposureCompensation
 
 Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`.
 
@@ -1075,7 +1366,9 @@ type ExposureCompensation = `+${number}` | `-${number}` | '0.0'
 
 The value of the [Exposure compensation](/slate/reference/settings#exposure-compensation) setting.
 
-## ExposureMode
+### ExposureMode
+
+Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority).
 
 ```typescript
 type ExposureMode = (typeof exposureModes)[number]
@@ -1089,7 +1382,9 @@ type ExposureMode = (typeof exposureModes)[number]
 
 The value of the [Exposure mode](/slate/reference/settings#exposure-mode) setting.
 
-## ExposureModeAlias
+### ExposureModeAlias
+
+The short forms [`setExposureMode`](/slate/reference/settings#exposure-mode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv.
 
 ```typescript
 type ExposureModeAlias = keyof typeof exposureModeAliases
@@ -1101,7 +1396,7 @@ type ExposureModeAlias = keyof typeof exposureModeAliases
 
 </Accordion>
 
-## EyeSelection
+### EyeSelection
 
 Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon).
 
@@ -1117,7 +1412,9 @@ type EyeSelection = NamedControlValue<'eyeSelection'>
 
 The value of the [Eye selection](/slate/reference/settings#eye-selection) setting.
 
-## FlashMode
+### FlashMode
+
+Whether and how the flash fires.
 
 ```typescript
 type FlashMode = CodecValue<'flashMode'>
@@ -1131,7 +1428,7 @@ type FlashMode = CodecValue<'flashMode'>
 
 The value of the [Flash](/slate/reference/settings#flash) setting.
 
-## FocusArea
+### FocusArea
 
 Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking.
 
@@ -1147,7 +1444,7 @@ type FocusArea = NamedControlValue<'focusArea'>
 
 The value of the [Focus area](/slate/reference/settings#focus-area) setting.
 
-## FocusMode
+### FocusMode
 
 AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). Canon One-Shot is AF-S.
 
@@ -1163,7 +1460,7 @@ type FocusMode = NamedControlValue<'focusMode'>
 
 The value of the [Focus mode](/slate/reference/settings#focus-mode) setting.
 
-## FrameRate
+### FrameRate
 
 A frame rate: `24p`, `23.98p`, `60p`, `50i`.
 
@@ -1179,7 +1476,7 @@ type FrameRate = CodecValue<'frameRate'>
 
 The value of the [Frame rate](/slate/reference/settings#frame-rate) setting.
 
-## Iso
+### Iso
 
 An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). Auto/manual on a Sony body with a separate gain switch is the recorded exception: Slate flips that switch inside the write.
 
@@ -1194,7 +1491,9 @@ type Iso =
 
 The value of the [ISO](/slate/reference/settings#iso) setting.
 
-## JpegQuality
+### JpegQuality
+
+How much a JPEG is compressed: finer keeps more detail in a bigger file.
 
 ```typescript
 type JpegQuality = CodecValue<'jpegQuality'>
@@ -1208,7 +1507,7 @@ type JpegQuality = CodecValue<'jpegQuality'>
 
 The value of the [JPEG quality](/slate/reference/settings#jpeg-quality) setting.
 
-## LiveViewQuality
+### LiveViewQuality
 
 The live-view picture's quality: High is sharper, Low lighter on the connection. From the codecs.
 
@@ -1224,7 +1523,9 @@ type LiveViewQuality = NameValues<typeof liveViewValueNames>
 
 The value of the [Live-view quality](/slate/reference/settings#live-view-quality) setting.
 
-## MeteringMode
+### MeteringMode
+
+Which part of the frame the camera measures light from.
 
 ```typescript
 type MeteringMode = (typeof meteringModes)[number]
@@ -1238,7 +1539,7 @@ type MeteringMode = (typeof meteringModes)[number]
 
 The value of the [Metering](/slate/reference/settings#metering) setting.
 
-## PhotoFormat
+### PhotoFormat
 
 A photo format, in each vendor codec's own spelling: `'RAW'`, `'RAW+JPEG'`, `'JPEG'` on current Sony bodies; format and quality together (`'RAW+JPEG Fine'`, `'HEIF Standard'`) on Sony bodies with one combined setting; Canon's format with its size (`'RAW'`, `'cRAW+L'`, `'M'`).
 
@@ -1256,7 +1557,7 @@ type PhotoFormat =
 
 The value of the [Photo format](/slate/reference/settings#photo-format) setting.
 
-## PhotoSize
+### PhotoSize
 
 A photo size: Sony's codec names (`'Large'`, `'Medium'`, `'Small'`), or the pixel dimensions a standard body lists. The standard ImageSize property is a free-form string, which collapses the codec union to `string`; Sony's enumerated size names come from its own codec instead.
 
@@ -1277,7 +1578,7 @@ Patterns: `<number>x<number>`
 
 The value of the [Photo size](/slate/reference/settings#photo-size) setting.
 
-## PhotoVideoMode
+### PhotoVideoMode
 
 Whether the camera is set up to take photos or record video. One view of each vendor's own switch (see `@vendors/photo-video-mode`): Canon's movie select switch, Nikon's LiveViewSelector, and on Sony the photo and movie halves of the exposure program (Manual and Movie Manual).
 
@@ -1287,7 +1588,7 @@ type PhotoVideoMode = 'photo' | 'video'
 
 The value of the [Photo / video](/slate/reference/settings#photo--video) setting.
 
-## PictureProfile
+### PictureProfile
 
 A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`).
 
@@ -1303,7 +1604,7 @@ type PictureProfile = CodecValue<'pictureProfile'>
 
 The value of the [Picture profile](/slate/reference/settings#picture-profile) setting.
 
-## PictureStyle
+### PictureStyle
 
 A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...).
 
@@ -1319,7 +1620,7 @@ type PictureStyle = CodecValue<'pictureStyle'>
 
 The value of the [Look](/slate/reference/settings#look) setting.
 
-## RawCompression
+### RawCompression
 
 A NEF compression the body names; a raw number it reports without a name is not a value to write.
 
@@ -1336,7 +1637,7 @@ type RawCompression =
 
 The value of the [RAW compression](/slate/reference/settings#raw-compression) setting.
 
-## ShutterSpeed
+### ShutterSpeed
 
 A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. Each vendor codec's label (Sony `BULB`, Canon `30`, a standard [ExposureTime](/slate/reference/types#exposuretime) tick count) is read through `parseExposureTime` and written back in this form.
 
@@ -1353,7 +1654,7 @@ type ShutterSpeed =
 
 The value of the [Shutter speed](/slate/reference/settings#shutter-speed) setting.
 
-## SubjectDetection
+### SubjectDetection
 
 Whether the camera looks for faces, eyes and other subjects to focus on.
 
@@ -1369,7 +1670,7 @@ type SubjectDetection = NamedControlValue<'subjectDetection'>
 
 The value of the [Subject detection](/slate/reference/settings#subject-detection) setting.
 
-## ContinuousAutofocus
+### ContinuousAutofocus
 
 Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off.
 
@@ -1386,13 +1687,16 @@ type ContinuousAutofocus =
 
 The value of the [Continuous AF](/slate/reference/settings#continuous-af) setting.
 
-## VideoFormat
+### VideoFormat
 
 A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's complete movie record. A raw number a body reports without a name is not a value to write.
 
 ```typescript
 type VideoFormat =
-    | Exclude<CodecValue<'videoFormat'>, CanonMovieFormat | CanonMovieRecordValue | number>
+    | Exclude<
+          CodecValue<'videoFormat'>,
+          CanonMovieFormat | CanonMovieRecordValue | number
+      >
     | CanonMovieRecord
 ```
 
@@ -1406,7 +1710,7 @@ Patterns: `<text> fps · MOV · unknown` `<text> fps · MOV · ALL-I` `<text> fp
 
 The value of the [Video format](/slate/reference/settings#video-format) setting.
 
-## VideoQuality
+### VideoQuality
 
 A video quality (bit rate, sampling and depth), as the vendor codecs name it: `150M 4:2:0 10-bit`.
 
@@ -1422,7 +1726,7 @@ type VideoQuality = CodecValue<'videoQuality'>
 
 The value of the [Video quality](/slate/reference/settings#video-quality) setting.
 
-## WhiteBalance
+### WhiteBalance
 
 A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. The names come from the vendor codecs (`@ptp/definitions`), one table per vendor and mode.
 
@@ -1438,21 +1742,29 @@ type WhiteBalance = CodecValue<'whiteBalance'>
 
 The value of the [White balance](/slate/reference/settings#white-balance) setting.
 
-## SettingInput
+## Typed settings
+
+The types the typed getters and setters are declared with.
+
+### SettingInput
+
+What the typed setter of a setting accepts.
 
 ```typescript
 type SettingInput<Id extends TypedSettingId> =
     TypedSettingTypes[Id]['input']
 ```
 
-## SettingValue
+### SettingValue
+
+What the typed getter of a setting returns, and its setter resolves to.
 
 ```typescript
 type SettingValue<Id extends TypedSettingId> =
     TypedSettingTypes[Id]['value']
 ```
 
-## TypedSettingId
+### TypedSettingId
 
 The settings with a typed getter and setter. Each is a canonical control id.
 
@@ -1468,13 +1780,14 @@ type TypedSettingId = keyof TypedSettingTypes & CameraControlId
 
 Uses [`CameraControlId`](/slate/reference/types#cameracontrolid).
 
-## TypedSettingMethods
+### TypedSettingMethods
 
 One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#shutter-speed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value.
 
 ```typescript
 type TypedSettingMethods = {
-    [Id in TypedSettingId as SettingGetterName<Id>]: () => Promise<SettingValue<Id>>
+    [Id in TypedSettingId as SettingGetterName<Id>]:
+        () => Promise<SettingValue<Id>>
 } & {
     [Id in TypedSettingId as SettingSetterName<Id>]: (
         value: SettingInput<Id>,
@@ -1485,7 +1798,11 @@ type TypedSettingMethods = {
 
 Uses [`TypedSettingId`](/slate/reference/types#typedsettingid), [`SettingValue`](/slate/reference/types#settingvalue), [`SettingInput`](/slate/reference/types#settinginput).
 
-## ExposureTime
+## Exposure time
+
+A shutter speed as a duration or an angle, whatever its spelling.
+
+### ExposureTime
 
 Exposure duration is independent of the vendor's wire encoding or display spelling.
 
@@ -1496,19 +1813,25 @@ type ExposureTime =
     | { kind: 'bulb' | 'time' | 'flash-sync' | 'auto' }
 ```
 
-## ExposureTimeInput
+### ExposureTimeInput
+
+An [`ExposureTime`](/slate/reference/types#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`.
 
 ```typescript
 type ExposureTimeInput = ExposureTime | string
 ```
 
-Uses [`ExposureTime`](/slate/reference/types#exposuretime).
+### ExposureContext
 
-## ExposureContext
+The frame rate that converting between a shutter angle and a duration needs.
 
 ```typescript
-interface ExposureContext
+interface ExposureContext {
+    framesPerSecond: number
+}
 ```
+
+<Expandable title="ExposureContext fields" defaultOpen>
 
 <ResponseField name="framesPerSecond" type="number">
 
@@ -1516,35 +1839,65 @@ Actual capture rate, including fractional rates such as 24000/1001. Never inferr
 
 </ResponseField>
 
-## CameraRecoveryOptions
+</Expandable>
+
+## Recovery
+
+What [`recover()`](/slate/getting_started/camera#recover) takes and reports. [Errors and recovery](/slate/guides/errors) shows when to call it.
+
+### CameraRecoveryOptions
+
+Limits for [`recover`](/slate/getting_started/camera#recover).
 
 ```typescript
-interface CameraRecoveryOptions
+interface CameraRecoveryOptions {
+    stepTimeoutMilliseconds?: number
+    waitForDeviceMilliseconds?: number
+    allowPortReset?: boolean
+}
 ```
+
+<Expandable title="CameraRecoveryOptions fields" defaultOpen>
 
 <ResponseField name="stepTimeoutMilliseconds?" type="number" default="8 s">
 
-Upper bound for each transaction and reset during recovery. Default 8 s.
+Upper bound for each transaction and reset during recovery.
 
 </ResponseField>
 
 <ResponseField name="waitForDeviceMilliseconds?" type="number" default="20 s">
 
-How long to wait for the camera to (re)appear on USB. Default 20 s.
+How long to wait for the camera to (re)appear on USB.
 
 </ResponseField>
 
 <ResponseField name="allowPortReset?" type="boolean" default="true">
 
-Default true. Disable when recovery must preserve USB enumeration and other consumers.
+Disable when recovery must preserve USB enumeration and other consumers.
 
 </ResponseField>
 
-## CameraRecoveryReport
+</Expandable>
+
+### CameraRecoveryReport
+
+What [`recover`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered afterwards, and whether only power or hub cycling is left.
 
 ```typescript
-interface CameraRecoveryReport
+interface CameraRecoveryReport {
+    recovered: boolean
+    needsPhysicalAction: boolean
+    steps: CameraRecoveryStep[]
+    durationMilliseconds: number
+    identity?: {
+        manufacturer: string
+        model: string
+        firmware: string
+    }
+}
 ```
+
+<Expandable title="CameraRecoveryReport fields">
 
 <ResponseField name="recovered" type="boolean">
 
@@ -1562,7 +1915,7 @@ Software recovery could not bring the camera back: only now are power or hub cyc
 
 Each step tried, in order.
 
-Type: [`CameraRecoveryStep`](/slate/reference/types#camerarecoverystep)
+See [`CameraRecoveryStep`](/slate/reference/types#camerarecoverystep).
 
 </ResponseField>
 
@@ -1578,11 +1931,25 @@ What the camera answered to GetDeviceInfo, when it recovered.
 
 </ResponseField>
 
-## CameraRecoveryStep
+</Expandable>
+
+### CameraRecoveryStep
+
+One step of a recovery and how it went.
 
 ```typescript
-interface CameraRecoveryStep
+interface CameraRecoveryStep {
+  step: 'enumerate'
+    | 'session'
+    | 'device-reset'
+    | 'port-reset'
+    ok: boolean
+    durationMilliseconds: number
+    detail?: string
+}
 ```
+
+<Expandable title="CameraRecoveryStep fields">
 
 <ResponseField name="step" type="'enumerate' | 'session' | 'device-reset' | 'port-reset'">
 
@@ -1608,7 +1975,15 @@ What went wrong, when it did.
 
 </ResponseField>
 
-## VerifiedFeature
+</Expandable>
+
+## Identification
+
+Which model a camera is, and whether Slate has validated it.
+
+### VerifiedFeature
+
+A vendor feature confirmed on specific bodies on Darkgrade's benches, for `isVerifiedFeature`.
 
 ```typescript
 type VerifiedFeature = keyof typeof verifiedFeatureModels
@@ -1620,87 +1995,159 @@ type VerifiedFeature = keyof typeof verifiedFeatureModels
 
 </Accordion>
 
-## CameraIdentification
+### CameraIdentification
+
+What `identifyCamera` makes of a USB vendor and product ID, without opening the device. Recognising an ID proves no control.
 
 ```typescript
-interface CameraIdentification
+interface CameraIdentification {
+    usb: { vendorId: number; productId: number }
+  status: 'unknown'
+    | 'matched'
+    | 'ambiguous'
+    | 'identity-mismatch'
+    candidates: CameraIdentityCandidate[]
+}
 ```
 
+<Expandable title="CameraIdentification fields" defaultOpen>
+
 <ResponseField name="usb" type="{ vendorId: number; productId: number }">
+
+The USB vendor and product ID that were asked about.
 
 </ResponseField>
 
 <ResponseField name="status" type="'unknown' | 'matched' | 'ambiguous' | 'identity-mismatch'">
 
+`matched`: one camera line is known for the ID. `ambiguous`: several share it. `identity-mismatch`: a model was given and none of them names it. `unknown`: the ID is not in Slate's list.
+
 </ResponseField>
 
 <ResponseField name="candidates" type="CameraIdentityCandidate[]">
 
-Type: [`CameraIdentityCandidate`](/slate/reference/types#cameraidentitycandidate)
+The camera lines known for the ID; when a model was given and matched, only those that name it.
+
+See [`CameraIdentityCandidate`](/slate/reference/types#cameraidentitycandidate).
 
 </ResponseField>
 
-## CameraIdentityCandidate
+</Expandable>
+
+### CameraIdentityCandidate
 
 A camera line and model aliases that a cited source associates with one USB vendor/product ID.
 
 ```typescript
-interface CameraIdentityCandidate
+interface CameraIdentityCandidate {
+    manufacturer: string
+    line: string
+    models: string[]
+    sources: string[]
+}
 ```
 
+<Expandable title="CameraIdentityCandidate fields">
+
 <ResponseField name="manufacturer" type="string">
+
+The make.
 
 </ResponseField>
 
 <ResponseField name="line" type="string">
 
+The camera line, as the source names it.
+
 </ResponseField>
 
 <ResponseField name="models" type="string[]">
+
+The model names and aliases of the line.
 
 </ResponseField>
 
 <ResponseField name="sources" type="string[]">
 
+The sources that associate the line with the USB ID.
+
 </ResponseField>
 
-## BenchmarkCheck
+</Expandable>
+
+## Workflows
+
+The types of the workflows built on [`Camera`](/slate/getting_started/camera): [takes on several cameras](/slate/guides/video-takes), [shot analysis and setup](/slate/guides/shot-setup) and [checks before a shoot](/slate/guides/preflight).
+
+### BenchmarkCheck
+
+One check of `runBenchmark` and how it went.
 
 ```typescript
-interface BenchmarkCheck
+interface BenchmarkCheck {
+    name: string
+    passed: boolean
+    durationMilliseconds: number
+    error?: 'operation-failed' | 'deadline' | 'cancelled'
+}
 ```
 
+<Expandable title="BenchmarkCheck fields">
+
 <ResponseField name="name" type="string">
+
+Which check.
 
 </ResponseField>
 
 <ResponseField name="passed" type="boolean">
 
+Whether it succeeded.
+
 </ResponseField>
 
 <ResponseField name="durationMilliseconds" type="number">
+
+How long it took.
 
 </ResponseField>
 
 <ResponseField name="error?" type="'operation-failed' | 'deadline' | 'cancelled'">
 
+Why it did not pass: the operation failed, the deadline passed, or the run was cancelled.
+
 </ResponseField>
 
-## BenchmarkOptions
+</Expandable>
+
+### BenchmarkOptions
+
+What `runBenchmark` takes. Every field is optional.
 
 ```typescript
-interface BenchmarkOptions
+interface BenchmarkOptions {
+    photo?: boolean
+    liveView?: boolean
+    purpose?: 'benchmark' | 'first-contact'
+    signal?: AbortSignal
+    timeoutMilliseconds?: number
+    maximumProperties?: number
+    onProgress?: (check: BenchmarkCheck) => void
+    flushEvidence?: () => Promise<unknown>
+}
 ```
+
+<Expandable title="BenchmarkOptions fields">
 
 <ResponseField name="photo?" type="boolean" default="false">
 
-Take one photo and transfer it. Default false.
+Take one photo and transfer it.
 
 </ResponseField>
 
 <ResponseField name="liveView?" type="boolean" default="false">
 
-Transfer one live-view frame. Default false.
+Transfer one live-view frame.
 
 </ResponseField>
 
@@ -1712,19 +2159,27 @@ Transfer one live-view frame. Default false.
 
 <ResponseField name="signal?" type="AbortSignal">
 
-</ResponseField>
-
-<ResponseField name="timeoutMilliseconds?" type="number">
+Cancels the run.
 
 </ResponseField>
 
-<ResponseField name="maximumProperties?" type="number">
+<ResponseField name="timeoutMilliseconds?" type="number" default="180000">
+
+The deadline for the whole run, from 1 to 300,000.
+
+</ResponseField>
+
+<ResponseField name="maximumProperties?" type="number" default="128">
+
+The most property descriptors to read, from 1 to 512.
 
 </ResponseField>
 
 <ResponseField name="onProgress?" type="(check: BenchmarkCheck) => void">
 
-Type: [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck)
+Called with each check as it finishes.
+
+See [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck).
 
 </ResponseField>
 
@@ -1734,38 +2189,49 @@ Hosts can drain their bounded telemetry queue between inventory phases.
 
 </ResponseField>
 
-## QualificationCamera
+</Expandable>
+
+### QualificationCamera
+
+The camera `qualifyCameraSetting` drives: one read of its controls and one write of a setting.
 
 ```typescript
-interface QualificationCamera
+interface QualificationCamera {
+    read: () => Promise<{
+        controls?: Partial<
+            Record<QualificationSetting, QualificationControl>
+        >
+    }>
+    set: (
+        setting: QualificationSetting,
+        value: Value,
+    ) => Promise<unknown>
+}
 ```
+
+<Expandable title="QualificationCamera fields" defaultOpen>
 
 <ResponseField name="read" type="function">
 
-```typescript
-() => Promise<{
-    controls?: Partial<Record<QualificationSetting, QualificationControl>>
-}>
-```
+Reads the current controls.
 
-Type: [`QualificationSetting`](/slate/reference/types#qualificationsetting)
+See [`QualificationSetting`](/slate/reference/types#qualificationsetting).
 
 </ResponseField>
 
 <ResponseField name="set" type="function">
 
-```typescript
-(
-    setting: QualificationSetting,
-    value: Value,
-) => Promise<unknown>
-```
+Writes one setting.
 
-Type: [`QualificationSetting`](/slate/reference/types#qualificationsetting)
+See [`QualificationSetting`](/slate/reference/types#qualificationsetting).
 
 </ResponseField>
 
-## QualificationSetting
+</Expandable>
+
+### QualificationSetting
+
+The settings `qualifyCameraSetting` can exercise.
 
 ```typescript
 type QualificationSetting = typeof qualificationSettings[number]
@@ -1777,416 +2243,672 @@ type QualificationSetting = typeof qualificationSettings[number]
 
 </Accordion>
 
-## VideoTakeState
+### VideoTakeState
+
+A take on several cameras as `VideoTake` publishes it: its stage and each camera's state. See [Record a take on several cameras](/slate/guides/video-takes).
 
 ```typescript
-interface VideoTakeState
+interface VideoTakeState {
+    id: string
+    name: string
+  stage: 'preparing'
+    | 'armed'
+    | 'recording'
+    | 'stopping'
+    | 'review'
+    | 'collecting'
+    | 'complete'
+    | 'attention'
+    createdAt: string
+    maximumMinutes: number
+    error?: string
+    stopRequested?: boolean
+    startedAt?: string
+    stoppedAt?: string
+    startSkewMilliseconds?: number
+    cameras: TakeCameraState[]
+}
 ```
 
+<Expandable title="VideoTakeState fields">
+
 <ResponseField name="id" type="string">
+
+The id given to the constructor.
 
 </ResponseField>
 
 <ResponseField name="name" type="string">
 
+The take's name, at most 100 characters; `Untitled take` when none was given.
+
 </ResponseField>
 
 <ResponseField name="stage" type="union">
 
-```typescript
-  'preparing'
-| 'armed'
-| 'recording'
-| 'stopping'
-| 'review'
-| 'collecting'
-| 'complete'
-| 'attention'
-```
+Where the take is. `attention` and `review` wait for a person.
 
 </ResponseField>
 
 <ResponseField name="createdAt" type="string">
 
+When the take was made, as an ISO 8601 time.
+
 </ResponseField>
 
 <ResponseField name="maximumMinutes" type="number">
 
+The safety stop, from 1 to 120 minutes.
+
 </ResponseField>
 
 <ResponseField name="error?" type="string">
+
+What went wrong with the take as a whole.
 
 </ResponseField>
 
 <ResponseField name="stopRequested?" type="boolean">
 
+True once a stop was asked for.
+
 </ResponseField>
 
 <ResponseField name="startedAt?" type="string">
 
+When recording started, as an ISO 8601 time.
+
 </ResponseField>
 
 <ResponseField name="stoppedAt?" type="string">
+
+When recording stopped, as an ISO 8601 time.
 
 </ResponseField>
 
 <ResponseField name="startSkewMilliseconds?" type="number">
 
+The time between the first camera's start and the last one's.
+
 </ResponseField>
 
 <ResponseField name="cameras" type="TakeCameraState[]">
 
-Type: [`TakeCameraState`](/slate/reference/types#takecamerastate)
+Each camera's part of the take.
+
+See [`TakeCameraState`](/slate/reference/types#takecamerastate).
 
 </ResponseField>
 
-## TakeCamera
+</Expandable>
+
+### TakeCamera
+
+What `VideoTake` needs from each camera: the five steps of a take, which you implement over a [`Camera`](/slate/getting_started/camera).
 
 ```typescript
-interface TakeCamera
+interface TakeCamera {
+    prepare: () => Promise<void>
+    start: () => Promise<{
+        recordingConfirmed:boolean
+        evidence:string
+    }>
+    stop: () => Promise<{
+        stopped:boolean
+        media:TakeMedia[]
+        warning?:string
+    }>
+    collect: (
+        media:TakeMedia[],
+        progress:(bytes:number,total:number)=>void,
+    ) => Promise<TakeMedia[]>
+    close: () => Promise<void>
+}
 ```
 
+<Expandable title="TakeCamera fields">
+
 <ResponseField name="prepare" type="() => Promise<void>">
+
+Gets the camera ready to record.
 
 </ResponseField>
 
 <ResponseField name="start" type="() => Promise<{recordingConfirmed:boolean;evidence:string}>">
 
+Starts recording, and says whether the camera confirmed it and on what evidence.
+
 </ResponseField>
 
 <ResponseField name="stop" type="function">
 
-```typescript
-() => Promise<{
-    stopped:boolean
-    media:TakeMedia[]
-    warning?:string
-}>
-```
+Stops recording and lists the new clips.
 
-Type: [`TakeMedia`](/slate/reference/types#takemedia)
+See [`TakeMedia`](/slate/reference/types#takemedia).
 
 </ResponseField>
 
 <ResponseField name="collect" type="function">
 
-```typescript
-(
-    media:TakeMedia[],
-    progress:(bytes:number,total:number)=>void,
-) => Promise<TakeMedia[]>
-```
+Copies the clips off the camera, reporting progress, and returns them.
 
-Type: [`TakeMedia`](/slate/reference/types#takemedia)
+See [`TakeMedia`](/slate/reference/types#takemedia).
 
 </ResponseField>
 
 <ResponseField name="close" type="() => Promise<void>">
 
+Releases the camera.
+
 </ResponseField>
 
-## TakeCameraState
+</Expandable>
+
+### TakeCameraState
 
 stopRequestedAt precedes the first adapter stop attempt; stoppedAt includes card finalization/media discovery.
 
 ```typescript
-interface TakeCameraState
+interface TakeCameraState {
+    camera: string
+  state: 'preparing'
+    | 'ready'
+    | 'recording'
+    | 'stopping'
+    | 'stopped'
+    | 'collected'
+    | 'error'
+    | 'uncertain'
+    recordingConfirmed?: boolean
+    startedAt?: string
+    stopRequestedAt?: string
+    stoppedAt?: string
+    evidence?: string
+    error?: string
+    warning?: string
+    media: TakeMedia[]
+    transferredBytes?: number
+    totalBytes?: number
+    transferRecovery?: string
+}
 ```
 
+<Expandable title="TakeCameraState fields">
+
 <ResponseField name="camera" type="string">
+
+The camera's key in the map given to `VideoTake`.
 
 </ResponseField>
 
 <ResponseField name="state" type="union">
 
-```typescript
-  'preparing'
-| 'ready'
-| 'recording'
-| 'stopping'
-| 'stopped'
-| 'collected'
-| 'error'
-| 'uncertain'
-```
+Where this camera is in the take. `uncertain`: its start was sent and not confirmed.
 
 </ResponseField>
 
 <ResponseField name="recordingConfirmed?" type="boolean">
 
+Whether the camera confirmed that it was recording.
+
 </ResponseField>
 
 <ResponseField name="startedAt?" type="string">
+
+When its start returned, as an ISO 8601 time.
 
 </ResponseField>
 
 <ResponseField name="stopRequestedAt?" type="string">
 
+When its first stop attempt began, as an ISO 8601 time.
+
 </ResponseField>
 
 <ResponseField name="stoppedAt?" type="string">
+
+When it had stopped and its clips were found, as an ISO 8601 time.
 
 </ResponseField>
 
 <ResponseField name="evidence?" type="string">
 
+What the start was confirmed by, in words.
+
 </ResponseField>
 
 <ResponseField name="error?" type="string">
+
+What went wrong on this camera.
 
 </ResponseField>
 
 <ResponseField name="warning?" type="string">
 
+Something to check that did not fail the take.
+
 </ResponseField>
 
 <ResponseField name="media" type="TakeMedia[]">
 
-Type: [`TakeMedia`](/slate/reference/types#takemedia)
+Its clips.
+
+See [`TakeMedia`](/slate/reference/types#takemedia).
 
 </ResponseField>
 
 <ResponseField name="transferredBytes?" type="number">
 
+Bytes copied so far while collecting.
+
 </ResponseField>
 
 <ResponseField name="totalBytes?" type="number">
+
+Bytes to copy in all.
 
 </ResponseField>
 
 <ResponseField name="transferRecovery?" type="string">
 
+Set while an interrupted transfer is being retried.
+
 </ResponseField>
 
-## TakeMedia
+</Expandable>
+
+### TakeMedia
+
+One clip of a take.
 
 ```typescript
-interface TakeMedia
+interface TakeMedia {
+    id: string
+    filename: string
+    bytes: number
+    downloadUrl?: string
+    verified: boolean
+}
 ```
 
+<Expandable title="TakeMedia fields">
+
 <ResponseField name="id" type="string">
+
+The clip's id on its camera.
 
 </ResponseField>
 
 <ResponseField name="filename" type="string">
 
+Its file name.
+
 </ResponseField>
 
 <ResponseField name="bytes" type="number">
+
+Its size in bytes.
 
 </ResponseField>
 
 <ResponseField name="downloadUrl?" type="string">
 
+Where the collected copy is, once it is collected.
+
 </ResponseField>
 
 <ResponseField name="verified" type="boolean">
 
+Whether the collected copy was verified.
+
 </ResponseField>
 
-## ShotAnalysis
+</Expandable>
+
+### ShotAnalysis
+
+What `analyseShot` measured in a picture, and how it reads the exposure, focus and colour. See [Analyse and set up a shot](/slate/guides/shot-setup).
 
 ```typescript
-interface ShotAnalysis
+interface ShotAnalysis {
+    metrics: ShotMetrics
+    effectiveIso?: number
+    exposure: 'balanced' | 'bright' | 'dark'
+    focus: 'detail-visible' | 'soft'
+    colour: 'neutral' | 'cast' | 'unknown'
+    method: string
+    durationMilliseconds: number
+    scene?: {
+        subject: string
+        focus: boolean
+        colour: boolean
+        confidence: number
+    }
+}
 ```
+
+<Expandable title="ShotAnalysis fields">
 
 <ResponseField name="metrics" type="ShotMetrics">
 
-Type: [`ShotMetrics`](/slate/reference/types#shotmetrics)
+The measurements the three readings below are made from.
+
+See [`ShotMetrics`](/slate/reference/types#shotmetrics).
 
 </ResponseField>
 
 <ResponseField name="effectiveIso?" type="number">
 
+The ISO in the picture's EXIF, when it has one.
+
 </ResponseField>
 
 <ResponseField name="exposure" type="'balanced' | 'bright' | 'dark'">
+
+How the exposure reads: clipped or very bright, dark, or in between.
 
 </ResponseField>
 
 <ResponseField name="focus" type="'detail-visible' | 'soft'">
 
+Whether edge detail is visible. Edge contrast describes the picture; it cannot prove the subject is in focus.
+
 </ResponseField>
 
 <ResponseField name="colour" type="'neutral' | 'cast' | 'unknown'">
+
+Whether near-grey pixels are neutral or carry a cast; `unknown` when the picture has too few of them.
 
 </ResponseField>
 
 <ResponseField name="method" type="string">
 
+How the picture was analysed, in words.
+
 </ResponseField>
 
 <ResponseField name="durationMilliseconds" type="number">
+
+How long the analysis took.
 
 </ResponseField>
 
 <ResponseField name="scene?" type="object">
 
-```typescript
-{
-    subject: string
-    focus: boolean
-    colour: boolean
-    confidence: number
-}
-```
+A local vision model's review of the subject, present only when one was already running.
 
 </ResponseField>
 
-## ShotMetrics
+</Expandable>
+
+### ShotMetrics
+
+The numbers `measureShot` takes from the middle of a picture, leaving a 15% border out.
 
 ```typescript
-interface ShotMetrics
+interface ShotMetrics {
+    median: number
+    p95: number
+    clipped: number
+    dark: number
+    detail: number
+    neutralPixels: number
+    redBlueRatio: number
+}
 ```
 
+<Expandable title="ShotMetrics fields">
+
 <ResponseField name="median" type="number">
+
+Median brightness (luma), 0 to 1.
 
 </ResponseField>
 
 <ResponseField name="p95" type="number">
 
+95th-percentile brightness, 0 to 1.
+
 </ResponseField>
 
 <ResponseField name="clipped" type="number">
+
+The share of pixels clipped to white, 0 to 1.
 
 </ResponseField>
 
 <ResponseField name="dark" type="number">
 
+The share of pixels darker than 0.08, 0 to 1.
+
 </ResponseField>
 
 <ResponseField name="detail" type="number">
+
+Edge detail: the mean squared Laplacian of brightness.
 
 </ResponseField>
 
 <ResponseField name="neutralPixels" type="number">
 
+The share of pixels that are near grey, 0 to 1.
+
 </ResponseField>
 
 <ResponseField name="redBlueRatio" type="number">
 
+Red over blue across the near-grey pixels; about 1 is neutral.
+
 </ResponseField>
 
-## ShotSetupReport
+</Expandable>
+
+### ShotSetupReport
+
+What `optimiseShot` changed, and whether the result was verified.
 
 ```typescript
-interface ShotSetupReport
+interface ShotSetupReport {
+    status: 'verified' | 'attention' | 'unavailable'
+    summary: string
+    durationMilliseconds: number
+    changes: {
+        setting: string
+        before: string
+        after: string
+        verified: boolean
+        reverted?: boolean
+        attempted?: string
+    }[]
+    analysis?: ShotAnalysis
+    before?: ShotAnalysis
+    error?: string
+    budgetExceeded?: boolean
+    imageVerified?: boolean
+    focusVerified?: boolean
+    exposureVerified?: boolean
+}
 ```
 
+<Expandable title="ShotSetupReport fields">
+
 <ResponseField name="status" type="'verified' | 'attention' | 'unavailable'">
+
+`verified`: the exposure measured in range and every change read back. `attention`: something still needs a person. `optimiseShot` returns only these two.
 
 </ResponseField>
 
 <ResponseField name="summary" type="string">
 
+The result in a sentence.
+
 </ResponseField>
 
 <ResponseField name="durationMilliseconds" type="number">
+
+How long the setup took.
 
 </ResponseField>
 
 <ResponseField name="changes" type="object">
 
-```typescript
-{
-    setting: string
-    before: string
-    after: string
-    verified: boolean
-    reverted?: boolean
-    attempted?: string
-}[]
-```
+Each setting written: its value before and after, and whether it read back.
 
 </ResponseField>
 
 <ResponseField name="analysis?" type="ShotAnalysis">
 
-Type: [`ShotAnalysis`](/slate/reference/types#shotanalysis)
+The picture after the changes.
+
+See [`ShotAnalysis`](/slate/reference/types#shotanalysis).
 
 </ResponseField>
 
 <ResponseField name="before?" type="ShotAnalysis">
 
-Type: [`ShotAnalysis`](/slate/reference/types#shotanalysis)
+The picture before any change.
+
+See [`ShotAnalysis`](/slate/reference/types#shotanalysis).
 
 </ResponseField>
 
 <ResponseField name="error?" type="string">
 
+What stopped the setup, when something did.
+
 </ResponseField>
 
 <ResponseField name="budgetExceeded?" type="boolean">
+
+True when the time budget ran out.
 
 </ResponseField>
 
 <ResponseField name="imageVerified?" type="boolean">
 
+Whether `analysis` is of a picture taken after the last change.
+
 </ResponseField>
 
 <ResponseField name="focusVerified?" type="boolean">
+
+Whether focus on the subject was confirmed, by the camera or by the scene review.
 
 </ResponseField>
 
 <ResponseField name="exposureVerified?" type="boolean">
 
+Whether the exposure measured in range with fixed ISO and shutter speed, each change read back.
+
 </ResponseField>
 
-## ShotProperty
+</Expandable>
+
+### ShotProperty
+
+A setting as `optimiseShot` reads it: the fields of a [`CameraControlState`](/slate/reference/types#cameracontrolstate) it needs.
 
 ```typescript
-interface ShotProperty
+interface ShotProperty {
+    value?: string
+    allowedValues?: string[]
+    writable?: boolean
+    enabled?: boolean
+}
 ```
 
+<Expandable title="ShotProperty fields">
+
 <ResponseField name="value?" type="string">
+
+The current value.
 
 </ResponseField>
 
 <ResponseField name="allowedValues?" type="string[]">
 
+The values the camera offers now.
+
 </ResponseField>
 
 <ResponseField name="writable?" type="boolean">
+
+Whether the camera accepts a write now.
 
 </ResponseField>
 
 <ResponseField name="enabled?" type="boolean">
 
+Whether the setting applies in the camera's current mode.
+
 </ResponseField>
 
-## CameraPower
+</Expandable>
+
+### CameraPower
 
 Camera telemetry only. A configured outlet or USB cable is not power-source evidence.
 
 ```typescript
-interface CameraPower
+interface CameraPower {
+    observedAt: string
+    lastRefreshError?: string
+    source: string
+    percent?: number
+    level?: 'empty' | 'low' | 'medium' | 'high' | 'full'
+  powerSource: 'battery'
+    | 'dc'
+    | 'usb'
+    | 'poe'
+    | 'unknown'
+    remainingMinutes?: number
+    charging?: boolean
+    batteryPresent?: boolean
+    raw: Record<string, string | number>
+}
 ```
 
+<Expandable title="CameraPower fields">
+
 <ResponseField name="observedAt" type="string">
+
+When the camera was read, as an ISO 8601 time.
 
 </ResponseField>
 
 <ResponseField name="lastRefreshError?" type="string">
 
+Why the latest read failed, when it did.
+
 </ResponseField>
 
 <ResponseField name="source" type="string">
+
+Which reading it came from, such as `ptp-battery-level`, `canon-eos-ptp` or `sony-sdk`.
 
 </ResponseField>
 
 <ResponseField name="percent?" type="number">
 
+0–100, when the camera reports a percentage.
+
 </ResponseField>
 
 <ResponseField name="level?" type="'empty' | 'low' | 'medium' | 'high' | 'full'">
+
+The camera's coarse level, when it reports one.
 
 </ResponseField>
 
 <ResponseField name="powerSource" type="'battery' | 'dc' | 'usb' | 'poe' | 'unknown'">
 
+What powers the camera; `unknown` unless the camera says.
+
 </ResponseField>
 
 <ResponseField name="remainingMinutes?" type="number">
+
+The camera's own estimate of the minutes left.
 
 </ResponseField>
 
@@ -2198,154 +2920,261 @@ True only when explicitly reported; external power does not imply charging.
 
 <ResponseField name="batteryPresent?" type="boolean">
 
+Whether a battery is in the camera, when it says.
+
 </ResponseField>
 
 <ResponseField name="raw" type="Record<string, string | number>">
 
+The raw property values the reading was made from.
+
 </ResponseField>
 
-## CameraPowerAssessment
+</Expandable>
+
+### CameraPowerAssessment
+
+What `assessCameraPower` concludes for a planned recording. See [Checks before a shoot](/slate/guides/preflight).
 
 ```typescript
-interface CameraPowerAssessment
+interface CameraPowerAssessment {
+    status: 'pass' | 'warn' | 'fail'
+    summary: string
+    runtimeVerified: boolean
+    reserveMinutes: number
+}
 ```
 
+<Expandable title="CameraPowerAssessment fields">
+
 <ResponseField name="status" type="'pass' | 'warn' | 'fail'">
+
+`pass`, `warn` or `fail` for the planned recording.
 
 </ResponseField>
 
 <ResponseField name="summary" type="string">
 
+The verdict in a sentence.
+
 </ResponseField>
 
 <ResponseField name="runtimeVerified" type="boolean">
+
+True only when the camera's own estimate covers the planned minutes and the reserve.
 
 </ResponseField>
 
 <ResponseField name="reserveMinutes" type="number">
 
+The reserve that was asked for.
+
 </ResponseField>
 
-## ObjectInfo
+</Expandable>
+
+## Protocol and transport
+
+The connection under a [`Camera`](/slate/getting_started/camera): [timeouts and logging](/slate/guides/timeouts-and-logging) and [raw protocol access](/slate/guides/protocol).
+
+### ObjectInfo
+
+A file's PTP [ObjectInfo dataset](/slate/ptp-reference/datasets/object-info-dataset), as the camera sent it. [`takePhoto`](/slate/getting_started/camera#takephoto) returns it with `includeInfo`.
 
 ```typescript
-interface ObjectInfo
+interface ObjectInfo {
+    storageID: number
+    objectFormat: number
+    objectFormatDecoded: string
+    protectionStatus: number
+    objectCompressedSize: number
+    thumbFormat: number
+    thumbFormatDecoded: string
+    thumbCompressedSize: number
+    thumbPixWidth: number
+    thumbPixHeight: number
+    imagePixWidth: number
+    imagePixHeight: number
+    imageBitDepth: number
+    parentObject: number
+    associationType: number
+    associationDesc: number
+    sequenceNumber: number
+    filename: string
+    captureDate: string
+    modificationDate: string
+    keywords: string
+}
 ```
 
+<Expandable title="ObjectInfo fields">
+
 <ResponseField name="storageID" type="number">
+
+The StorageID of the card the object is on.
 
 </ResponseField>
 
 <ResponseField name="objectFormat" type="number">
 
+The object's format code.
+
 </ResponseField>
 
 <ResponseField name="objectFormatDecoded" type="string">
+
+The name of that format, or `Unknown_0x…` when Slate has none.
 
 </ResponseField>
 
 <ResponseField name="protectionStatus" type="number">
 
+`0` for no protection, `1` for read-only.
+
 </ResponseField>
 
 <ResponseField name="objectCompressedSize" type="number">
+
+The size in bytes; `0xffffffff` when the object is 4 GiB or larger.
 
 </ResponseField>
 
 <ResponseField name="thumbFormat" type="number">
 
+The thumbnail's format code.
+
 </ResponseField>
 
 <ResponseField name="thumbFormatDecoded" type="string">
+
+The name of that format.
 
 </ResponseField>
 
 <ResponseField name="thumbCompressedSize" type="number">
 
+The thumbnail's size in bytes.
+
 </ResponseField>
 
 <ResponseField name="thumbPixWidth" type="number">
+
+The thumbnail's width in pixels.
 
 </ResponseField>
 
 <ResponseField name="thumbPixHeight" type="number">
 
+The thumbnail's height in pixels.
+
 </ResponseField>
 
 <ResponseField name="imagePixWidth" type="number">
+
+The picture's width in pixels.
 
 </ResponseField>
 
 <ResponseField name="imagePixHeight" type="number">
 
+The picture's height in pixels.
+
 </ResponseField>
 
 <ResponseField name="imageBitDepth" type="number">
+
+The picture's bit depth.
 
 </ResponseField>
 
 <ResponseField name="parentObject" type="number">
 
+The ObjectHandle of the folder it is in; `0` at the top of the card.
+
 </ResponseField>
 
 <ResponseField name="associationType" type="number">
+
+For a folder, the kind of association; `0` for a file.
 
 </ResponseField>
 
 <ResponseField name="associationDesc" type="number">
 
+More about the association, when the type defines it.
+
 </ResponseField>
 
 <ResponseField name="sequenceNumber" type="number">
+
+Its place in a sequence, when it is part of one.
 
 </ResponseField>
 
 <ResponseField name="filename" type="string">
 
+The file name on the card.
+
 </ResponseField>
 
 <ResponseField name="captureDate" type="string">
+
+When it was captured, as a PTP date-time string in the camera's local time.
 
 </ResponseField>
 
 <ResponseField name="modificationDate" type="string">
 
+When it was last changed, in the same form.
+
 </ResponseField>
 
 <ResponseField name="keywords" type="string">
 
+Keywords, when the camera sets any.
+
 </ResponseField>
 
-## DeviceDescriptor
+</Expandable>
+
+### DeviceDescriptor
+
+Which device to open: a USB filter, or a host on the network. See [Choose a camera](/slate/guides/multiple-cameras).
 
 ```typescript
-interface DeviceDescriptor
+interface DeviceDescriptor {
+    usb?: {
+        filters: Array<{
+            vendorId?: number
+            productId?: number
+            classCode?: number
+            subclassCode?: number
+            protocolCode?: number
+            serialNumber?: string
+        }>
+        exclusionFilters?: Array<{
+            vendorId?: number
+            productId?: number
+            classCode?: number
+            subclassCode?: number
+            protocolCode?: number
+            serialNumber?: string
+        }>
+    }
+    ip?: {
+        host: string
+        port?: number
+        protocol?: 'ptp/ip' | 'upnp'
+        localAddress?: string
+    }
+}
 ```
+
+<Expandable title="DeviceDescriptor fields" defaultOpen>
 
 <ResponseField name="usb?" type="object">
 
 Which USB device to open: one matching any of `filters` and none of `exclusionFilters`.
-
-```typescript
-{
-    filters: Array<{
-        vendorId?: number
-        productId?: number
-        classCode?: number
-        subclassCode?: number
-        protocolCode?: number
-        serialNumber?: string
-    }>
-    exclusionFilters?: Array<{
-        vendorId?: number
-        productId?: number
-        classCode?: number
-        subclassCode?: number
-        protocolCode?: number
-        serialNumber?: string
-    }>
-}
-```
 
 </ResponseField>
 
@@ -2353,62 +3182,76 @@ Which USB device to open: one matching any of `filters` and none of `exclusionFi
 
 A camera on the network, for a PTP/IP transport.
 
+</ResponseField>
+
+</Expandable>
+
+### TransportInterface
+
+What a transport implements to carry PTP for a [`Camera`](/slate/getting_started/camera). USB is built in; `IPTransport` is [PTP/IP](/slate/getting_started/ptp-ip).
+
 ```typescript
-{
-    host: string
-    port?: number
-    protocol?: 'ptp/ip' | 'upnp'
-    localAddress?: string
+interface TransportInterface {
+    connect: (device?: DeviceDescriptor) => Promise<void>
+    disconnect: () => Promise<void>
+    send: (
+        data: Uint8Array,
+        sessionId: number,
+        transactionId: number,
+    ) => Promise<void>
+    receive: (
+        maxLength: number,
+        sessionId: number,
+        transactionId: number,
+    ) => Promise<Uint8Array>
+    isConnected: () => boolean
+    classRequestReset: () => Promise<void>
+    resetPort?: () => Promise<void>
+    getType: () => TransportType
+    connectionKind?: () => 'usb' | 'wifi' | 'ip'
+    isLittleEndian: () => boolean
+    on?: (handler: (event: PTPEvent) => void) => void
+    off?: (handler: (event: PTPEvent) => void) => void
 }
 ```
 
-</ResponseField>
-
-## TransportInterface
-
-```typescript
-interface TransportInterface
-```
+<Expandable title="TransportInterface fields">
 
 <ResponseField name="connect" type="(device?: DeviceDescriptor) => Promise<void>">
 
-Type: [`DeviceDescriptor`](/slate/reference/types#devicedescriptor)
+Opens the device.
+
+See [`DeviceDescriptor`](/slate/reference/types#devicedescriptor).
 
 </ResponseField>
 
 <ResponseField name="disconnect" type="() => Promise<void>">
 
+Closes it.
+
 </ResponseField>
 
 <ResponseField name="send" type="function">
 
-```typescript
-(
-    data: Uint8Array,
-    sessionId: number,
-    transactionId: number,
-) => Promise<void>
-```
+Sends one container.
 
 </ResponseField>
 
 <ResponseField name="receive" type="function">
 
-```typescript
-(
-    maxLength: number,
-    sessionId: number,
-    transactionId: number,
-) => Promise<Uint8Array>
-```
+Reads one container of up to `maxLength` bytes.
 
 </ResponseField>
 
 <ResponseField name="isConnected" type="() => boolean">
 
+Whether the device is open.
+
 </ResponseField>
 
 <ResponseField name="classRequestReset" type="() => Promise<void>">
+
+The still-image class's Device Reset Request.
 
 </ResponseField>
 
@@ -2419,6 +3262,8 @@ Resets the device's USB port and releases it, as if it were unplugged and replug
 </ResponseField>
 
 <ResponseField name="getType" type="() => TransportType">
+
+Which kind of transport this is.
 
 </ResponseField>
 
@@ -2436,31 +3281,47 @@ Get endianness for this transport PTP datasets and both USB and PTP/IP packet fi
 
 <ResponseField name="on?" type="(handler: (event: PTPEvent) => void) => void">
 
+Calls `handler` with each PTP event the device sends.
+
 </ResponseField>
 
 <ResponseField name="off?" type="(handler: (event: PTPEvent) => void) => void">
 
+Stops `handler`.
+
 </ResponseField>
 
-## OperationParams
+</Expandable>
+
+### OperationParams
+
+The parameters of a raw operation, by name, as `protocolSession(camera).send` takes them. See [Raw protocol access](/slate/guides/protocol).
 
 ```typescript
-type OperationParams<Op extends { operationParameters: readonly unknown[] }> =
+type OperationParams<
+    Op extends { operationParameters: readonly unknown[] },
+> =
     Op['operationParameters'] extends readonly []
         ? Record<string, never>
         : BuildParamObject<Op['operationParameters']>
 ```
 
-## OperationResponse
+### OperationResponse
+
+What a raw operation resolves to: the response code and parameters, with `data` when the operation returns any.
 
 ```typescript
 type OperationResponse<Op> =
     Op extends { dataCodec: infer C }
         ? { code: number; parameters?: number[]; data: CodecType<C> }
-        : Op extends { dataDirection: 'out' } ? { code: number; parameters?: number[]; data: Uint8Array } : { code: number; parameters?: number[] }
+        : Op extends { dataDirection: 'out' }
+            ? { code: number; parameters?: number[]; data: Uint8Array }
+            : { code: number; parameters?: number[] }
 ```
 
-## EventParams
+### EventParams
+
+The parameters of a raw event, by name.
 
 ```typescript
 type EventParams<E extends { parameters: readonly unknown[] }> =
@@ -2469,13 +3330,23 @@ type EventParams<E extends { parameters: readonly unknown[] }> =
         : BuildEventParamObject<E['parameters']>
 ```
 
-## TransactionPolicy
+### TransactionPolicy
 
 How long and how often darkgrade waits for a camera before giving up on a transaction.
 
 ```typescript
-interface TransactionPolicy
+interface TransactionPolicy {
+    timeoutMilliseconds: number
+    minimumThroughputBytesPerSecond: number
+    deviceBusyRetries: number
+    deviceBusyBackoffMilliseconds: number
+    deviceBusyBudgetMilliseconds: number
+    automaticUSBReset: boolean
+    recoverTransport?: (failure: PTPErrorContext) => Promise<void>
+}
 ```
+
+<Expandable title="TransactionPolicy fields">
 
 <ResponseField name="timeoutMilliseconds" type="number">
 
@@ -2519,7 +3390,11 @@ Caller-owned recovery that replaces the automatic USB reset, for example to hono
 
 </ResponseField>
 
-## PTPProtocolViolation
+</Expandable>
+
+### PTPProtocolViolation
+
+How a reply broke PTP container framing, on [`PTPProtocolError.violation`](/slate/reference/errors#ptpprotocolerror).
 
 ```typescript
 type PTPProtocolViolation =
@@ -2530,29 +3405,46 @@ type PTPProtocolViolation =
     | 'operation-mismatch'
 ```
 
-## LoggerConfig
+### LoggerConfig
+
+What the `logger` option of `new Camera()` takes. See [Timeouts and logging](/slate/guides/timeouts-and-logging).
 
 ```typescript
-type LoggerConfig
+type LoggerConfig = {
+    expanded?: boolean
+    captureConsole?: boolean
+    renderInTerminal?: boolean
+    maxTransactions?: number
+}
 ```
 
-<ResponseField name="expanded?" type="boolean">
+<Expandable title="LoggerConfig fields">
+
+<ResponseField name="expanded?" type="boolean" default="true">
+
+Shows each entry's detail in the terminal view; `false` shows one line per entry.
 
 </ResponseField>
 
-<ResponseField name="captureConsole?" type="boolean">
+<ResponseField name="captureConsole?" type="boolean" default="false">
+
+Routes `console.log`, `console.info`, `console.warn` and `console.error` into the logger's view. Node only.
 
 </ResponseField>
 
-<ResponseField name="renderInTerminal?" type="boolean">
+<ResponseField name="renderInTerminal?" type="boolean" default="false">
+
+Draws a live view of every transaction in the terminal. Node only.
 
 </ResponseField>
 
-<ResponseField name="maxTransactions?" type="number">
+<ResponseField name="maxTransactions?" type="number" default="1000">
 
 Transactions kept in memory; older ones are dropped, with any data they carried.
 
 </ResponseField>
+
+</Expandable>
 
 ## Related
 

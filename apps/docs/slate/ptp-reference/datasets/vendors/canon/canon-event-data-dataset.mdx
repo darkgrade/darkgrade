@@ -1,33 +1,33 @@
 ---
-title: "CanonEventRecord dataset"
+title: "Canon event dataset"
 sidebarTitle: "CanonEventRecord"
-description: "Canon event data data, decoded by Slate into CanonEventRecord. Fields and types as Slate decodes them."
+description: "Canon event data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonEventRecord object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonEventRecord` object below.
 
 **Used by** [CanonGetEventData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116)
 
 ## CanonEventRecord
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| **code** | `number` | Always |  |
-| **parameters** | `(number \| bigint)[]` | Always |  |
-| **rawData** | `Uint8Array` | Optional | Complete record body, including fields whose vendor meaning is not yet known. |
-| **valueData** | `Uint8Array` | Optional |  |
-| **allowedValues** | `number[]` | Optional |  |
-| **allowedValueData** | `Uint8Array[]` | Optional |  |
-| **object** | `CanonAddedObject` | Optional | The file an ObjectAddedEx, ObjectAddedEx64 or ObjectAddedEx64LFN record announces. See [CanonAddedObject](#canonaddedobject). |
+| Field | Type |
+| --- | --- |
+| `code` | `number` |
+| `parameters` | `(number \| bigint)[]` |
+| `rawData`<br />optional | `Uint8Array`<br />Complete record body, including fields whose vendor meaning is not yet known. |
+| `valueData`<br />optional | `Uint8Array` |
+| `allowedValues`<br />optional | `number[]` |
+| `allowedValueData`<br />optional | `Uint8Array[]` |
+| `object`<br />optional | `CanonAddedObject`<br />The file an ObjectAddedEx, ObjectAddedEx64 or ObjectAddedEx64LFN record announces. See [CanonAddedObject](#canonaddedobject). |
 
 ## CanonAddedObject
 
 Only the handle is relied on: ObjectInfo is read for the file's name, format and real size.
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **handle** | `number` | Always |
+| Field | Type |
+| --- | --- |
+| `handle` | `number` |
 
 ## Codec
 

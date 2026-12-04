@@ -1,6 +1,6 @@
 ---
 title: "Voice control"
-description: "Run your camera by voice in Darkgrade Studio: set it up once, then say what you want. A full list of what Studio understands, from exact settings to “a bit brighter” and “undo that”."
+description: "Talk to your camera in Studio: what you can say, from exact settings to “a bit brighter”, and what Studio does with it."
 eyebrow: "For creatives"
 ---
 
@@ -16,14 +16,14 @@ Click the microphone under the picture and talk to your camera the way you would
     If macOS asks whether Darkgrade Studio may use the microphone, allow it.
   </Step>
   <Step title="Click Set up voice">
-    Voice needs a one-time download; the panel says how large it is and links the terms of the models it downloads. Click **Set up voice** and Studio does the rest in four steps: **Voice engine**, **Voice tools**, **Speech recognition** and **Assistant**. You install nothing yourself.
+    Voice needs a one-time download. The panel says how large it is and links to the terms of the models it downloads. Click **Set up voice** and Studio does the rest in four steps: **Voice engine**, **Voice tools**, **Speech recognition** and **Assistant**. You install nothing yourself.
   </Step>
   <Step title="Start talking">
     When the panel says **Start talking. Your words appear here.**, voice is ready.
   </Step>
 </Steps>
 
-The **Assistant** step is the largest. Your words can appear before it finishes; the panel then says **Still downloading the assistant. Voice commands start working when it's done.**
+The **Assistant** step is the largest. Your words can appear before it finishes. Until it does, the panel says *Still downloading the assistant* with a percentage, and requests wait.
 
 The panel is the switch: while it is open, Studio listens. Click the microphone again to close the panel and stop listening.
 
@@ -31,8 +31,8 @@ The panel is the switch: while it is open, Studio listens. Click the microphone 
 
 1. Your words appear as you speak, grey while Studio is still hearing them.
 2. When you finish a sentence, Studio looks for requests in it. One sentence can hold up to three: *“back to photo mode and turn off the zebras”*.
-3. The words that made a request are highlighted, and **Working…** appears under them.
-4. The highlight turns green when the camera has done it, with a short answer such as *Recording* or *Photo taken*. It turns red, with the reason, when it could not.
+3. The words that made a request turn blue, and **Working…** appears under them.
+4. They turn green when it is done, with a short answer such as *Recording* or *ISO: 800*. They turn red, with the reason, when Studio [could not do it](#when-studio-cannot-do-it).
 
 Requests run one at a time, in the order you said them.
 
@@ -55,7 +55,7 @@ There are no fixed phrases. These examples show the kinds of request Studio unde
 | *“Darken it with the shutter”* | Moves the setting you named. |
 | *“Brighter, but keep the shutter where it is”* | Leaves the setting you said to keep. |
 
-When you do not name a setting, Studio picks one for you. It tries ISO first, then shutter speed, then aperture. In movie mode it tries ISO, then aperture, and moves the shutter last, so motion keeps looking the same. It skips a setting the camera is choosing automatically, one that is locked in the current mode, and one already at its limit.
+When you do not name a setting, Studio picks one for you. It tries ISO first, then shutter speed, then aperture. In movie mode it tries ISO, then aperture, and moves the shutter last, so motion keeps looking the same. It skips a setting the camera is choosing automatically, one that is locked in the current mode, and one already at its limit. It moves to the nearest value the camera offers.
 
 ### Colour
 
@@ -66,7 +66,7 @@ When you do not name a setting, Studio picks one for you. It tries ISO first, th
 | *“It's looking a bit blue”* | Warms the picture by about 300 K. |
 | *“Cooler”* | Lowers the colour temperature by about 300 K. |
 
-Warmer and cooler work when the camera's white balance is set to a colour temperature. If it is on a preset such as Daylight, Studio tells you to choose the colour temperature mode first.
+Warmer and cooler work when the camera's white balance is set to a colour temperature. On a preset such as Daylight, the request turns red and says to choose the colour temperature mode first.
 
 ### Focus
 
@@ -83,12 +83,12 @@ Warmer and cooler work when the camera's white balance is set to a colour temper
 
 | Say | Studio |
 | --- | --- |
-| *“Take a photo”*, *“take a still”*, *“snap one”* | [Takes a photo](/studio/shooting#take-a-photo). |
-| *“Start recording”*, *“roll camera”*, *“rolling”* | [Starts recording](/studio/shooting#record-video). |
+| *“Take a photo”*, *“take a still”*, *“snap one”* | Takes a photo. It stays on the camera's card: [download it](/studio/card#download-files) to get it on your Mac. |
+| *“Start recording”*, *“roll camera”*, *“rolling”* | Starts recording. Studio answers *Recording*, but shows no **REC** and no **Stop recording** button for a take started by voice. |
 | *“Cut”*, *“stop recording”*, *“that's a wrap”* | Stops recording. |
 | *“Movie mode”*, *“switch over to video”* | Switches the camera to [video](/functionality/video#photo--video). |
 | *“Back to photo mode”* | Switches the camera to photo. |
-| *“Zoom in”*, *“zoom out”* | Zooms the lens a short step. Say *“a bit more”* to go on. |
+| *“Zoom in”*, *“zoom out”* | Zooms the lens for half a second. Say *“a bit more”* to go on. |
 
 ### What Studio shows
 
@@ -110,7 +110,7 @@ Ask about the shot and Studio measures or looks at the live picture, then answer
 | *“Is it too dark?”* then *“okay, fix it”* | Answers, then fixes the exposure when you say so. |
 | *“What shutter should I use?”* | Recommends a value. |
 | *“What's on the card?”* | Reads the card and tells you. |
-| *“Make it look more cinematic”*, *“moodier”* | Looks at the picture and changes the settings that get you there. |
+| *“Make it look more cinematic”*, *“moodier”* | Looks at the picture and changes settings towards that look. |
 
 ### Follow-ups
 
@@ -122,11 +122,13 @@ Short follow-ups act on what Studio just did.
 | *“Too far”*, *“back a bit”*, *“a little less”* | The same | Takes the last step back. |
 | *“Too warm, back a bit”*, *“too bright”* | A step that went that way | Takes the last step back. |
 | *“Turn it off”* | Zebras, focus peaking or live view turned on | Turns it off. |
-| *“Undo that”*, *“go back”*, *“put it back”* | Any setting change | Puts back every setting the last request changed. |
+| *“Undo that”*, *“go back”*, *“put it back”* | A request that changed settings | Puts back every setting that request changed. |
+
+Undo covers settings changed by voice or by an [AI app](/studio/claude). It does not undo a photo, a recording, or a change you made in the sidebar or on the camera.
 
 ## Set anything by name
 
-You can set any setting your camera offers by naming it and a value, including the ones that are not in the [sidebar](/studio/window#the-sidebar). You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *F8.0*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
+Set any setting your camera offers by naming it and a value, including the ones that are not in the [sidebar](/studio/window#settings-that-are-not-in-the-sidebar): *“set drive mode to continuous”*. You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *F8.0*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
 
 <Accordion title="Every setting you can name">
 
@@ -144,6 +146,20 @@ Which of these your camera has depends on its brand, model and mode. [Camera com
 
 </Accordion>
 
+## When Studio cannot do it
+
+The words turn red and the reason appears under them. The next request still runs.
+
+| The reason says | Means |
+| --- | --- |
+| *… has no value "…". Choices: …* | The camera does not offer that value right now. Pick one of the choices listed. |
+| *… can't be changed in the camera's current mode* | The camera has locked that setting. Change the exposure mode, or switch between photo and movie, first. |
+| *… isn't available on this camera right now* | Your camera does not have that setting, or not in this mode. |
+| *Couldn't change exposure: …* | No exposure setting could move. The reason lists why for each: set to auto, locked, or at its limit. |
+| *Live view is off, so there is no picture to look at* | A question about the shot needs the live picture. Say *“live view on”* first. |
+| *No camera is connected* | [Connect a camera](/studio/connect). |
+| *That took too long, so I stopped* | The request ran for 30 seconds without finishing. Say it again. |
+
 ## What Studio ignores
 
 Studio listens for requests, not keywords, so you can keep talking to your crew and your audience while it runs.
@@ -153,13 +169,13 @@ Studio listens for requests, not keywords, so you can keep talking to your crew 
 - Narration that uses camera words: *“we're rolling on the lens review”*.
 - Remarks about what just happened: *“okay, that was correct”*.
 
-Taking a photo, recording and zooming also need their own word in what you said (*photo*, *record*, *cut*, *zoom* and the like), so Studio never does them on a guess.
+Taking a photo, recording and zooming also need their own word in what you said (*photo*, *still*, *record*, *roll*, *cut*, *zoom* and the like), so Studio never does them on a guess.
 
 ## The voice panel
 
 | Control | Does |
 | --- | --- |
-| Speech model menu | Chooses the model that turns speech into words: **Bark 3.0** (the smallest download), **Bark 3.0 Plus** (the one Studio starts with) or **Bark 3.0 Pro** (the largest). A model downloads the first time you choose it. |
+| Speech model menu | Chooses the model that turns speech into words: **Bark 3.0** (the smallest download), **Bark 3.0 Plus** (the one Studio starts with) or **Bark 3.0 Pro** (the largest). Studio remembers your choice. |
 | Microphone menu | Chooses the microphone: **System default**, or any microphone connected to your Mac. |
 | **Clear transcript** (bin) | Empties the transcript. |
 | **Latest** | Appears when you scroll back through the transcript; click it to jump to the newest words. |
@@ -174,8 +190,8 @@ Drag the panel's top edge to make it taller or shorter.
 | *Studio can't find a microphone…* | Plug in a USB microphone or headset. Some Macs, like the Mac mini, have none built in. |
 | *The microphone is busy or unavailable…* | Close other apps that use the microphone, then click **Try again**. |
 | Words appear but nothing happens | The **Assistant** download is still running. The panel shows its progress; requests work once it finishes. |
-| A request turns red | Read the reason under it. Often the camera does not offer that value in its current mode. |
-| Studio mishears a camera word | Say it again. Saying a request twice always runs it again. |
+| A request turns red | Read the reason under it. [When Studio cannot do it](#when-studio-cannot-do-it) lists the common ones. |
+| Studio mishears a camera word, or misses a request | Say it again. A repeated request runs again. |
 
 ## Prefer typing?
 

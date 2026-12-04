@@ -1,41 +1,41 @@
 ---
 title: "ObjectInfo dataset"
 sidebarTitle: "ObjectInfo"
-description: "One object on the card described: its format, size, pixel dimensions, file name, capture date and parent folder. Fields and types as Slate decodes them."
+description: "One object on the card described: its format, size, pixel dimensions, file name, capture date and parent folder."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the ObjectInfo object below.
-
 An object is a file or a folder, addressed by its [ObjectHandle](/slate/ptp-reference#objecthandle). `objectCompressedSize` is `0xffffffff` for a file of 4 GiB or more, whose real size needs a 64-bit query.
+
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `ObjectInfo` object below.
 
 **Used by** [GetObjectInfo](/slate/ptp-reference/operation-definitions#getobjectinfo-0x1008)
 
 ## ObjectInfo
 
-| Field | Type | On the wire | Present |
-| --- | --- | --- | --- |
-| [**storageID**](/slate/ptp-reference#storageid) | `number` | `uint32` | Always |
-| [**objectFormat**](/slate/ptp-reference/format-definitions) | `number` | `uint16` | Always |
-| **objectFormatDecoded** | `string` | added by Slate | Always |
-| **protectionStatus** | `number` | `uint16` | Always |
-| **objectCompressedSize** | `number` | `uint32` | Always |
-| [**thumbFormat**](/slate/ptp-reference/format-definitions) | `number` | `uint16` | Always |
-| **thumbFormatDecoded** | `string` | added by Slate | Always |
-| **thumbCompressedSize** | `number` | `uint32` | Always |
-| **thumbPixWidth** | `number` | `uint32` | Always |
-| **thumbPixHeight** | `number` | `uint32` | Always |
-| **imagePixWidth** | `number` | `uint32` | Always |
-| **imagePixHeight** | `number` | `uint32` | Always |
-| **imageBitDepth** | `number` | `uint32` | Always |
-| [**parentObject**](/slate/ptp-reference#objecthandle) | `number` | `uint32` | Always |
-| **associationType** | `number` | `uint16` | Always |
-| **associationDesc** | `number` | `uint32` | Always |
-| **sequenceNumber** | `number` | `uint32` | Always |
-| **filename** | `string` | `string` | Always |
-| **captureDate** | `string` | `string` | Always |
-| **modificationDate** | `string` | `string` | Always |
-| **keywords** | `string` | `string` | Always |
+| Field | Type |
+| --- | --- |
+| [`storageID`](/slate/ptp-reference#storageid) | `number`<br />On the wire: `uint32`. |
+| [`objectFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: `uint16`. |
+| `objectFormatDecoded` | `string`<br />Added by Slate. |
+| `protectionStatus` | `number`<br />On the wire: `uint16`. |
+| `objectCompressedSize` | `number`<br />On the wire: `uint32`. |
+| [`thumbFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: `uint16`. |
+| `thumbFormatDecoded` | `string`<br />Added by Slate. |
+| `thumbCompressedSize` | `number`<br />On the wire: `uint32`. |
+| `thumbPixWidth` | `number`<br />On the wire: `uint32`. |
+| `thumbPixHeight` | `number`<br />On the wire: `uint32`. |
+| `imagePixWidth` | `number`<br />On the wire: `uint32`. |
+| `imagePixHeight` | `number`<br />On the wire: `uint32`. |
+| `imageBitDepth` | `number`<br />On the wire: `uint32`. |
+| [`parentObject`](/slate/ptp-reference#objecthandle) | `number`<br />On the wire: `uint32`. |
+| `associationType` | `number`<br />On the wire: `uint16`. |
+| `associationDesc` | `number`<br />On the wire: `uint32`. |
+| `sequenceNumber` | `number`<br />On the wire: `uint32`. |
+| `filename` | `string`<br />On the wire: `string`. |
+| `captureDate` | `string`<br />On the wire: `string`. |
+| `modificationDate` | `string`<br />On the wire: `string`. |
+| `keywords` | `string`<br />On the wire: `string`. |
 
 ## Codec
 

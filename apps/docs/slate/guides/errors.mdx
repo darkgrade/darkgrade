@@ -1,6 +1,6 @@
 ---
 title: "Errors and recovery"
-description: "The three errors every Camera operation throws, what each means for a retry, the PTP errors behind them, and how to recover a camera that stopped answering."
+description: "Handle the three errors every Camera operation throws, decide when a retry is safe, read the PTP error behind one, and recover a camera that stopped answering."
 sidebarTitle: "Errors and recovery"
 eyebrow: "For developers"
 ---
@@ -38,31 +38,28 @@ try {
 
 ## The three errors
 
-| Error | What happened | Retry? |
-| ----- | ------------- | ------ |
-| `CameraUnsupportedError` | This camera can't do the operation right now. Nothing was sent. | No. Read [`getCapabilities().operations`](/functionality/connection#what-the-camera-can-do) for the reason, change the mode or lens, then call again. |
-| `CameraRefusedError` | The camera said no, or the value isn't one it offers now. Nothing changed. | Yes, with a value from `allowedValues`, or once the camera is no longer busy. |
-| `CameraOutcomeUnknownError` | The command was sent but its result could not be confirmed. Slate never resends it. | Only after reading the camera's state. A second shutter or a second Stop is yours to decide. |
+- [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror): this camera can't do it right now. Nothing was sent.<br/>**Retry?** Not as it stands. Read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do): `operations` gives the reason for a method, `controls` shows whether a setting is there and writable. Change the mode or lens, then call again.
+- [`CameraRefusedError`](/slate/reference/errors#camerarefusederror): the camera said no, or the value isn't one it offers now. Nothing changed.<br/>**Retry?** Yes, with a value from the setting's `allowedValues`, or once the camera is no longer busy.
+- [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror): the command was sent but its result could not be confirmed. Slate never resends it.<br/>**Retry?** Only after you read the camera's state. A second shutter or a second Stop is yours to decide.
 
-Each error has `operation`: the method name (`'takePhoto'`) or the setting id (`'iso'`) that failed, so you can report it without parsing `message`. When the failure came from the transport or the protocol, the original error is `cause`. The [Errors reference](/slate/reference/errors) lists every class and its fields.
+Each error has `operation`: the method name (`'takePhoto'`) or the setting id (`'iso'`) that failed, so you can report it without parsing `message`. When a transport or protocol failure is behind it, that error is [`cause`](#read-the-cause).
 
 Two errors are kinds of `CameraOutcomeUnknownError`, so one `instanceof` check catches them:
 
-| Error | Thrown when | Extra fields |
-| ----- | ----------- | ------------ |
-| `CameraConfirmationError` | The camera acknowledged a write, but a fresh read did not show the requested state. | `expected`, `observed` (`null` when nothing could be read) |
-| `CameraClipNotFoundError` | The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. The footage stays on the card: [`listMedia()`](/functionality/media#list-photos-and-clips) finds it later. | none |
+- [`CameraConfirmationError`](/slate/reference/errors#cameraconfirmationerror): the camera acknowledged a write, but a fresh read did not show the requested state. It has `expected` and `observed`.
+- [`CameraClipNotFoundError`](/slate/reference/errors#cameraclipnotfounderror): the camera stopped recording, but no new clip appeared on the card in time. The footage stays on the card: [`listMedia()`](/functionality/media#list-photos-and-clips) finds it later.
 
-### Invalid arguments
+### Other errors
 
-An argument no camera could take is a programming error, not a camera outcome. It throws before anything is sent:
+A few failures keep their own class, which is why the example above ends with `throw error`:
 
-- `TypeError` or `RangeError` for a malformed argument, such as `connect({ usb: … })` in place of `connect({ device })`.
-- A plain `Error` when device selection fails before any command: `Multiple USB cameras match; select a unique serialNumber before connecting`, or no matching USB device. See [Choose a camera](/slate/guides/multiple-cameras).
+- **An argument of the wrong shape.** `connect()` and `on()` throw `TypeError`, for example for `connect({ usb: … })` in place of `connect({ device })`. Nothing is sent.
+- **No camera to open.** `connect()` throws a plain `Error` when no USB device matches, or when several do: `Multiple USB cameras match; select a unique serialNumber before connecting`. See [Choose a camera](/slate/guides/multiple-cameras).
+- **A protocol error that was not wrapped.** Some reads rethrow a `PTPError` as it is, such as a timeout during `getBattery()`. Handle it like the same class as a [`cause`](#read-the-cause).
 
 ## A camera that stopped answering
 
-A timeout or a broken reply leaves a half-finished exchange on the cable. On USB, Slate resets the connection by itself before the next command (see `automaticUSBReset` in [Timeouts and logging](/slate/guides/timeouts-and-logging)). When that isn't enough, call `recover()`:
+A timeout or a broken reply leaves a half-finished exchange on the cable. On USB, Slate resets the connection by itself before the next command: see [After a timeout](/slate/guides/timeouts-and-logging#after-a-timeout). When that isn't enough, call [`recover()`](/slate/getting_started/camera#recover):
 
 ```typescript
 const report = await camera.recover()
@@ -81,20 +78,15 @@ console.log(report.steps)
 `needsPhysicalAction: true` is the only signal that power or hub cycling is warranted. A busy camera, a refusal or a single timeout is not.
 </Note>
 
-## Protocol errors
+## Read the cause
 
-The errors below are what the three public errors carry as `cause`. You catch them directly only when you use [raw protocol access](/slate/guides/protocol). All extend `PTPError`, which has `operation` and `transactionId`.
+`cause` holds the protocol error behind a public error. All of them extend `PTPError`; the [Errors reference](/slate/reference/errors#protocol-errors) lists their fields.
 
-| Error | Meaning | Extra fields |
-| ----- | ------- | ------------ |
-| `PTPTimeoutError` | A phase of the exchange did not finish in time. The camera may still be working on it. | `phase` (`'send'`, `'data'` or `'response'`), `timeoutMilliseconds` |
-| `PTPResponseError` | The camera answered with a response code the caller cannot continue from. | `code` (see [response codes](/slate/ptp-reference/response-definitions)) |
-| `PTPProtocolError` | The reply broke PTP's container framing. | `violation`: `'short-container'`, `'truncated-container'`, `'unexpected-container-type'`, `'transaction-mismatch'` or `'operation-mismatch'` |
-| `PTPDecodeError` | A dataset arrived whole but could not be decoded. | none |
-| `PTPDisconnectedError` | The transport is gone: cable pulled, camera off, socket closed. Connect again. | none |
-| `PTPRecoveryRequiredError` | An abandoned exchange may still be on the cable and the automatic reset failed, or the transport has none (PTP/IP). Commands stay blocked until `disconnect()` and `connect()`, or `recover()`. | none |
-
-For the connection operations (`connect`, `getInfo`, `recover`, `disconnect`), the mapping is fixed: a `PTPResponseError` becomes `CameraRefusedError`, and any other `PTPError` becomes `CameraOutcomeUnknownError`.
+- [`PTPTimeoutError`](/slate/reference/errors#ptptimeouterror): the camera did not answer in time and may still be working. Read its state before you repeat anything.
+- [`PTPResponseError`](/slate/reference/errors#ptpresponseerror): the camera answered with a [response code](/slate/ptp-reference/response-definitions), in `code`. Nothing is wrong with the connection.
+- [`PTPProtocolError`](/slate/reference/errors#ptpprotocolerror) and [`PTPDecodeError`](/slate/reference/errors#ptpdecodeerror): the reply broke PTP's framing or could not be decoded. Read the camera's state before you repeat anything.
+- [`PTPDisconnectedError`](/slate/reference/errors#ptpdisconnectederror): the cable was pulled, the camera turned off or the socket closed. Call `connect()` again.
+- [`PTPRecoveryRequiredError`](/slate/reference/errors#ptprecoveryrequirederror): an earlier failure left the connection unusable. Call `disconnect()` and `connect()`, or `recover()`.
 
 ```typescript
 import {
@@ -118,9 +110,15 @@ try {
 }
 ```
 
+`connect`, `getInfo`, `recover` and `disconnect` always wrap: a `PTPResponseError` becomes `CameraRefusedError`, and any other `PTPError` becomes `CameraOutcomeUnknownError`. With [raw protocol access](/slate/guides/protocol) you catch these classes directly.
+
 ## A camera another process is using
 
-`HardwareBusyError` (from `@darkgrade/slate/runtime`) means a host that shares cameras between processes would not let the call run. It carries `status` 409, `code` `'HARDWARE_BUSY'` and `retryAfterMilliseconds` 1000. See [Host cameras for other processes](/slate/guides/runtime).
+`HardwareBusyError`, from `@darkgrade/slate/runtime`, means a host that shares cameras between processes would not let the call run now. Wait `retryAfterMilliseconds` and try again: see [A busy camera](/slate/guides/runtime#a-busy-camera).
+
+## Still stuck?
+
+[Get help](/overview/help#what-to-include) says where to ask and what to send.
 
 <CardGroup cols={2}>
   <Card title="Errors reference" icon="list" href="/slate/reference/errors">

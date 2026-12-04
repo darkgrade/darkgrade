@@ -1,23 +1,23 @@
 ---
 title: "Telemetry"
-description: "How Slate's diagnostics behave in your application: the defaults, how to turn sharing off in code or from the environment, first contact with a new model, and runBenchmark."
+description: "Control Slate's diagnostics sharing in your application: the defaults, the off switches, first contact with a new model, and runBenchmark."
 sidebarTitle: "Telemetry"
 eyebrow: "For developers"
 ---
 
-Slate records diagnostics about the camera exchanges it makes, and on Node.js it shares them with Darkgrade unless you turn that off. This page is about controlling that from an application you ship: the switches, what Slate does on its own, and the benchmark you can run yourself.
+Slate records diagnostics about the camera exchanges it makes, and on Node.js it shares them with Darkgrade unless you turn that off. This page shows how to control that from an application you ship: the switches, what Slate does on its own, and the benchmark you can run yourself.
 
-What is collected, why, and the choices people have are set out in the [privacy policy](https://darkgrade.com/privacy), and only there. If you ship Slate inside your own product, read it: the people using your product are covered by the same defaults.
+This page covers behaviour and controls only. What is collected and why is in the [privacy policy](https://darkgrade.com/privacy). The same defaults apply to any product built on Slate, so read it before you ship.
 
 ## Turn sharing off
 
 Sharing is on by default. Any one of these turns it off:
 
-| Where | How | Lasts |
-| ----- | --- | ----- |
-| Environment | `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1` | While the variable is set |
-| Command line | [`darkgrade telemetry opt-out`](/cli/telemetry#turn-sharing-off-or-on) | Saved for this computer's user, across the CLI, Studio and Slate |
-| Your code | `setConsent(false)` (below) | Saved the same way |
+| How | Lasts |
+| --- | ----- |
+| Set `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1` in the environment | While the variable is set |
+| Run [`darkgrade telemetry opt-out`](/cli/telemetry#turn-sharing-off-or-on) | Saved for this computer's user, across Studio, the CLI and Slate |
+| Call `setConsent(false)` in your code | Saved the same way |
 
 ```typescript
 import { nodeDiagnostics } from '@darkgrade/slate/telemetry/settings'
@@ -29,7 +29,7 @@ console.log(diagnostics.status())
 //   installationId: …, queuedEntries: 0, … }
 ```
 
-`setConsent(false)` stops uploads and clears what was waiting to be sent. `setConsent(true)` turns sharing back on. `withdraw()` turns it off and also asks the collector to delete what this installation shared; `darkgrade telemetry delete` does the same.
+`setConsent(false)` stops uploads and clears what was waiting to be sent. `setConsent(true)` turns sharing back on. `withdraw()` turns it off and also asks the collector to delete what this installation shared; [`darkgrade telemetry delete`](/cli/telemetry#delete-what-was-shared) does the same.
 
 Slate never shares under a test runner: with `NODE_ENV=test`, the automatic client is disabled.
 
@@ -37,10 +37,12 @@ Slate never shares under a test runner: with `NODE_ENV=test`, the automatic clie
 
 - **Nothing at import.** Installing or importing Slate opens no camera, writes no settings and contacts no server.
 - **One queue per process.** When a `Camera` connects over USB or PTP/IP on Node.js, Slate attaches its diagnostics to that connection. It opens no second session.
-- **Batched uploads.** Entries are sent every 30 seconds from a bounded queue, off the camera's path: an upload never delays or fails a camera operation.
+- **Real cameras only.** A custom or simulated transport is not observed, unless you [configure a client yourself](#use-your-own-store-or-collector).
+- **Batched uploads.** Entries are sent every 30 seconds from a bounded queue, off the camera's path: an upload never delays or fails a camera operation. When the queue is full, new entries are dropped and counted.
 - **One entry per call.** Each public `Camera` call is recorded as a `call` entry with a `callId`, its outcome (`ok`, `unsupported`, `refused`, `outcome-unknown`, `invalid-input` or `error`) and the surface that made it. The protocol commands sent during the call carry the same `callId`.
-- **Settings on disk.** The sharing preference and a random installation id are kept in `~/.darkgrade/settings.json`, which the CLI and Studio share.
+- **Settings on disk.** The sharing preference and a random installation id are kept in `~/.darkgrade/settings.json`, which Studio and the CLI share.
 - **A log on disk.** Diagnostics are also written to `~/.darkgrade/diagnostics/<process id>.jsonl`, for debugging. Each file rotates at 2 MiB and keeps one previous file. This continues when sharing is off.
+- **Three more files.** In the same folder Slate keeps `reported-facts.json` (hashes of what it already shared, so each connection doesn't upload the same inventory again), `known-cameras.json` (the make and model each USB device last reported) and `profiles/` (saved camera profiles).
 
 ### Environment variables
 
@@ -54,10 +56,11 @@ Slate never shares under a test runner: with `NODE_ENV=test`, the automatic clie
 
 ## First contact
 
-The first time Slate connects to a model that is not one of its [tested models](/slate/guides/preflight#tested-models), it reads that camera's inventory once: its identity, the descriptor of each property it advertises, and its storage ids.
+The first time Slate connects to a model that is not one of its [tested models](/slate/guides/preflight#tested-models), it reads that camera's inventory once: its identity, the descriptors of the properties it advertises, and its storage ids.
 
 - It only reads. It takes no photo, starts no live view and changes no setting.
-- It runs once per model and firmware version on each installation, inside `connect()`, and is limited to 30 seconds.
+- It runs once per model and firmware version on each installation, inside `connect()`, and is limited to 30 seconds and 512 properties.
+- It saves the profile to `~/.darkgrade/profiles/` and shares the inventory like any other diagnostics.
 - It does not run when sharing is off, under `NODE_ENV=test`, outside Node.js, or on a simulated transport.
 - It never throws: a failed inventory does not fail `connect()`.
 
@@ -71,7 +74,7 @@ const camera = new Camera({ firstContact: false })
 
 ## Benchmark a camera
 
-`runBenchmark` is the same inventory on demand, and deeper: it reads the operations, events and property descriptors the camera advertises, and times each check. Use it to see what a camera you haven't worked with supports. The CLI runs it as [`darkgrade telemetry benchmark`](/cli/telemetry#benchmark-your-camera).
+`runBenchmark` is the same inventory on demand, with two optional transfers: it reads the camera's identity, the operations and events it advertises, its property descriptors and its storage ids, and times each check. Use it to see what a camera you haven't worked with supports. The CLI runs it as [`darkgrade telemetry benchmark`](/cli/telemetry#benchmark-your-camera).
 
 ```typescript
 import { Camera, runBenchmark } from '@darkgrade/slate'
@@ -91,18 +94,18 @@ try {
 }
 ```
 
-The camera must be connected, idle and yours for the duration: don't run other operations on it meanwhile.
+The camera must be connected, idle and yours for the duration: don't run other operations on it meanwhile. On a Sony, the storage check switches the camera to its file-transfer mode and back.
 
-| Option | Default | Description |
-| ------ | ------- | ----------- |
-| `photo` | `false` | Take one photo and transfer it. |
-| `liveView` | `false` | Transfer one live-view frame. |
-| `timeoutMilliseconds` | `180000` | The whole benchmark's deadline. At most 300000. |
-| `maximumProperties` | `128` | How many property descriptors to read. At most 512. |
-| `signal` | none | An `AbortSignal`. Cancellation takes effect between checks. |
-| `onProgress` | none | Called with each `BenchmarkCheck` as it finishes. |
-| `flushEvidence` | none | Called between phases, for hosts that manage their own upload queue. |
-| `purpose` | `'benchmark'` | `'first-contact'` is the read-only inventory above: no photo, no live view. |
+| Option | Description |
+| ------ | ----------- |
+| `photo` | Take one photo, without autofocus, and transfer it. It is saved to the card too. Default `false`. |
+| `liveView` | Transfer one live-view frame. Default `false`. |
+| `timeoutMilliseconds` | The whole benchmark's deadline. Default 180000, at most 300000. A check that would start after it is recorded as `'deadline'`. |
+| `maximumProperties` | How many property descriptors to read. Default 128, at most 512. |
+| `signal` | An `AbortSignal`. Cancellation takes effect between checks. |
+| `onProgress` | Called with each `BenchmarkCheck` as it finishes. |
+| `flushEvidence` | Called between phases, for hosts that manage their own upload queue. |
+| `purpose` | `'first-contact'` runs the read-only inventory above: no photo, no live view. Default `'benchmark'`. |
 
 The result:
 
@@ -144,20 +147,20 @@ const diagnostics = await createApplicationDiagnostics({
 configureSlateTelemetry(diagnostics)
 ```
 
-| Option | Required | Description |
-| ------ | -------- | ----------- |
-| `endpoint` | Yes | The collector's HTTPS origin: no path, query or credentials. |
-| `store` | Yes | Reads and writes the `InstallationState`: the preference and this installation's credential. |
-| `disabled` | No | A function; return `true` to pause sharing, for example behind your own setting. |
-| `presentNotice` | No | Called once per notice version with its text. Return `false` to start with sharing off. |
-| `localRecord` | No | Receives every entry, for your own log. |
-| `flushIntervalMilliseconds` | No | Default 30000. From 1000 to 3600000. |
-| `requestTimeoutMilliseconds` | No | Default 10000. At most 60000. |
-| `fetch` | No | A `fetch` to use for requests. |
+`endpoint` and `store` are required.
 
-The client has `status()`, `setConsent(value)`, `withdraw()`, `flush()` and `close()`. `configureSlateTelemetry(undefined)` puts back Slate's default.
+| Option | Description |
+| ------ | ----------- |
+| `endpoint` | The collector's HTTPS origin: no path, query or credentials. |
+| `store` | Reads and writes the `InstallationState`: the preference and this installation's credential. |
+| `disabled` | A function; return `true` to pause sharing, for example behind your own setting. |
+| `presentNotice` | Called once per notice version with `{ text, version }`. Return `false` to start with sharing off. |
+| `localRecord` | Receives every entry, for your own log. |
+| `flushIntervalMilliseconds` | Default 30000. From 1000 to 3600000. |
+| `requestTimeoutMilliseconds` | Default 10000. At most 60000. |
+| `fetch` | A `fetch` to use for requests. |
 
-Call `createApplicationDiagnostics` once per process and reuse the client for every camera.
+The client has `status()`, `setConsent(value)`, `withdraw()`, `flush()` and `close()`. Create it once per process and reuse it for every camera. `configureSlateTelemetry(undefined)` puts back Slate's default.
 
 <CardGroup cols={2}>
   <Card title="Privacy policy" icon="shield" href="https://darkgrade.com/privacy">

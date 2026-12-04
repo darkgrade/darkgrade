@@ -11,31 +11,29 @@ You do not need this reference to use Slate: `Camera` covers every supported ope
 
 ## Find a code
 
-Each number links to the page that lists those definitions.
-
-|  | Properties | Operations | Events | Responses | Formats |
-| --- | --- | --- | --- | --- | --- |
-| **Standard** | [45](/slate/ptp-reference/property-definitions) | [42](/slate/ptp-reference/operation-definitions) | [15](/slate/ptp-reference/event-definitions) | [36](/slate/ptp-reference/response-definitions) | [31](/slate/ptp-reference/format-definitions) |
-| **Canon** | [51](/slate/ptp-reference/vendors/canon/canon-property-definitions) | [31](/slate/ptp-reference/vendors/canon/canon-operation-definitions) | [5](/slate/ptp-reference/vendors/canon/canon-event-definitions) | [1](/slate/ptp-reference/vendors/canon/canon-response-definitions) |  |
-| **Sony** | [64](/slate/ptp-reference/vendors/sony/sony-property-definitions) | [14](/slate/ptp-reference/vendors/sony/sony-operation-definitions) | [41](/slate/ptp-reference/vendors/sony/sony-event-definitions) | [6](/slate/ptp-reference/vendors/sony/sony-response-definitions) | [4](/slate/ptp-reference/vendors/sony/sony-format-definitions) |
-| **Nikon** | [11](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) + [22 format](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) + [26 shooting](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) | [35](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) | [9](/slate/ptp-reference/vendors/nikon/nikon-event-definitions) | [8](/slate/ptp-reference/vendors/nikon/nikon-response-definitions) |  |
-| **Fujifilm** | [39](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions) | [1](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) |  |  |  |
-| **Panasonic** |  | [10](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) |  |  |  |
-| **Olympus** |  | [7](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) |  |  |  |
-| **Leica** |  | [2](/slate/ptp-reference/vendors/leica/leica-operation-definitions) |  |  |  |
-| **Sigma** |  | [5](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions) |  |  |  |
+| Maker | Definitions |
+| --- | --- |
+| **Standard** | [45 properties](/slate/ptp-reference/property-definitions) · [42 operations](/slate/ptp-reference/operation-definitions) · [15 events](/slate/ptp-reference/event-definitions) · [36 responses](/slate/ptp-reference/response-definitions) · [31 formats](/slate/ptp-reference/format-definitions) |
+| **Canon** | [51 properties](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [31 operations](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [5 events](/slate/ptp-reference/vendors/canon/canon-event-definitions) · [1 response](/slate/ptp-reference/vendors/canon/canon-response-definitions) |
+| **Sony** | [64 properties](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [14 operations](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [41 events](/slate/ptp-reference/vendors/sony/sony-event-definitions) · [6 responses](/slate/ptp-reference/vendors/sony/sony-response-definitions) · [4 formats](/slate/ptp-reference/vendors/sony/sony-format-definitions) |
+| **Nikon** | [11 properties](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [22 format properties](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [26 shooting properties](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [35 operations](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [9 events](/slate/ptp-reference/vendors/nikon/nikon-event-definitions) · [8 responses](/slate/ptp-reference/vendors/nikon/nikon-response-definitions) |
+| **Fujifilm** | [39 properties](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions) · [1 operation](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) |
+| **Panasonic** | [10 operations](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) |
+| **Olympus** | [7 operations](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) |
+| **Leica** | [2 operations](/slate/ptp-reference/vendors/leica/leica-operation-definitions) |
+| **Sigma** | [5 operations](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions) |
 
 Also: [Datatypes](/slate/ptp-reference/datatype-definitions) · [Vendor IDs](/slate/ptp-reference/vendor-ids) · [Datasets](#datasets) · [Types](#types)
 
 Each kind of code has its own range, so a code's first digit usually says what it is:
 
-| Kind | Standard codes | Vendor codes |
-| --- | --- | --- |
-| Operation | `0x1000`–`0x1fff` | `0x9000`–`0x9fff` |
-| Response | `0x2000`–`0x2fff` | `0xa000`–`0xafff` |
-| Format | `0x3000`–`0x3fff` | `0xb000`–`0xbfff` |
-| Event | `0x4000`–`0x4fff` | `0xc000`–`0xcfff` |
-| Property | `0x5000`–`0x5fff` | `0xd000`–`0xdfff` |
+| Kind | Codes |
+| --- | --- |
+| Operation | `0x1000`–`0x1fff` standard, `0x9000`–`0x9fff` vendor |
+| Response | `0x2000`–`0x2fff` standard, `0xa000`–`0xafff` vendor |
+| Format | `0x3000`–`0x3fff` standard, `0xb000`–`0xbfff` vendor |
+| Event | `0x4000`–`0x4fff` standard, `0xc000`–`0xcfff` vendor |
+| Property | `0x5000`–`0x5fff` standard, `0xd000`–`0xdfff` vendor |
 
 Vendor codes overlap between makers, which is why each maker has its own pages. A few codes sit outside these ranges: the MTP object-property operations (`0x9801`–`0x9805`) are listed with the standard operations, Sony has properties at `0xe0xx`, and some Nikon properties have 32-bit codes from `0x1d000`, read with [GetDevicePropDescEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a).
 
@@ -92,26 +90,26 @@ A dataset is a structured block of bytes in an operation's data phase. Slate dec
 | --- | --- |
 | [VariableValue](/slate/ptp-reference/datasets/codecs/variable-value-codec) | A value whose layout depends on a datatype code, as the default, current and allowed values of a DevicePropDesc are. |
 | [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset) | What a camera says about itself: its model, firmware version, and the operations, events, properties and formats it supports. |
-| [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) | One device property described in full: its datatype, whether it can be written, its current and default value, and the values the camera accepts right now. |
+| [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) | One device property described in full: its datatype, access, current and default value, and the values the camera accepts now. |
 | [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset) | One object on the card described: its format, size, pixel dimensions, file name, capture date and parent folder. |
 | [StorageInfo](/slate/ptp-reference/datasets/storage-info-dataset) | One store described (a memory card): its capacity, free space in bytes and in images, and its label. |
 
 <Accordion title="Vendor datasets (12)">
 
-| Maker | Dataset | Used by |
-| --- | --- | --- |
-| Canon | [CanonEventRecord](/slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset) | [CanonGetEventData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116) |
-| Canon | [CanonExtendedDeviceInfo](/slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset) | [CanonGetExtendedDeviceInfo](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108) |
-| Canon | [CanonImageFormat](/slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset) | [CanonImageFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120), [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122) |
-| Canon | [CanonLiveViewFrame](/slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset) | [CanonGetViewfinderData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153) |
-| Canon | [CanonMovieFormat](/slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset) | [CanonMovieFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd) |
-| Canon | [CanonMovieRecordValue](/slate/ptp-reference/datasets/vendors/canon/canon-movie-record-dataset) | [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e) |
-| Sony | [SonyExtendedDeviceInfo](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset) | [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202) |
-| Sony | [SonyDevicePropDesc](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) | [SDIO_GetAllExtDevicePropInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [SDIO_GetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251) |
-| Sony | [LiveViewDataset](/slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset) |  |
-| Sony | [OsdImageDataset](/slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset) |  |
-| Nikon | [NikonQueuedEvent](/slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset) | [GetEvent](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7) |
-| Nikon | [NikonLiveViewDataset](/slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset) | [GetLiveViewImageEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428) |
+| Dataset | Used by |
+| --- | --- |
+| [`CanonEventRecord`](/slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset) | [`CanonGetEventData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116) |
+| [`CanonExtendedDeviceInfo`](/slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset) | [`CanonGetExtendedDeviceInfo`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108) |
+| [`CanonImageFormat`](/slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset) | [`CanonImageFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120), [`CanonImageFormatSd`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122) |
+| [`CanonLiveViewFrame`](/slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset) | [`CanonGetViewfinderData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153) |
+| [`CanonMovieFormat`](/slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset) | [`CanonMovieFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd) |
+| [`CanonMovieRecordValue`](/slate/ptp-reference/datasets/vendors/canon/canon-movie-record-dataset) | [`CanonMovieRecord`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e) |
+| [`SonyExtendedDeviceInfo`](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset) | [`SDIO_GetExtDeviceInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202) |
+| [`SonyDevicePropDesc`](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) | [`SDIO_GetAllExtDevicePropInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [`SDIO_GetExtDevicePropValue`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251) |
+| [`Sony LiveViewDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset) |  |
+| [`Sony OsdImageDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset) |  |
+| [`NikonQueuedEvent`](/slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset) | [`GetEvent`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7) |
+| [`NikonLiveViewDataset`](/slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset) | [`GetLiveViewImageEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428) |
 
 </Accordion>
 

@@ -16,7 +16,6 @@ import {
 } from '../../../packages/slate/src/cli/commands'
 import { cameraOperations } from '../../../packages/slate/src/runtime/camera-operations'
 import {
-    fileRoles,
     kebabCase,
     readOperationInput,
     snakeCase,
@@ -58,8 +57,8 @@ interface SettingExample {
     short: string
     /** The value every tab sets. */
     value: string | number
-    /** Where the control is in Studio's sidebar; settings without one are set by voice. */
-    sidebar?: string[]
+    /** Where the control is in Studio's window, as a sentence; settings without one are set by voice. */
+    sidebar?: string
     /** What to say to Studio to set it, and to ask for it. */
     say: string
     ask: string
@@ -80,7 +79,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'How long the shutter stays open for each picture. Faster freezes motion; slower lets in more light.',
         short: 'How long the shutter stays open.',
         value: '1/250',
-        sidebar: ['Exposure › Shutter'],
+        sidebar: 'In the sidebar, choose Exposure › Shutter.',
         say: 'Shutter to 1/250',
         ask: 'What shutter speed am I at?',
         common: ['1/250', '30"', '180°', 'Bulb'],
@@ -90,7 +89,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'How wide the lens opens. A lower f-number lets in more light and blurs the background more.',
         short: 'How wide the lens opens.',
         value: 'f/2.8',
-        sidebar: ['Exposure › Aperture'],
+        sidebar: 'In the sidebar, choose Exposure › Aperture.',
         say: 'Aperture to f/2.8',
         ask: "What's the aperture?",
         common: ['f/2.8', 'f/8', 'Auto'],
@@ -100,7 +99,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: "The sensor's sensitivity. Higher is brighter in low light, with more noise.",
         short: "The sensor's sensitivity to light.",
         value: 'ISO 800',
-        sidebar: ['Exposure › ISO'],
+        sidebar: 'In the sidebar, choose Exposure › ISO.',
         say: 'Set ISO to 800',
         ask: "What's my ISO?",
         common: ['ISO 100', 'ISO 800', 'Auto'],
@@ -109,7 +108,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority).',
         short: 'Manual, priority modes, program or auto.',
         value: 'Manual',
-        sidebar: ['Exposure › Mode'],
+        sidebar: 'In the sidebar, choose Exposure › Mode.',
         say: 'Switch to manual',
         ask: 'What exposure mode is it in?',
         common: ['Manual', 'Aperture priority', 'Shutter priority', 'Program'],
@@ -119,7 +118,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: "Makes the picture brighter or darker than the camera's meter would choose, in stops. It applies when the camera sets part of the exposure itself.",
         short: 'Brighter or darker than the meter, in stops.',
         value: '+0.7',
-        sidebar: ['Exposure › Exposure comp.'],
+        sidebar: 'In the sidebar, choose Exposure › Exposure comp.',
         say: 'Compensation to plus two thirds',
         ask: "What's exposure compensation at?",
         common: ['+0.7', '0.0', '-1.0'],
@@ -132,7 +131,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Which part of the frame the camera measures light from.',
         short: 'Which part of the frame is metered.',
         value: 'Spot',
-        sidebar: ['Exposure › Metering'],
+        sidebar: 'In the sidebar, choose Exposure › Metering.',
         say: 'Spot metering',
         ask: 'How is it metering?',
         common: ['Multi', 'Center-weighted', 'Spot'],
@@ -141,7 +140,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Whether the camera is set up for photos or for video. Taking a photo or starting a recording switches it for you and switches it back.',
         short: 'Whether the camera shoots photos or video.',
         value: 'video',
-        sidebar: ['Recording › Photo or Movie'],
+        sidebar: 'In the sidebar, click Photo or Movie at the top of Recording.',
         say: 'Switch to video',
         ask: 'Is it in photo or video mode?',
         common: ['photo', 'video'],
@@ -159,7 +158,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Which light the camera corrects colour for: a preset such as Daylight, auto, or a temperature in Kelvin.',
         short: 'The light the camera corrects colour for.',
         value: 'Daylight',
-        sidebar: ['Exposure › White balance'],
+        sidebar: 'In the sidebar, choose Exposure › White balance.',
         say: 'White balance to daylight',
         ask: "What's the white balance?",
         common: ['Auto', 'Daylight', 'Shade', 'Cloudy', 'Tungsten', 'Color Temperature'],
@@ -168,7 +167,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'White balance as a temperature in Kelvin: lower is cooler (bluer), higher is warmer. It applies only while [white balance](#white-balance) is `Color Temperature`; under a preset, reading or setting it fails.',
         short: 'White balance as a number in Kelvin.',
         value: 5600,
-        sidebar: ['Exposure › Temperature'],
+        sidebar: 'In the sidebar, choose Exposure › Temperature.',
         say: 'Colour temperature to 5600',
         ask: "What's the colour temperature?",
         before: { id: 'whiteBalance', value: 'Color Temperature' },
@@ -197,7 +196,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'How the camera focuses: once and lock (AF-S), keep following the subject (AF-C), or by hand (MF).',
         short: 'Single, continuous or manual focus.',
         value: 'AF-C',
-        sidebar: ['Focus › Mode'],
+        sidebar: 'In the sidebar, choose Focus › Mode.',
         say: 'Continuous autofocus',
         ask: "What's the focus mode?",
         common: ['AF-S', 'AF-C', 'MF'],
@@ -206,7 +205,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Where in the frame autofocus looks: the whole frame, a zone, or a spot.',
         short: 'Where in the frame autofocus looks.',
         value: 'Zone',
-        sidebar: ['Focus › Area'],
+        sidebar: 'In the sidebar, choose Focus › Area.',
         say: 'Zone focus area',
         ask: 'Which focus area is it using?',
         common: ['Wide', 'Zone', 'Center', 'Spot M', 'Tracking'],
@@ -215,7 +214,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Whether autofocus finds and follows a subject, such as a face or an eye, on its own.',
         short: 'Whether autofocus finds a subject itself.',
         value: 'On',
-        sidebar: ['Focus › Eye tracking'],
+        sidebar: 'In the sidebar, switch Focus › Eye tracking on or off.',
         say: 'Turn on subject detection',
         ask: 'Is subject detection on?',
         common: ['On', 'Off'],
@@ -224,7 +223,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'What subject detection looks for: people, animals, vehicles.',
         short: 'What subject detection looks for.',
         value: 'Animals',
-        sidebar: ['Focus › Subject', '(shown while Eye tracking is on)'],
+        sidebar: 'In the sidebar, choose Focus › Subject. It shows while Eye tracking is on.',
         say: 'Detect animals',
         ask: 'What is it detecting?',
         common: ['People', 'Animals', 'Birds', 'Vehicles'],
@@ -233,7 +232,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Which eye the camera focuses on when it detects a face.',
         short: 'Which eye to focus on.',
         value: 'Left',
-        sidebar: ['Focus › Eye', '(shown while Eye tracking is on)'],
+        sidebar: 'In the sidebar, choose Focus › Eye. It shows while Eye tracking is on.',
         say: 'Focus on the left eye',
         ask: 'Which eye is it using?',
         common: ['Auto', 'Left', 'Right'],
@@ -250,7 +249,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'What a photo is saved as: RAW, JPEG, HEIF, or RAW with a JPEG or HEIF beside it.',
         short: 'RAW, JPEG, HEIF, or RAW with a JPEG.',
         value: 'RAW+JPEG',
-        sidebar: ['Recording › Photo › Format'],
+        sidebar: 'In the sidebar, choose Recording › Photo › Format.',
         say: 'Shoot RAW plus JPEG',
         ask: 'What format are photos saved in?',
         common: ['RAW', 'JPEG', 'HEIF', 'RAW+JPEG', 'RAW+HEIF', 'JPEG Fine'],
@@ -260,7 +259,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'The pixel size of JPEG and HEIF photos.',
         short: 'The pixel size of JPEG and HEIF photos.',
         value: 'Large',
-        sidebar: ['Recording › Photo › Size'],
+        sidebar: 'In the sidebar, choose Recording › Photo › Size.',
         say: 'Large photos',
         ask: 'What size are the photos?',
         common: ['Large', 'Medium', 'Small'],
@@ -270,7 +269,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'The shape of the photo, or a crop of the sensor.',
         short: 'The shape of the photo.',
         value: '16:9',
-        sidebar: ['Recording › Photo › Aspect'],
+        sidebar: 'In the sidebar, choose Recording › Photo › Aspect.',
         say: 'Aspect ratio sixteen by nine',
         ask: "What's the aspect ratio?",
         common: ['3:2', '16:9', '4:3', '1:1'],
@@ -279,7 +278,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'How much a JPEG is compressed: finer keeps more detail in a bigger file.',
         short: 'How much a JPEG is compressed.',
         value: 'Fine',
-        sidebar: ['Recording › Photo › JPEG quality'],
+        sidebar: 'In the sidebar, choose Recording › Photo › JPEG quality.',
         say: 'Fine JPEG quality',
         ask: "What's the JPEG quality?",
         common: ['Extra Fine', 'Fine', 'Standard', 'Normal'],
@@ -328,7 +327,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'The codec and file type a recording is saved in.',
         short: 'The codec and file type of a recording.',
         value: 'XAVC S 4K',
-        sidebar: ['Recording › Video › Format'],
+        sidebar: 'In the sidebar, choose Recording › Video › Format.',
         say: 'Record XAVC S 4K',
         ask: 'What video format is it?',
         common: ['XAVC S 4K', 'XAVC HS 4K', 'H.265 10-bit (MOV)', 'ProRes 422 HQ 10-bit (MOV)'],
@@ -340,7 +339,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'The frame size of a recording (Canon, Nikon) or its bit rate and colour sampling (Sony). On Sony, 4K or HD is part of the [video format](#video-format).',
         short: 'Frame size, or bit rate on Sony.',
         value: '3840x2160',
-        sidebar: ['Recording › Video › Quality'],
+        sidebar: 'In the sidebar, choose Recording › Video › Quality.',
         say: 'Video quality to 3840 by 2160',
         ask: "What's the video quality?",
         common: ['3840x2160', '1920x1080', '100M 4:2:0 10-bit'],
@@ -350,7 +349,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Frames per second. Names follow the camera: Nikon lists real frequencies (`29.97p`, `23.98p`), while Sony lists both `24p` and `23.98p`.',
         short: 'Frames per second.',
         value: '23.98p',
-        sidebar: ['Recording › Video › Frame rate'],
+        sidebar: 'In the sidebar, choose Recording › Video › Frame rate.',
         say: 'Frame rate to 23.98',
         ask: "What's the frame rate?",
         common: ['23.98p', '24p', '25p', '29.97p', '59.94p', '120p'],
@@ -359,7 +358,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Whether a recording has sound.',
         short: 'Whether a recording has sound.',
         value: 'On',
-        sidebar: ['Recording › Video › Audio'],
+        sidebar: 'In the sidebar, choose Recording › Video › Audio.',
         say: 'Record sound',
         ask: 'Is it recording sound?',
         common: ['On', 'Off', 'On (manual level)'],
@@ -368,7 +367,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Zooming past the lens inside the camera: Clear Image Zoom, Hi-Res Zoom, digital teleconverters.',
         short: 'Zooming past the lens, in the camera.',
         value: 'Off',
-        sidebar: ['Lens › Digital zoom'],
+        sidebar: 'In the sidebar, choose Lens › Digital zoom.',
         say: 'Turn off digital zoom',
         ask: 'Is digital zoom on?',
         common: ['Off', 'Clear Image Zoom', 'Digital Zoom'],
@@ -377,7 +376,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'The size and quality of live-view pictures: sharper, or faster.',
         short: 'Sharper or faster live-view pictures.',
         value: 'High',
-        sidebar: ['Under the picture:', 'click HQ or LQ.'],
+        sidebar: 'Under the picture, click HQ or LQ to switch between high and low.',
         say: 'High quality live view',
         ask: "What's the live-view quality?",
         common: ['Low', 'Medium', 'High'],
@@ -406,6 +405,10 @@ interface ExtraInput {
 interface ExtraGroup {
     title: string
     text?: string
+    studio?: string[]
+    /** The inputs of the tool call, checked like the main one, then lines after it. */
+    input?: Input
+    mcpAfter?: string[]
     cli?: string[]
     slate?: string[]
 }
@@ -452,7 +455,7 @@ const operations: Record<string, Example> = {
         short: 'List the cameras plugged in.',
         what: 'Lists the cameras plugged in over USB, without opening any of them.',
         studio: {
-            where: ['The camera pill above the picture', 'shows the camera Studio found.', 'Studio holds one camera at a time.'],
+            where: ['The camera pill above the picture names the camera Studio found. Studio holds one camera at a time.'],
         },
         ask: 'Which cameras are plugged in?',
         cli: ['npx darkgrade cameras'],
@@ -471,10 +474,8 @@ const operations: Record<string, Example> = {
         what: 'Opens the camera so you can control it. Everything else on these pages needs an open camera.',
         studio: {
             where: [
-                'Plug the camera in over USB.',
-                'Studio connects on its own.',
-                'By hand: click the camera pill',
-                'above the picture, then Connect.',
+                'Plug the camera in over USB. Studio connects on its own.',
+                'To connect by hand, click the camera pill above the picture, then Connect.',
             ],
         },
         ask: 'Connect to my camera',
@@ -494,7 +495,7 @@ const operations: Record<string, Example> = {
             },
         ],
         notes: [
-            'On a Mac, if connecting fails with an access or busy error, the system has claimed the camera first: see [Prepare your computer](/slate/getting_started/installation#prepare-your-computer). Studio handles this for you.',
+            'On a Mac, if connecting fails with an access or busy error, the system has claimed the camera first. Studio handles this for you; for the CLI see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open), and for Slate [Prepare your computer](/slate/getting_started/installation#prepare-your-computer).',
         ],
     },
     getInfo: {
@@ -502,7 +503,7 @@ const operations: Record<string, Example> = {
         short: 'Make, model, firmware and connection.',
         what: "Reads the camera's make, model and firmware version, and how it is connected.",
         studio: {
-            where: ['Click the camera pill above the', 'picture for its details.'],
+            where: ['The camera pill above the picture names the camera. Click it for its details.'],
             say: ['Which camera is this?'],
         },
         ask: 'Which camera is this?',
@@ -515,10 +516,8 @@ const operations: Record<string, Example> = {
         what: "Reads every setting's current value and the values it accepts, which operations the camera can do right now (with the reason when it can't), and the lens. Read it before you change anything: a camera only accepts the values it lists here.",
         studio: {
             where: [
-                'The sidebar lists every setting',
-                'your camera offers right now.',
-                'A greyed-out one cannot change',
-                'in the current mode.',
+                'The sidebar shows the settings your camera reports, each with its current value. Open one to see the values it takes right now.',
+                'A greyed-out setting cannot change in the current mode.',
             ],
             say: ['What are my settings?'],
         },
@@ -536,17 +535,17 @@ const operations: Record<string, Example> = {
     setControl: {
         title: 'Set any setting',
         short: 'Change a setting by its id.',
-        what: 'Changes any setting by its id and returns what the camera reports afterwards. Use it when the setting is chosen at run time; otherwise each setting has its own call on its own page.',
+        what: 'Changes any setting by its id and answers with what the camera reports afterwards. It is for scripts and code that pick the setting as they run. Every setting also has a section of its own, linked under Setting ids below.',
         studio: {
             say: ['Set drive mode to single'],
-            after: ['Any setting works by name, also', 'those not in the sidebar.'],
+            after: ['Any setting works by name, including those that are not in the sidebar.'],
         },
         ask: 'Set ISO to 800',
         input: { id: 'iso', value: 'ISO 800' },
         cli: ["npx darkgrade camera set-control iso 'ISO 800'"],
         slate: ["const state = await camera.setControl('iso', 'ISO 800')", "console.log(state.value) // 'ISO 800'"],
         inputs: {
-            id: 'A setting id, such as `iso`. The ids are listed under Setting ids, below.',
+            id: 'A setting id, such as `iso`: see Setting ids, below.',
             value: "One of the setting's allowed values: text, or a number for colour temperature and audio level.",
             framesPerSecond:
                 'Only for shutter speed, and only to convert between a shutter angle and a duration.',
@@ -560,12 +559,7 @@ const operations: Record<string, Example> = {
         short: 'Bring back a camera that stopped answering.',
         what: 'Brings back a camera that stopped answering, in software: it tries a fresh connection, then a camera reset, then a USB port reset, and stops at the first that works. Nothing is unplugged or power-cycled.',
         studio: {
-            where: [
-                'Studio reconnects on its own',
-                'when the camera stops answering.',
-                'The camera pill then reads',
-                'Reconnecting…',
-            ],
+            where: ['Studio reconnects on its own when the camera stops answering. Meanwhile the camera pill reads Reconnecting…'],
         },
         ask: 'My camera stopped answering. Recover it',
         cli: ['npx darkgrade camera recover'],
@@ -592,10 +586,8 @@ const operations: Record<string, Example> = {
         what: 'Closes the camera and puts it back the way it was.',
         studio: {
             where: [
-                'Click the camera pill above the',
-                'picture, then Disconnect.',
-                'Quitting Studio or unplugging',
-                'the camera closes it too.',
+                'Click the camera pill above the picture, then Disconnect.',
+                'Quitting Studio or unplugging the camera closes it too.',
             ],
         },
         ask: 'Disconnect the camera',
@@ -610,7 +602,7 @@ const operations: Record<string, Example> = {
         title: 'Autofocus',
         short: 'Focus once and say whether it locked.',
         what: "Focuses once, using the camera's current focus area, and tells you whether focus locked.",
-        studio: { where: ['Click Autofocus under the picture,', 'or press F.'], say: ['Focus'] },
+        studio: { where: ['Click Autofocus under the picture, or press F.'], say: ['Focus'] },
         ask: 'Focus',
         cli: ['npx darkgrade camera autofocus'],
         slate: ['const result = await camera.autofocus()', "// 'acquired', 'not-acquired' or 'unknown'"],
@@ -621,7 +613,7 @@ const operations: Record<string, Example> = {
         title: 'Focus on a point',
         short: 'Focus on a spot in the frame.',
         what: 'Moves the focus point to a spot in the picture and focuses there. The spot is two numbers from 0 to 1: `0, 0` is the top-left corner and `1, 1` the bottom-right.',
-        studio: { where: ['Click the picture where you', 'want focus.'], say: ['Focus on the background'] },
+        studio: { where: ['Click the picture where you want focus.'], say: ['Focus on the background'] },
         ask: 'Focus on the middle of the frame',
         input: { x: 0.5, y: 0.5 },
         cli: [
@@ -694,12 +686,13 @@ const operations: Record<string, Example> = {
         short: 'Zoom in or out until stopped.',
         what: 'Zooms in or out like holding the zoom rocker, until you stop it.',
         studio: {
-            where: ['Sidebar › Lens: hold Zoom in or', 'Zoom out. Let go to stop.'],
+            where: ['In the sidebar, under Lens, hold the zoom-in or zoom-out button. Let go to stop.'],
             say: ['Zoom in'],
             after: ['A spoken zoom lasts half a second.'],
         },
         ask: 'Zoom in slowly',
         input: { direction: 'in', speed: 'slow' },
+        mcpAfter: ['', 'The zoom runs until camera_stop_zoom, or for 10 seconds.'],
         cli: [
             '# Holds until Ctrl-C or --duration (1s or more),',
             '# then stops the zoom.',
@@ -716,7 +709,7 @@ const operations: Record<string, Example> = {
         title: 'Stop zooming',
         short: 'Stop the zoom.',
         what: 'Stops a zoom that [Start zooming](#start-zooming) began.',
-        studio: { where: ['Let go of the zoom button.', 'A spoken zoom stops by itself.'] },
+        studio: { where: ['Let go of the zoom button. A spoken zoom stops by itself.'] },
         ask: 'Stop zooming',
         cli: [
             '# Rarely needed here: start-zoom stops the zoom itself',
@@ -733,7 +726,11 @@ const operations: Record<string, Example> = {
         title: 'Take a photo',
         short: 'Take one photo and get its file name.',
         what: 'Takes one photo and returns once the camera has saved it, with its file name and size.',
-        studio: { where: ['Click Take photo under the', 'picture, or press Return.'], say: ['Take a photo'] },
+        studio: {
+            where: ['Click Take photo under the picture, or press Return. The photo is copied to your Mac too.'],
+            say: ['Take a photo'],
+            after: ['A photo taken by voice stays on the card.'],
+        },
         ask: 'Take a photo',
         cli: ['npx darkgrade camera take-photo'],
         slate: ['const photo = await camera.takePhoto()', "// { destination: 'card', mediaId, name, sizeBytes }"],
@@ -741,6 +738,15 @@ const operations: Record<string, Example> = {
             {
                 title: 'Get the photo on your computer',
                 text: 'Ask for the photo to come to the computer too. It is still saved on the card, unless you choose `computerOnly`.',
+                studio: [
+                    'The Take photo button does this every time: the photo is also copied to Darkgrade Studio in your Pictures folder.',
+                    'A photo taken by voice stays on the card.',
+                ],
+                input: { destination: 'computer' },
+                mcpAfter: [
+                    '',
+                    "Claude gets the photo's name and size, not the picture. Studio's server does not save the file; your own server saves it where its saveFile says.",
+                ],
                 cli: [
                     "# Saved in this folder under the camera's own file name.",
                     '# --output picks another name.',
@@ -761,13 +767,14 @@ const operations: Record<string, Example> = {
             download:
                 'Default true. False keeps every byte of the photo on the camera. Only with destination `card`.',
             rawCompression: 'RAW compression for this photo only, put back afterwards, such as `Lossless`.',
-            includeInfo: "Also return the camera's own description of the photo, as `info`.",
+            includeInfo:
+                "Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset)), as `info`.",
         },
         notes: [
             'The shutter command is sent once. If the camera never confirms the photo, you get an error, never a second photo.',
             'Refused while the camera is recording.',
             'A camera in video mode is switched to photo mode for the shot, and switched back afterwards.',
-            "In Studio, the Take photo button also copies the photo to **Darkgrade Studio** in your Pictures folder ([Take a photo](/studio/shooting#take-a-photo)). A photo taken by voice or through MCP stays on the card: Claude gets its file name and size, not the picture.",
+            'Over MCP, Claude gets the file name and size, never the picture. To show Claude a photo, ask for its [preview](/functionality/media#preview-a-file).',
         ],
     },
     getLiveViewFrame: {
@@ -775,8 +782,8 @@ const operations: Record<string, Example> = {
         short: 'The current picture, as a JPEG.',
         what: 'Reads the picture the camera sees right now as a JPEG, with the focus boxes the camera draws on it.',
         studio: {
-            where: ['The picture in the Studio window', 'is the live view.'],
-            say: ['Am I clipping anywhere?'],
+            where: ['The picture in the Studio window is the live view.'],
+            after: ['To have Studio measure it, click the microphone and ask “Am I clipping anywhere?”'],
         },
         ask: 'What does the camera see?',
         cli: [
@@ -804,7 +811,7 @@ const operations: Record<string, Example> = {
         short: 'Whether the camera is recording.',
         what: 'Tells you whether the camera is recording right now.',
         studio: {
-            where: ['The dot in the camera pill pulses', 'while the camera records.'],
+            where: ['The dot in the camera pill pulses red while the camera records.'],
             say: ['Are we recording?'],
         },
         ask: 'Are we recording?',
@@ -816,7 +823,11 @@ const operations: Record<string, Example> = {
         title: 'Start recording',
         short: 'Start a video recording.',
         what: 'Gets the camera ready (video mode, a card to record to), starts recording, and returns once the camera says it is recording.',
-        studio: { where: ['Click Record video under the', 'picture.'], say: ['Start recording'] },
+        studio: {
+            where: ['Click Record video under the picture.'],
+            say: ['Start recording'],
+            after: ['A take started by voice shows no REC or Stop recording button in Studio. Say “cut” to end it.'],
+        },
         ask: 'Start recording',
         cli: [
             '# Records for 10 seconds, then stops and prints the clip.',
@@ -834,7 +845,11 @@ const operations: Record<string, Example> = {
         title: 'Stop recording',
         short: 'Stop and get the finished clip.',
         what: 'Stops the recording, waits until the finished clip is on the card, puts the camera back as it was, and gives you the clip.',
-        studio: { where: ['Click Stop recording under the', 'picture.'], say: ['Cut'] },
+        studio: {
+            where: ['Click Stop recording under the picture.'],
+            say: ['Cut'],
+            after: ['The button shows only for a take started with Record video. End a take started by voice by saying “cut”.'],
+        },
         ask: 'Stop recording',
         cli: [
             '# Only for a recording started elsewhere:',
@@ -844,7 +859,7 @@ const operations: Record<string, Example> = {
         slate: ['const clip = await camera.stopRecording()', '// { mediaId, name, sizeBytes }'],
         notes: [
             'Always allowed, even while something else is running.',
-            'If the camera stopped but no new clip appeared on the card, you get an error (`CameraClipNotFoundError` in Slate).',
+            'If the camera stopped but no new clip appeared on the card, you get an error ([`CameraClipNotFoundError`](/slate/reference/errors#cameraclipnotfounderror) in Slate).',
         ],
     },
     getCardStatus: {
@@ -852,7 +867,7 @@ const operations: Record<string, Example> = {
         short: 'Free space, photos and recording time left.',
         what: 'For each card slot: the free space, how many photos still fit and how much recording time is left, as the camera reports them now.',
         studio: {
-            where: ['The camera pill shows the space', 'left. Click it for the photos', 'and video that still fit.'],
+            where: ['The camera pill shows the space left on the card. Click it for the photos and video that still fit.'],
             say: ['How much space is left?'],
         },
         ask: 'How much space is left on the card?',
@@ -863,7 +878,7 @@ const operations: Record<string, Example> = {
         title: 'List photos and clips',
         short: 'The photos and clips on the card, newest first.',
         what: 'Lists the photos and clips on the card, newest first. Each has an id that the preview and the download take.',
-        studio: { where: ['Sidebar › Card lists the files', 'on the card.'], say: ["What's on the card?"] },
+        studio: { where: ['In the sidebar, open Card to see the files on the card.'], say: ["What's on the card?"] },
         ask: "What's on the card?",
         cli: ['npx darkgrade camera list-media --json'],
         slate: ['const items = await camera.listMedia() // newest first'],
@@ -876,7 +891,7 @@ const operations: Record<string, Example> = {
         title: 'Preview a file',
         short: 'A small JPEG of a photo or clip.',
         what: 'Gets a JPEG picture of a photo or clip on the card: a small thumbnail, or a larger preview where the camera has one.',
-        studio: { where: ['Sidebar › Card: click a file to', 'open it large.'] },
+        studio: { where: ['In the sidebar, open Card and click a file to see it large.'] },
         ask: 'Show me the last photo',
         mcpBefore: ['→ camera_list_media {}', '  then, with the id of the newest item:'],
         input: { id: '…', size: 'preview' },
@@ -901,15 +916,18 @@ const operations: Record<string, Example> = {
         short: 'Copy a photo or clip off the card.',
         what: 'Copies a photo or clip off the card to your computer. Nothing on the card is deleted or changed.',
         studio: {
-            where: ['Sidebar › Card: hover over a file', 'and click the download arrow,', 'or click Download all.'],
+            where: [
+                'In the sidebar, open Card, hover over a file and click its download arrow. Download all copies every file.',
+                'Files go to the folder named at the bottom of Card: Darkgrade Studio in your Pictures folder, unless you change it.',
+            ],
         },
         ask: 'Download the last clip',
         mcpBefore: ['→ camera_list_media {}', '  then, with the id of the newest item:'],
         input: { id: '…' },
-        mcpAfter: ['', "Claude gets the file's name and size, not the file.", "Studio's server does not save it: see the note below."],
+        mcpAfter: ['', "Claude gets the file's name and size, not the file."],
         cli: [
             listMediaId,
-            '# Always pass --output: a download has no file name of its own.',
+            '# Pass --output: a download has no file name of its own.',
             'npx darkgrade camera download-media "$ID" --output clip.mp4',
         ],
         slate: [
@@ -922,7 +940,7 @@ const operations: Record<string, Example> = {
         more: [
             {
                 title: 'Progress and cancel',
-                text: 'Slate reports progress as the file arrives and can cancel part-way. The CLI and MCP run a download to the end.',
+                text: 'Slate reports progress as the file arrives and can cancel part-way. MCP and the CLI run a download to the end.',
                 slate: [
                     'const controller = new AbortController()',
                     'const bytes = await camera.downloadMedia(item.id, {',
@@ -942,9 +960,9 @@ const operations: Record<string, Example> = {
             { name: 'signal', type: 'AbortSignal', description: 'Cancels the download between parts.' },
         ],
         returns:
-            "The file's bytes in Slate. The CLI saves them as `<id>-download` unless `--output` names a file, so always pass `--output` for clips and RAW photos.",
+            "The file's bytes in Slate. The CLI saves them as `<id>-download` (`<id>-download.jpg` for a JPEG) unless `--output` names a file, so pass `--output` for clips and RAW photos.",
         notes: [
-            "Over MCP the file's bytes are not sent to Claude, and Studio's server does not save them: the reply names the file and its size. To get a file onto disk, use Studio's Card section, the CLI or Slate, or give your own server a [`saveFile`](/ai/server#save-photos-and-downloads).",
+            "Over MCP the file is not sent to Claude, and Studio's server does not save it. To get a file onto disk, use Studio's Card section, the CLI or Slate, or give your own server a [`saveFile`](/ai/server#save-photos-and-downloads).",
         ],
     },
     getBattery: {
@@ -952,7 +970,7 @@ const operations: Record<string, Example> = {
         short: 'Charge, minutes left and power source.',
         what: 'Reads the battery level, the minutes the camera expects to last, and whether it runs on battery, USB or mains power.',
         studio: {
-            where: ['The camera pill shows the battery.', 'Click it for the time left.'],
+            where: ['The camera pill shows the battery. Click it for the time left.'],
             say: ["How's the battery?"],
         },
         ask: "How's the battery?",
@@ -966,7 +984,7 @@ const operations: Record<string, Example> = {
         short: "Set the camera's date and time.",
         what: "Sets the camera's date and time, to now unless you give a time, so file dates line up with your computer's.",
         studio: {
-            where: ["Studio sets the camera's clock", 'from your Mac when it connects,', 'then once an hour.'],
+            where: ["Studio sets the camera's clock from your Mac when it connects, then once an hour."],
         },
         ask: "Set the camera's clock",
         cli: [
@@ -977,7 +995,7 @@ const operations: Record<string, Example> = {
         ],
         slate: ['await camera.setClock() // now', "await camera.setClock(new Date('2026-12-03T09:00:00'))"],
         inputs: {
-            moment: 'The date and time to set. Now when left out. A `Date` in Slate; ISO 8601 text, such as `2026-12-03T09:00:00`, on the CLI and MCP.',
+            moment: 'The date and time to set. Now when left out. A `Date` in Slate; ISO 8601 text, such as `2026-12-03T09:00:00`, in MCP and on the CLI.',
         },
     },
 }
@@ -1005,8 +1023,8 @@ const eventsSection: CustomSection = {
         'The camera says when a setting changes on it, for example when someone turns a dial, and when a new photo or clip lands on the card. An event says that something changed, not what: read the settings or the file list again to find out.',
         '',
         tabs({
-            studio: ['Studio updates by itself when a', 'setting changes on the camera,', 'and lists new photos and clips', 'as they land.'],
-            mcp: ['There is no tool for events.', 'Read the camera again:', '', '→ camera_get_capabilities {}', '→ camera_list_media {}'],
+            studio: ['Studio updates by itself when a setting changes on the camera, and lists new photos and clips as they land.'],
+            mcp: ['There is no tool for events. Read the camera again:', '', '→ camera_get_capabilities {}', '→ camera_list_media {}'],
             cli: eventsCli,
             slate: eventsSlate,
         }),
@@ -1036,7 +1054,7 @@ const categories: Category[] = [
     {
         slug: 'connection',
         title: 'Connect and read capabilities',
-        sidebar: ['Connection'],
+        sidebar: 'Connection',
         description:
             'Find attached cameras, open one, ask what it can do right now, set any setting by id, and recover a camera that stopped answering.',
         intro: 'Start here: find the camera, open it, and ask what it offers. What a camera can do depends on its model, its mode and its lens, so read [What the camera can do](#what-the-camera-can-do) before changing anything.',
@@ -1063,7 +1081,7 @@ const categories: Category[] = [
     {
         slug: 'zoom',
         title: 'Zoom and stabilisation',
-        sidebar: ['Zoom and stabilisation'],
+        sidebar: 'Zoom and stabilisation',
         description:
             'Zoom a power-zoom lens to a focal length or like a zoom rocker, digital zoom, and lens and in-body stabilisation.',
         intro: `Zoom a power-zoom lens to a focal length or like a zoom rocker, and set digital zoom and stabilisation. Zooming needs a power-zoom lens: see ${capabilitiesLink} for whether zoom is available.`,
@@ -1131,16 +1149,9 @@ const categories: Category[] = [
     },
 ]
 
-const settingsIntro = `Your camera offers only some of the values listed here, and it refuses the rest: see ${capabilitiesLink} for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).`
+const settingsIntro = `Your camera takes only the values it offers right now and refuses the rest: ${capabilitiesLink} lists them. Every change answers with the value the camera reports afterwards, so you know it took.`
 const readingNote =
-    "Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it."
-const connectionTip = [
-    '<Tip>',
-    '  Each example has a tab per product: **Studio**, **MCP**, the **CLI** and **Slate**. Pick yours once and every example follows.',
-    '</Tip>',
-    '',
-    "In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes. On [your own server](/ai/server#what-differs-from-studio), every tool except `camera_discover` also takes `camera`. Each CLI command opens the camera, does one thing and closes it.",
-].join('\n')
+    "Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it."
 
 // ------------------------------------------------------------------------- field descriptions the source lacks
 
@@ -1188,7 +1199,8 @@ const fieldDocs: Record<string, string> = {
     'Photo.mediaId':
         "The photo's id on the card, the same one the file list gives it. Left out for `computerOnly`, and on a camera that cannot list its card.",
     'Photo.sizeBytes': 'The size of the file, in bytes.',
-    'Photo.info': "With `includeInfo`: the camera's own description of the photo.",
+    'Photo.info':
+        "With `includeInfo`: the camera's own description of the photo, a PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset).",
     data: "The photo's bytes, for `computer` and `computerOnly`.",
     focusFrames: "The camera's focus, face and tracking boxes; empty when it draws none.",
     'FocusFrame.kind': "What the box marks: the camera's focus area, a detected face, or a tracked subject.",
@@ -1506,12 +1518,19 @@ function valuesBlock(id: ControlId): string {
 
 const said = (phrase: string) => `“${phrase}”`
 const asked = (phrase: string) => `“${phrase.replace(/[^.?!]$/, '$&.')}”`
-const microphone = 'click the microphone and say:'
+const microphone = 'click the microphone and'
 
+/** `say “Focus”.` or `ask “Are we recording?”`: a question is asked, and ends the line itself. */
+const spoken = (phrases: string[]) => {
+    const question = phrases.every(phrase => phrase.endsWith('?'))
+    return `${question ? 'ask' : 'say'} ${phrases.map(said).join(' or ')}${question ? '' : '.'}`
+}
+
+/** A Studio tab is a few sentences, one a line: where it is on screen, then what to say. */
 function studioLines(tab: StudioTab): string[] {
     return [
         ...(tab.where ?? []),
-        ...(tab.say ? [tab.where ? `Or ${microphone}` : `C${microphone.slice(1)}`, ...tab.say.map(said)] : []),
+        ...(tab.say ? [`${tab.where ? `Or ${microphone}` : `C${microphone.slice(1)}`} ${spoken(tab.say)}`] : []),
         ...(tab.after ?? []),
     ]
 }
@@ -1525,40 +1544,25 @@ const studioOwned = new Set(['discover', 'connect', 'disconnect', 'recover'])
 function mcpLines(name: string, example: Example): string[] {
     if (studioOwned.has(name))
         return [
-            "Studio's server has no tool for",
-            'this: Studio holds the camera.',
-            'On your own server:',
+            'Studio holds the camera itself, so its server has no tool for this. On your own server:',
             '',
             tool(name, name === 'discover' ? {} : { camera: 'main', ...example.input }),
         ]
-    return [`Ask Claude: ${asked(example.ask)}`, '', ...(example.mcpBefore ?? []), ...(example.input || !example.mcpBefore ? [tool(name, example.input)] : []), ...(example.mcpAfter ?? [])]
-}
-
-/** Prose in a Studio tab. The page wraps text fences itself, so lines stay whole. */
-function wrapped(lines: string[], width = 1000): string[] {
-    return lines.flatMap(line => {
-        if (line.length <= width || line.startsWith('→')) return [line]
-        const rows: string[] = []
-        for (const word of line.split(' ')) {
-            const last = rows[rows.length - 1]
-            if (last !== undefined && `${last} ${word}`.length <= width) rows[rows.length - 1] = `${last} ${word}`
-            else rows.push(word)
-        }
-        return rows
-    })
+    return [`Ask Claude: ${asked(example.ask)}`, ...(example.mcpBefore ?? []), ...(example.input || !example.mcpBefore ? [tool(name, example.input)] : []), ...(example.mcpAfter ?? [])]
 }
 
 /** One call on each product, in the order of the archetypes: Studio, MCP, CLI, Slate. A tab left out is not shown. */
 function tabs(content: { studio?: string[]; mcp?: string[]; cli?: string[]; slate?: string[] }): string {
     const fence = (language: string, title: string, lines: string[] | undefined) => {
         if (!lines) return []
-        const long = lines.find(line => line.length > 75)
+        // The page wraps a text fence like prose, so only code has a line limit.
+        const long = language === 'text' ? undefined : lines.find(line => line.length > 75)
         if (long) throw new Error(`A code line is ${long.length} characters, over 75: ${long}`)
         return ['```' + `${language} ${title}`, ...lines, '```', '']
     }
     return [
         '<CodeGroup>',
-        ...fence('text', 'Studio', content.studio && wrapped(content.studio)),
+        ...fence('text', 'Studio', content.studio),
         ...fence('text', 'MCP', content.mcp),
         ...fence('bash', 'CLI', content.cli),
         ...fence('typescript', 'Slate', content.slate),
@@ -1695,36 +1699,35 @@ function fieldTable(owner: string, fields: Field[]): string[] {
     )
 }
 
-const resultsLink = '[What a tool returns](/ai/results#what-a-tool-returns)'
+const typeLink = (name: string) => `[\`${name}\`](/slate/reference/types#${name.toLowerCase()})`
+const asJson = (what: string) =>
+    `[MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same ${what} as JSON.`
+
+/** What becomes of an operation's bytes on the CLI and over MCP, where the JSON holds `{ file, bytes }` instead. */
+const bytesNotes: Record<string, string> = {
+    takePhoto:
+        "A photo sent to the computer is never inside the JSON: `data` becomes `{ file, bytes }`. The CLI saves the photo in the current folder under the camera's own file name, unless `--output` names a file. Over MCP the photo is not attached.",
+    getLiveViewFrame:
+        'The pictures are never inside the JSON: `jpeg` and `png` become `{ file, bytes }`. MCP attaches the frame for Claude to look at, and your own server the overlay too. The CLI saves the frame as `get-live-view-frame-frame.jpg` and the overlay as `get-live-view-frame-overlay.png`; with `--output frame.jpg`, the overlay goes to `frame-overlay.png`.',
+}
 
 function returnsBlock(name: string, example: Example, found: Declared): string {
     if (found.returns === 'void') return ''
     const lines = ['<Accordion title="What you get back">', '']
-    const files = name in fileRoles
-    const same = `The CLI's \`--json\` and the MCP tools return the same ${found.fields.length ? 'fields' : 'value'} as JSON`
-    const bytes = files
-        ? ' Bytes are never in the JSON: the CLI saves them to a file, MCP attaches pictures, and `{ file, bytes }` takes their place.'
-        : ''
     if (found.literals.length) {
-        lines.push(`One of ${chips(found.literals)}. ${example.returns ?? ''}`.trim(), '', `${same}. ${resultsLink} has the details.`)
+        lines.push(`One of ${chips(found.literals)}. ${example.returns ?? ''}`.trim(), '', asJson('word'))
     } else if (!found.fields.length) {
         if (!example.returns) throw new Error(`${name} returns ${found.returns}: say what that is in returns`)
-        lines.push(example.returns, '', `${resultsLink} has the details for MCP.`)
+        lines.push(example.returns)
     } else {
-        const what = found.list ? `A list of \`${found.owner}\`` : `\`${found.owner}\``
-        const lead =
-            name === 'discover'
-                ? `${what} in Slate, and the same fields from \`camera_discover\`.`
-                : `${what} in Slate. ${same}.${bytes} ${resultsLink} has the details.`
+        const what = found.list ? `a list of ${typeLink(found.owner)}` : `a ${typeLink(found.owner)}`
+        const lead = name === 'discover' ? `Slate returns ${what}, and \`camera_discover\` the same fields.` : `Slate returns ${what}. ${asJson('fields')}`
         lines.push(lead, '', ...fieldTable(found.owner, found.fields))
         for (const field of example.nested ?? []) {
             const nested = nestedFields(found, field)
             lines.push('', found.fields.find(f => f.name === field)?.types.some(t => t.endsWith('[]')) ? `Each entry of \`${field}\`:` : `The fields of \`${field}\`:`, '', ...fieldTable(nested.owner, nested.fields))
         }
-        if (name === 'takePhoto')
-            lines.push('', "The CLI saves a computer photo in the current folder under the camera's own file name, unless `--output` names a file.")
-        if (name === 'getLiveViewFrame')
-            lines.push('', 'Without `--output`, the CLI saves the frame as `get-live-view-frame-frame.jpg` and the overlay as `get-live-view-frame-overlay.png`.')
+        if (bytesNotes[name]) lines.push('', bytesNotes[name]!)
         if (name === 'stopRecording')
             lines.push('', '`npx darkgrade camera start-recording --json` prints `{ "stopped": true, "clip": { … } }` when it ends.')
         if (example.returns) lines.push('', example.returns)
@@ -1733,6 +1736,7 @@ function returnsBlock(name: string, example: Example, found: Declared): string {
     return lines.join('\n')
 }
 
+/** Other words people use for it, then where a developer reads on: one closing line a section. */
 function aliasLine(name: string, title: string): string {
     const heading = title.toLowerCase()
     const aliases = (terms.get(name)?.aliases ?? []).filter(
@@ -1745,6 +1749,8 @@ function aliasLine(name: string, title: string): string {
               .join(', ')}.`
         : ''
 }
+
+const closing = (aliases: string, links: string[]) => `${aliases ? `${aliases} ` : ''}Slate reference: ${links.join(' · ')}`
 
 const compact = (lines: string[]) => lines.filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n')
 
@@ -1763,13 +1769,13 @@ function operationSection(name: string): string {
             ? [
                   '<Accordion title="Setting ids">',
                   '',
-                  categories
-                      .flatMap(category =>
-                          (category.settings ?? []).map(
-                              id => `\`${id}\` [${cameraControlDefinitions[id].label}](/functionality/${category.slug}#${slug(cameraControlDefinitions[id].label)})`
-                          )
+                  '| Id | Setting |',
+                  '| --- | --- |',
+                  ...categories.flatMap(category =>
+                      (category.settings ?? []).map(
+                          id => `| \`${id}\` | [${cameraControlDefinitions[id].label}](/functionality/${category.slug}#${slug(cameraControlDefinitions[id].label)}) |`
                       )
-                      .join(' · '),
+                  ),
                   '',
                   '</Accordion>',
               ]
@@ -1783,7 +1789,9 @@ function operationSection(name: string): string {
         '',
         ...(example.more ?? []).flatMap(extra => {
             if (extra.cli) checkCli(`${name}: ${extra.title}`, extra.cli)
-            return [`**${extra.title}.** ${extra.text ?? ''}`.trim(), '', tabs({ cli: extra.cli, slate: extra.slate }), '']
+            if (extra.input) checkTool(name, extra.input)
+            const mcp = extra.input && [tool(name, extra.input), ...(extra.mcpAfter ?? [])]
+            return [`**${extra.title}.** ${extra.text ?? ''}`.trim(), '', tabs({ studio: extra.studio, mcp, cli: extra.cli, slate: extra.slate }), '']
         }),
         inputsBlock(name, example),
         '',
@@ -1793,9 +1801,7 @@ function operationSection(name: string): string {
         '',
         ...(example.notes ?? []).map(note => `- ${note}`),
         '',
-        aliasLine(name, example.title),
-        '',
-        `Slate reference: ${[`[\`${method}\`](/slate/getting_started/camera#${slug(method)})`, ...(example.see ?? [])].join(' · ')}`,
+        closing(aliasLine(name, example.title), [`[\`${method}\`](/slate/getting_started/camera#${slug(method)})`, ...(example.see ?? [])]),
     ])
 }
 
@@ -1821,10 +1827,8 @@ function settingSection(id: ControlId): string {
         '',
         tabs({
             studio: [
-                ...(example.sidebar ? [...(example.sidebar[0]!.startsWith('Under') ? [] : ['In the sidebar:']), ...example.sidebar] : []),
-                example.sidebar ? `Or ${microphone}` : `C${microphone.slice(1)}`,
-                said(example.say),
-                said(example.ask),
+                ...(example.sidebar ? [example.sidebar] : []),
+                `${example.sidebar ? `Or ${microphone}` : `C${microphone.slice(1)}`} say ${said(example.say)}, or ask ${said(example.ask)}`,
             ],
             mcp: [
                 `Ask Claude: ${asked(example.say)}`,
@@ -1842,9 +1846,7 @@ function settingSection(id: ControlId): string {
         '',
         ...(example.notes ?? []).map(note => `- ${note}`),
         '',
-        aliasLine(id, label),
-        '',
-        `Slate reference: [${label}](/slate/reference/settings#${slug(label)})`,
+        closing(aliasLine(id, label), [`[${label}](/slate/reference/settings#${slug(label)})`]),
     ])
 }
 
@@ -1900,7 +1902,7 @@ function page(category: Category): string {
         '| --- | --- |',
         ...sections.map(section => `| [${section.title}](#${slug(section.title)}) | ${cell(section.short)} |`),
         '',
-        category.slug === 'connection' ? connectionTip : readingNote,
+        readingNote,
         '',
         sections.map(section => section.text).join('\n\n'),
         '',
@@ -1950,8 +1952,12 @@ function flagList(command: CommandDefinition, skip: readonly string[] = ['camera
         .join(', ')
 }
 
+/** An argument as the CLI's help writes it; a choice list with a space in it (`3:2 (APS-C crop)`) reads as `<value>`. */
+const argumentPart = (argument: NonNullable<CommandDefinition['arguments']>[number]) =>
+    argument.choices?.some(choice => choice.includes(' ')) ? `<${argument.name}>` : argumentUsage(argument)
+
 const usage = (command: CommandDefinition, prefix = '') =>
-    [`${prefix}${command.name}`, ...(command.arguments ?? []).map(argumentUsage)].map(part => `\`${cell(part)}\``).join(' ')
+    [`${prefix}${command.name}`, ...(command.arguments ?? []).map(argumentPart)].map(part => `\`${cell(part)}\``).join(' ')
 
 /** Where the commands that are not camera operations are documented. */
 const commandHomes: Record<string, { section: string; link: string; does?: string }> = {
@@ -1960,7 +1966,7 @@ const commandHomes: Record<string, { section: string; link: string; does?: strin
     'camera watch': {
         section: 'Events',
         link: '/cli/output#watch-for-events',
-        does: 'Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event", "at"}`',
+        does: 'Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event": …, "at": …}`',
     },
     'telemetry benchmark': { section: 'Diagnostics sharing', link: '/cli/telemetry#benchmark-your-camera' },
     'telemetry status': { section: 'Diagnostics sharing', link: '/cli/telemetry#see-the-sharing-preference' },
@@ -2009,7 +2015,7 @@ function commandReference(): string {
             category.slug === 'connection'
                 ? [
                       '',
-                      '`connect` and `disconnect` exist to match Slate: every other command connects and disconnects by itself. To list cameras without opening one, use [`cameras`](#this-computer).',
+                      '`connect` and `disconnect` exist to match Slate: every other command connects and disconnects by itself. To list cameras without opening one, use [`cameras`](#this-computer). `recover` exits 0 whether or not the camera came back: read `recovered` in its result.',
                   ]
                 : []
         return [`## ${category.sidebar ?? category.title}`, '', table(rows), ...note].join('\n')
@@ -2020,14 +2026,14 @@ function commandReference(): string {
             .map(([line, entry]) => {
                 const command = find(line)
                 const words = line.split(' ')
-                const prefix = words.slice(0, -1).join(' ')
+                const prefix = line === 'camera watch' ? '' : words.slice(0, -1).join(' ')
                 const does = entry.does ?? command.summary
                 const skip = line === 'camera watch' ? ['camera', 'json'] : []
                 return `| ${usage(command, prefix ? `${prefix} ` : '')} | ${cell(does)}. [More](${entry.link})${flagsLine(command, skip)} |`
             })
         const lead =
             section === 'Events'
-                ? ['`camera watch` is a camera command too: it takes `--camera` and `--json`. [Events](/functionality/connection#events) shows the same on every product.', '']
+                ? ['`watch` is a camera command too: run it as `npx darkgrade camera watch`. [Events](/functionality/connection#events) shows the same on every product.', '']
                 : section === 'Diagnostics sharing'
                   ? ['[Benchmark and sharing](/cli/telemetry) explains each of these.', '']
                   : []
@@ -2045,9 +2051,9 @@ function commandReference(): string {
         '',
         generatedNote,
         '',
-        'Camera commands are `npx darkgrade camera <command>`: each opens the camera, does one thing and closes it. The camera tables below leave out the `npx darkgrade camera` in front; the other commands, from [Events](#events) on, are written in full after `npx darkgrade`. Required inputs come in order; the rest are flags.',
+        'Run a camera command as `npx darkgrade camera <command>`: it opens the camera, does one thing and closes it. Run the commands from [This computer](#this-computer) on as `npx darkgrade <command>`. Required inputs come in order; the rest are flags.',
         '',
-        `Every camera command also takes \`--camera VID:PID\`, to choose between several cameras, and \`--json\`, plus the [global flags](/cli#global-flags). \`--duration\` takes \`10s\`, \`2m\` or \`1h\`, from 1 second to 24 hours; a bare number is seconds. [Output and scripting](/cli/output) covers \`--json\`, \`--output\` and the commands that hold.`,
+        `Every camera command also takes \`--camera VID:PID\`, to choose between several cameras, and \`--json\`, written after the command, plus the [global flags](/cli#global-flags). \`--duration\` takes \`10s\`, \`2m\` or \`1h\`, from 1 second to 24 hours; a bare number is seconds. A value that starts with \`-\`, such as an exposure compensation of \`-1.0\`, is read as a flag and cannot be passed today. [Output and scripting](/cli/output) covers \`--json\`, \`--output\` and the commands that hold.`,
         '',
         'On a Mac, if a command fails with an access or busy error, see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open).',
         '',
@@ -2077,7 +2083,7 @@ function toolReference(): string {
         const rows = rowsOf(category).map(row => {
             row.names.forEach(name => placed.add(name))
             const parameters = row.names.flatMap(name => byName.get(name)!.parameters)
-            const own = row.names.some(name => studioOwned.has(name)) ? ' Not served by Studio.' : ''
+            const own = row.names.some(name => studioOwned.has(name)) ? ' Your own server only.' : ''
             const does = row.setting ? `Read or set [${row.title}](${row.link}).` : `[${row.title}](${row.link}). ${row.short}${own}`
             const takes = parameters.length ? `<br/>${row.setting ? 'Set takes' : 'Takes'} ${parameters.map(argumentType).join(', ')}` : ''
             return `| ${row.names.map(name => `\`camera_${snakeCase(name)}\``).join('<br/>')} | ${cell(does)}${takes} |`
@@ -2086,7 +2092,7 @@ function toolReference(): string {
             category.slug === 'connection'
                 ? [
                       '',
-                      'Studio owns the connection, so its server does not serve `camera_discover`, `camera_connect`, `camera_disconnect` or `camera_recover`. Your own server does.',
+                      'Studio holds the camera itself, so its server leaves out `camera_discover`, `camera_connect`, `camera_recover` and `camera_disconnect`.',
                   ]
                 : []
         return [`## ${category.sidebar ?? category.title}`, '', table(rows), ...note].join('\n')
@@ -2105,7 +2111,7 @@ function toolReference(): string {
         '',
         "Every tool is a camera operation in snake_case, with the same argument names as Slate. Served by Studio, tools act on the camera Studio has open. On [your own server](/ai/server#what-differs-from-studio), every tool except `camera_discover` also takes `camera: string`, the name your server knows the camera by.",
         '',
-        'Each tool links to its section in Functionality, with an example and what it returns. An argument with `?` is optional, and a `string` argument also accepts a number. [Results and safety](/ai/results) covers what a tool returns, which tools change the camera and what happens when one fails.',
+        'Each tool links to its section in Functionality, with an example and what it returns. An argument with `?` is optional. A setting\'s `value` must be spelled as its section lists it, and be one your camera offers right now: [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) says which. [Results and safety](/ai/results) covers what a tool returns, which tools change the camera and what happens when one fails.',
         '',
         "Studio also serves tools of its own, such as `adjust_exposure` and `analyze_frame`: see [Studio's own tools](/ai/studio-tools).",
         '',
@@ -2114,7 +2120,7 @@ function toolReference(): string {
         '## Benchmark',
         '',
         table([
-            '| `camera_run_benchmark` | Reads what an idle camera offers (its operations, events and numeric settings) and saves a profile. It takes no photo and records nothing, and can take up to three minutes. Listed on your own server, and it works when your server offers a benchmark; not served by Studio. [More](/ai/server#what-differs-from-studio)<br/>Takes `camera: string` |',
+            '| `camera_run_benchmark` | Reads what an idle camera offers (its operations, events and numeric settings) and saves a profile. It takes no photo and records nothing, and can take up to three minutes. Your own server only, and it fails unless your server offers a benchmark. [More](/ai/server#what-differs-from-studio)<br/>Takes `camera: string` |',
         ]),
         '',
     ].join('\n')

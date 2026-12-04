@@ -4,14 +4,14 @@ sidebarTitle: "What you can do"
 description: "Things to do with a camera Darkgrade runs: shoot by voice in Studio, have Claude direct over MCP, automate with the CLI, and build tethering apps and rigs with Slate."
 ---
 
-Darkgrade sets your camera, focuses, shoots, records and reads the card. Here is what people do with that, grouped by the product they use. Every idea links to the page that gets you started.
+Things to try, grouped by product. Every idea links to the page that gets you started.
 
-| You are | You use | Jump to |
-| --- | --- | --- |
-| A creative who wants to shoot, not configure | Studio, the Mac app | [Shoot with Studio](#shoot-with-studio) |
-| An AI director who wants Claude to run the camera | MCP | [Direct with Claude](#direct-with-claude) |
-| A hacker with scripts and automations | The CLI | [Automate with the CLI](#automate-with-the-cli) |
-| A developer building an app or a rig | Slate | [Build with Slate](#build-with-slate) |
+| You are | Jump to |
+| --- | --- |
+| A creative who wants to shoot, not configure | [Shoot with Studio](#shoot-with-studio) |
+| An AI director who wants Claude to run the camera | [Direct with Claude](#direct-with-claude) |
+| A hacker with scripts and automations | [Automate with the CLI](#automate-with-the-cli) |
+| A developer building an app or a rig | [Build with Slate](#build-with-slate) |
 
 ## Shoot with Studio
 
@@ -40,7 +40,7 @@ For AI directors. Over MCP (the Model Context Protocol, the way AI apps use tool
 
 <CardGroup cols={2}>
   <Card title="Direct a shoot in sentences" icon="clapperboard" href="/ai/prompts">
-    *“Switch to manual, 1/250, f/2.8, ISO 400, then focus on the middle and take a photo.”* Claude sets each one and tells you what the camera read back.
+    *“Switch to manual, 1/250, f/2.8, ISO 400, then focus on the middle and take a photo.”* Claude sets each one and tells you what the camera [read back](/overview/glossary#read-back).
   </Card>
   <Card title="Shoot a focus series" icon="crosshair" href="/ai/prompts#focus-and-shoot">
     *“Take five photos, moving the focus a small step nearer each time.”* Claude alternates the focus and the shutter for you.
@@ -87,7 +87,7 @@ Start with the [CLI quickstart](/cli). [Scripts and automations](/cli/scripting)
 
 ## Build with Slate
 
-For developers. Slate is the TypeScript library the other three are built on. Your code gets every control, the photo's bytes and the camera's events.
+For developers. Slate is the TypeScript library Studio, MCP and the CLI are built on. Your code gets every control, the photo's bytes and the camera's events.
 
 <CardGroup cols={2}>
   <Card title="Tethered shooting" icon="cable" href="/functionality/photos#take-a-photo">
@@ -132,3 +132,5 @@ Start with the [Slate quickstart](/slate/getting_started/quickstart). The guides
     How a request gets from you to the camera, in plain words.
   </Card>
 </CardGroup>
+
+Stuck on the way? [Get help](/overview/help).

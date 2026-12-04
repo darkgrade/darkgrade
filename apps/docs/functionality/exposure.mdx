@@ -7,7 +7,7 @@ description: "Shutter speed, aperture, ISO, exposure mode, exposure compensation
 
 Set and read shutter speed, aperture, ISO and the modes around them. Values are written the same on every brand: `1/250`, `f/2.8`, `ISO 800`.
 
-Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
 | What | Does |
 | --- | --- |
@@ -18,7 +18,7 @@ Your camera offers only some of the values listed here, and it refuses the rest:
 | [Exposure compensation](#exposure-compensation) | Brighter or darker than the meter, in stops. |
 | [Metering](#metering) | Which part of the frame is metered. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Exposure mode
 
@@ -26,11 +26,8 @@ Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of 
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › Mode
-Or click the microphone and say:
-“Switch to manual”
-“What exposure mode is it in?”
+In the sidebar, choose Exposure › Mode.
+Or click the microphone and say “Switch to manual”, or ask “What exposure mode is it in?”
 ```
 
 ```text MCP
@@ -60,9 +57,7 @@ const exposureMode = await camera.getExposureMode() // 'Manual'
 
 </Accordion>
 
-Also called *exposure program*, *shooting mode*, *PASM*, *mode dial*.
-
-Slate reference: [Exposure mode](/slate/reference/settings#exposure-mode)
+Also called *exposure program*, *shooting mode*, *PASM*, *mode dial*. Slate reference: [Exposure mode](/slate/reference/settings#exposure-mode)
 
 ## Shutter speed
 
@@ -70,11 +65,8 @@ How long the shutter stays open for each picture. Faster freezes motion; slower 
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › Shutter
-Or click the microphone and say:
-“Shutter to 1/250”
-“What shutter speed am I at?”
+In the sidebar, choose Exposure › Shutter.
+Or click the microphone and say “Shutter to 1/250”, or ask “What shutter speed am I at?”
 ```
 
 ```text MCP
@@ -106,9 +98,7 @@ Written as `<number>/<number>` `<number>"` `<number>°`, or one of:
 
 </Accordion>
 
-Also called *shutter angle*, *exposure time*.
-
-Slate reference: [Shutter speed](/slate/reference/settings#shutter-speed)
+Also called *shutter angle*, *exposure time*. Slate reference: [Shutter speed](/slate/reference/settings#shutter-speed)
 
 ## Aperture
 
@@ -116,11 +106,8 @@ How wide the lens opens. A lower f-number lets in more light and blurs the backg
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › Aperture
-Or click the microphone and say:
-“Aperture to f/2.8”
-“What's the aperture?”
+In the sidebar, choose Exposure › Aperture.
+Or click the microphone and say “Aperture to f/2.8”, or ask “What's the aperture?”
 ```
 
 ```text MCP
@@ -152,9 +139,7 @@ Written as `f/<number>`, or one of:
 
 </Accordion>
 
-Also called *f number*, *f-stop*, *iris*, *T-stop*.
-
-Slate reference: [Aperture](/slate/reference/settings#aperture)
+Also called *f number*, *f-stop*, *iris*, *T-stop*. Slate reference: [Aperture](/slate/reference/settings#aperture)
 
 ## ISO
 
@@ -162,11 +147,8 @@ The sensor's sensitivity. Higher is brighter in low light, with more noise.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › ISO
-Or click the microphone and say:
-“Set ISO to 800”
-“What's my ISO?”
+In the sidebar, choose Exposure › ISO.
+Or click the microphone and say “Set ISO to 800”, or ask “What's my ISO?”
 ```
 
 ```text MCP
@@ -198,9 +180,7 @@ Written as `ISO <number>` `ISO <number> (extended)` `Multi Frame NR ISO <number>
 
 </Accordion>
 
-Also called *sensitivity*, *exposure index*, *gain*, *EI*.
-
-Slate reference: [ISO](/slate/reference/settings#iso)
+Also called *sensitivity*, *exposure index*, *gain*, *EI*. Slate reference: [ISO](/slate/reference/settings#iso)
 
 ## Exposure compensation
 
@@ -208,11 +188,8 @@ Makes the picture brighter or darker than the camera's meter would choose, in st
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › Exposure comp.
-Or click the microphone and say:
-“Compensation to plus two thirds”
-“What's exposure compensation at?”
+In the sidebar, choose Exposure › Exposure comp.
+Or click the microphone and say “Compensation to plus two thirds”, or ask “What's exposure compensation at?”
 ```
 
 ```text MCP
@@ -247,9 +224,7 @@ Written as `+<number>` `-<number>`, or one of:
 
 - The CLI reads a value that starts with `-` as a flag, so a negative value cannot be set from the CLI today. Use MCP or Slate for those.
 
-Also called *EV*, *exposure comp*, *exposure bias*.
-
-Slate reference: [Exposure compensation](/slate/reference/settings#exposure-compensation)
+Also called *EV*, *exposure comp*, *exposure bias*. Slate reference: [Exposure compensation](/slate/reference/settings#exposure-compensation)
 
 ## Metering
 
@@ -257,11 +232,8 @@ Which part of the frame the camera measures light from.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › Metering
-Or click the microphone and say:
-“Spot metering”
-“How is it metering?”
+In the sidebar, choose Exposure › Metering.
+Or click the microphone and say “Spot metering”, or ask “How is it metering?”
 ```
 
 ```text MCP
@@ -291,6 +263,4 @@ const meteringMode = await camera.getMeteringMode() // 'Spot'
 
 </Accordion>
 
-Also called *metering mode*.
-
-Slate reference: [Metering](/slate/reference/settings#metering)
+Also called *metering mode*. Slate reference: [Metering](/slate/reference/settings#metering)

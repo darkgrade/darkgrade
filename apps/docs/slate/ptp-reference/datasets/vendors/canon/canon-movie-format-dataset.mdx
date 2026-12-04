@@ -1,25 +1,25 @@
 ---
-title: "CanonMovieFormat dataset"
+title: "Canon movie format dataset"
 sidebarTitle: "CanonMovieFormat"
-description: "Canon movie format data, decoded by Slate into CanonMovieFormat. Fields and types as Slate decodes them."
+description: "Canon movie format data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonMovieFormat object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonMovieFormat` object below.
 
 **Used by** [CanonMovieFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd)
 
 ## CanonMovieFormat
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| **key** | `string` | Always | Stable identifier made from the exact record advertised by the camera. |
-| **label** | `string` | Always |  |
-| **resolution** | `string` | Always |  |
-| **frameRate** | `number` | Always |  |
-| **container** | `'MOV' \| 'MP4' \| 'unknown'` | Always |  |
-| **compression** | `'ALL-I' \| 'IPB (Standard)' \| 'IPB (Light)' \| 'unknown'` | Always |  |
-| **wireValues** | `number[]` | Always |  |
+| Field | Type |
+| --- | --- |
+| `key` | `string`<br />Stable identifier made from the exact record advertised by the camera. |
+| `label` | `string` |
+| `resolution` | `string` |
+| `frameRate` | `number` |
+| `container` | `'MOV' \| 'MP4' \| 'unknown'` |
+| `compression` | `'ALL-I' \| 'IPB (Standard)' \| 'IPB (Light)' \| 'unknown'` |
+| `wireValues` | `number[]` |
 
 ## Codec
 

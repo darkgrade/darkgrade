@@ -1,16 +1,16 @@
 ---
-title: "Sony LiveViewDataset"
+title: "Sony live view dataset"
 sidebarTitle: "Sony LiveViewDataset"
-description: "Sony live view data, decoded by Slate into LiveViewDataset. Fields and types as Slate decodes them."
+description: "Sony live view data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the LiveViewDataset object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `LiveViewDataset` object below.
 
 ## LiveViewDataset
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| **liveViewImage** | `Uint8Array` | Always | The whole JPEG; empty when the dataset holds none, or one without its end marker. |
-| **incomplete** | `true` | Optional | The dataset held image bytes, but no JPEG end marker: the picture is incomplete. |
-| **focalFrameInfo** | `Uint8Array` | Optional | Sony FocalFrameInfo bytes, when the frame carries them. |
+| Field | Type |
+| --- | --- |
+| `liveViewImage` | `Uint8Array`<br />The whole JPEG; empty when the dataset holds none, or one without its end marker. |
+| `incomplete`<br />optional | `true`<br />The dataset held image bytes, but no JPEG end marker: the picture is incomplete. |
+| `focalFrameInfo`<br />optional | `Uint8Array`<br />Sony FocalFrameInfo bytes, when the frame carries them. |

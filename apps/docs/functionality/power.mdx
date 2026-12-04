@@ -12,7 +12,7 @@ What powers the camera and how long it will last, and the camera's clock.
 | [Battery](#battery) | Charge, minutes left and power source. |
 | [Set the clock](#set-the-clock) | Set the camera's date and time. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Battery
 
@@ -20,15 +20,12 @@ Reads the battery level, the minutes the camera expects to last, and whether it 
 
 <CodeGroup>
 ```text Studio
-The camera pill shows the battery.
-Click it for the time left.
-Or click the microphone and say:
-“How's the battery?”
+The camera pill shows the battery. Click it for the time left.
+Or click the microphone and ask “How's the battery?”
 ```
 
 ```text MCP
 Ask Claude: “How's the battery?”
-
 → camera_get_battery {}
 ```
 
@@ -44,7 +41,7 @@ const battery = await camera.getBattery()
 
 <Accordion title="What you get back">
 
-`Battery` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`Battery`](/slate/reference/types#battery). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`percent`** · `number` · optional<br/>0–100, when the camera reports a percentage.
 - **`level`** · `"empty"` `"low"` `"medium"` `"high"` `"full"` · optional<br/>The camera's coarse level, when it reports one (Canon reports only this).
@@ -56,9 +53,7 @@ const battery = await camera.getBattery()
 
 - A field the camera does not report is left out, never guessed.
 
-Also called *battery level*, *power level*, *power source*, *charge*.
-
-Slate reference: [`getBattery`](/slate/getting_started/camera#getbattery) · [Will the battery last the take?](/slate/guides/preflight#battery)
+Also called *battery level*, *power level*, *power source*, *charge*. Slate reference: [`getBattery`](/slate/getting_started/camera#getbattery) · [Will the battery last the take?](/slate/guides/preflight#battery)
 
 ## Set the clock
 
@@ -66,14 +61,11 @@ Sets the camera's date and time, to now unless you give a time, so file dates li
 
 <CodeGroup>
 ```text Studio
-Studio sets the camera's clock
-from your Mac when it connects,
-then once an hour.
+Studio sets the camera's clock from your Mac when it connects, then once an hour.
 ```
 
 ```text MCP
 Ask Claude: “Set the camera's clock.”
-
 → camera_set_clock {}
 ```
 
@@ -92,10 +84,8 @@ await camera.setClock(new Date('2026-12-03T09:00:00'))
 
 <Accordion title="Inputs">
 
-- **`moment`** · a date and time · CLI `--moment`<br/>The date and time to set. Now when left out. A `Date` in Slate; ISO 8601 text, such as `2026-12-03T09:00:00`, on the CLI and MCP.
+- **`moment`** · a date and time · CLI `--moment`<br/>The date and time to set. Now when left out. A `Date` in Slate; ISO 8601 text, such as `2026-12-03T09:00:00`, in MCP and on the CLI.
 
 </Accordion>
 
-Also called *sync clock*, *set camera time*.
-
-Slate reference: [`setClock`](/slate/getting_started/camera#setclock)
+Also called *sync clock*, *set camera time*. Slate reference: [`setClock`](/slate/getting_started/camera#setclock)

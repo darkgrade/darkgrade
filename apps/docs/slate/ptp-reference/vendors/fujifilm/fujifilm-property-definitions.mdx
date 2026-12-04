@@ -13,47 +13,47 @@ Slate has no Fujifilm driver: a Fujifilm camera runs on the standard driver, whi
 
 <Accordion title="All 39 properties">
 
-| Property | Code | Access | Description |
-| --- | --- | --- | --- |
-| [FujiFilmSimulation](#fujifilmsimulation-0xd001) | `0xd001` | Read, write | Shooting film simulation code |
-| [FujiDynamicRange](#fujidynamicrange-0xd007) | `0xd007` | Read, write | Shooting dynamic range percentage |
-| [FujiColor](#fujicolor-0xd008) | `0xd008` | Read, write | Shooting color setting, raw Fujifilm value |
-| [FujiColorSpace](#fujicolorspace-0xd00a) | `0xd00a` | Read, write | Shooting color space code |
-| [FujiWhiteBalanceShiftRed](#fujiwhitebalanceshiftred-0xd00b) | `0xd00b` | Read, write | Signed red white-balance shift |
-| [FujiWhiteBalanceShiftBlue](#fujiwhitebalanceshiftblue-0xd00c) | `0xd00c` | Read, write | Signed blue white-balance shift |
-| [FujiColorTemperature](#fujicolortemperature-0xd017) | `0xd017` | Read, write | Shooting color temperature |
-| [FujiImageQuality](#fujiimagequality-0xd018) | `0xd018` | Read, write | Shooting image-format code |
-| [FujiNoiseReduction](#fujinoisereduction-0xd01c) | `0xd01c` | Read, write | Shooting noise reduction, raw Fujifilm code |
-| [FujiGrainEffect](#fujigraineffect-0xd023) | `0xd023` | Read, write | Shooting grain-effect code |
-| [FujiDynamicRangePriority](#fujidynamicrangepriority-0xd02e) | `0xd02e` | Read, write | Dynamic-range priority code |
-| [FujiColorChromeFxBlue](#fujicolorchromefxblue-0xd030) | `0xd030` | Read, write | Shooting Color Chrome FX Blue code |
-| [FujiClarity](#fujiclarity-0xd032) | `0xd032` | Read, write | Shooting clarity, raw Fujifilm value |
-| [FujiSmoothSkin](#fujismoothskin-0xd189) | `0xd189` | Read, write | Shooting smooth-skin effect code |
-| [FujiPresetSlot](#fujipresetslot-0xd18c) | `0xd18c` | Read, write | Select custom preset slot; X-T50 captured slots 1 through 7 |
-| [FujiPresetImageSize](#fujipresetimagesize-0xd18e) | `0xd18e` | Read, write | Selected preset image-size code |
-| [FujiPresetImageQuality](#fujipresetimagequality-0xd18f) | `0xd18f` | Read, write | Selected preset image-quality code |
-| [FujiPresetDynamicRange](#fujipresetdynamicrange-0xd190) | `0xd190` | Read, write | Selected preset dynamic-range percentage |
-| [FujiPresetFilmSimulation](#fujipresetfilmsimulation-0xd192) | `0xd192` | Read, write | Selected preset film-simulation code |
-| [FujiPresetMonochromeWarmCool](#fujipresetmonochromewarmcool-0xd193) | `0xd193` | Read, write | Selected preset warm/cool tone times ten; conditional write |
-| [FujiPresetMonochromeMagentaGreen](#fujipresetmonochromemagentagreen-0xd194) | `0xd194` | Read, write | Selected preset magenta/green tone times ten; conditional write |
-| [FujiPresetGrainEffect](#fujipresetgraineffect-0xd195) | `0xd195` | Read, write | Selected preset grain-effect code |
-| [FujiPresetColorChrome](#fujipresetcolorchrome-0xd196) | `0xd196` | Read, write | Selected preset Color Chrome code |
-| [FujiPresetColorChromeFxBlue](#fujipresetcolorchromefxblue-0xd197) | `0xd197` | Read, write | Selected preset Color Chrome FX Blue code |
-| [FujiPresetSmoothSkin](#fujipresetsmoothskin-0xd198) | `0xd198` | Read, write | Selected preset smooth-skin code |
-| [FujiPresetWhiteBalance](#fujipresetwhitebalance-0xd199) | `0xd199` | Read, write | Selected preset white-balance code, including vendor values above 0x8000 |
-| [FujiPresetWhiteBalanceShiftRed](#fujipresetwhitebalanceshiftred-0xd19a) | `0xd19a` | Read, write | Selected preset signed red white-balance shift |
-| [FujiPresetWhiteBalanceShiftBlue](#fujipresetwhitebalanceshiftblue-0xd19b) | `0xd19b` | Read, write | Selected preset signed blue white-balance shift |
-| [FujiPresetColorTemperature](#fujipresetcolortemperature-0xd19c) | `0xd19c` | Read, write | Selected preset Kelvin temperature; conditional write |
-| [FujiPresetHighlightTone](#fujipresethighlighttone-0xd19d) | `0xd19d` | Read, write | Selected preset signed highlight tone times ten |
-| [FujiPresetShadowTone](#fujipresetshadowtone-0xd19e) | `0xd19e` | Read, write | Selected preset signed shadow tone times ten |
-| [FujiPresetColor](#fujipresetcolor-0xd19f) | `0xd19f` | Read, write | Selected preset signed color value times ten |
-| [FujiPresetSharpness](#fujipresetsharpness-0xd1a0) | `0xd1a0` | Read, write | Selected preset signed sharpness times ten |
-| [FujiPresetHighIsoNoiseReduction](#fujipresethighisonoisereduction-0xd1a1) | `0xd1a1` | Read, write | Selected preset high-ISO noise-reduction code; not a signed times-ten value |
-| [FujiPresetClarity](#fujipresetclarity-0xd1a2) | `0xd1a2` | Read, write | Selected preset signed clarity times ten |
-| [FujiPresetLongExposureNoiseReduction](#fujipresetlongexposurenoisereduction-0xd1a3) | `0xd1a3` | Read, write | Selected preset long-exposure noise-reduction code |
-| [FujiPresetColorSpace](#fujipresetcolorspace-0xd1a4) | `0xd1a4` | Read, write | Selected preset color-space code |
-| [FujiHighlightTone](#fujihighlighttone-0xd320) | `0xd320` | Read, write | Shooting highlight tone, raw Fujifilm value |
-| [FujiShadowTone](#fujishadowtone-0xd321) | `0xd321` | Read, write | Shooting shadow tone, raw Fujifilm value |
+| Property | Description |
+| --- | --- |
+| [`FujiFilmSimulation`](#fujifilmsimulation-0xd001) | `0xd001` Shooting film simulation code. |
+| [`FujiDynamicRange`](#fujidynamicrange-0xd007) | `0xd007` Shooting dynamic range percentage. |
+| [`FujiColor`](#fujicolor-0xd008) | `0xd008` Shooting color setting, raw Fujifilm value. |
+| [`FujiColorSpace`](#fujicolorspace-0xd00a) | `0xd00a` Shooting color space code. |
+| [`FujiWhiteBalanceShiftRed`](#fujiwhitebalanceshiftred-0xd00b) | `0xd00b` Signed red white-balance shift. |
+| [`FujiWhiteBalanceShiftBlue`](#fujiwhitebalanceshiftblue-0xd00c) | `0xd00c` Signed blue white-balance shift. |
+| [`FujiColorTemperature`](#fujicolortemperature-0xd017) | `0xd017` Shooting color temperature. |
+| [`FujiImageQuality`](#fujiimagequality-0xd018) | `0xd018` Shooting image-format code. |
+| [`FujiNoiseReduction`](#fujinoisereduction-0xd01c) | `0xd01c` Shooting noise reduction, raw Fujifilm code. |
+| [`FujiGrainEffect`](#fujigraineffect-0xd023) | `0xd023` Shooting grain-effect code. |
+| [`FujiDynamicRangePriority`](#fujidynamicrangepriority-0xd02e) | `0xd02e` Dynamic-range priority code. |
+| [`FujiColorChromeFxBlue`](#fujicolorchromefxblue-0xd030) | `0xd030` Shooting Color Chrome FX Blue code. |
+| [`FujiClarity`](#fujiclarity-0xd032) | `0xd032` Shooting clarity, raw Fujifilm value. |
+| [`FujiSmoothSkin`](#fujismoothskin-0xd189) | `0xd189` Shooting smooth-skin effect code. |
+| [`FujiPresetSlot`](#fujipresetslot-0xd18c) | `0xd18c` Select custom preset slot; X-T50 captured slots 1 through 7. |
+| [`FujiPresetImageSize`](#fujipresetimagesize-0xd18e) | `0xd18e` Selected preset image-size code. |
+| [`FujiPresetImageQuality`](#fujipresetimagequality-0xd18f) | `0xd18f` Selected preset image-quality code. |
+| [`FujiPresetDynamicRange`](#fujipresetdynamicrange-0xd190) | `0xd190` Selected preset dynamic-range percentage. |
+| [`FujiPresetFilmSimulation`](#fujipresetfilmsimulation-0xd192) | `0xd192` Selected preset film-simulation code. |
+| [`FujiPresetMonochromeWarmCool`](#fujipresetmonochromewarmcool-0xd193) | `0xd193` Selected preset warm/cool tone times ten; conditional write. |
+| [`FujiPresetMonochromeMagentaGreen`](#fujipresetmonochromemagentagreen-0xd194) | `0xd194` Selected preset magenta/green tone times ten; conditional write. |
+| [`FujiPresetGrainEffect`](#fujipresetgraineffect-0xd195) | `0xd195` Selected preset grain-effect code. |
+| [`FujiPresetColorChrome`](#fujipresetcolorchrome-0xd196) | `0xd196` Selected preset Color Chrome code. |
+| [`FujiPresetColorChromeFxBlue`](#fujipresetcolorchromefxblue-0xd197) | `0xd197` Selected preset Color Chrome FX Blue code. |
+| [`FujiPresetSmoothSkin`](#fujipresetsmoothskin-0xd198) | `0xd198` Selected preset smooth-skin code. |
+| [`FujiPresetWhiteBalance`](#fujipresetwhitebalance-0xd199) | `0xd199` Selected preset white-balance code, including vendor values above 0x8000. |
+| [`FujiPresetWhiteBalanceShiftRed`](#fujipresetwhitebalanceshiftred-0xd19a) | `0xd19a` Selected preset signed red white-balance shift. |
+| [`FujiPresetWhiteBalanceShiftBlue`](#fujipresetwhitebalanceshiftblue-0xd19b) | `0xd19b` Selected preset signed blue white-balance shift. |
+| [`FujiPresetColorTemperature`](#fujipresetcolortemperature-0xd19c) | `0xd19c` Selected preset Kelvin temperature; conditional write. |
+| [`FujiPresetHighlightTone`](#fujipresethighlighttone-0xd19d) | `0xd19d` Selected preset signed highlight tone times ten. |
+| [`FujiPresetShadowTone`](#fujipresetshadowtone-0xd19e) | `0xd19e` Selected preset signed shadow tone times ten. |
+| [`FujiPresetColor`](#fujipresetcolor-0xd19f) | `0xd19f` Selected preset signed color value times ten. |
+| [`FujiPresetSharpness`](#fujipresetsharpness-0xd1a0) | `0xd1a0` Selected preset signed sharpness times ten. |
+| [`FujiPresetHighIsoNoiseReduction`](#fujipresethighisonoisereduction-0xd1a1) | `0xd1a1` Selected preset high-ISO noise-reduction code; not a signed times-ten value. |
+| [`FujiPresetClarity`](#fujipresetclarity-0xd1a2) | `0xd1a2` Selected preset signed clarity times ten. |
+| [`FujiPresetLongExposureNoiseReduction`](#fujipresetlongexposurenoisereduction-0xd1a3) | `0xd1a3` Selected preset long-exposure noise-reduction code. |
+| [`FujiPresetColorSpace`](#fujipresetcolorspace-0xd1a4) | `0xd1a4` Selected preset color-space code. |
+| [`FujiHighlightTone`](#fujihighlighttone-0xd320) | `0xd320` Shooting highlight tone, raw Fujifilm value. |
+| [`FujiShadowTone`](#fujishadowtone-0xd321) | `0xd321` Shooting shadow tone, raw Fujifilm value. |
 
 </Accordion>
 

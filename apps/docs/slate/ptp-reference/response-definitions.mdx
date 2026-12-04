@@ -19,44 +19,44 @@ responseRegistry.OK.code // 0x2001
 
 <Accordion title="All 36 responses">
 
-| Response | Code | Description |
-| --- | --- | --- |
-| [Undefined](#undefined-0x2000) | `0x2000` | Undefined response |
-| [OK](#ok-0x2001) | `0x2001` | Operation completed successfully |
-| [GeneralError](#generalerror-0x2002) | `0x2002` | Operation did not complete, unknown error |
-| [SessionNotOpen](#sessionnotopen-0x2003) | `0x2003` | Session handle is not a currently open session |
-| [InvalidTransactionID](#invalidtransactionid-0x2004) | `0x2004` | TransactionID is zero or does not refer to a valid transaction |
-| [OperationNotSupported](#operationnotsupported-0x2005) | `0x2005` | OperationCode appears valid but responder does not support it |
-| [ParameterNotSupported](#parameternotsupported-0x2006) | `0x2006` | Non-zero parameter specified but not used for this operation |
-| [IncompleteTransfer](#incompletetransfer-0x2007) | `0x2007` | Transfer did not complete, data should be discarded |
-| [InvalidStorageID](#invalidstorageid-0x2008) | `0x2008` | StorageID does not refer to a valid store on the device |
-| [InvalidObjectHandle](#invalidobjecthandle-0x2009) | `0x2009` | ObjectHandle does not refer to a valid object on the device |
-| [DevicePropNotSupported](#devicepropnotsupported-0x200a) | `0x200a` | DevicePropCode appears valid but not supported by device |
-| [InvalidObjectFormatCode](#invalidobjectformatcode-0x200b) | `0x200b` | Device does not support the ObjectFormatCode in this context |
-| [StoreFull](#storefull-0x200c) | `0x200c` | Store referred to by operation is full |
-| [ObjectWriteProtected](#objectwriteprotected-0x200d) | `0x200d` | Object referred to by operation is write-protected |
-| [StoreReadOnly](#storereadonly-0x200e) | `0x200e` | Store referred to by operation is read-only |
-| [AccessDenied](#accessdenied-0x200f) | `0x200f` | Access to data has been denied |
-| [NoThumbnailPresent](#nothumbnailpresent-0x2010) | `0x2010` | Object exists but contains no producible thumbnail |
-| [SelfTestFailed](#selftestfailed-0x2011) | `0x2011` | Device failed internal self-test |
-| [PartialDeletion](#partialdeletion-0x2012) | `0x2012` | Only a subset of objects were deleted |
-| [StoreNotAvailable](#storenotavailable-0x2013) | `0x2013` | Store is not physically available |
-| [SpecificationByFormatUnsupported](#specificationbyformatunsupported-0x2014) | `0x2014` | Operation cannot specify action by format |
-| [NoValidObjectInfo](#novalidobjectinfo-0x2015) | `0x2015` | SendObject attempted without successful SendObjectInfo |
-| [InvalidCodeFormat](#invalidcodeformat-0x2016) | `0x2016` | Data code does not have correct format |
-| [UnknownVendorCode](#unknownvendorcode-0x2017) | `0x2017` | Vendor-extended code not supported by device |
-| [CaptureAlreadyTerminated](#capturealreadyterminated-0x2018) | `0x2018` | Capture session already terminated |
-| [DeviceBusy](#devicebusy-0x2019) | `0x2019` | Device or store is busy |
-| [InvalidParentObject](#invalidparentobject-0x201a) | `0x201a` | Object is not of type Association |
-| [InvalidDevicePropFormat](#invaliddevicepropformat-0x201b) | `0x201b` | DevicePropDesc data set is incorrect size or format |
-| [InvalidDevicePropValue](#invaliddevicepropvalue-0x201c) | `0x201c` | DeviceProperty value not permitted by device |
-| [InvalidParameter](#invalidparameter-0x201d) | `0x201d` | Parameter value is not legal |
-| [SessionAlreadyOpen](#sessionalreadyopen-0x201e) | `0x201e` | Session is already open |
-| [TransactionCancelled](#transactioncancelled-0x201f) | `0x201f` | Operation interrupted by manual cancellation |
-| [SpecificationOfDestinationUnsupported](#specificationofdestinationunsupported-0x2020) | `0x2020` | Responder does not support initiator-specified destination |
-| [InvalidEnumHandle](#invalidenumhandle-0x2021) | `0x2021` | EnumID parameter is invalid |
-| [NoStreamEnabled](#nostreamenabled-0x2022) | `0x2022` | Streaming operation started without enabled streams |
-| [InvalidDataset](#invaliddataset-0x2023) | `0x2023` | Data set is malformed or has incorrect size |
+| Response | Description |
+| --- | --- |
+| [`Undefined`](#undefined-0x2000) | `0x2000` Undefined response. |
+| [`OK`](#ok-0x2001) | `0x2001` Operation completed successfully. |
+| [`GeneralError`](#generalerror-0x2002) | `0x2002` Operation did not complete, unknown error. |
+| [`SessionNotOpen`](#sessionnotopen-0x2003) | `0x2003` Session handle is not a currently open session. |
+| [`InvalidTransactionID`](#invalidtransactionid-0x2004) | `0x2004` TransactionID is zero or does not refer to a valid transaction. |
+| [`OperationNotSupported`](#operationnotsupported-0x2005) | `0x2005` OperationCode appears valid but responder does not support it. |
+| [`ParameterNotSupported`](#parameternotsupported-0x2006) | `0x2006` Non-zero parameter specified but not used for this operation. |
+| [`IncompleteTransfer`](#incompletetransfer-0x2007) | `0x2007` Transfer did not complete, data should be discarded. |
+| [`InvalidStorageID`](#invalidstorageid-0x2008) | `0x2008` StorageID does not refer to a valid store on the device. |
+| [`InvalidObjectHandle`](#invalidobjecthandle-0x2009) | `0x2009` ObjectHandle does not refer to a valid object on the device. |
+| [`DevicePropNotSupported`](#devicepropnotsupported-0x200a) | `0x200a` DevicePropCode appears valid but not supported by device. |
+| [`InvalidObjectFormatCode`](#invalidobjectformatcode-0x200b) | `0x200b` Device does not support the ObjectFormatCode in this context. |
+| [`StoreFull`](#storefull-0x200c) | `0x200c` Store referred to by operation is full. |
+| [`ObjectWriteProtected`](#objectwriteprotected-0x200d) | `0x200d` Object referred to by operation is write-protected. |
+| [`StoreReadOnly`](#storereadonly-0x200e) | `0x200e` Store referred to by operation is read-only. |
+| [`AccessDenied`](#accessdenied-0x200f) | `0x200f` Access to data has been denied. |
+| [`NoThumbnailPresent`](#nothumbnailpresent-0x2010) | `0x2010` Object exists but contains no producible thumbnail. |
+| [`SelfTestFailed`](#selftestfailed-0x2011) | `0x2011` Device failed internal self-test. |
+| [`PartialDeletion`](#partialdeletion-0x2012) | `0x2012` Only a subset of objects were deleted. |
+| [`StoreNotAvailable`](#storenotavailable-0x2013) | `0x2013` Store is not physically available. |
+| [`SpecificationByFormatUnsupported`](#specificationbyformatunsupported-0x2014) | `0x2014` Operation cannot specify action by format. |
+| [`NoValidObjectInfo`](#novalidobjectinfo-0x2015) | `0x2015` SendObject attempted without successful SendObjectInfo. |
+| [`InvalidCodeFormat`](#invalidcodeformat-0x2016) | `0x2016` Data code does not have correct format. |
+| [`UnknownVendorCode`](#unknownvendorcode-0x2017) | `0x2017` Vendor-extended code not supported by device. |
+| [`CaptureAlreadyTerminated`](#capturealreadyterminated-0x2018) | `0x2018` Capture session already terminated. |
+| [`DeviceBusy`](#devicebusy-0x2019) | `0x2019` Device or store is busy. |
+| [`InvalidParentObject`](#invalidparentobject-0x201a) | `0x201a` Object is not of type Association. |
+| [`InvalidDevicePropFormat`](#invaliddevicepropformat-0x201b) | `0x201b` DevicePropDesc data set is incorrect size or format. |
+| [`InvalidDevicePropValue`](#invaliddevicepropvalue-0x201c) | `0x201c` DeviceProperty value not permitted by device. |
+| [`InvalidParameter`](#invalidparameter-0x201d) | `0x201d` Parameter value is not legal. |
+| [`SessionAlreadyOpen`](#sessionalreadyopen-0x201e) | `0x201e` Session is already open. |
+| [`TransactionCancelled`](#transactioncancelled-0x201f) | `0x201f` Operation interrupted by manual cancellation. |
+| [`SpecificationOfDestinationUnsupported`](#specificationofdestinationunsupported-0x2020) | `0x2020` Responder does not support initiator-specified destination. |
+| [`InvalidEnumHandle`](#invalidenumhandle-0x2021) | `0x2021` EnumID parameter is invalid. |
+| [`NoStreamEnabled`](#nostreamenabled-0x2022) | `0x2022` Streaming operation started without enabled streams. |
+| [`InvalidDataset`](#invaliddataset-0x2023) | `0x2023` Data set is malformed or has incorrect size. |
 
 </Accordion>
 

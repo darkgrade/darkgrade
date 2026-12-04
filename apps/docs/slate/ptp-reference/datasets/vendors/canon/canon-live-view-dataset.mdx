@@ -1,36 +1,36 @@
 ---
-title: "CanonLiveViewFrame dataset"
+title: "Canon live view dataset"
 sidebarTitle: "CanonLiveViewFrame"
-description: "Canon live view data, decoded by Slate into CanonLiveViewFrame. Fields and types as Slate decodes them."
+description: "Canon live view data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonLiveViewFrame object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonLiveViewFrame` object below.
 
 **Used by** [CanonGetViewfinderData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153)
 
 ## CanonLiveViewFrame
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **image** | `Uint8Array` | Always |
-| **segments** | `Array<{ type: number; data: Uint8Array }>` | Always |
+| Field | Type |
+| --- | --- |
+| `image` | `Uint8Array` |
+| `segments` | `Array<{ type: number; data: Uint8Array }>` |
 
 ## CanonLiveViewPosition
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **x** | `number` | Always |
-| **y** | `number` | Always |
-| **width** | `number` | Always |
-| **height** | `number` | Always |
-| **sensorWidth** | `number` | Always |
-| **sensorHeight** | `number` | Always |
-| **magnification** | `number` | Always |
-| **minimumX** | `number` | Always |
-| **minimumY** | `number` | Always |
-| **maximumX** | `number` | Always |
-| **maximumY** | `number` | Always |
+| Field | Type |
+| --- | --- |
+| `x` | `number` |
+| `y` | `number` |
+| `width` | `number` |
+| `height` | `number` |
+| `sensorWidth` | `number` |
+| `sensorHeight` | `number` |
+| `magnification` | `number` |
+| `minimumX` | `number` |
+| `minimumY` | `number` |
+| `maximumX` | `number` |
+| `maximumY` | `number` |
 
 ## Codec
 

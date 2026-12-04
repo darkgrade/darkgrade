@@ -11,16 +11,16 @@ The 8 response codes Nikon cameras add to the [standard ones](/slate/ptp-referen
 
 **Other responses** [Standard PTP](/slate/ptp-reference/response-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-response-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-response-definitions)
 
-| Response | Code | Description |
-| --- | --- | --- |
-| [HardwareError](#hardwareerror-0xa001) | `0xa001` | The camera reports a hardware error; inspect WarningStatus before recovery. |
-| [OutOfFocus](#outoffocus-0xa002) | `0xa002` | Autofocus completed without acquiring focus. |
-| [ChangeCameraModeFailed](#changecameramodefailed-0xa003) | `0xa003` | Indicates that the switching between the PC camera mode and the remote mode failed. |
-| [InvalidStatus](#invalidstatus-0xa004) | `0xa004` | The operation cannot be performed due to the current camera status or an internal error. |
-| [NotLiveView](#notliveview-0xa00b) | `0xa00b` | The camera is not in live view mode. |
-| [MfDriveStepEnd](#mfdrivestepend-0xa00c) | `0xa00c` | Manual focus reached the lens travel limit. |
-| [MfDriveStepInsufficiency](#mfdrivestepinsufficiency-0xa00e) | `0xa00e` | The requested manual-focus step was too small. |
-| [SilentReleaseBusy](#silentreleasebusy-0xa201) | `0xa201` | Silent still-image capture is still processing; wait before restoring settings. |
+| Response | Description |
+| --- | --- |
+| [`HardwareError`](#hardwareerror-0xa001) | `0xa001` The camera reports a hardware error; inspect WarningStatus before recovery. |
+| [`OutOfFocus`](#outoffocus-0xa002) | `0xa002` Autofocus completed without acquiring focus. |
+| [`ChangeCameraModeFailed`](#changecameramodefailed-0xa003) | `0xa003` Indicates that the switching between the PC camera mode and the remote mode failed. |
+| [`InvalidStatus`](#invalidstatus-0xa004) | `0xa004` The operation cannot be performed due to the current camera status or an internal error. |
+| [`NotLiveView`](#notliveview-0xa00b) | `0xa00b` The camera is not in live view mode. |
+| [`MfDriveStepEnd`](#mfdrivestepend-0xa00c) | `0xa00c` Manual focus reached the lens travel limit. |
+| [`MfDriveStepInsufficiency`](#mfdrivestepinsufficiency-0xa00e) | `0xa00e` The requested manual-focus step was too small. |
+| [`SilentReleaseBusy`](#silentreleasebusy-0xa201) | `0xa201` Silent still-image capture is still processing; wait before restoring settings. |
 
 ## HardwareError (`0xa001`)
 

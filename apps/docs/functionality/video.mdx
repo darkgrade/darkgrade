@@ -7,7 +7,7 @@ description: "Start and stop recording with the finished clip confirmed on the c
 
 Start a recording, stop it, and get the finished clip from the card. The settings below decide what is recorded.
 
-Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
 | What | Does |
 | --- | --- |
@@ -21,7 +21,7 @@ Your camera offers only some of the values listed here, and it refuses the rest:
 | [Audio recording](#audio-recording) | Whether a recording has sound. |
 | [Audio level](#audio-level) | How loud sound is recorded. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Start recording
 
@@ -29,15 +29,13 @@ Gets the camera ready (video mode, a card to record to), starts recording, and r
 
 <CodeGroup>
 ```text Studio
-Click Record video under the
-picture.
-Or click the microphone and say:
-“Start recording”
+Click Record video under the picture.
+Or click the microphone and say “Start recording”.
+A take started by voice shows no REC or Stop recording button in Studio. Say “cut” to end it.
 ```
 
 ```text MCP
 Ask Claude: “Start recording.”
-
 → camera_start_recording {}
 ```
 
@@ -58,9 +56,7 @@ const clip = await camera.stopRecording()
 - Sound is recorded as [Audio recording](#audio-recording), or the camera's own menu, left it.
 - On the CLI the command stays in the foreground for the whole take: see [Commands that hold](/cli/output#commands-that-hold).
 
-Also called *record*, *start video*, *start movie*, *roll*.
-
-Slate reference: [`startRecording`](/slate/getting_started/camera#startrecording)
+Also called *record*, *start video*, *start movie*, *roll*. Slate reference: [`startRecording`](/slate/getting_started/camera#startrecording)
 
 ## Stop recording
 
@@ -68,15 +64,13 @@ Stops the recording, waits until the finished clip is on the card, puts the came
 
 <CodeGroup>
 ```text Studio
-Click Stop recording under the
-picture.
-Or click the microphone and say:
-“Cut”
+Click Stop recording under the picture.
+Or click the microphone and say “Cut”.
+The button shows only for a take started with Record video. End a take started by voice by saying “cut”.
 ```
 
 ```text MCP
 Ask Claude: “Stop recording.”
-
 → camera_stop_recording {}
 ```
 
@@ -94,7 +88,7 @@ const clip = await camera.stopRecording()
 
 <Accordion title="What you get back">
 
-`Clip` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`Clip`](/slate/reference/types#clip). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`mediaId`** · `string`<br/>The clip's id on the card, the same one the file list gives it.
 - **`name`** · `string`<br/>The file name on the card, such as `C0001.MP4`.
@@ -105,11 +99,9 @@ const clip = await camera.stopRecording()
 </Accordion>
 
 - Always allowed, even while something else is running.
-- If the camera stopped but no new clip appeared on the card, you get an error (`CameraClipNotFoundError` in Slate).
+- If the camera stopped but no new clip appeared on the card, you get an error ([`CameraClipNotFoundError`](/slate/reference/errors#cameraclipnotfounderror) in Slate).
 
-Also called *stop video*, *stop movie*, *cut*.
-
-Slate reference: [`stopRecording`](/slate/getting_started/camera#stoprecording)
+Also called *stop video*, *stop movie*, *cut*. Slate reference: [`stopRecording`](/slate/getting_started/camera#stoprecording)
 
 ## Recording state
 
@@ -117,15 +109,12 @@ Tells you whether the camera is recording right now.
 
 <CodeGroup>
 ```text Studio
-The dot in the camera pill pulses
-while the camera records.
-Or click the microphone and say:
-“Are we recording?”
+The dot in the camera pill pulses red while the camera records.
+Or click the microphone and ask “Are we recording?”
 ```
 
 ```text MCP
 Ask Claude: “Are we recording?”
-
 → camera_get_recording_state {}
 ```
 
@@ -143,13 +132,11 @@ const state = await camera.getRecordingState()
 
 One of `idle` `recording` `starting` `stopping` `unknown`. `unknown` means the camera did not say. It never counts as idle.
 
-The CLI's `--json` and the MCP tools return the same value as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+[MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same word as JSON.
 
 </Accordion>
 
-Also called *is recording*, *recording status*.
-
-Slate reference: [`getRecordingState`](/slate/getting_started/camera#getrecordingstate)
+Also called *is recording*, *recording status*. Slate reference: [`getRecordingState`](/slate/getting_started/camera#getrecordingstate)
 
 ## Photo / video
 
@@ -157,11 +144,8 @@ Whether the camera is set up for photos or for video. Taking a photo or starting
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Photo or Movie
-Or click the microphone and say:
-“Switch to video”
-“Is it in photo or video mode?”
+In the sidebar, click Photo or Movie at the top of Recording.
+Or click the microphone and say “Switch to video”, or ask “Is it in photo or video mode?”
 ```
 
 ```text MCP
@@ -185,9 +169,7 @@ const photoVideoMode = await camera.getPhotoVideoMode() // 'video'
 
 **Values** `photo` `video`.
 
-Also called *photo video*, *photo/video*, *still/movie*, *Still/Movie/S&Q*, *S&Q*, *movie mode*, *video mode*, *stills*, *motion*.
-
-Slate reference: [Photo / video](/slate/reference/settings#photo--video)
+Also called *photo video*, *photo/video*, *still/movie*, *Still/Movie/S&Q*, *S&Q*, *movie mode*, *video mode*, *stills*, *motion*. Slate reference: [Photo / video](/slate/reference/settings#photo--video)
 
 ## Video format
 
@@ -195,11 +177,8 @@ The codec and file type a recording is saved in.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Video › Format
-Or click the microphone and say:
-“Record XAVC S 4K”
-“What video format is it?”
+In the sidebar, choose Recording › Video › Format.
+Or click the microphone and say “Record XAVC S 4K”, or ask “What video format is it?”
 ```
 
 ```text MCP
@@ -231,9 +210,7 @@ Written as `<size> <rate> fps · MOV\|MP4 · ALL-I\|IPB (Standard)\|IPB (Light)`
 
 </Accordion>
 
-Also called *codec*, *movie format*, *recording format*, *video file type*, *movie file type*.
-
-Slate reference: [Video format](/slate/reference/settings#video-format)
+Also called *codec*, *movie format*, *recording format*, *video file type*, *movie file type*. Slate reference: [Video format](/slate/reference/settings#video-format)
 
 ## Video quality
 
@@ -241,11 +218,8 @@ The frame size of a recording (Canon, Nikon) or its bit rate and colour sampling
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Video › Quality
-Or click the microphone and say:
-“Video quality to 3840 by 2160”
-“What's the video quality?”
+In the sidebar, choose Recording › Video › Quality.
+Or click the microphone and say “Video quality to 3840 by 2160”, or ask “What's the video quality?”
 ```
 
 ```text MCP
@@ -269,9 +243,7 @@ const videoQuality = await camera.getVideoQuality() // '3840x2160'
 
 **Values** `3840x2160` `1920x1080` `100M 4:2:0 10-bit` and more. A frame size on Canon and Nikon; a bit rate with its sampling on Sony. The [settings reference](/slate/reference/settings#video-quality) lists all 94.
 
-Also called *resolution*, *bit rate*, *bitrate*, *record setting*, *movie setting*, *movie quality*, *movie rec size*, *frame size*, *video size*, *movie size*.
-
-Slate reference: [Video quality](/slate/reference/settings#video-quality)
+Also called *resolution*, *bit rate*, *bitrate*, *record setting*, *movie setting*, *movie quality*, *movie rec size*, *frame size*, *video size*, *movie size*. Slate reference: [Video quality](/slate/reference/settings#video-quality)
 
 ## Frame rate
 
@@ -279,11 +251,8 @@ Frames per second. Names follow the camera: Nikon lists real frequencies (`29.97
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Video › Frame rate
-Or click the microphone and say:
-“Frame rate to 23.98”
-“What's the frame rate?”
+In the sidebar, choose Recording › Video › Frame rate.
+Or click the microphone and say “Frame rate to 23.98”, or ask “What's the frame rate?”
 ```
 
 ```text MCP
@@ -313,9 +282,7 @@ const frameRate = await camera.getFrameRate() // '23.98p'
 
 </Accordion>
 
-Also called *fps*, *movie frame rate*, *recording frame rate*.
-
-Slate reference: [Frame rate](/slate/reference/settings#frame-rate)
+Also called *fps*, *movie frame rate*, *recording frame rate*. Slate reference: [Frame rate](/slate/reference/settings#frame-rate)
 
 ## Audio recording
 
@@ -323,11 +290,8 @@ Whether a recording has sound.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Video › Audio
-Or click the microphone and say:
-“Record sound”
-“Is it recording sound?”
+In the sidebar, choose Recording › Video › Audio.
+Or click the microphone and say “Record sound”, or ask “Is it recording sound?”
 ```
 
 ```text MCP
@@ -351,9 +315,7 @@ const audioRecording = await camera.getAudioRecording() // 'On'
 
 **Values** `On` `Off` `On (manual level)`.
 
-Also called *sound*, *movie audio*, *movie sound*, *sound recording*.
-
-Slate reference: [Audio recording](/slate/reference/settings#audio-recording)
+Also called *sound*, *movie audio*, *movie sound*, *sound recording*. Slate reference: [Audio recording](/slate/reference/settings#audio-recording)
 
 ## Audio level
 
@@ -361,9 +323,7 @@ How loud sound is recorded, on the camera's own scale (Canon 0 to 63, Nikon 1 to
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Audio level to 15”
-“What's the audio level?”
+Click the microphone and say “Audio level to 15”, or ask “What's the audio level?”
 ```
 
 ```text MCP
@@ -387,6 +347,4 @@ const audioLevel = await camera.getAudioLevel() // 15
 
 **Values** a number on the camera's own scale, such as `15`. See [what the camera can do](/functionality/connection#what-the-camera-can-do) for the range (minimum, maximum and step) or the list your camera takes.
 
-Also called *audio input level*, *recording level*, *record level*, *mic level*, *microphone level*, *audio input sensitivity*.
-
-Slate reference: [Audio level](/slate/reference/settings#audio-level)
+Also called *audio input level*, *recording level*, *record level*, *mic level*, *microphone level*, *audio input sensitivity*. Slate reference: [Audio level](/slate/reference/settings#audio-level)

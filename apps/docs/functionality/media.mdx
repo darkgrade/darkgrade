@@ -14,7 +14,7 @@ See how much space the card has, list the photos and clips on it, look at one, a
 | [Preview a file](#preview-a-file) | A small JPEG of a photo or clip. |
 | [Download a file](#download-a-file) | Copy a photo or clip off the card. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Card space
 
@@ -22,16 +22,12 @@ For each card slot: the free space, how many photos still fit and how much recor
 
 <CodeGroup>
 ```text Studio
-The camera pill shows the space
-left. Click it for the photos
-and video that still fit.
-Or click the microphone and say:
-“How much space is left?”
+The camera pill shows the space left on the card. Click it for the photos and video that still fit.
+Or click the microphone and ask “How much space is left?”
 ```
 
 ```text MCP
 Ask Claude: “How much space is left on the card?”
-
 → camera_get_card_status {}
 ```
 
@@ -47,7 +43,7 @@ const cards = await camera.getCardStatus()
 
 <Accordion title="What you get back">
 
-A list of `CardStatus` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a list of [`CardStatus`](/slate/reference/types#cardstatus). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`slot`** · `number`<br/>The card slot: 1 for the first.
 - **`state`** · `"ready"` `"absent"` `"error"` `"unknown"`<br/>`ready`: a card is in and readable. `unknown`: the camera did not say.
@@ -59,9 +55,7 @@ A list of `CardStatus` in Slate. The CLI's `--json` and the MCP tools return the
 
 </Accordion>
 
-Also called *card info*, *free space*, *photos remaining*, *recording time left*, *storage info*.
-
-Slate reference: [`getCardStatus`](/slate/getting_started/camera#getcardstatus)
+Also called *card info*, *free space*, *photos remaining*, *recording time left*, *storage info*. Slate reference: [`getCardStatus`](/slate/getting_started/camera#getcardstatus)
 
 ## List photos and clips
 
@@ -69,15 +63,12 @@ Lists the photos and clips on the card, newest first. Each has an id that the pr
 
 <CodeGroup>
 ```text Studio
-Sidebar › Card lists the files
-on the card.
-Or click the microphone and say:
-“What's on the card?”
+In the sidebar, open Card to see the files on the card.
+Or click the microphone and ask “What's on the card?”
 ```
 
 ```text MCP
 Ask Claude: “What's on the card?”
-
 → camera_list_media {}
 ```
 
@@ -92,7 +83,7 @@ const items = await camera.listMedia() // newest first
 
 <Accordion title="What you get back">
 
-A list of `MediaItem` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a list of [`MediaItem`](/slate/reference/types#mediaitem). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`id`** · `string`<br/>The id that the preview and the download take. It stays the same after a reconnect.
 - **`name`** · `string`<br/>The file name on the card, such as `DSC01234.ARW`.
@@ -109,9 +100,7 @@ A list of `MediaItem` in Slate. The CLI's `--json` and the MCP tools return the 
 - An id stays the same after a reconnect, for as long as the file is on the card.
 - The first list on a full card can be slow, because some cameras describe each file separately.
 
-Also called *list photos*, *list clips*, *gallery*, *card index*, *browse card*.
-
-Slate reference: [`listMedia`](/slate/getting_started/camera#listmedia)
+Also called *list photos*, *list clips*, *gallery*, *card index*, *browse card*. Slate reference: [`listMedia`](/slate/getting_started/camera#listmedia)
 
 ## Preview a file
 
@@ -119,13 +108,11 @@ Gets a JPEG picture of a photo or clip on the card: a small thumbnail, or a larg
 
 <CodeGroup>
 ```text Studio
-Sidebar › Card: click a file to
-open it large.
+In the sidebar, open Card and click a file to see it large.
 ```
 
 ```text MCP
 Ask Claude: “Show me the last photo.”
-
 → camera_list_media {}
   then, with the id of the newest item:
 → camera_get_media_preview {"id": "…", "size": "preview"}
@@ -154,13 +141,9 @@ const jpeg = await camera.getMediaPreview(item.id, 'preview')
 
 The JPEG's bytes in Slate. The CLI saves them as `<id>-preview.jpg` unless `--output` names a file, and MCP attaches the picture for Claude to look at.
 
-[What a tool returns](/ai/results#what-a-tool-returns) has the details for MCP.
-
 </Accordion>
 
-Also called *thumbnail*, *get thumbnail*, *media thumbnail*, *preview photo*.
-
-Slate reference: [`getMediaPreview`](/slate/getting_started/camera#getmediapreview)
+Also called *thumbnail*, *get thumbnail*, *media thumbnail*, *preview photo*. Slate reference: [`getMediaPreview`](/slate/getting_started/camera#getmediapreview)
 
 ## Download a file
 
@@ -168,25 +151,22 @@ Copies a photo or clip off the card to your computer. Nothing on the card is del
 
 <CodeGroup>
 ```text Studio
-Sidebar › Card: hover over a file
-and click the download arrow,
-or click Download all.
+In the sidebar, open Card, hover over a file and click its download arrow. Download all copies every file.
+Files go to the folder named at the bottom of Card: Darkgrade Studio in your Pictures folder, unless you change it.
 ```
 
 ```text MCP
 Ask Claude: “Download the last clip.”
-
 → camera_list_media {}
   then, with the id of the newest item:
 → camera_download_media {"id": "…"}
 
 Claude gets the file's name and size, not the file.
-Studio's server does not save it: see the note below.
 ```
 
 ```bash CLI
 ID=$(npx darkgrade camera list-media --json | jq -r '.[0].id')
-# Always pass --output: a download has no file name of its own.
+# Pass --output: a download has no file name of its own.
 npx darkgrade camera download-media "$ID" --output clip.mp4
 ```
 
@@ -199,7 +179,7 @@ await writeFile(item.name, bytes)
 ```
 </CodeGroup>
 
-**Progress and cancel.** Slate reports progress as the file arrives and can cancel part-way. The CLI and MCP run a download to the end.
+**Progress and cancel.** Slate reports progress as the file arrives and can cancel part-way. MCP and the CLI run a download to the end.
 
 <CodeGroup>
 ```typescript Slate
@@ -221,14 +201,10 @@ const bytes = await camera.downloadMedia(item.id, {
 
 <Accordion title="What you get back">
 
-The file's bytes in Slate. The CLI saves them as `<id>-download` unless `--output` names a file, so always pass `--output` for clips and RAW photos.
-
-[What a tool returns](/ai/results#what-a-tool-returns) has the details for MCP.
+The file's bytes in Slate. The CLI saves them as `<id>-download` (`<id>-download.jpg` for a JPEG) unless `--output` names a file, so pass `--output` for clips and RAW photos.
 
 </Accordion>
 
-- Over MCP the file's bytes are not sent to Claude, and Studio's server does not save them: the reply names the file and its size. To get a file onto disk, use Studio's Card section, the CLI or Slate, or give your own server a [`saveFile`](/ai/server#save-photos-and-downloads).
+- Over MCP the file is not sent to Claude, and Studio's server does not save it. To get a file onto disk, use Studio's Card section, the CLI or Slate, or give your own server a [`saveFile`](/ai/server#save-photos-and-downloads).
 
-Also called *get media*, *save to computer*.
-
-Slate reference: [`downloadMedia`](/slate/getting_started/camera#downloadmedia)
+Also called *get media*, *save to computer*. Slate reference: [`downloadMedia`](/slate/getting_started/camera#downloadmedia)

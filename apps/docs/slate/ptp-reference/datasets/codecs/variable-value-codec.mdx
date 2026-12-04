@@ -1,20 +1,20 @@
 ---
 title: "VariableValue dataset"
 sidebarTitle: "VariableValue"
-description: "A value whose layout depends on a datatype code, as the default, current and allowed values of a DevicePropDesc are. Fields and types as Slate decodes them."
+description: "A value whose layout depends on a datatype code, as the default, current and allowed values of a DevicePropDesc are."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the VariableValue object below.
-
 Slate keeps the decoded value and the exact bytes it came from.
+
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `VariableValue` object below.
 
 ## VariableValue
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **value** | `number \| bigint \| string` | Always |
-| **rawBytes** | `Uint8Array` | Always |
+| Field | Type |
+| --- | --- |
+| `value` | `number \| bigint \| string` |
+| `rawBytes` | `Uint8Array` |
 
 ## Codec
 

@@ -9,16 +9,18 @@ These are the TypeScript types in `ptp/types/property.ts` of Slate's source. Eve
 
 ## PropertyDefinition
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **code** | `number` | Yes |
-| **name** | `string` | Yes |
-| **description** | `string` | Yes |
-| **datatype** | `number` | Yes |
-| **access** | `PropertyAccess` | Yes |
-| **codec** | `CodecDefinition<T>` | Yes |
-| **defaultValue** | `T` | No |
-| **currentValue** | `T` | No |
+```typescript
+interface PropertyDefinition<T = any> {
+    code: number
+    name: string
+    description: string
+    datatype: number
+    access: PropertyAccess
+    codec: CodecDefinition<T>
+    defaultValue?: T
+    currentValue?: T
+}
+```
 
 ## PropertyAccess
 

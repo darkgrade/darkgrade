@@ -2,7 +2,7 @@
 
 import type { TocItem } from '@/lib/content'
 import { AlignLeft } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 /** The heading the reader is in: the last one whose top has passed under the bar. */
 function useActive(ids: string[]) {
@@ -35,9 +35,21 @@ function useActive(ids: string[]) {
 export function TableOfContents({ items }: { items: TocItem[] }) {
     const ids = useMemo(() => items.map(i => i.id), [items])
     const active = useActive(ids)
+    const nav = useRef<HTMLElement>(null)
+    // A long outline scrolls in its own column: keep the heading the reader is in inside it.
+    useEffect(() => {
+        const link = nav.current?.querySelector<HTMLElement>('a[data-active]')
+        const box = nav.current?.parentElement
+        if (!link || !box || box.scrollHeight <= box.clientHeight) return
+        const at = link.getBoundingClientRect()
+        const view = box.getBoundingClientRect()
+        const margin = 72
+        if (at.top < view.top + margin) box.scrollBy({ top: at.top - view.top - margin })
+        else if (at.bottom > view.bottom - margin) box.scrollBy({ top: at.bottom - view.bottom + margin })
+    }, [active])
     if (!items.length) return null
     return (
-        <nav id="table-of-contents" aria-label="On this page" className="text-sm leading-6">
+        <nav ref={nav} id="table-of-contents" aria-label="On this page" className="text-sm leading-6">
             <div className="label flex items-center gap-2 pb-1 text-gray-500">
                 <AlignLeft className="size-3" />
                 On this page

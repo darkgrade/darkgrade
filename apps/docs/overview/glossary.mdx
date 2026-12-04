@@ -1,0 +1,116 @@
+---
+title: "Glossary"
+description: "Every camera, protocol and product term the Darkgrade docs use, from aperture to zebras, in one or two plain sentences with a link to the page that covers it."
+---
+
+Terms are in alphabetical order. Each entry ends with the page that covers it.
+
+## A–C
+
+| Term | Meaning |
+| --- | --- |
+| <b id="ai-app">AI app</b> | A program that lets an AI model use tools, such as Claude Code, Claude Desktop, Cursor or VS Code. Any AI app that speaks [MCP](#mcp) can run your camera. See [Connect your AI app](/ai/clients). |
+| <b id="aperture">Aperture</b> | The opening in the lens, written as an f-number such as `f/2.8`. A lower number lets in more light and blurs the background more. See [Aperture](/functionality/exposure#aperture). |
+| <b id="autofocus">Autofocus</b> | The camera focuses by itself, once or continuously. Often shortened to AF. See [Autofocus](/functionality/focus#autofocus). |
+| <b id="body">Body</b> | A camera without its lens. These docs also use it to mean one camera model. See [Camera compatibility](/slate/getting_started/camera-compatibility). |
+| <b id="bracket">Bracket</b> | Several photos in a row, each at a different exposure, from one press of the shutter. See [Drive mode](/functionality/photos#drive-mode). |
+| <b id="burst">Burst</b> | Photos taken one after another for as long as the shutter is held. See [Drive mode](/functionality/photos#drive-mode). |
+| <b id="camera-profile">Camera profile</b> | A file that records what one camera reports about itself: its model, firmware and settings. Attach it when you report a problem. See [Get help](/overview/help#what-to-include). |
+| <b id="capabilities">Capabilities</b> | What a camera can do right now: every [setting](#setting) with its value and choices, and every [operation](#operation) with whether it is available. It changes with the camera's mode, lens and firmware. See [What the camera can do](/functionality/connection#what-the-camera-can-do). |
+| <b id="card">Card</b> | The memory card in the camera, where photos and clips are saved. See [Card and files](/functionality/media). |
+| <b id="cli">CLI</b> | The `darkgrade` command, for hackers: every camera [operation](#operation) as one command in a terminal or a script. CLI stands for command-line interface. See [CLI quickstart](/cli). |
+| <b id="clip">Clip</b> | One video file on the card: what a recording leaves when it stops. See [Stop recording](/functionality/video#stop-recording). |
+| <b id="colour-temperature">Colour temperature</b> | [White balance](#white-balance) as a number in kelvin, such as 5600 K for daylight. A lower setting gives a cooler, bluer picture and a higher one a warmer picture. See [Colour temperature](/functionality/color#colour-temperature). |
+
+## D–F
+
+| Term | Meaning |
+| --- | --- |
+| <b id="dataset">Dataset</b> | In [PTP](#ptp), a structured block of data the camera sends or receives, such as DeviceInfo, which describes the camera. See [Datasets](/slate/ptp-reference#datasets). |
+| <b id="destination">Destination</b> | Where a photo goes when it is taken: the card, the card and the computer, or the computer only. See [Take a photo](/functionality/photos#take-a-photo). |
+| <b id="diagnostic-id">Diagnostic ID</b> | A random ID for Darkgrade on your computer. Quote it when you report a problem. See [Get help](/overview/help#what-to-include). |
+| <b id="digital-zoom">Digital zoom</b> | Zooming past the lens by enlarging the picture inside the camera. See [Digital zoom](/functionality/zoom#digital-zoom). |
+| <b id="drive-mode">Drive mode</b> | What one press of the shutter does: one photo, a [burst](#burst), a self-timer or a [bracket](#bracket). See [Drive mode](/functionality/photos#drive-mode). |
+| <b id="driver">Driver</b> | The part of [Slate](#slate) that speaks one brand's commands. Slate has one each for Sony, Canon and Nikon, and picks it when it connects. See [How it works](/overview/how-it-works#your-camera-speaks-ptp). |
+| <b id="event">Event</b> | The camera telling the computer that something changed: a setting moved, or a new file is on the card. See [Events](/functionality/connection#events). |
+| <b id="expected-to-work">Expected to work</b> | A Sony, Canon or Nikon camera that uses the same [driver](#driver) as the [verified cameras](#verified-camera), but that Darkgrade has not tested. See [Expected to work](/slate/getting_started/camera-compatibility#expected-to-work). |
+| <b id="exposure">Exposure</b> | How bright the picture is. [Shutter speed](#shutter-speed), [aperture](#aperture) and [ISO](#iso) set it together. See [Exposure](/functionality/exposure). |
+| <b id="exposure-compensation">Exposure compensation</b> | Makes the picture brighter or darker than the camera's meter would choose, in [stops](#stop). It applies when the camera sets part of the exposure itself. See [Exposure compensation](/functionality/exposure#exposure-compensation). |
+| <b id="exposure-mode">Exposure mode</b> | Who picks the exposure: you (Manual), the camera (Program, Auto), or both (aperture or shutter priority). The M, A, S and P on a mode dial. See [Exposure mode](/functionality/exposure#exposure-mode). |
+| <b id="firmware">Firmware</b> | The camera's built-in software. Its version can change which settings and operations the camera offers, so include it in a report. See [Camera info](/functionality/connection#camera-info). |
+| <b id="focal-length">Focal length</b> | How far a lens is zoomed, in millimetres: 24 mm is wide, 200 mm is long. See [Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length). |
+| <b id="focus-area">Focus area</b> | Where in the frame autofocus looks: the whole frame, a zone or a spot. See [Focus area](/functionality/focus#focus-area). |
+| <b id="focus-frame">Focus frame</b> | A box the camera draws where it is focusing or where it found a face or subject. Live view returns them with the picture. See [Read a live-view frame](/functionality/live-view#read-a-live-view-frame). |
+| <b id="focus-peaking">Focus peaking</b> | Outlines drawn over the sharpest edges of the live picture, to show what is in focus. In Studio. See [Zebras and focus peaking](/studio/live-view#zebras-and-focus-peaking). |
+| <b id="focus-point">Focus point</b> | The place in the picture you ask the camera to focus on, given as x and y from 0 to 1, measured from the top-left corner. See [Focus on a point](/functionality/focus#focus-on-a-point). |
+| <b id="frame-rate">Frame rate</b> | How many frames of video the camera records each second, such as `24p` or `60p`. See [Frame rate](/functionality/video#frame-rate). |
+
+## H–M
+
+| Term | Meaning |
+| --- | --- |
+| <b id="heif">HEIF</b> | A photo format some cameras offer in place of JPEG. See [Photo format](/functionality/photos#photo-format). |
+| <b id="histogram">Histogram</b> | A graph of how much of the picture sits at each brightness, from black on the left to white on the right. One of Studio's [scopes](#scope). See [Scopes](/studio/live-view#scopes). |
+| <b id="iso">ISO</b> | How sensitive the sensor is to light, such as `ISO 800`. A higher ISO gives a brighter picture with more noise. See [ISO](/functionality/exposure#iso). |
+| <b id="json">JSON</b> | A text format that programs read easily. Every CLI command prints its result as JSON when you add `--json`. See [JSON results](/cli/output#json-results). |
+| <b id="live-view">Live view</b> | The camera's live picture, sent to the computer as it is seen through the lens. See [Live view](/functionality/live-view). |
+| <b id="log">Log</b> | A flat, low-contrast way of recording video that keeps more detail in highlights and shadows, for colour grading later. You choose it as a [picture profile](#picture-profile). See [Picture profile](/functionality/color#picture-profile). |
+| <b id="look">Look</b> | The camera's colour and contrast style. Sony's Creative Look, Canon's Picture Style and Nikon's Picture Control are all this one setting. See [Look](/functionality/color#look). |
+| <b id="manual-focus">Manual focus</b> | You move the focus yourself. Darkgrade moves it in small, medium or large steps, nearer or farther. See [Nudge manual focus](/functionality/focus#nudge-manual-focus). |
+| <b id="mcp">MCP</b> | The Model Context Protocol: the standard way [AI apps](#ai-app) call [tools](#tool). It is also the name of the Darkgrade product for AI directors, where Claude runs your camera. See [MCP quickstart](/ai). |
+| <b id="media-id">Media id</b> | The name Darkgrade gives one photo or clip on the card. Listing the card returns it, and you pass it back to preview or download that file. See [List photos and clips](/functionality/media#list-photos-and-clips). |
+| <b id="metering">Metering</b> | Which part of the frame the camera measures light from when it chooses an exposure. See [Metering](/functionality/exposure#metering). |
+
+## O–R
+
+| Term | Meaning |
+| --- | --- |
+| <b id="objecthandle">ObjectHandle</b> | In [PTP](#ptp), the number that names one photo, clip or folder on the camera. Darkgrade hides it behind a [media id](#media-id). See [ObjectHandle](/slate/ptp-reference#objecthandle). |
+| <b id="operation">Operation</b> | One thing a camera does, such as taking a photo or starting a recording. An operation has the same name in Studio, MCP, the CLI and Slate. In [PTP](#ptp), an operation is one command sent to the camera. See [Vocabulary](/slate/getting_started/vocabulary#operations). |
+| <b id="pc-remote">PC Remote</b> | The USB mode a Sony camera must be in before a computer can control it. Some models call it Remote Shooting. See [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera). |
+| <b id="photo-video">Photo / video</b> | Whether the camera is set up to take photos or to record video. Taking a photo or starting a recording switches it for you, and switches it back. See [Photo / video](/functionality/video#photo--video). |
+| <b id="picture-profile">Picture profile</b> | A gamma or [log](#log) mode for video you plan to grade: Sony's picture profiles, Nikon's tone modes. See [Picture profile](/functionality/color#picture-profile). |
+| <b id="power-zoom">Power zoom</b> | A lens with a motor that zooms. Darkgrade's zoom operations need one. See [Zoom and stabilisation](/functionality/zoom). |
+| <b id="property">Property</b> | [PTP](#ptp)'s word for a [setting](#setting). Each has a numeric code, and each brand adds its own. See [Properties](/slate/ptp-reference#properties). |
+| <b id="ptp">PTP</b> | The Picture Transfer Protocol (ISO 15740): the standard language cameras and computers speak over USB. Slate speaks it so you don't have to. See [What is PTP?](/slate/getting_started/what-is-ptp). |
+| <b id="ptp-ip">PTP/IP</b> | [PTP](#ptp) over a network, Wi-Fi or Ethernet, in place of USB. Only Slate connects this way. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip). |
+| <b id="raw">RAW</b> | A photo file that holds the sensor's data before the camera processes it, for editing later. Larger than a JPEG. See [Photo format](/functionality/photos#photo-format). |
+| <b id="read-back">Read back</b> | After a change, Darkgrade reads the setting from the camera and returns that value. So a result tells you what the camera is now set to, not what was asked for. See [Follow one request](/overview/how-it-works#follow-one-request). |
+| <b id="runtime">Runtime</b> | The part of [Slate](#slate) that runs operations by name on cameras your program holds, so several callers can share one camera. Studio's MCP tools are served by one. See [Share one camera](/slate/guides/runtime). |
+
+## S
+
+| Term | Meaning |
+| --- | --- |
+| <b id="scope">Scope</b> | A graph that measures the live picture: a [histogram](#histogram), a [waveform](#waveform) or a [vectorscope](#vectorscope). In Studio. See [Scopes](/studio/live-view#scopes). |
+| <b id="session">Session</b> | An open connection between one program and one camera. Over USB only one program can hold a camera at a time. See [Sessions](/slate/getting_started/what-is-ptp#sessions). |
+| <b id="setting">Setting</b> | One thing you can set on the camera, such as ISO or white balance. Each has one name and one spelling per value on every brand. See [Set any setting](/functionality/connection#set-any-setting). |
+| <b id="shutter-angle">Shutter angle</b> | Shutter speed written in degrees, as cinema cameras do: `180°` exposes each frame for half the time between frames. See [Shutter speed and shutter angle](/slate/getting_started/controls#shutter-speed-and-shutter-angle). |
+| <b id="shutter-speed">Shutter speed</b> | How long the sensor is exposed for each photo or frame, such as `1/250` of a second. Shorter freezes motion and darkens the picture. See [Shutter speed](/functionality/exposure#shutter-speed). |
+| <b id="slate">Slate</b> | The TypeScript library that talks to the camera, for developers. Studio, MCP and the CLI are built on it. See [Slate quickstart](/slate/getting_started/quickstart). |
+| <b id="stabilisation">Stabilisation</b> | Steadies the picture against camera shake, in the lens, in the body or both. See [Image stabilisation](/functionality/zoom#image-stabilisation). |
+| <b id="stop">Stop</b> | A step of exposure: one stop brighter is twice the light, one stop darker is half. See [Exposure compensation](/functionality/exposure#exposure-compensation). |
+| <b id="storageid">StorageID</b> | In [PTP](#ptp), the number that names one store on the camera, usually a memory card. See [StorageID](/slate/ptp-reference#storageid). |
+| <b id="studio">Studio</b> | The Mac desktop app, for creatives: live view, every setting, photos, video and the card on one screen, with voice control. See [Studio quickstart](/studio). |
+| <b id="subject-detection">Subject detection</b> | Autofocus that finds and follows a subject by itself, such as a face, an eye, an animal or a vehicle. See [Subject detection](/functionality/focus#subject-detection). |
+
+## T–Z
+
+| Term | Meaning |
+| --- | --- |
+| <b id="take">Take</b> | One video recording, from start to stop. A take leaves a [clip](#clip) on the card of each camera that recorded it. See [Record video](/functionality/video#start-recording). |
+| <b id="tethering">Tethering</b> | Shooting with the camera connected to a computer, which controls it and receives each photo as it is taken. See [Take a photo](/functionality/photos#take-a-photo). |
+| <b id="tool">Tool</b> | One action an [AI app](#ai-app) can call over [MCP](#mcp). Darkgrade has a tool for every camera operation, such as `camera_take_photo`. See [Tool reference](/ai/tools). |
+| <b id="unconfirmed">Unconfirmed</b> | A command was sent but the camera did not confirm the result. Darkgrade never sends it again by itself, so a photo is never taken twice by accident. Check the camera before you retry. See [Results and safety](/ai/results#when-a-tool-fails). |
+| <b id="vectorscope">Vectorscope</b> | A graph of the picture's colours and how strong they are. It shows a colour cast. One of Studio's [scopes](#scope). See [Scopes](/studio/live-view#scopes). |
+| <b id="vendor-extension">Vendor extension</b> | The operations, properties and events a camera maker adds to standard [PTP](#ptp) for live view, focus, video and most settings. They differ on every brand. See [Vendor extensions](/slate/getting_started/what-is-ptp#vendor-extensions). |
+| <b id="verified-camera">Verified camera</b> | One of the six cameras Darkgrade runs on its own test benches. See [Verified cameras](/slate/getting_started/camera-compatibility#verified-cameras). |
+| <b id="waveform">Waveform</b> | A graph of brightness across the frame, left to right. It shows which part of the picture is too bright or too dark. One of Studio's [scopes](#scope). See [Scopes](/studio/live-view#scopes). |
+| <b id="white-balance">White balance</b> | Which light the camera corrects colour for, so that white looks white: a preset such as Daylight, auto, or a [colour temperature](#colour-temperature). See [White balance](/functionality/color#white-balance). |
+| <b id="zebras">Zebras</b> | Stripes drawn over the parts of the live picture that are at or above a brightness you choose, to warn of overexposure. In Studio. See [Zebras and focus peaking](/studio/live-view#zebras-and-focus-peaking). |
+
+## Other names for the same thing
+
+Camera makers use different words for the same setting, and so do people. The [Vocabulary](/slate/getting_started/vocabulary) lists every operation and setting with the other names it goes by, and each brand's own word for it.
+
+Is a word missing? [Tell us](/overview/help).

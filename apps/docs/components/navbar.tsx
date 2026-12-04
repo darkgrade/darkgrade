@@ -70,7 +70,11 @@ function ProductSwitcher({ tree }: { tree: ProductTree[] }) {
                 {current.name}
                 <ChevronDown className="size-3.5 text-gray-500 transition-transform group-aria-expanded:rotate-180" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" sideOffset={8} className="w-[300px] rounded-2xl border-hair p-1.5">
+            <DropdownMenuContent
+                align="start"
+                sideOffset={8}
+                className="w-[300px] max-w-[calc(min(300px,85vw)-48px)] rounded-2xl border-hair p-1.5 lg:max-w-none"
+            >
                 {tree.map(p => (
                     <DropdownMenuItem
                         key={p.name}
@@ -149,10 +153,11 @@ function Breadcrumbs({ tree }: { tree: ProductTree[] }) {
     if (!hit) return null
     return (
         <div className="flex min-w-0 items-center gap-2 text-sm">
-            {hit.trail.map(t => (
-                <span key={t} className="flex shrink-0 items-center gap-2 text-gray-500 dark:text-gray-400">
-                    {t}
-                    <ChevronRight className="size-3.5" />
+            {/* On a phone only the nearest group shows; a deep trail would run off the screen. */}
+            {hit.trail.slice(-1).map(t => (
+                <span key={t} className="flex min-w-0 shrink items-center gap-2 text-gray-500 dark:text-gray-400">
+                    <span className="truncate">{t}</span>
+                    <ChevronRight className="size-3.5 shrink-0" />
                 </span>
             ))}
             <span className="truncate font-semibold text-gray-900 dark:text-gray-200">

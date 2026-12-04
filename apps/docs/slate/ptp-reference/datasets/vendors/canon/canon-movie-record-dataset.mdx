@@ -1,25 +1,25 @@
 ---
-title: "CanonMovieRecordValue dataset"
+title: "Canon movie record dataset"
 sidebarTitle: "CanonMovieRecordValue"
-description: "Canon movie record data, decoded by Slate into CanonMovieRecordValue. Fields and types as Slate decodes them."
+description: "Canon movie record data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonMovieRecordValue object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonMovieRecordValue` object below.
 
 **Used by** [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e)
 
 ## CanonMovieRecordValue
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| **key** | `string` | Always | The exact advertised fields, joined; what a write chooses by. |
-| **label** | `string` | Always | `3840x2160 29.97 fps · MP4 · IPB (Standard)`, or with the record's numbers where Slate has no name. |
-| **frameSize** | `string` | Optional | `3840x2160`, with `(option 16)` when the record carries it; undefined for a size code Slate cannot name. |
-| **frameRate** | `string` | Optional | `29.97p`; undefined for a rate Slate cannot name. |
-| **container** | `'MP4' \| 'unknown'` | Always |  |
-| **compression** | `'IPB (Standard)' \| 'unknown'` | Always |  |
-| **wireValues** | `number[]` | Always |  |
+| Field | Type |
+| --- | --- |
+| `key` | `string`<br />The exact advertised fields, joined; what a write chooses by. |
+| `label` | `string`<br />`3840x2160 29.97 fps · MP4 · IPB (Standard)`, or with the record's numbers where Slate has no name. |
+| `frameSize`<br />optional | `string`<br />`3840x2160`, with `(option 16)` when the record carries it; undefined for a size code Slate cannot name. |
+| `frameRate`<br />optional | `string`<br />`29.97p`; undefined for a rate Slate cannot name. |
+| `container` | `'MP4' \| 'unknown'` |
+| `compression` | `'IPB (Standard)' \| 'unknown'` |
+| `wireValues` | `number[]` |
 
 ## Codec
 

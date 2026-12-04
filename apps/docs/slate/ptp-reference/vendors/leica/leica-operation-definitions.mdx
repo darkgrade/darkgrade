@@ -1,7 +1,7 @@
 ---
 title: "Leica operations"
 sidebarTitle: "Leica"
-description: "Every Leica operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it."
+description: "Every Leica operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
 eyebrow: "For developers"
 ---
 
@@ -11,25 +11,25 @@ Slate has no Leica driver: a Leica camera runs on the standard driver, which nev
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
 
-| Operation | Code | Data | Description |
-| --- | --- | --- | --- |
-| [LeicaLEOpenSession](#leicaleopensession-0x9005) | `0x9005` | none | Opens the Leica extended session used for remote control. Not hardware-verified. |
-| [LeicaLECloseSession](#leicaleclosesession-0x9006) | `0x9006` | none | Closes the Leica extended session. Not hardware-verified. |
+| Operation | Description |
+| --- | --- |
+| [`LeicaLEOpenSession`](#leicaleopensession-0x9005) | `0x9005` Opens the Leica extended session used for remote control. Not hardware-verified. |
+| [`LeicaLECloseSession`](#leicaleclosesession-0x9006) | `0x9006` Closes the Leica extended session. Not hardware-verified. |
 
 ## LeicaLEOpenSession (`0x9005`)
 
 Opens the Leica extended session used for remote control. Not hardware-verified.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**SessionID**](/slate/ptp-reference#sessionid-and-transactionid) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Session identifier. |
+| Parameter | Description |
+| --- | --- |
+| [`SessionID`](/slate/ptp-reference#sessionid-and-transactionid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Session identifier. |
 
 ## LeicaLECloseSession (`0x9006`)
 
 Closes the Leica extended session. Not hardware-verified.
 
-**Data phase** none
+**Data direction** no data phase

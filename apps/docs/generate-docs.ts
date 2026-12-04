@@ -24,21 +24,23 @@ import ts from 'typescript'
  * source code keeps it). Drops a parenthesis, then a clause, naming one.
  */
 const CITATION = /libgphoto2|gphoto|camlibs|test-bench@|attachment uploader|issue reporter/i
+const uncited = (text: string) =>
+    CITATION.test(text)
+        ? text
+              .replace(/\s*\([^()]*(?:libgphoto2|gphoto|camlibs|test-bench@)[^()]*\)/gi, '')
+              .split(/(?<=[;.])\s+/)
+              .filter(part => !CITATION.test(part))
+              .join(' ')
+              .replace(/;$/, '')
+        : text
 function publicText(content: string): string {
     return content
         .split('\n')
         .map(line => {
             if (!CITATION.test(line)) return line
-            line = line.replace(/\s*\([^()]*(?:libgphoto2|gphoto|camlibs|test-bench@)[^()]*\)/gi, '')
             const closed = line.endsWith(' |')
             const cells = (closed ? line.slice(0, -2) : line).split(' | ')
-            return cells
-                .map(cell =>
-                    CITATION.test(cell)
-                        ? cell.split(/(?<=[;.])\s+/).filter(part => !CITATION.test(part)).join(' ').replace(/;$/, '')
-                        : cell
-                )
-                .join(' | ') + (closed ? ' |' : '')
+            return cells.map(uncited).join(' | ') + (closed ? ' |' : '')
         })
         .join('\n')
 }
@@ -66,28 +68,83 @@ function prose(text: string): string {
         .map((part, index) => (index % 2 ? part : part.replace(/[{}]/g, '\\$&').replace(/</g, '&lt;')))
         .join('')
 }
-/** Prose inside a table cell. */
-const cell = (text: string) => prose(text).replace(/\|/g, '\\|')
+/**
+ * Prose inside a table cell. A word of 20 characters or more (an identifier, a date pattern) is set as code,
+ * which may break on a phone: as plain text it would push the table sideways.
+ */
+const cell = (text: string) =>
+    prose(text)
+        .replace(/\|/g, '\\|')
+        .split(/(`[^`]*`)/)
+        .map((part, index) => (index % 2 ? part : part.replace(/(?<![\w&\\])([\w"'±.:+-]{20,})/g, word => word.replace(/^(["']?)(.*?)(["']?[.,;:]?)$/, '$1`$2`$3'))))
+        .join('')
 /** Source text as inline code inside a table cell (or a paragraph). */
 function code(text: string, inTable = true): string {
     const flat = inTable ? text.replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|') : text.replace(/\s+/g, ' ').trim()
     return flat.includes('`') ? `\`\` ${flat} \`\`` : `\`${flat}\``
 }
-/** Source lines over 76 characters (the width of a code block on the site) are broken after `=`, then before `|`, `?` and `:`, so no code block scrolls sideways. */
+/** A declaration's type parameters, one a line: `type Name<\n    A,\n    B,\n> =`. */
+function breakGenerics(line: string): string[] | undefined {
+    const open = line.indexOf('<')
+    if (open < 0 || !/^\s*(?:interface|type|function|class)\s+\w+$/.test(line.slice(0, open))) return undefined
+    const closers = '>)}]'
+    let depth = 0
+    let close = -1
+    const parts: string[] = []
+    let start = open + 1
+    for (let i = open; i < line.length; i++) {
+        const char = line[i]!
+        if ('<({['.includes(char)) depth++
+        else if (closers.includes(char) && line[i - 1] !== '=') {
+            depth--
+            if (depth === 0) {
+                close = i
+                break
+            }
+        } else if (char === ',' && depth === 1) {
+            parts.push(line.slice(start, i).trim())
+            start = i + 1
+        }
+    }
+    if (close < 0) return undefined
+    parts.push(line.slice(start, close).trim())
+    const indent = /^\s*/.exec(line)![0]
+    return [line.slice(0, open + 1), ...parts.map(part => `${indent}    ${part},`), `${indent}>${line.slice(close + 1)}`]
+}
+/**
+ * Source lines over 76 characters (the width of a code block on the site) are broken so no code block scrolls
+ * sideways: a doc comment is rewrapped, type parameters go one a line, a method's return type moves down, and
+ * anything else breaks after `=`, then before `|`, `?` and `:`.
+ */
 function wrapCode(text: string): string {
-    return text
-        .split('\n')
-        .flatMap(line => {
-            if (line.length <= 76) return [line]
-            const indent = /^\s*/.exec(line)![0]
-            const assigned = line.indexOf(' = ')
-            const inner = assigned > 0 ? `${indent}    ` : indent
-            const [head, rest] = assigned > 0 ? [[line.slice(0, assigned + 2)], line.slice(assigned + 3)] : [[], line.trim()]
-            if (rest.length + inner.length <= 76) return [...head, inner + rest]
-            const parts = rest.split(/ (?=[|?:] )/)
-            return [...head, ...parts.map((part, index) => (index === 0 && /^[|?:] /.test(part) === false && parts.length > 1 && part.includes(' extends ') ? inner + part : inner + (index && /^[?:] /.test(part) ? '  ' : '') + part))]
-        })
-        .join('\n')
+    const fit = (line: string): string[] => {
+        if (line.length <= 76) return [line]
+        const indent = /^\s*/.exec(line)![0]
+        const comment = /^\s*\/\*\*\s*(.*?)\s*\*\/$/.exec(line)
+        if (comment) {
+            const lines: string[] = []
+            let current = ''
+            for (const word of comment[1]!.split(' ')) {
+                if (current && indent.length + 3 + current.length + 1 + word.length > 76) {
+                    lines.push(current)
+                    current = word
+                } else current = current ? `${current} ${word}` : word
+            }
+            lines.push(current)
+            return [`${indent}/**`, ...lines.map(part => `${indent} * ${part}`), `${indent} */`]
+        }
+        const generics = breakGenerics(line)
+        if (generics) return generics.flatMap(fit)
+        const returns = line.lastIndexOf('): ')
+        if (returns > 0 && !line.includes(' = ')) return [line.slice(0, returns + 2), `${indent}    ${line.slice(returns + 3)}`]
+        const assigned = line.indexOf(' = ')
+        const inner = assigned > 0 ? `${indent}    ` : indent
+        const [head, rest] = assigned > 0 ? [[line.slice(0, assigned + 2)], line.slice(assigned + 3)] : [[], line.trim()]
+        if (rest.length + inner.length <= 76) return [...head, inner + rest]
+        const parts = rest.split(/ (?=[|?:] )/)
+        return [...head, ...parts.map((part, index) => (index === 0 && /^[|?:] /.test(part) === false && parts.length > 1 && part.includes(' extends ') ? inner + part : inner + (index && /^[?:] /.test(part) ? '  ' : '') + part))]
+    }
+    return text.split('\n').flatMap(fit).join('\n')
 }
 /** A method signature too wide for a code block puts its return type on the next line. */
 function wrapMethod(line: string): string {
@@ -258,7 +315,7 @@ function docComment(node: ts.Node, file: ts.SourceFile): string | undefined {
 
 interface Field { name: string; type: string; optional: boolean; doc?: string }
 interface Declared {
-    interfaces: { name: string; doc?: string; fields: Field[] }[]
+    interfaces: { name: string; doc?: string; fields: Field[]; text: string }[]
     aliases: { name: string; doc?: string; text: string }[]
     classes: { name: string; doc?: string; heritage?: string; value?: string; methods: string[] }[]
     functions: { name: string; doc?: string; signature: string }[]
@@ -283,7 +340,7 @@ function declarations(path: string): Declared {
                 else if (ts.isMethodSignature(member))
                     fields.push({ name: `${member.name.getText(file)}()`, type: member.getText(file).replace(/^[^(]+/, ''), optional: !!member.questionToken, doc: docComment(member, file) })
             }
-            out.interfaces.push({ name: node.name.text, doc: docComment(node, file), fields })
+            out.interfaces.push({ name: node.name.text, doc: docComment(node, file), fields, text: node.getText(file).replace(/^export\s+/, '') })
         } else if (ts.isTypeAliasDeclaration(node)) {
             out.aliases.push({ name: node.name.text, doc: docComment(node, file), text: node.getText(file).replace(/^export\s+/, '') })
         } else if (ts.isClassDeclaration(node) && node.name) {
@@ -506,16 +563,21 @@ async function main() {
         if (info.signed || value < 0 || !Number.isInteger(value)) return `\`${value}\``
         return `\`0x${value.toString(16).padStart(Math.min(info.width ?? 4, 4), '0')}\``
     }
+    /** A value's name, and what it means where the source says more than the name. */
+    const same = (a: string, b: string) => a.replace(/\W/g, '').toLowerCase() === b.replace(/\W/g, '').toLowerCase()
+    const meaning = (name: string, description?: string) => {
+        const said = uncited(description ?? '').trim()
+        return !said || same(said, name) ? code(name) : `${code(name)} ${sentence(cell(said))}`
+    }
     function valueTables(info: CodecInfo | undefined, title = 'Values'): string {
         if (!info) return ''
         let out = ''
         if (info.values?.length) {
-            const plain = info.values.every(value => !value.description || value.description === value.name)
-            const rows = info.values.map(value => [raw(value.value, info), cell(value.name), ...(plain ? [] : [cell(value.description)])])
-            out += foldable(title, table(['Value', 'Name', ...(plain ? [] : ['Meaning'])], rows), rows.length)
+            const rows = info.values.map(value => [raw(value.value, info), meaning(String(value.name), value.description)])
+            out += foldable(title, table(['Value', 'Name'], rows), rows.length)
         }
         if (info.flags?.length)
-            out += foldable('Flags', table(['Bit', 'Name', 'Meaning'], info.flags.map(flag => [`${flag.bit}`, cell(flag.name), cell(flag.description)])), info.flags.length)
+            out += foldable('Flags', table(['Bit', 'Name'], info.flags.map(flag => [`${flag.bit}`, meaning(flag.name, flag.description)])), info.flags.length)
         return out
     }
 
@@ -548,35 +610,64 @@ async function main() {
         }
         if (found.length < 2) return ''
         const info: CodecInfo = { label: '', signed: base.startsWith('int'), width: WIDTHS[base] }
-        return foldable('Values Slate names', table(['Value', 'Name'], found.map(([value, name]) => [raw(value, info), cell(name)])), found.length)
+        return foldable('Values Slate names', table(['Value', 'Name'], found.map(([value, name]) => [raw(value, info), code(name)])), found.length)
     }
 
     // ----- which Camera setting or operation uses a definition --------------------------------------------
-    const functionality = new Map<string, string>()
+    // A Functionality section documents one setting or a few methods, and links to each in Slate's reference.
+    interface Home { title: string; href: string; reference?: string }
+    const functionality = new Map<string, Home>()
     const functionalityDir = join(__dirname, 'functionality')
-    for (const file of existsSync(functionalityDir) ? readdirSync(functionalityDir).filter(name => name.endsWith('.mdx')) : []) {
+    const vocabularyNames = (kind: string) => (cameraVocabulary() as { name: string; kind: string }[]).filter(term => term.kind === kind).map(term => term.name)
+    const settingNames = new Set(vocabularyNames('setting'))
+    const operationNames = vocabularyNames('operation')
+    // Each section ends its "Also called" line with "Slate reference:" and the links to what it documents, so
+    // those links name the section's setting or methods (packages/slate/scripts/generate-camera-operations.ts
+    // reads the same text for the Vocabulary page).
+    const { cameraControlDefinitions } = await import(join(SLATE, 'camera/controls.ts'))
+    const settingOfAnchor = new Map(
+        Object.entries(cameraControlDefinitions as Record<string, { label: string }>).map(([id, { label }]) => [slugger()(label), id])
+    )
+    for (const file of existsSync(functionalityDir) ? readdirSync(functionalityDir).filter(name => name.endsWith('.mdx')).sort() : []) {
         const slug = slugger()
-        const lines = readFileSync(join(functionalityDir, file), 'utf-8').replace(/```[\s\S]*?```/g, '').split('\n')
-        let heading: string | undefined
-        for (const line of lines) {
-            const title = /^#{1,6} (.+)$/.exec(line)
-            if (title) heading = slug(title[1]!)
-            const label = /<span className="label-meta">([^ ·<]+)/.exec(line)
-            if (label && heading) functionality.set(label[1]!.replace(/^Camera\./, ''), `/functionality/${file.replace(/\.mdx$/, '')}#${heading}`)
+        const sections = readFileSync(join(functionalityDir, file), 'utf-8').split(/^(?=## )/m).slice(1)
+        for (const section of sections) {
+            const title = /^## (.+)$/m.exec(section)![1]!.trim()
+            const href = `/functionality/${file.replace(/\.mdx$/, '')}#${slug(title)}`
+            const references = section.split('Slate reference:')[1]?.split('\n')[0] ?? ''
+            for (const [, page, anchor] of references.matchAll(/\]\((\/slate\/[^)#]+)#([\w-]+)\)/g)) {
+                const setting = page === '/slate/reference/settings' ? settingOfAnchor.get(anchor!) : undefined
+                if (setting && settingNames.has(setting) && !functionality.has(setting))
+                    functionality.set(setting, { title, href, reference: `${page}#${anchor}` })
+                if (page !== '/slate/getting_started/camera') continue
+                for (const name of operationNames)
+                    if ((name.toLowerCase() === anchor || `camera${name.toLowerCase()}` === anchor) && !functionality.has(name))
+                        functionality.set(name, { title, href })
+            }
         }
     }
     interface Term { name: string; kind: string; protocol: Record<string, readonly string[]>; serves?: string }
+    /** The vocabulary names two Canon definitions as Canon's SDK does; the definitions carry Slate's names. */
+    const VOCABULARY_NAMES: Record<string, string> = { 'canon:UTCTime': 'canon:CanonUtcTime', 'canon:DriveLensEvf': 'canon:CanonDriveLens' }
     const users = new Map<string, Term[]>()
     for (const term of cameraVocabulary() as Term[])
         for (const [namespace, names] of Object.entries(term.protocol))
-            for (const name of names) users.set(`${namespace}:${name}`, [...(users.get(`${namespace}:${name}`) ?? []), term])
+            for (const name of names) {
+                const key = VOCABULARY_NAMES[`${namespace}:${name}`] ?? `${namespace}:${name}`
+                users.set(key, [...(users.get(key) ?? []), term])
+            }
     const matched = new Set<string>()
     const CAMERA = '/slate/getting_started/camera'
+    const unplaced = new Set<string>()
+    /** "`takePhoto()` (Take a photo)": the name links to Slate's reference, the words to the Functionality section. */
     function termLink(term: Term): string | undefined {
-        if (term.kind === 'setting') return `[\`${term.name}\`](${functionality.get(term.name) ?? `${CAMERA}#settings`}) setting`
-        if (term.kind === 'operation') return `[\`${term.name}()\`](${functionality.get(term.name) ?? (term.name === 'on' || term.name === 'off' ? `${CAMERA}#events` : CAMERA)})`
-        if (term.kind === 'driver' && term.serves) return `[\`${term.serves}()\`](${functionality.get(term.serves) ?? CAMERA})`
-        return undefined
+        const name = term.kind === 'driver' ? term.serves : term.name
+        if (!name || (term.kind !== 'setting' && term.kind !== 'operation' && term.kind !== 'driver')) return undefined
+        const home = functionality.get(name)
+        if (!home) unplaced.add(name)
+        const setting = term.kind === 'setting'
+        const reference = home?.reference ?? (setting ? `${CAMERA}#typed-getters-and-setters` : `${CAMERA}#${name.toLowerCase()}`)
+        return `[\`${name}${setting ? '' : '()'}\`](${reference})${setting ? ' setting' : ''}${home ? ` ([${home.title}](${home.href}))` : ''}`
     }
     function cameraApi(entry: Entry): string | undefined {
         const terms: Term[] = []
@@ -611,18 +702,18 @@ async function main() {
             const description = parameter.description === parameter.name ? '' : cell(parameter.description)
             const fallback = parameter.defaultValue !== undefined ? `${description ? ' ' : ''}Default \`${parameter.defaultValue}\`.` : ''
             rows.push([
-                target ? `[**${parameter.name}**](${target})` : `**${parameter.name}**`,
-                info?.label ?? '',
+                (target ? `[\`${parameter.name}\`](${target})` : `\`${parameter.name}\``) + (info?.label ? `<br />${info.label}` : ''),
                 (withRequired && !parameter.required ? 'Optional. ' : '') + (description ? sentence(description) : '') + fallback,
             ])
             after += valueTables(info, `${parameter.name} values`)
         }
-        return table(['Parameter', 'Type', 'Description'], rows) + after
+        // A parameter the source describes only by its own name has nothing to add: the column goes when all are so.
+        const described = rows.some(row => row[1])
+        return table(described ? ['Parameter', 'Description'] : ['Parameter'], described ? rows : rows.map(row => [row[0]!])) + after
     }
 
     // ----- one entry ----------------------------------------------------------------------------------------
-    const DIRECTION: Record<string, string> = { none: 'none', in: 'computer to camera', out: 'camera to computer' }
-    const DIRECTION_SHORT: Record<string, string> = { none: 'none', in: 'to camera', out: 'to computer' }
+    const DIRECTION: Record<string, string> = { none: 'no data phase', in: 'computer → camera', out: 'camera → computer' }
     function renderEntry(entry: Entry): string {
         const { def, brand, kind } = entry
         let out = `## ${entry.heading}\n\n${sentence(prose(def.description))}\n\n`
@@ -643,7 +734,7 @@ async function main() {
         }
         if (kind === 'operation') {
             const info = codecInfo(def.dataCodec, brand, link(entry))
-            facts.push(`**Data phase** ${DIRECTION[def.dataDirection] ?? def.dataDirection}${info && def.dataDirection !== 'none' ? `: ${info.label}` : ''}`)
+            facts.push(`**Data direction** ${DIRECTION[def.dataDirection] ?? def.dataDirection}${info && def.dataDirection !== 'none' ? `, ${info.label}` : ''}`)
             if (def.dataOperationCode !== undefined) facts.push(`**Data container code** \`${hex(def.dataOperationCode)}\``)
             const parameters = parameterTable(def.operationParameters ?? [], brand, true)
             const responses = parameterTable(def.responseParameters ?? [], brand, false)
@@ -661,11 +752,14 @@ async function main() {
             const reserved = def.name !== 'UNDEF' && !/^A?U?INT(8|16|32|64)$|^STR$/.test(def.name)
             if (info) facts.push(`**Slate codec** ${info.label.replace(/\[(`\w+`)\]\([^)]*\)/g, '$1')}${reserved ? ' (placeholder: Slate does not decode this width)' : ''}`)
         }
-        const api = cameraApi(entry)
-        if (api) facts.push(`**Camera API** ${api}`)
         if (twin) facts.push(`**Overrides** standard ${link(twin)}`)
-
+        const sameCode = entry.page.entries.filter(other => other !== entry && other.def.code === def.code)
+        if (sameCode.length) facts.push(`**Also defined as** ${sameCode.map(other => `[${other.def.name}](#${other.id})`).join(', ')} on this page`)
         if (facts.length) out += `${facts.join(' · ')}\n\n`
+        const api = cameraApi(entry)
+        if (api) out += `**Camera API** ${api}\n\n`
+        if (kind === 'property' && def.code === 0)
+            out += `Slate defines this name with the placeholder code \`0x0\`. No camera reports a property with that code, and nothing in Slate reads or writes it.\n\n`
         return out + details
     }
 
@@ -674,6 +768,11 @@ async function main() {
         pages
             .filter(other => other.kind === page.kind && other !== page)
             .sort((a, b) => BRAND_ORDER.indexOf(a.brand) - BRAND_ORDER.indexOf(b.brand) || Number(!!a.part) - Number(!!b.part))
+    /** What a brand's second file of properties holds, where its name does not say. */
+    const PART_NOTES: Record<string, string> = {
+        'nikon:shooting': ' They cover exposure, white balance, focus mode, release mode and bracketing, Picture Control and the card slots, for photo and video.',
+        'nikon:format': ' They cover the video file type and frame size, tone mode, subject detection, image area, vibration reduction, microphone level, Hi-Res Zoom and live-view size.',
+    }
     function intro(page: DefinitionPage): string {
         const count = page.entries.length
         const brand = brandName(page.brand)
@@ -690,7 +789,7 @@ async function main() {
             case 'property':
                 lines.push(
                     vendor
-                        ? `The ${count} ${page.part ? `${page.part.replace(/-/g, ' ')} ` : ''}device properties Slate defines for ${brand} cameras${overrides ? `: ${brand}'s own codes, and ${overrides} standard ${overrides === 1 ? 'code' : 'codes'} ${brand} gives its own values` : ''}. A device ${kindLink} is one numbered value on the camera, such as ISO or battery level.`
+                        ? `${page.part ? `${count} more` : `The ${count}`} device properties Slate defines for ${brand} cameras${page.part ? `, beside the [main ${brand} list](${pageOf('property', page.brand).href})` : ''}${overrides ? `: ${brand}'s own codes, and ${overrides} standard ${overrides === 1 ? 'code' : 'codes'} ${brand} gives its own values` : ''}.${PART_NOTES[`${page.brand}:${page.part}`] ?? ''} A device ${kindLink} is one numbered value on the camera, such as ISO or battery level.`
                         : `The ${count} device properties of the PTP standard, as Slate decodes them. A device ${kindLink} is one numbered value on the camera, such as ISO or battery level; a camera lists the ones it has in [DeviceInfo](${REF}/datasets/device-info-dataset).`
                 )
                 lines.push(
@@ -704,7 +803,7 @@ async function main() {
                         ? `The ${count} operations Slate defines for ${brand} cameras, beside the [standard ones](${standardPage.href}). An ${kindLink} is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](${REF}/response-definitions).`
                         : `The ${count} operations of the PTP standard that Slate defines, with the MTP object-property queries. An ${kindLink} is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](${REF}/response-definitions).`
                 )
-                lines.push(unused ?? `[\`Camera\`](${CAMERA}) methods send these for you: an entry's **Camera API** line names the method that uses it. To send one yourself, use ${protocol}.`)
+                lines.push(unused ?? `[\`Camera\`](${CAMERA}) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use ${protocol}.`)
                 break
             case 'event':
                 lines.push(
@@ -748,8 +847,8 @@ async function main() {
         return out
     }
     const DESCRIPTIONS: Record<Kind, (brand: string, part?: string) => string> = {
-        property: (brand, part) => `Every ${brand}${part ? ` ${part}` : ''} device property Slate defines: code, datatype, access, values and the Camera setting that uses it.`,
-        operation: brand => `Every ${brand} operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it.`,
+        property: (brand, part) => `${part ? `More ${brand} device properties Slate defines, for ${part === 'format' ? 'video format, subject detection and live view' : 'exposure, white balance, focus, drive and card slots'}` : `Every ${brand} device property Slate defines`}: code, datatype, access, values and the Camera setting that uses it.`,
+        operation: brand => `Every ${brand} operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it.`,
         event: brand => `Every ${brand} event Slate defines: code, meaning and parameters.`,
         response: brand => `Every ${brand} response code Slate defines, and what each one means.`,
         format: brand => `Every ${brand} object format code Slate defines, by category: image, video, audio and other files.`,
@@ -765,17 +864,9 @@ async function main() {
             eyebrow: 'For developers',
         })
         out += intro(page)
-        const extra: Record<Kind, (entry: Entry) => string[]> = {
-            property: entry => [entry.def.access === 'GetSet' ? 'Read, write' : entry.def.access === 'Get' ? 'Read' : ''],
-            operation: entry => [DIRECTION_SHORT[entry.def.dataDirection] ?? (entry.kind === 'property' ? 'property' : '')],
-            event: () => [],
-            response: () => [],
-            format: entry => [entry.def.category],
-            datatype: () => [],
-        }
-        const head: Record<Kind, string[]> = { property: ['Access'], operation: ['Data'], event: [], response: [], format: ['Category'], datatype: [] }
-        const rows = page.entries.map(entry => [`[${entry.def.name}](#${entry.id})`, `\`${hex(entry.def.code)}\``, ...extra[page.kind](entry), cell(entry.def.description)])
-        const index = table([capital(KINDS[page.kind].one.replace(' code', '')), 'Code', ...head[page.kind], 'Description'], rows)
+        // Two columns, so the table fits a phone: the name (as code, which may break there), then the code and what it is.
+        const rows = page.entries.map(entry => [`[\`${entry.def.name}\`](#${entry.id})`, `\`${hex(entry.def.code)}\` ${sentence(cell(entry.def.description))}`])
+        const index = table([capital(KINDS[page.kind].one.replace(' code', '')), 'Description'], rows)
         out += rows.length > 30 ? `<Accordion title=${quoted(`All ${rows.length} ${KINDS[page.kind].plural}`)}>\n\n${index}</Accordion>\n\n` : index
         for (const entry of page.entries) out += renderEntry(entry)
         return out + nameOnlyCodes(page)
@@ -784,12 +875,6 @@ async function main() {
     // ----- codes Slate can name but not decode ------------------------------------------------------------
     function nameOnlyCodes(page: DefinitionPage): string {
         if (page.kind !== 'property' || page.part) return ''
-        const sources: Record<string, [string, string]> = {
-            canon: ['vendors/canon/definitions/canon-property-names.ts', 'CANON_PROPERTY_NAMES'],
-            sony: ['vendors/sony/definitions/sony-sdk-property-names.ts', 'SONY_SDK_PROPERTY_NAMES'],
-        }
-        const source = sources[page.brand]
-        if (!source) return ''
         return `\0NAMES:${page.brand}\0`
     }
     const nameTables = new Map<string, string>()
@@ -805,7 +890,7 @@ async function main() {
             .map(([code, label]) => [Number(code), label] as const)
             .filter(([code]) => !defined.has(code))
             .sort((a, b) => a[0] - b[0])
-            .map(([code, label]) => [`\`${hex(code)}\``, cell(label)])
+            .map(([code, label]) => [`\`${hex(code)}\``, `\`${label}\``])
         if (rows.length === 0) continue
         nameTables.set(
             brand,
@@ -815,8 +900,35 @@ async function main() {
         )
     }
 
+    // ----- setting views: a Camera setting that is one part of a wire property ---------------------------
+    const viewTables = new Map<string, string>()
+    for (const brand of BRAND_ORDER.slice(1)) {
+        const path = join(SLATE, 'vendors', brand, 'control-views.ts')
+        if (!existsSync(path)) continue
+        const views = Object.values(await import(path)).filter((value: any) => isDefinition(value) && shapeKind(value) === 'property') as any[]
+        const rows = views
+            .sort((a, b) => a.code - b.code || a.name.localeCompare(b.name))
+            .map(view => {
+                const source =
+                    allEntries.find(entry => entry.kind === 'property' && entry.brand === brand && entry.def.code === view.code) ??
+                    standard('property', def => def.code === view.code)
+                const key = `${brand}:${view.name}`
+                const links = [...new Set((users.get(key) ?? []).map(termLink).filter(Boolean))]
+                if (links.length) matched.add(key)
+                const what = cell(view.description.replace(/\s*\(from[^)]*\)/, '').replace(/[.,]$/, ''))
+                return [`\`${view.name}\``, `${what}: part of ${source ? link(source) : 'property'}, \`${hex(view.code)}\`.${links.length ? ` Used by the ${links.join(', ')}.` : ''}`]
+            })
+        if (rows.length === 0) continue
+        viewTables.set(
+            brand,
+            `## Setting views\n\n` +
+                `Some ${capital(brand)} settings are one part of a property, or two properties read together: the JPEG quality inside the still format, the frame rate inside the movie format. Slate names each such part as a view. A view is not on the wire: it carries the code of the property it is a part of, and Slate reads and writes that property. You see a view's name as \`source.name\` in [\`getCapabilities()\`](${CAMERA}#getcapabilities) and in diagnostics.\n\n` +
+                table(['View', 'What it is'], rows)
+        )
+    }
+
     for (const page of pages) {
-        const content = renderDefinitionPage(page).replace(/\0NAMES:(\w+)\0/, (_, brand) => nameTables.get(brand) ?? '')
+        const content = renderDefinitionPage(page).replace(/\0NAMES:(\w+)\0/, (_, brand) => (viewTables.get(brand) ?? '') + (nameTables.get(brand) ?? ''))
         write(page.page, content)
         console.log(`${page.page}: ${page.entries.length} ${KINDS[page.kind].plural}`)
     }
@@ -849,7 +961,7 @@ async function main() {
             body: 'Slate reads it when it connects, to choose a driver and to know what the camera can do. Each list of codes comes back twice: the raw numbers, and the names Slate has for them (`Unknown_0x…` for a code it has no definition for).',
         },
         'device-prop-desc-dataset': {
-            summary: 'One device property described in full: its datatype, whether it can be written, its current and default value, and the values the camera accepts right now.',
+            summary: 'One device property described in full: its datatype, access, current and default value, and the values the camera accepts now.',
             body:
                 'On the wire it is the property code (`uint16`; `uint32` in Nikon\'s GetDevicePropDescEx), the datatype (`uint16`), the access flag (`uint8`: 0 read only, 1 read and write), the factory default and current value (each in the property\'s datatype), then a form flag (`uint8`): 0 for no form, 1 for a range (minimum, maximum, step), 2 for an enumeration (a `uint16` count, then that many values).\n\n' +
                 'Slate decodes the current value and each allowed value with the property\'s own codec. A value the codec does not know keeps its raw number and is marked unrecognized, so one new firmware value never breaks the whole descriptor.',
@@ -872,42 +984,44 @@ async function main() {
         const brand = dataset.brand === 'ptp' ? '' : `${capital(dataset.brand)} `
         const main = dataset.title
         const users = [...dataset.usedBy]
-        const summary =
-            note?.summary ??
-            dataset.declared.interfaces.find(declared => declared.name === main)?.doc ??
-            `${brand}${datasetName(dataset.file).replace(/^(canon|nikon|sony)-/, '').replace(/-(dataset|codec)$/, '').replace(/^sdi-ext/, 'extended').replace(/-/g, ' ')} data, decoded by Slate into ${main}.`
+        const words = `${brand}${datasetName(dataset.file).replace(/^(canon|nikon|sony)-/, '').replace(/-(dataset|codec)$/, '').replace(/^sdi-ext/, 'extended').replace(/-/g, ' ').replace(/\bosd\b/, 'on-screen display').replace(/ data$/, '').replace(/device prop info$/, 'device property')}`
+        const doc = dataset.declared.interfaces.find(declared => declared.name === main)?.doc
+        const summary = note?.summary ?? doc ?? `${words} data.`
         const named = `${dataset.brand !== 'ptp' && !main.toLowerCase().startsWith(dataset.brand) ? `${capital(dataset.brand)} ` : ''}${main}`
         let out = frontmatter({
-            title: /Dataset$/.test(main) ? named : `${named} dataset`,
+            // A vendor dataset is titled in words: its interface name is one long word, wider than a phone's heading.
+            title: dataset.brand === 'ptp' ? `${named} dataset` : `${words} dataset`,
             sidebarTitle: named,
-            description: `${sentence(summary.replace(/`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))} Fields and types as Slate decodes them.`.slice(0, 300),
+            // One sentence of about 150 characters: the closing words are kept only where they fit.
+            description: (first => (first.length > 110 ? first : `${first} Fields and types as Slate decodes them.`))(
+                sentence(summary.split(/(?<=[.!?])\s+/)[0]!.replace(/`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
+            ),
             eyebrow: 'For developers',
         })
-        out += `A [dataset](${REF}#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the ${main} object below.\n\n`
+        // The page shows its description under the title: the body carries only what follows that first sentence.
+        const rest = summary.split(/(?<=[.!?])\s+/).slice(1).join(' ')
+        if (rest) out += `${sentence(prose(rest))}\n\n`
         if (note?.body) out += `${note.body}\n\n`
+        out += `Slate decodes this [dataset](${REF}#datasets) into the \`${main}\` object below.\n\n`
         if (users.length) out += `**Used by** ${users.join(', ')}\n\n`
         const wire = wireTypes(dataset.declared.text)
         const ordered = [...dataset.declared.interfaces].sort((a, b) => Number(b.name === main) - Number(a.name === main))
         for (const declared of ordered) {
             out += `## ${declared.name}\n\n`
             if (declared.doc && declared.doc !== summary) out += `${sentence(prose(declared.doc))}\n\n`
-            const withWire = declared.name === main && declared.fields.some(field => wire.has(field.name))
-            const withDoc = declared.fields.some(field => field.doc)
             const rows = declared.fields.map(field => {
                 const target = declared.name === main ? FIELD_LINKS[field.name] : undefined
                 const linked = [...field.type.matchAll(/\b[A-Z]\w+\b/g)].map(match => match[0]).find(name => datasetOfInterface.has(name) && name !== declared.name)
                 const linkedPage = linked ? datasetOfInterface.get(linked)! : undefined
                 const see = linkedPage ? ` See [${linked}](${linkedPage === dataset ? `#${linked!.toLowerCase()}` : `${linkedPage.href}#${linked!.toLowerCase()}`}).` : ''
+                const onWire = declared.name !== main ? '' : wire.has(field.name) ? ` On the wire: \`${wire.get(field.name)}\`.` : /Decoded$/.test(field.name) ? ' Added by Slate.' : ''
+                const notes = `${field.doc ? ` ${sentence(cell(field.doc))}` : ''}${onWire}${see}`.trim()
                 return [
-                    target ? `[**${field.name}**](${target})` : `**${field.name}**`,
-                    code(field.type),
-                    ...(withWire ? [wire.has(field.name) ? `\`${wire.get(field.name)}\`` : /Decoded$/.test(field.name) ? 'added by Slate' : ''] : []),
-                    field.optional ? 'Optional' : 'Always',
-                    ...(withDoc || see ? [(field.doc ? sentence(cell(field.doc)) : '') + see] : []),
+                    (target ? `[\`${field.name}\`](${target})` : `\`${field.name}\``) + (field.optional ? '<br />optional' : ''),
+                    `${code(field.type)}${notes ? `<br />${notes}` : ''}`,
                 ]
             })
-            const anySee = rows.some(row => row.length > (withWire ? 4 : 3))
-            out += table(['Field', 'Type', ...(withWire ? ['On the wire'] : []), 'Present', ...(anySee ? ['Description'] : [])], rows.map(row => (anySee && row.length === (withWire ? 4 : 3) ? [...row, ''] : row)))
+            out += table(['Field', 'Type'], rows)
         }
         const codecs = dataset.declared.classes.filter(declared => declared.heritage)
         if (codecs.length)
@@ -939,8 +1053,7 @@ async function main() {
         for (const item of declared.interfaces) {
             out += `## ${item.name}\n\n`
             if (item.doc) out += `${sentence(prose(item.doc))}\n\n`
-            const withDoc = item.fields.some(field => field.doc)
-            out += table(['Property', 'Type', 'Required', ...(withDoc ? ['Description'] : [])], item.fields.map(field => [`**${field.name}**`, code(field.type), field.optional ? 'No' : 'Yes', ...(withDoc ? [field.doc ? sentence(cell(field.doc)) : ''] : [])]))
+            out += `\`\`\`typescript\n${wrapCode(item.text)}\n\`\`\`\n\n`
         }
         for (const item of declared.aliases) {
             out += `## ${item.name}\n\n`
@@ -970,7 +1083,7 @@ async function main() {
         const brand = key === 'OM_DIGITAL' ? 'olympus' : key.toLowerCase()
         const order = Object.keys(KINDS)
         const links = brandPages(brand).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || Number(!!a.part) - Number(!!b.part)).map(page => `[${capital(KINDS[page.kind].plural)}${page.part ? ` (${page.part})` : ''}](${page.href})`)
-        return [`\`0x${id.toString(16).padStart(4, '0')}\``, `\`VendorIDs.${key}\``, cell(vendorIds.getVendorName(id)), links.join(', ')]
+        return [`\`0x${id.toString(16).padStart(4, '0')}\`<br />\`VendorIDs.${key}\``, `${cell(vendorIds.getVendorName(id))}${links.length ? `<br />${links.join(' · ')}` : ''}`]
     })
     write(
         'vendor-ids',
@@ -980,9 +1093,9 @@ async function main() {
             eyebrow: 'For developers',
         }) +
             `The ${vendorEntries.length} USB vendor IDs Slate recognises. When a camera connects over USB, Slate reads its vendor ID to pick the maker's definitions; over [PTP/IP](/slate/getting_started/ptp-ip) there is no USB vendor ID, so you pass one as \`vendorId\` to [\`new Camera()\`](${CAMERA}#constructor).\n\n` +
-            `Canon, Nikon and Sony cameras each have a driver of their own. The other makers use the standard driver with the vendor operations listed on their pages.\n\n` +
+            `Canon, Nikon and Sony cameras each have a driver of their own. A camera from another maker runs on the standard driver: \`Camera\` sends it standard PTP only, and the maker's operations are defined for [\`protocolSession(camera)\`](${CAMERA}#protocol-access) and for logs.\n\n` +
             `## Vendor ID mappings\n\n` +
-            table(['Vendor ID', 'Constant', 'Maker', 'Reference'], vendorRows) +
+            table(['Vendor ID', 'Maker and its pages'], vendorRows) +
             `\`\`\`typescript\nimport { VendorIDs } from '@darkgrade/slate/protocol'\n\nVendorIDs.SONY // 0x054c\n\`\`\`\n\n` +
             `An ID that is not in this table is treated as a standard PTP camera.\n`
     )
@@ -994,7 +1107,10 @@ async function main() {
     const brandsShown = BRAND_ORDER.filter(brand => pages.some(page => page.brand === brand))
     const map = brandsShown.map(brand => [
         `**${brandName(brand).replace('Standard PTP', 'Standard')}**`,
-        ...kindsShown.map(kind => count(kind, brand).sort((a, b) => Number(!!a.part) - Number(!!b.part)).map(page => `[${page.entries.length}${page.part ? ` ${page.part}` : ''}](${page.href})`).join(' + ')),
+        kindsShown
+            .flatMap(kind => count(kind, brand).sort((a, b) => Number(!!a.part) - Number(!!b.part)))
+            .map(page => `[${page.entries.length} ${page.part ? `${page.part.replace(/-/g, ' ')} ` : ''}${page.entries.length === 1 ? KINDS[page.kind].one.replace(' code', '') : KINDS[page.kind].plural}](${page.href})`)
+            .join(' · '),
     ])
     const op = (name: string) => {
         const entry = standard('operation', def => def.name === name)
@@ -1007,6 +1123,7 @@ async function main() {
     const nikonExEntry = allEntries.find(entry => entry.brand === 'nikon' && entry.def.name === 'GetDevicePropDescEx')
     const nikonEx = nikonExEntry ? link(nikonExEntry) : 'GetDevicePropDescEx'
     const datasetLink = (name: string) => (datasetOfInterface.has(name) ? `[${name}](${datasetOfInterface.get(name)!.href})` : name)
+    const datasetLabel = (dataset: DatasetPage) => `${dataset.brand !== 'ptp' && !dataset.title.toLowerCase().startsWith(dataset.brand) ? `${capital(dataset.brand)} ` : ''}${dataset.title}`
     const standardDatasets = datasets.filter(dataset => dataset.brand === 'ptp')
     const vendorDatasets = datasets.filter(dataset => dataset.brand !== 'ptp')
     write(
@@ -1020,18 +1137,17 @@ async function main() {
             `Look up any PTP code Slate knows: what it means, how its value is laid out, and which [\`Camera\`](${CAMERA}) method or setting uses it. The pages are generated from Slate's own definitions, so they match what the code sends.\n\n` +
             `You do not need this reference to use Slate: \`Camera\` covers every supported operation by name. Use it when you read a protocol trace, see a raw code in an error, or send commands yourself. New to the protocol? Start with [What is PTP?](/slate/getting_started/what-is-ptp).\n\n` +
             `## Find a code\n\n` +
-            `Each number links to the page that lists those definitions.\n\n` +
-            table(['', ...kindsShown.map(kind => capital(KINDS[kind].plural))], map) +
+            table(['Maker', 'Definitions'], map) +
             `Also: [Datatypes](${REF}/datatype-definitions) · [Vendor IDs](${REF}/vendor-ids) · [Datasets](#datasets) · [Types](#types)\n\n` +
             `Each kind of code has its own range, so a code's first digit usually says what it is:\n\n` +
             table(
-                ['Kind', 'Standard codes', 'Vendor codes'],
+                ['Kind', 'Codes'],
                 [
-                    ['Operation', '`0x1000`–`0x1fff`', '`0x9000`–`0x9fff`'],
-                    ['Response', '`0x2000`–`0x2fff`', '`0xa000`–`0xafff`'],
-                    ['Format', '`0x3000`–`0x3fff`', '`0xb000`–`0xbfff`'],
-                    ['Event', '`0x4000`–`0x4fff`', '`0xc000`–`0xcfff`'],
-                    ['Property', '`0x5000`–`0x5fff`', '`0xd000`–`0xdfff`'],
+                    ['Operation', '`0x1000`–`0x1fff` standard, `0x9000`–`0x9fff` vendor'],
+                    ['Response', '`0x2000`–`0x2fff` standard, `0xa000`–`0xafff` vendor'],
+                    ['Format', '`0x3000`–`0x3fff` standard, `0xb000`–`0xbfff` vendor'],
+                    ['Event', '`0x4000`–`0x4fff` standard, `0xc000`–`0xcfff` vendor'],
+                    ['Property', '`0x5000`–`0x5fff` standard, `0xd000`–`0xdfff` vendor'],
                 ]
             ) +
             `Vendor codes overlap between makers, which is why each maker has its own pages. A few codes sit outside these ranges: the MTP object-property operations (\`0x9801\`–\`0x9805\`) are listed with the standard operations, Sony has properties at \`0xe0xx\`, and some Nikon properties have 32-bit codes from \`0x1d000\`, read with ${nikonEx}.\n\n` +
@@ -1048,20 +1164,43 @@ async function main() {
             `### Datasets\n\nA dataset is a structured block of bytes in an operation's data phase. Slate decodes each one into an object.\n\n` +
             table(['Dataset', 'What it holds'], standardDatasets.map(dataset => [`[${dataset.title}](${dataset.href})`, cell(DATASET_NOTES[datasetName(dataset.file)]?.summary ?? '')])) +
             (vendorDatasets.length
-                ? `<Accordion title=${quoted(`Vendor datasets (${vendorDatasets.length})`)}>\n\n${table(['Maker', 'Dataset', 'Used by'], vendorDatasets.map(dataset => [capital(dataset.brand), `[${dataset.title}](${dataset.href})`, [...dataset.usedBy].join(', ')]))}</Accordion>\n\n`
+                ? `<Accordion title=${quoted(`Vendor datasets (${vendorDatasets.length})`)}>\n\n${table(['Dataset', 'Used by'], vendorDatasets.map(dataset => [`[\`${datasetLabel(dataset)}\`](${dataset.href})`, [...dataset.usedBy].join(', ').replace(/\[([^\]`]+)\]\(/g, '[\`$1\`](')]))}</Accordion>\n\n`
                 : '') +
             `### Types\n\nThe TypeScript shapes the definitions are written in: ` +
             walk(typesDir, name => name.endsWith('.ts')).map(file => `[${datasetName(file)}](${REF}/types/${datasetName(file)})`).join(', ') +
             `.\n\n` +
             `## Identifiers\n\nParameters with these names mean the same thing in every operation and event.\n\n` +
-            `### StorageID\n\nA \`uint32\` that names one store on the camera, such as a memory card. ${op('GetStorageIDs')} lists the valid ones and ${op('GetStorageInfo')} describes one as a ${datasetLink('StorageInfo')}. ${ev('StoreAdded')} and ${ev('StoreRemoved')} carry the StorageID of a store that was added or removed. Where an operation filters by store, \`0xFFFFFFFF\` means all stores. In Slate, [\`getCardStatus()\`](${functionality.get('getCardStatus') ?? CAMERA}) reads the stores for you.\n\n` +
-            `### ObjectHandle\n\nA \`uint32\` that names one object on the camera: a photo, a clip or a folder. ${op('GetObjectHandles')} lists them, ${op('GetObjectInfo')} describes one as an ${datasetLink('ObjectInfo')}, and ${op('GetThumb')}, ${op('GetObject')} and ${op('GetPartialObject')} read its bytes. ${ev('ObjectAdded')} carries the handle of a new file. An ObjectInfo's \`parentObject\` is the handle of the folder it is in. In Slate, [\`listMedia()\`](${functionality.get('listMedia') ?? CAMERA}) and [\`downloadMedia()\`](${functionality.get('downloadMedia') ?? CAMERA}) do this for you.\n\n` +
+            `### StorageID\n\nA \`uint32\` that names one store on the camera, such as a memory card. ${op('GetStorageIDs')} lists the valid ones and ${op('GetStorageInfo')} describes one as a ${datasetLink('StorageInfo')}. ${ev('StoreAdded')} and ${ev('StoreRemoved')} carry the StorageID of a store that was added or removed. Where an operation filters by store, \`0xFFFFFFFF\` means all stores. In Slate, [\`getCardStatus()\`](${functionality.get('getCardStatus')?.href ?? CAMERA}) reads the stores for you.\n\n` +
+            `### ObjectHandle\n\nA \`uint32\` that names one object on the camera: a photo, a clip or a folder. ${op('GetObjectHandles')} lists them, ${op('GetObjectInfo')} describes one as an ${datasetLink('ObjectInfo')}, and ${op('GetThumb')}, ${op('GetObject')} and ${op('GetPartialObject')} read its bytes. ${ev('ObjectAdded')} carries the handle of a new file. An ObjectInfo's \`parentObject\` is the handle of the folder it is in. In Slate, [\`listMedia()\`](${functionality.get('listMedia')?.href ?? CAMERA}) and [\`downloadMedia()\`](${functionality.get('downloadMedia')?.href ?? CAMERA}) do this for you.\n\n` +
             `### ObjectFormatCode\n\nA [format code](${REF}/format-definitions) used as a filter or a description: ${op('GetObjectHandles')} takes it as an optional filter (default \`0\`), and an ${datasetLink('ObjectInfo')} carries its object's format as \`objectFormat\`.\n\n` +
             `### DevicePropCode\n\nThe code of a device property: one from the [standard properties](${REF}/property-definitions) or from the camera maker's own pages. ${ev('DevicePropChanged')} carries the code of the property that changed.\n\n` +
             `### SessionID and TransactionID\n\n${op('OpenSession')} starts a session with a SessionID the computer chooses; every operation after it is one transaction, numbered by a TransactionID that the data phase and the response repeat. Slate opens the session in \`connect()\` and numbers transactions for you.\n`
     )
     console.log('index')
+    // ----- every link written must resolve: a page of these docs, and a heading on it --------------------
+    const headingIds = new Map<string, Set<string> | undefined>()
+    const idsOf = (page: string) => {
+        if (!headingIds.has(page)) {
+            const file = [join(__dirname, `${page}.mdx`), join(__dirname, page, 'index.mdx')].find(existsSync)
+            const slug = slugger()
+            const headings = file ? [...readFileSync(file, 'utf-8').replace(/```[\s\S]*?```/g, '').matchAll(/^#{1,6} (.+)$/gm)] : []
+            headingIds.set(page, file ? new Set(headings.map(match => slug(match[1]!.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '').trim()))) : undefined)
+        }
+        return headingIds.get(page)
+    }
+    const broken: string[] = []
+    for (const file of walk(OUT, name => name.endsWith('.mdx'))) {
+        const own = file.slice(__dirname.length + 1).replace(/\.mdx$/, '').replace(/\/index$/, '')
+        for (const [, href] of readFileSync(file, 'utf-8').matchAll(/\]\(([^)\s]+)\)/g)) {
+            if (/^https?:/.test(href!)) continue
+            const [path, anchor] = href!.startsWith('#') ? [own, href!.slice(1)] : [href!.split('#')[0]!.slice(1), href!.split('#')[1]]
+            const ids = idsOf(path!)
+            if (!ids || (anchor && !ids.has(anchor))) broken.push(`${own} → ${href}`)
+        }
+    }
+    if (broken.length) console.log(`\nLinks that do not resolve (${broken.length}):\n${[...new Set(broken)].join('\n')}`)
     const unmatched = [...users.keys()].filter(key => !matched.has(key))
+    if (unplaced.size) console.log(`\nCamera names with no Functionality section (${unplaced.size}): ${[...unplaced].join(', ')}`)
     if (unmatched.length) console.log(`\nVocabulary protocol words with no definition here (${unmatched.length}): ${unmatched.join(', ')}`)
 }
 

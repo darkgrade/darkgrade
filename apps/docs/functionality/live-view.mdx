@@ -7,14 +7,14 @@ description: "Read the camera's live picture as JPEG frames with its focus frame
 
 Live view is what the camera sees right now, one JPEG at a time: for a monitor, a focus aid, or an AI model that looks at the shot.
 
-Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
 | What | Does |
 | --- | --- |
 | [Read a live-view frame](#read-a-live-view-frame) | The current picture, as a JPEG. |
 | [Live-view quality](#live-view-quality) | Sharper or faster live-view pictures. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Read a live-view frame
 
@@ -22,15 +22,12 @@ Reads the picture the camera sees right now as a JPEG, with the focus boxes the 
 
 <CodeGroup>
 ```text Studio
-The picture in the Studio window
-is the live view.
-Or click the microphone and say:
-“Am I clipping anywhere?”
+The picture in the Studio window is the live view.
+To have Studio measure it, click the microphone and ask “Am I clipping anywhere?”
 ```
 
 ```text MCP
 Ask Claude: “What does the camera see?”
-
 → camera_get_live_view_frame {}
 ```
 
@@ -58,7 +55,7 @@ const frame = await camera.getLiveViewFrame()
 
 <Accordion title="What you get back">
 
-`LiveViewFrame` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. Bytes are never in the JSON: the CLI saves them to a file, MCP attaches pictures, and `{ file, bytes }` takes their place. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`LiveViewFrame`](/slate/reference/types#liveviewframe). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`jpeg`** · `Uint8Array`<br/>The current picture as a JPEG.
 - **`focusFrames`** · `FocusFrame[]`<br/>The camera's focus, face and tracking boxes; empty when it draws none.
@@ -77,16 +74,14 @@ The fields of `overlay`:
 
 - **`png`** · `Uint8Array`<br/>A PNG with transparency, the size of the camera's display.
 
-Without `--output`, the CLI saves the frame as `get-live-view-frame-frame.jpg` and the overlay as `get-live-view-frame-overlay.png`.
+The pictures are never inside the JSON: `jpeg` and `png` become `{ file, bytes }`. MCP attaches the frame for Claude to look at, and your own server the overlay too. The CLI saves the frame as `get-live-view-frame-frame.jpg` and the overlay as `get-live-view-frame-overlay.png`; with `--output frame.jpg`, the overlay goes to `frame-overlay.png`.
 
 </Accordion>
 
 - It waits for the camera's next frame, so calling it in a loop never asks faster than the camera makes frames.
 - The overlay is the camera's own on-screen display as a transparent PNG the size of its screen. Today Sony cameras offer it; Canon and Nikon do not. See [what the camera can do](/functionality/connection#what-the-camera-can-do) for whether yours does.
 
-Also called *live view*, *live preview*, *get frame*, *preview frame*, *monitor feed*, *on-screen display*, *OSD*.
-
-Slate reference: [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe)
+Also called *live view*, *live preview*, *get frame*, *preview frame*, *monitor feed*, *on-screen display*, *OSD*. Slate reference: [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe)
 
 ## Live-view quality
 
@@ -94,11 +89,8 @@ The size and quality of live-view pictures: sharper, or faster.
 
 <CodeGroup>
 ```text Studio
-Under the picture:
-click HQ or LQ.
-Or click the microphone and say:
-“High quality live view”
-“What's the live-view quality?”
+Under the picture, click HQ or LQ to switch between high and low.
+Or click the microphone and say “High quality live view”, or ask “What's the live-view quality?”
 ```
 
 ```text MCP
@@ -122,6 +114,4 @@ const liveViewQuality = await camera.getLiveViewQuality() // 'High'
 
 **Values** `Low` `Medium` `High`.
 
-Also called *live view quality*, *preview quality*, *live view image quality*, *live view image size*, *live view size*, *live view resolution*.
-
-Slate reference: [Live-view quality](/slate/reference/settings#live-view-quality)
+Also called *live view quality*, *preview quality*, *live view image quality*, *live view image size*, *live view size*, *live view resolution*. Slate reference: [Live-view quality](/slate/reference/settings#live-view-quality)

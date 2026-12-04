@@ -7,7 +7,7 @@ description: "Autofocus once, focus on a point in the frame, nudge manual focus,
 
 Focus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.
 
-Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
 | What | Does |
 | --- | --- |
@@ -22,7 +22,7 @@ Your camera offers only some of the values listed here, and it refuses the rest:
 | [Eye selection](#eye-selection) | Which eye to focus on. |
 | [Continuous AF](#continuous-af) | Canon: keep roughly in focus before the press. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Autofocus
 
@@ -30,15 +30,12 @@ Focuses once, using the camera's current focus area, and tells you whether focus
 
 <CodeGroup>
 ```text Studio
-Click Autofocus under the picture,
-or press F.
-Or click the microphone and say:
-“Focus”
+Click Autofocus under the picture, or press F.
+Or click the microphone and say “Focus”.
 ```
 
 ```text MCP
 Ask Claude: “Focus.”
-
 → camera_autofocus {}
 ```
 
@@ -56,13 +53,11 @@ const result = await camera.autofocus()
 
 One of `acquired` `not-acquired` `unknown`. `acquired`: the camera reported focus. `not-acquired`: it could not focus (low contrast, too dark, too close). `unknown`: the camera focused for a while but reports nothing either way, as Canon does, and Sony in movie mode.
 
-The CLI's `--json` and the MCP tools return the same value as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+[MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same word as JSON.
 
 </Accordion>
 
-Also called *focus*, *focus once*, *half press*, *half-press shutter*, *AF on*, *S1*.
-
-Slate reference: [`autofocus`](/slate/getting_started/camera#autofocus)
+Also called *focus*, *focus once*, *half press*, *half-press shutter*, *AF on*, *S1*. Slate reference: [`autofocus`](/slate/getting_started/camera#autofocus)
 
 ## Focus on a point
 
@@ -70,15 +65,12 @@ Moves the focus point to a spot in the picture and focuses there. The spot is tw
 
 <CodeGroup>
 ```text Studio
-Click the picture where you
-want focus.
-Or click the microphone and say:
-“Focus on the background”
+Click the picture where you want focus.
+Or click the microphone and say “Focus on the background”.
 ```
 
 ```text MCP
 Ask Claude: “Focus on the middle of the frame.”
-
 → camera_set_focus_point {"x": 0.5, "y": 0.5}
 ```
 
@@ -107,9 +99,7 @@ await camera.setFocusPoint(0.3, 0.6, { autofocus: false })
 - Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony subject detection is paused so it does not pull focus back to a face.
 - [Reset the focus point](#reset-the-focus-point), or disconnecting, puts both back.
 
-Also called *focus position*, *tap to focus*, *touch focus*, *touch AF*, *move focus point*.
-
-Slate reference: [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint)
+Also called *focus position*, *tap to focus*, *touch focus*, *touch AF*, *move focus point*. Slate reference: [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint)
 
 ## Reset the focus point
 
@@ -117,13 +107,11 @@ Puts the focus point back in the centre, and the focus area and subject detectio
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Reset the focus point”
+Click the microphone and say “Reset the focus point”.
 ```
 
 ```text MCP
 Ask Claude: “Put the focus point back in the centre.”
-
 → camera_reset_focus_point {}
 ```
 
@@ -138,9 +126,7 @@ await camera.resetFocusPoint()
 ```
 </CodeGroup>
 
-Also called *centre focus point*, *center focus point*, *clear focus point*.
-
-Slate reference: [`resetFocusPoint`](/slate/getting_started/camera#resetfocuspoint)
+Also called *centre focus point*, *center focus point*, *clear focus point*. Slate reference: [`resetFocusPoint`](/slate/getting_started/camera#resetfocuspoint)
 
 ## Nudge manual focus
 
@@ -148,13 +134,11 @@ Moves manual focus one small, medium or large step nearer or farther.
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Focus a little closer”
+Click the microphone and say “Focus a little closer”.
 ```
 
 ```text MCP
 Ask Claude: “Focus a little closer.”
-
 → camera_nudge_focus {"direction": "near", "size": "small"}
 ```
 
@@ -177,7 +161,7 @@ const nudge = await camera.nudgeFocus('near', 'small')
 
 <Accordion title="What you get back">
 
-`FocusNudge` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`FocusNudge`](/slate/reference/types#focusnudge). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`atLimit`** · `boolean`<br/>The lens stopped at the end of its focus travel that way: it moved less than the step, or not at all when it was already there. Another nudge the same way will not move it.
 
@@ -185,9 +169,7 @@ const nudge = await camera.nudgeFocus('near', 'small')
 
 - `atLimit` is true when the lens reached the end of its travel. That is not an error.
 
-Also called *manual focus*, *focus near*, *focus far*, *focus by step*.
-
-Slate reference: [`nudgeFocus`](/slate/getting_started/camera#nudgefocus)
+Also called *manual focus*, *focus near*, *focus far*, *focus by step*. Slate reference: [`nudgeFocus`](/slate/getting_started/camera#nudgefocus)
 
 ## Focus mode
 
@@ -195,11 +177,8 @@ How the camera focuses: once and lock (AF-S), keep following the subject (AF-C),
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Focus › Mode
-Or click the microphone and say:
-“Continuous autofocus”
-“What's the focus mode?”
+In the sidebar, choose Focus › Mode.
+Or click the microphone and say “Continuous autofocus”, or ask “What's the focus mode?”
 ```
 
 ```text MCP
@@ -229,9 +208,7 @@ const focusMode = await camera.getFocusMode() // 'AF-C'
 
 </Accordion>
 
-Also called *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*, *movie servo autofocus*.
-
-Slate reference: [Focus mode](/slate/reference/settings#focus-mode)
+Also called *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*, *movie servo autofocus*. Slate reference: [Focus mode](/slate/reference/settings#focus-mode)
 
 ## Focus area
 
@@ -239,11 +216,8 @@ Where in the frame autofocus looks: the whole frame, a zone, or a spot.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Focus › Area
-Or click the microphone and say:
-“Zone focus area”
-“Which focus area is it using?”
+In the sidebar, choose Focus › Area.
+Or click the microphone and say “Zone focus area”, or ask “Which focus area is it using?”
 ```
 
 ```text MCP
@@ -267,9 +241,7 @@ const focusArea = await camera.getFocusArea() // 'Zone'
 
 **Values** `Wide` `Zone` `Center` `Spot M` `Tracking` and more. The [settings reference](/slate/reference/settings#focus-area) lists all 57.
 
-Also called *AF area*, *AF method*, *AF-area mode*.
-
-Slate reference: [Focus area](/slate/reference/settings#focus-area)
+Also called *AF area*, *AF method*, *AF-area mode*. Slate reference: [Focus area](/slate/reference/settings#focus-area)
 
 ## Subject detection
 
@@ -277,11 +249,8 @@ Whether autofocus finds and follows a subject, such as a face or an eye, on its 
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Focus › Eye tracking
-Or click the microphone and say:
-“Turn on subject detection”
-“Is subject detection on?”
+In the sidebar, switch Focus › Eye tracking on or off.
+Or click the microphone and say “Turn on subject detection”, or ask “Is subject detection on?”
 ```
 
 ```text MCP
@@ -305,9 +274,7 @@ const subjectDetection = await camera.getSubjectDetection() // 'On'
 
 **Values** `On` `Off`.
 
-Also called *subject recognition*, *eye tracking*, *eye AF*, *face detection*, *face and eye detection*.
-
-Slate reference: [Subject detection](/slate/reference/settings#subject-detection)
+Also called *subject recognition*, *eye tracking*, *eye AF*, *face detection*, *face and eye detection*. Slate reference: [Subject detection](/slate/reference/settings#subject-detection)
 
 ## Detection subject
 
@@ -315,12 +282,8 @@ What subject detection looks for: people, animals, vehicles.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Focus › Subject
-(shown while Eye tracking is on)
-Or click the microphone and say:
-“Detect animals”
-“What is it detecting?”
+In the sidebar, choose Focus › Subject. It shows while Eye tracking is on.
+Or click the microphone and say “Detect animals”, or ask “What is it detecting?”
 ```
 
 ```text MCP
@@ -350,9 +313,7 @@ const detectionSubject = await camera.getDetectionSubject() // 'Animals'
 
 </Accordion>
 
-Also called *recognition target*, *subject to detect*, *tracking object*.
-
-Slate reference: [Detection subject](/slate/reference/settings#detection-subject)
+Also called *recognition target*, *subject to detect*, *tracking object*. Slate reference: [Detection subject](/slate/reference/settings#detection-subject)
 
 ## Eye selection
 
@@ -360,12 +321,8 @@ Which eye the camera focuses on when it detects a face.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Focus › Eye
-(shown while Eye tracking is on)
-Or click the microphone and say:
-“Focus on the left eye”
-“Which eye is it using?”
+In the sidebar, choose Focus › Eye. It shows while Eye tracking is on.
+Or click the microphone and say “Focus on the left eye”, or ask “Which eye is it using?”
 ```
 
 ```text MCP
@@ -395,9 +352,7 @@ const eyeSelection = await camera.getEyeSelection() // 'Left'
 
 </Accordion>
 
-Also called *eye select*, *eye detection*.
-
-Slate reference: [Eye selection](/slate/reference/settings#eye-selection)
+Also called *eye select*, *eye detection*. Slate reference: [Eye selection](/slate/reference/settings#eye-selection)
 
 ## Continuous AF
 
@@ -405,9 +360,7 @@ Canon's Continuous AF: the camera keeps the lens roughly in focus before you pre
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Turn on continuous AF”
-“Is continuous AF on?”
+Click the microphone and say “Turn on continuous AF”, or ask “Is continuous AF on?”
 ```
 
 ```text MCP
@@ -431,6 +384,4 @@ const continuousAutofocus = await camera.getContinuousAutofocus() // 'On'
 
 **Values** `On` `Off`.
 
-Also called *continuous autofocus*, *Pre-AF*, *pre AF*.
-
-Slate reference: [Continuous AF](/slate/reference/settings#continuous-af)
+Also called *continuous autofocus*, *Pre-AF*, *pre AF*. Slate reference: [Continuous AF](/slate/reference/settings#continuous-af)

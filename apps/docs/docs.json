@@ -41,7 +41,7 @@
         },
         {
             "source": "/slate",
-            "destination": "/overview"
+            "destination": "/slate/getting_started/quickstart"
         },
         {
             "source": "/overview/choosing",
@@ -58,6 +58,22 @@
         {
             "source": "/slate/guides/entry-points",
             "destination": "/slate/reference/entry-points"
+        },
+        {
+            "source": "/functionality",
+            "destination": "/functionality/connection"
+        },
+        {
+            "source": "/slate/getting_started",
+            "destination": "/slate/getting_started/quickstart"
+        },
+        {
+            "source": "/slate/guides",
+            "destination": "/slate/getting_started/controls"
+        },
+        {
+            "source": "/slate/reference",
+            "destination": "/slate/getting_started/camera"
         }
     ],
     "logo": {
@@ -150,6 +166,10 @@
                             "functionality/media",
                             "functionality/power"
                         ]
+                    },
+                    {
+                        "group": "Help",
+                        "pages": ["overview/help", "overview/glossary", "slate/getting_started/vocabulary"]
                     }
                 ]
             },
@@ -163,19 +183,20 @@
                         "pages": ["studio/index", "studio/connect"]
                     },
                     {
-                        "group": "Use Studio",
+                        "group": "Guides",
                         "pages": [
                             "studio/window",
                             "studio/live-view",
                             "studio/shooting",
                             "studio/card",
                             "studio/voice",
-                            "studio/claude"
+                            "studio/claude",
+                            "studio/troubleshooting"
                         ]
                     },
                     {
                         "group": "Reference",
-                        "pages": ["studio/shortcuts", "studio/settings", "studio/troubleshooting"]
+                        "pages": ["studio/shortcuts", "studio/settings"]
                     }
                 ]
             },
@@ -233,11 +254,17 @@
                             "slate/guides/multiple-cameras",
                             "slate/guides/events",
                             "slate/guides/errors",
-                            "slate/guides/video-takes",
-                            "slate/guides/shot-setup",
-                            "slate/guides/preflight",
+                            "slate/getting_started/ptp-ip"
+                        ]
+                    },
+                    {
+                        "group": "Workflows",
+                        "pages": ["slate/guides/video-takes", "slate/guides/shot-setup", "slate/guides/preflight"]
+                    },
+                    {
+                        "group": "Advanced",
+                        "pages": [
                             "slate/guides/timeouts-and-logging",
-                            "slate/getting_started/ptp-ip",
                             "slate/guides/runtime",
                             "slate/guides/telemetry",
                             "slate/guides/protocol"
@@ -250,8 +277,7 @@
                             "slate/reference/settings",
                             "slate/reference/types",
                             "slate/reference/errors",
-                            "slate/reference/entry-points",
-                            "slate/getting_started/vocabulary"
+                            "slate/reference/entry-points"
                         ]
                     },
                     {

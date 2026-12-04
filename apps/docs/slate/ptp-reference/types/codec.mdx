@@ -9,32 +9,39 @@ These are the TypeScript types in `ptp/types/codec.ts` of Slate's source. Every 
 
 ## CodecInstance
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **encode()** | `(value: T): Uint8Array` | Yes |
-| **decode()** | `(buffer: Uint8Array, offset?: number): { value: T; bytesRead: number }` | Yes |
+```typescript
+interface CodecInstance<T> {
+    encode(value: T): Uint8Array
+    decode(buffer: Uint8Array, offset?: number):
+        { value: T; bytesRead: number }
+}
+```
 
 ## BaseCodecRegistry
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **int8** | `CodecInstance<number>` | Yes |
-| **uint8** | `CodecInstance<number>` | Yes |
-| **int16** | `CodecInstance<number>` | Yes |
-| **uint16** | `CodecInstance<number>` | Yes |
-| **int32** | `CodecInstance<number>` | Yes |
-| **uint32** | `CodecInstance<number>` | Yes |
-| **int64** | `CodecInstance<bigint>` | Yes |
-| **uint64** | `CodecInstance<bigint>` | Yes |
-| **string** | `CodecInstance<string>` | Yes |
+```typescript
+interface BaseCodecRegistry {
+    readonly int8: CodecInstance<number>
+    readonly uint8: CodecInstance<number>
+    readonly int16: CodecInstance<number>
+    readonly uint16: CodecInstance<number>
+    readonly int32: CodecInstance<number>
+    readonly uint32: CodecInstance<number>
+    readonly int64: CodecInstance<bigint>
+    readonly uint64: CodecInstance<bigint>
+    readonly string: CodecInstance<string>
+}
+```
 
 ## RangeSpec
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **minimum** | `T` | Yes |
-| **maximum** | `T` | Yes |
-| **step** | `T` | Yes |
+```typescript
+interface RangeSpec<T> {
+    minimum: T
+    maximum: T
+    step: T
+}
+```
 
 ## PTPRegistry
 
@@ -217,7 +224,10 @@ function createEnumCodec<T, const Values extends readonly EnumValue<T>[]>(
 An OpenEnumCodec whose names are inferred from its values.
 
 ```typescript
-function createOpenEnumCodec<T, const Values extends readonly EnumValue<T>[]>(
+function createOpenEnumCodec<
+    T,
+    const Values extends readonly EnumValue<T>[],
+>(
     registry: PTPRegistry,
     values: Values,
     baseCodec: CodecInstance<T>

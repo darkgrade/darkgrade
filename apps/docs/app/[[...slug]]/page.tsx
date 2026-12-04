@@ -70,7 +70,7 @@ function Neighbour({ path, label }: { path?: string; label: 'Previous' | 'Next' 
         <Link
             href={page.href}
             rel={label === 'Next' ? 'next' : 'prev'}
-            className={`flex min-w-0 flex-col gap-1 rounded-xl border border-hair px-4 py-3 hover:border-hair-strong ${label === 'Next' ? 'items-end text-right' : ''}`}
+            className={`flex min-w-0 flex-col gap-1 rounded-2xl border border-hair px-4 py-3 hover:border-hair-strong ${label === 'Next' ? 'items-end text-right' : ''}`}
         >
             <span className="text-sm text-gray-500 dark:text-gray-400">{label}</span>
             <span className="max-w-full truncate font-medium text-gray-900 dark:text-gray-200">

@@ -11,13 +11,13 @@ Slate turns them into two [`Camera` events](/slate/getting_started/camera#events
 
 **Other events** [Standard PTP](/slate/ptp-reference/event-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-event-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-event-definitions)
 
-| Event | Code | Description |
-| --- | --- | --- |
-| [CanonObjectAddedEx](#canonobjectaddedex-0xc181) | `0xc181` | Canon EOS object added to the card |
-| [CanonValueChanged](#canonvaluechanged-0xc189) | `0xc189` | Canon property value changed event |
-| [CanonAllowedValuesChanged](#canonallowedvalueschanged-0xc18a) | `0xc18a` | Canon property allowed values changed event |
-| [CanonObjectAddedEx64](#canonobjectaddedex64-0xc1a7) | `0xc1a7` | Canon EOS object added to the card (64-bit size) |
-| [CanonObjectAddedEx64LFN](#canonobjectaddedex64lfn-0xc1b6) | `0xc1b6` | Canon EOS object added to the card (long file name) |
+| Event | Description |
+| --- | --- |
+| [`CanonObjectAddedEx`](#canonobjectaddedex-0xc181) | `0xc181` Canon EOS object added to the card. |
+| [`CanonValueChanged`](#canonvaluechanged-0xc189) | `0xc189` Canon property value changed event. |
+| [`CanonAllowedValuesChanged`](#canonallowedvalueschanged-0xc18a) | `0xc18a` Canon property allowed values changed event. |
+| [`CanonObjectAddedEx64`](#canonobjectaddedex64-0xc1a7) | `0xc1a7` Canon EOS object added to the card (64-bit size). |
+| [`CanonObjectAddedEx64LFN`](#canonobjectaddedex64lfn-0xc1b6) | `0xc1b6` Canon EOS object added to the card (long file name). |
 
 ## CanonObjectAddedEx (`0xc181`)
 
@@ -25,9 +25,9 @@ Canon EOS object added to the card.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
 
 ## CanonValueChanged (`0xc189`)
 
@@ -35,10 +35,10 @@ Canon property value changed event.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**PropertyCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code that changed. |
-| **Value** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | New property value. |
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code that changed. |
+| `Value`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | New property value. |
 
 ## CanonAllowedValuesChanged (`0xc18a`)
 
@@ -46,9 +46,9 @@ Canon property allowed values changed event.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**PropertyCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code whose allowed values changed. |
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code whose allowed values changed. |
 
 ## CanonObjectAddedEx64 (`0xc1a7`)
 
@@ -56,9 +56,9 @@ Canon EOS object added to the card (64-bit size).
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
 
 ## CanonObjectAddedEx64LFN (`0xc1b6`)
 
@@ -66,6 +66,6 @@ Canon EOS object added to the card (long file name).
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |

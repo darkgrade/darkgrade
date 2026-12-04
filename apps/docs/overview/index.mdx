@@ -22,7 +22,7 @@ Darkgrade runs your Sony, Canon or Nikon camera from your computer: change setti
   <SpecItem label="Status">Alpha</SpecItem>
 </Spec>
 
-Plug in a camera and Darkgrade controls what you would otherwise reach for on the body: [exposure](/functionality/exposure), [focus](/functionality/focus), [photos](/functionality/photos), [live view](/functionality/live-view), [video](/functionality/video) and [the files on the card](/functionality/media). Every setting has the same name and values on every brand. There are four ways to use it.
+Every setting has the same name and values on every brand, and there are four ways to use it.
 
 ## Which one are you?
 
@@ -37,13 +37,24 @@ Plug in a camera and Darkgrade controls what you would otherwise reach for on th
     You want your camera in shell scripts, cron jobs and home automations. Every operation is one `darkgrade` command, with JSON output when you ask for it.
   </Persona>
   <Persona who="developers" product="Slate" icon="code" href="/slate/getting_started/quickstart">
-    You want every control in your own code. Slate is the TypeScript library that Studio, MCP and the CLI are built on. It is built from source until it is on npm, which takes a few minutes.
+    You want every control in your own code. Slate is the TypeScript library that Studio, MCP and the CLI are built on. It isn't on npm yet: you build it from source, which takes a few minutes.
   </Persona>
 </Personas>
 
-Not sure? Start with Studio. It needs no code, and it is the quickest way to hand the camera to Claude later.
+Not sure? Start with Studio. It needs no code, and it is also how you hand the camera to Claude.
 
 <Button href="https://darkgrade.com/download" icon="download" note="Apple silicon Mac">Download Studio for Mac</Button>
+
+## What you need
+
+| Product | Runs on | Connects over |
+| --- | --- | --- |
+| Studio | A Mac with Apple silicon | USB |
+| MCP | The Mac that runs Studio, or your own Node.js process | USB |
+| CLI | macOS or Linux with Node.js 22.18 or later | USB |
+| Slate | macOS or Linux with Node.js 22.18 or later | USB and [Wi-Fi](/slate/getting_started/ptp-ip) |
+
+The CLI and Slate have not been tested on Windows. Darkgrade is in alpha: names and behaviour can change between releases.
 
 ## One photo, four ways
 
@@ -61,10 +72,9 @@ then press Return.
 ```
 
 ```text MCP
-You     Set ISO to 800 and take a photo.
-
-Claude  calls camera_set_iso, then camera_take_photo,
-        and tells you what the camera read back.
+Ask Claude: “Set ISO to 800 and take a photo.”
+→ camera_set_iso {"value": "ISO 800"}
+→ camera_take_photo {}
 ```
 
 ```bash CLI
@@ -89,7 +99,7 @@ try {
 
 Pick your product's tab once, and every example in these docs opens on it.
 
-These are one operation with one name. Studio, MCP and the CLI are built on Slate, so what you learn in one works in the others. [How it works](/overview/how-it-works) follows a request from you to the camera.
+All four run the same two operations, under the same names. Studio, MCP and the CLI are built on Slate, so what you learn in one works in the others. [How it works](/overview/how-it-works) follows a request from you to the camera.
 
 ## What Darkgrade controls
 
@@ -106,14 +116,15 @@ Every operation below is documented once, with a tab for each product.
 - **[Card and files](/functionality/media):** card space; list, preview and download photos and clips.
 - **[Battery and clock](/functionality/power):** battery level and the camera's clock.
 
-What a camera offers depends on its brand, model and mode. [Camera compatibility](/slate/getting_started/camera-compatibility) lists the cameras and what each brand supports. Every product connects over USB; developers can also connect [over Wi-Fi from Slate](/slate/getting_started/ptp-ip).
+What a camera offers depends on its brand, model and mode. [Camera compatibility](/slate/getting_started/camera-compatibility) lists the cameras and what each brand supports. Every product connects over USB; Slate can also connect [over Wi-Fi](/slate/getting_started/ptp-ip).
 
 ## Next
 
-<CardGroup cols={3}>
+<CardGroup cols={2}>
   <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility">Six verified cameras, and the Sony, Canon and Nikon bodies expected to work.</Card>
   <Card title="What you can do" icon="lightbulb" href="/overview/use-cases">Shoots, automations and apps to try, by product.</Card>
   <Card title="How it works" icon="layer-group" href="/overview/how-it-works">How a request gets from you to the camera.</Card>
+  <Card title="Get help" icon="life-buoy" href="/overview/help">Where to ask, what to include, and how to request a camera.</Card>
 </CardGroup>
 
-Stuck, or is your camera missing? [Ask in Discord](https://discord.gg/fbDbdJv9dX) or [open an issue](https://github.com/darkgrade/darkgrade/issues).
+New to a word? The [glossary](/overview/glossary) explains every term these docs use.

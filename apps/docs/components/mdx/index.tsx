@@ -11,7 +11,15 @@ import {
     TriangleAlert,
 } from 'lucide-react'
 import Link from 'next/link'
-import { Children, cloneElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
+import {
+    Children,
+    cloneElement,
+    Fragment,
+    isValidElement,
+    type ComponentProps,
+    type ReactElement,
+    type ReactNode,
+} from 'react'
 import {
     Button,
     Feature,
@@ -65,6 +73,37 @@ function Table(props: ComponentProps<'table'>) {
             <table {...props} />
         </div>
     )
+}
+
+/** Where a long name may break: after _ - : (and . / between letters) and before a capital inside camelCase. */
+function breakable(text: string): ReactNode {
+    const parts = text.split(
+        /(?<=[A-Za-z0-9][_\-:])(?=[A-Za-z<[])|(?<=[A-Za-z][./])(?=[A-Za-z])|(?<=[a-z][a-z0-9])(?=[A-Z])/
+    )
+    if (parts.length < 2) return text
+    return parts.flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]))
+}
+
+/** Prose keeps its words; only a word too long for a phone's column (a CamelCase name written plain) gets joints. */
+function breakLong(text: string): ReactNode {
+    if (!/\S{19,}/.test(text)) return text
+    return text.split(/(\S{19,})/).map((part, i) => (i % 2 ? <Fragment key={i}>{breakable(part)}</Fragment> : part))
+}
+
+function breakCode(node: ReactNode): ReactNode {
+    return Children.map(node, child => {
+        if (typeof child === 'string') return breakLong(child)
+        if (!isValidElement(child)) return child
+        const el = child as ReactElement<{ children?: ReactNode }>
+        if (el.type === 'code' && typeof el.props.children === 'string')
+            return cloneElement(el, { children: breakable(el.props.children) })
+        return el.props.children ? cloneElement(el, { children: breakCode(el.props.children) }) : el
+    })
+}
+
+/** A table cell on a phone is narrow: the names in it (camera_get_capabilities, exposureMode) break at their joints. */
+function Td({ children, ...props }: ComponentProps<'td'>) {
+    return <td {...props}>{breakCode(children)}</td>
 }
 
 // Callouts in the site's palette: a hairline box with a gold mark for notes and tips; amber and red keep their warnings.
@@ -149,8 +188,8 @@ export function Card({ title, icon, href, horizontal, img, cta, arrow, color, ch
     const body = (
         <>
             {img && <img src={src(img)} alt="" className="w-full object-cover" data-component-part="card-image" />}
-            <div className={`relative px-6 py-5 ${horizontal ? 'flex items-center gap-x-4' : ''}`}>
-                {!horizontal && iconNode && <div className="mb-4 h-6">{iconNode}</div>}
+            <div className={`relative px-5 py-4 sm:px-6 sm:py-5 ${horizontal ? 'flex items-center gap-x-4' : ''}`}>
+                {!horizontal && iconNode && <div className="mb-3 h-6 sm:mb-4">{iconNode}</div>}
                 {horizontal && iconNode}
                 <div className="min-w-0 flex-1">
                     {title && (
@@ -325,12 +364,12 @@ function Field(props: FieldProps) {
             <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
                 <span className="font-semibold text-primary dark:text-primary-light">{name}</span>
                 {props.type && (
-                    <span className="rounded-md bg-gray-100/50 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-200">
+                    <span className="max-w-full rounded-md bg-gray-100/50 px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere] text-gray-600 dark:bg-white/5 dark:text-gray-200">
                         {props.type}
                     </span>
                 )}
                 {props.default !== undefined && (
-                    <span className="rounded-md bg-gray-100/50 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-200">
+                    <span className="max-w-full rounded-md bg-gray-100/50 px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere] text-gray-600 dark:bg-white/5 dark:text-gray-200">
                         default: {String(props.default)}
                     </span>
                 )}
@@ -428,6 +467,7 @@ export const mdxComponents = {
     a: A,
     img: Img,
     table: Table,
+    td: Td,
     pre: CodeBlock,
     Note: callout('Note'),
     Info: callout('Info'),

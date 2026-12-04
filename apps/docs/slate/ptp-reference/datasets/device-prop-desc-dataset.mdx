@@ -1,41 +1,41 @@
 ---
 title: "DevicePropDesc dataset"
 sidebarTitle: "DevicePropDesc"
-description: "One device property described in full: its datatype, whether it can be written, its current and default value, and the values the camera accepts right now. Fields and types as Slate decodes them."
+description: "One device property described in full: its datatype, access, current and default value, and the values the camera accepts now."
 eyebrow: "For developers"
 ---
-
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the DevicePropDesc object below.
 
 On the wire it is the property code (`uint16`; `uint32` in Nikon's GetDevicePropDescEx), the datatype (`uint16`), the access flag (`uint8`: 0 read only, 1 read and write), the factory default and current value (each in the property's datatype), then a form flag (`uint8`): 0 for no form, 1 for a range (minimum, maximum, step), 2 for an enumeration (a `uint16` count, then that many values).
 
 Slate decodes the current value and each allowed value with the property's own codec. A value the codec does not know keeps its raw number and is marked unrecognized, so one new firmware value never breaks the whole descriptor.
 
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `DevicePropDesc` object below.
+
 **Used by** [GetDevicePropDesc](/slate/ptp-reference/operation-definitions#getdevicepropdesc-0x1014), [GetDevicePropDescEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a)
 
 ## DevicePropDesc
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| [**devicePropertyCode**](/slate/ptp-reference#devicepropcode) | `number` | Always |  |
-| **devicePropertyName** | `string` | Always |  |
-| **devicePropertyDescription** | `string` | Always |  |
-| [**dataType**](/slate/ptp-reference/datatype-definitions) | `DatatypeCode` | Always |  |
-| **getSet** | `'GET' \| 'GET_SET'` | Always |  |
-| **factoryDefaultValue** | `number \| bigint \| string` | Always |  |
-| **currentValueRaw** | `number \| bigint \| string` | Always |  |
-| **currentValueBytes** | `Uint8Array` | Always |  |
-| **currentValueDecoded** | `number \| bigint \| string` | Always |  |
-| **formFlag** | `number` | Always |  |
-| **minimumValue** | `number \| bigint \| string` | Optional |  |
-| **maximumValue** | `number \| bigint \| string` | Optional |  |
-| **stepSize** | `number \| bigint \| string` | Optional |  |
-| **numberOfValues** | `number` | Optional |  |
-| **supportedValuesRaw** | `(number \| bigint \| string)[]` | Optional |  |
-| **supportedValuesDecoded** | `(number \| bigint \| string)[]` | Optional |  |
-| **currentValueUnrecognized** | `true` | Optional | The property codec rejected the current value; `currentValueDecoded` then holds the raw value. |
-| **unrecognizedSupportedValues** | `(number \| bigint \| string)[]` | Optional | Raw choices the property codec rejected; each keeps its raw value and index in `supportedValuesDecoded`. |
-| **vendorExtensions** | `{ [key: string]: number \| bigint \| string \| boolean \| object }` | Optional |  |
+| Field | Type |
+| --- | --- |
+| [`devicePropertyCode`](/slate/ptp-reference#devicepropcode) | `number` |
+| `devicePropertyName` | `string` |
+| `devicePropertyDescription` | `string` |
+| [`dataType`](/slate/ptp-reference/datatype-definitions) | `DatatypeCode` |
+| `getSet` | `'GET' \| 'GET_SET'` |
+| `factoryDefaultValue` | `number \| bigint \| string` |
+| `currentValueRaw` | `number \| bigint \| string` |
+| `currentValueBytes` | `Uint8Array` |
+| `currentValueDecoded` | `number \| bigint \| string`<br />Added by Slate. |
+| `formFlag` | `number` |
+| `minimumValue`<br />optional | `number \| bigint \| string` |
+| `maximumValue`<br />optional | `number \| bigint \| string` |
+| `stepSize`<br />optional | `number \| bigint \| string` |
+| `numberOfValues`<br />optional | `number` |
+| `supportedValuesRaw`<br />optional | `(number \| bigint \| string)[]` |
+| `supportedValuesDecoded`<br />optional | `(number \| bigint \| string)[]`<br />Added by Slate. |
+| `currentValueUnrecognized`<br />optional | `true`<br />The property codec rejected the current value; `currentValueDecoded` then holds the raw value. |
+| `unrecognizedSupportedValues`<br />optional | `(number \| bigint \| string)[]`<br />Raw choices the property codec rejected; each keeps its raw value and index in `supportedValuesDecoded`. |
+| `vendorExtensions`<br />optional | `{ [key: string]: number \| bigint \| string \| boolean \| object }` |
 
 ## Codec
 

@@ -3,7 +3,7 @@ title: "How it works"
 description: "How a request travels from you to your camera: Studio, MCP, the CLI or your own code ask Slate, and Slate speaks the camera's own protocol, PTP."
 ---
 
-Everything in Darkgrade goes through **Slate**, the library that talks to your camera in the camera's own language. Studio, MCP and the CLI are built on it, so what you learn in one product works in the other three, on every supported brand.
+Everything in Darkgrade goes through **Slate**, the library that talks to your camera in the camera's own language. [Studio](/studio), [MCP](/ai) and the [CLI](/cli) are built on it, so what you learn in one product works in the other three, on every supported brand.
 
 ## What this means for you
 
@@ -16,22 +16,22 @@ Everything in Darkgrade goes through **Slate**, the library that talks to your c
 ## Four products, one path
 
 ```mermaid
-flowchart TB
-  studio["Studio<br/>for creatives"] --> slate
-  mcp["MCP<br/>for AI directors"] --> slate
-  cli["CLI<br/>for hackers"] --> slate
-  code["Your code<br/>for developers"] --> slate
-  slate(["Slate"]) -- "PTP over USB" --> camera["Your camera"]
+flowchart LR
+  studio["Studio"] --> slate
+  mcp["MCP"] --> slate
+  cli["CLI"] --> slate
+  code["Your code"] --> slate
+  slate(["Slate"]) --> camera["Your camera (PTP over USB)"]
 ```
 
 You ask for something in the product that suits you. That product passes the request to Slate. Slate turns it into your camera brand's commands, sends them, and confirms the camera did it.
 
-- **[Studio](/studio)** holds the camera while it's open. Its controls, [live view](/studio/live-view), recording and [card browser](/studio/card) call Slate directly, and its [voice control](/studio/voice) turns what you say into the same operations.
-- **[MCP](/ai)** is a set of tools, one per operation, that an AI app such as Claude can call. Studio serves them when you turn on **Let AI apps control the camera** in its Settings, so Claude runs the camera Studio has open. Developers can also [serve the tools](/ai/server) from their own process.
-- **The [CLI](/cli)** opens the camera, runs one operation and closes it again, so each command stands alone in a script.
+- **Studio** holds the camera while it's open. Its controls, [live view](/studio/live-view), recording and [card browser](/studio/card) call Slate directly, and its [voice control](/studio/voice) turns what you say into the same operations.
+- **MCP** is a set of [tools](/ai/tools), one per operation, that an AI app such as Claude can call. Studio serves them when you turn on **Let AI apps control the camera** in its [Settings](/studio/claude), so Claude runs the camera Studio has open. Developers can also [serve the tools](/ai/server) from their own process.
+- **The CLI** opens the camera, runs one operation and closes it again, so each command stands alone in a script.
 - **Your code** imports [Slate](/slate/getting_started/quickstart) and calls [`Camera`](/slate/getting_started/camera) itself.
 
-Every product connects over USB. From Slate, developers can also open a camera [over Wi-Fi](/slate/getting_started/ptp-ip).
+Every product connects over USB. Slate can also open a camera [over Wi-Fi](/slate/getting_started/ptp-ip); the other three cannot.
 
 ## Follow one request
 
@@ -63,7 +63,7 @@ Here is what happens when you set the ISO, from the moment you ask.
     </CodeGroup>
   </Step>
   <Step title="Slate checks it against the camera">
-    Slate knows what the camera offers right now: its mode, lens and firmware all change the choices. A value the camera isn't offering is refused here, with the reason, before anything is sent.
+    Slate asks the camera what it offers right now: its mode, lens and firmware all change the choices. A value the camera isn't offering is refused here, with the reason, and the setting is never written.
   </Step>
   <Step title="Slate says it in your brand's words">
     ISO is a different code on every brand. Slate picks the right one for your camera and sends it once.
@@ -85,7 +85,7 @@ Cameras talk to computers in a standard protocol called **PTP**, the Picture Tra
 
 Each manufacturer adds its own codes on top for live view, focus, video and most settings. That is why camera software is usually made for one brand. Slate has a driver for Sony, one for Canon and one for Nikon, and picks the right one when it connects.
 
-You never need to know PTP to use Darkgrade. If you're curious, [What is PTP?](/slate/getting_started/what-is-ptp) explains the protocol.
+You never need to know PTP to use Darkgrade. If you're curious, [What is PTP?](/slate/getting_started/what-is-ptp) explains the protocol, and the [glossary](/overview/glossary) has the other words these docs use.
 
 <Accordion title="For developers: drivers, errors and raw protocol access">
 

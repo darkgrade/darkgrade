@@ -5,7 +5,7 @@ sidebarTitle: "Events"
 eyebrow: "For developers"
 ---
 
-Keep your UI in step with the camera without polling: Slate calls you when someone turns a dial on the body, or when a new photo or clip lands on the card.
+Keep your UI in step with the camera without polling: Slate calls you when a setting changes, for example when someone turns a dial on the body, and when a new photo or clip lands on the card.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -26,12 +26,12 @@ camera.on('mediaAdded', async () => {
 
 ## The two events
 
-| Event | Fires when | Then read |
-| ----- | ---------- | --------- |
-| `settingsChanged` | A setting changed on the camera, from the body or from any program. | [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) |
-| `mediaAdded` | A new photo or clip is on the card. | [`listMedia()`](/functionality/media#list-photos-and-clips) |
+| Event | Fires when |
+| ----- | ---------- |
+| `settingsChanged` | A setting changed on the camera. Then read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do). |
+| `mediaAdded` | A new photo or clip is on the card. Then read [`listMedia()`](/functionality/media#list-photos-and-clips). |
 
-Handlers take no arguments. An event says that something changed, not what: read the camera for the new state. The handler runs once for each event the camera sends, so debounce a handler that redraws a whole UI.
+Handlers take no arguments. An event says that something changed, not what: read the camera for the new state.
 
 ## Subscribe and unsubscribe
 
@@ -43,9 +43,14 @@ camera.off('settingsChanged', refresh) // stop this handler
 camera.off('settingsChanged') // stop every handler of the event
 ```
 
-- You can subscribe before `connect()`. Handlers move to the right driver when the camera connects.
-- `disconnect()` drops every handler. Subscribe again after you reconnect.
-- `on` throws [`CameraUnsupportedError`](/slate/guides/errors) on a connection that cannot deliver events.
+You can call [`on`](/slate/getting_started/camera#on) before `connect()`: the handlers start when the camera connects.
+
+## Cases that bite
+
+- **`disconnect()` drops every handler.** Subscribe again after you reconnect.
+- **One change can fire several events.** The handler runs once for each event the camera sends, and a camera may send more than one for a single change. Debounce a handler that reads the camera or redraws a UI.
+- **Nothing catches a handler's errors.** A handler returns nothing, so a rejected promise from an `async` handler is unhandled. Wrap the body in `try`/`catch`.
+- **Nikon events are polled.** A Nikon queues its events until they are read. While at least one handler is subscribed, Slate reads the queue every 500 ms, so an event can arrive up to half a second late.
 
 <Note>
 From a shell, `darkgrade camera watch` streams the same two events: see [Watch for events](/cli/output#watch-for-events).
@@ -53,22 +58,4 @@ From a shell, `darkgrade camera watch` streams the same two events: see [Watch f
 
 ## The camera's own events
 
-`settingsChanged` and `mediaAdded` are the two events that mean the same thing on every brand. Each camera also sends its own PTP events (capture complete, storage changes, vendor events). To receive one with its decoded parameters, subscribe on the protocol session:
-
-```typescript
-import { Camera } from '@darkgrade/slate'
-import {
-    genericEventRegistry,
-    protocolSession,
-} from '@darkgrade/slate/protocol'
-
-const camera = new Camera()
-await camera.connect()
-
-const session = protocolSession(camera)
-session.on(genericEventRegistry.ObjectAdded, params => {
-    console.log(params)
-})
-```
-
-The event tables are in the [PTP reference](/slate/ptp-reference/event-definitions). This entry is unsupported: see [Raw protocol access](/slate/guides/protocol).
+`settingsChanged` and `mediaAdded` mean the same thing on every brand. Each camera also sends its own PTP events (capture complete, storage changes, vendor events), with parameters. To receive one, subscribe on the protocol session: see [Listen to raw events](/slate/guides/protocol#listen-to-raw-events). That entry is unsupported and its names can change between releases.

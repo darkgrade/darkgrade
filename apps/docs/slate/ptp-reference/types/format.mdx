@@ -9,9 +9,11 @@ These are the TypeScript types in `ptp/types/format.ts` of Slate's source. Every
 
 ## FormatDefinition
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **code** | `number` | Yes |
-| **name** | `string` | Yes |
-| **description** | `string` | Yes |
-| **category** | `'non-image' \| 'audio' \| 'video' \| 'image' \| 'other'` | Yes |
+```typescript
+interface FormatDefinition {
+    code: number
+    name: string
+    description: string
+    category: 'non-image' | 'audio' | 'video' | 'image' | 'other'
+}
+```

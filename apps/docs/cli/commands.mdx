@@ -7,9 +7,9 @@ eyebrow: "For hackers"
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Camera commands are `npx darkgrade camera <command>`: each opens the camera, does one thing and closes it. The camera tables below leave out the `npx darkgrade camera` in front; the other commands, from [Events](#events) on, are written in full after `npx darkgrade`. Required inputs come in order; the rest are flags.
+Run a camera command as `npx darkgrade camera <command>`: it opens the camera, does one thing and closes it. Run the commands from [This computer](#this-computer) on as `npx darkgrade <command>`. Required inputs come in order; the rest are flags.
 
-Every camera command also takes `--camera VID:PID`, to choose between several cameras, and `--json`, plus the [global flags](/cli#global-flags). `--duration` takes `10s`, `2m` or `1h`, from 1 second to 24 hours; a bare number is seconds. [Output and scripting](/cli/output) covers `--json`, `--output` and the commands that hold.
+Every camera command also takes `--camera VID:PID`, to choose between several cameras, and `--json`, written after the command, plus the [global flags](/cli#global-flags). `--duration` takes `10s`, `2m` or `1h`, from 1 second to 24 hours; a bare number is seconds. A value that starts with `-`, such as an exposure compensation of `-1.0`, is read as a flag and cannot be passed today. [Output and scripting](/cli/output) covers `--json`, `--output` and the commands that hold.
 
 On a Mac, if a command fails with an access or busy error, see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open).
 
@@ -24,7 +24,7 @@ On a Mac, if a command fails with an access or busy error, see [If a ready camer
 | `recover` | [Recover a stuck camera](/functionality/connection#recover-a-stuck-camera). Bring back a camera that stopped answering.<br/>Flags: `--step-timeout-milliseconds <number>`, `--wait-for-device-milliseconds <number>`, `--[no-]allow-port-reset` |
 | `disconnect` | [Disconnect](/functionality/connection#disconnect). Close the camera and put it back as it was. |
 
-`connect` and `disconnect` exist to match Slate: every other command connects and disconnects by itself. To list cameras without opening one, use [`cameras`](#this-computer).
+`connect` and `disconnect` exist to match Slate: every other command connects and disconnects by itself. To list cameras without opening one, use [`cameras`](#this-computer). `recover` exits 0 whether or not the camera came back: read `recovered` in its result.
 
 ## Exposure
 
@@ -72,7 +72,7 @@ On a Mac, if a command fails with an access or busy error, see [If a ready camer
 | `get-flash-mode`<br/>`set-flash-mode` `<value>` | Read or set [Flash](/functionality/photos#flash). |
 | `get-photo-format`<br/>`set-photo-format` `<value>` | Read or set [Photo format](/functionality/photos#photo-format). |
 | `get-photo-size`<br/>`set-photo-size` `<value>` | Read or set [Photo size](/functionality/photos#photo-size). |
-| `get-aspect-ratio`<br/>`set-aspect-ratio` `<3:2\|16:9\|4:3\|1:1\|3:2 (APS-C crop)>` | Read or set [Aspect ratio](/functionality/photos#aspect-ratio). |
+| `get-aspect-ratio`<br/>`set-aspect-ratio` `<value>` | Read or set [Aspect ratio](/functionality/photos#aspect-ratio). |
 | `get-jpeg-quality`<br/>`set-jpeg-quality` `<value>` | Read or set [JPEG quality](/functionality/photos#jpeg-quality). |
 | `get-raw-compression`<br/>`set-raw-compression` `<value>` | Read or set [RAW compression](/functionality/photos#raw-compression). |
 
@@ -94,7 +94,7 @@ On a Mac, if a command fails with an access or busy error, see [If a ready camer
 | `get-video-format`<br/>`set-video-format` `<value>` | Read or set [Video format](/functionality/video#video-format). |
 | `get-video-quality`<br/>`set-video-quality` `<value>` | Read or set [Video quality](/functionality/video#video-quality). |
 | `get-frame-rate`<br/>`set-frame-rate` `<value>` | Read or set [Frame rate](/functionality/video#frame-rate). |
-| `get-audio-recording`<br/>`set-audio-recording` `<Off\|On\|On (manual level)>` | Read or set [Audio recording](/functionality/video#audio-recording). |
+| `get-audio-recording`<br/>`set-audio-recording` `<value>` | Read or set [Audio recording](/functionality/video#audio-recording). |
 | `get-audio-level`<br/>`set-audio-level` `<value>` | Read or set [Audio level](/functionality/video#audio-level). |
 
 ## Colour and look
@@ -124,11 +124,11 @@ On a Mac, if a command fails with an access or busy error, see [If a ready camer
 
 ## Events
 
-`camera watch` is a camera command too: it takes `--camera` and `--json`. [Events](/functionality/connection#events) shows the same on every product.
+`watch` is a camera command too: run it as `npx darkgrade camera watch`. [Events](/functionality/connection#events) shows the same on every product.
 
 | Command | Does |
 | --- | --- |
-| `camera watch` | Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event", "at"}`. [More](/cli/output#watch-for-events)<br/>Flags: `--duration <duration>` |
+| `watch` | Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event": …, "at": …}`. [More](/cli/output#watch-for-events)<br/>Flags: `--duration <duration>` |
 
 ## This computer
 

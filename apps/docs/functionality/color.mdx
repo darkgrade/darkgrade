@@ -7,7 +7,7 @@ description: "White balance, colour temperature in Kelvin, the look (picture sty
 
 White balance sets the colour of the light; the look and the picture profile set how the camera renders colour and contrast.
 
-Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
 | What | Does |
 | --- | --- |
@@ -16,7 +16,7 @@ Your camera offers only some of the values listed here, and it refuses the rest:
 | [Look](#look) | The camera's colour and contrast look. |
 | [Picture profile](#picture-profile) | Gamma and log modes for grading. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## White balance
 
@@ -24,11 +24,8 @@ Which light the camera corrects colour for: a preset such as Daylight, auto, or 
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › White balance
-Or click the microphone and say:
-“White balance to daylight”
-“What's the white balance?”
+In the sidebar, choose Exposure › White balance.
+Or click the microphone and say “White balance to daylight”, or ask “What's the white balance?”
 ```
 
 ```text MCP
@@ -58,9 +55,7 @@ const whiteBalance = await camera.getWhiteBalance() // 'Daylight'
 
 </Accordion>
 
-Also called *wb*.
-
-Slate reference: [White balance](/slate/reference/settings#white-balance)
+Also called *wb*. Slate reference: [White balance](/slate/reference/settings#white-balance)
 
 ## Colour temperature
 
@@ -68,11 +63,8 @@ White balance as a temperature in Kelvin: lower is cooler (bluer), higher is war
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Exposure › Temperature
-Or click the microphone and say:
-“Colour temperature to 5600”
-“What's the colour temperature?”
+In the sidebar, choose Exposure › Temperature.
+Or click the microphone and say “Colour temperature to 5600”, or ask “What's the colour temperature?”
 ```
 
 ```text MCP
@@ -101,9 +93,7 @@ const colorTemperature = await camera.getColorTemperature() // 5600
 
 - In Studio, “warmer” or “cooler” moves it in steps ([`adjust_color_temperature`](/ai/studio-tools#adjust_color_temperature)).
 
-Also called *color temperature*, *kelvin*.
-
-Slate reference: [Colour temperature](/slate/reference/settings#colour-temperature)
+Also called *color temperature*, *kelvin*. Slate reference: [Colour temperature](/slate/reference/settings#colour-temperature)
 
 ## Look
 
@@ -111,9 +101,7 @@ The camera's colour and contrast look. A Sony Creative Look, a Canon Picture Sty
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Use the portrait look”
-“Which look is it using?”
+Click the microphone and say “Use the portrait look”, or ask “Which look is it using?”
 ```
 
 ```text MCP
@@ -137,9 +125,7 @@ const pictureStyle = await camera.getPictureStyle() // 'Portrait'
 
 **Values** `Standard` `Portrait` `Neutral` `Vivid` `Landscape` `Monochrome` and more. The [settings reference](/slate/reference/settings#look) lists all 71.
 
-Also called *picture style*, *picture control*, *creative look*, *creative style*, *film simulation*.
-
-Slate reference: [Look](/slate/reference/settings#look)
+Also called *picture style*, *picture control*, *creative look*, *creative style*, *film simulation*. Slate reference: [Look](/slate/reference/settings#look)
 
 ## Picture profile
 
@@ -147,9 +133,7 @@ Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon to
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Picture profile 8”
-“Which picture profile is on?”
+Click the microphone and say “Picture profile 8”, or ask “Which picture profile is on?”
 ```
 
 ```text MCP
@@ -179,6 +163,4 @@ const pictureProfile = await camera.getPictureProfile() // 'PP8'
 
 </Accordion>
 
-Also called *gamma*, *log*, *tone mode*, *N-Log*, *HLG*.
-
-Slate reference: [Picture profile](/slate/reference/settings#picture-profile)
+Also called *gamma*, *log*, *tone mode*, *N-Log*, *HLG*. Slate reference: [Picture profile](/slate/reference/settings#picture-profile)

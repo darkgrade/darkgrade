@@ -21,41 +21,17 @@ console.log(controls.iso?.value, controls.iso?.allowedValues)
 
 A camera has only some of these settings, and offers only some values of each: `getCapabilities().controls` is what the connected camera has now, as a [`CameraControlState`](/slate/reference/types#cameracontrolstate) per id. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
 
-| Setting | Id | Value type | Functionality |
-| --- | --- | --- | --- |
-| [Shutter speed](#shutter-speed) | `shutterSpeed` | [`ShutterSpeed`](/slate/reference/types#shutterspeed) | [Exposure](/functionality/exposure#shutter-speed) |
-| [ISO](#iso) | `iso` | [`Iso`](/slate/reference/types#iso) | [Exposure](/functionality/exposure#iso) |
-| [Aperture](#aperture) | `aperture` | [`Aperture`](/slate/reference/types#aperture) | [Exposure](/functionality/exposure#aperture) |
-| [Exposure mode](#exposure-mode) | `exposureMode` | [`ExposureMode`](/slate/reference/types#exposuremode) | [Exposure](/functionality/exposure#exposure-mode) |
-| [Exposure compensation](#exposure-compensation) | `exposureCompensation` | [`ExposureCompensation`](/slate/reference/types#exposurecompensation) | [Exposure](/functionality/exposure#exposure-compensation) |
-| [Metering](#metering) | `meteringMode` | [`MeteringMode`](/slate/reference/types#meteringmode) | [Exposure](/functionality/exposure#metering) |
-| [Photo / video](#photo--video) | `photoVideoMode` | [`PhotoVideoMode`](/slate/reference/types#photovideomode) | [Video](/functionality/video#photo--video) |
-| [Drive mode](#drive-mode) | `driveMode` | [`DriveMode`](/slate/reference/types#drivemode) | [Photos](/functionality/photos#drive-mode) |
-| [White balance](#white-balance) | `whiteBalance` | [`WhiteBalance`](/slate/reference/types#whitebalance) | [Colour and look](/functionality/color#white-balance) |
-| [Colour temperature](#colour-temperature) | `colorTemperature` | [`ColorTemperature`](/slate/reference/types#colortemperature) | [Colour and look](/functionality/color#colour-temperature) |
-| [Look](#look) | `pictureStyle` | [`PictureStyle`](/slate/reference/types#picturestyle) | [Colour and look](/functionality/color#look) |
-| [Picture profile](#picture-profile) | `pictureProfile` | [`PictureProfile`](/slate/reference/types#pictureprofile) | [Colour and look](/functionality/color#picture-profile) |
-| [Focus mode](#focus-mode) | `focusMode` | [`FocusMode`](/slate/reference/types#focusmode) | [Focus](/functionality/focus#focus-mode) |
-| [Focus area](#focus-area) | `focusArea` | [`FocusArea`](/slate/reference/types#focusarea) | [Focus](/functionality/focus#focus-area) |
-| [Subject detection](#subject-detection) | `subjectDetection` | [`SubjectDetection`](/slate/reference/types#subjectdetection) | [Focus](/functionality/focus#subject-detection) |
-| [Detection subject](#detection-subject) | `detectionSubject` | [`DetectionSubject`](/slate/reference/types#detectionsubject) | [Focus](/functionality/focus#detection-subject) |
-| [Eye selection](#eye-selection) | `eyeSelection` | [`EyeSelection`](/slate/reference/types#eyeselection) | [Focus](/functionality/focus#eye-selection) |
-| [Continuous AF](#continuous-af) | `continuousAutofocus` | [`ContinuousAutofocus`](/slate/reference/types#continuousautofocus) | [Focus](/functionality/focus#continuous-af) |
-| [Photo format](#photo-format) | `photoFormat` | [`PhotoFormat`](/slate/reference/types#photoformat) | [Photos](/functionality/photos#photo-format) |
-| [Photo size](#photo-size) | `photoSize` | [`PhotoSize`](/slate/reference/types#photosize) | [Photos](/functionality/photos#photo-size) |
-| [Aspect ratio](#aspect-ratio) | `aspectRatio` | [`AspectRatio`](/slate/reference/types#aspectratio) | [Photos](/functionality/photos#aspect-ratio) |
-| [JPEG quality](#jpeg-quality) | `jpegQuality` | [`JpegQuality`](/slate/reference/types#jpegquality) | [Photos](/functionality/photos#jpeg-quality) |
-| [RAW compression](#raw-compression) | `rawCompression` | [`RawCompression`](/slate/reference/types#rawcompression) | [Photos](/functionality/photos#raw-compression) |
-| [Flash](#flash) | `flashMode` | [`FlashMode`](/slate/reference/types#flashmode) | [Photos](/functionality/photos#flash) |
-| [Image stabilisation](#image-stabilisation) | `imageStabilization` | `ImageStabilization` | [Zoom and stabilisation](/functionality/zoom#image-stabilisation) |
-| [Audio level](#audio-level) | `audioLevel` | `AudioLevel` | [Video](/functionality/video#audio-level) |
-| [Shutter type](#shutter-type) | `shutterType` | `ShutterType` | [Photos](/functionality/photos#shutter-type) |
-| [Video format](#video-format) | `videoFormat` | [`VideoFormat`](/slate/reference/types#videoformat) | [Video](/functionality/video#video-format) |
-| [Video quality](#video-quality) | `videoQuality` | [`VideoQuality`](/slate/reference/types#videoquality) | [Video](/functionality/video#video-quality) |
-| [Frame rate](#frame-rate) | `frameRate` | [`FrameRate`](/slate/reference/types#framerate) | [Video](/functionality/video#frame-rate) |
-| [Audio recording](#audio-recording) | `audioRecording` | [`AudioRecording`](/slate/reference/types#audiorecording) | [Video](/functionality/video#audio-recording) |
-| [Digital zoom](#digital-zoom) | `digitalZoom` | [`DigitalZoom`](/slate/reference/types#digitalzoom) | [Zoom and stabilisation](/functionality/zoom#digital-zoom) |
-| [Live-view quality](#live-view-quality) | `liveViewQuality` | [`LiveViewQuality`](/slate/reference/types#liveviewquality) | [Live view](/functionality/live-view#live-view-quality) |
+Guide: [Settings and values](/slate/getting_started/controls)
+
+| Area | Settings |
+| --- | --- |
+| [Exposure](/functionality/exposure) | [Shutter speed](#shutter-speed) · [ISO](#iso) · [Aperture](#aperture) · [Exposure mode](#exposure-mode) · [Exposure compensation](#exposure-compensation) · [Metering](#metering) |
+| [Video](/functionality/video) | [Photo / video](#photo--video) · [Audio level](#audio-level) · [Video format](#video-format) · [Video quality](#video-quality) · [Frame rate](#frame-rate) · [Audio recording](#audio-recording) |
+| [Photos](/functionality/photos) | [Drive mode](#drive-mode) · [Photo format](#photo-format) · [Photo size](#photo-size) · [Aspect ratio](#aspect-ratio) · [JPEG quality](#jpeg-quality) · [RAW compression](#raw-compression) · [Flash](#flash) · [Shutter type](#shutter-type) |
+| [Colour and look](/functionality/color) | [White balance](#white-balance) · [Colour temperature](#colour-temperature) · [Look](#look) · [Picture profile](#picture-profile) |
+| [Focus](/functionality/focus) | [Focus mode](#focus-mode) · [Focus area](#focus-area) · [Subject detection](#subject-detection) · [Detection subject](#detection-subject) · [Eye selection](#eye-selection) · [Continuous AF](#continuous-af) |
+| [Zoom and stabilisation](/functionality/zoom) | [Image stabilisation](#image-stabilisation) · [Digital zoom](#digital-zoom) |
+| [Live view](/functionality/live-view) | [Live-view quality](#live-view-quality) |
 
 ## Shutter speed
 
@@ -78,14 +54,16 @@ setShutterSpeed(
 | MCP tools | `camera_get_shutter_speed`, `camera_set_shutter_speed` |
 | CLI commands | `darkgrade camera get-shutter-speed`, `darkgrade camera set-shutter-speed` |
 | How to use it | [Exposure: Shutter speed](/functionality/exposure#shutter-speed) |
-| Also accepted | An `ExposureTime` object, or text `parseExposureTime` reads: `1/250`, `0.5"`, `0.5 s`, `180°`, `180 deg`, `bulb`, `time`, `flash sync`, `auto`. It must equal a value the camera offers, never a nearby one. Converting between an angle and a duration needs `context.framesPerSecond`. |
+| `setControl` also takes | An `ExposureTime` object, or text `parseExposureTime` reads: `1/250`, `0.5"`, `0.5 s`, `180°`, `180 deg`, `bulb`, `time`, `flash sync`, `auto`. It must equal a value the camera offers, never a nearby one. Converting between an angle and a duration needs `context.framesPerSecond`. |
 | Search words | *shutter speed*, *shutter angle*, *shutterAngle*, *exposureTime*, *exposure time* |
 
 **Values** Patterns `<number>/<number>` `<number>"` `<number>°`, and 4 named values. A camera offers only some of them: `getCapabilities().controls.shutterSpeed.allowedValues` lists which, right now.
 
 `Bulb` `Time` `Flash sync` `Auto`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
@@ -93,6 +71,8 @@ setShutterSpeed(
 | Canon | [`CanonShutterSpeed`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshutterspeed-0xd102) (`0xd102`) |
 | Nikon | [`NikonPhotoShutterSpeed`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonphotoshutterspeed-0xd100) (`0xd100`), [`NikonMovieShutterSpeed`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieshutterspeed-0xd1a8) (`0xd1a8`) |
 | Sony | [`ShutterSpeed`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterspeed-0xd20d) (`0xd20d`) |
+
+</Accordion>
 
 ## ISO
 
@@ -112,14 +92,16 @@ setIso(value: Iso): Promise<Iso>
 | MCP tools | `camera_get_iso`, `camera_set_iso` |
 | CLI commands | `darkgrade camera get-iso`, `darkgrade camera set-iso` |
 | How to use it | [Exposure: ISO](/functionality/exposure#iso) |
-| Also accepted | `800` or `iso 800` for `ISO 800`; `auto` in any case. |
+| `setControl` also takes | `800` or `iso 800` for `ISO 800`; `auto` in any case. |
 | Search words | *sensitivity*, *exposure index*, *gain*, *EI* |
 
 **Values** Patterns `ISO <number>` `ISO <number> (extended)` `Multi Frame NR ISO <number>` `Multi Frame NR High ISO <number>`, and 1 named value. A camera offers only some of them: `getCapabilities().controls.iso.allowedValues` lists which, right now.
 
 `Auto`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
@@ -127,6 +109,8 @@ setIso(value: Iso): Promise<Iso>
 | Canon | [`CanonIso`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoniso-0xd103) (`0xd103`) |
 | Nikon | [`NikonMovieISO`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieiso-0xd1aa) (`0xd1aa`) |
 | Sony | [`Iso`](/slate/ptp-reference/vendors/sony/sony-property-definitions#iso-0xd21e) (`0xd21e`) |
+
+</Accordion>
 
 ## Aperture
 
@@ -146,14 +130,16 @@ setAperture(value: Aperture): Promise<Aperture>
 | MCP tools | `camera_get_aperture`, `camera_set_aperture` |
 | CLI commands | `darkgrade camera get-aperture`, `darkgrade camera set-aperture` |
 | How to use it | [Exposure: Aperture](/functionality/exposure#aperture) |
-| Also accepted | `f4`, `F4.0` or `4` for `f/4`; `auto` in any case. Only trailing zeros are dropped: `f/2.83` is refused, never written as `f/2.8`. |
+| `setControl` also takes | `f4`, `F4.0` or `4` for `f/4`; `auto` in any case. Only trailing zeros are dropped: `f/2.83` is refused, never written as `f/2.8`. |
 | Search words | *f number*, *f-stop*, *iris*, *T-stop* |
 
 **Values** Patterns `f/<number>`, and 1 named value. A camera offers only some of them: `getCapabilities().controls.aperture.allowedValues` lists which, right now.
 
 `Auto`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
@@ -161,6 +147,8 @@ setAperture(value: Aperture): Promise<Aperture>
 | Canon | [`CanonAperture`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaperture-0xd101) (`0xd101`) |
 | Nikon | [`NikonMovieFNumber`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefnumber-0xd1a9) (`0xd1a9`) |
 | Sony | [`Aperture`](/slate/ptp-reference/vendors/sony/sony-property-definitions#aperture-0x5007) (`0x5007`) |
+
+</Accordion>
 
 ## Exposure mode
 
@@ -182,7 +170,7 @@ setExposureMode(
 | MCP tools | `camera_get_exposure_mode`, `camera_set_exposure_mode` |
 | CLI commands | `darkgrade camera get-exposure-mode`, `darkgrade camera set-exposure-mode` |
 | How to use it | [Exposure: Exposure mode](/functionality/exposure#exposure-mode) |
-| Also accepted | The mode-dial letters `M` (Manual), `A` (Aperture priority), `Av` (Aperture priority), `S` (Shutter priority), `Tv` (Shutter priority), `P` (Program), `Fv` (Flexible priority), `B` (Bulb), and the mode names in any case. |
+| `setControl` also takes | The mode-dial letters `M` (Manual), `A` (Aperture priority), `Av` (Aperture priority), `S` (Shutter priority), `Tv` (Shutter priority), `P` (Program), `Fv` (Flexible priority), `B` (Bulb), and the mode names in any case. |
 | Search words | *exposure mode*, *exposure program*, *shooting mode*, *PASM*, *mode dial* |
 
 **Values** 15 named values. A camera offers only some of them: `getCapabilities().controls.exposureMode.allowedValues` lists which, right now.
@@ -193,12 +181,16 @@ setExposureMode(
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | PTP | [`ExposureProgramMode`](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e) (`0x500e`) |
 | Canon | [`CanonAutoExposureMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105) (`0xd105`) |
+
+</Accordion>
 
 ## Exposure compensation
 
@@ -220,14 +212,16 @@ setExposureCompensation(
 | MCP tools | `camera_get_exposure_compensation`, `camera_set_exposure_compensation` |
 | CLI commands | `darkgrade camera get-exposure-compensation`, `darkgrade camera set-exposure-compensation` |
 | How to use it | [Exposure: Exposure compensation](/functionality/exposure#exposure-compensation) |
-| Also accepted | `+1` or `1 EV` for `+1.0`. Only exact one-decimal values: `+0.33` is refused, never rounded to `+0.3`. |
+| `setControl` also takes | `+1` or `1 EV` for `+1.0`. Only exact one-decimal values: `+0.33` is refused, never rounded to `+0.3`. |
 | Search words | *exposure compensation*, *EV*, *exposure comp*, *exposure bias* |
 
 **Values** Patterns `+<number>` `-<number>`, and 1 named value. A camera offers only some of them: `getCapabilities().controls.exposureCompensation.allowedValues` lists which, right now.
 
 `0.0`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
@@ -235,6 +229,8 @@ setExposureCompensation(
 | Canon | [`CanonExpCompensation`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonexpcompensation-0xd104) (`0xd104`) |
 | Nikon | [`NikonMovieExposureBiasCompensation`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposurebiascompensation-0xd1ab) (`0xd1ab`) |
 | Sony | [`ExposureCompensation`](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurecompensation-0x5010) (`0x5010`) |
+
+</Accordion>
 
 ## Metering
 
@@ -252,20 +248,24 @@ setMeteringMode(value: MeteringMode): Promise<MeteringMode>
 | MCP tools | `camera_get_metering_mode`, `camera_set_metering_mode` |
 | CLI commands | `darkgrade camera get-metering-mode`, `darkgrade camera set-metering-mode` |
 | How to use it | [Exposure: Metering](/functionality/exposure#metering) |
-| Also accepted | The names in any case. |
+| `setControl` also takes | The names in any case. |
 | Search words | *metering mode*, *metering* |
 
 **Values** 7 named values. A camera offers only some of them: `getCapabilities().controls.meteringMode.allowedValues` lists which, right now.
 
 `Multi` `Center-weighted` `Spot` `Large spot` `Partial` `Average` `Highlight`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | PTP | [`ExposureMeteringMode`](/slate/ptp-reference/property-definitions#exposuremeteringmode-0x500b) (`0x500b`) |
 | Canon | [`CanonMeteringMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmeteringmode-0xd107) (`0xd107`) |
 | Nikon | [`NikonMovieExposureMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposuremeteringmode-0xd1af) (`0xd1af`) |
+
+</Accordion>
 
 ## Photo / video
 
@@ -291,11 +291,15 @@ setPhotoVideoMode(value: PhotoVideoMode): Promise<PhotoVideoMode>
 
 `photo` `video`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Nikon | [`LiveViewSelector`](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewselector-0xd1a6) (`0xd1a6`) |
+
+</Accordion>
 
 ## Drive mode
 
@@ -325,13 +329,17 @@ setDriveMode(value: DriveMode): Promise<DriveMode>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | PTP | [`StillCaptureMode`](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013) (`0x5013`) |
 | Canon | `CanonDriveBracket`, [`CanonDriveMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondrivemode-0xd106) (`0xd106`) |
 | Nikon | `NikonDriveBracket` |
+
+</Accordion>
 
 ## White balance
 
@@ -361,13 +369,17 @@ setWhiteBalance(value: WhiteBalance): Promise<WhiteBalance>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | PTP | [`WhiteBalance`](/slate/ptp-reference/property-definitions#whitebalance-0x5005) (`0x5005`) |
 | Canon | [`CanonWhiteBalance`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwhitebalance-0xd109) (`0xd109`) |
 | Nikon | [`NikonMovieWhiteBalance`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalance-0xd23a) (`0xd23a`) |
+
+</Accordion>
 
 ## Colour temperature
 
@@ -389,18 +401,22 @@ setColorTemperature(
 | MCP tools | `camera_get_color_temperature`, `camera_set_color_temperature` |
 | CLI commands | `darkgrade camera get-color-temperature`, `darkgrade camera set-color-temperature` |
 | How to use it | [Colour and look: Colour temperature](/functionality/color#colour-temperature) |
-| Also accepted | A number of kelvin, or its whole-number text (`5600`), so every listed choice can be written back. |
+| `setControl` also takes | A number of kelvin, or its whole-number text (`5600`), so every listed choice can be written back. |
 | Search words | *colour temperature*, *color temperature*, *kelvin* |
 
 **Values** A number on the camera's own scale. `getCapabilities().controls.colorTemperature` gives its `range` or `allowedValues` now.
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonColorTemperature`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncolortemperature-0xd10a) (`0xd10a`) |
 | Nikon | [`NikonWhiteBalanceKelvin`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonwhitebalancekelvin-0xd01e) (`0xd01e`), [`NikonMovieWhiteBalanceKelvin`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalancekelvin-0xd21a) (`0xd21a`) |
 | Sony | [`ColorTemperature`](/slate/ptp-reference/vendors/sony/sony-property-definitions#colortemperature-0xd20f) (`0xd20f`) |
+
+</Accordion>
 
 ## Look
 
@@ -430,13 +446,17 @@ setPictureStyle(value: PictureStyle): Promise<PictureStyle>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonPictureStyle`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonpicturestyle-0xd110) (`0xd110`) |
 | Nikon | [`NikonPictureControl`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonpicturecontrol-0xd200) (`0xd200`), [`NikonMoviePictureControl`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviepicturecontrol-0xd237) (`0xd237`) |
 | Sony | [`CreativeLook`](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativelook-0xd0fa) (`0xd0fa`), [`CreativeStyle`](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativestyle-0xd240) (`0xd240`) |
+
+</Accordion>
 
 ## Picture profile
 
@@ -466,12 +486,16 @@ setPictureProfile(value: PictureProfile): Promise<PictureProfile>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Nikon | [`NikonToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikontonemode-0x1d01c) (`0x1d01c`), [`NikonMovieH265ToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieh265tonemode-0x1d001) (`0x1d001`), [`NikonMovieProResToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieprorestonemode-0x1d000) (`0x1d000`), [`NikonMovieNRawToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovienrawtonemode-0x1d028) (`0x1d028`), [`NikonMovieProResRawToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieproresrawtonemode-0x1d029) (`0x1d029`) |
 | Sony | [`PictureProfile`](/slate/ptp-reference/vendors/sony/sony-property-definitions#pictureprofile-0xd23f) (`0xd23f`) |
+
+</Accordion>
 
 ## Focus mode
 
@@ -497,13 +521,17 @@ setFocusMode(value: FocusMode): Promise<FocusMode>
 
 `AF-S` `AF-C` `AF-F` `DMF` `AF-A` `AF-D` `Preset focus` `MF` `MF reverse` `AF` `AF macro`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | PTP | [`FocusMode`](/slate/ptp-reference/property-definitions#focusmode-0x500a) (`0x500a`) |
 | Canon | [`CanonFocusMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonfocusmode-0xd108) (`0xd108`), [`CanonMovieServoAutofocus`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieservoautofocus-0xd179) (`0xd179`) |
 | Nikon | [`NikonStillFocusMode`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonstillfocusmode-0xd061) (`0xd061`), [`NikonMovieFocusMode`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefocusmode-0xd1fa) (`0xd1fa`) |
+
+</Accordion>
 
 ## Focus area
 
@@ -533,13 +561,17 @@ setFocusArea(value: FocusArea): Promise<FocusArea>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonLiveViewAutofocusMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonliveviewautofocusmode-0xd1ba) (`0xd1ba`) |
 | Nikon | [`NikonStillFocusMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonstillfocusmeteringmode-0xd05d) (`0xd05d`), [`FocusMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmeteringmode-0x501c) (`0x501c`), [`NikonMovieFocusMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviefocusmeteringmode-0xd1f8) (`0xd1f8`) |
 | Sony | [`FocusArea`](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusarea-0xd22c) (`0xd22c`) |
+
+</Accordion>
 
 ## Subject detection
 
@@ -567,7 +599,9 @@ setSubjectDetection(
 
 `Off` `On`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
@@ -575,11 +609,13 @@ setSubjectDetection(
 | Nikon | `NikonSubjectDetection`, `NikonMovieSubjectDetection` |
 | Sony | [`SubjectRecognitionInAF`](/slate/ptp-reference/vendors/sony/sony-property-definitions#subjectrecognitioninaf-0xd157) (`0xd157`) |
 
+</Accordion>
+
 ## Detection subject
 
 What subject detection looks for: people, animals, vehicles.
 
-What subject detection looks for: People, Animals, Birds, ...
+What subject detection looks for: People, Animals, Birds, ..
 
 ```typescript
 getDetectionSubject(): Promise<DetectionSubject>
@@ -601,13 +637,17 @@ setDetectionSubject(
 
 `Auto` `People` `Animals` `Vehicles` `Planes` `Animals and birds` `Birds` `Insects` `Cars and trains`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | `CanonDetectionSubject` |
 | Nikon | `NikonDetectionSubject`, `NikonMovieDetectionSubject` |
 | Sony | [`RecognitionTarget`](/slate/ptp-reference/vendors/sony/sony-property-definitions#recognitiontarget-0xd158) (`0xd158`) |
+
+</Accordion>
 
 ## Eye selection
 
@@ -633,12 +673,16 @@ setEyeSelection(value: EyeSelection): Promise<EyeSelection>
 
 `Auto` `Off` `Right` `Left`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonEyeDetection`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoneyedetection-0xd12c) (`0xd12c`) |
 | Sony | [`RightLeftEyeSelect`](/slate/ptp-reference/vendors/sony/sony-property-definitions#rightlefteyeselect-0xd159) (`0xd159`) |
+
+</Accordion>
 
 ## Continuous AF
 
@@ -668,12 +712,16 @@ setContinuousAutofocus(
 
 `Off` `On`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonContinuousAutofocus`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncontinuousautofocus-0xd1c9) (`0xd1c9`) |
 | Sony | [`PreAF`](/slate/ptp-reference/vendors/sony/sony-property-definitions#preaf-0xd1af) (`0xd1af`) |
+
+</Accordion>
 
 ## Photo format
 
@@ -703,13 +751,17 @@ setPhotoFormat(value: PhotoFormat): Promise<PhotoFormat>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonImageFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120) (`0xd120`), [`CanonImageFormatSd`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122) (`0xd122`) |
 | Nikon | `NikonPhotoFileFormat` |
 | Sony | [`StillFileFormat`](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillfileformat-0xd253) (`0xd253`), [`CompressionSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#compressionsetting-0x5004) (`0x5004`) |
+
+</Accordion>
 
 ## Photo size
 
@@ -735,13 +787,17 @@ setPhotoSize(value: PhotoSize): Promise<PhotoSize>
 
 `Large` `Medium` `Small`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | PTP | [`ImageSize`](/slate/ptp-reference/property-definitions#imagesize-0x5003) (`0x5003`) |
 | Canon | `CanonPhotoSize` |
 | Sony | [`SonyImageSize`](/slate/ptp-reference/vendors/sony/sony-property-definitions#sonyimagesize-0xd203) (`0xd203`) |
+
+</Accordion>
 
 ## Aspect ratio
 
@@ -766,13 +822,17 @@ setAspectRatio(value: AspectRatio): Promise<AspectRatio>
 
 `3:2` `16:9` `4:3` `1:1` `3:2 (APS-C crop)`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonMultiAspect`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmultiaspect-0xd194) (`0xd194`) |
 | Nikon | [`NikonCaptureAreaCrop`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikoncaptureareacrop-0xd030) (`0xd030`) |
 | Sony | [`AspectRatio`](/slate/ptp-reference/vendors/sony/sony-property-definitions#aspectratio-0xd211) (`0xd211`) |
+
+</Accordion>
 
 ## JPEG quality
 
@@ -796,13 +856,17 @@ setJpegQuality(value: JpegQuality): Promise<JpegQuality>
 
 `Normal` `Standard` `Light` `Extra Fine` `Fine` `Basic` `Basic★` `Normal★` `Fine★`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | `CanonJpegQuality` |
 | Nikon | `NikonJpegQuality` |
 | Sony | [`JpegQuality`](/slate/ptp-reference/vendors/sony/sony-property-definitions#jpegquality-0xd252) (`0xd252`) |
+
+</Accordion>
 
 ## RAW compression
 
@@ -828,13 +892,17 @@ setRawCompression(value: RawCompression): Promise<RawCompression>
 
 `Compressed` `Lossless` `High efficiency★` `High efficiency`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | `CanonRawCompression` |
 | Nikon | [`NikonRawCompression`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonrawcompression-0xd016) (`0xd016`) |
 | Sony | [`RawFileCompressionType`](/slate/ptp-reference/vendors/sony/sony-property-definitions#rawfilecompressiontype-0xd288) (`0xd288`) |
+
+</Accordion>
 
 ## Flash
 
@@ -858,11 +926,15 @@ setFlashMode(value: FlashMode): Promise<FlashMode>
 
 `Auto` `Off` `Fill` `Red-eye auto` `Red-eye fill` `External sync` `Slow sync` `Rear sync`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | PTP | [`FlashMode`](/slate/ptp-reference/property-definitions#flashmode-0x500c) (`0x500c`) |
+
+</Accordion>
 
 ## Image stabilisation
 
@@ -890,13 +962,17 @@ setImageStabilization(
 
 `Off` `On` `Same as photo` `Sports` `Active` `Dynamic Active`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonLensIsSetting`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonlensissetting-0xd295) (`0xd295`) |
 | Nikon | [`NikonVibrationReduction`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonvibrationreduction-0xd138) (`0xd138`), [`NikonMovieVibrationReduction`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovievibrationreduction-0xd1f9) (`0xd1f9`) |
 | Sony | [`ImageStabilizationSteadyShot`](/slate/ptp-reference/vendors/sony/sony-property-definitions#imagestabilizationsteadyshot-0xd0d9) (`0xd0d9`), [`MovieImageStabilizationSteadyShot`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movieimagestabilizationsteadyshot-0xd0da) (`0xd0da`) |
+
+</Accordion>
 
 ## Audio level
 
@@ -916,18 +992,22 @@ setAudioLevel(value: AudioLevel): Promise<AudioLevel>
 | MCP tools | `camera_get_audio_level`, `camera_set_audio_level` |
 | CLI commands | `darkgrade camera get-audio-level`, `darkgrade camera set-audio-level` |
 | How to use it | [Video: Audio level](/functionality/video#audio-level) |
-| Also accepted | A number, or its whole-number text. |
+| `setControl` also takes | A number, or its whole-number text. |
 | Search words | *audio level*, *audio input level*, *recording level*, *record level*, *mic level*, *microphone level*, *audio input sensitivity* |
 
 **Values** A number on the camera's own scale. `getCapabilities().controls.audioLevel` gives its `range` or `allowedValues` now.
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonMovieRecVolumeIntMic`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecvolumeintmic-0xd25e) (`0xd25e`) |
 | Nikon | [`NikonMovieMicrophoneLevelValue`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviemicrophonelevelvalue-0xd0a8) (`0xd0a8`) |
 | Sony | [`AudioInputMasterLevel`](/slate/ptp-reference/vendors/sony/sony-property-definitions#audioinputmasterlevel-0xe050) (`0xe050`) |
+
+</Accordion>
 
 ## Shutter type
 
@@ -953,13 +1033,17 @@ setShutterType(value: ShutterType): Promise<ShutterType>
 
 `Auto` `Mechanical` `Electronic` `Electronic front curtain`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonShutterType`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshuttertype-0xd21a) (`0xd21a`) |
 | Nikon | [`NikonShutterType`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonshuttertype-0xd20d) (`0xd20d`) |
 | Sony | [`ShutterType`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shuttertype-0xd0df) (`0xd0df`) |
+
+</Accordion>
 
 ## Video format
 
@@ -989,13 +1073,17 @@ setVideoFormat(value: VideoFormat): Promise<VideoFormat>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonMovieFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd) (`0xd1cd`), [`CanonMovieRecord`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e) (`0xd29e`) |
 | Nikon | [`NikonMovieFileType`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviefiletype-0xd0af) (`0xd0af`) |
 | Sony | [`MovieFileFormat`](/slate/ptp-reference/vendors/sony/sony-property-definitions#moviefileformat-0xd241) (`0xd241`) |
+
+</Accordion>
 
 ## Video quality
 
@@ -1025,13 +1113,17 @@ setVideoQuality(value: VideoQuality): Promise<VideoQuality>
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | `CanonMovieFrameSize` |
 | Nikon | `NikonMovieFrameSize` |
 | Sony | [`MovieRecordingSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingsetting-0xd242) (`0xd242`) |
+
+</Accordion>
 
 ## Frame rate
 
@@ -1065,7 +1157,7 @@ setFrameRate(value: FrameRate): Promise<FrameRate>
 
 One name per exact frequency, so a rate never has two names:
 
-| Frames per second | Name |
+| Rate | Name |
 | --- | --- |
 | 23.98 | `23.98p` |
 | 24.00 | `24.00p` |
@@ -1085,13 +1177,17 @@ One name per exact frequency, so a rate never has two names:
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | `CanonMovieFrameRate` |
 | Nikon | `NikonMovieFrameRate` |
 | Sony | [`MovieRecordingFrameRate`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingframerate-0xd286) (`0xd286`) |
+
+</Accordion>
 
 ## Audio recording
 
@@ -1117,13 +1213,17 @@ setAudioRecording(value: AudioRecording): Promise<AudioRecording>
 
 `Off` `On` `On (manual level)`
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonMovieSoundRecording`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmoviesoundrecording-0xd195) (`0xd195`) |
 | Nikon | [`NikonMovieMicrophoneLevel`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviemicrophonelevel-0xd0a2) (`0xd0a2`) |
 | Sony | [`AudioRecording`](/slate/ptp-reference/vendors/sony/sony-property-definitions#audiorecording-0xd0d2) (`0xd0d2`) |
+
+</Accordion>
 
 ## Digital zoom
 
@@ -1151,28 +1251,32 @@ setDigitalZoom(value: DigitalZoom): Promise<DigitalZoom>
 
 <Accordion title="How the names are chosen">
 
-Each brand's own value and the name Slate gives it:
+Each brand's own property and value, and the name Slate gives it:
 
-| Vendor property and value | Slate value |
+| Vendor value | Slate value |
 | --- | --- |
-| `ZoomSetting` `Optical Zoom Only` | `Off` |
-| `ZoomSetting` `Clear Image Zoom` | `Clear Image Zoom` |
-| `ZoomSetting` `Digital Zoom` | `Digital Zoom` |
-| `NikonHiResZoom` `OFF` | `Off` |
-| `NikonHiResZoom` `ON` | `Hi-Res Zoom` |
-| `CanonDigitalZoom` `x1.0` | `Off` |
-| `CanonDigitalZoom` `x2.0` | `Digital Zoom 2x` |
-| `CanonDigitalZoom` `x4.0` | `Digital Zoom 4x` |
+| `ZoomSetting` Optical Zoom Only | `Off` |
+| `ZoomSetting` Clear Image Zoom | `Clear Image Zoom` |
+| `ZoomSetting` Digital Zoom | `Digital Zoom` |
+| `NikonHiResZoom` OFF | `Off` |
+| `NikonHiResZoom` ON | `Hi-Res Zoom` |
+| `CanonDigitalZoom` x1.0 | `Off` |
+| `CanonDigitalZoom` x2.0 | `Digital Zoom 2x` |
+| `CanonDigitalZoom` x4.0 | `Digital Zoom 4x` |
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonDigitalZoom`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondigitalzoom-0xd243) (`0xd243`) |
 | Nikon | [`NikonHiResZoom`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonhireszoom-0x1d033) (`0x1d033`) |
 | Sony | [`ZoomSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomsetting-0xd25f) (`0xd25f`) |
+
+</Accordion>
 
 ## Live-view quality
 
@@ -1202,25 +1306,29 @@ setLiveViewQuality(
 
 <Accordion title="How the names are chosen">
 
-Each brand's own value and the name Slate gives it:
+Each brand's own property and value, and the name Slate gives it:
 
-| Vendor property and value | Slate value |
+| Vendor value | Slate value |
 | --- | --- |
-| `LiveViewImageQuality` `LOW` | `Low` |
-| `LiveViewImageQuality` `HIGH` | `High` |
-| `NikonLiveViewImageSize` `QVGA` | `Low` |
-| `NikonLiveViewImageSize` `VGA` | `Medium` |
-| `NikonLiveViewImageSize` `XGA` | `High` |
+| `LiveViewImageQuality` LOW | `Low` |
+| `LiveViewImageQuality` HIGH | `High` |
+| `NikonLiveViewImageSize` QVGA | `Low` |
+| `NikonLiveViewImageSize` VGA | `Medium` |
+| `NikonLiveViewImageSize` XGA | `High` |
 
 </Accordion>
 
-**Protocol properties** The vendor properties Slate reads and writes for it.
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
 | Canon | `CanonLiveViewQuality` |
 | Nikon | [`NikonLiveViewImageSize`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonliveviewimagesize-0xd1ac) (`0xd1ac`) |
 | Sony | [`LiveViewImageQuality`](/slate/ptp-reference/vendors/sony/sony-property-definitions#liveviewimagequality-0xd26a) (`0xd26a`) |
+
+</Accordion>
 
 ## Related
 

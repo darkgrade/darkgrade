@@ -5,7 +5,7 @@ sidebarTitle: "Multi-camera takes"
 eyebrow: "For developers"
 ---
 
-`VideoTake` runs one recording across several cameras: it prepares them together, starts them together, stops them, and copies every clip off the cards. It keeps one state object you can show in a UI and save to disk.
+`VideoTake` records one take on several cameras: it prepares and starts them together, stops them, and copies every clip off the cards. Its one state object is ready to show in a UI and save to disk.
 
 For one camera, [`startRecording()` and `stopRecording()`](/functionality/video#start-recording) are all you need. Use `VideoTake` when a take has to succeed or fail as a whole.
 
@@ -26,15 +26,15 @@ console.log(take.state.stage) // 'complete'
 
 ## Write the adapter
 
-`VideoTake` does not talk to a camera itself. It calls five methods on each `TakeCamera`, so a take can mix Slate cameras with anything else that records.
+`VideoTake` never talks to a camera itself. It calls five methods on each `TakeCamera`, so a take can mix Slate cameras with anything else that records.
 
-| Method | Called | Must do |
-| ------ | ------ | ------- |
-| `prepare()` | Once, before the start | Get the camera ready to record. Throw if it can't. |
-| `start()` | Once | Start recording. Resolve to `{ recordingConfirmed, evidence }`: whether the camera confirmed it, and how you know. |
-| `stop()` | When the take or this camera stops | Stop recording. Resolve to `{ stopped, media, warning? }` with the clips it wrote. `stopped: false` or a throw marks the camera uncertain. |
-| `collect(media, progress)` | After every camera stopped and was closed | Reopen the camera, copy the files and resolve to the same list with `verified: true` and a `downloadUrl` on each. Call `progress(bytes, total)` as you go. |
-| `close()` | Whenever the camera is not recording: after it stops, and again after its clips are collected | Release the camera. It can be called more than once, so make a second call harmless. |
+| Method | Must do |
+| ------ | ------- |
+| `prepare()` | Get the camera ready to record. Throw if it can't. Called once, before the start. |
+| `start()` | Start recording. Resolve to `{ recordingConfirmed, evidence }`: whether the camera confirmed it, and how you know. Throw if it didn't start. Called once. |
+| `stop()` | Stop recording. Resolve to `{ stopped, media, warning? }` with the clips it wrote. `stopped: false` or a throw marks the camera uncertain. Called when the take or this camera stops. |
+| `collect(media, progress)` | Reopen the camera, copy the files and resolve to the same list with `verified: true` and a `downloadUrl` on each. Call `progress(bytes, total)` as you go. Called after every camera stopped and was closed. |
+| `close()` | Release the camera. Called whenever the camera is not recording: after it stops, and again after its clips are collected. Make a second call harmless. |
 
 This adapter wraps a Slate [`Camera`](/slate/getting_started/camera) and saves clips to a folder:
 
@@ -124,7 +124,7 @@ new VideoTake(
 
 | Argument | Description |
 | -------- | ----------- |
-| `id` | Your identifier for the take. Required. |
+| `id` | Your identifier for the take. Must not be empty. |
 | `name` | A label. Trimmed to 100 characters; `'Untitled take'` when empty. |
 | `devices` | 1 to 64 cameras, by the name each has in `state.cameras`. |
 | `maximumMinutes` | The take's safety stop, 1 to 120. `VideoTake` records it in `state.maximumMinutes`; it runs no timer, so your code calls `stop()` when it elapses. |
@@ -139,10 +139,12 @@ The constructor throws `Choose 1–64 cameras and a safety stop of 1–120 minut
     `prepare()` readies every camera at once. When all are ready the take is `armed`. If one fails, the others are released and the take needs `attention`. `start()` calls it for you when you haven't.
   </Step>
   <Step title="Start">
-    `start()` starts every camera at once. When all confirm, the take is `recording`, `state.startedAt` is the earliest start and `state.startSkewMilliseconds` is the gap between the first and last camera to start. If any camera fails to start, the ones that did are stopped and the take needs `attention`.
+    `start()` starts every camera at once. When every adapter's `start()` resolves, the take is `recording`, `state.startedAt` is the earliest start and `state.startSkewMilliseconds` is the gap between the first and last. If any `start()` throws, every camera is stopped and the take needs `attention`.
+
+    A camera whose adapter resolved with `recordingConfirmed: false` still counts as recording: the take records what you reported and does not judge it.
   </Step>
   <Step title="Stop">
-    `stop()` stops every camera that started. `stopCamera(name)` stops one and leaves the rest recording. When every camera has stopped, the take is in `review`.
+    `stop()` stops every camera that started. `stopCamera(name)` stops one and leaves the rest recording. When every camera has confirmed its stop, the take is in `review`.
   </Step>
   <Step title="Collect">
     `collect()` copies each camera's clips, one camera at a time, and closes each camera as it finishes. When every camera is `collected`, the take is `complete`.
@@ -177,7 +179,7 @@ Each entry of `state.cameras` has its own `state`:
 | `preparing`, `ready` | Before the start. |
 | `recording` | Started. `recordingConfirmed` and `evidence` are what your adapter returned; `startedAt` is when. |
 | `stopping` | A stop was requested (`stopRequestedAt`). |
-| `stopped` | The camera confirmed the stop; `media` lists its clips and `stoppedAt` is when they were found. |
+| `stopped` | The camera confirmed the stop; `media` lists its clips and `stoppedAt` is when they were found. Also a camera released before it started, with a `warning` saying so. |
 | `collected` | Its clips are copied and verified. |
 | `error` | It failed to prepare. |
 | `uncertain` | A start or stop was sent and not confirmed. The camera may still be recording. |
@@ -190,7 +192,7 @@ During a transfer, `transferredBytes` and `totalBytes` track progress, and `tran
 - **A transfer fails.** `collect()` retries a camera once, and only when the error your adapter threw has `retryable: true`. Any other failure is kept as that camera's `error`, the other cameras still collect, and the take ends in `attention`. Call `collect()` again to retry the cameras that are not yet `collected`.
 - **A camera has no clips.** It stays `stopped`, so the take ends in `attention`, not `complete`.
 - **You need to cancel while it prepares or starts.** `requestStop()` sets a flag that `prepare()` and `start()` honour: cameras that had not started are released, and any that had are stopped.
-- **Two calls overlap.** `stop()`, `stopCamera()` and `collect()` throw `A take operation is still running` while another is in progress.
+- **Two calls overlap.** While another call is in progress, `stop()` and `stopCamera()` throw `A take operation is still running`, and `collect()` throws `Confirm all cameras stopped before collecting footage`.
 
 ## Resume after a restart
 
@@ -205,11 +207,17 @@ const save = (state: VideoTakeState) =>
 
 const text = await readFile('take.json', 'utf8')
 const saved: VideoTakeState = JSON.parse(text)
+// Saved mid-transfer: nothing is copying now, so collect again.
+if (saved.stage === 'collecting') saved.stage = 'review'
 const take = VideoTake.resume(saved, cameras, save)
 await take.collect()
 ```
 
-`VideoTake.resume` only resumes collection. It throws `Confirm all recording stopped before resuming collection` if any camera was saved as `preparing`, `ready`, `recording`, `stopping` or `uncertain`: a restart can't tell whether such a camera is still recording, so check it yourself with [`getRecordingState()`](/functionality/video#recording-state) first. It also throws when a camera from the saved take is missing from `devices`.
+`VideoTake.resume` only resumes collection, and has three limits:
+
+- It throws `Confirm all recording stopped before resuming collection` if any camera was saved as `preparing`, `ready`, `recording`, `stopping` or `uncertain`. A restart can't tell whether such a camera is still recording, so check it yourself with [`getRecordingState()`](/functionality/video#recording-state) first.
+- It throws `A camera from this take is unavailable` when a camera from the saved take is missing from `devices`.
+- It keeps the saved `stage`. A take saved while it was `collecting` stays `collecting`, and `collect()` refuses that stage; set it back to `review` first, as above. Cameras already `collected` are skipped.
 
 <CardGroup cols={2}>
   <Card title="Video" icon="video" href="/functionality/video">

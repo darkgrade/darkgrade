@@ -1,11 +1,11 @@
 ---
 title: "Slate quickstart"
 sidebarTitle: "Quickstart"
-description: "Take your first photo from TypeScript with Slate, then change settings, read live view, record video and copy files off the card."
+description: "Take your first photo from TypeScript with Slate in a few minutes, then tour settings, focus, live view, video, card files, events and errors."
 eyebrow: "For developers"
 ---
 
-Take a photo from TypeScript with one short script, then learn the rest of the `Camera` class one short example at a time. The same code runs on every supported Sony, Canon and Nikon.
+Take a photo from TypeScript with one short script, then tour the rest of the `Camera` class. The same code runs on every supported Sony, Canon and Nikon.
 
 <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
   Six verified cameras, and the Sony, Canon and Nikon bodies expected to work. Check yours.
@@ -15,9 +15,9 @@ Take a photo from TypeScript with one short script, then learn the rest of the `
 
 <Steps>
   <Step title="Install Slate and plug in the camera">
-    [Install Slate](/slate/getting_started/installation) in a Node.js 22.18+ project. It takes a few minutes: Slate is built from the repository until it is on npm. Connect the camera over USB, switch it on and set it up for [computer control](/slate/getting_started/installation#prepare-the-camera) (**PC Remote** on Sony). Close other apps that use the camera.
+    [Install Slate](/slate/getting_started/installation) in a Node.js 22.18+ project. Slate is not on npm yet, so you build it from the repository, which takes a few minutes.
 
-    Want to see the camera respond first? The [CLI](/cli) needs no install: run `npx darkgrade doctor`, then `npx darkgrade camera take-photo`.
+    Connect the camera with a USB data cable, switch it on and [set it up for computer control](/slate/getting_started/installation#prepare-the-camera) (**PC Remote** on Sony). Close other apps that use the camera.
   </Step>
   <Step title="Write the script">
     Save this as `first-photo.mts`:
@@ -51,244 +51,150 @@ Take a photo from TypeScript with one short script, then learn the rest of the `
     ```
 
     The camera focuses, fires, and the photo lands next to your script under the camera's own file name, such as `DSC01234.JPG`.
+
+    On macOS, the system claims a camera as soon as it is plugged in, and `connect()` fails with an access or busy error. Stop its camera service, then run the script straight away:
+
+    ```bash
+    killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null
+    node first-photo.mts
+    ```
   </Step>
 </Steps>
 
-If `connect()` fails, run `npx darkgrade doctor`: it checks your computer and the camera and says what to fix. On macOS, stop [the system's camera service](/slate/getting_started/installation#prepare-your-computer) first.
+If `connect()` still fails, run `npx darkgrade doctor`: it checks your computer and the camera and says what to fix. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) covers macOS and Linux in full.
 
-Prefer to have a coding agent write it? [Build with an AI coding agent](/ai/docs) gives it these docs and a prompt to start from.
+Without `destination`, [`takePhoto()`](/slate/getting_started/camera#takephoto) saves the photo on the card only and resolves to its name, size and media id. [Take a photo](/functionality/photos#take-a-photo) has every option.
 
-The examples below continue inside that script's `try` block: `camera` is connected and `fs` is `node:fs`.
+## A short tour
 
-## Ask what the camera can do
+Each example continues inside that script's `try` block, where `camera` is connected. What a camera can do depends on its model, its mode and its lens: an operation it can't do right now throws `CameraUnsupportedError`, and sends nothing.
 
-What a camera offers depends on its model, its mode and the lens on it. [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) reads it all in one call: each setting's value and the values allowed now (`controls`), whether each operation can run now and why not (`operations`), and the lens (`lens`).
+### Ask what the camera can do
+
+One call reads every setting's value and the values allowed now, whether each operation can run now, and the lens.
 
 ```typescript
 const { controls, operations, lens } = await camera.getCapabilities()
 
-console.log(controls.aperture?.value, controls.aperture?.allowedValues)
+console.log(controls.iso?.value, controls.iso?.allowedValues)
+console.log(operations?.startRecording) // { supported, reason? }
 console.log(lens?.name, lens?.focalLengthMillimetres)
-
-const record = operations?.startRecording
-if (!record?.supported) console.log('No video right now:', record?.reason)
 ```
 
-A setting the camera doesn't have is absent from `controls`, so check before you write.
+[What the camera can do](/functionality/connection#what-the-camera-can-do) · [`getCapabilities`](/slate/getting_started/camera#getcapabilities)
 
-[What the camera can do](/functionality/connection#what-the-camera-can-do) · [API reference](/slate/getting_started/camera#getcapabilities)
+### Change settings
 
-## Change settings
-
-Each of the 33 settings has a typed getter and setter. Values are spelled the way people say them, the same on every camera, and each setter resolves to the value the camera read back.
+Each of the 33 settings has a typed getter and setter. A value has one spelling on every brand, and a setter resolves to the value the camera read back.
 
 ```typescript
 await camera.setExposureMode('Manual')
-const shutter = await camera.setShutterSpeed('1/500') // read back
-await camera.setAperture('f/4')
-await camera.setWhiteBalance('Daylight')
-
-const { controls } = await camera.getCapabilities()
-const iso = controls.iso
-if (iso?.writable && iso.allowedValues?.includes('ISO 800')) {
-    await camera.setIso('ISO 800')
-}
-console.log(shutter, await camera.getIso())
-```
-
-To set a setting by its id, as a UI that lists them all does, use `setControl`:
-
-```typescript
-const state = await camera.setControl('iso', 'ISO 400')
-console.log(state.label, state.value, state.allowedValues)
+const shutter = await camera.setShutterSpeed('1/500') // '1/500'
+await camera.setIso('ISO 800')
+// Any setting by its id, for a UI that lists them all.
+await camera.setControl('whiteBalance', 'Daylight')
 ```
 
 [Exposure](/functionality/exposure) · [Colour](/functionality/color) · [Settings and values](/slate/getting_started/controls) · [Settings reference](/slate/reference/settings)
 
-## Take photos
-
-`takePhoto()` resolves once the camera shows the new file. `destination` decides where the photo goes:
-
-| `destination` | The photo is saved | You get back |
-| ------------- | ------------------ | ------------ |
-| `'card'` (default) | On the card | `mediaId`, `name`, `sizeBytes` |
-| `'computer'` | On the card and sent to your code | The same, plus `data` |
-| `'computerOnly'` | Only sent to your code | `name`, `sizeBytes`, `data` |
-
-```typescript
-const onCard = await camera.takePhoto()
-console.log(onCard.mediaId, onCard.name, onCard.sizeBytes)
-
-const here = await camera.takePhoto({ destination: 'computer' })
-fs.writeFileSync(here.name, here.data)
-```
-
-`takePhoto({ autofocus: false })` fires without focusing first. The shutter command is sent once and never repeated.
-
-[Take a photo](/functionality/photos#take-a-photo) · [API reference](/slate/getting_started/camera#photos-and-live-view)
-
-## Focus and zoom
+### Focus and zoom
 
 ```typescript
 // 0–1 from the top-left. Moves the point and focuses there.
 await camera.setFocusPoint(0.5, 0.25)
-await camera.resetFocusPoint()
-
-// 'acquired', 'not-acquired' or 'unknown'
-console.log(await camera.autofocus())
-
-// Manual focus: a small step nearer
-const { atLimit } = await camera.nudgeFocus('near', 'small')
-if (atLimit) console.log('The lens is at its near end')
-
-const { operations } = await camera.getCapabilities()
-if (operations?.zoomTo?.supported) {
-    console.log(await camera.zoomTo(35)) // where the lens landed, in mm
-}
+console.log(await camera.autofocus()) // 'acquired', for example
+await camera.nudgeFocus('near', 'small') // one manual-focus step
+console.log(await camera.zoomTo(35)) // power zoom: where it landed, mm
 ```
 
-`zoomTo` needs a power-zoom lens. `startZoom('in', { speed: 'slow' })` zooms until `stopZoom()`, like holding a zoom rocker.
+[Focus](/functionality/focus) · [Zoom](/functionality/zoom) · [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint) · [`zoomTo`](/slate/getting_started/camera#zoomto)
 
-[Focus](/functionality/focus) · [Zoom](/functionality/zoom) · [API reference](/slate/getting_started/camera#focus)
+### Read live view
 
-## Read live view
-
-`getLiveViewFrame()` returns the current picture as a JPEG, with the frames the camera draws around its focus area, faces and tracked subjects.
+Each call waits for the camera's next frame, so a loop never asks faster than the camera makes them.
 
 ```typescript
 const { jpeg, focusFrames } = await camera.getLiveViewFrame()
-fs.writeFileSync('liveview.jpg', jpeg)
-
-for (const { kind, focused, centerX, centerY } of focusFrames) {
-    const state = focused ? 'in focus' : 'not in focus'
-    console.log(kind, state, centerX, centerY)
-}
+fs.writeFileSync('live-view.jpg', jpeg)
+console.log(focusFrames) // the camera's focus boxes, 0–1
 ```
 
-Each call waits for the camera's next frame, so a loop never asks faster than the camera makes frames.
+[Read a live-view frame](/functionality/live-view#read-a-live-view-frame) · [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe)
 
-[Read a live-view frame](/functionality/live-view#read-a-live-view-frame) · [API reference](/slate/getting_started/camera#photos-and-live-view)
+### Record video
 
-## Record video
+`startRecording()` switches the camera to video mode if it has to, and `stopRecording()` puts it back.
 
 ```typescript
 await camera.startRecording() // resolves once the camera is recording
 await new Promise((resolve) => setTimeout(resolve, 5_000))
-const clip = await camera.stopRecording() // the finished clip on the card
-console.log(clip.name, clip.sizeBytes)
-
+const clip = await camera.stopRecording() // the finished clip
 fs.writeFileSync(clip.name, await camera.downloadMedia(clip.mediaId))
 ```
 
-`startRecording()` switches the camera to video mode if it has to, and `stopRecording()` puts it back. `stopRecording()` is always allowed. `getRecordingState()` reads `'idle'`, `'starting'`, `'recording'`, `'stopping'` or `'unknown'`.
+[Video](/functionality/video) · [Record takes on several cameras](/slate/guides/video-takes) · [`startRecording`](/slate/getting_started/camera#startrecording)
 
-[Video](/functionality/video) · [API reference](/slate/getting_started/camera#video)
+### Copy files off the card
 
-## Copy files off the card
+A download is a copy: Slate never deletes or changes a file on the card.
 
 ```typescript
-const [card] = await camera.getCardStatus()
-console.log(card?.state, card?.freeBytes, card?.photosRemaining)
-
 const [newest] = await camera.listMedia() // newest first
 if (newest) {
-    const thumbnail = await camera.getMediaPreview(newest.id, 'thumbnail')
-    fs.writeFileSync(`${newest.name}.thumbnail.jpg`, thumbnail)
-
-    const file = await camera.downloadMedia(newest.id, {
-        onProgress: (received, total) => console.log(received, 'of', total),
-    })
+    const file = await camera.downloadMedia(newest.id)
     fs.writeFileSync(newest.name, file)
 }
 ```
 
-Media ids survive a reconnect while the file stays on the card. Slate never deletes or changes anything on the card.
+[Files on the card](/functionality/media) · [`listMedia`](/slate/getting_started/camera#listmedia) · [`downloadMedia`](/slate/getting_started/camera#downloadmedia)
 
-[Files on the card](/functionality/media) · [API reference](/slate/getting_started/camera#files-on-the-card)
+### React to the camera
 
-## React to the camera
-
-Two events tell you when to read again: someone turned a dial, or a new file landed on the card.
+Two events say when to read again: a setting changed on the camera, or a new file landed on the card.
 
 ```typescript
-const refresh = async () => {
-    const { controls } = await camera.getCapabilities()
-    console.log('ISO is now', controls.iso?.value)
-}
-camera.on('settingsChanged', refresh)
-
+camera.on('settingsChanged', () => console.log('A setting changed'))
 camera.on('mediaAdded', async () => {
     const [newest] = await camera.listMedia()
     console.log('New file:', newest?.name)
 })
-
-camera.off('settingsChanged', refresh) // stop one handler
-camera.off('mediaAdded') // stop every handler of the event
 ```
 
-[Camera events](/slate/guides/events) · [API reference](/slate/getting_started/camera#events)
+[Events](/functionality/connection#events) · [Camera events](/slate/guides/events) · [`on`](/slate/getting_started/camera#on)
 
-## Handle errors
+### Handle errors
 
-Every operation fails in one of three ways, and each error carries the `operation` that failed:
-
-| Error | What happened | What to do |
-| ----- | ------------- | ---------- |
-| `CameraUnsupportedError` | This camera can't do it right now. Nothing was sent. | Read `getCapabilities().operations` for the reason. |
-| `CameraRefusedError` | The camera said no, or doesn't offer that value now. Nothing changed. | Pick a value from `allowedValues`, or change mode. |
-| `CameraOutcomeUnknownError` | Sent, but not confirmed. It is never resent. | Read the camera again before you retry. |
+Operations fail with one of three errors: the camera can't do it now, the camera refused, or the command was sent but not confirmed. Slate never repeats a shutter release, a record command or a setting write by itself.
 
 ```typescript
-import {
-    CameraOutcomeUnknownError,
-    CameraRefusedError,
-} from '@darkgrade/slate'
+import { CameraRefusedError } from '@darkgrade/slate'
 
 try {
     await camera.setWhiteBalance('Shade')
 } catch (error) {
-    if (error instanceof CameraRefusedError) {
-        console.log('Not offered now:', error.message)
-    } else if (error instanceof CameraOutcomeUnknownError) {
-        const now = await camera.getWhiteBalance()
-        console.log('Unconfirmed. It reads:', now)
-    } else throw error
+    if (!(error instanceof CameraRefusedError)) throw error
+    console.log('Not offered right now:', error.message)
 }
 ```
 
-If the camera stops answering, `await camera.recover()` resets the connection in software and reports what it did. Call `connect()` again afterwards.
+[Errors and recovery](/slate/guides/errors) · [Errors reference](/slate/reference/errors)
 
-[Errors and recovery](/slate/guides/errors) · [Recover a stuck camera](/functionality/connection#recover-a-stuck-camera) · [Errors reference](/slate/reference/errors)
+## Connect another way
 
-## Choose a camera
+`new Camera()` opens the one camera attached over USB. For anything else:
 
-`new Camera()` opens the one camera on USB. With several attached, `connect()` throws until you say which. `Camera.discover()` lists them without opening any; pass one's identity as a USB filter:
-
-```typescript
-import { Camera } from '@darkgrade/slate'
-
-for (const found of await Camera.discover()) {
-    console.log(found.manufacturer, found.model, found.serialNumber)
-}
-
-const [first] = await Camera.discover()
-if (!first) throw new Error('No camera attached')
-const { vendorId, productId, serialNumber } = first
-const chosen = new Camera({
-    device: { usb: { filters: [{ vendorId, productId, serialNumber }] } },
-})
-await chosen.connect()
-```
-
-One `Camera` per body runs a multi-camera rig. To connect over Wi-Fi instead, see [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip). To read a camera without changing any of its settings, use `connect({ observeOnly: true })`.
-
-[Choose a camera](/slate/guides/multiple-cameras) · [Find cameras](/functionality/connection#find-cameras) · [Connect](/functionality/connection#connect) · [API reference](/slate/getting_started/camera#constructor)
+| You want to | Use |
+| --- | --- |
+| Pick one of several cameras | [`Camera.discover()`](/slate/getting_started/camera#cameradiscover) and a USB filter: [Choose a camera](/slate/guides/multiple-cameras) |
+| Connect without a cable | `IPTransport`: [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip) |
+| Read without changing any setting | [`connect({ observeOnly: true })`](/slate/getting_started/camera#connect) |
+| Have a coding agent write it | [Build with an AI coding agent](/ai/docs) |
 
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Functionality" icon="sliders" href="/functionality/exposure">Every setting and operation, grouped the way you shoot.</Card>
+  <Card title="Functionality" icon="sliders" href="/functionality/connection">Every setting and operation, grouped the way you shoot.</Card>
   <Card title="Camera API" icon="book" href="/slate/getting_started/camera">The Camera class: every method, option and error.</Card>
-  <Card title="Settings and values" icon="list-check" href="/slate/getting_started/controls">Setting ids, value spellings and what a camera stores together.</Card>
+  <Card title="Settings and values" icon="list-check" href="/slate/getting_started/controls">How settings are named, read and written.</Card>
   <Card title="Errors and recovery" icon="triangle-alert" href="/slate/guides/errors">The three errors, and when a retry is safe.</Card>
 </CardGroup>

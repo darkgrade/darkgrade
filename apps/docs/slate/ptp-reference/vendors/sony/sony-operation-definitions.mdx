@@ -1,13 +1,13 @@
 ---
 title: "Sony operations"
 sidebarTitle: "Sony"
-description: "Every Sony operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it."
+description: "Every Sony operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
 eyebrow: "For developers"
 ---
 
 The 14 operations Slate defines for Sony cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
 
-[`Camera`](/slate/getting_started/camera) methods send these for you: an entry's **Camera API** line names the method that uses it. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
+[`Camera`](/slate/getting_started/camera) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
 ```typescript
 import { sonyOperationRegistry } from '@darkgrade/slate/protocol'
@@ -17,290 +17,306 @@ sonyOperationRegistry.SDIO_Connect.code // 0x9201
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
 
-| Operation | Code | Data | Description |
-| --- | --- | --- | --- |
-| [SDIO_Connect](#sdio_connect-0x9201) | `0x9201` | to computer | This is for the Sony SDIO authentication handshake. |
-| [SDIO_GetExtDeviceInfo](#sdio_getextdeviceinfo-0x9202) | `0x9202` | to computer | Get the protocol version and the supported properties of the connected device. |
-| [SDIO_SetExtDevicePropValue](#sdio_setextdevicepropvalue-0x9205) | `0x9205` | to camera | Set a DevicePropValue for a device property. |
-| [SDIO_GetControlDeviceDesc](#sdio_getcontroldevicedesc-0x9206) | `0x9206` | to computer | Read the descriptor and accepted values for a Sony momentary control. |
-| [SDIO_ControlDevice](#sdio_controldevice-0x9207) | `0x9207` | to camera | Set the SDIControl value for the SDIControlCode. |
-| [SDIO_GetAllExtDevicePropInfo](#sdio_getallextdevicepropinfo-0x9209) | `0x9209` | to computer | Obtain all support DevicePropDescs at one time. The host will send this operation at regular intervals to obtain the latest (current) camera settings. |
-| [SDIO_OpenSession](#sdio_opensession-0x9210) | `0x9210` | none | Open Session with Function Mode. |
-| [SDIO_GetPartialLargeObject](#sdio_getpartiallargeobject-0x9211) | `0x9211` | to computer | Get partial object from the device. Same as GetPartialObject on PIMA 15740 but with 64-bit offset support. |
-| [SDIO_SetContentsTransferMode](#sdio_setcontentstransfermode-0x9212) | `0x9212` | none | Enable content transfer mode to access memory card content. |
-| [SDIO_GetOsdImage](#sdio_getosdimage-0x9238) | `0x9238` | to computer | Get OSD image |
-| [SDIO_GetCapturedDateList](#sdio_getcaptureddatelist-0x923b) | `0x923b` | to computer | Get the capture dates of representative content on a slot (UINT64 local-time ms array). |
-| [SDIO_GetContentInfoList](#sdio_getcontentinfolist-0x923c) | `0x923c` | to computer | Get the card content list from a creation time, in Remote Control with Transfer Mode. |
-| [SDIO_GetContentCompressedData](#sdio_getcontentcompresseddata-0x923e) | `0x923e` | to computer | Get a content thumbnail (1) or screennail (2) as JPEG. |
-| [SDIO_GetExtDevicePropValue](#sdio_getextdevicepropvalue-0x9251) | `0x9251` | to computer | Get the DevicePropInfo. |
+| Operation | Description |
+| --- | --- |
+| [`SDIO_Connect`](#sdio_connect-0x9201) | `0x9201` This is for the Sony SDIO authentication handshake. |
+| [`SDIO_GetExtDeviceInfo`](#sdio_getextdeviceinfo-0x9202) | `0x9202` Get the protocol version and the supported properties of the connected device. |
+| [`SDIO_SetExtDevicePropValue`](#sdio_setextdevicepropvalue-0x9205) | `0x9205` Set a DevicePropValue for a device property. |
+| [`SDIO_GetControlDeviceDesc`](#sdio_getcontroldevicedesc-0x9206) | `0x9206` Read the descriptor and accepted values for a Sony momentary control. |
+| [`SDIO_ControlDevice`](#sdio_controldevice-0x9207) | `0x9207` Set the SDIControl value for the SDIControlCode. |
+| [`SDIO_GetAllExtDevicePropInfo`](#sdio_getallextdevicepropinfo-0x9209) | `0x9209` Obtain all support DevicePropDescs at one time. The host will send this operation at regular intervals to obtain the latest (current) camera settings. |
+| [`SDIO_OpenSession`](#sdio_opensession-0x9210) | `0x9210` Open Session with Function Mode. |
+| [`SDIO_GetPartialLargeObject`](#sdio_getpartiallargeobject-0x9211) | `0x9211` Get partial object from the device. Same as GetPartialObject on PIMA 15740 but with 64-bit offset support. |
+| [`SDIO_SetContentsTransferMode`](#sdio_setcontentstransfermode-0x9212) | `0x9212` Enable content transfer mode to access memory card content. |
+| [`SDIO_GetOsdImage`](#sdio_getosdimage-0x9238) | `0x9238` Get OSD image. |
+| [`SDIO_GetCapturedDateList`](#sdio_getcaptureddatelist-0x923b) | `0x923b` Get the capture dates of representative content on a slot (UINT64 local-time ms array). |
+| [`SDIO_GetContentInfoList`](#sdio_getcontentinfolist-0x923c) | `0x923c` Get the card content list from a creation time, in Remote Control with Transfer Mode. |
+| [`SDIO_GetContentCompressedData`](#sdio_getcontentcompresseddata-0x923e) | `0x923e` Get a content thumbnail (1) or screennail (2) as JPEG. |
+| [`SDIO_GetExtDevicePropValue`](#sdio_getextdevicepropvalue-0x9251) | `0x9251` Get the DevicePropInfo. |
 
 ## SDIO_Connect (`0x9201`)
 
 This is for the Sony SDIO authentication handshake.
 
-**Data phase** camera to computer: [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8) · **Camera API** [`connect()`](/functionality/connection#connect)
+**Data direction** camera → computer, [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8)
+
+**Camera API** [`connect()`](/slate/getting_started/camera#connect) ([Connect](/functionality/connection#connect))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **phaseType** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Connection phase (1, 2, or 3). |
-| **keyCode1** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | KeyCode1 (always 0x00000000). |
-| **keyCode2** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | KeyCode2 (always 0x00000000). |
+| Parameter | Description |
+| --- | --- |
+| `phaseType`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Connection phase (1, 2, or 3). |
+| `keyCode1`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | KeyCode1 (always 0x00000000). |
+| `keyCode2`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | KeyCode2 (always 0x00000000). |
 
 **phaseType values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | PHASE_1 | Authentication Phase 1 |
-| `0x0002` | PHASE_2 | Authentication Phase 2 |
-| `0x0003` | PHASE_3 | Authentication Phase 3 |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `PHASE_1` Authentication Phase 1. |
+| `0x0002` | `PHASE_2` Authentication Phase 2. |
+| `0x0003` | `PHASE_3` Authentication Phase 3. |
 
 **keyCode1 values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | DEFAULT | Default key code |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `DEFAULT` Default key code. |
 
 **keyCode2 values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | DEFAULT | Default key code |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `DEFAULT` Default key code. |
 
 ## SDIO_GetExtDeviceInfo (`0x9202`)
 
 Get the protocol version and the supported properties of the connected device.
 
-**Data phase** camera to computer: [SonyExtendedDeviceInfo](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset) dataset · **Camera API** [`getInfo()`](/functionality/connection#camera-info)
+**Data direction** camera → computer, [SonyExtendedDeviceInfo](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset) dataset
+
+**Camera API** [`getInfo()`](/slate/getting_started/camera#getinfo) ([Camera info](/functionality/connection#camera-info))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **initiatorVersion** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Initiator Protocol Version. |
-| **flagOfDevicePropertyOption** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Enables extended SDIO Device Property / SDIControlCode. |
+| Parameter | Description |
+| --- | --- |
+| `initiatorVersion`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Initiator Protocol Version. |
+| `flagOfDevicePropertyOption`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Enables extended SDIO Device Property / SDIControlCode. |
 
 **initiatorVersion values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x00c8` | 2.00 | Protocol Version 2.00 (ILCE-7M2 capture) |
-| `0x012c` | 3.00 | Protocol Version 3.00 |
+| Value | Name |
+| --- | --- |
+| `0x00c8` | `2.00` Protocol Version 2.00 (ILCE-7M2 capture). |
+| `0x012c` | `3.00` Protocol Version 3.00. |
 
 **flagOfDevicePropertyOption values**
 
 | Value | Name |
 | --- | --- |
-| `0x0000` | DISABLE |
-| `0x0001` | ENABLE |
+| `0x0000` | `DISABLE` |
+| `0x0001` | `ENABLE` |
 
 ## SDIO_SetExtDevicePropValue (`0x9205`)
 
 Set a DevicePropValue for a device property.
 
-**Data phase** computer to camera · **Camera API** [`setControl()`](/functionality/connection#set-any-setting)
+**Data direction** computer → camera
+
+**Camera API** [`setControl()`](/slate/getting_started/camera#setcontrol) ([Set any setting](/functionality/connection#set-any-setting))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to set. |
-| **flagOfDevicePropertyOption** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Enables extended SDIO Device Property / SDIControlCode. |
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to set. |
+| `flagOfDevicePropertyOption`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Enables extended SDIO Device Property / SDIControlCode. |
 
 **flagOfDevicePropertyOption values**
 
 | Value | Name |
 | --- | --- |
-| `0x0000` | DISABLE |
-| `0x0001` | ENABLE |
+| `0x0000` | `DISABLE` |
+| `0x0001` | `ENABLE` |
 
 ## SDIO_GetControlDeviceDesc (`0x9206`)
 
 Read the descriptor and accepted values for a Sony momentary control.
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **sdiControlCode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Sony control code to describe. |
+| Parameter | Description |
+| --- | --- |
+| `sdiControlCode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Sony control code to describe. |
 
 ## SDIO_ControlDevice (`0x9207`)
 
 Set the SDIControl value for the SDIControlCode.
 
-**Data phase** computer to camera
+**Data direction** computer → camera
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **sdiControlCode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control property code. |
-| **flagOfDevicePropertyOption** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Enables extended SDIO Device Property / SDIControlCode. |
+| Parameter | Description |
+| --- | --- |
+| `sdiControlCode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control property code. |
+| `flagOfDevicePropertyOption`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Enables extended SDIO Device Property / SDIControlCode. |
 
 **flagOfDevicePropertyOption values**
 
 | Value | Name |
 | --- | --- |
-| `0x0000` | DISABLE |
-| `0x0001` | ENABLE |
+| `0x0000` | `DISABLE` |
+| `0x0001` | `ENABLE` |
 
 ## SDIO_GetAllExtDevicePropInfo (`0x9209`)
 
 Obtain all support DevicePropDescs at one time. The host will send this operation at regular intervals to obtain the latest (current) camera settings.
 
-**Data phase** camera to computer: [SDIDevicePropInfoArray](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) dataset · **Camera API** [`getCapabilities()`](/functionality/connection#what-the-camera-can-do)
+**Data direction** camera → computer, [SDIDevicePropInfoArray](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) dataset
+
+**Camera API** [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) ([What the camera can do](/functionality/connection#what-the-camera-can-do))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **flagOfGetOnlyDifferenceData** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Flag of get only difference data. |
-| **flagOfDevicePropertyOption** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Enables extended SDIO Device Property / SDIControlCode. |
+| Parameter | Description |
+| --- | --- |
+| `flagOfGetOnlyDifferenceData`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Flag of get only difference data. |
+| `flagOfDevicePropertyOption`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Enables extended SDIO Device Property / SDIControlCode. |
 
 **flagOfDevicePropertyOption values**
 
 | Value | Name |
 | --- | --- |
-| `0x0000` | DISABLE |
-| `0x0001` | ENABLE |
+| `0x0000` | `DISABLE` |
+| `0x0001` | `ENABLE` |
 
 ## SDIO_OpenSession (`0x9210`)
 
 Open Session with Function Mode.
 
-**Data phase** none · **Camera API** [`connect()`](/functionality/connection#connect)
+**Data direction** no data phase
+
+**Camera API** [`connect()`](/slate/getting_started/camera#connect) ([Connect](/functionality/connection#connect))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**SessionId**](/slate/ptp-reference#sessionid-and-transactionid) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Unique session identifier. |
-| **FunctionMode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Function mode. |
+| Parameter | Description |
+| --- | --- |
+| [`SessionId`](/slate/ptp-reference#sessionid-and-transactionid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Unique session identifier. |
+| `FunctionMode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Function mode. |
 
 **FunctionMode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | REMOTE | Remote Control Mode |
-| `0x0001` | CONTENT_TRANSFER | Content Transfer Mode |
-| `0x0002` | REMOTE_AND_CONTENT_TRANSFER | Remote Control with Transfer Mode |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `REMOTE` Remote Control Mode. |
+| `0x0001` | `CONTENT_TRANSFER` Content Transfer Mode. |
+| `0x0002` | `REMOTE_AND_CONTENT_TRANSFER` Remote Control with Transfer Mode. |
 
 ## SDIO_GetPartialLargeObject (`0x9211`)
 
 Get partial object from the device. Same as GetPartialObject on PIMA 15740 but with 64-bit offset support.
 
-**Data phase** camera to computer · **Data container code** `0x101b` · **Camera API** [`downloadMedia()`](/functionality/media#download-a-file)
+**Data direction** camera → computer · **Data container code** `0x101b`
+
+**Camera API** [`downloadMedia()`](/slate/getting_started/camera#downloadmedia) ([Download a file](/functionality/media#download-a-file))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
-| **OffsetLower** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (lower 32 bits). |
-| **OffsetUpper** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (upper 32 bits). |
-| **MaxBytes** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum number of bytes to obtain (does not support 0xFFFFFFFF). |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
+| `OffsetLower`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (lower 32 bits). |
+| `OffsetUpper`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (upper 32 bits). |
+| `MaxBytes`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum number of bytes to obtain (does not support 0xFFFFFFFF). |
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ActualBytesSent** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual number of bytes sent. |
+| Parameter | Description |
+| --- | --- |
+| `ActualBytesSent`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual number of bytes sent. |
 
 ## SDIO_SetContentsTransferMode (`0x9212`)
 
 Enable content transfer mode to access memory card content.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ContentsSelectType** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The Initiator should send this command with one of the following values:. |
-| **TransferMode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The Initiator should send this command with one of the following values:. |
-| **AdditionalInformation** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The Initiator should send this command with one of the following values:. |
+| Parameter | Description |
+| --- | --- |
+| `ContentsSelectType`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The Initiator should send this command with one of the following values:. |
+| `TransferMode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The Initiator should send this command with one of the following values:. |
+| `AdditionalInformation`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The Initiator should send this command with one of the following values:. |
 
 **ContentsSelectType values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | INVALID | INVALID |
-| `0x0001` | CAMERA | Select on the Camera |
-| `0x0002` | HOST | Select on the Remote/Host Device |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `INVALID` |
+| `0x0001` | `CAMERA` Select on the Camera. |
+| `0x0002` | `HOST` Select on the Remote/Host Device. |
 
 **TransferMode values**
 
 | Value | Name |
 | --- | --- |
-| `0x0000` | DISABLE |
-| `0x0001` | ENABLE |
+| `0x0000` | `DISABLE` |
+| `0x0001` | `ENABLE` |
 
 **AdditionalInformation values**
 
 | Value | Name |
 | --- | --- |
-| `0x0000` | NONE |
-| `0x0001` | CANCEL |
+| `0x0000` | `NONE` |
+| `0x0001` | `CANCEL` |
 
 ## SDIO_GetOsdImage (`0x9238`)
 
 Get OSD image.
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 ## SDIO_GetCapturedDateList (`0x923b`)
 
 Get the capture dates of representative content on a slot (UINT64 local-time ms array).
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **SlotNumber** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 = SLOT1, 2 = SLOT2. |
+| Parameter | Description |
+| --- | --- |
+| `SlotNumber`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 = SLOT1, 2 = SLOT2. |
 
 ## SDIO_GetContentInfoList (`0x923c`)
 
 Get the card content list from a creation time, in Remote Control with Transfer Mode.
 
-**Data phase** camera to computer · **Camera API** [`listMedia()`](/functionality/media#list-photos-and-clips)
+**Data direction** camera → computer
+
+**Camera API** [`listMedia()`](/slate/getting_started/camera#listmedia) ([List photos and clips](/functionality/media#list-photos-and-clips))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **CreateTimeLower** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Creation time in Unix ms, lower 32 bits. |
-| **CreateTimeUpper** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Creation time in Unix ms, upper 32 bits. |
-| **ContentLimit** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum number of contents to return. |
-| **Extra1** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bits 7-0: slot number. |
-| **Extra2** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bits 1-0: time type (0 = UTC, 1 = local time). |
+| Parameter | Description |
+| --- | --- |
+| `CreateTimeLower`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Creation time in Unix ms, lower 32 bits. |
+| `CreateTimeUpper`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Creation time in Unix ms, upper 32 bits. |
+| `ContentLimit`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum number of contents to return. |
+| `Extra1`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bits 7-0: slot number. |
+| `Extra2`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bits 1-0: time type (0 = UTC, 1 = local time). |
 
 ## SDIO_GetContentCompressedData (`0x923e`)
 
 Get a content thumbnail (1) or screennail (2) as JPEG.
 
-**Data phase** camera to computer · **Camera API** [`getMediaPreview()`](/functionality/media#preview-a-file)
+**Data direction** camera → computer
+
+**Camera API** [`getMediaPreview()`](/slate/getting_started/camera#getmediapreview) ([Preview a file](/functionality/media#preview-a-file))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ContentID** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Content ID within the slot. |
-| **SlotAndFileID** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bits 31-24: slot number; bits 15-0: file ID. |
-| **Type** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 = thumbnail, 2 = screennail. |
+| Parameter | Description |
+| --- | --- |
+| `ContentID`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Content ID within the slot. |
+| `SlotAndFileID`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bits 31-24: slot number; bits 15-0: file ID. |
+| `Type`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 = thumbnail, 2 = screennail. |
 
 ## SDIO_GetExtDevicePropValue (`0x9251`)
 
 Get the DevicePropInfo.
 
-**Data phase** camera to computer: [SonyDevicePropDesc](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) dataset
+**Data direction** camera → computer, [SonyDevicePropDesc](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) dataset
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to get. |
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to get. |

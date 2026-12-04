@@ -1,7 +1,7 @@
 ---
 title: "Sigma operations"
 sidebarTitle: "Sigma"
-description: "Every Sigma operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it."
+description: "Every Sigma operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
 eyebrow: "For developers"
 ---
 
@@ -11,46 +11,46 @@ Slate has no Sigma driver: a Sigma camera runs on the standard driver, which nev
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions)
 
-| Operation | Code | Data | Description |
-| --- | --- | --- | --- |
-| [SigmaGetDataGroup1](#sigmagetdatagroup1-0x9012) | `0x9012` | to computer | Reads Sigma fp settings data group 1; returned undecoded. Not hardware-verified. |
-| [SigmaGetCaptureStatus](#sigmagetcapturestatus-0x9015) | `0x9015` | to computer | Reads the capture status for an image id; returned undecoded. Not hardware-verified. |
-| [SigmaSetDataGroup1](#sigmasetdatagroup1-0x9016) | `0x9016` | to camera | Writes Sigma fp settings data group 1 (checksummed block). Not hardware-verified. |
-| [SigmaSnap](#sigmasnap-0x901b) | `0x901b` | to camera | Releases the shutter (data: count 2, mode, amount, checksum). Not hardware-verified. |
-| [SigmaGetCamViewFrame](#sigmagetcamviewframe-0x902b) | `0x902b` | to computer | Gets one live-view frame; returned undecoded. Not hardware-verified. |
+| Operation | Description |
+| --- | --- |
+| [`SigmaGetDataGroup1`](#sigmagetdatagroup1-0x9012) | `0x9012` Reads Sigma fp settings data group 1; returned undecoded. Not hardware-verified. |
+| [`SigmaGetCaptureStatus`](#sigmagetcapturestatus-0x9015) | `0x9015` Reads the capture status for an image id; returned undecoded. Not hardware-verified. |
+| [`SigmaSetDataGroup1`](#sigmasetdatagroup1-0x9016) | `0x9016` Writes Sigma fp settings data group 1 (checksummed block). Not hardware-verified. |
+| [`SigmaSnap`](#sigmasnap-0x901b) | `0x901b` Releases the shutter (data: count 2, mode, amount, checksum). Not hardware-verified. |
+| [`SigmaGetCamViewFrame`](#sigmagetcamviewframe-0x902b) | `0x902b` Gets one live-view frame; returned undecoded. Not hardware-verified. |
 
 ## SigmaGetDataGroup1 (`0x9012`)
 
 Reads Sigma fp settings data group 1; returned undecoded. Not hardware-verified.
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 ## SigmaGetCaptureStatus (`0x9015`)
 
 Reads the capture status for an image id; returned undecoded. Not hardware-verified.
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ImageId** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Capture identifier. |
+| Parameter | Description |
+| --- | --- |
+| `ImageId`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Capture identifier. |
 
 ## SigmaSetDataGroup1 (`0x9016`)
 
 Writes Sigma fp settings data group 1 (checksummed block). Not hardware-verified.
 
-**Data phase** computer to camera
+**Data direction** computer → camera
 
 ## SigmaSnap (`0x901b`)
 
 Releases the shutter (data: count 2, mode, amount, checksum). Not hardware-verified.
 
-**Data phase** computer to camera
+**Data direction** computer → camera
 
 ## SigmaGetCamViewFrame (`0x902b`)
 
 Gets one live-view frame; returned undecoded. Not hardware-verified.
 
-**Data phase** camera to computer
+**Data direction** camera → computer

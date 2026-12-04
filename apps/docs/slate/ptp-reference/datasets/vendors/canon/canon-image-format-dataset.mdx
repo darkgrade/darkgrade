@@ -1,21 +1,21 @@
 ---
-title: "CanonImageFormat dataset"
+title: "Canon image format dataset"
 sidebarTitle: "CanonImageFormat"
-description: "Canon image format data, decoded by Slate into CanonImageFormat. Fields and types as Slate decodes them."
+description: "Canon image format data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonImageFormat object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonImageFormat` object below.
 
 **Used by** [CanonImageFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120), [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122)
 
 ## CanonImageFormat
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **packed** | `number` | Always |
-| **label** | `string` | Always |
-| **entries** | `Array<{ type: 'jpeg' \| 'raw'; size: number; compression: number; code: number; label: string }>` | Always |
+| Field | Type |
+| --- | --- |
+| `packed` | `number` |
+| `label` | `string` |
+| `entries` | `Array<{ type: 'jpeg' \| 'raw'; size: number; compression: number; code: number; label: string }>` |
 
 ## Codec
 

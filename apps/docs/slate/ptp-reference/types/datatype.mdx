@@ -9,12 +9,16 @@ These are the TypeScript types in `ptp/types/datatype.ts` of Slate's source. Eve
 
 ## DatatypeDefinition
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **code** | `number` | Yes |
-| **name** | `string` | Yes |
-| **description** | `string` | Yes |
-| **codec** | `CodecDefinition<T>` | Yes |
+```typescript
+interface DatatypeDefinition<
+    T = number | bigint | string | number[] | bigint[] | string[],
+> {
+    code: number
+    name: string
+    description: string
+    codec: CodecDefinition<T>
+}
+```
 
 ## DatatypeCode
 

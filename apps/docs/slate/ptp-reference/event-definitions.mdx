@@ -17,23 +17,23 @@ genericEventRegistry.CancelTransaction.code // 0x4001
 
 **Other events** [Canon](/slate/ptp-reference/vendors/canon/canon-event-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-event-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-event-definitions)
 
-| Event | Code | Description |
-| --- | --- | --- |
-| [Undefined](#undefined-0x4000) | `0x4000` | Undefined event |
-| [CancelTransaction](#canceltransaction-0x4001) | `0x4001` | Cancel a transaction |
-| [ObjectAdded](#objectadded-0x4002) | `0x4002` | New data object added to device |
-| [ObjectRemoved](#objectremoved-0x4003) | `0x4003` | Data object removed from device |
-| [StoreAdded](#storeadded-0x4004) | `0x4004` | New store added to device |
-| [StoreRemoved](#storeremoved-0x4005) | `0x4005` | Store removed from device |
-| [DevicePropChanged](#devicepropchanged-0x4006) | `0x4006` | Device property value changed |
-| [ObjectInfoChanged](#objectinfochanged-0x4007) | `0x4007` | Object information changed |
-| [DeviceInfoChanged](#deviceinfochanged-0x4008) | `0x4008` | Device information or capabilities changed |
-| [RequestObjectTransfer](#requestobjecttransfer-0x4009) | `0x4009` | Responder requests object transfer |
-| [StoreFull](#storefull-0x400a) | `0x400a` | Store is full |
-| [DeviceReset](#devicereset-0x400b) | `0x400b` | Device has been reset |
-| [StorageInfoChanged](#storageinfochanged-0x400c) | `0x400c` | Storage information changed |
-| [CaptureComplete](#capturecomplete-0x400d) | `0x400d` | Capture operation completed |
-| [UnreportedStatus](#unreportedstatus-0x400e) | `0x400e` | Unreported status change occurred |
+| Event | Description |
+| --- | --- |
+| [`Undefined`](#undefined-0x4000) | `0x4000` Undefined event. |
+| [`CancelTransaction`](#canceltransaction-0x4001) | `0x4001` Cancel a transaction. |
+| [`ObjectAdded`](#objectadded-0x4002) | `0x4002` New data object added to device. |
+| [`ObjectRemoved`](#objectremoved-0x4003) | `0x4003` Data object removed from device. |
+| [`StoreAdded`](#storeadded-0x4004) | `0x4004` New store added to device. |
+| [`StoreRemoved`](#storeremoved-0x4005) | `0x4005` Store removed from device. |
+| [`DevicePropChanged`](#devicepropchanged-0x4006) | `0x4006` Device property value changed. |
+| [`ObjectInfoChanged`](#objectinfochanged-0x4007) | `0x4007` Object information changed. |
+| [`DeviceInfoChanged`](#deviceinfochanged-0x4008) | `0x4008` Device information or capabilities changed. |
+| [`RequestObjectTransfer`](#requestobjecttransfer-0x4009) | `0x4009` Responder requests object transfer. |
+| [`StoreFull`](#storefull-0x400a) | `0x400a` Store is full. |
+| [`DeviceReset`](#devicereset-0x400b) | `0x400b` Device has been reset. |
+| [`StorageInfoChanged`](#storageinfochanged-0x400c) | `0x400c` Storage information changed. |
+| [`CaptureComplete`](#capturecomplete-0x400d) | `0x400d` Capture operation completed. |
+| [`UnreportedStatus`](#unreportedstatus-0x400e) | `0x400e` Unreported status change occurred. |
 
 ## Undefined (`0x4000`)
 
@@ -49,9 +49,9 @@ New data object added to device.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
 
 ## ObjectRemoved (`0x4003`)
 
@@ -59,9 +59,9 @@ Data object removed from device.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the removed object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the removed object. |
 
 ## StoreAdded (`0x4004`)
 
@@ -69,9 +69,9 @@ New store added to device.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**StorageID**](/slate/ptp-reference#storageid) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the new store. |
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the new store. |
 
 ## StoreRemoved (`0x4005`)
 
@@ -79,9 +79,9 @@ Store removed from device.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**StorageID**](/slate/ptp-reference#storageid) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the removed store. |
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the removed store. |
 
 ## DevicePropChanged (`0x4006`)
 
@@ -89,9 +89,9 @@ Device property value changed.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) | Property that changed. |
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) | Property that changed. |
 
 ## ObjectInfoChanged (`0x4007`)
 
@@ -99,9 +99,9 @@ Object information changed.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the object. |
 
 ## DeviceInfoChanged (`0x4008`)
 
@@ -113,9 +113,9 @@ Responder requests object transfer.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the requested object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the requested object. |
 
 ## StoreFull (`0x400a`)
 
@@ -123,9 +123,9 @@ Store is full.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**StorageID**](/slate/ptp-reference#storageid) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the full store. |
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the full store. |
 
 ## DeviceReset (`0x400b`)
 
@@ -137,9 +137,9 @@ Storage information changed.
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**StorageID**](/slate/ptp-reference#storageid) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the changed store. |
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | ID of the changed store. |
 
 ## CaptureComplete (`0x400d`)
 

@@ -1,29 +1,29 @@
 ---
-title: "SonyDevicePropDesc dataset"
+title: "Sony extended device property dataset"
 sidebarTitle: "SonyDevicePropDesc"
 description: "A standard DevicePropDesc with Sony's flags and its two value lists: display (Set) and Get/Set. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the SonyDevicePropDesc object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `SonyDevicePropDesc` object below.
 
 **Used by** [SDIO_GetAllExtDevicePropInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [SDIO_GetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251)
 
 ## SonyDevicePropDesc
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **sonyDescriptorKind** | `'property' \| 'control'` | Always |
-| **sonyGetSetFlag** | `number` | Always |
-| **sonyEnabledFlag** | `number` | Always |
-| **vendorExtensions** | `{ enabled: boolean; enumValuesSet?: SonyEnumValues; enumValuesGetSet?: SonyEnumValues }` | Always |
+| Field | Type |
+| --- | --- |
+| `sonyDescriptorKind` | `'property' \| 'control'` |
+| `sonyGetSetFlag` | `number` |
+| `sonyEnabledFlag` | `number` |
+| `vendorExtensions` | `{ enabled: boolean; enumValuesSet?: SonyEnumValues; enumValuesGetSet?: SonyEnumValues }` |
 
 ## SDIDevicePropInfoArray
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| **numOfElements** | `number` | Always |  |
-| **properties** | `SonyDevicePropDesc[]` | Always |  See [SonyDevicePropDesc](#sonydevicepropdesc). |
+| Field | Type |
+| --- | --- |
+| `numOfElements` | `number` |
+| `properties` | `SonyDevicePropDesc[]`<br />See [SonyDevicePropDesc](#sonydevicepropdesc). |
 
 ## Codec
 

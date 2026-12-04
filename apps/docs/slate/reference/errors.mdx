@@ -32,21 +32,23 @@ try {
 }
 ```
 
+Guide: [Errors and recovery](/slate/guides/errors)
+
 ## Camera errors
 
-| Error | Extends | Meaning |
-| --- | --- | --- |
-| [`CameraUnsupportedError`](#cameraunsupportederror) | `Error` | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. Nothing was sent. |
-| [`CameraRefusedError`](#camerarefusederror) | `Error` | The camera said no, or the value is not one it offers now. Nothing changed. |
-| [`CameraOutcomeUnknownError`](#cameraoutcomeunknownerror) | `Error` | The command was sent but its result could not be confirmed. It is never resent, so a photo, a stop or a setting write is never repeated by accident; read the camera again before retrying. |
-| [`CameraConfirmationError`](#cameraconfirmationerror) | `CameraOutcomeUnknownError` | An acknowledged request whose fresh camera observation did not confirm the requested state. |
-| [`CameraClipNotFoundError`](#cameraclipnotfounderror) | `CameraOutcomeUnknownError` | The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. Stop is not resent; any footage stays on the card, where listing the card finds it later. |
+| Error | Meaning |
+| --- | --- |
+| [`CameraUnsupportedError`](#cameraunsupportederror) | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. Nothing was sent. |
+| [`CameraRefusedError`](#camerarefusederror) | The camera said no, or the value is not one it offers now. Nothing changed. |
+| [`CameraOutcomeUnknownError`](#cameraoutcomeunknownerror) | The command was sent but its result could not be confirmed. It is never resent, so a photo, a stop or a setting write is never repeated by accident; read the camera again before retrying. |
+| [`CameraConfirmationError`](#cameraconfirmationerror) | An acknowledged request whose fresh camera observation did not confirm the requested state. |
+| [`CameraClipNotFoundError`](#cameraclipnotfounderror) | The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. Stop is not resent; any footage stays on the card, where listing the card finds it later. |
 
 Each carries `operation`, so a host can say which request failed without reading the message. An argument of the wrong shape is not a camera outcome: `connect()` and `on()` throw a plain `TypeError` for one, before anything is sent. A failed device selection before any command (no matching USB device, or several) is rethrown as it is.
 
 <Accordion title="How connection failures become these errors">
 
-[`connect`](/slate/getting_started/camera#connect), [`getInfo`](/slate/getting_started/camera#getinfo), [`recover`](/slate/getting_started/camera#recover) and [`disconnect`](/slate/getting_started/camera#disconnect) report its failure as one of the three public error types, keeping the driver's error as `cause`: a PTP response the camera refused becomes [CameraRefusedError](/slate/reference/errors#camerarefusederror); a timeout, lost transport, unreadable reply, pending recovery or failed cleanup becomes [CameraOutcomeUnknownError](/slate/reference/errors#cameraoutcomeunknownerror), since the session's state was not confirmed. Device selection failures before any command (no matching USB device, several matches) and invalid arguments are not camera outcomes and are rethrown unchanged.
+[`connect`](/slate/getting_started/camera#connect), [`getInfo`](/slate/getting_started/camera#getinfo), [`recover`](/slate/getting_started/camera#recover) and [`disconnect`](/slate/getting_started/camera#disconnect) report a failure as one of the three public error types, keeping the driver's error as `cause`: a PTP response the camera refused becomes [CameraRefusedError](/slate/reference/errors#camerarefusederror); a timeout, lost transport, unreadable reply, pending recovery or failed cleanup becomes [CameraOutcomeUnknownError](/slate/reference/errors#cameraoutcomeunknownerror), since the session's state was not confirmed. Device selection failures before any command (no matching USB device, several matches) and invalid arguments are not camera outcomes and are rethrown unchanged.
 
 </Accordion>
 
@@ -54,15 +56,15 @@ Each carries `operation`, so a host can say which request failed without reading
 
 The failures of the connection under a `Camera`: a cable, a transport or a camera that misbehaves. They reach you directly from raw calls on `protocolSession(camera)`, and as the `cause` of a Camera error. Every one carries the operation and transaction it happened in.
 
-| Error | Extends | Meaning |
-| --- | --- | --- |
-| [`PTPError`](#ptperror) | `Error` | The base class of every protocol failure. Catch it to handle all of them at once. |
-| [`PTPDecodeError`](#ptpdecodeerror) | `PTPError` | A dataset arrived intact at the container level but could not be decoded. |
-| [`PTPDisconnectedError`](#ptpdisconnectederror) | `PTPError` | The transport is gone (cable pulled, camera powered off, socket closed). Reconnect to continue. |
-| [`PTPProtocolError`](#ptpprotocolerror) | `PTPError` | The camera answered with bytes that break ISO 15740 container framing for this transaction. |
-| [`PTPRecoveryRequiredError`](#ptprecoveryrequirederror) | `PTPError` | The pipe may still contain an abandoned transaction and the automatic USB reset failed, or the transport has none (PTP/IP). Commands stay blocked until a disconnect/connect or caller-owned recovery. |
-| [`PTPResponseError`](#ptpresponseerror) | `PTPError` | The camera answered a transaction with a response code the caller cannot continue from. |
-| [`PTPTimeoutError`](#ptptimeouterror) | `PTPError` | A transport phase did not complete in time. The camera may still be busy with the transaction. |
+| Error | Meaning |
+| --- | --- |
+| [`PTPError`](#ptperror) | The base class of every protocol failure. Catch it to handle all of them at once. |
+| [`PTPDecodeError`](#ptpdecodeerror) | A dataset arrived intact at the container level but could not be decoded. |
+| [`PTPDisconnectedError`](#ptpdisconnectederror) | The transport is gone (cable pulled, camera powered off, socket closed). Reconnect to continue. |
+| [`PTPProtocolError`](#ptpprotocolerror) | The camera answered with bytes that break ISO 15740 container framing for this transaction. |
+| [`PTPRecoveryRequiredError`](#ptprecoveryrequirederror) | The pipe may still contain an abandoned transaction and the automatic USB reset failed, or the transport has none (PTP/IP). Commands stay blocked until a disconnect/connect or caller-owned recovery. |
+| [`PTPResponseError`](#ptpresponseerror) | The camera answered a transaction with a response code the caller cannot continue from. |
+| [`PTPTimeoutError`](#ptptimeouterror) | A transport phase did not complete in time. The camera may still be busy with the transaction. |
 
 ## CameraUnsupportedError
 
@@ -72,7 +74,7 @@ This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started
 
 **When** The connected camera has no such operation, cannot do it in its current mode, or cannot do an option you asked for. A typed getter also throws it when the setting is absent on this camera, does not apply now, or holds a value Slate has no name for.
 
-**What to do** [`getCapabilities().operations[error.operation]`](/slate/getting_started/camera#getcapabilities) has the `reason`, in words you can show a person. Nothing was sent, so calling again once the mode, lens or card changes is safe.
+**What to do** For a method, [`getCapabilities().operations[error.operation]`](/slate/getting_started/camera#getcapabilities) has the `reason`, in words you can show a person; for a setting, `getCapabilities().controls[error.operation]` shows whether it is present, `enabled` and `writable`. Nothing was sent, so calling again once the mode, lens or card changes is safe.
 
 <ResponseField name="operation" type="string">
 
@@ -330,7 +332,7 @@ The camera answered with bytes that break ISO 15740 container framing for this t
 
 How the reply broke the framing.
 
-Type: [`PTPProtocolViolation`](/slate/reference/types#ptpprotocolviolation)
+See [`PTPProtocolViolation`](/slate/reference/types#ptpprotocolviolation).
 
 </ResponseField>
 
@@ -482,11 +484,14 @@ The lower-level error behind it, when there is one.
 
 Thrown by code outside `Camera`, and exported from the [entry point](/slate/reference/entry-points) named.
 
-| Error | Import from | Meaning |
-| --- | --- | --- |
-| `PTPIPTransactionCancelledError` | `@darkgrade/slate/protocol` | A wire Cancel is a cancelled transaction, never an invented PTP response code. |
-| `HardwareBusyError` | `@darkgrade/slate/runtime` | Has `status`, `code`, `retryAfterMilliseconds`, `name`, `message`, `stack`, …. |
-| `OperationInputError` | `@darkgrade/slate/runtime` | A call's inputs do not match the operation's parameters; nothing was sent to a camera. |
+| Error | Import from, and meaning |
+| --- | --- |
+| `PTPIPTransactionCancelledError` | `@darkgrade/slate/protocol` A wire Cancel is a cancelled transaction, never an invented PTP response code. |
+| `HardwareBusyError` | `@darkgrade/slate/runtime` An error with `status`, `code`, `retryAfterMilliseconds`. |
+| `OperationInputError` | `@darkgrade/slate/runtime` A call's inputs do not match the operation's parameters; nothing was sent to a camera. |
+| `TelemetryError` | `@darkgrade/slate/telemetry/server` An error with `status`, `retryAfterSeconds`. |
+| `InvalidMatrixCursor` | `@darkgrade/slate/telemetry/server` An error. |
+| `MatrixExportChanged` | `@darkgrade/slate/telemetry/server` An error. |
 
 ## Related
 

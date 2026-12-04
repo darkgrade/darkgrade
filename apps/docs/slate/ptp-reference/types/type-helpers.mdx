@@ -10,7 +10,9 @@ These are the TypeScript types in `ptp/types/type-helpers.ts` of Slate's source.
 ## OperationParams
 
 ```typescript
-type OperationParams<Op extends { operationParameters: readonly unknown[] }> =
+type OperationParams<
+    Op extends { operationParameters: readonly unknown[] },
+> =
     Op['operationParameters'] extends readonly []
       ? Record<string, never>
       : BuildParamObject<Op['operationParameters']>
@@ -29,8 +31,9 @@ type OperationResponse<Op> = Op extends { dataCodec: infer C }
 ## EventParams
 
 ```typescript
-type EventParams<E extends { parameters: readonly unknown[] }> =
-    E['parameters'] extends readonly []
+type EventParams<
+    E extends { parameters: readonly unknown[] },
+> = E['parameters'] extends readonly []
     ? Record<string, never>
     : BuildEventParamObject<E['parameters']>
 ```
@@ -38,6 +41,7 @@ type EventParams<E extends { parameters: readonly unknown[] }> =
 ## EventNames
 
 ```typescript
-type EventNames<Events extends { [key: string]: { name: string } }> =
-    Events[keyof Events]['name']
+type EventNames<
+    Events extends { [key: string]: { name: string } },
+> = Events[keyof Events]['name']
 ```

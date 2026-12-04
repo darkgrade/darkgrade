@@ -17,7 +17,7 @@ You need [Node.js](https://nodejs.org) 22.18 or newer and a camera on a USB cabl
     npx darkgrade doctor
     ```
 
-    `doctor` checks Node, the USB driver and the camera, and tells you how to fix what it finds. A Sony needs its USB mode set to **PC Remote**; [Install and setup](/cli/install#check-your-setup) has the rest. Not sure your model is supported? See [Camera compatibility](/slate/getting_started/camera-compatibility#is-my-camera-supported).
+    `doctor` checks Node, the USB driver and the camera, and says how to fix what it finds. A Sony needs its USB mode set to **PC Remote**; [Install and setup](/cli/install#check-your-setup) has the rest. Not sure your model is supported? See [Camera compatibility](/slate/getting_started/camera-compatibility#is-my-camera-supported).
   </Step>
   <Step title="Find your camera">
     ```bash
@@ -27,6 +27,8 @@ You need [Node.js](https://nodejs.org) 22.18 or newer and a camera on a USB cabl
     ```text
     ILCE-7M5  054c:0f51  ready
     ```
+
+    The middle column is the camera's USB id. You need it only when [several cameras](#several-cameras) are attached.
   </Step>
   <Step title="Read a setting, then change it">
     ```bash
@@ -35,6 +37,8 @@ You need [Node.js](https://nodejs.org) 22.18 or newer and a camera on a USB cabl
     ```
 
     A setter prints the value the camera read back. To see every setting and the values your camera accepts right now, run [`npx darkgrade camera get-capabilities`](/functionality/connection#what-the-camera-can-do).
+
+    On a Mac, a camera command can fail with an access or busy error because macOS holds the camera. [Stop its camera service](/cli/install#if-a-ready-camera-will-not-open) and run the command again.
   </Step>
   <Step title="Take a photo">
     ```bash
@@ -63,17 +67,19 @@ Every camera command is `darkgrade camera <operation>`. Required inputs come fir
 | Record ten seconds of video | `darkgrade camera start-recording --duration 10s` |
 | List what is on the card | `darkgrade camera list-media` |
 
-Every setting has a `get-` and a `set-` command. Values are spelled the way [Functionality](/functionality/exposure) spells them (`'ISO 800'`, `f/2.8`, `1/250`, `Manual`); quote the ones with a space. A value your camera does not offer right now is refused before anything is sent.
+Every setting has a `get-` and a `set-` command. Values are spelled the way [Functionality](/functionality/exposure) spells them (`'ISO 800'`, `f/2.8`, `1/250`, `Manual`); quote the ones with a space. A value your camera does not offer right now is refused.
 
-Each command opens the camera, does one thing and closes it again, so commands never depend on one another.
+The commands are [Slate](/slate/getting_started/quickstart)'s operations under another name: `camera.takePhoto()` there is `darkgrade camera take-photo` here, with the same inputs and the same result. The [command reference](/cli/commands) lists them all.
 
-<Note>
-  The CLI and [Slate](/slate/getting_started/quickstart) share one set of operations: `camera.takePhoto()` in Slate is `darkgrade camera take-photo` here, with the same inputs and the same result.
-</Note>
+### Limits to know
+
+- **Each command opens the camera, does one thing and closes it.** Settings you change stay changed. A focus point does not: [`set-focus-point`](/functionality/focus#focus-on-a-point) focuses there, then the focus area goes back as the command ends.
+- **A value that starts with `-` cannot be passed.** It is read as a flag, so a negative [exposure compensation](/functionality/exposure#exposure-compensation) such as `-1.0` cannot be set from the CLI today.
+- **Only one program can hold the camera.** Close [Studio](/studio) and the maker's own utility (EOS Utility, NX Tether) before you run a command.
 
 ## What a command prints
 
-The result goes to standard output. Progress and errors go to standard error. A command that fails exits with status 1. With `--json`, the result is one JSON document on one line:
+The result goes to standard output. Progress and errors go to standard error. A command that fails exits with status 1. With `--json` after the command, the result is one JSON document on one line:
 
 ```bash
 npx darkgrade camera get-battery --json
@@ -103,7 +109,7 @@ export DARKGRADE_CAMERA=054c:0f51
 
 ## Global flags
 
-These flags work on every command, anywhere on the line:
+These flags work on every command and can go anywhere on the line:
 
 | Flag | Does |
 | --- | --- |
@@ -111,7 +117,7 @@ These flags work on every command, anywhere on the line:
 | `-V`, `--version` | Print the version |
 | `-q`, `--quiet` | Print results only, no progress |
 | `--no-color` | Plain text; the `NO_COLOR` variable does the same |
-| `--no-input` | Never ask a question; fail and name the missing flag instead |
+| `--no-input` | Never ask a question |
 | `--no-progress` | No spinner; one plain line for each step |
 
 `darkgrade help <command>` explains any command, with examples: try `npx darkgrade help camera take-photo`. The [environment variables](/cli/output#environment-variables) that do the same as these flags are listed with the output rules.

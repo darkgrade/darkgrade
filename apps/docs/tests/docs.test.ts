@@ -98,7 +98,7 @@ describe('addresses', () => {
 
     test('links follow docs.json redirects', () => {
         expect(redirected('/link')).toBe('/overview')
-        expect(redirected('/slate')).toBe('/overview')
+        expect(redirected('/slate')).toBe('/slate/getting_started/quickstart')
         expect(redirected('/link/getting_started/quickstart#settings')).toBe(
             '/slate/getting_started/quickstart#settings'
         )

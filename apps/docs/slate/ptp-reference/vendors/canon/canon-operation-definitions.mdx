@@ -1,51 +1,51 @@
 ---
 title: "Canon operations"
 sidebarTitle: "Canon"
-description: "Every Canon operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it."
+description: "Every Canon operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
 eyebrow: "For developers"
 ---
 
 The 31 operations Slate defines for Canon cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
 
-[`Camera`](/slate/getting_started/camera) methods send these for you: an entry's **Camera API** line names the method that uses it. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
+[`Camera`](/slate/getting_started/camera) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
 
 <Accordion title="All 31 operations">
 
-| Operation | Code | Data | Description |
-| --- | --- | --- | --- |
-| [CanonGetExtendedDeviceInfo](#canongetextendeddeviceinfo-0x9108) | `0x9108` | to computer | Read Canon EOS extended event, property and remote-mode capabilities. |
-| [CanonRemoteRelease](#canonremoterelease-0x910f) | `0x910f` | none | EOS one-shot remote release. Not hardware-verified. |
-| [CanonSetPropValue](#canonsetpropvalue-0x9110) | `0x9110` | to camera | Set Property Value (Canon-specific). |
-| [CanonSetRemoteMode](#canonsetremotemode-0x9114) | `0x9114` | none | Set Remote Mode. |
-| [CanonSetEventMode](#canonseteventmode-0x9115) | `0x9115` | none | Set Event Mode. |
-| [CanonGetEventData](#canongeteventdata-0x9116) | `0x9116` | to computer | Get Event Data (Canon-specific event polling). |
-| [CanonTransferComplete](#canontransfercomplete-0x9117) | `0x9117` | none | Ends a direct object transfer from an EOS camera. Not hardware-verified. |
-| [CanonPCHDDCapacity](#canonpchddcapacity-0x911a) | `0x911a` | none | Reports host storage capacity so the EOS body allows capture to the host. Not hardware-verified. |
-| [CanonSetUILock](#canonsetuilock-0x911b) | `0x911b` | none | Locks the camera body controls while the host is in control. |
-| [CanonResetUILock](#canonresetuilock-0x911c) | `0x911c` | none | Unlocks the camera body controls. |
-| [CanonKeepDeviceOn](#canonkeepdeviceon-0x911d) | `0x911d` | none | Reset the Canon EOS automatic power-off timer. |
-| [CanonRequestDevicePropValue](#canonrequestdevicepropvalue-0x9127) | `0x9127` | none | Request Property Value (Canon-specific). This operation requests the camera to send a property value via an event, it does not return the value directly. |
-| [CanonRemoteReleaseOn](#canonremotereleaseon-0x9128) | `0x9128` | none | Remote Release On. First parameter: 1=half press, 2=full press, 3=half+full press. Second parameter: 0=AF enabled, 1=AF disabled (MF). |
-| [CanonRemoteReleaseOff](#canonremotereleaseoff-0x9129) | `0x9129` | none | Remote Release Off. Parameter: 1=release half, 2=release full, 3=release all. |
-| [CanonMovieSelectSwitchOn](#canonmovieselectswitchon-0x9133) | `0x9133` | none | Switch a Canon EOS body into its movie-select mode; this does not start recording. |
-| [CanonMovieSelectSwitchOff](#canonmovieselectswitchoff-0x9134) | `0x9134` | none | Leave Canon EOS movie-select mode; this does not stop an active recording. |
-| [CanonSetRequestOLCInfoGroup](#canonsetrequestolcinfogroup-0x913d) | `0x913d` | none | Selects which OLC information groups the camera reports in its events. Not hardware-verified. |
-| [CanonGetCameraSupport](#canongetcamerasupport-0x913f) | `0x913f` | none | EDSDK capability query (selector, property code) answered with a support value. |
-| [CanonDrivePowerZoom](#canondrivepowerzoom-0x914d) | `0x914d` | none | Start or stop power zoom (power-zoom lens or adapter only). |
-| [CanonInitiateViewfinder](#canoninitiateviewfinder-0x9151) | `0x9151` | none | Starts the EOS viewfinder (live view) session. Not hardware-verified in darkgrade. |
-| [CanonTerminateViewfinder](#canonterminateviewfinder-0x9152) | `0x9152` | none | Ends the EOS viewfinder (live view) session. Not hardware-verified in darkgrade. |
-| [CanonGetViewfinderData](#canongetviewfinderdata-0x9153) | `0x9153` | to computer | Read EOS USB live-view image and metadata segments. |
-| [CanonDoAutofocus](#canondoautofocus-0x9154) | `0x9154` | none | Drive Canon EOS autofocus without releasing the shutter. |
-| [CanonDriveLens](#canondrivelens-0x9155) | `0x9155` | none | Move the lens focus one step near or far (live view only). |
-| [CanonViewfinderZoom](#canonviewfinderzoom-0x9158) | `0x9158` | none | Set live-view magnification (not optical or recorded-image zoom). |
-| [CanonViewfinderPosition](#canonviewfinderposition-0x9159) | `0x9159` | none | Move the magnified live-view viewport in camera sensor coordinates. |
-| [CanonTouchFramePoint](#canontouchframepoint-0x915b) | `0x915b` | none | Set the live-view frame center, as sent by EDSDK EdsSetFramePoint. |
-| [CanonCancelAutofocus](#canoncancelautofocus-0x9160) | `0x9160` | none | Release a Canon EOS autofocus drive. |
-| [CanonGetRemoteErrLogMode](#canongetremoteerrlogmode-0x917c) | `0x917c` | none | Reads the remote error-log mode. |
-| [CanonGetDebugLogEx](#canongetdebuglogex-0x917d) | `0x917d` | none | Debug-log query; on the R6 Mark III it answers with a response parameter, not a log file. |
-| [CanonGetFolderRecord](#canongetfolderrecord-0x9195) | `0x9195` | to computer | Reads the folder record observed with selector 1 on EOS R6 Mark III; other selectors are unverified. |
+| Operation | Description |
+| --- | --- |
+| [`CanonGetExtendedDeviceInfo`](#canongetextendeddeviceinfo-0x9108) | `0x9108` Read Canon EOS extended event, property and remote-mode capabilities. |
+| [`CanonRemoteRelease`](#canonremoterelease-0x910f) | `0x910f` EOS one-shot remote release. Not hardware-verified. |
+| [`CanonSetPropValue`](#canonsetpropvalue-0x9110) | `0x9110` Set Property Value (Canon-specific). |
+| [`CanonSetRemoteMode`](#canonsetremotemode-0x9114) | `0x9114` Set Remote Mode. |
+| [`CanonSetEventMode`](#canonseteventmode-0x9115) | `0x9115` Set Event Mode. |
+| [`CanonGetEventData`](#canongeteventdata-0x9116) | `0x9116` Get Event Data (Canon-specific event polling). |
+| [`CanonTransferComplete`](#canontransfercomplete-0x9117) | `0x9117` Ends a direct object transfer from an EOS camera. Not hardware-verified. |
+| [`CanonPCHDDCapacity`](#canonpchddcapacity-0x911a) | `0x911a` Reports host storage capacity so the EOS body allows capture to the host. Not hardware-verified. |
+| [`CanonSetUILock`](#canonsetuilock-0x911b) | `0x911b` Locks the camera body controls while the host is in control. |
+| [`CanonResetUILock`](#canonresetuilock-0x911c) | `0x911c` Unlocks the camera body controls. |
+| [`CanonKeepDeviceOn`](#canonkeepdeviceon-0x911d) | `0x911d` Reset the Canon EOS automatic power-off timer. |
+| [`CanonRequestDevicePropValue`](#canonrequestdevicepropvalue-0x9127) | `0x9127` Request Property Value (Canon-specific). This operation requests the camera to send a property value via an event, it does not return the value directly. |
+| [`CanonRemoteReleaseOn`](#canonremotereleaseon-0x9128) | `0x9128` Remote Release On. First parameter: 1=half press, 2=full press, 3=half+full press. Second parameter: 0=AF enabled, 1=AF disabled (MF). |
+| [`CanonRemoteReleaseOff`](#canonremotereleaseoff-0x9129) | `0x9129` Remote Release Off. Parameter: 1=release half, 2=release full, 3=release all. |
+| [`CanonMovieSelectSwitchOn`](#canonmovieselectswitchon-0x9133) | `0x9133` Switch a Canon EOS body into its movie-select mode; this does not start recording. |
+| [`CanonMovieSelectSwitchOff`](#canonmovieselectswitchoff-0x9134) | `0x9134` Leave Canon EOS movie-select mode; this does not stop an active recording. |
+| [`CanonSetRequestOLCInfoGroup`](#canonsetrequestolcinfogroup-0x913d) | `0x913d` Selects which OLC information groups the camera reports in its events. Not hardware-verified. |
+| [`CanonGetCameraSupport`](#canongetcamerasupport-0x913f) | `0x913f` EDSDK capability query (selector, property code) answered with a support value. |
+| [`CanonDrivePowerZoom`](#canondrivepowerzoom-0x914d) | `0x914d` Start or stop power zoom (power-zoom lens or adapter only). |
+| [`CanonInitiateViewfinder`](#canoninitiateviewfinder-0x9151) | `0x9151` Starts the EOS viewfinder (live view) session. Not hardware-verified in darkgrade. |
+| [`CanonTerminateViewfinder`](#canonterminateviewfinder-0x9152) | `0x9152` Ends the EOS viewfinder (live view) session. Not hardware-verified in darkgrade. |
+| [`CanonGetViewfinderData`](#canongetviewfinderdata-0x9153) | `0x9153` Read EOS USB live-view image and metadata segments. |
+| [`CanonDoAutofocus`](#canondoautofocus-0x9154) | `0x9154` Drive Canon EOS autofocus without releasing the shutter. |
+| [`CanonDriveLens`](#canondrivelens-0x9155) | `0x9155` Move the lens focus one step near or far (live view only). |
+| [`CanonViewfinderZoom`](#canonviewfinderzoom-0x9158) | `0x9158` Set live-view magnification (not optical or recorded-image zoom). |
+| [`CanonViewfinderPosition`](#canonviewfinderposition-0x9159) | `0x9159` Move the magnified live-view viewport in camera sensor coordinates. |
+| [`CanonTouchFramePoint`](#canontouchframepoint-0x915b) | `0x915b` Set the live-view frame center, as sent by EDSDK EdsSetFramePoint. |
+| [`CanonCancelAutofocus`](#canoncancelautofocus-0x9160) | `0x9160` Release a Canon EOS autofocus drive. |
+| [`CanonGetRemoteErrLogMode`](#canongetremoteerrlogmode-0x917c) | `0x917c` Reads the remote error-log mode. |
+| [`CanonGetDebugLogEx`](#canongetdebuglogex-0x917d) | `0x917d` Debug-log query; on the R6 Mark III it answers with a response parameter, not a log file. |
+| [`CanonGetFolderRecord`](#canongetfolderrecord-0x9195) | `0x9195` Reads the folder record observed with selector 1 on EOS R6 Mark III; other selectors are unverified. |
 
 </Accordion>
 
@@ -53,374 +53,398 @@ The 31 operations Slate defines for Canon cameras, beside the [standard ones](/s
 
 Read Canon EOS extended event, property and remote-mode capabilities.
 
-**Data phase** camera to computer: [CanonExtendedDeviceInfo](/slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset) dataset · **Camera API** [`getInfo()`](/functionality/connection#camera-info)
+**Data direction** camera → computer, [CanonExtendedDeviceInfo](/slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset) dataset
+
+**Camera API** [`getInfo()`](/slate/getting_started/camera#getinfo) ([Camera info](/functionality/connection#camera-info))
 
 ## CanonRemoteRelease (`0x910f`)
 
 EOS one-shot remote release. Not hardware-verified.
 
-**Data phase** none · **Camera API** [`takePhoto()`](/functionality/photos#take-a-photo)
+**Data direction** no data phase
+
+**Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 when the release was accepted. |
+| Parameter | Description |
+| --- | --- |
+| `Result`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 when the release was accepted. |
 
 ## CanonSetPropValue (`0x9110`)
 
 Set Property Value (Canon-specific).
 
-**Data phase** computer to camera · **Camera API** [`setControl()`](/functionality/connection#set-any-setting)
+**Data direction** computer → camera
+
+**Camera API** [`setControl()`](/slate/getting_started/camera#setcontrol) ([Set any setting](/functionality/connection#set-any-setting))
 
 ## CanonSetRemoteMode (`0x9114`)
 
 Set Remote Mode.
 
-**Data phase** none · **Camera API** [`connect()`](/functionality/connection#connect)
+**Data direction** no data phase
+
+**Camera API** [`connect()`](/slate/getting_started/camera#connect) ([Connect](/functionality/connection#connect))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **RemoteMode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Remote mode. |
+| Parameter | Description |
+| --- | --- |
+| `RemoteMode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Remote mode. |
 
 **RemoteMode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | ENABLE | Enable Remote Mode |
-| `0x0000` | DISABLE | Disable Remote Mode |
-| `0x0002` | MODE_0x02 | Remote mode 2 acknowledged in an EOS R5 Mark II public PTP export. Meaning and firmware not established; not a Photo-mode override. |
-| `0x0005` | MODE_0x05 | Remote mode 5, accepted by the EOS R6 Mark III (fw 1.0.1) on the darkgrade test bench. Meaning not documented. |
-| `0x0011` | MODE_0x11 | Not hardware-verified in darkgrade. |
-| `0x0015` | MODE_0x15 | Not hardware-verified. |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `ENABLE` Enable Remote Mode. |
+| `0x0000` | `DISABLE` Disable Remote Mode. |
+| `0x0002` | `MODE_0x02` Remote mode 2 acknowledged in an EOS R5 Mark II public PTP export. Meaning and firmware not established; not a Photo-mode override. |
+| `0x0005` | `MODE_0x05` Remote mode 5, accepted by the EOS R6 Mark III (fw 1.0.1) on the darkgrade test bench. Meaning not documented. |
+| `0x0011` | `MODE_0x11` Not hardware-verified in darkgrade. |
+| `0x0015` | `MODE_0x15` Not hardware-verified. |
 
 ## CanonSetEventMode (`0x9115`)
 
 Set Event Mode.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **EventMode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Event mode. |
+| Parameter | Description |
+| --- | --- |
+| `EventMode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Event mode. |
 
 **EventMode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | ENABLE | Enable Event Mode |
-| `0x0000` | DISABLE | Disable Event Mode |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `ENABLE` Enable Event Mode. |
+| `0x0000` | `DISABLE` Disable Event Mode. |
 
 ## CanonGetEventData (`0x9116`)
 
 Get Event Data (Canon-specific event polling).
 
-**Data phase** camera to computer: [CanonEventRecord](/slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset) list dataset · **Camera API** [`on()`](/slate/getting_started/camera#events)
+**Data direction** camera → computer, [CanonEventRecord](/slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset) list dataset
+
+**Camera API** [`on()`](/slate/getting_started/camera#on) ([Events](/functionality/connection#events))
 
 ## CanonTransferComplete (`0x9117`)
 
 Ends a direct object transfer from an EOS camera. Not hardware-verified.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Transferred object. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Transferred object. |
 
 ## CanonPCHDDCapacity (`0x911a`)
 
 Reports host storage capacity so the EOS body allows capture to the host. Not hardware-verified.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **HDD** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Free host capacity in clusters (inHDD). |
-| **Length** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Cluster size in bytes (inLength). |
-| **Reset** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reset flag (inReset). |
+| Parameter | Description |
+| --- | --- |
+| `HDD`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Free host capacity in clusters (inHDD). |
+| `Length`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Cluster size in bytes (inLength). |
+| `Reset`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reset flag (inReset). |
 
 ## CanonSetUILock (`0x911b`)
 
 Locks the camera body controls while the host is in control.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Reserved** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Optional |
+| Parameter | Description |
+| --- | --- |
+| `Reserved`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Optional |
 
 ## CanonResetUILock (`0x911c`)
 
 Unlocks the camera body controls.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## CanonKeepDeviceOn (`0x911d`)
 
 Reset the Canon EOS automatic power-off timer.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## CanonRequestDevicePropValue (`0x9127`)
 
 Request Property Value (Canon-specific). This operation requests the camera to send a property value via an event, it does not return the value directly.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code. |
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code. |
 
 ## CanonRemoteReleaseOn (`0x9128`)
 
 Remote Release On. First parameter: 1=half press, 2=full press, 3=half+full press. Second parameter: 0=AF enabled, 1=AF disabled (MF).
 
-**Data phase** none · **Camera API** [`takePhoto()`](/functionality/photos#take-a-photo)
+**Data direction** no data phase
+
+**Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ReleaseMode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Release mode. |
-| **AFMode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Autofocus mode: 0=AF enabled, 1=AF disabled (Manual Focus). |
+| Parameter | Description |
+| --- | --- |
+| `ReleaseMode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Release mode. |
+| `AFMode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Autofocus mode: 0=AF enabled, 1=AF disabled (Manual Focus). |
 
 **ReleaseMode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | FOCUS | Half Press (Focus) |
-| `0x0002` | SHUTTER | Full Press (Shutter) |
-| `0x0003` | FOCUS_AND_SHUTTER | Not hardware-verified. |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `FOCUS` Half Press (Focus). |
+| `0x0002` | `SHUTTER` Full Press (Shutter). |
+| `0x0003` | `FOCUS_AND_SHUTTER` Not hardware-verified. |
 
 **AFMode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | AF | Autofocus Enabled |
-| `0x0001` | MF | Manual Focus |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `AF` Autofocus Enabled. |
+| `0x0001` | `MF` Manual Focus. |
 
 ## CanonRemoteReleaseOff (`0x9129`)
 
 Remote Release Off. Parameter: 1=release half, 2=release full, 3=release all.
 
-**Data phase** none · **Camera API** [`takePhoto()`](/functionality/photos#take-a-photo)
+**Data direction** no data phase
+
+**Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ReleaseMode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Release mode. |
+| Parameter | Description |
+| --- | --- |
+| `ReleaseMode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Release mode. |
 
 **ReleaseMode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | FOCUS | Release Half Press |
-| `0x0002` | SHUTTER | Release Full Press |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `FOCUS` Release Half Press. |
+| `0x0002` | `SHUTTER` Release Full Press. |
 
 ## CanonMovieSelectSwitchOn (`0x9133`)
 
 Switch a Canon EOS body into its movie-select mode; this does not start recording.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## CanonMovieSelectSwitchOff (`0x9134`)
 
 Leave Canon EOS movie-select mode; this does not stop an active recording.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## CanonSetRequestOLCInfoGroup (`0x913d`)
 
 Selects which OLC information groups the camera reports in its events. Not hardware-verified.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **GroupMask** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bit mask of requested OLC info groups. |
+| Parameter | Description |
+| --- | --- |
+| `GroupMask`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Bit mask of requested OLC info groups. |
 
 ## CanonGetCameraSupport (`0x913f`)
 
 EDSDK capability query (selector, property code) answered with a support value.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Selector** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Query selector (0x10000, 0x20000, 0x30000 observed). |
-| [**PropertyCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Queried property or feature code (0x80000518 observed). |
-| **Reserved** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 observed. |
+| Parameter | Description |
+| --- | --- |
+| `Selector`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Query selector (0x10000, 0x20000, 0x30000 observed). |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Queried property or feature code (0x80000518 observed). |
+| `Reserved`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 observed. |
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**PropertyCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Echo of the queried code. |
-| **Value** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Support value (1 or 0xFFFFFFFF observed). |
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Echo of the queried code. |
+| `Value`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Support value (1 or 0xFFFFFFFF observed). |
 
 ## CanonDrivePowerZoom (`0x914d`)
 
 Start or stop power zoom (power-zoom lens or adapter only).
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Drive** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 stop, 1/2 wide/tele fast, 0x11/0x12 wide/tele slow. |
+| Parameter | Description |
+| --- | --- |
+| `Drive`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 stop, 1/2 wide/tele fast, 0x11/0x12 wide/tele slow. |
 
 ## CanonInitiateViewfinder (`0x9151`)
 
 Starts the EOS viewfinder (live view) session. Not hardware-verified in darkgrade.
 
-**Data phase** none · **Camera API** [`getLiveViewFrame()`](/functionality/live-view#read-a-live-view-frame)
+**Data direction** no data phase
+
+**Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
 ## CanonTerminateViewfinder (`0x9152`)
 
 Ends the EOS viewfinder (live view) session. Not hardware-verified in darkgrade.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## CanonGetViewfinderData (`0x9153`)
 
 Read EOS USB live-view image and metadata segments.
 
-**Data phase** camera to computer: [CanonLiveViewFrame](/slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset) dataset · **Camera API** [`getLiveViewFrame()`](/functionality/live-view#read-a-live-view-frame)
+**Data direction** camera → computer, [CanonLiveViewFrame](/slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset) dataset
+
+**Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Size** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Requested maximum viewfinder payload size. |
-| **Reserved1** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved, zero. |
-| **Reserved2** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved, zero. |
+| Parameter | Description |
+| --- | --- |
+| `Size`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Requested maximum viewfinder payload size. |
+| `Reserved1`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved, zero. |
+| `Reserved2`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved, zero. |
 
 ## CanonDoAutofocus (`0x9154`)
 
 Drive Canon EOS autofocus without releasing the shutter.
 
-**Data phase** none · **Camera API** [`autofocus()`](/functionality/focus#autofocus)
+**Data direction** no data phase
+
+**Camera API** [`autofocus()`](/slate/getting_started/camera#autofocus) ([Autofocus](/functionality/focus#autofocus))
 
 ## CanonDriveLens (`0x9155`)
 
 Move the lens focus one step near or far (live view only).
 
-**Data phase** none
+**Data direction** no data phase
+
+**Camera API** [`nudgeFocus()`](/slate/getting_started/camera#nudgefocus) ([Nudge manual focus](/functionality/focus#nudge-manual-focus))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Step** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Near1-3 (1-3) or Far1-3 (0x8001-0x8003). |
+| Parameter | Description |
+| --- | --- |
+| `Step`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Near1-3 (1-3) or Far1-3 (0x8001-0x8003). |
 
 ## CanonViewfinderZoom (`0x9158`)
 
 Set live-view magnification (not optical or recorded-image zoom).
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Magnification** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Preview magnification. |
+| Parameter | Description |
+| --- | --- |
+| `Magnification`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Preview magnification. |
 
 ## CanonViewfinderPosition (`0x9159`)
 
 Move the magnified live-view viewport in camera sensor coordinates.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **X** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Viewport origin X. |
-| **Y** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Viewport origin Y. |
+| Parameter | Description |
+| --- | --- |
+| `X`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Viewport origin X. |
+| `Y`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Viewport origin Y. |
 
 ## CanonTouchFramePoint (`0x915b`)
 
 Set the live-view frame center, as sent by EDSDK EdsSetFramePoint.
 
-**Data phase** none · **Camera API** [`setFocusPoint()`](/functionality/focus#focus-on-a-point)
+**Data direction** no data phase
+
+**Camera API** [`setFocusPoint()`](/slate/getting_started/camera#setfocuspoint) ([Focus on a point](/functionality/focus#focus-on-a-point))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Type** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame point operation (3). |
-| **X** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame center X. |
-| **Y** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame center Y. |
-| **Lock** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Lock frame movement until an AF operation. |
+| Parameter | Description |
+| --- | --- |
+| `Type`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame point operation (3). |
+| `X`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame center X. |
+| `Y`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame center Y. |
+| `Lock`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Lock frame movement until an AF operation. |
 
 ## CanonCancelAutofocus (`0x9160`)
 
 Release a Canon EOS autofocus drive.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## CanonGetRemoteErrLogMode (`0x917c`)
 
 Reads the remote error-log mode.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Mode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Error-log mode (0 observed). |
+| Parameter | Description |
+| --- | --- |
+| `Mode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Error-log mode (0 observed). |
 
 ## CanonGetDebugLogEx (`0x917d`)
 
 Debug-log query; on the R6 Mark III it answers with a response parameter, not a log file.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Selector** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Log selector (0 observed). |
+| Parameter | Description |
+| --- | --- |
+| `Selector`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Log selector (0 observed). |
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Value** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Result (0 observed). |
+| Parameter | Description |
+| --- | --- |
+| `Value`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Result (0 observed). |
 
 ## CanonGetFolderRecord (`0x9195`)
 
 Reads the folder record observed with selector 1 on EOS R6 Mark III; other selectors are unverified.
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Selector** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Only selector 1 is supported by the captured evidence. |
+| Parameter | Description |
+| --- | --- |
+| `Selector`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Only selector 1 is supported by the captured evidence. |
 
 **Selector values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | OBSERVED_FOLDER | Captured folder selector |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `OBSERVED_FOLDER` Captured folder selector. |

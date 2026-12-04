@@ -9,22 +9,26 @@ These are the TypeScript types in `ptp/types/event.ts` of Slate's source. Every 
 
 ## EventParameter
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **name** | `string` | Yes |
-| **description** | `string` | Yes |
-| **codec** | `CodecDefinition<T>` | Yes |
+```typescript
+interface EventParameter<T = number | bigint | string> {
+    name: string
+    description: string
+    codec: CodecDefinition<T>
+}
+```
 
 ## EventDefinition
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **code** | `number` | Yes |
-| **name** | `string` | Yes |
-| **description** | `string` | Yes |
-| **sessionId** | `string` | No |
-| **transactionId** | `string` | No |
-| **parameters** | `[EventParameter?, EventParameter?, EventParameter?]` | Yes |
+```typescript
+interface EventDefinition {
+    code: number
+    name: string
+    description: string
+    sessionId?: string
+    transactionId?: string
+    parameters: [EventParameter?, EventParameter?, EventParameter?]
+}
+```
 
 ## EventCode
 

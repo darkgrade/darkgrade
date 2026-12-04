@@ -1,35 +1,35 @@
 ---
-title: "Sony OsdImageDataset"
+title: "Sony on-screen display image dataset"
 sidebarTitle: "Sony OsdImageDataset"
-description: "Sony osd image data, decoded by Slate into OsdImageDataset. Fields and types as Slate decodes them."
+description: "Sony on-screen display image data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the OsdImageDataset object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `OsdImageDataset` object below.
 
 ## OsdImageDataset
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| **offsetToImage** | `number` | Always |  |
-| **imageSize** | `number` | Always |  |
-| **offsetToMetaInfo** | `number` | Always |  |
-| **metaInfoSize** | `number` | Always |  |
-| **image** | `Uint8Array` | Always | RGBA PNG of the camera's on-screen display; transparent where live view shows through. |
-| **metaInfo** | `OsdImageMetaInfo \| null` | Always |  See [OsdImageMetaInfo](#osdimagemetainfo). |
+| Field | Type |
+| --- | --- |
+| `offsetToImage` | `number` |
+| `imageSize` | `number` |
+| `offsetToMetaInfo` | `number` |
+| `metaInfoSize` | `number` |
+| `image` | `Uint8Array`<br />RGBA PNG of the camera's on-screen display; transparent where live view shows through. |
+| `metaInfo` | `OsdImageMetaInfo \| null`<br />See [OsdImageMetaInfo](#osdimagemetainfo). |
 
 ## OsdImageMetaInfo
 
 Placement of the OSD over the live-view frame: nine uint32 LE values. Fields two to nine match the Camera Remote SDK's CrOSDImageMetaInfo on an ILCE-6700 (osd 720x480, live view at 360,240 sized 720x480, rotation 0). The leading value was a constant 0x65 across frames and menus; its meaning is unknown, so it is passed through raw.
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **leadingValue** | `number` | Always |
-| **liveViewPositionExists** | `boolean` | Always |
-| **osdWidth** | `number` | Always |
-| **osdHeight** | `number` | Always |
-| **liveViewPositionX** | `number` | Always |
-| **liveViewPositionY** | `number` | Always |
-| **liveViewWidth** | `number` | Always |
-| **liveViewHeight** | `number` | Always |
-| **degree** | `number` | Always |
+| Field | Type |
+| --- | --- |
+| `leadingValue` | `number` |
+| `liveViewPositionExists` | `boolean` |
+| `osdWidth` | `number` |
+| `osdHeight` | `number` |
+| `liveViewPositionX` | `number` |
+| `liveViewPositionY` | `number` |
+| `liveViewWidth` | `number` |
+| `liveViewHeight` | `number` |
+| `degree` | `number` |

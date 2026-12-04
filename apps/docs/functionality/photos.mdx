@@ -7,7 +7,7 @@ description: "Take a photo to the card or the computer, and the drive mode, shut
 
 Take a photo and get its file name back once the camera has saved it. The settings below decide what the file is.
 
-Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
 | What | Does |
 | --- | --- |
@@ -21,7 +21,7 @@ Your camera offers only some of the values listed here, and it refuses the rest:
 | [JPEG quality](#jpeg-quality) | How much a JPEG is compressed. |
 | [RAW compression](#raw-compression) | How RAW files are compressed. |
 
-Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Take a photo
 
@@ -29,15 +29,13 @@ Takes one photo and returns once the camera has saved it, with its file name and
 
 <CodeGroup>
 ```text Studio
-Click Take photo under the
-picture, or press Return.
-Or click the microphone and say:
-“Take a photo”
+Click Take photo under the picture, or press Return. The photo is copied to your Mac too.
+Or click the microphone and say “Take a photo”.
+A photo taken by voice stays on the card.
 ```
 
 ```text MCP
 Ask Claude: “Take a photo.”
-
 → camera_take_photo {}
 ```
 
@@ -54,6 +52,17 @@ const photo = await camera.takePhoto()
 **Get the photo on your computer.** Ask for the photo to come to the computer too. It is still saved on the card, unless you choose `computerOnly`.
 
 <CodeGroup>
+```text Studio
+The Take photo button does this every time: the photo is also copied to Darkgrade Studio in your Pictures folder.
+A photo taken by voice stays on the card.
+```
+
+```text MCP
+→ camera_take_photo {"destination": "computer"}
+
+Claude gets the photo's name and size, not the picture. Studio's server does not save the file; your own server saves it where its saveFile says.
+```
+
 ```bash CLI
 # Saved in this folder under the camera's own file name.
 # --output picks another name.
@@ -74,33 +83,31 @@ await writeFile(photo.name, photo.data) // photo.data: the bytes
 - **`destination`** · `card` `computer` `computerOnly` · CLI `--destination`<br/>Default `card`. `computer` saves the photo to the card and also returns its bytes. `computerOnly` sends it to the computer without saving it to the card.
 - **`download`** · true or false · CLI `--[no-]download`<br/>Default true. False keeps every byte of the photo on the camera. Only with destination `card`.
 - **`rawCompression`** · `Compressed` `Lossless` `High efficiency★` `High efficiency` · CLI `--raw-compression`<br/>RAW compression for this photo only, put back afterwards, such as `Lossless`.
-- **`includeInfo`** · true or false · CLI `--[no-]include-info`<br/>Also return the camera's own description of the photo, as `info`.
+- **`includeInfo`** · true or false · CLI `--[no-]include-info`<br/>Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset)), as `info`.
 
 </Accordion>
 
 <Accordion title="What you get back">
 
-`Photo` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. Bytes are never in the JSON: the CLI saves them to a file, MCP attaches pictures, and `{ file, bytes }` takes their place. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`Photo`](/slate/reference/types#photo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`destination`** · `"card"` `"computer"` `"computerOnly"`<br/>Where the photo went.
 - **`mediaId`** · `string` · optional<br/>The photo's id on the card, the same one the file list gives it. Left out for `computerOnly`, and on a camera that cannot list its card.
 - **`name`** · `string`<br/>The file name the camera gave the photo, such as `DSC01234.JPG`.
 - **`sizeBytes`** · `number`<br/>The size of the file, in bytes.
-- **`info`** · `ObjectInfo` · optional<br/>With `includeInfo`: the camera's own description of the photo.
+- **`info`** · `ObjectInfo` · optional<br/>With `includeInfo`: the camera's own description of the photo, a PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset).
 - **`data`** · `Uint8Array` · optional<br/>The photo's bytes, for `computer` and `computerOnly`.
 
-The CLI saves a computer photo in the current folder under the camera's own file name, unless `--output` names a file.
+A photo sent to the computer is never inside the JSON: `data` becomes `{ file, bytes }`. The CLI saves the photo in the current folder under the camera's own file name, unless `--output` names a file. Over MCP the photo is not attached.
 
 </Accordion>
 
 - The shutter command is sent once. If the camera never confirms the photo, you get an error, never a second photo.
 - Refused while the camera is recording.
 - A camera in video mode is switched to photo mode for the shot, and switched back afterwards.
-- In Studio, the Take photo button also copies the photo to **Darkgrade Studio** in your Pictures folder ([Take a photo](/studio/shooting#take-a-photo)). A photo taken by voice or through MCP stays on the card: Claude gets its file name and size, not the picture.
+- Over MCP, Claude gets the file name and size, never the picture. To show Claude a photo, ask for its [preview](/functionality/media#preview-a-file).
 
-Also called *capture*, *capture photo*, *shoot*, *snap*, *release shutter*, *shutter*, *press shutter*, *S2*, *remote release*.
-
-Slate reference: [`takePhoto`](/slate/getting_started/camera#takephoto)
+Also called *capture*, *capture photo*, *shoot*, *snap*, *release shutter*, *shutter*, *press shutter*, *S2*, *remote release*. Slate reference: [`takePhoto`](/slate/getting_started/camera#takephoto)
 
 ## Drive mode
 
@@ -108,9 +115,7 @@ What one press of the shutter does: one photo, a burst, a self-timer, or an expo
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Drive mode to continuous high”
-“What's the drive mode?”
+Click the microphone and say “Drive mode to continuous high”, or ask “What's the drive mode?”
 ```
 
 ```text MCP
@@ -134,9 +139,7 @@ const driveMode = await camera.getDriveMode() // 'Continuous high'
 
 **Values** `Single` `Continuous high` `Continuous low` `Self-timer 10 s` `Self-timer 2 s` and more. Brackets are named by step and frame count, such as `Continuous bracket 1.0 EV 3 frames`. The [settings reference](/slate/reference/settings#drive-mode) lists all 191.
 
-Also called *release mode*, *burst*, *continuous shooting*, *still capture mode*.
-
-Slate reference: [Drive mode](/slate/reference/settings#drive-mode)
+Also called *release mode*, *burst*, *continuous shooting*, *still capture mode*. Slate reference: [Drive mode](/slate/reference/settings#drive-mode)
 
 ## Shutter type
 
@@ -144,9 +147,7 @@ Which shutter takes the photo: mechanical, electronic (silent), or electronic fi
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Use the electronic shutter”
-“Which shutter is it using?”
+Click the microphone and say “Use the electronic shutter”, or ask “Which shutter is it using?”
 ```
 
 ```text MCP
@@ -170,9 +171,7 @@ const shutterType = await camera.getShutterType() // 'Electronic'
 
 **Values** `Auto` `Mechanical` `Electronic` `Electronic front curtain`.
 
-Also called *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS*.
-
-Slate reference: [Shutter type](/slate/reference/settings#shutter-type)
+Also called *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS*. Slate reference: [Shutter type](/slate/reference/settings#shutter-type)
 
 ## Flash
 
@@ -180,9 +179,7 @@ Whether and how the flash fires.
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Turn the flash off”
-“What's the flash set to?”
+Click the microphone and say “Turn the flash off”, or ask “What's the flash set to?”
 ```
 
 ```text MCP
@@ -212,9 +209,7 @@ const flashMode = await camera.getFlashMode() // 'Off'
 
 </Accordion>
 
-Also called *flash mode*.
-
-Slate reference: [Flash](/slate/reference/settings#flash)
+Also called *flash mode*. Slate reference: [Flash](/slate/reference/settings#flash)
 
 ## Photo format
 
@@ -222,11 +217,8 @@ What a photo is saved as: RAW, JPEG, HEIF, or RAW with a JPEG or HEIF beside it.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Photo › Format
-Or click the microphone and say:
-“Shoot RAW plus JPEG”
-“What format are photos saved in?”
+In the sidebar, choose Recording › Photo › Format.
+Or click the microphone and say “Shoot RAW plus JPEG”, or ask “What format are photos saved in?”
 ```
 
 ```text MCP
@@ -250,9 +242,7 @@ const photoFormat = await camera.getPhotoFormat() // 'RAW+JPEG'
 
 **Values** `RAW` `JPEG` `HEIF` `RAW+JPEG` `RAW+HEIF` `JPEG Fine` and more. Canon sizes combine, as in `RAW+L` or `cRAW+M1`. The [settings reference](/slate/reference/settings#photo-format) lists all 440.
 
-Also called *still format*, *image format*, *file format*, *file type*, *image quality*.
-
-Slate reference: [Photo format](/slate/reference/settings#photo-format)
+Also called *still format*, *image format*, *file format*, *file type*, *image quality*. Slate reference: [Photo format](/slate/reference/settings#photo-format)
 
 ## Photo size
 
@@ -260,11 +250,8 @@ The pixel size of JPEG and HEIF photos.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Photo › Size
-Or click the microphone and say:
-“Large photos”
-“What size are the photos?”
+In the sidebar, choose Recording › Photo › Size.
+Or click the microphone and say “Large photos”, or ask “What size are the photos?”
 ```
 
 ```text MCP
@@ -296,9 +283,7 @@ Written as `<number>x<number>`, or one of:
 
 </Accordion>
 
-Also called *image size*, *jpeg size*.
-
-Slate reference: [Photo size](/slate/reference/settings#photo-size)
+Also called *image size*, *jpeg size*. Slate reference: [Photo size](/slate/reference/settings#photo-size)
 
 ## Aspect ratio
 
@@ -306,11 +291,8 @@ The shape of the photo, or a crop of the sensor.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Photo › Aspect
-Or click the microphone and say:
-“Aspect ratio sixteen by nine”
-“What's the aspect ratio?”
+In the sidebar, choose Recording › Photo › Aspect.
+Or click the microphone and say “Aspect ratio sixteen by nine”, or ask “What's the aspect ratio?”
 ```
 
 ```text MCP
@@ -340,9 +322,7 @@ const aspectRatio = await camera.getAspectRatio() // '16:9'
 
 </Accordion>
 
-Also called *image area*, *cropping*.
-
-Slate reference: [Aspect ratio](/slate/reference/settings#aspect-ratio)
+Also called *image area*, *cropping*. Slate reference: [Aspect ratio](/slate/reference/settings#aspect-ratio)
 
 ## JPEG quality
 
@@ -350,11 +330,8 @@ How much a JPEG is compressed: finer keeps more detail in a bigger file.
 
 <CodeGroup>
 ```text Studio
-In the sidebar:
-Recording › Photo › JPEG quality
-Or click the microphone and say:
-“Fine JPEG quality”
-“What's the JPEG quality?”
+In the sidebar, choose Recording › Photo › JPEG quality.
+Or click the microphone and say “Fine JPEG quality”, or ask “What's the JPEG quality?”
 ```
 
 ```text MCP
@@ -384,9 +361,7 @@ const jpegQuality = await camera.getJpegQuality() // 'Fine'
 
 </Accordion>
 
-Also called *jpeg compression*.
-
-Slate reference: [JPEG quality](/slate/reference/settings#jpeg-quality)
+Also called *jpeg compression*. Slate reference: [JPEG quality](/slate/reference/settings#jpeg-quality)
 
 ## RAW compression
 
@@ -394,9 +369,7 @@ How RAW files are compressed: lossless, compressed, or high efficiency.
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Lossless RAW”
-“How are RAW files compressed?”
+Click the microphone and say “Lossless RAW”, or ask “How are RAW files compressed?”
 ```
 
 ```text MCP
@@ -426,6 +399,4 @@ const rawCompression = await camera.getRawCompression() // 'Lossless'
 
 </Accordion>
 
-Also called *NEF compression*, *raw file type*, *ARW compression*.
-
-Slate reference: [RAW compression](/slate/reference/settings#raw-compression)
+Also called *NEF compression*, *raw file type*, *ARW compression*. Slate reference: [RAW compression](/slate/reference/settings#raw-compression)

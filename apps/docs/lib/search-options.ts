@@ -37,8 +37,14 @@ const STOP = new Set(
 export const queryOptions: SearchOptions = {
     processTerm: term => (STOP.has(term.toLowerCase()) ? null : term.toLowerCase()),
     boost: { heading: 3, page: 2, text: 1 },
-    // Guides before the generated reference, as Mintlify ranks them: a reader typing "shutter" wants the concept first.
-    boostDocument: (_id, _term, doc) => (String(doc?.href ?? '').includes('/ptp-reference/') ? 1 : 1.6),
+    // The pages for everyone first, then each product's guides, then the generated references: a reader typing
+    // "shutter speed" wants the concept before the type.
+    boostDocument: (_id, _term, doc) => {
+        const href = String(doc?.href ?? '')
+        if (href.includes('/ptp-reference/')) return 1
+        if (/\/(functionality|overview)\//.test(href)) return 2.2
+        return href.includes('/slate/reference/') || href.endsWith('/getting_started/camera') ? 1.3 : 1.6
+    },
     prefix: true,
     fuzzy: term => (term.length > 4 ? 0.2 : false),
     combineWith: 'AND',

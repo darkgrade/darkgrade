@@ -1,13 +1,13 @@
 ---
 title: "Nikon operations"
 sidebarTitle: "Nikon"
-description: "Every Nikon operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it."
+description: "Every Nikon operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
 eyebrow: "For developers"
 ---
 
 The 35 operations Slate defines for Nikon cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
 
-[`Camera`](/slate/getting_started/camera) methods send these for you: an entry's **Camera API** line names the method that uses it. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
+[`Camera`](/slate/getting_started/camera) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
 ```typescript
 import { nikonOperationRegistry } from '@darkgrade/slate/protocol'
@@ -19,43 +19,43 @@ nikonOperationRegistry.InitiateCaptureRecInSdram.code // 0x90c0
 
 <Accordion title="All 35 operations">
 
-| Operation | Code | Data | Description |
-| --- | --- | --- | --- |
-| [InitiateCaptureRecInSdram](#initiatecapturerecinsdram-0x90c0) | `0x90c0` | none | Captures into camera SDRAM (the image is not written to the card). Not hardware-verified. |
-| [AfDrive](#afdrive-0x90c1) | `0x90c1` | none | Starts autofocus (activation-type command; poll DeviceReady). Not hardware-verified. |
-| [ChangeCameraMode](#changecameramode-0x90c2) | `0x90c2` | none | Switch between PC camera mode and remote mode |
-| [DelImageSDRAM](#delimagesdram-0x90c3) | `0x90c3` | none | Deletes an image held in SDRAM after capture. Not hardware-verified. |
-| [GetEvent](#getevent-0x90c7) | `0x90c7` | to computer | Reads and clears the queued events (polled event delivery). Not hardware-verified. |
-| [DeviceReady](#deviceready-0x90c8) | `0x90c8` | none | Check status of activation-type command (e.g. StartLiveView, AfDrive) |
-| [GetVendorPropCodes](#getvendorpropcodes-0x90ca) | `0x90ca` | to computer | Lists vendor property codes not advertised in DeviceInfo. Not hardware-verified. |
-| [AfCaptureSDRAM](#afcapturesdram-0x90cb) | `0x90cb` | none | Autofocuses, then captures into SDRAM. Not hardware-verified. |
-| [WirelessAuthenticate](#wirelessauthenticate-0x90e8) | `0x90e8` | to camera | Authenticates wireless-profile changes with a PTP-string password (observed on Z6 III). |
-| [StartLiveView](#startliveview-0x9201) | `0x9201` | none | Start remote live view mode (activation-type command) |
-| [EndLiveView](#endliveview-0x9202) | `0x9202` | none | End remote live view mode |
-| [GetLiveViewImg](#getliveviewimg-0x9203) | `0x9203` | to computer | Gets one live-view frame (legacy, before GetLiveViewImageEx). Not hardware-verified. |
-| [MfDrive](#mfdrive-0x9204) | `0x9204` | none | Drive manual focus by bounded lens steps in live view |
-| [ChangeAfArea](#changeafarea-0x9205) | `0x9205` | none | Place the autofocus area in Nikon live-view whole-size coordinates |
-| [AfDriveCancel](#afdrivecancel-0x9206) | `0x9206` | none | Cancel autofocus drive |
-| [InitiateCaptureRecInMedia](#initiatecapturerecinmedia-0x9207) | `0x9207` | none | Captures to the memory card. Not hardware-verified. |
-| [StartMovieRecord](#startmovierecord-0x920a) | `0x920a` | none | Start video recording (only accepted during live view) |
-| [EndMovieRecord](#endmovierecord-0x920b) | `0x920b` | none | End video recording |
-| [CompleteWirelessPairing](#completewirelesspairing-0x935a) | `0x935a` | none | Completes wireless pairing; the Z6 III refused it over USB (0x2005). |
-| [GetWirelessHardwareType](#getwirelesshardwaretype-0x935d) | `0x935d` | none | Reads the wireless hardware type (observed on Z6 III). |
-| [GetSupportedWirelessProfileTypes](#getsupportedwirelessprofiletypes-0x936d) | `0x936d` | none | Reads the supported wireless profile types (observed on Z6 III). |
-| [GetEventEx](#geteventex-0x941c) | `0x941c` | to computer | Read Nikon extended events; retain with parameter 1, otherwise drain the queue. |
-| [MirrorUpCancel](#mirrorupcancel-0x941d) | `0x941d` | none | Cancels mirror-up. Not hardware-verified. |
-| [GetObjectSize](#getobjectsize-0x9421) | `0x9421` | to computer | Returns the 64-bit size of an object. Not hardware-verified. |
-| [StartTracking](#starttracking-0x9424) | `0x9424` | none | Select the detected subject at, or start tracking from, a live-view point |
-| [EndTracking](#endtracking-0x9425) | `0x9425` | none | End tracking in auto-area AF, 3D-tracking or target tracking AF |
-| [GetLiveViewImageEx](#getliveviewimageex-0x9428) | `0x9428` | to computer | Get live view image with metadata (LiveViewObject with version) |
-| [GetPartialObjectEx](#getpartialobjectex-0x9431) | `0x9431` | to computer | Get partial object with 64-bit offset support (extension of GetPartialObject) |
-| [ChangeApplicationMode](#changeapplicationmode-0x9435) | `0x9435` | none | Switch application mode on/off |
-| [GetVendorCodes](#getvendorcodes-0x9439) | `0x9439` | to computer | Enumerate Nikon extended vendor codes (kind 13 selects device properties) |
-| [GetDevicePropDescEx](#getdevicepropdescex-0x943a) | `0x943a` | to computer | Get device property descriptor (4-byte extension) |
-| [GetDevicePropValueEx](#getdevicepropvalueex-0x943b) | `0x943b` | to computer | Get device property value (4-byte extension) |
-| [SetDevicePropValueEx](#setdevicepropvalueex-0x943c) | `0x943c` | to camera | Set device property value (4-byte extension) |
-| [PowerZoomDrive](#powerzoomdrive-0x9464) | `0x9464` | none | Start or stop power zoom on a power-zoom lens |
-| [ISOAutoControl](#isoautocontrol-0xd054) | `0xd054` | property | ISO sensitivity settings – Auto ISO sensitivity control |
+| Operation | Description |
+| --- | --- |
+| [`InitiateCaptureRecInSdram`](#initiatecapturerecinsdram-0x90c0) | `0x90c0` Captures into camera SDRAM (the image is not written to the card). Not hardware-verified. |
+| [`AfDrive`](#afdrive-0x90c1) | `0x90c1` Starts autofocus (activation-type command; poll DeviceReady). Not hardware-verified. |
+| [`ChangeCameraMode`](#changecameramode-0x90c2) | `0x90c2` Switch between PC camera mode and remote mode. |
+| [`DelImageSDRAM`](#delimagesdram-0x90c3) | `0x90c3` Deletes an image held in SDRAM after capture. Not hardware-verified. |
+| [`GetEvent`](#getevent-0x90c7) | `0x90c7` Reads and clears the queued events (polled event delivery). Not hardware-verified. |
+| [`DeviceReady`](#deviceready-0x90c8) | `0x90c8` Check status of activation-type command (e.g. StartLiveView, AfDrive). |
+| [`GetVendorPropCodes`](#getvendorpropcodes-0x90ca) | `0x90ca` Lists vendor property codes not advertised in DeviceInfo. Not hardware-verified. |
+| [`AfCaptureSDRAM`](#afcapturesdram-0x90cb) | `0x90cb` Autofocuses, then captures into SDRAM. Not hardware-verified. |
+| [`WirelessAuthenticate`](#wirelessauthenticate-0x90e8) | `0x90e8` Authenticates wireless-profile changes with a PTP-string password (observed on Z6 III). |
+| [`StartLiveView`](#startliveview-0x9201) | `0x9201` Start remote live view mode (activation-type command). |
+| [`EndLiveView`](#endliveview-0x9202) | `0x9202` End remote live view mode. |
+| [`GetLiveViewImg`](#getliveviewimg-0x9203) | `0x9203` Gets one live-view frame (legacy, before GetLiveViewImageEx). Not hardware-verified. |
+| [`MfDrive`](#mfdrive-0x9204) | `0x9204` Drive manual focus by bounded lens steps in live view. |
+| [`ChangeAfArea`](#changeafarea-0x9205) | `0x9205` Place the autofocus area in Nikon live-view whole-size coordinates. |
+| [`AfDriveCancel`](#afdrivecancel-0x9206) | `0x9206` Cancel autofocus drive. |
+| [`InitiateCaptureRecInMedia`](#initiatecapturerecinmedia-0x9207) | `0x9207` Captures to the memory card. Not hardware-verified. |
+| [`StartMovieRecord`](#startmovierecord-0x920a) | `0x920a` Start video recording (only accepted during live view). |
+| [`EndMovieRecord`](#endmovierecord-0x920b) | `0x920b` End video recording. |
+| [`CompleteWirelessPairing`](#completewirelesspairing-0x935a) | `0x935a` Completes wireless pairing; the Z6 III refused it over USB (0x2005). |
+| [`GetWirelessHardwareType`](#getwirelesshardwaretype-0x935d) | `0x935d` Reads the wireless hardware type (observed on Z6 III). |
+| [`GetSupportedWirelessProfileTypes`](#getsupportedwirelessprofiletypes-0x936d) | `0x936d` Reads the supported wireless profile types (observed on Z6 III). |
+| [`GetEventEx`](#geteventex-0x941c) | `0x941c` Read Nikon extended events; retain with parameter 1, otherwise drain the queue. |
+| [`MirrorUpCancel`](#mirrorupcancel-0x941d) | `0x941d` Cancels mirror-up. Not hardware-verified. |
+| [`GetObjectSize`](#getobjectsize-0x9421) | `0x9421` Returns the 64-bit size of an object. Not hardware-verified. |
+| [`StartTracking`](#starttracking-0x9424) | `0x9424` Select the detected subject at, or start tracking from, a live-view point. |
+| [`EndTracking`](#endtracking-0x9425) | `0x9425` End tracking in auto-area AF, 3D-tracking or target tracking AF. |
+| [`GetLiveViewImageEx`](#getliveviewimageex-0x9428) | `0x9428` Get live view image with metadata (LiveViewObject with version). |
+| [`GetPartialObjectEx`](#getpartialobjectex-0x9431) | `0x9431` Get partial object with 64-bit offset support (extension of GetPartialObject). |
+| [`ChangeApplicationMode`](#changeapplicationmode-0x9435) | `0x9435` Switch application mode on/off. |
+| [`GetVendorCodes`](#getvendorcodes-0x9439) | `0x9439` Enumerate Nikon extended vendor codes (kind 13 selects device properties). |
+| [`GetDevicePropDescEx`](#getdevicepropdescex-0x943a) | `0x943a` Get device property descriptor (4-byte extension). |
+| [`GetDevicePropValueEx`](#getdevicepropvalueex-0x943b) | `0x943b` Get device property value (4-byte extension). |
+| [`SetDevicePropValueEx`](#setdevicepropvalueex-0x943c) | `0x943c` Set device property value (4-byte extension). |
+| [`PowerZoomDrive`](#powerzoomdrive-0x9464) | `0x9464` Start or stop power zoom on a power-zoom lens. |
+| [`ISOAutoControl`](#isoautocontrol-0xd054) | `0xd054` ISO sensitivity settings – Auto ISO sensitivity control. |
 
 </Accordion>
 
@@ -63,357 +63,389 @@ nikonOperationRegistry.InitiateCaptureRecInSdram.code // 0x90c0
 
 Captures into camera SDRAM (the image is not written to the card). Not hardware-verified.
 
-**Data phase** none · **Camera API** [`takePhoto()`](/functionality/photos#take-a-photo)
+**Data direction** no data phase
+
+**Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Parameter** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Unknown |
+| Parameter | Description |
+| --- | --- |
+| `Parameter`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Unknown |
 
 ## AfDrive (`0x90c1`)
 
 Starts autofocus (activation-type command; poll DeviceReady). Not hardware-verified.
 
-**Data phase** none · **Camera API** [`autofocus()`](/functionality/focus#autofocus)
+**Data direction** no data phase
+
+**Camera API** [`autofocus()`](/slate/getting_started/camera#autofocus) ([Autofocus](/functionality/focus#autofocus))
 
 ## ChangeCameraMode (`0x90c2`)
 
 Switch between PC camera mode and remote mode.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Mode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Camera mode. |
+| Parameter | Description |
+| --- | --- |
+| `Mode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Camera mode. |
 
 **Mode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | PC_CAMERA | Host commands ignored; dial/button settings apply |
-| `0x0001` | REMOTE | Dials/buttons ignored; host commands apply |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `PC_CAMERA` Host commands ignored; dial/button settings apply. |
+| `0x0001` | `REMOTE` Dials/buttons ignored; host commands apply. |
 
 ## DelImageSDRAM (`0x90c3`)
 
 Deletes an image held in SDRAM after capture. Not hardware-verified.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | SDRAM object, or 0 for all. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | SDRAM object, or 0 for all. |
 
 ## GetEvent (`0x90c7`)
 
 Reads and clears the queued events (polled event delivery). Not hardware-verified.
 
-**Data phase** camera to computer: [NikonQueuedEvent](/slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset) list dataset · **Camera API** [`on()`](/slate/getting_started/camera#events)
+**Data direction** camera → computer, [NikonQueuedEvent](/slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset) list dataset
+
+**Camera API** [`on()`](/slate/getting_started/camera#on) ([Events](/functionality/connection#events))
 
 ## DeviceReady (`0x90c8`)
 
 Check status of activation-type command (e.g. StartLiveView, AfDrive).
 
-**Data phase** none
+**Data direction** no data phase
 
 ## GetVendorPropCodes (`0x90ca`)
 
 Lists vendor property codes not advertised in DeviceInfo. Not hardware-verified.
 
-**Data phase** camera to computer: array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+**Data direction** camera → computer, array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
 ## AfCaptureSDRAM (`0x90cb`)
 
 Autofocuses, then captures into SDRAM. Not hardware-verified.
 
-**Data phase** none · **Camera API** [`takePhoto()`](/functionality/photos#take-a-photo)
+**Data direction** no data phase
+
+**Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
 ## WirelessAuthenticate (`0x90e8`)
 
 Authenticates wireless-profile changes with a PTP-string password (observed on Z6 III).
 
-**Data phase** computer to camera: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff)
+**Data direction** computer → camera, [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff)
 
 ## StartLiveView (`0x9201`)
 
 Start remote live view mode (activation-type command).
 
-**Data phase** none · **Camera API** [`getLiveViewFrame()`](/functionality/live-view#read-a-live-view-frame)
+**Data direction** no data phase
+
+**Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
 ## EndLiveView (`0x9202`)
 
 End remote live view mode.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## GetLiveViewImg (`0x9203`)
 
 Gets one live-view frame (legacy, before GetLiveViewImageEx). Not hardware-verified.
 
-**Data phase** camera to computer · **Camera API** [`getLiveViewFrame()`](/functionality/live-view#read-a-live-view-frame)
+**Data direction** camera → computer
+
+**Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
 ## MfDrive (`0x9204`)
 
 Drive manual focus by bounded lens steps in live view.
 
-**Data phase** none · **Camera API** [`nudgeFocus()`](/functionality/focus#nudge-manual-focus)
+**Data direction** no data phase
+
+**Camera API** [`nudgeFocus()`](/slate/getting_started/camera#nudgefocus) ([Nudge manual focus](/functionality/focus#nudge-manual-focus))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Direction** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 nearer, 2 farther. |
-| **Steps** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Number of lens steps. |
+| Parameter | Description |
+| --- | --- |
+| `Direction`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 nearer, 2 farther. |
+| `Steps`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Number of lens steps. |
 
 ## ChangeAfArea (`0x9205`)
 
 Place the autofocus area in Nikon live-view whole-size coordinates.
 
-**Data phase** none · **Camera API** [`setFocusPoint()`](/functionality/focus#focus-on-a-point)
+**Data direction** no data phase
+
+**Camera API** [`setFocusPoint()`](/slate/getting_started/camera#setfocuspoint) ([Focus on a point](/functionality/focus#focus-on-a-point))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **X** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Horizontal coordinate. |
-| **Y** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Vertical coordinate. |
+| Parameter | Description |
+| --- | --- |
+| `X`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Horizontal coordinate. |
+| `Y`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Vertical coordinate. |
 
 ## AfDriveCancel (`0x9206`)
 
 Cancel autofocus drive.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## InitiateCaptureRecInMedia (`0x9207`)
 
 Captures to the memory card. Not hardware-verified.
 
-**Data phase** none · **Camera API** [`takePhoto()`](/functionality/photos#take-a-photo)
+**Data direction** no data phase
+
+**Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **AfMode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0xFFFFFFFE with autofocus, 0xFFFFFFFF without. |
-| **Target** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Capture destination. |
+| Parameter | Description |
+| --- | --- |
+| `AfMode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0xFFFFFFFE with autofocus, 0xFFFFFFFF without. |
+| `Target`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Capture destination. |
 
 ## StartMovieRecord (`0x920a`)
 
 Start video recording (only accepted during live view).
 
-**Data phase** none · **Camera API** [`startRecording()`](/functionality/video#start-recording)
+**Data direction** no data phase
+
+**Camera API** [`startRecording()`](/slate/getting_started/camera#startrecording) ([Start recording](/functionality/video#start-recording))
 
 ## EndMovieRecord (`0x920b`)
 
 End video recording.
 
-**Data phase** none · **Camera API** [`stopRecording()`](/functionality/video#stop-recording)
+**Data direction** no data phase
+
+**Camera API** [`stopRecording()`](/slate/getting_started/camera#stoprecording) ([Stop recording](/functionality/video#stop-recording))
 
 ## CompleteWirelessPairing (`0x935a`)
 
 Completes wireless pairing; the Z6 III refused it over USB (0x2005).
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Status** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Pairing status (0x2001 sent). |
+| Parameter | Description |
+| --- | --- |
+| `Status`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Pairing status (0x2001 sent). |
 
 ## GetWirelessHardwareType (`0x935d`)
 
 Reads the wireless hardware type (observed on Z6 III).
 
-**Data phase** none
+**Data direction** no data phase
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **HardwareType** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Wireless hardware type (0x21 on Z6 III). |
+| Parameter | Description |
+| --- | --- |
+| `HardwareType`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Wireless hardware type (0x21 on Z6 III). |
 
 ## GetSupportedWirelessProfileTypes (`0x936d`)
 
 Reads the supported wireless profile types (observed on Z6 III).
 
-**Data phase** none
+**Data direction** no data phase
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ProfileTypes** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Supported profile types (1 on Z6 III). |
+| Parameter | Description |
+| --- | --- |
+| `ProfileTypes`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Supported profile types (1 on Z6 III). |
 
 ## GetEventEx (`0x941c`)
 
 Read Nikon extended events; retain with parameter 1, otherwise drain the queue.
 
-**Data phase** camera to computer: custom codec · **Camera API** [`on()`](/slate/getting_started/camera#events)
+**Data direction** camera → computer, custom codec
+
+**Camera API** [`on()`](/slate/getting_started/camera#on) ([Events](/functionality/connection#events))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **KeepEvents** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Omitted or DRAIN removes returned events; RETAIN leaves the queue unchanged. |
+| Parameter | Description |
+| --- | --- |
+| `KeepEvents`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Omitted or DRAIN removes returned events; RETAIN leaves the queue unchanged. |
 
 **KeepEvents values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | DRAIN | Remove the returned events |
-| `0x0001` | RETAIN | Keep the returned events |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `DRAIN` Remove the returned events. |
+| `0x0001` | `RETAIN` Keep the returned events. |
 
 ## MirrorUpCancel (`0x941d`)
 
 Cancels mirror-up. Not hardware-verified.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## GetObjectSize (`0x9421`)
 
 Returns the 64-bit size of an object. Not hardware-verified.
 
-**Data phase** camera to computer: [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8)
+**Data direction** camera → computer, [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8)
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object to size. |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object to size. |
 
 ## StartTracking (`0x9424`)
 
 Select the detected subject at, or start tracking from, a live-view point.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **X** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Horizontal coordinate. |
-| **Y** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Vertical coordinate. |
+| Parameter | Description |
+| --- | --- |
+| `X`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Horizontal coordinate. |
+| `Y`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Vertical coordinate. |
 
 ## EndTracking (`0x9425`)
 
 End tracking in auto-area AF, 3D-tracking or target tracking AF.
 
-**Data phase** none
+**Data direction** no data phase
 
 ## GetLiveViewImageEx (`0x9428`)
 
 Get live view image with metadata (LiveViewObject with version).
 
-**Data phase** camera to computer: [NikonLiveViewDataset](/slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset) dataset · **Camera API** [`getLiveViewFrame()`](/functionality/live-view#read-a-live-view-frame)
+**Data direction** camera → computer, [NikonLiveViewDataset](/slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset) dataset
+
+**Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
 ## GetPartialObjectEx (`0x9431`)
 
 Get partial object with 64-bit offset support (extension of GetPartialObject).
 
-**Data phase** camera to computer · **Camera API** [`downloadMedia()`](/functionality/media#download-a-file)
+**Data direction** camera → computer
+
+**Camera API** [`downloadMedia()`](/slate/getting_started/camera#downloadmedia) ([Download a file](/functionality/media#download-a-file))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
-| **OffsetLower** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (lower 32 bits). |
-| **OffsetUpper** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (upper 32 bits). |
-| **MaxSizeLower** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum bytes to return (lower 32 bits). |
-| **MaxSizeUpper** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum bytes to return (upper 32 bits). |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
+| `OffsetLower`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (lower 32 bits). |
+| `OffsetUpper`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes (upper 32 bits). |
+| `MaxSizeLower`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum bytes to return (lower 32 bits). |
+| `MaxSizeUpper`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum bytes to return (upper 32 bits). |
 
 **Response parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **ActualBytesSentLower** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual bytes sent (lower 32 bits). |
-| **ActualBytesSentUpper** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual bytes sent (upper 32 bits). |
+| Parameter | Description |
+| --- | --- |
+| `ActualBytesSentLower`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual bytes sent (lower 32 bits). |
+| `ActualBytesSentUpper`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual bytes sent (upper 32 bits). |
 
 ## ChangeApplicationMode (`0x9435`)
 
 Switch application mode on/off.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Mode** | enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Application Mode. |
+| Parameter | Description |
+| --- | --- |
+| `Mode`<br />enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Application Mode. |
 
 **Mode values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0000` | OFF | Disallows playback, deletion, video recording on camera |
-| `0x0001` | ON | Allows playback, deletion, video recording on camera |
+| Value | Name |
+| --- | --- |
+| `0x0000` | `OFF` Disallows playback, deletion, video recording on camera. |
+| `0x0001` | `ON` Allows playback, deletion, video recording on camera. |
 
 ## GetVendorCodes (`0x9439`)
 
 Enumerate Nikon extended vendor codes (kind 13 selects device properties).
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Kind** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Vendor code category; 13 for device properties. |
+| Parameter | Description |
+| --- | --- |
+| `Kind`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Vendor code category; 13 for device properties. |
 
 ## GetDevicePropDescEx (`0x943a`)
 
 Get device property descriptor (4-byte extension).
 
-**Data phase** camera to computer: [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) dataset · **Camera API** [`getCapabilities()`](/functionality/connection#what-the-camera-can-do)
+**Data direction** camera → computer, [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) dataset
+
+**Camera API** [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) ([What the camera can do](/functionality/connection#what-the-camera-can-do))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to get descriptor for (4-byte extension). |
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to get descriptor for (4-byte extension). |
 
 ## GetDevicePropValueEx (`0x943b`)
 
 Get device property value (4-byte extension).
 
-**Data phase** camera to computer
+**Data direction** camera → computer
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to get (4-byte extension). |
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to get (4-byte extension). |
 
 ## SetDevicePropValueEx (`0x943c`)
 
 Set device property value (4-byte extension).
 
-**Data phase** computer to camera · **Camera API** [`setControl()`](/functionality/connection#set-any-setting)
+**Data direction** computer → camera
+
+**Camera API** [`setControl()`](/slate/getting_started/camera#setcontrol) ([Set any setting](/functionality/connection#set-any-setting))
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to set (4-byte extension). |
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code to set (4-byte extension). |
 
 ## PowerZoomDrive (`0x9464`)
 
 Start or stop power zoom on a power-zoom lens.
 
-**Data phase** none
+**Data direction** no data phase
 
 **Parameters**
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| **Action** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 stop, 1 start. |
-| **Direction** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 1 wide, 2 tele. |
-| **Speed** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0 slow to 10 fast. |
+| Parameter | Description |
+| --- | --- |
+| `Action`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 stop, 1 start. |
+| `Direction`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 1 wide, 2 tele. |
+| `Speed`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0 slow to 10 fast. |
 
 ## ISOAutoControl (`0xd054`)
 
@@ -423,7 +455,7 @@ ISO sensitivity settings – Auto ISO sensitivity control.
 
 **Values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x00` | OFF | Auto ISO control disabled |
-| `0x01` | ON | Auto ISO control enabled |
+| Value | Name |
+| --- | --- |
+| `0x00` | `OFF` Auto ISO control disabled. |
+| `0x01` | `ON` Auto ISO control enabled. |

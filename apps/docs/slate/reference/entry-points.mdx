@@ -13,24 +13,24 @@ Slate is one package with several import paths. Most code needs only the first: 
 import { Camera } from '@darkgrade/slate'
 ```
 
-| Import path | For | Exports |
-| --- | --- | --- |
-| [`@darkgrade/slate`](#darkgradeslate) | The camera API: [`Camera`](/slate/getting_started/camera), its option and result types, its errors, and the workflows built on it (a multi-camera video take, shot analysis, power assessment). | 150 |
-| [`@darkgrade/slate/cli`](#darkgradeslatecli) | The `darkgrade` command as a function, for an executable that embeds it. | 2 |
-| [`@darkgrade/slate/controls`](#darkgradeslatecontrols) | The setting vocabulary and value conversions without any driver or USB code, for a browser page that draws controls. | 51 |
-| [`@darkgrade/slate/protocol`](#darkgradeslateprotocol) | Raw PTP access, the vendor drivers, the registries of operations, properties and events, PTP/IP and wireless pairing. | 177 |
-| [`@darkgrade/slate/runtime`](#darkgradeslateruntime) | What a host embeds to share one camera between several callers: `CameraRuntime` with its per-camera queue, the operation list the MCP tools and the CLI are generated from, and cross-process ownership (`HardwareCoordinator`). | 20 |
-| [`@darkgrade/slate/runtime/browser`](#darkgradeslateruntimebrowser) | The runtime without any Node import: everything in `./runtime` except cross-process ownership. | 17 |
-| [`@darkgrade/slate/runtime/mcp`](#darkgradeslateruntimemcp) | The MCP server: one `camera_` tool per public Camera operation, generated from the same list. | 6 |
-| [`@darkgrade/slate/runtime/ownership`](#darkgradeslateruntimeownership) | Cross-process camera ownership with leases and heartbeats, for a host with more than one process. | 4 |
-| [`@darkgrade/slate/telemetry`](#darkgradeslatetelemetry) | Diagnostics sharing for an application that embeds Slate: one shared queue per process. | 5 |
-| [`@darkgrade/slate/telemetry/batch`](#darkgradeslatetelemetrybatch) | The batch a client uploads, and its validation. | 6 |
-| [`@darkgrade/slate/telemetry/installation-store`](#darkgradeslatetelemetryinstallation-store) | A file store for the installation state. | 2 |
-| [`@darkgrade/slate/telemetry/protocol`](#darkgradeslatetelemetryprotocol) | The protocol evidence a diagnostic entry can carry, and its validation. | 7 |
-| [`@darkgrade/slate/telemetry/schema`](#darkgradeslatetelemetryschema) | The diagnostic entry schema, its limits and its validation. | 24 |
-| [`@darkgrade/slate/telemetry/settings`](#darkgradeslatetelemetrysettings) | Where Node keeps the sharing preference and saved diagnostics, and the shared Node queue. | 13 |
-| [`@darkgrade/slate/telemetry/server`](#darkgradeslatetelemetryserver) | The collector. | 25 |
-| [`@darkgrade/slate/telemetry/postgres`](#darkgradeslatetelemetrypostgres) | The collector's Postgres database. | 3 |
+| Import path | For |
+| --- | --- |
+| [`@darkgrade/slate`](#darkgradeslate) | The camera API: [`Camera`](/slate/getting_started/camera), its option and result types, its errors, and the workflows built on it (a multi-camera video take, shot analysis, power assessment). |
+| [`@darkgrade/slate/cli`](#darkgradeslatecli) | The `darkgrade` command as a function, for an executable that embeds it. |
+| [`@darkgrade/slate/controls`](#darkgradeslatecontrols) | The setting vocabulary and value conversions without any driver or USB code, for a browser page that draws controls. |
+| [`@darkgrade/slate/protocol`](#darkgradeslateprotocol) | Raw PTP access, the vendor drivers, the registries of operations, properties and events, PTP/IP and wireless pairing. |
+| [`@darkgrade/slate/runtime`](#darkgradeslateruntime) | What a host embeds to share one camera between several callers: `CameraRuntime` with its per-camera queue, the operation list the MCP tools and the CLI are generated from, and cross-process ownership (`HardwareCoordinator`). |
+| [`@darkgrade/slate/runtime/browser`](#darkgradeslateruntimebrowser) | The runtime without any Node import: everything in `./runtime` except cross-process ownership. |
+| [`@darkgrade/slate/runtime/mcp`](#darkgradeslateruntimemcp) | The MCP server: one `camera_` tool per public Camera operation, generated from the same list. |
+| [`@darkgrade/slate/runtime/ownership`](#darkgradeslateruntimeownership) | Cross-process camera ownership with leases and heartbeats, for a host with more than one process. |
+| [`@darkgrade/slate/telemetry`](#darkgradeslatetelemetry) | Diagnostics sharing for an application that embeds Slate: one shared queue per process. |
+| [`@darkgrade/slate/telemetry/batch`](#darkgradeslatetelemetrybatch) | The batch a client uploads, and its validation. |
+| [`@darkgrade/slate/telemetry/installation-store`](#darkgradeslatetelemetryinstallation-store) | A file store for the installation state. |
+| [`@darkgrade/slate/telemetry/protocol`](#darkgradeslatetelemetryprotocol) | The protocol evidence a diagnostic entry can carry, and its validation. |
+| [`@darkgrade/slate/telemetry/schema`](#darkgradeslatetelemetryschema) | The diagnostic entry schema, its limits and its validation. |
+| [`@darkgrade/slate/telemetry/settings`](#darkgradeslatetelemetrysettings) | Where Node keeps the sharing preference and saved diagnostics, and the shared Node queue. |
+| [`@darkgrade/slate/telemetry/server`](#darkgradeslatetelemetryserver) | The collector. |
+| [`@darkgrade/slate/telemetry/postgres`](#darkgradeslatetelemetrypostgres) | The collector's Postgres database. |
 
 Slate needs Node 22.18 or later. `@modelcontextprotocol/server`, `zod` and `pg` are optional peer dependencies, needed only by the entry points that name them below.
 
@@ -43,6 +43,10 @@ The camera API: [`Camera`](/slate/getting_started/camera), its option and result
 ```typescript
 import { Camera } from '@darkgrade/slate'
 ```
+
+Guide: [Quickstart](/slate/getting_started/quickstart)
+
+<AccordionGroup>
 
 <Accordion title="Classes (14)">
 
@@ -118,26 +122,26 @@ import { Camera } from '@darkgrade/slate'
 | [`AspectRatio`](/slate/reference/types#aspectratio) | `CodecValue<'aspectRatio'>` |
 | [`AudioRecording`](/slate/reference/types#audiorecording) | Movie sound, Canon only for now: `On`, `Off` or `On (manual level)`. |
 | [`Battery`](/slate/reference/types#battery) | What the camera reports about its power now. |
-| [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck) | Has `name`, `passed`, `durationMilliseconds`, `error`. |
-| [`BenchmarkOptions`](/slate/reference/types#benchmarkoptions) | Has `photo`, `liveView`, `purpose`, `signal`, `timeoutMilliseconds`, `maximumProperties`, …. |
-| [`CameraCapabilities`](/slate/reference/types#cameracapabilities) | Has `observedAt`, `controls`, `advertisedOperations`, `lens`, `operations`. |
-| [`CameraControlId`](/slate/reference/types#cameracontrolid) | `keyof typeof cameraControlDefinitions` |
-| [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs) |  |
+| [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck) | One check of `runBenchmark` and how it went. |
+| [`BenchmarkOptions`](/slate/reference/types#benchmarkoptions) | What `runBenchmark` takes. |
+| [`CameraCapabilities`](/slate/reference/types#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
+| [`CameraControlId`](/slate/reference/types#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
+| [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
 | [`CameraControlSession`](/slate/reference/types#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#shutter-speed), `setShutterSpeed`, ...). |
-| [`CameraControlState`](/slate/reference/types#cameracontrolstate) | Has `id`, `label`, `aliases`, `source`, `value`, `allowedValues`, …. |
-| [`CameraEventHandler`](/slate/reference/types#cameraeventhandler) | `() => void` |
+| [`CameraControlState`](/slate/reference/types#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
+| [`CameraEventHandler`](/slate/reference/types#cameraeventhandler) | A handler for [`on`](/slate/getting_started/camera#on): called with no arguments each time the event fires. |
 | [`CameraEventName`](/slate/reference/types#cameraeventname) | `settingsChanged`: a setting changed on the camera. |
-| [`CameraIdentification`](/slate/reference/types#cameraidentification) | Has `usb`, `status`, `candidates`. |
+| [`CameraIdentification`](/slate/reference/types#cameraidentification) | What `identifyCamera` makes of a USB vendor and product ID, without opening the device. |
 | [`CameraIdentityCandidate`](/slate/reference/types#cameraidentitycandidate) | A camera line and model aliases that a cited source associates with one USB vendor/product ID. |
 | [`CameraInfo`](/slate/reference/types#camerainfo) | What the body reports about itself. |
 | [`CameraLens`](/slate/reference/types#cameralens) | The attached lens as the camera reports it. |
-| [`CameraOptions`](/slate/reference/types#cameraoptions) | Has `logger`, `device`, `transport`, `usb`, `transactionPolicy`, `keepAlive`, …. |
+| [`CameraOptions`](/slate/reference/types#cameraoptions) | What `new Camera()` takes. |
 | [`CameraPower`](/slate/reference/types#camerapower) | Camera telemetry only. |
-| [`CameraPowerAssessment`](/slate/reference/types#camerapowerassessment) | Has `status`, `summary`, `runtimeVerified`, `reserveMinutes`. |
-| [`CameraRecordingState`](/slate/reference/types#camerarecordingstate) | `'idle' \| 'recording' \| 'starting' \| 'stopping' \| 'unknown'` |
-| [`CameraRecoveryOptions`](/slate/reference/types#camerarecoveryoptions) | Has `stepTimeoutMilliseconds`, `waitForDeviceMilliseconds`, `allowPortReset`. |
-| [`CameraRecoveryReport`](/slate/reference/types#camerarecoveryreport) | Has `recovered`, `needsPhysicalAction`, `steps`, `durationMilliseconds`, `identity`. |
-| [`CameraRecoveryStep`](/slate/reference/types#camerarecoverystep) | Has `step`, `ok`, `durationMilliseconds`, `detail`. |
+| [`CameraPowerAssessment`](/slate/reference/types#camerapowerassessment) | What `assessCameraPower` concludes for a planned recording. |
+| [`CameraRecordingState`](/slate/reference/types#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
+| [`CameraRecoveryOptions`](/slate/reference/types#camerarecoveryoptions) | Limits for [`recover`](/slate/getting_started/camera#recover). |
+| [`CameraRecoveryReport`](/slate/reference/types#camerarecoveryreport) | What [`recover`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered afterwards, and whether only power or hub cycling is left. |
+| [`CameraRecoveryStep`](/slate/reference/types#camerarecoverystep) | One step of a recovery and how it went. |
 | [`CardPhoto`](/slate/reference/types#cardphoto) | A photo confirmed on the card. |
 | [`CardStatus`](/slate/reference/types#cardstatus) | One card slot as the camera reports it now. |
 | [`Clip`](/slate/reference/types#clip) | A finished movie file the camera wrote to its card during one recording. |
@@ -145,22 +149,22 @@ import { Camera } from '@darkgrade/slate'
 | [`ComputerPhoto`](/slate/reference/types#computerphoto) | A photo whose bytes reached this computer. |
 | [`ConnectOptions`](/slate/reference/types#connectoptions) | How [`Camera.connect`](/slate/getting_started/camera#connect) opens the camera. |
 | [`ContinuousAutofocus`](/slate/reference/types#continuousautofocus) | Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off. |
-| [`DetectionSubject`](/slate/reference/types#detectionsubject) | What subject detection looks for: People, Animals, Birds, ... |
-| [`DeviceDescriptor`](/slate/reference/types#devicedescriptor) | Has `usb`, `ip`. |
+| [`DetectionSubject`](/slate/reference/types#detectionsubject) | What subject detection looks for: People, Animals, Birds, .. |
+| [`DeviceDescriptor`](/slate/reference/types#devicedescriptor) | Which device to open: a USB filter, or a host on the network. |
 | [`DigitalZoom`](/slate/reference/types#digitalzoom) | How far zoom reaches past the optics: Off is optical only. |
 | [`DiscoveredCamera`](/slate/reference/types#discoveredcamera) | One attached camera found by [`Camera.discover()`](/slate/getting_started/camera#cameradiscover), without opening a session. |
 | [`DriveMode`](/slate/reference/types#drivemode) | A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...). |
-| [`EventParams`](/slate/reference/types#eventparams) |  |
+| [`EventParams`](/slate/reference/types#eventparams) | The parameters of a raw event, by name. |
 | [`ExposureCompensation`](/slate/reference/types#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
-| [`ExposureContext`](/slate/reference/types#exposurecontext) | Has `framesPerSecond`. |
+| [`ExposureContext`](/slate/reference/types#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
 | [`ExposureMode`](/slate/reference/types#exposuremode) | `(typeof exposureModes)[number]` |
-| [`ExposureModeAlias`](/slate/reference/types#exposuremodealias) | `keyof typeof exposureModeAliases` |
+| [`ExposureModeAlias`](/slate/reference/types#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#exposure-mode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
 | [`ExposureTime`](/slate/reference/types#exposuretime) | Exposure duration is independent of the vendor's wire encoding or display spelling. |
-| [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) | [`ExposureTime \| string`](/slate/reference/types#exposuretime) |
+| [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
 | [`EyeSelection`](/slate/reference/types#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
 | [`FlashMode`](/slate/reference/types#flashmode) | `CodecValue<'flashMode'>` |
 | [`FocusArea`](/slate/reference/types#focusarea) | Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking. |
-| [`FocusDirection`](/slate/reference/types#focusdirection) | `'near' \| 'far'` |
+| [`FocusDirection`](/slate/reference/types#focusdirection) | Which way [`nudgeFocus`](/slate/getting_started/camera#nudgefocus) moves focus: `near` towards the camera, `far` away from it. |
 | [`FocusFrame`](/slate/reference/types#focusframe) | A frame the camera draws over its picture: its focus area, a detected face or a tracked subject. |
 | [`FocusMode`](/slate/reference/types#focusmode) | AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). |
 | [`FocusNudge`](/slate/reference/types#focusnudge) | What a focus nudge did. |
@@ -169,58 +173,60 @@ import { Camera } from '@darkgrade/slate'
 | [`FrameRate`](/slate/reference/types#framerate) | A frame rate: `24p`, `23.98p`, `60p`, `50i`. |
 | [`Iso`](/slate/reference/types#iso) | An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). |
 | [`JpegQuality`](/slate/reference/types#jpegquality) | `CodecValue<'jpegQuality'>` |
-| [`LiveViewFrame`](/slate/reference/types#liveviewframe) | Has `jpeg`, `focusFrames`, `overlay`. |
-| [`LiveViewFrameOptions`](/slate/reference/types#liveviewframeoptions) | Has `overlay`. |
+| [`LiveViewFrame`](/slate/reference/types#liveviewframe) | What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) resolves to: one picture and the frames the camera draws over it. |
+| [`LiveViewFrameOptions`](/slate/reference/types#liveviewframeoptions) | What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) takes. |
 | [`LiveViewOverlay`](/slate/reference/types#liveviewoverlay) | The camera's own on-screen info (menus, dialogs, shooting info), drawn to lay over the picture. |
 | [`LiveViewQuality`](/slate/reference/types#liveviewquality) | The live-view picture's quality: High is sharper, Low lighter on the connection. |
-| [`LoggerConfig`](/slate/reference/types#loggerconfig) |  |
-| [`MediaDownloadOptions`](/slate/reference/types#mediadownloadoptions) | Has `onProgress`, `signal`. |
-| [`MediaItem`](/slate/reference/types#mediaitem) | Has `id`, `name`, `kind`, `slot`, `sizeBytes`, `capturedAt`, …. |
-| [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize) | `'thumbnail' \| 'preview'` |
+| [`LoggerConfig`](/slate/reference/types#loggerconfig) | What the `logger` option of `new Camera()` takes. |
+| [`MediaDownloadOptions`](/slate/reference/types#mediadownloadoptions) | Progress and cancel for [`downloadMedia`](/slate/getting_started/camera#downloadmedia). |
+| [`MediaItem`](/slate/reference/types#mediaitem) | One file on the card, as [`listMedia`](/slate/getting_started/camera#listmedia) lists it. |
+| [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize) | The sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) returns: `thumbnail` is the small one, `preview` a larger one. |
 | [`MeteringMode`](/slate/reference/types#meteringmode) | `(typeof meteringModes)[number]` |
-| [`ObjectInfo`](/slate/reference/types#objectinfo) | Has `storageID`, `objectFormat`, `objectFormatDecoded`, `protectionStatus`, `objectCompressedSize`, `thumbFormat`, …. |
+| [`ObjectInfo`](/slate/reference/types#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types#objectinfo) dataset, as the camera sent it. |
 | [`OperationAvailability`](/slate/reference/types#operationavailability) | One operation's availability now: an unsupported one says why, in words a user can act on. |
-| [`OperationParams`](/slate/reference/types#operationparams) |  |
-| [`OperationResponse`](/slate/reference/types#operationresponse) |  |
-| [`Photo`](/slate/reference/types#photo) | [`CardPhoto \| ComputerPhoto`](/slate/reference/types#cardphoto) |
+| [`OperationParams`](/slate/reference/types#operationparams) | The parameters of a raw operation, by name, as `protocolSession(camera).send` takes them. |
+| [`OperationResponse`](/slate/reference/types#operationresponse) | What a raw operation resolves to: the response code and parameters, with `data` when the operation returns any. |
+| [`Photo`](/slate/reference/types#photo) | What [`takePhoto`](/slate/getting_started/camera#takephoto) resolves to: a [`CardPhoto`](/slate/reference/types#cardphoto) for the destination `card`, a [`ComputerPhoto`](/slate/reference/types#computerphoto) for `computer` and `computerOnly`. |
 | [`PhotoDestination`](/slate/reference/types#photodestination) | Where a photo goes: the camera's card; the card and this computer (its bytes come back); or this computer only, never saved to the card (`computerOnly`). |
 | [`PhotoFormat`](/slate/reference/types#photoformat) | A photo format, in each vendor codec's own spelling: `'RAW'`, `'RAW+JPEG'`, `'JPEG'` on current Sony bodies; format and quality together (`'RAW+JPEG Fine'`, `'HEIF Standard'`) on Sony bodies with one combined setting; Canon's format with its size (`'RAW'`, `'cRAW+L'`, `'M'`). |
 | [`PhotoSize`](/slate/reference/types#photosize) | A photo size: Sony's codec names (`'Large'`, `'Medium'`, `'Small'`), or the pixel dimensions a standard body lists. |
 | [`PhotoVideoMode`](/slate/reference/types#photovideomode) | Whether the camera is set up to take photos or record video. |
 | [`PictureProfile`](/slate/reference/types#pictureprofile) | A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`). |
 | [`PictureStyle`](/slate/reference/types#picturestyle) | A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...). |
-| [`PTPProtocolViolation`](/slate/reference/types#ptpprotocolviolation) |  |
-| [`QualificationCamera`](/slate/reference/types#qualificationcamera) | Has `read`, `set`. |
-| [`QualificationSetting`](/slate/reference/types#qualificationsetting) | `typeof qualificationSettings[number]` |
+| [`PTPProtocolViolation`](/slate/reference/types#ptpprotocolviolation) | How a reply broke PTP container framing, on [`PTPProtocolError.violation`](/slate/reference/errors#ptpprotocolerror). |
+| [`QualificationCamera`](/slate/reference/types#qualificationcamera) | The camera `qualifyCameraSetting` drives: one read of its controls and one write of a setting. |
+| [`QualificationSetting`](/slate/reference/types#qualificationsetting) | The settings `qualifyCameraSetting` can exercise. |
 | [`RawCompression`](/slate/reference/types#rawcompression) | A NEF compression the body names; a raw number it reports without a name is not a value to write. |
 | [`RecoveryReport`](/slate/reference/types#recoveryreport) | What [`Camera.recover()`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered GetDeviceInfo afterwards, and whether only power or hub cycling is left. |
-| [`SettingInput`](/slate/reference/types#settinginput) | `TypedSettingTypes[Id]['input']` |
-| [`SettingValue`](/slate/reference/types#settingvalue) | `TypedSettingTypes[Id]['value']` |
-| [`ShotAnalysis`](/slate/reference/types#shotanalysis) | Has `metrics`, `effectiveIso`, `exposure`, `focus`, `colour`, `method`, …. |
-| [`ShotMetrics`](/slate/reference/types#shotmetrics) | Has `median`, `p95`, `clipped`, `dark`, `detail`, `neutralPixels`, …. |
-| [`ShotProperty`](/slate/reference/types#shotproperty) | Has `value`, `allowedValues`, `writable`, `enabled`. |
-| [`ShotSetupReport`](/slate/reference/types#shotsetupreport) | Has `status`, `summary`, `durationMilliseconds`, `changes`, `analysis`, `before`, …. |
+| [`SettingInput`](/slate/reference/types#settinginput) | What the typed setter of a setting accepts. |
+| [`SettingValue`](/slate/reference/types#settingvalue) | What the typed getter of a setting returns, and its setter resolves to. |
+| [`ShotAnalysis`](/slate/reference/types#shotanalysis) | What `analyseShot` measured in a picture, and how it reads the exposure, focus and colour. |
+| [`ShotMetrics`](/slate/reference/types#shotmetrics) | The numbers `measureShot` takes from the middle of a picture, leaving a 15% border out. |
+| [`ShotProperty`](/slate/reference/types#shotproperty) | A setting as `optimiseShot` reads it: the fields of a [`CameraControlState`](/slate/reference/types#cameracontrolstate) it needs. |
+| [`ShotSetupReport`](/slate/reference/types#shotsetupreport) | What `optimiseShot` changed, and whether the result was verified. |
 | [`ShutterSpeed`](/slate/reference/types#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
 | [`SubjectDetection`](/slate/reference/types#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
-| [`TakeCamera`](/slate/reference/types#takecamera) | Has `prepare`, `start`, `stop`, `collect`, `close`. |
+| [`TakeCamera`](/slate/reference/types#takecamera) | What `VideoTake` needs from each camera: the five steps of a take, which you implement over a [`Camera`](/slate/getting_started/camera). |
 | [`TakeCameraState`](/slate/reference/types#takecamerastate) | stopRequestedAt precedes the first adapter stop attempt; stoppedAt includes card finalization/media discovery. |
-| [`TakeMedia`](/slate/reference/types#takemedia) | Has `id`, `filename`, `bytes`, `downloadUrl`, `verified`. |
-| [`TakePhotoOptions`](/slate/reference/types#takephotooptions) | Has [`autofocus`](/slate/getting_started/camera#autofocus), `destination`, `download`, `rawCompression`, `includeInfo`. |
+| [`TakeMedia`](/slate/reference/types#takemedia) | One clip of a take. |
+| [`TakePhotoOptions`](/slate/reference/types#takephotooptions) | What [`takePhoto`](/slate/getting_started/camera#takephoto) takes. |
 | [`TransactionPolicy`](/slate/reference/types#transactionpolicy) | How long and how often darkgrade waits for a camera before giving up on a transaction. |
-| [`TransportInterface`](/slate/reference/types#transportinterface) | Has [`connect`](/slate/getting_started/camera#connect), [`disconnect`](/slate/getting_started/camera#disconnect), `send`, `receive`, `isConnected`, `classRequestReset`, …. |
+| [`TransportInterface`](/slate/reference/types#transportinterface) | What a transport implements to carry PTP for a [`Camera`](/slate/getting_started/camera). |
 | [`TypedSettingId`](/slate/reference/types#typedsettingid) | The settings with a typed getter and setter. |
 | [`TypedSettingMethods`](/slate/reference/types#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#shutter-speed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
-| [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues) | Has `value`, `choices`. |
-| [`VerifiedFeature`](/slate/reference/types#verifiedfeature) | `keyof typeof verifiedFeatureModels` |
+| [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
+| [`VerifiedFeature`](/slate/reference/types#verifiedfeature) | A vendor feature confirmed on specific bodies on Darkgrade's benches, for `isVerifiedFeature`. |
 | [`VideoFormat`](/slate/reference/types#videoformat) | A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's complete movie record. |
 | [`VideoQuality`](/slate/reference/types#videoquality) | A video quality (bit rate, sampling and depth), as the vendor codecs name it: `150M 4:2:0 10-bit`. |
-| [`VideoTakeState`](/slate/reference/types#videotakestate) | Has `id`, `name`, `stage`, `createdAt`, `maximumMinutes`, `error`, …. |
+| [`VideoTakeState`](/slate/reference/types#videotakestate) | A take on several cameras as `VideoTake` publishes it: its stage and each camera's state. |
 | [`WhiteBalance`](/slate/reference/types#whitebalance) | A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. |
-| [`ZoomDirection`](/slate/reference/types#zoomdirection) | `'in' \| 'out'` |
-| [`ZoomOptions`](/slate/reference/types#zoomoptions) | Has `speed`. |
-| [`ZoomSpeed`](/slate/reference/types#zoomspeed) | `'slow' \| 'medium' \| 'fast'` |
+| [`ZoomDirection`](/slate/reference/types#zoomdirection) | Which way [`startZoom`](/slate/getting_started/camera#startzoom) zooms: `in` towards the long end of the lens, `out` towards the wide end. |
+| [`ZoomOptions`](/slate/reference/types#zoomoptions) | What [`startZoom`](/slate/getting_started/camera#startzoom) takes. |
+| [`ZoomSpeed`](/slate/reference/types#zoomspeed) | How fast [`startZoom`](/slate/getting_started/camera#startzoom) moves the lens. |
 
 </Accordion>
+
+</AccordionGroup>
 
 ## @darkgrade/slate/cli
 
@@ -233,6 +239,8 @@ import { runDarkgradeCli } from '@darkgrade/slate/cli'
 
 const exitCode = await runDarkgradeCli(process.argv.slice(2))
 ```
+
+Guide: [CLI](/cli)
 
 **Functions**
 
@@ -255,6 +263,10 @@ The setting vocabulary and value conversions without any driver or USB code, for
 ```typescript
 import { parseExposureTime } from '@darkgrade/slate/controls'
 ```
+
+Guide: [Settings and values](/slate/getting_started/controls)
+
+<AccordionGroup>
 
 <Accordion title="Classes (5)">
 
@@ -296,24 +308,24 @@ import { parseExposureTime } from '@darkgrade/slate/controls'
 | Export | What it is |
 | --- | --- |
 | [`Aperture`](/slate/reference/types#aperture) | An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`). |
-| [`CameraCapabilities`](/slate/reference/types#cameracapabilities) | Has `observedAt`, `controls`, `advertisedOperations`, `lens`, `operations`. |
-| [`CameraControlId`](/slate/reference/types#cameracontrolid) | `keyof typeof cameraControlDefinitions` |
-| [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs) |  |
+| [`CameraCapabilities`](/slate/reference/types#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
+| [`CameraControlId`](/slate/reference/types#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
+| [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
 | [`CameraControlSession`](/slate/reference/types#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#shutter-speed), `setShutterSpeed`, ...). |
-| [`CameraControlState`](/slate/reference/types#cameracontrolstate) | Has `id`, `label`, `aliases`, `source`, `value`, `allowedValues`, …. |
+| [`CameraControlState`](/slate/reference/types#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
 | [`CameraLens`](/slate/reference/types#cameralens) | The attached lens as the camera reports it. |
-| [`CameraRecordingState`](/slate/reference/types#camerarecordingstate) | `'idle' \| 'recording' \| 'starting' \| 'stopping' \| 'unknown'` |
+| [`CameraRecordingState`](/slate/reference/types#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
 | [`ColorTemperature`](/slate/reference/types#colortemperature) | A colour temperature in kelvin. |
 | [`ContinuousAutofocus`](/slate/reference/types#continuousautofocus) | Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off. |
-| [`DetectionSubject`](/slate/reference/types#detectionsubject) | What subject detection looks for: People, Animals, Birds, ... |
+| [`DetectionSubject`](/slate/reference/types#detectionsubject) | What subject detection looks for: People, Animals, Birds, .. |
 | [`DigitalZoom`](/slate/reference/types#digitalzoom) | How far zoom reaches past the optics: Off is optical only. |
 | [`DriveMode`](/slate/reference/types#drivemode) | A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...). |
 | [`ExposureCompensation`](/slate/reference/types#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
-| [`ExposureContext`](/slate/reference/types#exposurecontext) | Has `framesPerSecond`. |
+| [`ExposureContext`](/slate/reference/types#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
 | [`ExposureMode`](/slate/reference/types#exposuremode) | `(typeof exposureModes)[number]` |
-| [`ExposureModeAlias`](/slate/reference/types#exposuremodealias) | `keyof typeof exposureModeAliases` |
+| [`ExposureModeAlias`](/slate/reference/types#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#exposure-mode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
 | [`ExposureTime`](/slate/reference/types#exposuretime) | Exposure duration is independent of the vendor's wire encoding or display spelling. |
-| [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) | [`ExposureTime \| string`](/slate/reference/types#exposuretime) |
+| [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
 | [`EyeSelection`](/slate/reference/types#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
 | [`FocusArea`](/slate/reference/types#focusarea) | Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking. |
 | [`FocusMode`](/slate/reference/types#focusmode) | AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). |
@@ -324,16 +336,18 @@ import { parseExposureTime } from '@darkgrade/slate/controls'
 | [`PhotoVideoMode`](/slate/reference/types#photovideomode) | Whether the camera is set up to take photos or record video. |
 | [`PictureProfile`](/slate/reference/types#pictureprofile) | A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`). |
 | [`PictureStyle`](/slate/reference/types#picturestyle) | A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...). |
-| [`SettingInput`](/slate/reference/types#settinginput) | `TypedSettingTypes[Id]['input']` |
-| [`SettingValue`](/slate/reference/types#settingvalue) | `TypedSettingTypes[Id]['value']` |
+| [`SettingInput`](/slate/reference/types#settinginput) | What the typed setter of a setting accepts. |
+| [`SettingValue`](/slate/reference/types#settingvalue) | What the typed getter of a setting returns, and its setter resolves to. |
 | [`ShutterSpeed`](/slate/reference/types#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
 | [`SubjectDetection`](/slate/reference/types#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
 | [`TypedSettingId`](/slate/reference/types#typedsettingid) | The settings with a typed getter and setter. |
 | [`TypedSettingMethods`](/slate/reference/types#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#shutter-speed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
-| [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues) | Has `value`, `choices`. |
+| [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
 | [`WhiteBalance`](/slate/reference/types#whitebalance) | A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. |
 
 </Accordion>
+
+</AccordionGroup>
 
 ## @darkgrade/slate/protocol
 
@@ -344,6 +358,10 @@ Raw PTP access, the vendor drivers, the registries of operations, properties and
 ```typescript
 import { protocolSession } from '@darkgrade/slate/protocol'
 ```
+
+Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip)
+
+<AccordionGroup>
 
 <Accordion title="Classes (39)">
 
@@ -431,32 +449,32 @@ import { protocolSession } from '@darkgrade/slate/protocol'
 
 | Export | What it is |
 | --- | --- |
-| `baseCodecs` |  |
+| `baseCodecs` | 9 entries: `int8`, `uint8`, `int16`, `uint16`, …. |
 | `ExternalDCIn` | Z6 III command specification 2.00, section 6.5.14.1. |
-| `formatRegistry` |  |
-| `genericEventRegistry` |  |
-| `genericOperationRegistry` |  |
-| `genericPropertyRegistry` |  |
-| `MovieShutterAngle` |  |
+| `formatRegistry` | 31 entries: `Undefined`, `Association`, `Script`, `Executable`, …. |
+| `genericEventRegistry` | 15 entries: `Undefined`, `CancelTransaction`, `ObjectAdded`, `ObjectRemoved`, …. |
+| `genericOperationRegistry` | 42 entries: `MtpGetObjectPropsSupported`, `MtpGetObjectPropDesc`, `MtpGetObjectPropValue`, `MtpGetObjectPropList`, …. |
+| `genericPropertyRegistry` | 45 entries: `Undefined`, `BatteryLevel`, `FunctionalMode`, `ImageSize`, …. |
+| `MovieShutterAngle` | 6 entries: `name`, `code`, `description`, `datatype`, …. |
 | `MovieShutterMode` | Z6 III command specification 2.00, sections 6.5.4.51 and 6.5.12.3. |
 | `NIKON_BLUETOOTH_REMOTE_COMMAND` | `"00002083-3dd4-4255-8d62-6dc7b9bd5561"` |
 | `NIKON_BLUETOOTH_REMOTE_SERVICE` | `"0000de00-3dd4-4255-8d62-6dc7b9bd5561"` |
 | `nikonOperationRegistry` | 0x90ef DeleteWirelessProfile was observed, but its request layout was not captured. |
 | `OBJECT_SIZE_UNREPORTED` | ObjectCompressedSize when the object is 4 GiB or larger: its real size needs a 64-bit query. |
-| `responseRegistry` |  |
+| `responseRegistry` | 36 entries: `Undefined`, `OK`, `GeneralError`, `SessionNotOpen`, …. |
 | `SONY_BLUETOOTH_REMOTE_COMMAND` | `"0000ff01-0000-1000-8000-00805f9b34fb"` |
 | `SONY_BLUETOOTH_REMOTE_NOTIFICATION` | `"0000ff02-0000-1000-8000-00805f9b34fb"` |
-| `SONY_BLUETOOTH_REMOTE_SERVICE` | Published RMT-P1BT protocol: https://github.com/coral/freemote#sony-alpha-ble-remote-protocol |
+| `SONY_BLUETOOTH_REMOTE_SERVICE` | Published RMT-P1BT protocol. |
 | `SONY_CAMERA_BUTTONS` | Upper 16 bits of the CameraButtonFunction payload (Camera Remote SDK CrCameraButtonFunction). |
-| `SONY_SDK_PROPERTY_CODES` |  |
-| `sonyEventRegistry` |  |
-| `sonyFormatRegistry` |  |
-| `sonyModelContracts` |  |
-| `sonyOperationRegistry` |  |
-| `sonyPropertyRegistry` |  |
-| `sonyResponseRegistry` |  |
-| `TransportType` |  |
-| `VendorIDs` |  |
+| `SONY_SDK_PROPERTY_CODES` | 824 entries: [`Aperture`](/slate/reference/types#aperture), `ApertureMode`, `ShutterMode`, `IsoMode`, …. |
+| `sonyEventRegistry` | 41 entries: `SDIE_ObjectAdded`, `SDIE_ObjectRemoved`, `SDIE_DevicePropChanged`, `SDIE_DateTimeSettingResult`, …. |
+| `sonyFormatRegistry` | 4 entries: `RAW`, `HEIF`, `MPO`, `MP4`. |
+| `sonyModelContracts` | 3 entries: `source`, `models`, `features`. |
+| `sonyOperationRegistry` | 14 entries: `SDIO_OpenSession`, `SDIO_Connect`, `SDIO_GetExtDeviceInfo`, `SDIO_GetExtDevicePropValue`, …. |
+| `sonyPropertyRegistry` | 63 entries: [`Aperture`](/slate/reference/types#aperture), [`ShutterSpeed`](/slate/reference/types#shutterspeed), [`Iso`](/slate/reference/types#iso), `GainControlSetting`, …. |
+| `sonyResponseRegistry` | 6 entries: `AuthenticationFailed`, `PasswordLengthOverMax`, `PasswordIncludesInvalidCharacter`, `FeatureVersionInvalidValue`, …. |
+| `TransportType` | An enum: `USB`, `IP`. |
+| `VendorIDs` | 9 entries: `SONY`, `CANON`, `NIKON`, `FUJIFILM`, …. |
 
 </Accordion>
 
@@ -478,7 +496,7 @@ import { protocolSession } from '@darkgrade/slate/protocol'
 | `CodecBuilder` | `(registry: PTPRegistry) => CodecInstance<T>` |
 | `CodecDefinition` | `CodecBuilder<T> \| CodecInstance<T>` |
 | `CodecInstance` | Has `encode`, `decode`. |
-| `CodecType` |  |
+| `CodecType` | A conditional type; its declaration is in `ptp/types/codec.ts`. |
 | `CustomCodecType` | `'enum' \| 'range' \| 'array' \| 'custom'` |
 | `DataDirection` | `'none' \| 'in' \| 'out'` |
 | `DatatypeCode` | `number` |
@@ -500,7 +518,7 @@ import { protocolSession } from '@darkgrade/slate/protocol'
 | `NikonBluetoothKey` | `keyof typeof buttons` |
 | `NikonFocusPointResult` | Has `commandSent`, `positionVerified`, `normalized`, `x`, `y`, `width`, …. |
 | `NikonFocusResult` | Has `commandSent`, `focusAcquired`, `metadata`. |
-| `NikonLiveViewMetadata` |  |
+| `NikonLiveViewMetadata` | Has `majorVersion`, `minorVersion`, `displayInfoSize`, `liveViewImageSize`, `wholeSize`, `displayAreaSize`, …. |
 | `NikonMenuKey` | `'menu' \| 'ok' \| 'left' \| 'right' \| 'up' \| 'down' \| 'delete'` |
 | `NikonMenuRunOptions` | Has `restoreCameraMode`. |
 | `NikonQueuedEvent` | Nikon GetEventEx records carry a count for each event's UINT32 parameter words. |
@@ -508,14 +526,14 @@ import { protocolSession } from '@darkgrade/slate/protocol'
 | `NikonWifiAdvertisement` | Nikon Royalmile advertises PTP endpoints through Bonjour. |
 | `NikonWifiConnectionOptions` | Has `address`, `port`, `localAddress`, `clientGuid`, `expectedSerialNumber`, `timeoutMilliseconds`. |
 | `NikonWifiPairingOptions` | Has `experimental`, `confirmCode`, `confirmationTimeoutMilliseconds`. |
-| [`ObjectInfo`](/slate/reference/types#objectinfo) | Has `storageID`, `objectFormat`, `objectFormatDecoded`, `protectionStatus`, `objectCompressedSize`, `thumbFormat`, …. |
+| [`ObjectInfo`](/slate/reference/types#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types#objectinfo) dataset, as the camera sent it. |
 | `OperationCode` | `number` |
 | `OperationDefinition` | Has `code`, `name`, `description`, `dataDirection`, `dataOperationCode`, `dataCodec`, …. |
 | `ParameterDefinition` | Has `name`, `description`, `codec`, `required`, `defaultValue`. |
 | `PropertyAccess` | `'Get' \| 'GetSet'` |
 | `PropertyDefinition` | Has `code`, `name`, `description`, `datatype`, `access`, `codec`, …. |
 | `ProtocolSession` | Raw protocol access to one Camera, for bench diagnostics. |
-| `PTPRegistry` |  |
+| `PTPRegistry` | Has `codecs`, `operations`, `properties`, `events`, `formats`, `responses`. |
 | `RangeSpec` | Has `minimum`, `maximum`, `step`. |
 | `ResponseCode` | `number` |
 | `ResponseDefinition` | Has `code`, `name`, `description`. |
@@ -550,6 +568,8 @@ import { protocolSession } from '@darkgrade/slate/protocol'
 
 </Accordion>
 
+</AccordionGroup>
+
 ## @darkgrade/slate/runtime
 
 <span className="label-meta">packages/slate/src/runtime/index.ts</span>
@@ -562,12 +582,14 @@ A bundler that honours the `browser` condition gets `runtime/browser` instead, t
 import { CameraRuntime } from '@darkgrade/slate/runtime'
 ```
 
+Guide: [Host cameras for other processes](/slate/guides/runtime)
+
 **Classes**
 
 | Export | What it is |
 | --- | --- |
 | `CameraRuntime` | One runtime per session-owning host. |
-| `HardwareBusyError` | Has `status`, `code`, `retryAfterMilliseconds`, `name`, `message`, `stack`, …. |
+| `HardwareBusyError` | An error with `status`, `code`, `retryAfterMilliseconds`. |
 | `HardwareCoordinator` | Cross-process camera ownership, with reentrant nested calls on the same operation. |
 | `HttpCameraClient` | Connect to the existing owning host. |
 | `OperationInputError` | A call's inputs do not match the operation's parameters; nothing was sent to a camera. |
@@ -591,7 +613,7 @@ import { CameraRuntime } from '@darkgrade/slate/runtime'
 | `CameraProvider` | Platform hosts supply the connected Camera and physical services, never a second MCP-owned session. |
 | `OperationFile` | A file an operation returned: a live-view frame, a preview, a photo's or a download's bytes. |
 | `OperationInput` | One call's inputs by parameter name, as an MCP client or the command line gave them. |
-| `OperationOutcome` | An operation's result, as the library returned it, with its bytes moved out into files. |
+| `OperationOutcome` | An operation's result, as Slate returned it, with its bytes moved out into files. |
 | `OperationParameter` | One input of an operation, the same on every surface: a named MCP argument, and on the CLI a positional argument when required, otherwise a flag. |
 | `OperationReply` | An operation's result as it crosses a process: JSON, with any bytes the host saved by path. |
 | `OwnershipStore` | Has `claimHardwareResource`, `heartbeatHardwareOwner`, `releaseHardwareOwner`, `hardwareOwners`. |
@@ -604,9 +626,7 @@ import { CameraRuntime } from '@darkgrade/slate/runtime'
 The runtime without any Node import: everything in `./runtime` except cross-process ownership.
 
 ```typescript
-import {
-    HttpCameraClient,
-} from '@darkgrade/slate/runtime/browser'
+import { HttpCameraClient } from '@darkgrade/slate/runtime/browser'
 ```
 
 **Classes**
@@ -614,7 +634,7 @@ import {
 | Export | What it is |
 | --- | --- |
 | `CameraRuntime` | One runtime per session-owning host. |
-| `HardwareBusyError` | Has `status`, `code`, `retryAfterMilliseconds`, `name`, `message`, `stack`, …. |
+| `HardwareBusyError` | An error with `status`, `code`, `retryAfterMilliseconds`. |
 | `HttpCameraClient` | Connect to the existing owning host. |
 | `OperationInputError` | A call's inputs do not match the operation's parameters; nothing was sent to a camera. |
 
@@ -636,7 +656,7 @@ import {
 | `CameraProvider` | Platform hosts supply the connected Camera and physical services, never a second MCP-owned session. |
 | `OperationFile` | A file an operation returned: a live-view frame, a preview, a photo's or a download's bytes. |
 | `OperationInput` | One call's inputs by parameter name, as an MCP client or the command line gave them. |
-| `OperationOutcome` | An operation's result, as the library returned it, with its bytes moved out into files. |
+| `OperationOutcome` | An operation's result, as Slate returned it, with its bytes moved out into files. |
 | `OperationParameter` | One input of an operation, the same on every surface: a named MCP argument, and on the CLI a positional argument when required, otherwise a flag. |
 | `OperationReply` | An operation's result as it crosses a process: JSON, with any bytes the host saved by path. |
 | `SurfaceOperation` | Has `mcpTool`, `cliCommand`, `immediate`, `readOnly`, `name`, `static`, …. |
@@ -650,14 +670,14 @@ The MCP server: one `camera_` tool per public Camera operation, generated from t
 ```typescript
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { HttpCameraClient } from '@darkgrade/slate/runtime'
-import {
-    createCameraMcpServer,
-} from '@darkgrade/slate/runtime/mcp'
+import { createCameraMcpServer } from '@darkgrade/slate/runtime/mcp'
 
 // Tools run on the cameras a host already holds.
 const client = new HttpCameraClient(hostUrl)
 await serveStdio(() => createCameraMcpServer(client))
 ```
+
+Guide: [MCP](/ai)
 
 **Functions**
 
@@ -687,9 +707,7 @@ await serveStdio(() => createCameraMcpServer(client))
 Cross-process camera ownership with leases and heartbeats, for a host with more than one process.
 
 ```typescript
-import {
-    HardwareCoordinator,
-} from '@darkgrade/slate/runtime/ownership'
+import { HardwareCoordinator } from '@darkgrade/slate/runtime/ownership'
 ```
 
 **Classes**
@@ -720,10 +738,10 @@ Diagnostics sharing for an application that embeds Slate: one shared queue per p
 Also importable as `@darkgrade/slate/telemetry/application`.
 
 ```typescript
-import {
-    createApplicationDiagnostics,
-} from '@darkgrade/slate/telemetry'
+import { createApplicationDiagnostics } from '@darkgrade/slate/telemetry'
 ```
+
+Guide: [Telemetry](/slate/guides/telemetry)
 
 **Functions**
 
@@ -761,7 +779,7 @@ import { validateBatch } from '@darkgrade/slate/telemetry/batch'
 | Export | What it is |
 | --- | --- |
 | `BATCH_SCHEMA` | `"darkgrade.diagnostic-batch/v2"` |
-| `DIAGNOSTICS_NOTICE` |  |
+| `DIAGNOSTICS_NOTICE` | 50 entries: `toString`, `charAt`, `charCodeAt`, `concat`, …. |
 | `MAXIMUM_BATCH_CAMERAS` | `16` |
 | `NOTICE_VERSION` | `"camera-diagnostics-90d/v1"` |
 
@@ -802,9 +820,7 @@ import {
 The protocol evidence a diagnostic entry can carry, and its validation.
 
 ```typescript
-import {
-    isSafeProtocolProperty,
-} from '@darkgrade/slate/telemetry/protocol'
+import { isSafeProtocolProperty } from '@darkgrade/slate/telemetry/protocol'
 ```
 
 **Functions**
@@ -820,9 +836,9 @@ import {
 | --- | --- |
 | `ObservedSetting` | Has `property`, `dataType`, `current`, `ageMilliseconds`. |
 | `ProtocolCategory` | `'operation' \| 'event' \| 'property' \| 'response'` |
-| `ProtocolEvidence` |  |
+| `ProtocolEvidence` | A computed type; its declaration is in `contribute/protocol.ts`. |
 | `ProtocolNumber` | `number \| string` |
-| `StatePhase` |  |
+| `StatePhase` | One of 8 names: `before-prepare`, `after-prepare`, `before-start`, `after-start`, …. |
 
 ## @darkgrade/slate/telemetry/schema
 
@@ -854,9 +870,9 @@ import {
 | `CONTACT_CONFIRMATION_MILLISECONDS` | How long an emailed confirmation link works. |
 | `DISCLOSURE` | `"protocol-metadata-only/v1"` |
 | `INSTALLATION_KEY` | `RegExp` |
-| `installationIdOf()` | `(key: string) => string` |
-| `installationKey()` | `(installationId: string, secret: string) => string` |
-| `isContributionId()` | `(value: unknown) => value is string` |
+| `installationIdOf()` | `(key)` |
+| `installationKey()` | `(installationId, secret)` |
+| `isContributionId()` | `(value)` |
 | `isLegacyArgumentText()` | Argument text as a collector from before 2026-12-02 accepts it. |
 | `isSafeArgumentText()` | A setting value as Slate spells it (`1/250`, `F2.8`, `IPB (Standard)`, Nikon's `Fine★`, a Canon movie record's label), never a path. |
 | `MAXIMUM_BODY_BYTES` | `number` |
@@ -884,9 +900,7 @@ import {
 Where Node keeps the sharing preference and saved diagnostics, and the shared Node queue.
 
 ```typescript
-import {
-    closeNodeDiagnostics,
-} from '@darkgrade/slate/telemetry/settings'
+import { closeNodeDiagnostics } from '@darkgrade/slate/telemetry/settings'
 ```
 
 **Functions**
@@ -897,7 +911,7 @@ import {
 | `flushNodeDiagnostics()` | Bounded final delivery for process owners; never used on the camera-operation path. |
 | `knownCameras()` | Remembers, per USB identity a host asked for, the manufacturer and model the camera reported when it last answered there. |
 | `localDiagnostics()` | Per-process rotation avoids cross-process append/rotation races. |
-| `nodeDiagnostics()` | One queue and identity shared by all Slate cameras in this process; CLI and Studio use the same file. |
+| `nodeDiagnostics()` | One queue and identity shared by all Slate cameras in this process; Studio and the CLI use the same file. |
 | `reportedFacts()` | Remembers, across processes, which unchanging protocol facts this installation already shared, so each camera connection does not upload the same inventory again. |
 | `saveDiagnosticProfile()` | `(profile) => string` |
 | `sharedSettings()` | `(directory?) => InstallationStore` |
@@ -906,8 +920,8 @@ import {
 
 | Export | What it is |
 | --- | --- |
-| `DEFAULT_TELEMETRY_URL` | `"https://darkgrade-telemetry-4ba4fvhf5a-uc.a.run.app"` |
-| `settingsDirectory()` | `() => string` |
+| `DEFAULT_TELEMETRY_URL` | `string`: a URL. |
+| `settingsDirectory()` | `()` |
 | `sharedKnownCameras()` | The installation's single record of which camera each USB identity last reported itself as. |
 | `sharedReportedFacts()` | The installation's single memory of protocol facts it has already shared. |
 | `telemetryEndpoint()` | An override changes the destination; opting out uses the saved preference or opt-out environment flags. |
@@ -919,42 +933,53 @@ import {
 The collector. Importing it connects no database and starts no service.
 
 ```typescript
-import {
-    cleanupInstallation,
-} from '@darkgrade/slate/telemetry/server'
+import { createTelemetry } from '@darkgrade/slate/telemetry/server'
 ```
 
-<Accordion title="Types (25)">
+**Classes**
 
 | Export | What it is |
 | --- | --- |
-| `cleanupInstallation` |  |
-| `cleanupWithdrawals` |  |
-| `CONTACT_CONFIRMATION_MILLISECONDS` |  |
-| `ContactMessage` |  |
-| `createTelemetry` |  |
-| `DAILY_BATCH_LIMIT` |  |
-| `Database` |  |
-| `diagnosticPattern` |  |
-| `exportMatrixPage` |  |
-| `exportReviewedPatterns` |  |
-| `InvalidMatrixCursor` |  |
-| `investigate` |  |
-| `MatrixExportChanged` |  |
-| `MatrixSource` |  |
-| `operatorApi` |  |
-| `ProtocolFinding` |  |
-| `resendContactSender` |  |
-| `RETENTION_DAYS` |  |
-| `reviewDiagnostic` |  |
-| `Row` |  |
-| `saveProtocolFinding` |  |
-| `TelemetryError` |  |
-| `TelemetryOptions` |  |
-| `Transaction` |  |
-| `withdrawInstallation` |  |
+| `InvalidMatrixCursor` | An error. |
+| `MatrixExportChanged` | An error. |
+| `TelemetryError` | An error with `status`, `retryAfterSeconds`. |
 
-</Accordion>
+**Functions**
+
+| Export | What it is |
+| --- | --- |
+| `cleanupInstallation()` | `(database, installId, maximumPages?) => Promise<boolean>` |
+| `cleanupWithdrawals()` | `(database) => Promise<{ cleaned: number; failed: number; more: boolean; }>` |
+| `createTelemetry()` | A single service stores diagnostics and consent state in Postgres. |
+| `diagnosticPattern()` | Deterministic validated diagnostics; a review label is independent of import eligibility. |
+| `exportMatrixPage()` | Import all validated diagnostics. |
+| `exportReviewedPatterns()` | Replace a downstream snapshot wholesale. |
+| `investigate()` | `(request, key, timeline) => Promise<Response>` |
+| `operatorApi()` | Server-to-server operator API. |
+| `resendContactSender()` | `(apiKey, from, request?)` |
+| `reviewDiagnostic()` | `(database, recordId, now?)` |
+| `saveProtocolFinding()` | Findings belong to original evidence. |
+| `withdrawInstallation()` | The operator route must authenticate separately before omitting the installation key hash. |
+
+**Constants**
+
+| Export | What it is |
+| --- | --- |
+| `CONTACT_CONFIRMATION_MILLISECONDS` | How long an emailed confirmation link works. |
+| `DAILY_BATCH_LIMIT` | `16384` |
+| `RETENTION_DAYS` | `number` |
+
+**Types**
+
+| Export | What it is |
+| --- | --- |
+| `ContactMessage` | Has `email`, `confirmationUrl`, `idempotencyKey`. |
+| `Database` | Has `transaction`, `get`, `list`, `matrixSources`. |
+| `MatrixSource` | Has `path`, `original`, `installation`, `reviewed`, `contact`, `research`. |
+| `ProtocolFinding` | Has `scope`, `category`, `code`, `name`, `summary`, `status`, …. |
+| `Row` | `{ path: string; data: Record<string, any> }` |
+| `TelemetryOptions` | Has `publicUrl`, `allowedOrigins`, `sendContact`, `now`, `dailyEnrollmentLimit`, `dailyBatchLimit`, …. |
+| `Transaction` | Has `get`, `set`, `delete`. |
 
 ## @darkgrade/slate/telemetry/postgres
 
@@ -963,9 +988,7 @@ import {
 The collector's Postgres database. Needs the optional peer dependency `pg`.
 
 ```typescript
-import {
-    postgresDatabase,
-} from '@darkgrade/slate/telemetry/postgres'
+import { postgresDatabase } from '@darkgrade/slate/telemetry/postgres'
 ```
 
 **Functions**
@@ -978,7 +1001,7 @@ import {
 
 | Export | What it is |
 | --- | --- |
-| `unidentifiedPurge` |  |
+| `unidentifiedPurge` | 2 entries: `marker`, `before`. |
 | `unidentifiedPurges` | One-time removal requested on 2026-11-14: events recorded with no camera identity before Slate learned to read it (the first commands of every connection that could not be matched to a session identity, and whole native Sony sessions). |
 
 ## Related

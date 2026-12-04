@@ -132,6 +132,7 @@ export function Search() {
                 {query.trim() && (
                     <>
                         <CommandList className="max-h-[min(60vh,480px)] px-1.5 pt-2 pb-1.5">
+                            {!index && <div className="px-3 py-6 text-center text-sm text-gray-500">Searching…</div>}
                             {results.length === 0 && index && (
                                 <div className="px-3 py-6 text-center text-sm text-gray-500">
                                     No results for &ldquo;{query}&rdquo;
@@ -168,7 +169,8 @@ export function Search() {
                                 </CommandItem>
                             ))}
                         </CommandList>
-                        <div className="flex items-center justify-between border-t border-hair px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400">
+                        {/* Keys to press: of no use where there is no keyboard. */}
+                        <div className="flex items-center justify-between border-t border-hair px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400 [@media(hover:none)]:hidden">
                             <div className="flex items-center gap-4">
                                 <Hint
                                     keys={[

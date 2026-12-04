@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { cameraControlDefinitions, type CameraControlId } from '@camera/controls'
 import { canonicalWords, cameraVocabulary, rejectedAliases, retiredValueSpellings, type CameraTerm } from '@camera/vocabulary'
 import { frameRateNames } from '@camera/settings/values'
 import { kebabCase, snakeCase } from '@runtime/operations'
@@ -14,7 +15,8 @@ import { kebabCase, snakeCase } from '@runtime/operations'
  * Committed as `src/runtime/camera-operations.ts`, so the source tree builds without running a
  * script (Matrix and the bench CI build `src` alone); `check:guards` fails when it is out of date.
  * Run `bun run --cwd packages/slate generate:operations` after changing a Camera method.
- * It also writes the docs' vocabulary page from `src/camera/vocabulary.ts`.
+ * It also writes the docs' vocabulary page from `src/camera/vocabulary.ts`, linking each name to the docs
+ * pages that exist (Functionality sections, the PTP reference): run it again after those pages change.
  */
 
 const packageDirectory = join(import.meta.dirname, '..')
@@ -184,120 +186,277 @@ export function cameraOperationsSource(): string {
     )
 }
 
-const brands = { ptp: 'PTP', canon: 'Canon', nikon: 'Nikon', sony: 'Sony' } as const
+const brands = { ptp: 'PTP', sony: 'Sony', canon: 'Canon', nikon: 'Nikon' } as const
+type Brand = keyof typeof brands
 const code = (text: string) => `\`${text}\``
-const cells = (values: readonly string[]) => values.join(' | ')
+const link = (text: string, href: string | undefined) => (href ? `[${text}](${href})` : text)
+const row = (values: readonly string[]) => `| ${values.join(' | ')} |`
+const pascal = (name: string) => name[0]!.toUpperCase() + name.slice(1)
 
-/** Each protocol name as its definition spells it, with its brand where the name does not say it. */
-function protocolCell(term: CameraTerm): string {
-    return (Object.keys(brands) as (keyof typeof brands)[])
-        .flatMap(brand =>
-            (term.protocol[brand] ?? []).map(name =>
-                brand === 'ptp' || name.toLowerCase().startsWith(brand) ? name : `${name} (${brands[brand]})`
-            )
-        )
-        .join(', ')
+const docsDirectory = join(packageDirectory, '../../apps/docs')
+const cameraPage = '/slate/getting_started/camera'
+const settingsPage = '/slate/reference/settings'
+const capabilities = '/functionality/connection#what-the-camera-can-do'
+const setAnySetting = '/functionality/connection#set-any-setting'
+
+/** Heading ids as the docs site assigns them (github-slugger): repeats on a page are numbered from 2. */
+function headingIds() {
+    const seen = new Map<string, number>()
+    return (heading: string) => {
+        const base = heading.replace(/`/g, '').toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replace(/ /g, '-')
+        const count = seen.get(base) ?? 0
+        seen.set(base, count + 1)
+        return count ? `${base}-${count + 1}` : base
+    }
+}
+
+const docsPage = (path: string) => readFileSync(join(docsDirectory, path), 'utf8').replace(/```[\s\S]*?```/g, '').split('\n')
+
+/**
+ * The Functionality section of each operation and setting, by the Slate reference it names: every section of
+ * `apps/docs/functionality/*.mdx` has a `Slate reference:` line linking the method or setting it shows. A
+ * setting's section is also found by its heading, which is the setting's label.
+ */
+function functionalitySections(): Map<string, { title: string; href: string }> {
+    const sections = new Map<string, { title: string; href: string }>()
+    const labels = new Map<string, string>(Object.values(cameraControlDefinitions).map(({ label }) => [label, `${settingsPage}#${headingIds()(label)}`]))
+    const directory = join(docsDirectory, 'functionality')
+    for (const file of existsSync(directory) ? readdirSync(directory).filter(name => name.endsWith('.mdx')).sort() : []) {
+        const id = headingIds()
+        let section: { title: string; href: string } | undefined
+        const add = (reference: string) => section && !sections.has(reference) && sections.set(reference, section)
+        for (const line of docsPage(`functionality/${file}`)) {
+            const heading = /^#{2,6} (.+)$/.exec(line)
+            if (heading) {
+                section = { title: heading[1]!, href: `/functionality/${file.replace(/\.mdx$/, '')}#${id(heading[1]!)}` }
+                if (labels.has(section.title)) add(labels.get(section.title)!)
+            }
+            const references = line.split('Slate reference:')[1]
+            for (const [, reference] of references?.matchAll(/\]\((\/slate\/[^)]+)\)/g) ?? []) add(reference!)
+        }
+    }
+    return sections
+}
+
+/** Each definition the PTP reference lists, by brand and name, with the page and anchor of its entry. */
+function protocolEntries(): Record<Brand, Map<string, string>> {
+    const reference = join(docsDirectory, 'slate/ptp-reference')
+    const entries = { ptp: new Map(), sony: new Map(), canon: new Map(), nikon: new Map() } as Record<Brand, Map<string, string>>
+    for (const brand of Object.keys(brands) as Brand[]) {
+        const folder = brand === 'ptp' ? '' : `vendors/${brand}/`
+        if (!existsSync(join(reference, folder))) continue
+        // Operations before properties before events, so a name two kinds share reads as the operation.
+        const rank = (file: string) => ['operation', 'property', 'event'].findIndex(kind => file.includes(kind))
+        const files = readdirSync(join(reference, folder)).filter(name => name.endsWith('-definitions.mdx'))
+        for (const file of files.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))) {
+            const id = headingIds()
+            for (const line of docsPage(`slate/ptp-reference/${folder}${file}`)) {
+                const heading = /^## ((\S+) \(`0x[0-9a-f]+`\))$/i.exec(line)
+                if (!heading) continue
+                const href = `/slate/ptp-reference/${folder}${file.replace(/\.mdx$/, '')}#${id(heading[1]!)}`
+                if (!entries[brand].has(heading[2]!)) entries[brand].set(heading[2]!, href)
+            }
+        }
+    }
+    return entries
 }
 
 /** The docs page listing the vocabulary, generated from `src/camera/vocabulary.ts`. */
 export function vocabularyPageSource(): string {
     const terms = cameraVocabulary()
+    const sections = functionalitySections()
+    const entries = protocolEntries()
+    const words = (term: CameraTerm, shown: string) => term.aliases.filter(alias => alias.toLowerCase() !== shown.toLowerCase()).join(', ')
+
+    /** What a row calls its operation or setting: the Functionality heading (a setting's label), its section and its Slate reference. */
+    const shown = (term: CameraTerm) => {
+        const method = term.name === 'discover' ? 'Camera.discover' : term.name
+        const label = term.kind === 'setting' ? (term.summary ?? term.name) : undefined
+        const reference = label ? `${settingsPage}#${headingIds()(label)}` : `${cameraPage}#${method.replace('.', '').toLowerCase()}`
+        const section = sections.get(reference)
+        const title = label ?? section?.title ?? pascal(term.name.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`))
+        return { title, name: link(code(label ? term.name : method), reference), section: link(title, section?.href) }
+    }
+
+    /** A term's protocol names by brand, each linked to its PTP reference entry where the reference has one. */
+    const protocolRow = (term: CameraTerm): string[] => {
+        const lines = (Object.keys(brands) as Brand[]).flatMap(brand => {
+            const names = term.protocol[brand] ?? []
+            const found = (name: string) => entries[brand].get(name) ?? entries[brand].get(`${brands[brand]}${name}`)
+            return names.length ? [`**${brands[brand]}** ${names.map(name => link(code(name), found(name))).join(', ')}`] : []
+        })
+        return lines.length ? [row([shown(term).title, lines.join('<br/>')])] : []
+    }
+    const protocolTable = (title: string, intro: string, kind: 'operation' | 'setting') => [
+        `<Accordion title="${title}">`,
+        '',
+        intro,
+        '',
+        `| ${pascal(kind)} | Protocol names |`,
+        '| --- | --- |',
+        ...terms.filter(term => term.kind === kind).flatMap(protocolRow),
+        '',
+        '</Accordion>',
+    ]
+
     const operations = terms.filter(term => term.kind === 'operation').map(term => {
-        const cli = term.names.find(name => name.includes(' ') || name === 'cameras')
-        const library = term.name === 'on' || term.name === 'off'
-        return `| ${cells([
-            code(term.name),
-            library ? 'library only' : code(`camera_${snakeCase(term.name)}`),
-            cli ? code(`darkgrade ${cli}`) : library ? '' : code(`darkgrade camera ${kebabCase(term.name)}`),
-            term.aliases.join(', '),
-            protocolCell(term),
-        ])} |`
+        const { title, name, section } = shown(term)
+        const command = term.names.find(surface => surface.includes(' ') || surface === 'cameras')
+        // Only the names that do not follow the spelling rule are written out.
+        const other = libraryOnlyMethods.has(term.name)
+            ? command ? `no MCP tool · CLI ${code(`darkgrade ${command}`)}` : 'Slate only'
+            : command ? `CLI ${code(`darkgrade ${command}`)}` : ''
+        return row([section, `${name}${other && ` · ${other}`}<br/>${words(term, title)}`])
     })
     const settings = terms.filter(term => term.kind === 'setting').map(term => {
-        const words = snakeCase(term.name), kebab = kebabCase(term.name)
-        return `| ${cells([
-            code(term.name),
-            term.names.slice(1).map(code).join(' / '),
-            `${code(`camera_get_${words}`)} / ${code(`camera_set_${words}`)}`,
-            `${code(`darkgrade camera get-${kebab}`)} / ${code(`set-${kebab}`)}`,
-            term.aliases.join(', '),
-            protocolCell(term),
-        ])} |`
+        const { title, name, section } = shown(term)
+        return row([section, `${name}<br/>${words(term, title)}`])
     })
     // Tools and commands beside the Camera operations: the benchmark tool, the CLI's own groups and helpers.
-    const surfaces = terms.filter(term => term.kind === 'surface').map(term => {
-        const tool = term.names.find(name => name.startsWith('camera_'))
-        const command = term.names.find(name => !name.startsWith('camera_'))
-        return `| ${cells([tool ? code(tool) : '', command ? code(`darkgrade ${command}`) : '', term.summary ?? '', term.aliases.join(', ')])} |`
-    })
-    const rates = Object.entries(frameRateNames).map(([hundredths, name]) => `| ${cells([code(name), `${(Number(hundredths) / 100).toFixed(2)} fps`])} |`)
+    const surfaces = terms.filter(term => term.kind === 'surface').map(term =>
+        row([
+            term.names.map(name => code(name.startsWith('camera_') ? name : `darkgrade ${name}`)).join('<br/>'),
+            `${term.summary}.${term.aliases.length ? ` Also called ${term.aliases.map(alias => `*${alias}*`).join(', ')}.` : ''}`,
+        ])
+    )
+    const rates = Object.values(frameRateNames).map(code).join(', ')
     const retired = Object.entries(retiredValueSpellings).flatMap(([setting, spellings]) =>
-        Object.entries(spellings).map(([old, now]) => `| ${cells([code(setting), code(old), code(now)])} |`))
-    const refused = Object.entries(rejectedAliases).map(([word, why]) => `| ${cells([word, why])} |`)
-    const words = Object.entries(canonicalWords).map(([word, synonyms]) => `| ${cells([word, synonyms.join(', ')])} |`)
+        [...new Set(Object.values(spellings))].map(now => {
+            const old = Object.keys(spellings).filter(spelling => spellings[spelling] === now).map(code)
+            return `- ${link(code(setting), sections.get(`${settingsPage}#${headingIds()(cameraControlDefinitions[setting as CameraControlId]?.label ?? setting)}`)?.href)}: ${old.join(' and ')} ${old.length > 1 ? 'are' : 'is'} now ${code(now)}.`
+        }))
+    const refused = Object.entries(rejectedAliases).map(([word, why]) => row([word, why]))
+    const matched = Object.entries(canonicalWords).map(([word, synonyms]) => row([word, synonyms.join(', ')]))
+    const example = { operation: 'takePhoto', setting: 'whiteBalance' }
+    const spelled = (name: string) => [code(`camera_${snakeCase(name)}`), code(`darkgrade camera ${kebabCase(name)}`), code(`${name}()`)]
+    const [operationNames, getterNames, setterNames] = [example.operation, `get${pascal(example.setting)}`, `set${pascal(example.setting)}`].map(spelled)
     return [
         '---',
         'title: "Vocabulary"',
-        'description: "One name for each camera operation and setting on every brand, and the other words for it."',
+        'description: "Find the MCP tool, CLI command and Slate method for any camera word, including each brand\'s own."',
+        'eyebrow: "For developers"',
         '---',
         '',
         "{/* Generated from packages/slate/src/camera/vocabulary.ts by `bun run --cwd packages/slate generate:operations`. Do not edit. */}",
         '',
-        'Slate has one name for each thing a camera does, the same on every brand: the library method, the MCP tool and the CLI command share it. ' +
-            "A brand's own word is listed beside it, so look a word up here before adding a command: if it is listed, use that command. " +
-            'An alias only finds the command; it does not make an operation available on a camera.',
+        'Slate has one name for each thing a camera does, the same on every brand. ' +
+            'Search this page for the word you know, such as *half press*, *SteadyShot* or *kelvin*: its row has the name.',
+        '',
+        `A word here only finds the name. Whether your camera can do it is in [what the camera can do](${capabilities}).`,
+        '',
+        '## One name, spelled for each product',
+        '',
+        `A name is snake_case after \`camera_\` as an MCP tool, kebab-case after \`darkgrade camera\` in the CLI, and camelCase in Slate. A setting has a getter and a setter. Here are ${code(example.operation)} and the ${code(example.setting)} setting:`,
+        '',
+        '| Product | Spelling |',
+        '| --- | --- |',
+        ...(['MCP', 'CLI', 'Slate'] as const).map((product, index) =>
+            row([
+                link(product, ['/ai/tools', '/cli/commands', cameraPage][index]),
+                `${operationNames![index]}<br/>${getterNames![index]}, ${setterNames![index]}`,
+            ])
+        ),
+        '',
+        'The tables below give the Slate name and write out the few names that differ. ' +
+            'In Studio you click or say it: the first link in each row shows how, beside the other three products.',
+        '',
+        'The other words work where you type them:',
+        '',
+        "- **MCP.** Each camera tool's description lists these words, so an AI app can find the tool by any of them.",
+        '- **CLI.** Type another word for a command and the error names the one to use: ' +
+            '`darkgrade camera half-press` answers `Use "darkgrade camera autofocus"`.',
         '',
         '## Operations',
         '',
-        '| Operation | MCP tool | CLI | Also called | Protocol |',
-        '| --- | --- | --- | --- | --- |',
+        '| Operation | Name, also called |',
+        '| --- | --- |',
         ...operations,
+        '',
+        ...protocolTable(
+            'Protocol names behind each operation',
+            'The PTP operations, properties and events behind each method, as Slate names them. A linked name has an entry in the [PTP reference](/slate/ptp-reference).',
+            'operation'
+        ),
         '',
         '## Settings',
         '',
-        'Every setting is also `setControl(id, value)`, `camera_set_control` and `darkgrade camera set-control`.',
+        `Each setting has an id. Its getter, setter, tools and commands are spelled from it as above, and [set any setting](${setAnySetting}) takes the id itself.`,
         '',
-        '| Setting | Library | MCP tools | CLI | Also called | Protocol |',
-        '| --- | --- | --- | --- | --- | --- |',
+        '| Setting | Id, also called |',
+        '| --- | --- |',
         ...settings,
+        '',
+        ...protocolTable(
+            'Protocol properties behind each setting',
+            'The PTP properties each setting reads and writes, as Slate names them. A linked name has an entry in the [PTP reference](/slate/ptp-reference).',
+            'setting'
+        ),
         '',
         '## Tools and commands',
         '',
-        'Beside the camera operations: the benchmark, and the CLI commands for diagnostics sharing and the CLI itself.',
+        'Beside the camera operations: the benchmark, and the CLI commands for diagnostics sharing and the CLI itself. ' +
+            'The [tool reference](/ai/tools) and the [command reference](/cli/commands) have their inputs.',
         '',
-        '| MCP tool | CLI | Does | Also called |',
-        '| --- | --- | --- | --- |',
+        '| Tool or command | Does |',
+        '| --- | --- |',
         ...surfaces,
         '',
         '## Values',
         '',
-        'A value has one name too. Frame rates are named by their frequency, as Sony spells them (23.98p is 24000/1001):',
+        `A value has one name too. ${link('Frame rates', sections.get(`${settingsPage}#frame-rate`)?.href)} are named by their frequency, as Sony spells them:`,
         '',
-        '| Frame rate | Frequency |',
-        '| --- | --- |',
-        ...rates,
+        `${rates}.`,
         '',
-        'A camera menu\'s "24p" or "30p" is usually 23.98p or 29.97p; a true 24.00 fps is `24.00p`.',
+        '`23.98p` is 24000/1001 frames a second. A camera menu\'s "24p" or "30p" is usually `23.98p` or `29.97p`; a true 24.00 fps is `24.00p`.',
         '',
-        'Spellings retired for another name of the same value. The vocabulary guard fails if a setting offers one:',
+        'Some spellings were retired for another name of the same value:',
         '',
-        '| Setting | Retired | Use |',
-        '| --- | --- | --- |',
         ...retired,
         '',
-        'Words refused as aliases, because each already names something else:',
+        '## Words',
+        '',
+        'A name that is not listed is still found when its words mean the same. ' +
+            'Names are compared word by word after the words below are replaced, so `capturePicture` reads as `takePhoto`.',
+        '',
+        '<Accordion title="Words Slate reads as the same">',
+        '',
+        '| Slate says | For |',
+        '| --- | --- |',
+        ...matched,
+        '',
+        '</Accordion>',
+        '',
+        '<Accordion title="Adding a name (contributors)">',
+        '',
+        'Look a word up here before you add a method, tool, command or setting. ' +
+            'If a row has it, add the word to that row in `packages/slate/src/camera/vocabulary.ts` ' +
+            "(a setting's words are in `controls.ts` beside it) instead of adding a name.",
+        '',
+        '`bun run --cwd packages/slate check:guards` fails when a published name only rewords an existing one, ' +
+            'when a setting offers a retired spelling, and when a term takes one of these refused words:',
         '',
         '| Word | Why |',
         '| --- | --- |',
         ...refused,
         '',
-        '## Words',
+        '</Accordion>',
         '',
-        'Names are compared word by word after these are replaced, so `capturePicture` reads as `takePhoto`.',
+        '## Related',
         '',
-        '| Slate says | For |',
-        '| --- | --- |',
-        ...words,
+        '<CardGroup cols={2}>',
+        `<Card title="Camera API" icon="code" href="${cameraPage}">`,
+        'Every method with its signature, result and errors.',
+        '</Card>',
+        `<Card title="Settings reference" icon="sliders" href="${settingsPage}">`,
+        'Every setting id with its values.',
+        '</Card>',
+        '<Card title="Tool reference" icon="sparkles" href="/ai/tools">',
+        'Every MCP tool and its arguments.',
+        '</Card>',
+        '<Card title="Command reference" icon="terminal" href="/cli/commands">',
+        'Every CLI command and its flags.',
+        '</Card>',
+        '</CardGroup>',
         '',
     ].join('\n')
 }

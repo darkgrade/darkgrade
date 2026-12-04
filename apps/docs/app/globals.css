@@ -266,6 +266,24 @@ body {
     .typeset .typeset-scroll :where(td, th) {
         vertical-align: top;
     }
+    /* A name in a cell is one piece: it moves to the next line whole, and breaks (at its joints, which the cell
+       marks) only when it is wider than the column. */
+    .typeset .typeset-scroll :where(td) :where(code) {
+        display: inline-block;
+        max-width: 100%;
+        line-height: 1.3;
+    }
+    /* A link's underline does not reach into an inline block, so a linked name draws its own. */
+    .typeset .typeset-scroll :where(td a) :where(code) {
+        text-decoration: underline var(--hair-strong);
+        text-underline-offset: 3px;
+    }
+    .typeset .typeset-scroll :where(td a:hover) :where(code) {
+        text-decoration-color: currentColor;
+    }
+    .dark .typeset .typeset-scroll :where(td a) :where(code) {
+        text-decoration-color: rgb(245 205 138 / 0.5);
+    }
     .typeset .typeset-scroll :where(td:first-child) :where(code) {
         white-space: nowrap;
     }
@@ -275,10 +293,15 @@ body {
         }
     }
     @media (max-width: 639px) {
-        /* On a phone a long identifier breaks rather than pushing the table sideways. */
+        /* On a phone a long identifier breaks at its joints (the cell marks them) rather than pushing the table
+           sideways, and mid-word only when a part alone is wider than the cell. */
         .typeset .typeset-scroll :where(td) :where(code) {
             white-space: normal;
-            overflow-wrap: anywhere;
+            overflow-wrap: break-word;
+        }
+        /* A heading of several words wraps too: in spaced capitals it would hold its column wider than its cells. */
+        .typeset .typeset-scroll :where(thead th) {
+            white-space: normal;
         }
         .typeset .typeset-scroll :where(td) {
             min-width: 4.5rem;
@@ -289,8 +312,9 @@ body {
         .typeset .typeset-scroll :where(td:last-child:nth-child(n + 2)) {
             min-width: 10rem;
         }
-        .typeset .typeset-scroll :where(td:last-child:nth-child(n + 3)) {
-            min-width: 12.5rem;
+        /* A lone code chip in the first column (a name, a code such as 0x1000) stays whole. */
+        .typeset .typeset-scroll :where(td:first-child) > :where(code:only-child) {
+            white-space: nowrap;
         }
     }
     .typeset :where(h1, h2, h3, h4) {
@@ -309,6 +333,13 @@ body {
         border-top: 0;
         padding-top: 0;
     }
+    /* A phone's flow is a size larger; its section breaks keep to about a line and a half each side of the rule. */
+    @media (max-width: 639px) {
+        #content.typeset > :where(h2:not(:first-child)) {
+            padding-top: var(--typeset-flow);
+            margin-top: calc(var(--typeset-flow) * 1.15);
+        }
+    }
     .typeset :where(h3) {
         font-size: 1.1875em;
         letter-spacing: -0.02em;
@@ -321,6 +352,18 @@ body {
         letter-spacing: var(--tracking-meta);
         text-transform: uppercase;
         color: var(--g500);
+    }
+    /* Code in a heading (a method, a code: "WhiteBalance (0x5005)") is plain mono in the heading's colour, with no
+       chip: a padded box inside brackets reads "( 0x5005 )". Fragment Mono has one weight, so it is not emboldened. */
+    .typeset :where(h1, h2, h3, h4) :where(code),
+    .dark .typeset :where(h1, h2, h3, h4) :where(code) {
+        background: none;
+        padding: 0;
+        border-radius: 0;
+        color: inherit;
+        font-size: 0.92em;
+        font-weight: 400;
+        letter-spacing: -0.02em;
     }
     .typeset :where(h4) + :where(*) {
         margin-top: 0.75rem;
@@ -395,6 +438,15 @@ body {
     }
 }
 
+/* Previous and Next on a phone: a long title takes a second line rather than an ellipsis. */
+@media (max-width: 639px) {
+    #pagination .truncate {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+    }
+}
+
 /* Headings carry a link to themselves on hover, in the gutter, as Mintlify's do. */
 #content :is(h2, h3, h4) {
     position: relative;
@@ -441,6 +493,18 @@ body {
     scrollbar-color: var(--g300) transparent;
 }
 .dark .scroll-thin:hover {
+    scrollbar-color: var(--g700) transparent;
+}
+
+/* The outline scrolls by itself on a long page, with the same quiet thumb. */
+.toc-column > div {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+.toc-column > div:hover {
+    scrollbar-color: var(--g300) transparent;
+}
+.dark .toc-column > div:hover {
     scrollbar-color: var(--g700) transparent;
 }
 
@@ -576,6 +640,22 @@ body:has([data-custom-page]) #content-container {
     overflow-x: hidden;
 }
 
+/* Mermaid names its text .label, which is also the site's micro-label utility. Inside a diagram it is plain text,
+   both where Mermaid measures it (a scratch svg in the body) and where it is shown, so boxes fit their words. */
+svg[id^='mermaid-'] .label,
+svg[id^='mermaid-'] .edgeLabel {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+svg[id^='mermaid-'] .node rect {
+    rx: 8px;
+    ry: 8px;
+}
+
 /* Code is read character by character: no ligatures (a mono "-<" must not become an arrow). */
 code,
 pre,
@@ -586,15 +666,44 @@ kbd {
         'calt' 0;
 }
 
-/* Words to say or ask (a text fence) wrap like prose; code keeps its lines. */
-.code-block pre[data-language='text'] {
+/* Words to click, say or ask (a text fence the code block marks as prose) are set like the page; a terminal's
+   output in a text fence keeps its columns. In prose a tool call's line (→ camera_take_photo {}) stays code. */
+.code-block pre[data-prose] {
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     line-height: 1.65rem;
+}
+.code-block pre[data-prose] code {
+    font-family: inherit;
+    font-size: inherit;
+}
+.code-block pre[data-prose],
+.code-block pre[data-prose] span {
     color: var(--g800);
 }
-.dark .code-block pre[data-language='text'] {
+.dark .code-block pre[data-prose],
+.dark .code-block pre[data-prose] span {
     color: var(--g300);
+}
+.code-block pre[data-prose] .call,
+.code-block pre[data-prose] .call span {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--g600);
+}
+.dark .code-block pre[data-prose] .call,
+.dark .code-block pre[data-prose] .call span {
+    color: var(--g400);
+}
+
+/* On a phone the page's words stay at the size of its tables, cards and callouts (typeset alone would step them up),
+   so a page reads as one scale and runs shorter. */
+@layer components {
+    @media (max-width: 47.99rem) {
+        #content.typeset {
+            font-size: 1rem;
+        }
+    }
 }

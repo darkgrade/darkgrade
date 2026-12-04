@@ -5,12 +5,14 @@ description: "Get Darkgrade Studio on your Mac, plug in a Sony, Canon or Nikon c
 eyebrow: "For creatives"
 ---
 
-Studio is the Mac app that runs your camera from your desk. Plug the camera in and you see what it sees, change its settings, take photos, record video and copy files off the card, with the mouse, the keyboard or your voice. There is nothing to type and nothing to configure.
+Studio is the Mac app that runs your camera from your desk. Plug the camera in and you see what it sees, change its settings, take photos, record video and copy files off the card, with the mouse, the keyboard or your voice.
 
 <Button href="https://darkgrade.com/download" icon="download" note="Apple silicon Mac">Download Studio for Mac</Button>
 
+Studio is in alpha and the download is not public yet. Ask for a build on [Discord](https://discord.gg/fbDbdJv9dX).
+
 <Steps>
-  <Step title="Open Studio">
+  <Step title="Download and open Studio">
     Download Studio and open it. It needs a Mac with Apple silicon.
   </Step>
   <Step title="Plug in your camera">
@@ -25,7 +27,7 @@ Studio is the Mac app that runs your camera from your desk. Plug the camera in a
     The sidebar on the left has the camera's settings: **Shutter**, **Aperture**, **ISO**, **White balance** and more. Click one and pick a value. The camera changes straight away and the picture follows.
   </Step>
   <Step title="Say it instead">
-    Click the microphone under the picture and say *“set ISO to 800”* or *“take a photo”*. The first time, Studio sets voice up with a one-time download. [Voice control](/studio/voice) lists what you can say.
+    Click the microphone under the picture and say *“set ISO to 800”* or *“a bit brighter”*. The first time, click **Set up voice** for a one-time download. [Voice control](/studio/voice) lists what you can say.
   </Step>
 </Steps>
 
@@ -42,7 +44,7 @@ Studio is the Mac app that runs your camera from your desk. Plug the camera in a
 
 <Accordion title="Build from source (developers)">
 
-Studio is in the [Darkgrade repository](https://github.com/darkgrade/darkgrade) under `apps/studio`. You need an Apple silicon Mac and [Bun](https://bun.sh).
+Studio is in the [Darkgrade repository](https://github.com/darkgrade/darkgrade) under `apps/studio`. You need an Apple silicon Mac and [Bun](https://bun.sh); voice also needs Python 3.11.
 
 ```bash
 git clone https://github.com/darkgrade/darkgrade

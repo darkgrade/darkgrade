@@ -19,53 +19,53 @@ genericPropertyRegistry.ImageSize.code // 0x5003
 
 <Accordion title="All 45 properties">
 
-| Property | Code | Access | Description |
-| --- | --- | --- | --- |
-| [Undefined](#undefined-0x5000) | `0x5000` | Read | Undefined property |
-| [BatteryLevel](#batterylevel-0x5001) | `0x5001` | Read | Battery level percentage |
-| [FunctionalMode](#functionalmode-0x5002) | `0x5002` | Read, write | Functional mode of device |
-| [ImageSize](#imagesize-0x5003) | `0x5003` | Read, write | Image dimensions |
-| [CompressionSetting](#compressionsetting-0x5004) | `0x5004` | Read, write | Compression level |
-| [WhiteBalance](#whitebalance-0x5005) | `0x5005` | Read, write | White balance setting |
-| [RGBGain](#rgbgain-0x5006) | `0x5006` | Read, write | RGB gain values |
-| [FNumber](#fnumber-0x5007) | `0x5007` | Read, write | F-stop number (aperture) |
-| [FocalLength](#focallength-0x5008) | `0x5008` | Read, write | Focal length in mm |
-| [FocusDistance](#focusdistance-0x5009) | `0x5009` | Read, write | Focus distance in mm |
-| [FocusMode](#focusmode-0x500a) | `0x500a` | Read, write | Focus mode |
-| [ExposureMeteringMode](#exposuremeteringmode-0x500b) | `0x500b` | Read, write | Exposure metering mode |
-| [FlashMode](#flashmode-0x500c) | `0x500c` | Read, write | Flash mode |
-| [ExposureTime](#exposuretime-0x500d) | `0x500d` | Read, write | Exposure time (shutter speed) |
-| [ExposureProgramMode](#exposureprogrammode-0x500e) | `0x500e` | Read, write | Exposure program mode |
-| [ExposureIndex](#exposureindex-0x500f) | `0x500f` | Read, write | ISO speed |
-| [ExposureBiasCompensation](#exposurebiascompensation-0x5010) | `0x5010` | Read, write | Exposure bias compensation |
-| [DateTime](#datetime-0x5011) | `0x5011` | Read, write | Device date and time |
-| [CaptureDelay](#capturedelay-0x5012) | `0x5012` | Read, write | Capture delay in milliseconds |
-| [StillCaptureMode](#stillcapturemode-0x5013) | `0x5013` | Read, write | Still capture mode |
-| [Contrast](#contrast-0x5014) | `0x5014` | Read, write | Contrast setting |
-| [Sharpness](#sharpness-0x5015) | `0x5015` | Read, write | Sharpness setting |
-| [DigitalZoom](#digitalzoom-0x5016) | `0x5016` | Read, write | Digital zoom factor |
-| [EffectMode](#effectmode-0x5017) | `0x5017` | Read, write | Effect mode |
-| [BurstNumber](#burstnumber-0x5018) | `0x5018` | Read, write | Number of burst shots |
-| [BurstInterval](#burstinterval-0x5019) | `0x5019` | Read, write | Burst interval in milliseconds |
-| [TimelapseNumber](#timelapsenumber-0x501a) | `0x501a` | Read, write | Number of timelapse shots |
-| [TimelapseInterval](#timelapseinterval-0x501b) | `0x501b` | Read, write | Timelapse interval in milliseconds |
-| [FocusMeteringMode](#focusmeteringmode-0x501c) | `0x501c` | Read, write | Focus metering mode |
-| [UploadURL](#uploadurl-0x501d) | `0x501d` | Read, write | Upload URL |
-| [Artist](#artist-0x501e) | `0x501e` | Read, write | Artist name |
-| [CopyrightInfo](#copyrightinfo-0x501f) | `0x501f` | Read, write | Copyright information |
-| [SupportedStreams](#supportedstreams-0x5020) | `0x5020` | Read | Supported streams bitmask (PTP v1.1) |
-| [EnabledStreams](#enabledstreams-0x5021) | `0x5021` | Read, write | Enabled streams bitmask (PTP v1.1) |
-| [VideoFormat](#videoformat-0x5022) | `0x5022` | Read, write | Video format (FOURCC code) (PTP v1.1) |
-| [VideoResolution](#videoresolution-0x5023) | `0x5023` | Read, write | Video resolution (e.g., "320x240") (PTP v1.1) |
-| [VideoQuality](#videoquality-0x5024) | `0x5024` | Read, write | Video quality level (PTP v1.1) |
-| [VideoFrameRate](#videoframerate-0x5025) | `0x5025` | Read, write | Video frame interval in microseconds (PTP v1.1) |
-| [VideoContrast](#videocontrast-0x5026) | `0x5026` | Read, write | Video contrast level (PTP v1.1) |
-| [VideoBrightness](#videobrightness-0x5027) | `0x5027` | Read, write | Video brightness level (PTP v1.1) |
-| [AudioFormat](#audioformat-0x5028) | `0x5028` | Read, write | Audio format code from RIFF specification (PTP v1.1) |
-| [AudioBitrate](#audiobitrate-0x5029) | `0x5029` | Read, write | Audio bitrate in bits per second (PTP v1.1) |
-| [AudioSamplingRate](#audiosamplingrate-0x502a) | `0x502a` | Read, write | Audio sampling rate in hertz (PTP v1.1) |
-| [AudioBitPerSample](#audiobitpersample-0x502b) | `0x502b` | Read, write | Audio bits per sample (PTP v1.1) |
-| [AudioVolume](#audiovolume-0x502c) | `0x502c` | Read, write | Audio volume level (PTP v1.1) |
+| Property | Description |
+| --- | --- |
+| [`Undefined`](#undefined-0x5000) | `0x5000` Undefined property. |
+| [`BatteryLevel`](#batterylevel-0x5001) | `0x5001` Battery level percentage. |
+| [`FunctionalMode`](#functionalmode-0x5002) | `0x5002` Functional mode of device. |
+| [`ImageSize`](#imagesize-0x5003) | `0x5003` Image dimensions. |
+| [`CompressionSetting`](#compressionsetting-0x5004) | `0x5004` Compression level. |
+| [`WhiteBalance`](#whitebalance-0x5005) | `0x5005` White balance setting. |
+| [`RGBGain`](#rgbgain-0x5006) | `0x5006` RGB gain values. |
+| [`FNumber`](#fnumber-0x5007) | `0x5007` F-stop number (aperture). |
+| [`FocalLength`](#focallength-0x5008) | `0x5008` Focal length in mm. |
+| [`FocusDistance`](#focusdistance-0x5009) | `0x5009` Focus distance in mm. |
+| [`FocusMode`](#focusmode-0x500a) | `0x500a` Focus mode. |
+| [`ExposureMeteringMode`](#exposuremeteringmode-0x500b) | `0x500b` Exposure metering mode. |
+| [`FlashMode`](#flashmode-0x500c) | `0x500c` Flash mode. |
+| [`ExposureTime`](#exposuretime-0x500d) | `0x500d` Exposure time (shutter speed). |
+| [`ExposureProgramMode`](#exposureprogrammode-0x500e) | `0x500e` Exposure program mode. |
+| [`ExposureIndex`](#exposureindex-0x500f) | `0x500f` ISO speed. |
+| [`ExposureBiasCompensation`](#exposurebiascompensation-0x5010) | `0x5010` Exposure bias compensation. |
+| [`DateTime`](#datetime-0x5011) | `0x5011` Device date and time. |
+| [`CaptureDelay`](#capturedelay-0x5012) | `0x5012` Capture delay in milliseconds. |
+| [`StillCaptureMode`](#stillcapturemode-0x5013) | `0x5013` Still capture mode. |
+| [`Contrast`](#contrast-0x5014) | `0x5014` Contrast setting. |
+| [`Sharpness`](#sharpness-0x5015) | `0x5015` Sharpness setting. |
+| [`DigitalZoom`](#digitalzoom-0x5016) | `0x5016` Digital zoom factor. |
+| [`EffectMode`](#effectmode-0x5017) | `0x5017` Effect mode. |
+| [`BurstNumber`](#burstnumber-0x5018) | `0x5018` Number of burst shots. |
+| [`BurstInterval`](#burstinterval-0x5019) | `0x5019` Burst interval in milliseconds. |
+| [`TimelapseNumber`](#timelapsenumber-0x501a) | `0x501a` Number of timelapse shots. |
+| [`TimelapseInterval`](#timelapseinterval-0x501b) | `0x501b` Timelapse interval in milliseconds. |
+| [`FocusMeteringMode`](#focusmeteringmode-0x501c) | `0x501c` Focus metering mode. |
+| [`UploadURL`](#uploadurl-0x501d) | `0x501d` Upload URL. |
+| [`Artist`](#artist-0x501e) | `0x501e` Artist name. |
+| [`CopyrightInfo`](#copyrightinfo-0x501f) | `0x501f` Copyright information. |
+| [`SupportedStreams`](#supportedstreams-0x5020) | `0x5020` Supported streams bitmask (PTP v1.1). |
+| [`EnabledStreams`](#enabledstreams-0x5021) | `0x5021` Enabled streams bitmask (PTP v1.1). |
+| [`VideoFormat`](#videoformat-0x5022) | `0x5022` Video format (FOURCC code) (PTP v1.1). |
+| [`VideoResolution`](#videoresolution-0x5023) | `0x5023` Video resolution (e.g., "320x240") (PTP v1.1). |
+| [`VideoQuality`](#videoquality-0x5024) | `0x5024` Video quality level (PTP v1.1). |
+| [`VideoFrameRate`](#videoframerate-0x5025) | `0x5025` Video frame interval in microseconds (PTP v1.1). |
+| [`VideoContrast`](#videocontrast-0x5026) | `0x5026` Video contrast level (PTP v1.1). |
+| [`VideoBrightness`](#videobrightness-0x5027) | `0x5027` Video brightness level (PTP v1.1). |
+| [`AudioFormat`](#audioformat-0x5028) | `0x5028` Audio format code from RIFF specification (PTP v1.1). |
+| [`AudioBitrate`](#audiobitrate-0x5029) | `0x5029` Audio bitrate in bits per second (PTP v1.1). |
+| [`AudioSamplingRate`](#audiosamplingrate-0x502a) | `0x502a` Audio sampling rate in hertz (PTP v1.1). |
+| [`AudioBitPerSample`](#audiobitpersample-0x502b) | `0x502b` Audio bits per sample (PTP v1.1). |
+| [`AudioVolume`](#audiovolume-0x502c) | `0x502c` Audio volume level (PTP v1.1). |
 
 </Accordion>
 
@@ -91,7 +91,9 @@ Functional mode of device.
 
 Image dimensions.
 
-**Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write · **Camera API** [`photoSize`](/functionality/photos#photo-size) setting
+**Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
+
+**Camera API** [`photoSize`](/slate/reference/settings#photo-size) setting ([Photo size](/functionality/photos#photo-size))
 
 ## CompressionSetting (`0x5004`)
 
@@ -103,19 +105,21 @@ Compression level.
 
 White balance setting.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`whiteBalance`](/functionality/color#white-balance) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
 
 **Values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | Custom | Manual (preset) white balance |
-| `0x0002` | Auto | Automatic white balance |
-| `0x0003` | One-push Auto | One-push automatic white balance |
-| `0x0004` | Daylight | Daylight |
-| `0x0005` | Fluorescent | Fluorescent |
-| `0x0006` | Tungsten | Tungsten |
-| `0x0007` | Flash | Flash |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `Custom` Manual (preset) white balance. |
+| `0x0002` | `Auto` Automatic white balance. |
+| `0x0003` | `One-push Auto` One-push automatic white balance. |
+| `0x0004` | `Daylight` |
+| `0x0005` | `Fluorescent` |
+| `0x0006` | `Tungsten` |
+| `0x0007` | `Flash` |
 
 ## RGBGain (`0x5006`)
 
@@ -127,7 +131,9 @@ RGB gain values.
 
 F-stop number (aperture).
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string · **Camera API** [`aperture`](/functionality/exposure#aperture) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string
+
+**Camera API** [`aperture`](/slate/reference/settings#aperture) setting ([Aperture](/functionality/exposure#aperture))
 
 ## FocalLength (`0x5008`)
 
@@ -145,64 +151,74 @@ Focus distance in mm.
 
 Focus mode.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`focusMode`](/functionality/focus#focus-mode) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
 
 **Values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | Manual | Manual focus |
-| `0x0002` | Automatic | Automatic focus |
-| `0x0003` | Automatic Macro | Automatic focus, close-up |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `Manual` Manual focus. |
+| `0x0002` | `Automatic` Automatic focus. |
+| `0x0003` | `Automatic Macro` Automatic focus, close-up. |
 
 ## ExposureMeteringMode (`0x500b`)
 
 Exposure metering mode.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`meteringMode`](/functionality/exposure#metering) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Camera API** [`meteringMode`](/slate/reference/settings#metering) setting ([Metering](/functionality/exposure#metering))
 
 ## FlashMode (`0x500c`)
 
 Flash mode.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`flashMode`](/functionality/photos#flash) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Camera API** [`flashMode`](/slate/reference/settings#flash) setting ([Flash](/functionality/photos#flash))
 
 **Values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | Auto | Auto flash |
-| `0x0002` | Off | Flash off |
-| `0x0003` | Fill | Fill flash |
-| `0x0004` | Red-eye auto | Red-eye reduction, auto |
-| `0x0005` | Red-eye fill | Red-eye reduction, fill |
-| `0x0006` | External sync | External sync |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `Auto` Auto flash. |
+| `0x0002` | `Off` Flash off. |
+| `0x0003` | `Fill` Fill flash. |
+| `0x0004` | `Red-eye auto` Red-eye reduction, auto. |
+| `0x0005` | `Red-eye fill` Red-eye reduction, fill. |
+| `0x0006` | `External sync` |
 
 ## ExposureTime (`0x500d`)
 
 Exposure time (shutter speed).
 
-**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec · **Camera API** [`shutterSpeed`](/functionality/exposure#shutter-speed) setting
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec
+
+**Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
 
 ## ExposureProgramMode (`0x500e`)
 
 Exposure program mode.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string · **Camera API** [`exposureMode`](/functionality/exposure#exposure-mode) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string
+
+**Camera API** [`exposureMode`](/slate/reference/settings#exposure-mode) setting ([Exposure mode](/functionality/exposure#exposure-mode))
 
 <Accordion title="Values Slate names (9)">
 
 | Value | Name |
 | --- | --- |
-| `0x0001` | Manual |
-| `0x0002` | Program Auto |
-| `0x0003` | Aperture Priority |
-| `0x0004` | Shutter Priority |
-| `0x0005` | Program Creative |
-| `0x0006` | Program Action |
-| `0x0007` | Portrait |
-| `0x8000` | Auto |
-| `0x8001` | Auto Plus |
+| `0x0001` | `Manual` |
+| `0x0002` | `Program Auto` |
+| `0x0003` | `Aperture Priority` |
+| `0x0004` | `Shutter Priority` |
+| `0x0005` | `Program Creative` |
+| `0x0006` | `Program Action` |
+| `0x0007` | `Portrait` |
+| `0x8000` | `Auto` |
+| `0x8001` | `Auto Plus` |
 
 </Accordion>
 
@@ -210,13 +226,17 @@ Exposure program mode.
 
 ISO speed.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string · **Camera API** [`iso`](/functionality/exposure#iso) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string
+
+**Camera API** [`iso`](/slate/reference/settings#iso) setting ([ISO](/functionality/exposure#iso))
 
 ## ExposureBiasCompensation (`0x5010`)
 
 Exposure bias compensation.
 
-**Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write · **Camera API** [`exposureCompensation`](/functionality/exposure#exposure-compensation) setting
+**Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write
+
+**Camera API** [`exposureCompensation`](/slate/reference/settings#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
 
 ## DateTime (`0x5011`)
 
@@ -234,15 +254,17 @@ Capture delay in milliseconds.
 
 Still capture mode.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`driveMode`](/functionality/photos#drive-mode) setting
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Camera API** [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
 
 **Values**
 
-| Value | Name | Meaning |
-| --- | --- | --- |
-| `0x0001` | Single | Normal single-frame capture |
-| `0x0002` | Continuous | Burst |
-| `0x0003` | Timelapse | Timelapse |
+| Value | Name |
+| --- | --- |
+| `0x0001` | `Single` Normal single-frame capture. |
+| `0x0002` | `Continuous` Burst. |
+| `0x0003` | `Timelapse` |
 
 ## Contrast (`0x5014`)
 

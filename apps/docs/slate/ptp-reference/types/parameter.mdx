@@ -9,10 +9,12 @@ These are the TypeScript types in `ptp/types/parameter.ts` of Slate's source. Ev
 
 ## ParameterDefinition
 
-| Property | Type | Required |
-| --- | --- | --- |
-| **name** | `string` | Yes |
-| **description** | `string` | Yes |
-| **codec** | `CodecDefinition<T>` | Yes |
-| **required** | `boolean` | Yes |
-| **defaultValue** | `T` | No |
+```typescript
+interface ParameterDefinition<T = number | bigint | string> {
+    name: string
+    description: string
+    codec: CodecDefinition<T>
+    required: boolean
+    defaultValue?: T
+}
+```

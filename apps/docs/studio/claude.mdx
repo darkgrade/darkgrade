@@ -5,23 +5,23 @@ description: "Turn on Let AI apps control the camera in Studio's Settings, and C
 eyebrow: "For creatives"
 ---
 
-Studio can hand its camera to an AI app. Turn on one switch, and Claude, Cursor or any app that speaks MCP (the Model Context Protocol, the standard way AI apps use tools) can read the camera, change its settings, focus and shoot. You see every change in Studio as it happens.
+Turn on one switch, and Claude, Cursor or any app that speaks [MCP](/overview/glossary#mcp) (the Model Context Protocol, the standard way AI apps use tools) can read your camera, change its settings, focus and shoot. You see every setting change in Studio as it happens.
 
 <Steps>
   <Step title="Open Settings">
     With Studio open and your camera [connected](/studio/connect), choose **Darkgrade Studio → Settings…** from the menu bar, or press <kbd>⌘</kbd> <kbd>,</kbd>.
   </Step>
   <Step title="Turn on Let AI apps control the camera">
-    Under **Integrations**, turn on **Let AI apps control the camera**. The status beside the switch changes to **Running**.
+    Under **Integrations**, turn on **Let AI apps control the camera**. The status beside the switch says **Running**.
   </Step>
   <Step title="Copy the server address">
     A **Server address** row appears: `http://127.0.0.1:7461/mcp`. Click the copy button beside it.
   </Step>
   <Step title="Add it to your AI app">
-    Add the address to your AI app as an MCP server. [Connect your AI app](/ai/clients) has the exact steps for Claude, Cursor and others. For Claude Code, Settings has the whole line ready to copy under **Add to Claude Code**.
+    This step is done in your AI app, not in Studio. Claude Code takes one line, which Settings has ready to copy under **Add to Claude Code**. Claude Desktop needs Node.js installed and a few lines pasted into its settings file. [Connect your AI app](/ai/clients) has each one, step by step.
   </Step>
   <Step title="Ask">
-    In your AI app: *“Set ISO to 800 and take a photo.”* Watch the ISO change in Studio's sidebar and the photo arrive.
+    In your AI app: *“Set ISO to 800 and take a photo.”* The ISO changes in Studio's sidebar, and the photo lands on the camera's card.
   </Step>
 </Steps>
 
@@ -41,15 +41,23 @@ Through Studio, Claude can also do what [voice](/studio/voice) does:
 | *“Show the waveform and turn on zebras.”* | Change the [scope, zebras and focus peaking](/studio/live-view) in Studio's window. |
 | *“Undo that.”* | Put back the settings its last request changed. |
 
-Studio keeps the connection for itself: Claude works with the camera Studio has open, and cannot connect to or disconnect from cameras through Studio. Claude also cannot save files from the card to your Mac: download them from the [Card](/studio/card) section.
+## What Claude cannot do
+
+| Limit | What to do |
+| --- | --- |
+| Claude cannot connect to or disconnect from a camera. It works with the camera Studio has open. | [Connect the camera](/studio/connect) in Studio. |
+| Claude cannot save files to your Mac. A photo it takes stays on the camera's card. | Download from the [Card](/studio/card) section. |
+| A take Claude starts shows no **REC** and no **Stop recording** button in Studio. | Ask Claude to stop recording, or use the record button on the camera. |
 
 <Tip>
-  You stay in control. Every setting Claude changes shows in Studio's sidebar, and you can change it back there, or ask Claude to *“undo that”*.
+  Every setting Claude changes shows in Studio's sidebar. Change it back there, or ask Claude to *“undo that”*.
 </Tip>
 
 ## Turn it off
 
-Open **Settings** and turn **Let AI apps control the camera** off. AI apps lose the camera at once. The switch is off until you turn it on.
+Open **Settings** and turn **Let AI apps control the camera** off. AI apps lose the camera at once.
+
+The switch starts off. Studio remembers how you left it the next time it opens.
 
 ## If your AI app cannot connect
 

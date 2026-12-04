@@ -1,20 +1,20 @@
 ---
-title: "NikonQueuedEvent dataset"
+title: "Nikon event list dataset"
 sidebarTitle: "NikonQueuedEvent"
-description: "Nikon event list data, decoded by Slate into NikonQueuedEvent. Fields and types as Slate decodes them."
+description: "Nikon event list data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the NikonQueuedEvent object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `NikonQueuedEvent` object below.
 
 **Used by** [GetEvent](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7)
 
 ## NikonQueuedEvent
 
-| Field | Type | Present |
-| --- | --- | --- |
-| **code** | `number` | Always |
-| **parameter** | `number` | Always |
+| Field | Type |
+| --- | --- |
+| `code` | `number` |
+| `parameter` | `number` |
 
 ## Codec
 

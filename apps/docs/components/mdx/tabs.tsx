@@ -25,7 +25,7 @@ function TabBar({ titles, active, onSelect }: { titles: string[]; active: number
                     className={`-mb-px shrink-0 border-b-2 pt-3 pb-2.5 transition-colors ${
                         i === active
                             ? 'border-gray-900 text-gray-900 dark:border-primary-light dark:text-primary-light'
-                            : 'border-transparent text-gray-900 hover:border-hair-strong dark:text-gray-200'
+                            : 'border-transparent text-gray-500 hover:border-hair-strong hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
                     }`}
                 >
                     {title}

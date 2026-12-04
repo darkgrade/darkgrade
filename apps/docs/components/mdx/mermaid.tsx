@@ -23,6 +23,9 @@ export function Mermaid({ chart }: { chart: string }) {
                 startOnLoad: false,
                 // The site's palette: bone on obsidian, or ink on paper, with hairline edges and a gold line.
                 theme: 'base',
+                // Flat hairline boxes, as every other frame on the page: no drawn shadows.
+                look: 'classic',
+                flowchart: { nodeSpacing: 24, rankSpacing: 40, padding: 10 },
                 fontFamily: 'var(--font-sans)',
                 themeVariables: dark
                     ? {
@@ -60,7 +63,7 @@ export function Mermaid({ chart }: { chart: string }) {
     return (
         <div
             data-slot="mermaid"
-            className="not-typeset mt-5 mb-8 overflow-x-auto rounded-2xl border border-hair p-6 text-center [&_svg]:inline-block [&_svg]:min-w-[520px] [&_.label]:font-sans [&_.label]:tracking-normal [&_.label]:normal-case [&_svg]:max-w-full"
+            className="not-typeset mt-5 mb-8 overflow-x-auto rounded-2xl border border-hair p-6 text-center [&_svg]:inline-block [&_svg]:max-w-full sm:[&_svg]:min-w-[520px]"
             dangerouslySetInnerHTML={{ __html: svg }}
         />
     )

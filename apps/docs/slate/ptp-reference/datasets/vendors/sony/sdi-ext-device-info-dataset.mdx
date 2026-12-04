@@ -1,21 +1,21 @@
 ---
-title: "SonyExtendedDeviceInfo dataset"
+title: "Sony extended device info dataset"
 sidebarTitle: "SonyExtendedDeviceInfo"
-description: "Sony extended device info data, decoded by Slate into SonyExtendedDeviceInfo. Fields and types as Slate decodes them."
+description: "Sony extended device info data. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the SonyExtendedDeviceInfo object below.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `SonyExtendedDeviceInfo` object below.
 
 **Used by** [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202)
 
 ## SonyExtendedDeviceInfo
 
-| Field | Type | Present | Description |
-| --- | --- | --- | --- |
-| **protocolVersion** | `number` | Always | The camera's SDIO protocol version in hundredths: 300 is 3.00, 200 is 2.00. |
-| **propertyCodes** | `number[]` | Always |  |
-| **controlCodes** | `number[]` | Always |  |
+| Field | Type |
+| --- | --- |
+| `protocolVersion` | `number`<br />The camera's SDIO protocol version in hundredths: 300 is 3.00, 200 is 2.00. |
+| `propertyCodes` | `number[]` |
+| `controlCodes` | `number[]` |
 
 ## Codec
 

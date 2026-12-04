@@ -6,20 +6,15 @@ eyebrow: "For hackers"
 
 Put your camera in a shell script, a cron job or a home automation. Every recipe here is built from the same three facts: a command prints JSON with `--json`, exits non-zero when it fails, and opens and closes the camera by itself. [Output, JSON and exit codes](/cli/output) has the detail.
 
-The recipes use the `darkgrade` command from a [global install](/cli/install#run-or-install) and [`jq`](https://jqlang.org) to read JSON. With `npx`, write `npx darkgrade` instead.
+The recipes use the `darkgrade` command from a [global install](/cli/install#run-or-install) and [`jq`](https://jqlang.org) to read JSON. With `npx`, write `npx darkgrade` instead. They run in bash and zsh.
 
-| Recipe | Uses |
-| --- | --- |
-| [A timelapse from cron](#a-timelapse-from-cron) | `take-photo` |
-| [A photo when something happens](#a-photo-when-something-happens) | `take-photo` |
-| [Set up a shoot in one go](#set-up-a-shoot-in-one-go) | `set-*`, `set-clock` |
-| [Check battery and card first](#check-battery-and-card-first) | `get-battery`, `get-card-status` |
-| [Back up the card](#back-up-the-card) | `list-media`, `download-media` |
-| [Record a clip and fetch it](#record-a-clip-and-fetch-it) | `start-recording`, `download-media` |
-| [See what the camera sees](#see-what-the-camera-sees) | `get-live-view-frame` |
-| [React to the camera](#react-to-the-camera) | `watch` |
-| [Several cameras](#several-cameras) | `cameras`, `--camera` |
-| [Handle failures](#handle-failures) | exit codes, `recover` |
+<Note>
+  On a Mac, the system's camera service takes the camera back between commands. Every recipe here needs this line before each `darkgrade camera` line on a Mac ([why](/cli/install#if-a-ready-camera-will-not-open)). The timelapse script below shows where it goes:
+
+  ```bash
+  killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null || true
+  ```
+</Note>
 
 ## A timelapse from cron
 
@@ -27,9 +22,13 @@ One frame a minute, copied to this computer under the camera's own file name, wi
 
 ```bash
 #!/bin/bash
-# ~/bin/timelapse-frame.sh
+# ~/bin/timelapse-frame.sh (make it executable: chmod +x)
 set -euo pipefail
+mkdir -p "$HOME/timelapse"
 cd "$HOME/timelapse"
+exec 2>> errors.log
+# macOS only: free the camera from the system's camera service
+killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null || true
 darkgrade camera take-photo --destination computer --no-autofocus --json \
   >> frames.jsonl
 ```
@@ -37,12 +36,14 @@ darkgrade camera take-photo --destination computer --no-autofocus --json \
 ```bash
 # crontab -e
 PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin
-* * * * * $HOME/bin/timelapse-frame.sh 2>> $HOME/timelapse/errors.log
+* * * * * $HOME/bin/timelapse-frame.sh
 ```
 
+- Each photo lands in `~/timelapse` under the camera's own name, and its result is one line of `frames.jsonl`. Failures go to `errors.log`.
 - `--no-autofocus` releases without waiting for focus, so a frame is never skipped because the camera hunted. Focus once by hand before you start.
-- `--destination computer` also keeps each photo on the card. `computerOnly` sends it to the computer without saving it to the card. Not every camera offers both: `darkgrade camera get-capabilities --json | jq '.operations.takePhoto'` shows what yours supports now. See [Take a photo](/functionality/photos#take-a-photo).
-- Cron runs with a short `PATH`. Set it to include the folder `command -v darkgrade` prints.
+- `--destination computer` also keeps each photo on the card. `computerOnly` sends it to the computer without saving it to the card.
+- Not every camera can release without autofocus or skip the card. `darkgrade camera get-capabilities --json | jq '.operations.takePhoto.options'` shows what yours supports. See [Take a photo](/functionality/photos#take-a-photo).
+- Cron runs with a short `PATH`. It must include the folders that `command -v darkgrade` and `command -v node` print.
 
 For an interval under a minute, loop instead:
 
@@ -103,7 +104,8 @@ Stop a long job before it starts if the camera will not last.
 #!/bin/bash
 set -euo pipefail
 
-percent=$(darkgrade camera get-battery --json | jq '.percent // empty')
+percent=$(darkgrade camera get-battery --json |
+  jq '.percent // empty | floor')
 if [ -n "$percent" ] && [ "$percent" -lt 20 ]; then
   echo "Battery at ${percent}%" >&2; exit 1
 fi
@@ -158,7 +160,7 @@ name=$(jq -r '.clip.name' <<<"$clip")
 darkgrade camera download-media "$id" --output "$name"
 ```
 
-To stop on your own signal, run it in the background and send `SIGTERM`; it stops the recording cleanly before it exits:
+To stop on your own signal, run it in the background and send `SIGTERM`. The command stops the recording, waits for the clip and prints it before it exits:
 
 ```bash
 darkgrade camera start-recording --json > clip.json &
@@ -166,6 +168,8 @@ recorder=$!
 # … do the take …
 kill -TERM "$recorder"; wait "$recorder"
 ```
+
+Use the global install here, so the signal reaches `darkgrade` itself and not `npx`.
 
 ## See what the camera sees
 
@@ -214,7 +218,7 @@ The id names a model, so this works when the cameras are different models.
 
 ## Handle failures
 
-A failed command exits 1 and explains itself on standard error. Keep the two streams apart so a failure never ends up parsed as a result:
+A failed command exits 1 and explains itself on standard error. Keep the two streams apart so a failure is never parsed as a result:
 
 ```bash
 if ! result=$(darkgrade camera take-photo --json 2> error.log); then
@@ -233,13 +237,13 @@ fi
   done
   ```
 
-- **Unstick a camera.** [`recover`](/functionality/connection#recover-a-stuck-camera) tries a fresh session, then a device reset, then a USB port reset, and reports whether the camera answered:
+- **Unstick a camera.** [`recover`](/functionality/connection#recover-a-stuck-camera) tries a fresh session, then a device reset, then a USB port reset. It exits 0 whether or not the camera came back, so test the result:
 
   ```bash
-  darkgrade camera recover --json | jq '{recovered, needsPhysicalAction}'
+  if ! darkgrade camera recover --json | jq -e '.recovered' > /dev/null; then
+    echo "Switch the camera off and on, or replug it" >&2
+  fi
   ```
-
-  `needsPhysicalAction: true` means software could not bring it back: switch the camera off and on, or replug it.
 
 ## Next
 

@@ -1,16 +1,16 @@
 ---
 title: "Checks before a shoot"
-description: "Check battery runtime against a planned recording with assessCameraPower, prove a setting can be written and restored with qualifyCameraSetting, and see which models Darkgrade has tested."
+description: "Check battery against a planned recording, prove a setting can be written and restored, and see which models Darkgrade has tested."
 sidebarTitle: "Checks before a shoot"
 eyebrow: "For developers"
 ---
 
-Before a long take or an unattended job, find out what would stop it: a battery that won't last, a full card, a setting the camera won't accept. Slate has a helper for each question, and every one returns a plain result you can show or log.
+Before a long take or an unattended job, find out what would stop it: a battery that won't last, a full card, a setting the camera won't accept. Each question has one call, and each call returns a plain result you can show or log.
 
 | Question | Use |
 | -------- | --- |
 | Will the battery last the take? | [`assessCameraPower`](#battery) |
-| Is there a card with room? | [`getCardStatus()`](/functionality/media#card-space) |
+| Is there a card with room? | [`getCardStatus()`](/slate/getting_started/camera#getcardstatus) |
 | Can the camera record right now? | [`getCapabilities().operations`](/functionality/connection#what-the-camera-can-do) |
 | Does this setting really change, and change back? | [`qualifyCameraSetting`](#settings) |
 | Has Darkgrade tested this model? | [`isValidatedModel`](#tested-models) |
@@ -29,6 +29,8 @@ import {
 const camera = new Camera()
 await camera.connect()
 
+// assessCameraPower takes a CameraPower: getBattery()'s reading
+// plus when and where it was read.
 const battery = await camera.getBattery()
 const power: CameraPower = {
     observedAt: new Date().toISOString(),
@@ -59,15 +61,15 @@ The result has `status`, `summary`, `reserveMinutes`, and `runtimeVerified`: `tr
 
 | Status | When |
 | ------ | ---- |
-| `pass` | The camera estimates at least `plannedMinutes + reserveMinutes` remaining. |
-| `warn` | The estimate covers the plan but not the reserve. Or the camera reports no estimate: a percentage or a level alone never passes. Or the reading is missing, failed, or more than two minutes old. Or the camera is on DC or PoE power with a backup battery that is low or absent. |
-| `fail` | The estimate is shorter than the plan, the battery is at 10% or below, or the camera reports it low or empty. |
+| `pass` | The camera estimates at least `plannedMinutes + reserveMinutes` remaining, and the battery is not low. |
+| `warn` | The estimate covers the plan but not the reserve. Or the camera reports no estimate: a percentage or a level alone never passes. Or the reading is missing, has `lastRefreshError`, or is more than two minutes old. Or the camera is on DC or PoE power with a backup battery that is absent or at 25% or below. |
+| `fail` | The estimate is shorter than the plan, the battery is at 10% or below, or the camera reports it low or empty. A low battery fails even when the estimate covers the plan. |
 
 <Note>
-Runtime is never worked out from the percentage. Only a minutes-remaining figure from the camera counts, and [`getBattery()`](/functionality/power#battery) returns one only on cameras that report it.
+Runtime is never worked out from the percentage. Only a minutes-remaining figure from the camera counts, and [`getBattery()`](/slate/getting_started/camera#getbattery) returns one only on cameras that report it.
 </Note>
 
-It throws unless `plannedMinutes` is above zero and `reserveMinutes` is zero or more.
+`assessCameraPower` throws unless `plannedMinutes` is above zero and `reserveMinutes` is zero or more.
 
 ## Settings
 
@@ -109,7 +111,7 @@ console.log(report.passed, report.restored)
 If `restored` is `false`, the camera may be left on the test value. Show `restorationError` and check the camera.
 </Warning>
 
-The original is always written back, even when the test write fails. Before it sends anything, the function throws when the test could not be meaningful: the setting is not readable and writable now, the target or the current value is not in the camera's list, or the target equals the current value.
+The original is always written back, even when the test write fails. Before it writes anything, the function throws when the test would prove nothing: the setting is not readable and writable now, the target or the current value is not in the camera's list, or the target equals the current value.
 
 To see whether a test is possible without running it, `cameraControlContract` summarises the same four settings from one read:
 
@@ -127,7 +129,7 @@ console.log(contract.iso)
 
 ## Tested models
 
-Darkgrade runs Slate on physical cameras on its own test benches. `validatedCameraModels` lists those bodies by the model name the camera reports, and `isValidatedModel` checks a name against it, ignoring case and spacing.
+Darkgrade runs Slate on physical cameras on its own test benches. `validatedCameraModels` lists those six bodies by the model name each camera reports, and `isValidatedModel` checks a name against it, ignoring case and extra spaces.
 
 ```typescript
 import {
@@ -142,6 +144,8 @@ const { model } = await camera.getInfo()
 
 console.log(isValidatedModel(model)) // true for 'ILCE-6700'
 console.log(validatedCameraModels)
+// ['ILCE-6700', 'ILME-FX2', 'Z6_3', 'Z5_2',
+//  'Canon EOS R6 Mark III', 'Canon EOS R8 Mark II']
 ```
 
 A model outside the list is not refused. Slate tries each operation and reports what the camera can't do through [`getCapabilities()`](/functionality/connection#what-the-camera-can-do). The wider list of cameras expected to work is in [Camera compatibility](/slate/getting_started/camera-compatibility#expected-to-work).

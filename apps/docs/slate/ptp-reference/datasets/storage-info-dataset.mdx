@@ -5,24 +5,24 @@ description: "One store described (a memory card): its capacity, free space in b
 eyebrow: "For developers"
 ---
 
-A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the StorageInfo object below.
-
 A store is addressed by its [StorageID](/slate/ptp-reference#storageid).
+
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `StorageInfo` object below.
 
 **Used by** [GetStorageInfo](/slate/ptp-reference/operation-definitions#getstorageinfo-0x1005)
 
 ## StorageInfo
 
-| Field | Type | On the wire | Present |
-| --- | --- | --- | --- |
-| **storageType** | `number` | `uint16` | Always |
-| **filesystemType** | `number` | `uint16` | Always |
-| **accessCapability** | `number` | `uint16` | Always |
-| **maxCapacity** | `bigint` | `uint64` | Always |
-| **freeSpaceInBytes** | `bigint` | `uint64` | Always |
-| **freeSpaceInImages** | `number` | `uint32` | Always |
-| **storageDescription** | `string` | `string` | Always |
-| **volumeLabel** | `string` | `string` | Always |
+| Field | Type |
+| --- | --- |
+| `storageType` | `number`<br />On the wire: `uint16`. |
+| `filesystemType` | `number`<br />On the wire: `uint16`. |
+| `accessCapability` | `number`<br />On the wire: `uint16`. |
+| `maxCapacity` | `bigint`<br />On the wire: `uint64`. |
+| `freeSpaceInBytes` | `bigint`<br />On the wire: `uint64`. |
+| `freeSpaceInImages` | `number`<br />On the wire: `uint32`. |
+| `storageDescription` | `string`<br />On the wire: `string`. |
+| `volumeLabel` | `string`<br />On the wire: `string`. |
 
 ## Codec
 

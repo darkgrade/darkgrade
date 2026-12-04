@@ -5,7 +5,7 @@ description: "Give Claude Code, Cursor or any coding agent Darkgrade's documenta
 eyebrow: "For developers"
 ---
 
-Have Claude Code, Cursor or another coding agent write your Slate code. Give it these docs first: an agent that can search them uses Slate's real names and values instead of guessing.
+Have Claude Code, Cursor or another coding agent write your Slate or CLI code. Give it these docs first: an agent that can search them uses Darkgrade's real names and values instead of guessing.
 
 <Note>
   This page is about an agent **reading the documentation** to write code. To have Claude **run your camera**, start at the [MCP quickstart](/ai). The two servers are separate: the docs server has no camera tools.
@@ -58,7 +58,7 @@ The server needs no sign-in. It gives the agent three tools:
 | `query_docs_filesystem_darkgrade` | Reads the docs as files: `tree`, `ls`, `rg`, `cat` and `head` over every page, for exact matches and whole pages |
 | `submit_feedback` | Reports a page that is wrong, out of date or unclear |
 
-It also offers one resource, a short guide to Slate written for agents: when to use it, its [entry points](/slate/reference/entry-points), and its main operations.
+It also offers one resource, `darkgrade`: a guide written for agents that says which of the four products fits a request, lists Slate's [entry points](/slate/reference/entry-points), operations, settings and errors, and warns about common mistakes.
 
 ## Without MCP
 
@@ -68,9 +68,10 @@ Every page is also plain markdown at a fixed address, for agents that fetch URLs
 | --- | --- |
 | [`/docs/llms.txt`](https://darkgrade.com/docs/llms.txt) | An index: every page's title, link and one-line description. Small enough to read first. |
 | [`/docs/llms-full.txt`](https://darkgrade.com/docs/llms-full.txt) | Every page's full text in one file. About 1 MB, so too large for most agents to read whole. |
+| [`/docs/skill.md`](https://darkgrade.com/docs/skill.md) | The agent guide the MCP server offers as a resource, as one file. |
 | Any page + `.md` | That page as markdown, such as [`/docs/ai/tools.md`](https://darkgrade.com/docs/ai/tools.md) |
 
-Each page also has a menu beside its title to copy it as markdown or open it in Claude, ChatGPT or Cursor.
+Each page also has a **Copy page** menu beside its title: copy the page as markdown, or open it in Claude, ChatGPT, Cursor and other apps.
 
 ## Ask for what you want
 

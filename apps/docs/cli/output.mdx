@@ -18,6 +18,8 @@ Write scripts that can rely on what `darkgrade` prints. Results go to standard o
 
 Colour, the spinner and questions appear only on a terminal. In a pipe, a script or cron you get plain, stable output and are never asked anything.
 
+Two commands exit 0 when you might expect 1: `cameras` with no camera attached, and `camera recover` when the camera did not come back. Test their JSON instead ([`cameras`](#doctor-and-cameras), [`recover`](/cli/scripting#handle-failures)).
+
 ```bash
 if photo=$(npx darkgrade camera take-photo --json); then
   echo "Saved $(jq -r '.name' <<<"$photo") to the card"
@@ -28,7 +30,7 @@ fi
 
 ## JSON results
 
-Pass `--json` to get the result as one JSON document on one line. Camera commands print the same value that [Slate](/slate/getting_started/quickstart) returns for that operation; each section in [Functionality](/functionality/connection) lists its fields under **What you get back**.
+Pass `--json` after the command to get the result as one JSON document on one line. Camera commands print the same value that [Slate](/slate/getting_started/quickstart) returns for that operation; each section in [Functionality](/functionality/connection) lists its fields under **What you get back**.
 
 | Command | Prints |
 | --- | --- |
@@ -47,6 +49,8 @@ iso=$(npx darkgrade camera get-iso --json | jq -r .)   # ISO 800
 
 <AccordionGroup>
 <Accordion title="Examples: battery, card and files">
+
+A camera leaves out any field it does not report, so read optional fields with a fallback: `jq '.percent // empty'`.
 
 ```bash
 npx darkgrade camera get-battery --json
@@ -74,8 +78,6 @@ npx darkgrade camera list-media --json
   "sizeBytes":8437760,"capturedAt":"2026-11-24T14:05:09",
   "previews":["thumbnail","preview"]}]
 ```
-
-A camera leaves out any field it does not report, so read optional fields with a fallback: `jq '.percent // empty'`.
 
 </Accordion>
 <Accordion title="Without --json">
@@ -121,7 +123,7 @@ Without `--output`, the file is saved in the current folder:
 | `get-live-view-frame` | `get-live-view-frame-frame.jpg` |
 | `get-live-view-frame --overlay` | Also `get-live-view-frame-overlay.png`; with `--output frame.jpg`, `frame-overlay.png` |
 | `get-media-preview <id>` | `<id>-preview.jpg` |
-| `download-media <id>` | `<id>-download`, with no extension for a clip or RAW file |
+| `download-media <id>` | `<id>-download.jpg` for a JPEG; `<id>-download`, with no extension, for anything else |
 
 <Tip>
   Give `download-media` an `--output` with the file's real name, which [`list-media`](/functionality/media#list-photos-and-clips) reports as `name`. The [card backup recipe](/cli/scripting#back-up-the-card) does this for every file.
@@ -144,6 +146,7 @@ Run "darkgrade camera take-photo --help" for details.
 | --- | --- |
 | The arguments were not understood | The reason, the command's usage line and a pointer to its help. Inputs are checked before the camera is opened |
 | No camera is ready | `No camera found.` and the USB mode to set for each brand |
+| The `--camera` you named is not attached | `error: No USB devices available` |
 | Several cameras are attached | The list, with the exact `--camera` line for each |
 | The camera refused, or does not support the operation now | `error:` and the reason in plain words |
 | The camera did not confirm the result | `error:` and what could not be confirmed |
@@ -158,13 +161,13 @@ Set `DARKGRADE_DEBUG=1` to print the stack trace of a failure.
 
 Three commands stay in the foreground until you stop them. Stop one with <kbd>Ctrl</kbd>+<kbd>C</kbd>, by sending it `SIGTERM`, or by giving it `--duration`.
 
-| Command | While it holds | When it stops |
-| --- | --- | --- |
-| [`camera start-recording`](/functionality/video#start-recording) | The camera records | Stops recording, waits for the finished clip on the card and prints it |
-| [`camera start-zoom`](/functionality/zoom#start-zooming) | The lens zooms, for 10 seconds at most | Stops the zoom |
-| `camera watch` | Prints a line for each camera event | Closes the camera |
+| Command | Holds while, then |
+| --- | --- |
+| [`camera start-recording`](/functionality/video#start-recording) | The camera records. Then it stops recording, waits for the finished clip on the card and prints it. |
+| [`camera start-zoom`](/functionality/zoom#start-zooming) | The lens zooms, for 10 seconds at most. Then it stops the zoom. |
+| `camera watch` | It prints a line for each camera event. Then it closes the camera. |
 
-`--duration` takes a number with a unit, from `1s` to `24h`: `500ms` is too short, `10s`, `1.5s`, `2m` and `1h` are fine. A bare number is seconds.
+`--duration` takes a number with a unit (`ms`, `s`, `m` or `h`), from `1s` to `24h`: `10s`, `1.5s`, `2m` and `1h` are fine, `500ms` is too short. A bare number is seconds.
 
 ```bash
 npx darkgrade camera start-recording --duration 30s --json
@@ -176,6 +179,8 @@ npx darkgrade camera start-recording --duration 30s --json
 ```
 
 If the camera does not confirm that recording stopped, the command prints `"stopped": false` with the camera's `state` and an `error`, exits 1, and leaves the camera's session open rather than closing it under a take that may still be running. Check the camera before unplugging it.
+
+`start-recording` prints its progress (`Recording for 30s. Ctrl-C stops sooner.`) on standard error even with `--quiet`.
 
 ### Watch for events
 
@@ -235,15 +240,15 @@ Each check has a `name` (`node`, `settings`, `usb-driver`, `camera`), an `outcom
 | --- | --- |
 | `DARKGRADE_CAMERA` | The camera to use, as `VID:PID`, when several are attached. `--camera` wins |
 | `NO_COLOR` | Any value turns colour off |
-| `FORCE_COLOR` | Any value except `0` keeps colour when output is piped. `--no-color` wins over both |
-| `CI` | Any value turns the spinner and every question off. `TERM=dumb` does the same |
+| `FORCE_COLOR` | Any value except `0` or `false` keeps colour when output is piped. `--no-color` wins over both |
+| `CI` | Any value turns the spinner and every question off. `TERM=dumb` does the same, and turns colour off |
 | `DARKGRADE_NO_SPINNER` | Any value replaces the spinner with one plain line for each step |
 | `DARKGRADE_DEBUG` | Any value prints the stack trace of a failure |
 | `DARKGRADE_HOME` | The settings folder. The default is `~/.darkgrade`, shared with Studio |
 | `DARKGRADE_CONTRIBUTIONS`, `DO_NOT_TRACK` | `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1` stops [sharing](/cli/telemetry), whatever the saved preference |
 | `DARKGRADE_TELEMETRY_URL` | The collector's address, for a private deployment |
 
-The [global flags](/cli#global-flags) `--quiet`, `--no-color`, `--no-input` and `--no-progress` work on every command and can go anywhere on the line.
+The [global flags](/cli#global-flags) `--quiet`, `--no-color`, `--no-input` and `--no-progress` do the same from the command line.
 
 ## Next
 

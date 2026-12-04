@@ -1,147 +1,215 @@
 ---
 title: "Vocabulary"
-description: "One name for each camera operation and setting on every brand, and the other words for it."
+description: "Find the MCP tool, CLI command and Slate method for any camera word, including each brand's own."
+eyebrow: "For developers"
 ---
 
 {/* Generated from packages/slate/src/camera/vocabulary.ts by `bun run --cwd packages/slate generate:operations`. Do not edit. */}
 
-Slate has one name for each thing a camera does, the same on every brand: the library method, the MCP tool and the CLI command share it. A brand's own word is listed beside it, so look a word up here before adding a command: if it is listed, use that command. An alias only finds the command; it does not make an operation available on a camera.
+Slate has one name for each thing a camera does, the same on every brand. Search this page for the word you know, such as *half press*, *SteadyShot* or *kelvin*: its row has the name.
+
+A word here only finds the name. Whether your camera can do it is in [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+## One name, spelled for each product
+
+A name is snake_case after `camera_` as an MCP tool, kebab-case after `darkgrade camera` in the CLI, and camelCase in Slate. A setting has a getter and a setter. Here are `takePhoto` and the `whiteBalance` setting:
+
+| Product | Spelling |
+| --- | --- |
+| [MCP](/ai/tools) | `camera_take_photo`<br/>`camera_get_white_balance`, `camera_set_white_balance` |
+| [CLI](/cli/commands) | `darkgrade camera take-photo`<br/>`darkgrade camera get-white-balance`, `darkgrade camera set-white-balance` |
+| [Slate](/slate/getting_started/camera) | `takePhoto()`<br/>`getWhiteBalance()`, `setWhiteBalance()` |
+
+The tables below give the Slate name and write out the few names that differ. In Studio you click or say it: the first link in each row shows how, beside the other three products.
+
+The other words work where you type them:
+
+- **MCP.** Each camera tool's description lists these words, so an AI app can find the tool by any of them.
+- **CLI.** Type another word for a command and the error names the one to use: `darkgrade camera half-press` answers `Use "darkgrade camera autofocus"`.
 
 ## Operations
 
-| Operation | MCP tool | CLI | Also called | Protocol |
-| --- | --- | --- | --- | --- |
-| `discover` | `camera_discover` | `darkgrade cameras` | list cameras, find cameras, scan for cameras, detect cameras, enumerate devices |  |
-| `connect` | `camera_connect` | `darkgrade camera connect` | open camera, start session, attach camera | CanonSetRemoteMode, SDIO_Connect (Sony) |
-| `getInfo` | `camera_get_info` | `darkgrade camera get-info` | device info, identify, model name, firmware version | GetDeviceInfo, CanonGetExtendedDeviceInfo, SDIO_GetExtDeviceInfo (Sony) |
-| `recover` | `camera_recover` | `darkgrade camera recover` | reset camera, unstick, reconnect, repair connection | ResetDevice |
-| `disconnect` | `camera_disconnect` | `darkgrade camera disconnect` | close camera, end session | CloseSession |
-| `getCapabilities` | `camera_get_capabilities` | `darkgrade camera get-capabilities` | get settings, list settings, get controls, list controls, list properties, supported operations, controls | GetDevicePropDesc, GetDevicePropDescEx (Nikon), SDIO_GetAllExtDevicePropInfo (Sony) |
-| `setControl` | `camera_set_control` | `darkgrade camera set-control` | set setting, set property, set value | SetDevicePropValue, CanonSetDevicePropValue, SetDevicePropValueEx (Nikon), SDIO_SetExtDevicePropValue (Sony) |
-| `autofocus` | `camera_autofocus` | `darkgrade camera autofocus` | focus, focus once, half press, half-press shutter, AF on, S1 | CanonDoAutofocus, AfDrive (Nikon), ShutterHalfReleaseButton (Sony) |
-| `setFocusPoint` | `camera_set_focus_point` | `darkgrade camera set-focus-point` | focus position, tap to focus, touch focus, touch AF, move focus point | CanonTouchFramePoint, ChangeAfArea (Nikon) |
-| `resetFocusPoint` | `camera_reset_focus_point` | `darkgrade camera reset-focus-point` | centre focus point, center focus point, clear focus point |  |
-| `nudgeFocus` | `camera_nudge_focus` | `darkgrade camera nudge-focus` | manual focus, focus near, focus far, focus by step | DriveLensEvf (Canon), MfDrive (Nikon), NearFar (Sony) |
-| `zoomTo` | `camera_zoom_to` | `darkgrade camera zoom-to` | go to focal length, set focal length, zoom position, set zoom | ZoomPosition (Sony) |
-| `startZoom` | `camera_start_zoom` | `darkgrade camera start-zoom` | zoom in, zoom out, hold zoom rocker, power zoom |  |
-| `stopZoom` | `camera_stop_zoom` | `darkgrade camera stop-zoom` | zoom stop |  |
-| `takePhoto` | `camera_take_photo` | `darkgrade camera take-photo` | capture, capture photo, shoot, snap, release shutter, shutter, press shutter, S2, remote release | InitiateCapture, CanonRemoteReleaseOn, CanonRemoteReleaseOff, CanonRemoteRelease, InitiateCaptureRecInMedia (Nikon), InitiateCaptureRecInSdram (Nikon), AfCaptureSDRAM (Nikon), ShutterReleaseButton (Sony), S1S2Button (Sony) |
-| `getLiveViewFrame` | `camera_get_live_view_frame` | `darkgrade camera get-live-view-frame` | live view, live preview, get frame, preview frame, monitor feed, on-screen display, OSD | CanonGetViewfinderData, CanonInitiateViewfinder, StartLiveView (Nikon), GetLiveViewImageEx (Nikon), GetLiveViewImg (Nikon) |
-| `getRecordingState` | `camera_get_recording_state` | `darkgrade camera get-recording-state` | is recording, recording status | MovieRecordingState (Sony) |
-| `startRecording` | `camera_start_recording` | `darkgrade camera start-recording` | record, start video, start movie, roll | StartMovieRecord (Nikon), MovieRecButton (Sony) |
-| `stopRecording` | `camera_stop_recording` | `darkgrade camera stop-recording` | stop video, stop movie, cut | EndMovieRecord (Nikon), MovieRecButton (Sony) |
-| `getCardStatus` | `camera_get_card_status` | `darkgrade camera get-card-status` | card info, free space, photos remaining, recording time left, storage info | GetStorageIDs, GetStorageInfo |
-| `listMedia` | `camera_list_media` | `darkgrade camera list-media` | list photos, list clips, gallery, card index, browse card | GetObjectHandles, SDIO_GetContentInfoList (Sony) |
-| `getMediaPreview` | `camera_get_media_preview` | `darkgrade camera get-media-preview` | thumbnail, get thumbnail, media thumbnail, preview photo | GetThumb, SDIO_GetContentCompressedData (Sony) |
-| `downloadMedia` | `camera_download_media` | `darkgrade camera download-media` | download, get media, save to computer | GetObject, GetPartialObject, GetPartialObjectEx (Nikon), SDIO_GetPartialLargeObject (Sony) |
-| `getBattery` | `camera_get_battery` | `darkgrade camera get-battery` | battery level, power level, power source, charge |  |
-| `setClock` | `camera_set_clock` | `darkgrade camera set-clock` | sync clock, set camera time | UTCTime (Canon), DateTimeSetting (Sony) |
-| `on` | library only | `darkgrade camera watch` | listen, add listener, events, event stream | CanonGetEventData, GetEvent (Nikon), GetEventEx (Nikon) |
-| `off` | library only |  | unsubscribe, remove listener, stop listening |  |
+| Operation | Name, also called |
+| --- | --- |
+| [Find cameras](/functionality/connection#find-cameras) | [`Camera.discover`](/slate/getting_started/camera#cameradiscover) · CLI `darkgrade cameras`<br/>list cameras, scan for cameras, detect cameras, enumerate devices |
+| [Connect](/functionality/connection#connect) | [`connect`](/slate/getting_started/camera#connect)<br/>open camera, start session, attach camera |
+| [Camera info](/functionality/connection#camera-info) | [`getInfo`](/slate/getting_started/camera#getinfo)<br/>device info, identify, model name, firmware version |
+| [Recover a stuck camera](/functionality/connection#recover-a-stuck-camera) | [`recover`](/slate/getting_started/camera#recover)<br/>reset camera, unstick, reconnect, repair connection |
+| [Disconnect](/functionality/connection#disconnect) | [`disconnect`](/slate/getting_started/camera#disconnect)<br/>close camera, end session |
+| [What the camera can do](/functionality/connection#what-the-camera-can-do) | [`getCapabilities`](/slate/getting_started/camera#getcapabilities)<br/>get settings, list settings, get controls, list controls, list properties, supported operations, controls |
+| [Set any setting](/functionality/connection#set-any-setting) | [`setControl`](/slate/getting_started/camera#setcontrol)<br/>set setting, set property, set value |
+| [Autofocus](/functionality/focus#autofocus) | [`autofocus`](/slate/getting_started/camera#autofocus)<br/>focus, focus once, half press, half-press shutter, AF on, S1 |
+| [Focus on a point](/functionality/focus#focus-on-a-point) | [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint)<br/>focus position, tap to focus, touch focus, touch AF, move focus point |
+| [Reset the focus point](/functionality/focus#reset-the-focus-point) | [`resetFocusPoint`](/slate/getting_started/camera#resetfocuspoint)<br/>centre focus point, center focus point, clear focus point |
+| [Nudge manual focus](/functionality/focus#nudge-manual-focus) | [`nudgeFocus`](/slate/getting_started/camera#nudgefocus)<br/>manual focus, focus near, focus far, focus by step |
+| [Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length) | [`zoomTo`](/slate/getting_started/camera#zoomto)<br/>go to focal length, set focal length, zoom position, set zoom |
+| [Start zooming](/functionality/zoom#start-zooming) | [`startZoom`](/slate/getting_started/camera#startzoom)<br/>zoom in, zoom out, hold zoom rocker, power zoom |
+| [Stop zooming](/functionality/zoom#stop-zooming) | [`stopZoom`](/slate/getting_started/camera#stopzoom)<br/>zoom stop |
+| [Take a photo](/functionality/photos#take-a-photo) | [`takePhoto`](/slate/getting_started/camera#takephoto)<br/>capture, capture photo, shoot, snap, release shutter, shutter, press shutter, S2, remote release |
+| [Read a live-view frame](/functionality/live-view#read-a-live-view-frame) | [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe)<br/>live view, live preview, get frame, preview frame, monitor feed, on-screen display, OSD |
+| [Recording state](/functionality/video#recording-state) | [`getRecordingState`](/slate/getting_started/camera#getrecordingstate)<br/>is recording, recording status |
+| [Start recording](/functionality/video#start-recording) | [`startRecording`](/slate/getting_started/camera#startrecording)<br/>record, start video, start movie, roll |
+| [Stop recording](/functionality/video#stop-recording) | [`stopRecording`](/slate/getting_started/camera#stoprecording)<br/>stop video, stop movie, cut |
+| [Card space](/functionality/media#card-space) | [`getCardStatus`](/slate/getting_started/camera#getcardstatus)<br/>card info, free space, photos remaining, recording time left, storage info |
+| [List photos and clips](/functionality/media#list-photos-and-clips) | [`listMedia`](/slate/getting_started/camera#listmedia)<br/>list photos, list clips, gallery, card index, browse card |
+| [Preview a file](/functionality/media#preview-a-file) | [`getMediaPreview`](/slate/getting_started/camera#getmediapreview)<br/>thumbnail, get thumbnail, media thumbnail, preview photo |
+| [Download a file](/functionality/media#download-a-file) | [`downloadMedia`](/slate/getting_started/camera#downloadmedia)<br/>download, get media, save to computer |
+| [Battery](/functionality/power#battery) | [`getBattery`](/slate/getting_started/camera#getbattery)<br/>battery level, power level, power source, charge |
+| [Set the clock](/functionality/power#set-the-clock) | [`setClock`](/slate/getting_started/camera#setclock)<br/>sync clock, set camera time |
+| [Events](/functionality/connection#events) | [`on`](/slate/getting_started/camera#on) · no MCP tool · CLI `darkgrade camera watch`<br/>listen, add listener, event stream |
+| [Events](/functionality/connection#events) | [`off`](/slate/getting_started/camera#off) · Slate only<br/>unsubscribe, remove listener, stop listening |
+
+<Accordion title="Protocol names behind each operation">
+
+The PTP operations, properties and events behind each method, as Slate names them. A linked name has an entry in the [PTP reference](/slate/ptp-reference).
+
+| Operation | Protocol names |
+| --- | --- |
+| Connect | **Sony** [`SDIO_Connect`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201)<br/>**Canon** [`CanonSetRemoteMode`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonsetremotemode-0x9114) |
+| Camera info | **PTP** [`GetDeviceInfo`](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001)<br/>**Sony** [`SDIO_GetExtDeviceInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202)<br/>**Canon** [`CanonGetExtendedDeviceInfo`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108) |
+| Recover a stuck camera | **PTP** [`ResetDevice`](/slate/ptp-reference/operation-definitions#resetdevice-0x1010) |
+| Disconnect | **PTP** [`CloseSession`](/slate/ptp-reference/operation-definitions#closesession-0x1003) |
+| What the camera can do | **PTP** [`GetDevicePropDesc`](/slate/ptp-reference/operation-definitions#getdevicepropdesc-0x1014)<br/>**Sony** [`SDIO_GetAllExtDevicePropInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209)<br/>**Nikon** [`GetDevicePropDescEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a) |
+| Set any setting | **PTP** [`SetDevicePropValue`](/slate/ptp-reference/operation-definitions#setdevicepropvalue-0x1016)<br/>**Sony** [`SDIO_SetExtDevicePropValue`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_setextdevicepropvalue-0x9205)<br/>**Canon** `CanonSetDevicePropValue`<br/>**Nikon** [`SetDevicePropValueEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#setdevicepropvalueex-0x943c) |
+| Autofocus | **Sony** [`ShutterHalfReleaseButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterhalfreleasebutton-0xd2c1)<br/>**Canon** [`CanonDoAutofocus`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canondoautofocus-0x9154)<br/>**Nikon** [`AfDrive`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afdrive-0x90c1) |
+| Focus on a point | **Canon** [`CanonTouchFramePoint`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canontouchframepoint-0x915b)<br/>**Nikon** [`ChangeAfArea`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changeafarea-0x9205) |
+| Nudge manual focus | **Sony** `NearFar`<br/>**Canon** `DriveLensEvf`<br/>**Nikon** [`MfDrive`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#mfdrive-0x9204) |
+| Zoom to a focal length | **Sony** [`ZoomPosition`](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomposition-0xd214) |
+| Take a photo | **PTP** [`InitiateCapture`](/slate/ptp-reference/operation-definitions#initiatecapture-0x100e)<br/>**Sony** [`ShutterReleaseButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterreleasebutton-0xd2c2), [`S1S2Button`](/slate/ptp-reference/vendors/sony/sony-property-definitions#s1s2button-0xd2e6)<br/>**Canon** [`CanonRemoteReleaseOn`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremotereleaseon-0x9128), [`CanonRemoteReleaseOff`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremotereleaseoff-0x9129), [`CanonRemoteRelease`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremoterelease-0x910f)<br/>**Nikon** [`InitiateCaptureRecInMedia`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinmedia-0x9207), [`InitiateCaptureRecInSdram`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinsdram-0x90c0), [`AfCaptureSDRAM`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afcapturesdram-0x90cb) |
+| Read a live-view frame | **Canon** [`CanonGetViewfinderData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153), [`CanonInitiateViewfinder`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canoninitiateviewfinder-0x9151)<br/>**Nikon** [`StartLiveView`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startliveview-0x9201), [`GetLiveViewImageEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428), [`GetLiveViewImg`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimg-0x9203) |
+| Recording state | **Sony** [`MovieRecordingState`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingstate-0xd21d) |
+| Start recording | **Sony** [`MovieRecButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecbutton-0xd2c8)<br/>**Nikon** [`StartMovieRecord`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startmovierecord-0x920a) |
+| Stop recording | **Sony** [`MovieRecButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecbutton-0xd2c8)<br/>**Nikon** [`EndMovieRecord`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#endmovierecord-0x920b) |
+| Card space | **PTP** [`GetStorageIDs`](/slate/ptp-reference/operation-definitions#getstorageids-0x1004), [`GetStorageInfo`](/slate/ptp-reference/operation-definitions#getstorageinfo-0x1005) |
+| List photos and clips | **PTP** [`GetObjectHandles`](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007)<br/>**Sony** [`SDIO_GetContentInfoList`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontentinfolist-0x923c) |
+| Preview a file | **PTP** [`GetThumb`](/slate/ptp-reference/operation-definitions#getthumb-0x100a)<br/>**Sony** [`SDIO_GetContentCompressedData`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontentcompresseddata-0x923e) |
+| Download a file | **PTP** [`GetObject`](/slate/ptp-reference/operation-definitions#getobject-0x1009), [`GetPartialObject`](/slate/ptp-reference/operation-definitions#getpartialobject-0x101b)<br/>**Sony** [`SDIO_GetPartialLargeObject`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getpartiallargeobject-0x9211)<br/>**Nikon** [`GetPartialObjectEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getpartialobjectex-0x9431) |
+| Set the clock | **Sony** [`DateTimeSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#datetimesetting-0xd223)<br/>**Canon** `UTCTime` |
+| Events | **Canon** [`CanonGetEventData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116)<br/>**Nikon** [`GetEvent`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7), [`GetEventEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#geteventex-0x941c) |
+
+</Accordion>
 
 ## Settings
 
-Every setting is also `setControl(id, value)`, `camera_set_control` and `darkgrade camera set-control`.
+Each setting has an id. Its getter, setter, tools and commands are spelled from it as above, and [set any setting](/functionality/connection#set-any-setting) takes the id itself.
 
-| Setting | Library | MCP tools | CLI | Also called | Protocol |
-| --- | --- | --- | --- | --- | --- |
-| `shutterSpeed` | `getShutterSpeed` / `setShutterSpeed` | `camera_get_shutter_speed` / `camera_set_shutter_speed` | `darkgrade camera get-shutter-speed` / `set-shutter-speed` | shutter speed, shutter angle, shutterAngle, exposureTime, exposure time | ExposureTime, CanonShutterSpeed, NikonPhotoShutterSpeed, NikonMovieShutterSpeed, ShutterSpeed (Sony) |
-| `iso` | `getIso` / `setIso` | `camera_get_iso` / `camera_set_iso` | `darkgrade camera get-iso` / `set-iso` | sensitivity, exposure index, gain, EI | ExposureIndex, CanonIso, NikonMovieISO, Iso (Sony) |
-| `aperture` | `getAperture` / `setAperture` | `camera_get_aperture` / `camera_set_aperture` | `darkgrade camera get-aperture` / `set-aperture` | f number, f-stop, iris, T-stop | FNumber, CanonAperture, NikonMovieFNumber, Aperture (Sony) |
-| `exposureMode` | `getExposureMode` / `setExposureMode` | `camera_get_exposure_mode` / `camera_set_exposure_mode` | `darkgrade camera get-exposure-mode` / `set-exposure-mode` | exposure mode, exposure program, shooting mode, PASM, mode dial | ExposureProgramMode, CanonAutoExposureMode |
-| `exposureCompensation` | `getExposureCompensation` / `setExposureCompensation` | `camera_get_exposure_compensation` / `camera_set_exposure_compensation` | `darkgrade camera get-exposure-compensation` / `set-exposure-compensation` | exposure compensation, EV, exposure comp, exposure bias | ExposureBiasCompensation, CanonExpCompensation, NikonMovieExposureBiasCompensation, ExposureCompensation (Sony) |
-| `meteringMode` | `getMeteringMode` / `setMeteringMode` | `camera_get_metering_mode` / `camera_set_metering_mode` | `darkgrade camera get-metering-mode` / `set-metering-mode` | metering mode, metering | ExposureMeteringMode, CanonMeteringMode, NikonMovieExposureMeteringMode |
-| `photoVideoMode` | `getPhotoVideoMode` / `setPhotoVideoMode` | `camera_get_photo_video_mode` / `camera_set_photo_video_mode` | `darkgrade camera get-photo-video-mode` / `set-photo-video-mode` | photo video, photo/video, still/movie, Still/Movie/S&Q, S&Q, movie mode, video mode, stills, motion | LiveViewSelector (Nikon) |
-| `driveMode` | `getDriveMode` / `setDriveMode` | `camera_get_drive_mode` / `camera_set_drive_mode` | `darkgrade camera get-drive-mode` / `set-drive-mode` | drive, release mode, burst, continuous shooting, still capture mode | StillCaptureMode, CanonDriveBracket, CanonDriveMode, NikonDriveBracket |
-| `whiteBalance` | `getWhiteBalance` / `setWhiteBalance` | `camera_get_white_balance` / `camera_set_white_balance` | `darkgrade camera get-white-balance` / `set-white-balance` | white balance, wb | WhiteBalance, CanonWhiteBalance, NikonMovieWhiteBalance |
-| `colorTemperature` | `getColorTemperature` / `setColorTemperature` | `camera_get_color_temperature` / `camera_set_color_temperature` | `darkgrade camera get-color-temperature` / `set-color-temperature` | colour temperature, color temperature, kelvin | CanonColorTemperature, NikonWhiteBalanceKelvin, NikonMovieWhiteBalanceKelvin, ColorTemperature (Sony) |
-| `pictureStyle` | `getPictureStyle` / `setPictureStyle` | `camera_get_picture_style` / `camera_set_picture_style` | `darkgrade camera get-picture-style` / `set-picture-style` | look, picture style, picture control, creative look, creative style, film simulation | CanonPictureStyle, NikonPictureControl, NikonMoviePictureControl, CreativeLook (Sony), CreativeStyle (Sony) |
-| `pictureProfile` | `getPictureProfile` / `setPictureProfile` | `camera_get_picture_profile` / `camera_set_picture_profile` | `darkgrade camera get-picture-profile` / `set-picture-profile` | picture profile, gamma, log, tone mode, N-Log, HLG | NikonToneMode, NikonMovieH265ToneMode, NikonMovieProResToneMode, NikonMovieNRawToneMode, NikonMovieProResRawToneMode, PictureProfile (Sony) |
-| `focusMode` | `getFocusMode` / `setFocusMode` | `camera_get_focus_mode` / `camera_set_focus_mode` | `darkgrade camera get-focus-mode` / `set-focus-mode` | focus mode, One-Shot, AI Servo, AF-S, AF-C, AF-F, DMF, Movie Servo AF, movie servo autofocus | FocusMode, CanonFocusMode, CanonMovieServoAutofocus, NikonStillFocusMode, NikonMovieFocusMode |
-| `focusArea` | `getFocusArea` / `setFocusArea` | `camera_get_focus_area` / `camera_set_focus_area` | `darkgrade camera get-focus-area` / `set-focus-area` | focus area, AF area, AF method, AF-area mode | CanonLiveViewAutofocusMode, NikonStillFocusMeteringMode, FocusMeteringMode (Nikon), NikonMovieFocusMeteringMode, FocusArea (Sony) |
-| `subjectDetection` | `getSubjectDetection` / `setSubjectDetection` | `camera_get_subject_detection` / `camera_set_subject_detection` | `darkgrade camera get-subject-detection` / `set-subject-detection` | subject recognition, subjectRecognition, eye tracking, eye AF, face detection, subject detection, face and eye detection | CanonSubjectDetection, NikonSubjectDetection, NikonMovieSubjectDetection, SubjectRecognitionInAF (Sony) |
-| `detectionSubject` | `getDetectionSubject` / `setDetectionSubject` | `camera_get_detection_subject` / `camera_set_detection_subject` | `darkgrade camera get-detection-subject` / `set-detection-subject` | recognition target, recognitionTarget, subject to detect, detection subject, tracking object | CanonDetectionSubject, NikonDetectionSubject, NikonMovieDetectionSubject, RecognitionTarget (Sony) |
-| `eyeSelection` | `getEyeSelection` / `setEyeSelection` | `camera_get_eye_selection` / `camera_set_eye_selection` | `darkgrade camera get-eye-selection` / `set-eye-selection` | eye select, eyeSelect, eye selection, eye detection | CanonEyeDetection, RightLeftEyeSelect (Sony) |
-| `continuousAutofocus` | `getContinuousAutofocus` / `setContinuousAutofocus` | `camera_get_continuous_autofocus` / `camera_set_continuous_autofocus` | `darkgrade camera get-continuous-autofocus` / `set-continuous-autofocus` | continuous AF, continuous autofocus, Pre-AF, pre AF | CanonContinuousAutofocus, PreAF (Sony) |
-| `photoFormat` | `getPhotoFormat` / `setPhotoFormat` | `camera_get_photo_format` / `camera_set_photo_format` | `darkgrade camera get-photo-format` / `set-photo-format` | still format, stillFormat, image format, imageFormat, file format, file type, image quality | CanonImageFormat, CanonImageFormatSd, NikonPhotoFileFormat, StillFileFormat (Sony), CompressionSetting (Sony) |
-| `photoSize` | `getPhotoSize` / `setPhotoSize` | `camera_get_photo_size` / `camera_set_photo_size` | `darkgrade camera get-photo-size` / `set-photo-size` | image size, imageSize, jpeg size | ImageSize, CanonPhotoSize, SonyImageSize |
-| `aspectRatio` | `getAspectRatio` / `setAspectRatio` | `camera_get_aspect_ratio` / `camera_set_aspect_ratio` | `darkgrade camera get-aspect-ratio` / `set-aspect-ratio` | aspect ratio, image area, cropping | CanonMultiAspect, NikonCaptureAreaCrop, AspectRatio (Sony) |
-| `jpegQuality` | `getJpegQuality` / `setJpegQuality` | `camera_get_jpeg_quality` / `camera_set_jpeg_quality` | `darkgrade camera get-jpeg-quality` / `set-jpeg-quality` | jpeg quality, jpeg compression | CanonJpegQuality, NikonJpegQuality, JpegQuality (Sony) |
-| `rawCompression` | `getRawCompression` / `setRawCompression` | `camera_get_raw_compression` / `camera_set_raw_compression` | `darkgrade camera get-raw-compression` / `set-raw-compression` | raw compression, NEF compression, raw file type, ARW compression | CanonRawCompression, NikonRawCompression, RawFileCompressionType (Sony) |
-| `flashMode` | `getFlashMode` / `setFlashMode` | `camera_get_flash_mode` / `camera_set_flash_mode` | `darkgrade camera get-flash-mode` / `set-flash-mode` | flash mode, flash | FlashMode |
-| `imageStabilization` | `getImageStabilization` / `setImageStabilization` | `camera_get_image_stabilization` / `camera_set_image_stabilization` | `darkgrade camera get-image-stabilization` / `set-image-stabilization` | image stabilisation, image stabilization, stabilization, stabilisation, IBIS, SteadyShot, steady shot, vibration reduction, VR, lens IS | CanonLensIsSetting, NikonVibrationReduction, NikonMovieVibrationReduction, ImageStabilizationSteadyShot (Sony), MovieImageStabilizationSteadyShot (Sony) |
-| `audioLevel` | `getAudioLevel` / `setAudioLevel` | `camera_get_audio_level` / `camera_set_audio_level` | `darkgrade camera get-audio-level` / `set-audio-level` | audio level, audio input level, recording level, record level, mic level, microphone level, audio input sensitivity | CanonMovieRecVolumeIntMic, NikonMovieMicrophoneLevelValue, AudioInputMasterLevel (Sony) |
-| `shutterType` | `getShutterType` / `setShutterType` | `camera_get_shutter_type` / `camera_set_shutter_type` | `darkgrade camera get-shutter-type` / `set-shutter-type` | shutter type, electronic shutter, silent shutter, electronic front curtain, front curtain, EFCS | CanonShutterType, NikonShutterType, ShutterType (Sony) |
-| `videoFormat` | `getVideoFormat` / `setVideoFormat` | `camera_get_video_format` / `camera_set_video_format` | `darkgrade camera get-video-format` / `set-video-format` | codec, movie format, movieFormat, recording format, video file type, movie file type | CanonMovieFormat, CanonMovieRecord, NikonMovieFileType, MovieFileFormat (Sony) |
-| `videoQuality` | `getVideoQuality` / `setVideoQuality` | `camera_get_video_quality` / `camera_set_video_quality` | `darkgrade camera get-video-quality` / `set-video-quality` | resolution, bit rate, bitrate, record setting, movie setting, movieSetting, movie quality, movie rec size, frame size, video size, movie size | CanonMovieFrameSize, NikonMovieFrameSize, MovieRecordingSetting (Sony) |
-| `frameRate` | `getFrameRate` / `setFrameRate` | `camera_get_frame_rate` / `camera_set_frame_rate` | `darkgrade camera get-frame-rate` / `set-frame-rate` | fps, movie frame rate, movieFrameRate, recording frame rate | CanonMovieFrameRate, NikonMovieFrameRate, MovieRecordingFrameRate (Sony) |
-| `audioRecording` | `getAudioRecording` / `setAudioRecording` | `camera_get_audio_recording` / `camera_set_audio_recording` | `darkgrade camera get-audio-recording` / `set-audio-recording` | sound, movie audio, movie sound, sound recording | CanonMovieSoundRecording, NikonMovieMicrophoneLevel, AudioRecording (Sony) |
-| `digitalZoom` | `getDigitalZoom` / `setDigitalZoom` | `camera_get_digital_zoom` / `camera_set_digital_zoom` | `darkgrade camera get-digital-zoom` / `set-digital-zoom` | zoom setting, zoomSetting, zoom mode, zoomMode, zoom range, Hi-Res Zoom, digital teleconverter, clear image zoom, movie digital zoom | CanonDigitalZoom, NikonHiResZoom, ZoomSetting (Sony) |
-| `liveViewQuality` | `getLiveViewQuality` / `setLiveViewQuality` | `camera_get_live_view_quality` / `camera_set_live_view_quality` | `darkgrade camera get-live-view-quality` / `set-live-view-quality` | live view quality, preview quality, live view image quality, live view image size, live view size, live view resolution | CanonLiveViewQuality, NikonLiveViewImageSize, LiveViewImageQuality (Sony) |
+| Setting | Id, also called |
+| --- | --- |
+| [Shutter speed](/functionality/exposure#shutter-speed) | [`shutterSpeed`](/slate/reference/settings#shutter-speed)<br/>shutter angle, shutterAngle, exposureTime, exposure time |
+| [ISO](/functionality/exposure#iso) | [`iso`](/slate/reference/settings#iso)<br/>sensitivity, exposure index, gain, EI |
+| [Aperture](/functionality/exposure#aperture) | [`aperture`](/slate/reference/settings#aperture)<br/>f number, f-stop, iris, T-stop |
+| [Exposure mode](/functionality/exposure#exposure-mode) | [`exposureMode`](/slate/reference/settings#exposure-mode)<br/>exposure program, shooting mode, PASM, mode dial |
+| [Exposure compensation](/functionality/exposure#exposure-compensation) | [`exposureCompensation`](/slate/reference/settings#exposure-compensation)<br/>EV, exposure comp, exposure bias |
+| [Metering](/functionality/exposure#metering) | [`meteringMode`](/slate/reference/settings#metering)<br/>metering mode |
+| [Photo / video](/functionality/video#photo--video) | [`photoVideoMode`](/slate/reference/settings#photo--video)<br/>photo video, photo/video, still/movie, Still/Movie/S&Q, S&Q, movie mode, video mode, stills, motion |
+| [Drive mode](/functionality/photos#drive-mode) | [`driveMode`](/slate/reference/settings#drive-mode)<br/>drive, release mode, burst, continuous shooting, still capture mode |
+| [White balance](/functionality/color#white-balance) | [`whiteBalance`](/slate/reference/settings#white-balance)<br/>wb |
+| [Colour temperature](/functionality/color#colour-temperature) | [`colorTemperature`](/slate/reference/settings#colour-temperature)<br/>color temperature, kelvin |
+| [Look](/functionality/color#look) | [`pictureStyle`](/slate/reference/settings#look)<br/>picture style, picture control, creative look, creative style, film simulation |
+| [Picture profile](/functionality/color#picture-profile) | [`pictureProfile`](/slate/reference/settings#picture-profile)<br/>gamma, log, tone mode, N-Log, HLG |
+| [Focus mode](/functionality/focus#focus-mode) | [`focusMode`](/slate/reference/settings#focus-mode)<br/>One-Shot, AI Servo, AF-S, AF-C, AF-F, DMF, Movie Servo AF, movie servo autofocus |
+| [Focus area](/functionality/focus#focus-area) | [`focusArea`](/slate/reference/settings#focus-area)<br/>AF area, AF method, AF-area mode |
+| [Subject detection](/functionality/focus#subject-detection) | [`subjectDetection`](/slate/reference/settings#subject-detection)<br/>subject recognition, subjectRecognition, eye tracking, eye AF, face detection, face and eye detection |
+| [Detection subject](/functionality/focus#detection-subject) | [`detectionSubject`](/slate/reference/settings#detection-subject)<br/>recognition target, recognitionTarget, subject to detect, tracking object |
+| [Eye selection](/functionality/focus#eye-selection) | [`eyeSelection`](/slate/reference/settings#eye-selection)<br/>eye select, eyeSelect, eye detection |
+| [Continuous AF](/functionality/focus#continuous-af) | [`continuousAutofocus`](/slate/reference/settings#continuous-af)<br/>continuous autofocus, Pre-AF, pre AF |
+| [Photo format](/functionality/photos#photo-format) | [`photoFormat`](/slate/reference/settings#photo-format)<br/>still format, stillFormat, image format, imageFormat, file format, file type, image quality |
+| [Photo size](/functionality/photos#photo-size) | [`photoSize`](/slate/reference/settings#photo-size)<br/>image size, imageSize, jpeg size |
+| [Aspect ratio](/functionality/photos#aspect-ratio) | [`aspectRatio`](/slate/reference/settings#aspect-ratio)<br/>image area, cropping |
+| [JPEG quality](/functionality/photos#jpeg-quality) | [`jpegQuality`](/slate/reference/settings#jpeg-quality)<br/>jpeg compression |
+| [RAW compression](/functionality/photos#raw-compression) | [`rawCompression`](/slate/reference/settings#raw-compression)<br/>NEF compression, raw file type, ARW compression |
+| [Flash](/functionality/photos#flash) | [`flashMode`](/slate/reference/settings#flash)<br/>flash mode |
+| [Image stabilisation](/functionality/zoom#image-stabilisation) | [`imageStabilization`](/slate/reference/settings#image-stabilisation)<br/>image stabilization, stabilization, stabilisation, IBIS, SteadyShot, steady shot, vibration reduction, VR, lens IS |
+| [Audio level](/functionality/video#audio-level) | [`audioLevel`](/slate/reference/settings#audio-level)<br/>audio input level, recording level, record level, mic level, microphone level, audio input sensitivity |
+| [Shutter type](/functionality/photos#shutter-type) | [`shutterType`](/slate/reference/settings#shutter-type)<br/>electronic shutter, silent shutter, electronic front curtain, front curtain, EFCS |
+| [Video format](/functionality/video#video-format) | [`videoFormat`](/slate/reference/settings#video-format)<br/>codec, movie format, movieFormat, recording format, video file type, movie file type |
+| [Video quality](/functionality/video#video-quality) | [`videoQuality`](/slate/reference/settings#video-quality)<br/>resolution, bit rate, bitrate, record setting, movie setting, movieSetting, movie quality, movie rec size, frame size, video size, movie size |
+| [Frame rate](/functionality/video#frame-rate) | [`frameRate`](/slate/reference/settings#frame-rate)<br/>fps, movie frame rate, movieFrameRate, recording frame rate |
+| [Audio recording](/functionality/video#audio-recording) | [`audioRecording`](/slate/reference/settings#audio-recording)<br/>sound, movie audio, movie sound, sound recording |
+| [Digital zoom](/functionality/zoom#digital-zoom) | [`digitalZoom`](/slate/reference/settings#digital-zoom)<br/>zoom setting, zoomSetting, zoom mode, zoomMode, zoom range, Hi-Res Zoom, digital teleconverter, clear image zoom, movie digital zoom |
+| [Live-view quality](/functionality/live-view#live-view-quality) | [`liveViewQuality`](/slate/reference/settings#live-view-quality)<br/>live view quality, preview quality, live view image quality, live view image size, live view size, live view resolution |
+
+<Accordion title="Protocol properties behind each setting">
+
+The PTP properties each setting reads and writes, as Slate names them. A linked name has an entry in the [PTP reference](/slate/ptp-reference).
+
+| Setting | Protocol names |
+| --- | --- |
+| Shutter speed | **PTP** [`ExposureTime`](/slate/ptp-reference/property-definitions#exposuretime-0x500d)<br/>**Sony** [`ShutterSpeed`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterspeed-0xd20d)<br/>**Canon** [`CanonShutterSpeed`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshutterspeed-0xd102)<br/>**Nikon** [`NikonPhotoShutterSpeed`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonphotoshutterspeed-0xd100), [`NikonMovieShutterSpeed`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieshutterspeed-0xd1a8) |
+| ISO | **PTP** [`ExposureIndex`](/slate/ptp-reference/property-definitions#exposureindex-0x500f)<br/>**Sony** [`Iso`](/slate/ptp-reference/vendors/sony/sony-property-definitions#iso-0xd21e)<br/>**Canon** [`CanonIso`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoniso-0xd103)<br/>**Nikon** [`NikonMovieISO`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieiso-0xd1aa) |
+| Aperture | **PTP** [`FNumber`](/slate/ptp-reference/property-definitions#fnumber-0x5007)<br/>**Sony** [`Aperture`](/slate/ptp-reference/vendors/sony/sony-property-definitions#aperture-0x5007)<br/>**Canon** [`CanonAperture`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaperture-0xd101)<br/>**Nikon** [`NikonMovieFNumber`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefnumber-0xd1a9) |
+| Exposure mode | **PTP** [`ExposureProgramMode`](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e)<br/>**Canon** [`CanonAutoExposureMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105) |
+| Exposure compensation | **PTP** [`ExposureBiasCompensation`](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010)<br/>**Sony** [`ExposureCompensation`](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurecompensation-0x5010)<br/>**Canon** [`CanonExpCompensation`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonexpcompensation-0xd104)<br/>**Nikon** [`NikonMovieExposureBiasCompensation`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposurebiascompensation-0xd1ab) |
+| Metering | **PTP** [`ExposureMeteringMode`](/slate/ptp-reference/property-definitions#exposuremeteringmode-0x500b)<br/>**Canon** [`CanonMeteringMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmeteringmode-0xd107)<br/>**Nikon** [`NikonMovieExposureMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposuremeteringmode-0xd1af) |
+| Photo / video | **Nikon** [`LiveViewSelector`](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewselector-0xd1a6) |
+| Drive mode | **PTP** [`StillCaptureMode`](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)<br/>**Canon** `CanonDriveBracket`, [`CanonDriveMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondrivemode-0xd106)<br/>**Nikon** `NikonDriveBracket` |
+| White balance | **PTP** [`WhiteBalance`](/slate/ptp-reference/property-definitions#whitebalance-0x5005)<br/>**Canon** [`CanonWhiteBalance`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwhitebalance-0xd109)<br/>**Nikon** [`NikonMovieWhiteBalance`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalance-0xd23a) |
+| Colour temperature | **Sony** [`ColorTemperature`](/slate/ptp-reference/vendors/sony/sony-property-definitions#colortemperature-0xd20f)<br/>**Canon** [`CanonColorTemperature`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncolortemperature-0xd10a)<br/>**Nikon** [`NikonWhiteBalanceKelvin`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonwhitebalancekelvin-0xd01e), [`NikonMovieWhiteBalanceKelvin`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalancekelvin-0xd21a) |
+| Look | **Sony** [`CreativeLook`](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativelook-0xd0fa), [`CreativeStyle`](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativestyle-0xd240)<br/>**Canon** [`CanonPictureStyle`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonpicturestyle-0xd110)<br/>**Nikon** [`NikonPictureControl`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonpicturecontrol-0xd200), [`NikonMoviePictureControl`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviepicturecontrol-0xd237) |
+| Picture profile | **Sony** [`PictureProfile`](/slate/ptp-reference/vendors/sony/sony-property-definitions#pictureprofile-0xd23f)<br/>**Nikon** [`NikonToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikontonemode-0x1d01c), [`NikonMovieH265ToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieh265tonemode-0x1d001), [`NikonMovieProResToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieprorestonemode-0x1d000), [`NikonMovieNRawToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovienrawtonemode-0x1d028), [`NikonMovieProResRawToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieproresrawtonemode-0x1d029) |
+| Focus mode | **PTP** [`FocusMode`](/slate/ptp-reference/property-definitions#focusmode-0x500a)<br/>**Canon** [`CanonFocusMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonfocusmode-0xd108), [`CanonMovieServoAutofocus`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieservoautofocus-0xd179)<br/>**Nikon** [`NikonStillFocusMode`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonstillfocusmode-0xd061), [`NikonMovieFocusMode`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefocusmode-0xd1fa) |
+| Focus area | **Sony** [`FocusArea`](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusarea-0xd22c)<br/>**Canon** [`CanonLiveViewAutofocusMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonliveviewautofocusmode-0xd1ba)<br/>**Nikon** [`NikonStillFocusMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonstillfocusmeteringmode-0xd05d), [`FocusMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmeteringmode-0x501c), [`NikonMovieFocusMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviefocusmeteringmode-0xd1f8) |
+| Subject detection | **Sony** [`SubjectRecognitionInAF`](/slate/ptp-reference/vendors/sony/sony-property-definitions#subjectrecognitioninaf-0xd157)<br/>**Canon** `CanonSubjectDetection`<br/>**Nikon** `NikonSubjectDetection`, `NikonMovieSubjectDetection` |
+| Detection subject | **Sony** [`RecognitionTarget`](/slate/ptp-reference/vendors/sony/sony-property-definitions#recognitiontarget-0xd158)<br/>**Canon** `CanonDetectionSubject`<br/>**Nikon** `NikonDetectionSubject`, `NikonMovieDetectionSubject` |
+| Eye selection | **Sony** [`RightLeftEyeSelect`](/slate/ptp-reference/vendors/sony/sony-property-definitions#rightlefteyeselect-0xd159)<br/>**Canon** [`CanonEyeDetection`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoneyedetection-0xd12c) |
+| Continuous AF | **Sony** [`PreAF`](/slate/ptp-reference/vendors/sony/sony-property-definitions#preaf-0xd1af)<br/>**Canon** [`CanonContinuousAutofocus`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncontinuousautofocus-0xd1c9) |
+| Photo format | **Sony** [`StillFileFormat`](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillfileformat-0xd253), [`CompressionSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#compressionsetting-0x5004)<br/>**Canon** [`CanonImageFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120), [`CanonImageFormatSd`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122)<br/>**Nikon** `NikonPhotoFileFormat` |
+| Photo size | **PTP** [`ImageSize`](/slate/ptp-reference/property-definitions#imagesize-0x5003)<br/>**Sony** [`SonyImageSize`](/slate/ptp-reference/vendors/sony/sony-property-definitions#sonyimagesize-0xd203)<br/>**Canon** `CanonPhotoSize` |
+| Aspect ratio | **Sony** [`AspectRatio`](/slate/ptp-reference/vendors/sony/sony-property-definitions#aspectratio-0xd211)<br/>**Canon** [`CanonMultiAspect`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmultiaspect-0xd194)<br/>**Nikon** [`NikonCaptureAreaCrop`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikoncaptureareacrop-0xd030) |
+| JPEG quality | **Sony** [`JpegQuality`](/slate/ptp-reference/vendors/sony/sony-property-definitions#jpegquality-0xd252)<br/>**Canon** `CanonJpegQuality`<br/>**Nikon** `NikonJpegQuality` |
+| RAW compression | **Sony** [`RawFileCompressionType`](/slate/ptp-reference/vendors/sony/sony-property-definitions#rawfilecompressiontype-0xd288)<br/>**Canon** `CanonRawCompression`<br/>**Nikon** [`NikonRawCompression`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonrawcompression-0xd016) |
+| Flash | **PTP** [`FlashMode`](/slate/ptp-reference/property-definitions#flashmode-0x500c) |
+| Image stabilisation | **Sony** [`ImageStabilizationSteadyShot`](/slate/ptp-reference/vendors/sony/sony-property-definitions#imagestabilizationsteadyshot-0xd0d9), [`MovieImageStabilizationSteadyShot`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movieimagestabilizationsteadyshot-0xd0da)<br/>**Canon** [`CanonLensIsSetting`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonlensissetting-0xd295)<br/>**Nikon** [`NikonVibrationReduction`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonvibrationreduction-0xd138), [`NikonMovieVibrationReduction`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovievibrationreduction-0xd1f9) |
+| Audio level | **Sony** [`AudioInputMasterLevel`](/slate/ptp-reference/vendors/sony/sony-property-definitions#audioinputmasterlevel-0xe050)<br/>**Canon** [`CanonMovieRecVolumeIntMic`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecvolumeintmic-0xd25e)<br/>**Nikon** [`NikonMovieMicrophoneLevelValue`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviemicrophonelevelvalue-0xd0a8) |
+| Shutter type | **Sony** [`ShutterType`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shuttertype-0xd0df)<br/>**Canon** [`CanonShutterType`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshuttertype-0xd21a)<br/>**Nikon** [`NikonShutterType`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonshuttertype-0xd20d) |
+| Video format | **Sony** [`MovieFileFormat`](/slate/ptp-reference/vendors/sony/sony-property-definitions#moviefileformat-0xd241)<br/>**Canon** [`CanonMovieFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd), [`CanonMovieRecord`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e)<br/>**Nikon** [`NikonMovieFileType`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviefiletype-0xd0af) |
+| Video quality | **Sony** [`MovieRecordingSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingsetting-0xd242)<br/>**Canon** `CanonMovieFrameSize`<br/>**Nikon** `NikonMovieFrameSize` |
+| Frame rate | **Sony** [`MovieRecordingFrameRate`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingframerate-0xd286)<br/>**Canon** `CanonMovieFrameRate`<br/>**Nikon** `NikonMovieFrameRate` |
+| Audio recording | **Sony** [`AudioRecording`](/slate/ptp-reference/vendors/sony/sony-property-definitions#audiorecording-0xd0d2)<br/>**Canon** [`CanonMovieSoundRecording`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmoviesoundrecording-0xd195)<br/>**Nikon** [`NikonMovieMicrophoneLevel`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviemicrophonelevel-0xd0a2) |
+| Digital zoom | **Sony** [`ZoomSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomsetting-0xd25f)<br/>**Canon** [`CanonDigitalZoom`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondigitalzoom-0xd243)<br/>**Nikon** [`NikonHiResZoom`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonhireszoom-0x1d033) |
+| Live-view quality | **Sony** [`LiveViewImageQuality`](/slate/ptp-reference/vendors/sony/sony-property-definitions#liveviewimagequality-0xd26a)<br/>**Canon** `CanonLiveViewQuality`<br/>**Nikon** [`NikonLiveViewImageSize`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonliveviewimagesize-0xd1ac) |
+
+</Accordion>
 
 ## Tools and commands
 
-Beside the camera operations: the benchmark, and the CLI commands for diagnostics sharing and the CLI itself.
+Beside the camera operations: the benchmark, and the CLI commands for diagnostics sharing and the CLI itself. The [tool reference](/ai/tools) and the [command reference](/cli/commands) have their inputs.
 
-| MCP tool | CLI | Does | Also called |
-| --- | --- | --- | --- |
-| `camera_run_benchmark` | `darkgrade telemetry benchmark` | Reads every advertised operation, event and safe setting of an idle camera into a shared profile | profile camera, deep benchmark, camera profile |
-|  | `darkgrade camera` | The CLI group of camera operations |  |
-|  | `darkgrade doctor` | Checks this computer and any attached camera | diagnose, check setup, health check |
-|  | `darkgrade telemetry` | The CLI group of diagnostics sharing commands | diagnostics sharing |
-|  | `darkgrade telemetry status` | Shows the sharing preference | sharing status |
-|  | `darkgrade telemetry opt-in` | Shares diagnostics | enable sharing, start sharing |
-|  | `darkgrade telemetry opt-out` | Stops sharing diagnostics | disable sharing, stop sharing |
-|  | `darkgrade telemetry delete` | Turns sharing off and deletes what was shared | delete diagnostics, withdraw |
-|  | `darkgrade telemetry whoami` | Prints the diagnostic ID | diagnostic id, installation id |
-|  | `darkgrade telemetry login` | Links an email to contributions | link email |
-|  | `darkgrade telemetry logout` | Removes the linked email | unlink email |
-|  | `darkgrade completions` | Prints a shell completion script | completion script, tab completion |
-|  | `darkgrade man` | Opens the manual page | manual |
-|  | `darkgrade help` | Shows help for a command | usage |
-|  | `darkgrade version` | Prints the version |  |
+| Tool or command | Does |
+| --- | --- |
+| `camera_run_benchmark`<br/>`darkgrade telemetry benchmark` | Reads every advertised operation, event and safe setting of an idle camera into a shared profile. Also called *profile camera*, *deep benchmark*, *camera profile*. |
+| `darkgrade camera` | The CLI group of camera operations. |
+| `darkgrade doctor` | Checks this computer and any attached camera. Also called *diagnose*, *check setup*, *health check*. |
+| `darkgrade telemetry` | The CLI group of diagnostics sharing commands. Also called *diagnostics sharing*. |
+| `darkgrade telemetry status` | Shows the sharing preference. Also called *sharing status*. |
+| `darkgrade telemetry opt-in` | Shares diagnostics. Also called *enable sharing*, *start sharing*. |
+| `darkgrade telemetry opt-out` | Stops sharing diagnostics. Also called *disable sharing*, *stop sharing*. |
+| `darkgrade telemetry delete` | Turns sharing off and deletes what was shared. Also called *delete diagnostics*, *withdraw*. |
+| `darkgrade telemetry whoami` | Prints the diagnostic ID. Also called *diagnostic id*, *installation id*. |
+| `darkgrade telemetry login` | Links an email to contributions. Also called *link email*. |
+| `darkgrade telemetry logout` | Removes the linked email. Also called *unlink email*. |
+| `darkgrade completions` | Prints a shell completion script. Also called *completion script*, *tab completion*. |
+| `darkgrade man` | Opens the manual page. Also called *manual*. |
+| `darkgrade help` | Shows help for a command. Also called *usage*. |
+| `darkgrade version` | Prints the version. |
 
 ## Values
 
-A value has one name too. Frame rates are named by their frequency, as Sony spells them (23.98p is 24000/1001):
+A value has one name too. [Frame rates](/functionality/video#frame-rate) are named by their frequency, as Sony spells them:
 
-| Frame rate | Frequency |
-| --- | --- |
-| `23.98p` | 23.98 fps |
-| `24.00p` | 24.00 fps |
-| `25p` | 25.00 fps |
-| `29.97p` | 29.97 fps |
-| `30p` | 30.00 fps |
-| `50p` | 50.00 fps |
-| `59.94p` | 59.94 fps |
-| `60p` | 60.00 fps |
-| `100p` | 100.00 fps |
-| `119.88p` | 119.88 fps |
-| `120p` | 120.00 fps |
-| `150p` | 150.00 fps |
-| `179.82p` | 179.82 fps |
-| `200p` | 200.00 fps |
-| `239.76p` | 239.76 fps |
+`23.98p`, `24.00p`, `25p`, `29.97p`, `30p`, `50p`, `59.94p`, `60p`, `100p`, `119.88p`, `120p`, `150p`, `179.82p`, `200p`, `239.76p`.
 
-A camera menu's "24p" or "30p" is usually 23.98p or 29.97p; a true 24.00 fps is `24.00p`.
+`23.98p` is 24000/1001 frames a second. A camera menu's "24p" or "30p" is usually `23.98p` or `29.97p`; a true 24.00 fps is `24.00p`.
 
-Spellings retired for another name of the same value. The vocabulary guard fails if a setting offers one:
+Some spellings were retired for another name of the same value:
 
-| Setting | Retired | Use |
-| --- | --- | --- |
-| `aspectRatio` | `3:2 (1.6x crop)` | `3:2 (APS-C crop)` |
-| `aspectRatio` | `3:2 (DX crop)` | `3:2 (APS-C crop)` |
-
-Words refused as aliases, because each already names something else:
-
-| Word | Why |
-| --- | --- |
-| teleconverter | an optical lens adapter, not the digital zoom setting (digital teleconverter is the setting) |
-| still crop | no camera menu, SDK or reference names it |
+- [`aspectRatio`](/functionality/photos#aspect-ratio): `3:2 (1.6x crop)` and `3:2 (DX crop)` are now `3:2 (APS-C crop)`.
 
 ## Words
 
-Names are compared word by word after these are replaced, so `capturePicture` reads as `takePhoto`.
+A name that is not listed is still found when its words mean the same. Names are compared word by word after the words below are replaced, so `capturePicture` reads as `takePhoto`.
+
+<Accordion title="Words Slate reads as the same">
 
 | Slate says | For |
 | --- | --- |
@@ -166,3 +234,35 @@ Names are compared word by word after these are replaced, so `capturePicture` re
 | connect | open, attach |
 | disconnect | close, detach |
 | nudge | step |
+
+</Accordion>
+
+<Accordion title="Adding a name (contributors)">
+
+Look a word up here before you add a method, tool, command or setting. If a row has it, add the word to that row in `packages/slate/src/camera/vocabulary.ts` (a setting's words are in `controls.ts` beside it) instead of adding a name.
+
+`bun run --cwd packages/slate check:guards` fails when a published name only rewords an existing one, when a setting offers a retired spelling, and when a term takes one of these refused words:
+
+| Word | Why |
+| --- | --- |
+| teleconverter | an optical lens adapter, not the digital zoom setting (digital teleconverter is the setting) |
+| still crop | no camera menu, SDK or reference names it |
+
+</Accordion>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera API" icon="code" href="/slate/getting_started/camera">
+Every method with its signature, result and errors.
+</Card>
+<Card title="Settings reference" icon="sliders" href="/slate/reference/settings">
+Every setting id with its values.
+</Card>
+<Card title="Tool reference" icon="sparkles" href="/ai/tools">
+Every MCP tool and its arguments.
+</Card>
+<Card title="Command reference" icon="terminal" href="/cli/commands">
+Every CLI command and its flags.
+</Card>
+</CardGroup>

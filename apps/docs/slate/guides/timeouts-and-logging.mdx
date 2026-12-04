@@ -1,6 +1,6 @@
 ---
 title: "Timeouts and logging"
-description: "Set how long Slate waits for a camera, how it retries a busy one and what it does after a timeout with transactionPolicy, and watch every PTP exchange with the logger option."
+description: "Set how long Slate waits for a camera and how it retries a busy one with transactionPolicy, and watch every PTP exchange with the logger."
 sidebarTitle: "Timeouts and logging"
 eyebrow: "For developers"
 ---
@@ -22,17 +22,35 @@ Both take a partial object: what you leave out keeps its default.
 
 ## Transaction policy
 
-A *transaction* is one PTP exchange: a command, optional data, and the camera's response. Every `Camera` method is made of them. The policy applies to each one.
+A *transaction* is one PTP exchange: a command, optional data, and the camera's response. Every `Camera` method is made of them, and the policy applies to each one. [What is PTP?](/slate/getting_started/what-is-ptp#transactions) has the detail.
 
-| Field | Default | What it does |
-| ----- | ------- | ------------ |
-| `timeoutMilliseconds` | `30000` | How long one send or receive phase may take. |
-| `minimumThroughputBytesPerSecond` | `2097152` (2 MiB/s) | Large transfers get extra time at this rate on top of the timeout, so a big download is not cut off while it is still moving. |
-| `deviceBusyRetries` | `6` | How many times a standard PTP operation answered DeviceBusy is tried again. `0` turns retries off; the most is `32`. |
-| `deviceBusyBackoffMilliseconds` | `50` | The wait before the first retry. Each further retry doubles it: 50, 100, 200, 400, 800 ms. |
-| `deviceBusyBudgetMilliseconds` | `2000` | Retries stop once this much time has passed since the first attempt. The last wait is shortened to fit. |
-| `automaticUSBReset` | `true` | After a timeout or a malformed reply on USB, Slate resets the connection and reopens the session before the next command. |
-| `recoverTransport` | none | Your own recovery, run in place of the automatic USB reset. |
+<ParamField path="timeoutMilliseconds" type="number" default="30000">
+How long one send or receive phase may take.
+</ParamField>
+
+<ParamField path="minimumThroughputBytesPerSecond" type="number" default="2097152">
+Large transfers get extra time at this rate (2 MiB/s) on top of the timeout, so a big download is not cut off while it is still moving.
+</ParamField>
+
+<ParamField path="deviceBusyRetries" type="number" default="6">
+How many times a standard PTP operation answered DeviceBusy is tried again. `0` turns retries off; the most is `32`.
+</ParamField>
+
+<ParamField path="deviceBusyBackoffMilliseconds" type="number" default="50">
+The wait before the first retry. Each further retry doubles it: 50, 100, 200, 400, 800 ms.
+</ParamField>
+
+<ParamField path="deviceBusyBudgetMilliseconds" type="number" default="2000">
+Retries stop once this much time has passed since the first attempt. The last wait is shortened to fit.
+</ParamField>
+
+<ParamField path="automaticUSBReset" type="boolean" default="true">
+After a timeout or a malformed reply on USB, Slate resets the connection and reopens the session before the next command. See [After a timeout](#after-a-timeout).
+</ParamField>
+
+<ParamField path="recoverTransport" type="(failure) => Promise<void>">
+Your own recovery, run in place of the automatic USB reset. See [Your own recovery](#your-own-recovery).
+</ParamField>
 
 The defaults are exported as `DEFAULT_TRANSACTION_POLICY`:
 
@@ -59,9 +77,9 @@ Busy retries only repeat a command the camera refused to start. A command that w
 
 A timeout can leave a half-finished exchange on the cable, and the next command would read its leftovers.
 
-- **USB, `automaticUSBReset: true`** (the default): Slate sends the USB still-image class Device Reset, waits for the abandoned transfer to settle and reopens the session before the next command.
-- **If that reset fails**: every later command fails with `PTPRecoveryRequiredError` until you `disconnect()` and `connect()`, or call [`recover()`](/functionality/connection#recover-a-stuck-camera).
-- **PTP/IP**: there is no class reset, so a timeout always blocks commands until you reconnect.
+- **USB, `automaticUSBReset: true`** (the default): before the next command, Slate sends the USB still-image class Device Reset, waits for the abandoned transfer to settle and reopens the session.
+- **If that reset fails, or `automaticUSBReset` is `false`**: every later command fails with [`PTPRecoveryRequiredError`](/slate/reference/errors#ptprecoveryrequirederror) until you `disconnect()` and `connect()`, or call [`recover()`](/functionality/connection#recover-a-stuck-camera).
+- **PTP/IP**: there is no class reset. `IPTransport` also has a `timeout` of its own (15 s by default), and closes the connection when it runs out. Either way, connect again. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip#limits).
 
 ### Your own recovery
 
@@ -74,24 +92,36 @@ const camera = new Camera({
     transactionPolicy: {
         recoverTransport: async failure => {
             console.warn(`Recovering after ${failure.operation}`)
-            // Settle or replace the connection here.
+            // Settle the connection here.
         },
     },
 })
 ```
 
-The callback receives the failed transaction's `operation`, `transactionId` and `cause`. It must finish any outstanding transport I/O before it resolves, and it must not call methods of the same `Camera`. While it is pending, and if it throws, further commands stay blocked.
+- The callback receives the failed transaction's `operation`, `transactionId` and `cause`.
+- It must finish any outstanding transport I/O before it resolves, and it must not call methods of the same `Camera`.
+- While it is pending, and if it throws, further commands fail with `PTPRecoveryRequiredError`.
+- Slate does not reopen the session after your callback. If your recovery ended the session, call `disconnect()` and `connect()`.
 
 ## Logging
 
 The logger is off by default: it draws nothing and leaves `console` alone. Turn on what you need:
 
-| Field | Default | What it does |
-| ----- | ------- | ------------ |
-| `renderInTerminal` | `false` | Draws a live view of every transaction in the terminal: the operation, its parameters, the data and the response. Node.js only. |
-| `captureConsole` | `false` | Routes `console.log`, `console.info`, `console.warn` and `console.error` into the logger's view, so your own output does not tear the display. Node.js only. |
-| `expanded` | `true` | Shows each entry's detail in the terminal view. `false` shows one line per entry. |
-| `maxTransactions` | `1000` | How many transactions are kept in memory. Older ones are dropped, with any data they carried. |
+<ParamField path="renderInTerminal" type="boolean" default="false">
+Draws every transaction in the terminal as it happens: the operation, its parameters, the data and the response. Node.js only.
+</ParamField>
+
+<ParamField path="captureConsole" type="boolean" default="false">
+Routes `console.log`, `console.info`, `console.warn` and `console.error` into the logger's display, so your own output does not tear it. Node.js only.
+</ParamField>
+
+<ParamField path="expanded" type="boolean" default="true">
+Shows each entry's detail in the terminal. `false` shows one line per entry.
+</ParamField>
+
+<ParamField path="maxTransactions" type="number" default="1000">
+How many transactions are kept in memory. Older ones are dropped, with any data they carried.
+</ParamField>
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -108,19 +138,12 @@ await camera.getCapabilities() // each exchange appears as it happens
 await camera.disconnect()
 ```
 
-The defaults are exported as `defaultLoggerConfig`, with the type `LoggerConfig`.
+The defaults are exported as `defaultLoggerConfig`, with the type [`LoggerConfig`](/slate/reference/types#loggerconfig).
 
 <Tip>
-For a record of what a failed call sent, rather than a live view, see the `callId` that [telemetry](/slate/guides/telemetry) attaches to each `Camera` call and the commands behind it.
+For a record of what a failed call sent, rather than a live display, see the `callId` that [telemetry](/slate/guides/telemetry) attaches to each `Camera` call and the commands behind it.
 </Tip>
 
-## Other connection options
+## Other options
 
-| Option | Default | What it does |
-| ------ | ------- | ------------ |
-| `keepAlive` | `true` | Sends Canon's session heartbeat so the body does not sleep during a session. It changes no saved setting on the camera. |
-| `usb` | none | A WebUSB implementation for Slate's USB transport to use under Node.js. |
-| `transport` | USB | A transport other than USB, such as `IPTransport` for [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip). |
-| `firstContact` | `true` | Whether an unfamiliar model gets a one-time read-only inventory. See [Telemetry](/slate/guides/telemetry#first-contact). |
-
-The full list is in the [Camera API](/slate/getting_started/camera#constructor).
+`keepAlive`, `usb`, `transport`, `vendorId` and `firstContact` are the remaining `Camera` options: see the [constructor](/slate/getting_started/camera#constructor).

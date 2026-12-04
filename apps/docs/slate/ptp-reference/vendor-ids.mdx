@@ -6,21 +6,21 @@ eyebrow: "For developers"
 
 The 9 USB vendor IDs Slate recognises. When a camera connects over USB, Slate reads its vendor ID to pick the maker's definitions; over [PTP/IP](/slate/getting_started/ptp-ip) there is no USB vendor ID, so you pass one as `vendorId` to [`new Camera()`](/slate/getting_started/camera#constructor).
 
-Canon, Nikon and Sony cameras each have a driver of their own. The other makers use the standard driver with the vendor operations listed on their pages.
+Canon, Nikon and Sony cameras each have a driver of their own. A camera from another maker runs on the standard driver: `Camera` sends it standard PTP only, and the maker's operations are defined for [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) and for logs.
 
 ## Vendor ID mappings
 
-| Vendor ID | Constant | Maker | Reference |
-| --- | --- | --- | --- |
-| `0x054c` | `VendorIDs.SONY` | Sony Group Corporation | [Properties](/slate/ptp-reference/vendors/sony/sony-property-definitions), [Operations](/slate/ptp-reference/vendors/sony/sony-operation-definitions), [Events](/slate/ptp-reference/vendors/sony/sony-event-definitions), [Responses](/slate/ptp-reference/vendors/sony/sony-response-definitions), [Formats](/slate/ptp-reference/vendors/sony/sony-format-definitions) |
-| `0x04a9` | `VendorIDs.CANON` | Canon Inc. | [Properties](/slate/ptp-reference/vendors/canon/canon-property-definitions), [Operations](/slate/ptp-reference/vendors/canon/canon-operation-definitions), [Events](/slate/ptp-reference/vendors/canon/canon-event-definitions), [Responses](/slate/ptp-reference/vendors/canon/canon-response-definitions) |
-| `0x04b0` | `VendorIDs.NIKON` | Nikon Corporation | [Properties](/slate/ptp-reference/vendors/nikon/nikon-property-definitions), [Properties (format)](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions), [Properties (shooting)](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions), [Operations](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions), [Events](/slate/ptp-reference/vendors/nikon/nikon-event-definitions), [Responses](/slate/ptp-reference/vendors/nikon/nikon-response-definitions) |
-| `0x04cb` | `VendorIDs.FUJIFILM` | Fujifilm Corporation | [Properties](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions), [Operations](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) |
-| `0x04da` | `VendorIDs.PANASONIC` | Panasonic Corporation | [Operations](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) |
-| `0x07b4` | `VendorIDs.OLYMPUS` | Olympus Corporation | [Operations](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) |
-| `0x33a2` | `VendorIDs.OM_DIGITAL` | OM Digital Solutions | [Operations](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) |
-| `0x1a98` | `VendorIDs.LEICA` | Leica Camera AG | [Operations](/slate/ptp-reference/vendors/leica/leica-operation-definitions) |
-| `0x1003` | `VendorIDs.SIGMA` | Sigma Corporation | [Operations](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions) |
+| Vendor ID | Maker and its pages |
+| --- | --- |
+| `0x054c`<br />`VendorIDs.SONY` | Sony Group Corporation<br />[Properties](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Operations](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Events](/slate/ptp-reference/vendors/sony/sony-event-definitions) · [Responses](/slate/ptp-reference/vendors/sony/sony-response-definitions) · [Formats](/slate/ptp-reference/vendors/sony/sony-format-definitions) |
+| `0x04a9`<br />`VendorIDs.CANON` | Canon Inc.<br />[Properties](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Operations](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Events](/slate/ptp-reference/vendors/canon/canon-event-definitions) · [Responses](/slate/ptp-reference/vendors/canon/canon-response-definitions) |
+| `0x04b0`<br />`VendorIDs.NIKON` | Nikon Corporation<br />[Properties](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [Properties (format)](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [Properties (shooting)](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [Operations](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Events](/slate/ptp-reference/vendors/nikon/nikon-event-definitions) · [Responses](/slate/ptp-reference/vendors/nikon/nikon-response-definitions) |
+| `0x04cb`<br />`VendorIDs.FUJIFILM` | Fujifilm Corporation<br />[Properties](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions) · [Operations](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) |
+| `0x04da`<br />`VendorIDs.PANASONIC` | Panasonic Corporation<br />[Operations](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) |
+| `0x07b4`<br />`VendorIDs.OLYMPUS` | Olympus Corporation<br />[Operations](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) |
+| `0x33a2`<br />`VendorIDs.OM_DIGITAL` | OM Digital Solutions<br />[Operations](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) |
+| `0x1a98`<br />`VendorIDs.LEICA` | Leica Camera AG<br />[Operations](/slate/ptp-reference/vendors/leica/leica-operation-definitions) |
+| `0x1003`<br />`VendorIDs.SIGMA` | Sigma Corporation<br />[Operations](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions) |
 
 ```typescript
 import { VendorIDs } from '@darkgrade/slate/protocol'

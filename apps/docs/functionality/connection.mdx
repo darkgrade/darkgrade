@@ -19,11 +19,7 @@ Start here: find the camera, open it, and ask what it offers. What a camera can 
 | [Disconnect](#disconnect) | Close the camera and put it back as it was. |
 | [Events](#events) | Hear when a setting changes or a file lands. |
 
-<Tip>
-  Each example has a tab per product: **Studio**, **MCP**, the **CLI** and **Slate**. Pick yours once and every example follows.
-</Tip>
-
-In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes. On [your own server](/ai/server#what-differs-from-studio), every tool except `camera_discover` also takes `camera`. Each CLI command opens the camera, does one thing and closes it.
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
 ## Find cameras
 
@@ -31,15 +27,11 @@ Lists the cameras plugged in over USB, without opening any of them.
 
 <CodeGroup>
 ```text Studio
-The camera pill above the picture
-shows the camera Studio found.
-Studio holds one camera at a time.
+The camera pill above the picture names the camera Studio found. Studio holds one camera at a time.
 ```
 
 ```text MCP
-Studio's server has no tool for
-this: Studio holds the camera.
-On your own server:
+Studio holds the camera itself, so its server has no tool for this. On your own server:
 
 → camera_discover {}
 ```
@@ -58,7 +50,7 @@ const cameras = await Camera.discover()
 
 <Accordion title="What you get back">
 
-A list of `DiscoveredCamera` in Slate, and the same fields from `camera_discover`.
+Slate returns a list of [`DiscoveredCamera`](/slate/reference/types#discoveredcamera), and `camera_discover` the same fields.
 
 - **`vendorId`** · `number`<br/>The USB vendor id.
 - **`productId`** · `number`<br/>The USB product id.
@@ -70,9 +62,7 @@ A list of `DiscoveredCamera` in Slate, and the same fields from `camera_discover
 
 </Accordion>
 
-Also called *list cameras*, *scan for cameras*, *detect cameras*, *enumerate devices*.
-
-Slate reference: [`Camera.discover`](/slate/getting_started/camera#cameradiscover)
+Also called *list cameras*, *scan for cameras*, *detect cameras*, *enumerate devices*. Slate reference: [`Camera.discover`](/slate/getting_started/camera#cameradiscover)
 
 ## Connect
 
@@ -80,16 +70,12 @@ Opens the camera so you can control it. Everything else on these pages needs an 
 
 <CodeGroup>
 ```text Studio
-Plug the camera in over USB.
-Studio connects on its own.
-By hand: click the camera pill
-above the picture, then Connect.
+Plug the camera in over USB. Studio connects on its own.
+To connect by hand, click the camera pill above the picture, then Connect.
 ```
 
 ```text MCP
-Studio's server has no tool for
-this: Studio holds the camera.
-On your own server:
+Studio holds the camera itself, so its server has no tool for this. On your own server:
 
 → camera_connect {"camera": "main"}
 ```
@@ -115,11 +101,9 @@ await camera.connect()
 
 </Accordion>
 
-- On a Mac, if connecting fails with an access or busy error, the system has claimed the camera first: see [Prepare your computer](/slate/getting_started/installation#prepare-your-computer). Studio handles this for you.
+- On a Mac, if connecting fails with an access or busy error, the system has claimed the camera first. Studio handles this for you; for the CLI see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open), and for Slate [Prepare your computer](/slate/getting_started/installation#prepare-your-computer).
 
-Also called *open camera*, *start session*, *attach camera*.
-
-Slate reference: [`connect`](/slate/getting_started/camera#connect)
+Also called *open camera*, *start session*, *attach camera*. Slate reference: [`connect`](/slate/getting_started/camera#connect)
 
 ## Camera info
 
@@ -127,15 +111,12 @@ Reads the camera's make, model and firmware version, and how it is connected.
 
 <CodeGroup>
 ```text Studio
-Click the camera pill above the
-picture for its details.
-Or click the microphone and say:
-“Which camera is this?”
+The camera pill above the picture names the camera. Click it for its details.
+Or click the microphone and ask “Which camera is this?”
 ```
 
 ```text MCP
 Ask Claude: “Which camera is this?”
-
 → camera_get_info {}
 ```
 
@@ -151,7 +132,7 @@ const info = await camera.getInfo()
 
 <Accordion title="What you get back">
 
-`CameraInfo` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`CameraInfo`](/slate/reference/types#camerainfo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`manufacturer`** · `string`<br/>The make, such as `Sony`.
 - **`model`** · `string`<br/>As the camera names itself, such as `ILCE-7M5`.
@@ -162,9 +143,7 @@ const info = await camera.getInfo()
 
 </Accordion>
 
-Also called *device info*, *identify*, *model name*, *firmware version*.
-
-Slate reference: [`getInfo`](/slate/getting_started/camera#getinfo)
+Also called *device info*, *identify*, *model name*, *firmware version*. Slate reference: [`getInfo`](/slate/getting_started/camera#getinfo)
 
 ## What the camera can do
 
@@ -172,17 +151,13 @@ Reads every setting's current value and the values it accepts, which operations 
 
 <CodeGroup>
 ```text Studio
-The sidebar lists every setting
-your camera offers right now.
-A greyed-out one cannot change
-in the current mode.
-Or click the microphone and say:
-“What are my settings?”
+The sidebar shows the settings your camera reports, each with its current value. Open one to see the values it takes right now.
+A greyed-out setting cannot change in the current mode.
+Or click the microphone and ask “What are my settings?”
 ```
 
 ```text MCP
 Ask Claude: “What can my camera do right now?”
-
 → camera_get_capabilities {}
 ```
 
@@ -199,7 +174,7 @@ console.log(capabilities.operations?.takePhoto?.supported)
 
 <Accordion title="What you get back">
 
-`CameraCapabilities` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`CameraCapabilities`](/slate/reference/types#cameracapabilities). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`observedAt`** · `number`<br/>When this was read, in milliseconds since 1970.
 - **`controls`** · object, by setting id<br/>Each setting the camera reports now, by id: its value, the values it accepts and whether it can be changed.
@@ -216,25 +191,20 @@ Each entry of `controls` has the fields listed under [Set any setting](#set-any-
 
 </Accordion>
 
-Also called *get settings*, *list settings*, *get controls*, *list controls*, *list properties*, *supported operations*, *controls*.
-
-Slate reference: [`getCapabilities`](/slate/getting_started/camera#getcapabilities)
+Also called *get settings*, *list settings*, *get controls*, *list controls*, *list properties*, *supported operations*, *controls*. Slate reference: [`getCapabilities`](/slate/getting_started/camera#getcapabilities)
 
 ## Set any setting
 
-Changes any setting by its id and returns what the camera reports afterwards. Use it when the setting is chosen at run time; otherwise each setting has its own call on its own page.
+Changes any setting by its id and answers with what the camera reports afterwards. It is for scripts and code that pick the setting as they run. Every setting also has a section of its own, linked under Setting ids below.
 
 <CodeGroup>
 ```text Studio
-Click the microphone and say:
-“Set drive mode to single”
-Any setting works by name, also
-those not in the sidebar.
+Click the microphone and say “Set drive mode to single”.
+Any setting works by name, including those that are not in the sidebar.
 ```
 
 ```text MCP
 Ask Claude: “Set ISO to 800.”
-
 → camera_set_control {"id": "iso", "value": "ISO 800"}
 ```
 
@@ -250,7 +220,7 @@ console.log(state.value) // 'ISO 800'
 
 <Accordion title="Inputs">
 
-- **`id`** · a setting id · required<br/>A setting id, such as `iso`. The ids are listed under Setting ids, below.
+- **`id`** · a setting id · required<br/>A setting id, such as `iso`: see Setting ids, below.
 - **`value`** · text or a number · required<br/>One of the setting's allowed values: text, or a number for colour temperature and audio level.
 - **`framesPerSecond`** · a number · CLI `--frames-per-second`<br/>Only for shutter speed, and only to convert between a shutter angle and a duration.
 
@@ -258,13 +228,47 @@ console.log(state.value) // 'ISO 800'
 
 <Accordion title="Setting ids">
 
-`exposureMode` [Exposure mode](/functionality/exposure#exposure-mode) · `shutterSpeed` [Shutter speed](/functionality/exposure#shutter-speed) · `aperture` [Aperture](/functionality/exposure#aperture) · `iso` [ISO](/functionality/exposure#iso) · `exposureCompensation` [Exposure compensation](/functionality/exposure#exposure-compensation) · `meteringMode` [Metering](/functionality/exposure#metering) · `focusMode` [Focus mode](/functionality/focus#focus-mode) · `focusArea` [Focus area](/functionality/focus#focus-area) · `subjectDetection` [Subject detection](/functionality/focus#subject-detection) · `detectionSubject` [Detection subject](/functionality/focus#detection-subject) · `eyeSelection` [Eye selection](/functionality/focus#eye-selection) · `continuousAutofocus` [Continuous AF](/functionality/focus#continuous-af) · `digitalZoom` [Digital zoom](/functionality/zoom#digital-zoom) · `imageStabilization` [Image stabilisation](/functionality/zoom#image-stabilisation) · `driveMode` [Drive mode](/functionality/photos#drive-mode) · `shutterType` [Shutter type](/functionality/photos#shutter-type) · `flashMode` [Flash](/functionality/photos#flash) · `photoFormat` [Photo format](/functionality/photos#photo-format) · `photoSize` [Photo size](/functionality/photos#photo-size) · `aspectRatio` [Aspect ratio](/functionality/photos#aspect-ratio) · `jpegQuality` [JPEG quality](/functionality/photos#jpeg-quality) · `rawCompression` [RAW compression](/functionality/photos#raw-compression) · `liveViewQuality` [Live-view quality](/functionality/live-view#live-view-quality) · `photoVideoMode` [Photo / video](/functionality/video#photo--video) · `videoFormat` [Video format](/functionality/video#video-format) · `videoQuality` [Video quality](/functionality/video#video-quality) · `frameRate` [Frame rate](/functionality/video#frame-rate) · `audioRecording` [Audio recording](/functionality/video#audio-recording) · `audioLevel` [Audio level](/functionality/video#audio-level) · `whiteBalance` [White balance](/functionality/color#white-balance) · `colorTemperature` [Colour temperature](/functionality/color#colour-temperature) · `pictureStyle` [Look](/functionality/color#look) · `pictureProfile` [Picture profile](/functionality/color#picture-profile)
+| Id | Setting |
+| --- | --- |
+| `exposureMode` | [Exposure mode](/functionality/exposure#exposure-mode) |
+| `shutterSpeed` | [Shutter speed](/functionality/exposure#shutter-speed) |
+| `aperture` | [Aperture](/functionality/exposure#aperture) |
+| `iso` | [ISO](/functionality/exposure#iso) |
+| `exposureCompensation` | [Exposure compensation](/functionality/exposure#exposure-compensation) |
+| `meteringMode` | [Metering](/functionality/exposure#metering) |
+| `focusMode` | [Focus mode](/functionality/focus#focus-mode) |
+| `focusArea` | [Focus area](/functionality/focus#focus-area) |
+| `subjectDetection` | [Subject detection](/functionality/focus#subject-detection) |
+| `detectionSubject` | [Detection subject](/functionality/focus#detection-subject) |
+| `eyeSelection` | [Eye selection](/functionality/focus#eye-selection) |
+| `continuousAutofocus` | [Continuous AF](/functionality/focus#continuous-af) |
+| `digitalZoom` | [Digital zoom](/functionality/zoom#digital-zoom) |
+| `imageStabilization` | [Image stabilisation](/functionality/zoom#image-stabilisation) |
+| `driveMode` | [Drive mode](/functionality/photos#drive-mode) |
+| `shutterType` | [Shutter type](/functionality/photos#shutter-type) |
+| `flashMode` | [Flash](/functionality/photos#flash) |
+| `photoFormat` | [Photo format](/functionality/photos#photo-format) |
+| `photoSize` | [Photo size](/functionality/photos#photo-size) |
+| `aspectRatio` | [Aspect ratio](/functionality/photos#aspect-ratio) |
+| `jpegQuality` | [JPEG quality](/functionality/photos#jpeg-quality) |
+| `rawCompression` | [RAW compression](/functionality/photos#raw-compression) |
+| `liveViewQuality` | [Live-view quality](/functionality/live-view#live-view-quality) |
+| `photoVideoMode` | [Photo / video](/functionality/video#photo--video) |
+| `videoFormat` | [Video format](/functionality/video#video-format) |
+| `videoQuality` | [Video quality](/functionality/video#video-quality) |
+| `frameRate` | [Frame rate](/functionality/video#frame-rate) |
+| `audioRecording` | [Audio recording](/functionality/video#audio-recording) |
+| `audioLevel` | [Audio level](/functionality/video#audio-level) |
+| `whiteBalance` | [White balance](/functionality/color#white-balance) |
+| `colorTemperature` | [Colour temperature](/functionality/color#colour-temperature) |
+| `pictureStyle` | [Look](/functionality/color#look) |
+| `pictureProfile` | [Picture profile](/functionality/color#picture-profile) |
 
 </Accordion>
 
 <Accordion title="What you get back">
 
-`CameraControlState` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`CameraControlState`](/slate/reference/types#cameracontrolstate). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`id`** · `CameraControlId`<br/>The setting's id, such as `iso`.
 - **`label`** · `string`<br/>The setting's name for people, such as `ISO`.
@@ -282,9 +286,7 @@ console.log(state.value) // 'ISO 800'
 
 - In Slate, shutter speed also takes an exposure-time object: see [`setControl`](/slate/getting_started/camera#setcontrol).
 
-Also called *set setting*, *set property*, *set value*.
-
-Slate reference: [`setControl`](/slate/getting_started/camera#setcontrol)
+Also called *set setting*, *set property*, *set value*. Slate reference: [`setControl`](/slate/getting_started/camera#setcontrol)
 
 ## Recover a stuck camera
 
@@ -292,16 +294,11 @@ Brings back a camera that stopped answering, in software: it tries a fresh conne
 
 <CodeGroup>
 ```text Studio
-Studio reconnects on its own
-when the camera stops answering.
-The camera pill then reads
-Reconnecting…
+Studio reconnects on its own when the camera stops answering. Meanwhile the camera pill reads Reconnecting…
 ```
 
 ```text MCP
-Studio's server has no tool for
-this: Studio holds the camera.
-On your own server:
+Studio holds the camera itself, so its server has no tool for this. On your own server:
 
 → camera_recover {"camera": "main"}
 ```
@@ -327,7 +324,7 @@ if (report.recovered) await camera.connect()
 
 <Accordion title="What you get back">
 
-`CameraRecoveryReport` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+Slate returns a [`CameraRecoveryReport`](/slate/reference/types#camerarecoveryreport). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`recovered`** · `boolean`<br/>True when the camera answered again after one of the steps.
 - **`needsPhysicalAction`** · `boolean`<br/>True when software could not bring the camera back: unplug it, or turn it off and on.
@@ -347,9 +344,7 @@ Each entry of `steps`:
 - The connection is closed afterwards. Connect again to use the camera.
 - When `needsPhysicalAction` is true, software could not bring the camera back: unplug it, or turn it off and on.
 
-Also called *reset camera*, *unstick*, *reconnect*, *repair connection*.
-
-Slate reference: [`recover`](/slate/getting_started/camera#recover)
+Also called *reset camera*, *unstick*, *reconnect*, *repair connection*. Slate reference: [`recover`](/slate/getting_started/camera#recover)
 
 ## Disconnect
 
@@ -357,16 +352,12 @@ Closes the camera and puts it back the way it was.
 
 <CodeGroup>
 ```text Studio
-Click the camera pill above the
-picture, then Disconnect.
-Quitting Studio or unplugging
-the camera closes it too.
+Click the camera pill above the picture, then Disconnect.
+Quitting Studio or unplugging the camera closes it too.
 ```
 
 ```text MCP
-Studio's server has no tool for
-this: Studio holds the camera.
-On your own server:
+Studio holds the camera itself, so its server has no tool for this. On your own server:
 
 → camera_disconnect {"camera": "main"}
 ```
@@ -382,9 +373,7 @@ await camera.disconnect()
 ```
 </CodeGroup>
 
-Also called *close camera*, *end session*.
-
-Slate reference: [`disconnect`](/slate/getting_started/camera#disconnect)
+Also called *close camera*, *end session*. Slate reference: [`disconnect`](/slate/getting_started/camera#disconnect)
 
 ## Events
 
@@ -392,15 +381,11 @@ The camera says when a setting changes on it, for example when someone turns a d
 
 <CodeGroup>
 ```text Studio
-Studio updates by itself when a
-setting changes on the camera,
-and lists new photos and clips
-as they land.
+Studio updates by itself when a setting changes on the camera, and lists new photos and clips as they land.
 ```
 
 ```text MCP
-There is no tool for events.
-Read the camera again:
+There is no tool for events. Read the camera again:
 
 → camera_get_capabilities {}
 → camera_list_media {}

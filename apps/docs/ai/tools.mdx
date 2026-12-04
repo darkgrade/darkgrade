@@ -9,7 +9,7 @@ eyebrow: "For AI directors"
 
 Every tool is a camera operation in snake_case, with the same argument names as Slate. Served by Studio, tools act on the camera Studio has open. On [your own server](/ai/server#what-differs-from-studio), every tool except `camera_discover` also takes `camera: string`, the name your server knows the camera by.
 
-Each tool links to its section in Functionality, with an example and what it returns. An argument with `?` is optional, and a `string` argument also accepts a number. [Results and safety](/ai/results) covers what a tool returns, which tools change the camera and what happens when one fails.
+Each tool links to its section in Functionality, with an example and what it returns. An argument with `?` is optional. A setting's `value` must be spelled as its section lists it, and be one your camera offers right now: [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) says which. [Results and safety](/ai/results) covers what a tool returns, which tools change the camera and what happens when one fails.
 
 Studio also serves tools of its own, such as `adjust_exposure` and `analyze_frame`: see [Studio's own tools](/ai/studio-tools).
 
@@ -17,15 +17,15 @@ Studio also serves tools of its own, such as `adjust_exposure` and `analyze_fram
 
 | Tool | Does |
 | --- | --- |
-| `camera_discover` | [Find cameras](/functionality/connection#find-cameras). List the cameras plugged in. Not served by Studio. |
-| `camera_connect` | [Connect](/functionality/connection#connect). Open the camera. Not served by Studio.<br/>Takes `observeOnly?: boolean` |
+| `camera_discover` | [Find cameras](/functionality/connection#find-cameras). List the cameras plugged in. Your own server only. |
+| `camera_connect` | [Connect](/functionality/connection#connect). Open the camera. Your own server only.<br/>Takes `observeOnly?: boolean` |
 | `camera_get_info` | [Camera info](/functionality/connection#camera-info). Make, model, firmware and connection. |
 | `camera_get_capabilities` | [What the camera can do](/functionality/connection#what-the-camera-can-do). Every setting, its choices, and what works right now. |
 | `camera_set_control` | [Set any setting](/functionality/connection#set-any-setting). Change a setting by its id.<br/>Takes `id: string`, `value: string`, `framesPerSecond?: number` |
-| `camera_recover` | [Recover a stuck camera](/functionality/connection#recover-a-stuck-camera). Bring back a camera that stopped answering. Not served by Studio.<br/>Takes `stepTimeoutMilliseconds?: number`, `waitForDeviceMilliseconds?: number`, `allowPortReset?: boolean` |
-| `camera_disconnect` | [Disconnect](/functionality/connection#disconnect). Close the camera and put it back as it was. Not served by Studio. |
+| `camera_recover` | [Recover a stuck camera](/functionality/connection#recover-a-stuck-camera). Bring back a camera that stopped answering. Your own server only.<br/>Takes `stepTimeoutMilliseconds?: number`, `waitForDeviceMilliseconds?: number`, `allowPortReset?: boolean` |
+| `camera_disconnect` | [Disconnect](/functionality/connection#disconnect). Close the camera and put it back as it was. Your own server only. |
 
-Studio owns the connection, so its server does not serve `camera_discover`, `camera_connect`, `camera_disconnect` or `camera_recover`. Your own server does.
+Studio holds the camera itself, so its server leaves out `camera_discover`, `camera_connect`, `camera_recover` and `camera_disconnect`.
 
 ## Exposure
 
@@ -127,4 +127,4 @@ Studio owns the connection, so its server does not serve `camera_discover`, `cam
 
 | Tool | Does |
 | --- | --- |
-| `camera_run_benchmark` | Reads what an idle camera offers (its operations, events and numeric settings) and saves a profile. It takes no photo and records nothing, and can take up to three minutes. Listed on your own server, and it works when your server offers a benchmark; not served by Studio. [More](/ai/server#what-differs-from-studio)<br/>Takes `camera: string` |
+| `camera_run_benchmark` | Reads what an idle camera offers (its operations, events and numeric settings) and saves a profile. It takes no photo and records nothing, and can take up to three minutes. Your own server only, and it fails unless your server offers a benchmark. [More](/ai/server#what-differs-from-studio)<br/>Takes `camera: string` |
