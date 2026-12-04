@@ -4,7 +4,8 @@ import { PageActions } from '@/components/page-actions'
 import { TableOfContents } from '@/components/toc'
 import { config, hrefOf, navFor, navPages, ORIGIN } from '@/lib/config'
 import { allPaths, headings, loadPage, resolve } from '@/lib/content'
-import { pageGraph, scriptJson } from '@/lib/jsonld'
+import { firstPublished, lastModified, longDate } from '@/lib/dates'
+import { DOCS_NAME, documentTitle, headTitle, pageGraph, scriptJson, trail } from '@/lib/jsonld'
 import { renderMdx } from '@/lib/mdx'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -12,11 +13,14 @@ import { notFound } from 'next/navigation'
 
 export const dynamicParams = false
 
+/** One address a page: `studio/index` is built at /studio only, never at /studio/index as well. */
 export function generateStaticParams() {
-    return allPaths().flatMap(path => {
-        const slug = path.split('/')
-        return path.endsWith('/index') ? [{ slug }, { slug: slug.slice(0, -1) }] : [{ slug }]
-    })
+    return allPaths().map(path => ({
+        slug: path
+            .replace(/(^|\/)index$/, '')
+            .split('/')
+            .filter(Boolean),
+    }))
 }
 
 type Params = { params: Promise<{ slug?: string[] }> }
@@ -29,11 +33,14 @@ function find(slug: string[] = []) {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const page = find((await params).slug)
     if (!page) return {}
-    const title = `${page.title} - ${config.name}`
+    // What a search result or a shared link calls the page; the tab adds whose docs these are.
+    const title = headTitle(page)
+    const published = firstPublished(page.path)
+    const modified = lastModified(page.path)
     const url = `${ORIGIN}${page.href}`
     const og = `${ORIGIN}/og?path=${encodeURIComponent(page.path)}`
     return {
-        title,
+        title: { absolute: documentTitle(page) },
         description: page.description,
         alternates: {
             canonical: url,
@@ -42,17 +49,22 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
         openGraph: {
             title,
             description: page.description,
-            siteName: config.name,
+            siteName: DOCS_NAME,
             url,
-            type: 'website',
+            type: 'article',
+            ...(published && { publishedTime: published }),
+            ...(modified && { modifiedTime: modified }),
             images: [{ url: og, width: 1200, height: 630, alt: title }],
         },
         twitter: {
             card: 'summary_large_image',
+            site: '@darkgradehq',
             title,
             description: page.description,
-            images: [{ url: og, width: 1200, height: 630 }],
+            images: [{ url: og, width: 1200, height: 630, alt: title }],
         },
+        // Google shows a large image beside a result only when a page says it may.
+        robots: { googleBot: { 'max-image-preview': 'large' } },
     }
 }
 
@@ -89,6 +101,8 @@ export default async function DocPage({ params }: Params) {
     const prev = product && at > 0 && navPages[at - 1].product === nav.product ? navPages[at - 1].path : undefined
     const next = product && at >= 0 && navPages[at + 1]?.product === nav.product ? navPages[at + 1].path : undefined
     const toc = headings(page)
+    const crumbs = trail(page)
+    const modified = lastModified(page.path)
     const content = await renderMdx(page.body)
     const repo =
         config.navbar?.primary?.type === 'github'
@@ -125,13 +139,38 @@ export default async function DocPage({ params }: Params) {
             <div className="relative min-w-0 flex-1">
                 <div className={`@container mx-auto ${wide ? 'max-w-none' : 'max-w-[692px]'}`}>
                     <header id="header" className="relative pt-0.5">
-                        {typeof page.frontmatter.eyebrow === 'string' || nav?.groups.length ? (
-                            <div className="eyebrow label mb-3 text-primary dark:glow-sm">
-                                {typeof page.frontmatter.eyebrow === 'string'
-                                    ? page.frontmatter.eyebrow
-                                    : nav?.groups.at(-1)}
-                            </div>
-                        ) : null}
+                        {/* The same trail the page's markup states (trail in lib/jsonld.ts), step for step. */}
+                        {crumbs.length > 1 && (
+                            <nav aria-label="Breadcrumb" id="breadcrumb" className="eyebrow label mb-3">
+                                <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    {crumbs.map((crumb, i) => {
+                                        const here = i === crumbs.length - 1
+                                        return (
+                                            <li key={crumb.href} className="flex min-w-0 items-center gap-x-2">
+                                                {here ? (
+                                                    <span aria-current="page" className="text-primary dark:glow-sm">
+                                                        {crumb.name}
+                                                    </span>
+                                                ) : (
+                                                    <Link
+                                                        href={crumb.href}
+                                                        className="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+                                                    >
+                                                        {crumb.name}
+                                                    </Link>
+                                                )}
+                                                {/* After a step, so a wrapped line never starts with the mark. */}
+                                                {!here && (
+                                                    <span aria-hidden className="text-gray-400 dark:text-gray-600">
+                                                        /
+                                                    </span>
+                                                )}
+                                            </li>
+                                        )
+                                    })}
+                                </ol>
+                            </nav>
+                        )}
                         <div className="flex flex-col gap-4 @min-[560px]:flex-row @min-[560px]:items-start @min-[560px]:justify-between">
                             <h1
                                 id="page-title"
@@ -150,6 +189,12 @@ export default async function DocPage({ params }: Params) {
                         {page.description && (
                             <p id="description" className="mt-2 text-lg leading-7 text-gray-700 dark:text-gray-400">
                                 {page.description}
+                            </p>
+                        )}
+                        {/* The day the page's words last changed: the sitemap's lastmod and the markup's dateModified. */}
+                        {modified && (
+                            <p id="updated" className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+                                Last updated <time dateTime={modified}>{longDate(modified)}</time>
                             </p>
                         )}
                         <div className="mt-4 @min-[560px]:hidden">

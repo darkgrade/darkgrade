@@ -1,11 +1,12 @@
 ---
 title: "Choose a camera"
+seoTitle: "Slate: choose one of several cameras"
 description: "List the cameras on USB with Camera.discover, open one by serial number with a device descriptor, and run multiple cameras from one process."
 sidebarTitle: "Choose a camera"
 eyebrow: "For developers"
 ---
 
-With one camera attached, `new Camera()` opens it. With several, say which one: list them with `Camera.discover()`, then pass a filter that matches exactly one.
+With one camera attached, Darkgrade Slate's `new Camera()` opens it. With several, say which one: list them with `Camera.discover()`, then pass a filter that matches exactly one.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -22,13 +23,13 @@ await camera.connect()
 
 ## List the cameras
 
-[`Camera.discover()`](/slate/getting_started/camera#cameradiscover) lists the PTP cameras on USB without opening a session on any of them. Each entry has `vendorId` and `productId`, and `serialNumber`, `manufacturer` and `model` when the device reports them: see [`DiscoveredCamera`](/slate/reference/types#discoveredcamera).
+[`Camera.discover()`](/slate/getting_started/camera#cameradiscover) lists the PTP cameras on USB without opening a session on any of them. Each entry has `vendorId` and `productId`, and `serialNumber`, `manufacturer` and `model` when the device reports them: see [`DiscoveredCamera`](/slate/reference/types-results#discoveredcamera).
 
 `discover()` covers USB only. A camera on the network is opened by address: see [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
 
 ## Open one camera
 
-A [`DeviceDescriptor`](/slate/reference/types#devicedescriptor) says which device a `Camera` opens. Pass it to the constructor as `device`, or to [`connect({ device })`](/slate/getting_started/camera#connect) to override it for one connection.
+A [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor) says which device a `Camera` opens. Pass it to the constructor as `device`, or to [`connect({ device })`](/slate/getting_started/camera#connect) to override it for one connection.
 
 | `usb.filters[]` field | Matches |
 | --------------------- | ------- |
@@ -75,7 +76,7 @@ To start and stop video on several cameras as one take, use [`VideoTake`](/slate
 
 Once a camera is open, [`getInfo()`](/slate/getting_started/camera#getinfo) reads what the body says about itself: `manufacturer`, `model`, `firmware`, and `serialNumber` when the body reports one.
 
-To name a device before you open it, `identifyCamera` looks up its USB ids and returns a [`CameraIdentification`](/slate/reference/types#cameraidentification):
+To name a device before you open it, `identifyCamera` looks up its USB ids and returns a [`CameraIdentification`](/slate/reference/types-capabilities#cameraidentification):
 
 ```typescript
 import { Camera, identifyCamera } from '@darkgrade/slate'

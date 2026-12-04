@@ -1,9 +1,12 @@
 ---
 title: "Canon event dataset"
+seoTitle: "Canon PTP event dataset (CanonGetEventData 0x9116)"
 sidebarTitle: "CanonEventRecord"
-description: "Canon event data. Fields and types as Slate decodes them."
+description: "What Canon EOS CanonGetEventData (0x9116) returns: a list of records, each a size, an event code and its payload, such as a changed property or a new file."
 eyebrow: "For developers"
 ---
+
+Each record starts with a `uint32` size and a `uint32` event code, unlike a USB event container. `rawData` keeps the complete body of a record, including fields whose meaning is not known.
 
 Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonEventRecord` object below.
 

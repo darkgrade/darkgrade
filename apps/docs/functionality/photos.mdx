@@ -1,11 +1,12 @@
 ---
 title: "Photos"
+seoTitle: "Take a photo from your computer (tethered capture)"
 description: "Take a photo to the card or the computer, and the drive mode, shutter type, flash, format, size, aspect ratio and quality settings."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Take a photo and get its file name back once the camera has saved it. The settings below decide what the file is.
+Take a photo on a Sony, Canon or Nikon camera from your computer and get its file name back once the camera has saved it. This is tethered shooting: the computer fires the shutter and can receive the file. The settings below decide what the file is.
 
 Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
@@ -88,7 +89,7 @@ await writeFile(photo.name, photo.data) // photo.data: the bytes
 
 <Accordion title="What you get back">
 
-Slate returns a [`Photo`](/slate/reference/types#photo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`Photo`](/slate/reference/types-results#photo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`destination`** · `"card"` `"computer"` `"computerOnly"`<br/>Where the photo went.
 - **`mediaId`** · `string` · optional<br/>The photo's id on the card, the same one [the file list](/functionality/media#list-photos-and-clips) gives it. Left out for `computerOnly`, and on a camera that cannot list its card.

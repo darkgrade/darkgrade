@@ -6,7 +6,7 @@ import ts from 'typescript'
 
 /**
  * Writes Slate's API reference from Slate itself: the Camera class (`slate/getting_started/camera.mdx`),
- * every setting (`slate/reference/settings.mdx`), every exported type (`types.mdx`), every error class
+ * every setting (`slate/reference/settings.mdx`), every exported type (`types.mdx`, an index, and its five `types-*.mdx` parts), every error class
  * (`errors.mdx`) and every entry point of the package (`entry-points.mdx`). Signatures, doc comments,
  * fields, defaults and value lists are read with the TypeScript compiler from `packages/slate/src`; the MCP
  * tool and CLI command of an operation come from Slate's own operation list; the Functionality section an
@@ -188,9 +188,123 @@ const pascal = (id: string) => id[0]!.toUpperCase() + id.slice(1)
 const slugOf = (text: string) => new GithubSlugger().slug(text)
 const settingAnchor = (id: string) => slugOf(definitions[id]!.label)
 
+/**
+ * What a caller passes to `Camera`: every exported type named in a public method's parameters, and the types
+ * those are made of. A type a method also resolves to (a `MediaItem` handed back to a download) is a result.
+ */
+const passed = (() => {
+    const named = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').match(/\b[A-Z]\w*/g) ?? []
+    const exported = new Map(mainTypes.map(e => [e.name, e.symbol]))
+    const taken = new Set<string>()
+    const returned = new Set<string>()
+    for (const member of cameraClass.members) {
+        if (!ts.isMethodDeclaration(member) && !ts.isConstructorDeclaration(member)) continue
+        if (member.modifiers?.some(m => m.kind === ts.SyntaxKind.PrivateKeyword || m.kind === ts.SyntaxKind.ProtectedKeyword)) continue
+        for (const parameter of member.parameters) for (const word of named(parameter.type?.getText() ?? '')) taken.add(word)
+        if (ts.isMethodDeclaration(member)) for (const word of named(member.type?.getText() ?? '')) returned.add(word)
+    }
+    const closed = (seed: Set<string>, stop: Set<string>) => {
+        const all = new Set<string>()
+        const queue = [...seed]
+        for (let name = queue.pop(); name; name = queue.pop()) {
+            const symbol = exported.get(name)
+            if (!symbol || all.has(name) || stop.has(name)) continue
+            all.add(name)
+            for (const declaration of symbol.declarations ?? []) queue.push(...named(declaration.getText()))
+        }
+        return all
+    }
+    return closed(taken, returned)
+})()
+
+// The types reference is one index (`types.mdx`, the address it always had) and five parts, so no page of it
+// nears a crawler's size limit. A type's part is decided here because every link to a type needs it.
+const typeGroups: [string, (path: string, name: string) => boolean, string][] = [
+    ['Options', (path, name) => /^camera\/(index|driver)\.ts$/.test(path) && passed.has(name), 'What the methods of `Camera` take.'],
+    ['Results', path => /^camera\/(index|driver)\.ts$/.test(path), 'What the methods of `Camera` resolve to, and what its events carry.'],
+    ['Capabilities and controls', path => /^camera\/controls\.ts$/.test(path), 'What `getCapabilities()` returns and `setControl` takes.'],
+    ['Setting values', path => /^camera\/settings\/values\.ts$/.test(path), `One type per setting: the values its getter returns and its setter takes. The [settings reference](${PAGE.settings}) lists every value of each.`],
+    ['Typed settings', path => /^camera\/settings\/typed-settings\.ts$/.test(path), 'The types the typed getters and setters are declared with.'],
+    ['Exposure time', path => /^camera\/exposure-time\.ts$/.test(path), 'A shutter speed as a duration or an angle, whatever its spelling.'],
+    ['Recovery', path => /^vendors\/generic\//.test(path), 'What `recover()` takes and reports. [Errors and recovery](/slate/guides/errors) shows when to call it.'],
+    ['Identification', path => /^camera\/(identification|validated-models)/.test(path), 'Which model a camera is, and whether Slate has validated it.'],
+    ['Workflows', path => /^(workflows|vendors\/camera-power)/.test(path), 'The types of the workflows built on `Camera`: [takes on several cameras](/slate/guides/video-takes), [shot analysis and setup](/slate/guides/shot-setup) and [checks before a shoot](/slate/guides/preflight).'],
+    ['Protocol and transport', path => /^(ptp|transport|core)\//.test(path), 'The connection under a `Camera`: [timeouts and logging](/slate/guides/timeouts-and-logging) and [raw protocol access](/slate/guides/protocol).'],
+    ['Other', () => true, ''],
+]
+const RUNTIME_GROUP = 'Runtime'
+interface TypePart {
+    page: string
+    title: string
+    sidebar: string
+    seoTitle: string
+    description: string
+    lead: string
+    example: string
+    groups: string[]
+}
+const typeParts: TypePart[] = [
+    {
+        page: `${PAGE.types}-options`,
+        title: 'Option types',
+        sidebar: 'Options',
+        seoTitle: 'Slate option types',
+        description: 'The TypeScript types Slate\'s Camera methods take, field by field: CameraOptions, ConnectOptions, TakePhotoOptions, LiveViewFrameOptions, ZoomOptions and the rest.',
+        lead: 'The types you pass to `Camera`: its constructor options, and the options and choices of its methods.',
+        example: 'CameraOptions, TakePhotoOptions',
+        groups: ['Options'],
+    },
+    {
+        page: `${PAGE.types}-results`,
+        title: 'Result types',
+        sidebar: 'Results',
+        seoTitle: 'Slate result types',
+        description: 'The TypeScript types Slate\'s Camera methods resolve to, field by field: Photo, Clip, MediaItem, LiveViewFrame, CameraInfo, Battery, CardStatus and RecoveryReport.',
+        lead: 'The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports.',
+        example: 'Photo, RecoveryReport',
+        groups: ['Results', 'Recovery'],
+    },
+    {
+        page: `${PAGE.types}-capabilities`,
+        title: 'Capability types',
+        sidebar: 'Capabilities',
+        seoTitle: 'Slate capability types',
+        description: 'The TypeScript types behind getCapabilities() and setControl in Slate, field by field: CameraCapabilities, CameraControlState, CameraControlId, and camera identification.',
+        lead: 'The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified.',
+        example: 'CameraCapabilities, CameraControlState',
+        groups: ['Capabilities and controls', 'Identification'],
+    },
+    {
+        page: `${PAGE.types}-setting-values`,
+        title: 'Setting value types',
+        sidebar: 'Setting values',
+        seoTitle: 'Slate setting value types',
+        description: 'One TypeScript type per Slate setting, with the values it allows: Iso, ShutterSpeed, Aperture, WhiteBalance, ExposureMode and more, plus ExposureTime and the typed-setting helpers.',
+        lead: 'One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with.',
+        example: 'Iso, ShutterSpeed',
+        groups: ['Setting values', 'Typed settings', 'Exposure time'],
+    },
+    {
+        page: `${PAGE.types}-workflow`,
+        title: 'Workflow, protocol and runtime types',
+        sidebar: 'Workflows and runtime',
+        seoTitle: 'Slate workflow, protocol and runtime types',
+        description: 'The TypeScript types of Slate\'s workflows (takes on several cameras, shot setup, preflight), of the connection under a Camera, and of a host that shares cameras.',
+        lead: 'The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers.',
+        example: 'CameraClient, CameraProvider',
+        groups: ['Workflows', 'Protocol and transport', 'Other', RUNTIME_GROUP],
+    },
+]
+const partOfGroup = (group: string) => {
+    const part = typeParts.find(p => p.groups.includes(group))
+    if (!part) throw new Error(`The type group ${group} is on no page of the types reference`)
+    return part
+}
+const groupOfType = (name: string, symbol: ts.Symbol) => typeGroups.find(([, belongs]) => belongs(pathOf(symbol), name))![0]
+
 /** Where a name is documented: a Camera method, a typed getter or setter, a type or an error. */
 const links = new Map<string, string>()
-for (const { name } of mainTypes) links.set(name, `${PAGE.types}#${name.toLowerCase()}`)
+for (const { name, symbol } of mainTypes) links.set(name, `${partOfGroup(groupOfType(name, symbol)).page}#${name.toLowerCase()}`)
 for (const { name } of mainErrors) links.set(name, `${PAGE.errors}#${name.toLowerCase()}`)
 /** The types a host is written against, exported by `@darkgrade/slate/runtime` and documented with the main entry's. */
 const runtimeFile = entries.find(e => e.paths.includes('./runtime'))!.file
@@ -200,9 +314,9 @@ const runtimeTypes = ['CameraClient', 'CameraProvider', 'OperationReply', 'Opera
     if (links.has(name)) throw new Error(`${name} is already documented`)
     return { name, symbol: resolved(symbol) }
 })
-for (const { name } of runtimeTypes) links.set(name, `${PAGE.types}#${name.toLowerCase()}`)
+for (const { name } of runtimeTypes) links.set(name, `${partOfGroup(RUNTIME_GROUP).page}#${name.toLowerCase()}`)
 for (const id of settingIds)
-    for (const verb of ['get', 'set']) links.set(`${verb}${pascal(id)}`, `${PAGE.settings}#${settingAnchor(id)}`)
+    for (const verb of ['get', 'set']) links.set(`${verb}${pascal(id)}`, `${PAGE.settings}#${slugOf(`${verb}${pascal(id)}`)}`)
 
 // ---------------------------------------------------------------- Functionality's own page map
 
@@ -1232,6 +1346,12 @@ function setting(id: string): Setting {
     }
 }
 const settings = settingIds.map(setting)
+{
+    const anchors = new Set(settings.map(s => settingAnchor(s.id)))
+    for (const s of settings)
+        for (const verb of ['get', 'set'])
+            if (anchors.has(slugOf(`${verb}${pascal(s.id)}`))) throw new Error(`${verb}${pascal(s.id)} would take a setting's anchor`)
+}
 const valueTypeSetting = new Map(settings.map(s => [s.value, s]))
 
 const getterSignature = (s: Setting) => `get${pascal(s.id)}(): Promise<${s.value}>`
@@ -1288,7 +1408,6 @@ function settingSection(s: Setting): string {
     const rows: [string, string][] = [
         ['Id', `${code(s.id)}, for [\`setControl\`](${links.get('setControl')}) and \`getCapabilities().controls.${s.id}\``],
         ['Value type', valueLink ? `[\`${s.value}\`](${valueLink})` : code(s.value)],
-        ...(getter && setter ? ([['MCP tools', `${code(getter.mcpTool)}, ${code(setter.mcpTool)}`], ['CLI commands', `${code(getter.cliCommand)}, ${code(setter.cliCommand)}`]] as [string, string][]) : []),
         ...(section ? ([['How to use it', `[${section.category}: ${section.title}](${section.href})`]] as [string, string][]) : []),
         ...(spellings[s.id] ? ([['`setControl` also takes', spellings[s.id]!]] as [string, string][]) : []),
         ['Search words', definitions[s.id]!.aliases.map(a => `*${a}*`).join(', ')],
@@ -1298,7 +1417,6 @@ function settingSection(s: Setting): string {
     return [
         `## ${s.label}`,
         [section?.what ?? '', s.doc, s.valueDoc].filter(Boolean).map(d => prose(d, self)).join('\n\n'),
-        ['```typescript', getterSignature(s), setterSignature(s), '```'].join('\n'),
         ['| | |', '| --- | --- |', ...rows.map(([name, value]) => `| ${name} | ${cell(value)} |`)].join('\n'),
         numeric
             ? `**Values** A number on the camera's own scale. \`getCapabilities().controls.${s.id}\` gives its \`range\` or \`allowedValues\` now.`
@@ -1310,6 +1428,14 @@ function settingSection(s: Setting): string {
         protocol.length
             ? ['<Accordion title="Protocol properties">', 'The properties Slate reads and writes for it, by brand.', ['| Brand | Properties |', '| --- | --- |', ...protocol.map(line => `| ${line.replace(/^\*\*(\w+)\*\* /, '$1 | ')} |`)].join('\n'), '</Accordion>'].join('\n\n')
             : '',
+        // Each method under its own name, so `setShutterSpeed` is a heading and an address, not only code.
+        `### get${pascal(s.id)}`,
+        // One line, not a block: a getter takes nothing, and a highlighted block per setting is what makes this page heavy.
+        [code(getterSignature(s)), ...(getter ? [`MCP ${code(getter.mcpTool)}`, `CLI ${code(getter.cliCommand)}`] : [])].join(' · '),
+        `### set${pascal(s.id)}`,
+        setter ? `MCP ${code(setter.mcpTool)} · CLI ${code(setter.cliCommand)}` : '',
+        ['```typescript', setterSignature(s), '```'].join('\n'),
+        'Refuses a value the camera does not offer before sending anything, and resolves to the value read back.',
     ]
         .filter(Boolean)
         .join('\n\n')
@@ -1318,8 +1444,19 @@ function settingSection(s: Setting): string {
 // --------------------------------------------------------------------------------------- pages
 
 const generated = "{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}"
-const front = (title: string, description: string, sidebar?: string) =>
-    ['---', `title: "${title}"`, ...(sidebar ? [`sidebarTitle: "${sidebar}"`] : []), `description: "${description.replace(/"/g, '\\"')}"`, 'eyebrow: "For developers"', '---', '', generated].join('\n')
+/** `seoTitle` is the page's title in search results (the docs app reads it for `<title>`); `title` stays the short heading. */
+const front = (title: string, description: string, sidebar?: string, seoTitle?: string) =>
+    [
+        '---',
+        `title: "${title}"`,
+        ...(sidebar ? [`sidebarTitle: "${sidebar}"`] : []),
+        ...(seoTitle ? [`seoTitle: "${seoTitle}"`] : []),
+        `description: "${description.replace(/"/g, '\\"')}"`,
+        'eyebrow: "For developers"',
+        '---',
+        '',
+        generated,
+    ].join('\n')
 
 const referenceCards = (skip: string) =>
     [
@@ -1350,7 +1487,7 @@ function cameraPage(): string {
             .filter(s => (functionality.get(s.id)?.category ?? 'Other') === category)
             .map(s => {
                 const href = `${PAGE.settings}#${settingAnchor(s.id)}`
-                return `| [${s.label}](${href}) | \`get${pascal(s.id)}\` \`set${pascal(s.id)}\` |`
+                return `| [${s.label}](${href}) | ${['get', 'set'].map(verb => `[\`${verb}${pascal(s.id)}\`](${links.get(`${verb}${pascal(s.id)}`)})`).join(' ')} |`
             })
     )
     const errorRows = ['CameraUnsupportedError', 'CameraRefusedError', 'CameraOutcomeUnknownError'].map(name => {
@@ -1377,7 +1514,7 @@ function cameraPage(): string {
             .join('\n\n')
     )
     return [
-        front('Camera API', 'Every Camera method with its signature, parameters, result, errors, MCP tool and CLI command, from connection to files and events.', 'Camera'),
+        front('Camera API', "Every method of Slate's Camera class, from connect and takePhoto to startRecording and downloadMedia: signature, parameters, result, errors, MCP tool and CLI command.", 'Camera', 'Slate Camera API reference (TypeScript)'),
         'Everything a camera can do from your code is a method of one class, `Camera`. This page lists each one with its exact signature, what it takes, what it resolves to and how it fails.',
         '```typescript\nimport { Camera } from \'@darkgrade/slate\'\n\nconst camera = new Camera()\nawait camera.connect()\n```',
         '`Camera` picks the right driver when it connects, so no method is named after a vendor. Every method except `on` and `off` is also an MCP tool (`camera_` plus the method in snake_case) and a CLI command (`darkgrade camera` plus the method in kebab-case), with the same inputs and result. [`getCapabilities()`](#getcapabilities) says whether the connected camera can do an operation now, and why not.',
@@ -1413,7 +1550,7 @@ function settingsPage(): string {
         return `| ${page ? `[${area}](${page})` : area} | ${inArea.map(s => `[${s.label}](#${settingAnchor(s.id)})`).join(' · ')} |`
     })
     return [
-        front('Settings reference', 'Every Slate setting id with its getter and setter, value type, each value it takes, other names, and the vendor properties behind it on Canon, Nikon and Sony.', 'Settings'),
+        front('Settings reference', 'Every Slate setting with its typed getter and setter (getIso, setShutterSpeed, setWhiteBalance), its values, and the vendor properties behind it on Canon, Nikon and Sony.', 'Settings', 'Slate settings reference: getters, setters and values'),
         `Every setting a camera can have, under one id and one spelling of its values on every brand. Read and write one with its typed getter and setter (\`get\` or \`set\` and the id: \`getIso\`, \`setIso\`), or with [\`setControl\`](${links.get('setControl')}) by id.`,
         "```typescript\n// Typed: only an Iso compiles.\nawait camera.setIso('ISO 800')\n// By id: for a UI that lists every setting.\nawait camera.setControl('iso', 'ISO 800')\n\nconst { controls } = await camera.getCapabilities()\nconsole.log(controls.iso?.value, controls.iso?.allowedValues)\n```",
         `A camera has only some of these settings, and offers only some values of each: \`getCapabilities().controls\` is what the connected camera has now, as a [\`CameraControlState\`](${links.get('CameraControlState')}) per id. A setter refuses a value the camera does not offer with [\`CameraRefusedError\`](${links.get('CameraRefusedError')}) before sending anything; a getter throws [\`CameraUnsupportedError\`](${links.get('CameraUnsupportedError')}) when the setting is absent or does not apply in the current mode.`,
@@ -1429,18 +1566,6 @@ function settingsPage(): string {
 
 // --------------------------------------------------------------------------------------- types
 
-const typeGroups: [string, RegExp, string][] = [
-    ['Options and results', /^camera\/(index|driver)\.ts$/, 'What the methods of `Camera` take and resolve to.'],
-    ['Capabilities and controls', /^camera\/controls\.ts$/, 'What `getCapabilities()` returns and `setControl` takes.'],
-    ['Setting values', /^camera\/settings\/values\.ts$/, `One type per setting: the values its getter returns and its setter takes. The [settings reference](${PAGE.settings}) lists every value of each.`],
-    ['Typed settings', /^camera\/settings\/typed-settings\.ts$/, 'The types the typed getters and setters are declared with.'],
-    ['Exposure time', /^camera\/exposure-time\.ts$/, 'A shutter speed as a duration or an angle, whatever its spelling.'],
-    ['Recovery', /^vendors\/generic\//, 'What `recover()` takes and reports. [Errors and recovery](/slate/guides/errors) shows when to call it.'],
-    ['Identification', /^camera\/(identification|validated-models)/, 'Which model a camera is, and whether Slate has validated it.'],
-    ['Workflows', /^(workflows|vendors\/camera-power)/, 'The types of the workflows built on `Camera`: [takes on several cameras](/slate/guides/video-takes), [shot analysis and setup](/slate/guides/shot-setup) and [checks before a shoot](/slate/guides/preflight).'],
-    ['Protocol and transport', /^(ptp|transport|core)\//, 'The connection under a `Camera`: [timeouts and logging](/slate/guides/timeouts-and-logging) and [raw protocol access](/slate/guides/protocol).'],
-    ['Other', /./, ''],
-]
 
 /** A conditional type, one branch per line, a nested one indented under its `:`. */
 function conditionalLines(node: ts.ConditionalTypeNode, indent: string): string[] {
@@ -1560,28 +1685,69 @@ function typeSection(name: string, symbol: ts.Symbol): string {
         .join('\n\n')
 }
 
-function typesPage(): string {
-    const grouped = typeGroups.map(([title, pattern, intro]) => ({ title, pattern, intro, types: [] as typeof mainTypes }))
-    for (const entry of mainTypes) grouped.find(g => g.pattern.test(pathOf(entry.symbol)))!.types.push(entry)
-    const used = grouped.filter(g => g.types.length)
-    used.push({
-        title: 'Runtime',
-        pattern: /^runtime\//,
+/** The types reference: `[path, text]` of its index and of each part. */
+function typesPages(): [string, string][] {
+    const grouped = typeGroups.map(([title, , intro]) => ({ title, intro, types: [] as typeof mainTypes }))
+    for (const entry of mainTypes) grouped.find(g => g.title === groupOfType(entry.name, entry.symbol))!.types.push(entry)
+    grouped.push({
+        title: RUNTIME_GROUP,
         intro: 'What a host that shares cameras is written against. These are imported from `@darkgrade/slate/runtime`, not the main entry. [Host cameras for other processes](/slate/guides/runtime) shows them at work.',
         types: runtimeTypes,
     })
-    const index = used.map(g => `| [${g.title}](#${slugOf(g.title)}) | ${g.types.map(t => `[\`${t.name}\`](#${t.name.toLowerCase()})`).join(' ')} |`)
-    for (const g of used) if ([...mainTypes, ...runtimeTypes].some(t => t.name.toLowerCase() === slugOf(g.title))) throw new Error(`The group ${g.title} would take a type's anchor`)
-    return [
-        front('Types reference', 'Every type exported by @darkgrade/slate with its fields, their types and documentation: options, results, capabilities, setting values and workflow types.', 'Types'),
-        `Every type you can import from \`@darkgrade/slate\`, as its source declares it. A field ending in \`?\` may be absent: Slate leaves out what a camera does not report, and never guesses it.`,
+    const used = grouped.filter(g => g.types.length)
+    const typeAnchors = new Set([...mainTypes, ...runtimeTypes].map(t => t.name.toLowerCase()))
+    const partTitles = typeParts.map(p => p.title)
+    for (const title of [...used.map(g => g.title), ...partTitles, 'Related'])
+        if (typeAnchors.has(slugOf(title))) throw new Error(`The heading ${title} would take a type's anchor`)
+    if (new Set([...used.map(g => slugOf(g.title)), ...partTitles.map(slugOf)]).size !== used.length + partTitles.length) throw new Error('Two headings of the types index share an anchor')
+    const groupsOf = (part: TypePart) => used.filter(g => partOfGroup(g.title) === part)
+    const countOf = (part: TypePart) => groupsOf(part).reduce((n, g) => n + g.types.length, 0)
+    const partCards = (skip?: TypePart) =>
+        [
+            '<CardGroup cols={2}>',
+            ...typeParts.filter(p => p !== skip).map(p => `<Card title="${p.title}" icon="braces" href="${p.page}">\n${p.lead}\n</Card>`),
+            '</CardGroup>',
+        ].join('\n')
+    const index = [
+        front('Types reference', 'Every type exported by @darkgrade/slate, on five pages: options, results, capabilities, setting values, and workflow, protocol and runtime types. Find any type by name here.', 'Types', 'Slate TypeScript types reference'),
+        `Every type you can import from \`@darkgrade/slate\`, as its source declares it, on ${typeParts.length} pages. This page names every one and links to where it is documented field by field.`,
         "```typescript\nimport type { CameraCapabilities, Photo } from '@darkgrade/slate'\n```",
-        ['| Group | Types |', '| --- | --- |', ...index].join('\n'),
-        ...used.flatMap(g => [`## ${g.title}`, inline(g.intro), ...g.types.map(t => typeSection(t.name, t.symbol))].filter(Boolean)),
+        ['| Page | Types | What is on it |', '| --- | --- | --- |', ...typeParts.map(p => `| [${p.title}](${p.page}) | ${countOf(p)} | ${cell(p.lead)} |`)].join('\n'),
+        'A field ending in `?` may be absent: Slate leaves out what a camera does not report, and never guesses it.',
+        // A link to a type on this page from before it was divided (`#photo`) lands on the type's name here, one click from its page.
+        '<span id="options-and-results" />',
+        ...typeParts.flatMap(part => [
+            `## ${part.title}`,
+            `${part.lead} [Open ${part.title.toLowerCase()}](${part.page}).`,
+            ...groupsOf(part).flatMap(g => [
+                `### ${g.title}`,
+                g.types.map(t => `<span id="${t.name.toLowerCase()}">[\`${t.name}\`](${links.get(t.name)})</span>`).join(' · '),
+            ]),
+        ]),
         '## Related',
         referenceCards(PAGE.types),
         '',
     ].join('\n\n')
+    const parts = typeParts.map((part): [string, string] => {
+        const groups = groupsOf(part)
+        const contents = groups.map(g => `| [${g.title}](#${slugOf(g.title)}) | ${g.types.map(t => `[\`${t.name}\`](#${t.name.toLowerCase()})`).join(' ')} |`)
+        return [
+            `${part.page.slice(1)}.mdx`,
+            [
+                front(part.title, part.description, part.sidebar, part.seoTitle),
+                `${part.lead} This is one of the ${typeParts.length} pages of the [types reference](${PAGE.types}), which names every type. A field ending in \`?\` may be absent: Slate leaves out what a camera does not report, and never guesses it.`,
+                `\`\`\`typescript\nimport type { ${part.example} } from '@darkgrade/slate${part.groups.includes(RUNTIME_GROUP) ? '/runtime' : ''}'\n\`\`\``,
+                ['| Group | Types |', '| --- | --- |', ...contents].join('\n'),
+                ...groups.flatMap(g => [`## ${g.title}`, inline(g.intro), ...g.types.map(t => typeSection(t.name, t.symbol))].filter(Boolean)),
+                '## Other types',
+                partCards(part),
+                '## Related',
+                referenceCards(''),
+                '',
+            ].join('\n\n'),
+        ]
+    })
+    return [['slate/reference/types.mdx', index], ...parts]
 }
 
 // -------------------------------------------------------------------------------------- errors
@@ -1684,7 +1850,7 @@ function errorsPage(): string {
     const mapping = fileOf(cameraFile).statements.find((s): s is ts.FunctionDeclaration => ts.isFunctionDeclaration(s) && s.name?.text === 'withPublicErrors')
     const mappingDoc = mapping ? docOf(checker.getSymbolAtLocation(mapping.name!)) : ''
     return [
-        front('Errors reference', 'Every error class Slate throws: the three public Camera errors and their kinds, the PTP protocol errors, their fields, when each is thrown and what to do.', 'Errors'),
+        front('Errors reference', 'Every error class Slate throws: the three public Camera errors and their kinds, the PTP protocol errors, their fields, when each is thrown and what to do.', 'Errors', 'Slate error classes'),
         'A `Camera` operation fails in one of three ways, and the class tells you what happened to the camera: nothing was sent, the camera said no, or the command went out and was not confirmed. Branch on the class, never on the message.',
         [
             '```typescript',
@@ -1969,7 +2135,7 @@ function entriesPage(): string {
         return `| [\`${name}\`](#${slugOf(name)}) | ${cell(inline(sentence(entryNotes[entry.paths[0]!] ?? moduleDoc(entry.file))))} |`
     })
     return [
-        front('Entry points', 'Every import path of the @darkgrade/slate package and what each exports: the camera API, controls, runtime, MCP server, protocol access, the CLI and telemetry.', 'Entry points'),
+        front('Entry points', 'Every import path of the @darkgrade/slate package and what each exports: the camera API, controls, runtime, MCP server, protocol access, the CLI and telemetry.', 'Entry points', '@darkgrade/slate entry points'),
         'Slate is one package with several import paths. Most code needs only the first: `Camera` and its types. The others are for a browser page that draws controls, a host that shares one camera between callers, an MCP server, raw protocol work, and the `darkgrade` command inside another executable.',
         "```typescript\nimport { Camera } from '@darkgrade/slate'\n```",
         ['| Import path | For |', '| --- | --- |', ...index].join('\n'),
@@ -1992,7 +2158,7 @@ if (ungrouped.length) throw new Error(`Camera methods in no group of the referen
 const pages: [string, string][] = [
     [join(docs, 'slate/getting_started/camera.mdx'), cameraPage()],
     [join(docs, 'slate/reference/settings.mdx'), settingsPage()],
-    [join(docs, 'slate/reference/types.mdx'), typesPage()],
+    ...typesPages().map(([path, text]): [string, string] => [join(docs, path), text]),
     [join(docs, 'slate/reference/errors.mdx'), errorsPage()],
     [join(docs, 'slate/reference/entry-points.mdx'), entriesPage()],
 ]

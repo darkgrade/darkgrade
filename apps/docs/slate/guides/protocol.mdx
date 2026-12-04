@@ -1,11 +1,12 @@
 ---
 title: "Raw protocol access"
+seoTitle: "Slate raw PTP protocol access"
 description: "Send PTP operations, read and write device properties and hear raw events on a Camera's own session with protocolSession."
 sidebarTitle: "Raw protocol access"
 eyebrow: "For developers"
 ---
 
-When [`Camera`](/slate/getting_started/camera) has no method for what you need (a vendor command, a property Slate doesn't name, a look at what the camera really sends), talk [PTP](/slate/getting_started/what-is-ptp) to it directly. `protocolSession(camera)` gives you the session the `Camera` already holds.
+When [`Camera`](/slate/getting_started/camera) has no method for what you need (a vendor command, a property Darkgrade Slate doesn't name, a look at what the camera really sends), talk [PTP](/slate/getting_started/what-is-ptp) to it directly. `protocolSession(camera)` gives you the session the `Camera` already holds.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'

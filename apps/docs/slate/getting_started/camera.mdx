@@ -1,7 +1,8 @@
 ---
 title: "Camera API"
 sidebarTitle: "Camera"
-description: "Every Camera method with its signature, parameters, result, errors, MCP tool and CLI command, from connection to files and events."
+seoTitle: "Slate Camera API reference (TypeScript)"
+description: "Every method of Slate's Camera class, from connect and takePhoto to startRecording and downloadMedia: signature, parameters, result, errors, MCP tool and CLI command."
 eyebrow: "For developers"
 ---
 
@@ -60,7 +61,7 @@ Makes a camera without opening it: nothing is sent until [`connect()`](#connect)
 
 Logging. Off unless you turn it on: nothing is drawn in the terminal and the console is left alone.
 
-See [`LoggerConfig`](/slate/reference/types#loggerconfig).
+See [`LoggerConfig`](/slate/reference/types-workflow#loggerconfig).
 
 </ParamField>
 
@@ -68,7 +69,7 @@ See [`LoggerConfig`](/slate/reference/types#loggerconfig).
 
 Which camera to open, such as a USB filter when several are attached. Without it, Slate opens the one attached camera.
 
-See [`DeviceDescriptor`](/slate/reference/types#devicedescriptor).
+See [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor).
 
 </ParamField>
 
@@ -76,7 +77,7 @@ See [`DeviceDescriptor`](/slate/reference/types#devicedescriptor).
 
 A transport other than the built-in USB one, such as `IPTransport` from `@darkgrade/slate/protocol` for [PTP/IP](/slate/getting_started/ptp-ip).
 
-See [`TransportInterface`](/slate/reference/types#transportinterface).
+See [`TransportInterface`](/slate/reference/types-workflow#transportinterface).
 
 </ParamField>
 
@@ -90,7 +91,7 @@ A WebUSB implementation for the built-in USB transport to use under Node.
 
 Timeouts and DeviceBusy retries for every transaction. A field you leave out keeps its default.
 
-See [`TransactionPolicy`](/slate/reference/types#transactionpolicy).
+See [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy).
 
 </ParamField>
 
@@ -146,7 +147,7 @@ static discover(): Promise<DiscoveredCamera[]>
 
 Enumerate USB PTP devices without opening a camera session.
 
-**Returns** [`Promise<DiscoveredCamera[]>`](/slate/reference/types#discoveredcamera)
+**Returns** [`Promise<DiscoveredCamera[]>`](/slate/reference/types-results#discoveredcamera)
 
 <Expandable title="DiscoveredCamera fields">
 
@@ -206,7 +207,7 @@ Opens the camera: selects the attached body, its vendor driver and a session. Wi
 
 How to open the camera.
 
-See [`ConnectOptions`](/slate/reference/types#connectoptions).
+See [`ConnectOptions`](/slate/reference/types-options#connectoptions).
 
 <Expandable title="ConnectOptions fields" defaultOpen>
 
@@ -220,7 +221,7 @@ Read without changing any setting. Slate still opens the vendor's control sessio
 
 The body to open, when it differs from the `device` given to the constructor.
 
-See [`DeviceDescriptor`](/slate/reference/types#devicedescriptor).
+See [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor).
 
 </ParamField>
 
@@ -256,7 +257,7 @@ getInfo(): Promise<CameraInfo>
 
 What the body reports about itself: make, model, firmware and the connection type.
 
-**Returns** [`Promise<CameraInfo>`](/slate/reference/types#camerainfo)
+**Returns** [`Promise<CameraInfo>`](/slate/reference/types-results#camerainfo)
 
 <Expandable title="CameraInfo fields">
 
@@ -324,7 +325,7 @@ Software-only recovery for a camera that stopped answering: a fresh session, the
 
 Limits for the recovery.
 
-See [`CameraRecoveryOptions`](/slate/reference/types#camerarecoveryoptions).
+See [`CameraRecoveryOptions`](/slate/reference/types-results#camerarecoveryoptions).
 
 <Expandable title="CameraRecoveryOptions fields" defaultOpen>
 
@@ -350,7 +351,7 @@ Disable when recovery must preserve USB enumeration and other consumers.
 
 </ParamField>
 
-**Returns** [`Promise<RecoveryReport>`](/slate/reference/types#recoveryreport)
+**Returns** [`Promise<RecoveryReport>`](/slate/reference/types-results#recoveryreport)
 
 <Expandable title="CameraRecoveryReport fields">
 
@@ -370,7 +371,7 @@ Software recovery could not bring the camera back: only now are power or hub cyc
 
 Each step tried, in order.
 
-See [`CameraRecoveryStep`](/slate/reference/types#camerarecoverystep).
+See [`CameraRecoveryStep`](/slate/reference/types-results#camerarecoverystep).
 
 </ResponseField>
 
@@ -436,7 +437,7 @@ getCapabilities(): Promise<CameraCapabilities>
 
 Every setting's current value and choices, which operations this camera supports right now (with the reason when not), and the lens and its focal length.
 
-**Returns** [`Promise<CameraCapabilities>`](/slate/reference/types#cameracapabilities)
+**Returns** [`Promise<CameraCapabilities>`](/slate/reference/types-capabilities#cameracapabilities)
 
 <Expandable title="CameraCapabilities fields">
 
@@ -450,7 +451,7 @@ When the camera was read, in milliseconds since the Unix epoch (`Date.now()`).
 
 Every setting the camera has now, by id. It is what the camera reports at this moment, not a promise for the model: a mode, lens or card change can add or remove one.
 
-See [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControlState`](/slate/reference/types#cameracontrolstate).
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid), [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate).
 
 </ResponseField>
 
@@ -464,7 +465,7 @@ The PTP operation codes the camera lists in its DeviceInfo, or `null` when it gi
 
 The attached lens, from the same observation as `controls`; absent when the camera reports neither field.
 
-See [`CameraLens`](/slate/reference/types#cameralens).
+See [`CameraLens`](/slate/reference/types-capabilities#cameralens).
 
 </ResponseField>
 
@@ -472,7 +473,7 @@ See [`CameraLens`](/slate/reference/types#cameralens).
 
 Whether each public operation is possible right now, with the reason when it is not. Camera fills this from its driver's capability groups; an operation absent here has no availability report yet, and a call still answers [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror) when it cannot run.
 
-See [`OperationAvailability`](/slate/reference/types#operationavailability).
+See [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability).
 
 </ResponseField>
 
@@ -508,7 +509,7 @@ Sets any setting by id, after a fresh read of what the camera offers, and resolv
 
 A setting id, as [getCapabilities](/slate/getting_started/camera#getcapabilities) lists them.
 
-See [`CameraControlId`](/slate/reference/types#cameracontrolid).
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
 
 </ParamField>
 
@@ -516,7 +517,7 @@ See [`CameraControlId`](/slate/reference/types#cameracontrolid).
 
 One of the setting's allowed values.
 
-See [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs).
+See [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs).
 
 </ParamField>
 
@@ -524,7 +525,7 @@ See [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs).
 
 The actual frame rate, needed only to convert between a shutter angle and a duration.
 
-See [`ExposureContext`](/slate/reference/types#exposurecontext).
+See [`ExposureContext`](/slate/reference/types-setting-values#exposurecontext).
 
 <Expandable title="ExposureContext fields" defaultOpen>
 
@@ -538,7 +539,7 @@ Actual capture rate, including fractional rates such as 24000/1001. Never inferr
 
 </ParamField>
 
-**Returns** [`Promise<CameraControlState>`](/slate/reference/types#cameracontrolstate)
+**Returns** [`Promise<CameraControlState>`](/slate/reference/types-capabilities#cameracontrolstate)
 
 <Expandable title="CameraControlState fields">
 
@@ -546,7 +547,7 @@ Actual capture rate, including fractional rates such as 24000/1001. Never inferr
 
 The setting's id.
 
-See [`CameraControlId`](/slate/reference/types#cameracontrolid).
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
 
 </ResponseField>
 
@@ -602,7 +603,7 @@ For a numeric setting: the lowest and highest value and the step between them.
 
 Shutter speed only: the value as a duration or an angle.
 
-See [`ExposureTime`](/slate/reference/types#exposuretime).
+See [`ExposureTime`](/slate/reference/types-setting-values#exposuretime).
 
 </ResponseField>
 
@@ -610,7 +611,7 @@ See [`ExposureTime`](/slate/reference/types#exposuretime).
 
 Raw values the camera reported that Slate has no name for.
 
-See [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues).
+See [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues).
 
 </ResponseField>
 
@@ -649,39 +650,39 @@ The [settings reference](/slate/reference/settings) has every value each one tak
 
 | Setting | Getter and setter |
 | --- | --- |
-| [Shutter speed](/slate/reference/settings#shutter-speed) | `getShutterSpeed` `setShutterSpeed` |
-| [ISO](/slate/reference/settings#iso) | `getIso` `setIso` |
-| [Aperture](/slate/reference/settings#aperture) | `getAperture` `setAperture` |
-| [Exposure mode](/slate/reference/settings#exposure-mode) | `getExposureMode` `setExposureMode` |
-| [Exposure compensation](/slate/reference/settings#exposure-compensation) | `getExposureCompensation` `setExposureCompensation` |
-| [Metering](/slate/reference/settings#metering) | `getMeteringMode` `setMeteringMode` |
-| [Photo / video](/slate/reference/settings#photo--video) | `getPhotoVideoMode` `setPhotoVideoMode` |
-| [Audio level](/slate/reference/settings#audio-level) | `getAudioLevel` `setAudioLevel` |
-| [Video format](/slate/reference/settings#video-format) | `getVideoFormat` `setVideoFormat` |
-| [Video quality](/slate/reference/settings#video-quality) | `getVideoQuality` `setVideoQuality` |
-| [Frame rate](/slate/reference/settings#frame-rate) | `getFrameRate` `setFrameRate` |
-| [Audio recording](/slate/reference/settings#audio-recording) | `getAudioRecording` `setAudioRecording` |
-| [Drive mode](/slate/reference/settings#drive-mode) | `getDriveMode` `setDriveMode` |
-| [Photo format](/slate/reference/settings#photo-format) | `getPhotoFormat` `setPhotoFormat` |
-| [Photo size](/slate/reference/settings#photo-size) | `getPhotoSize` `setPhotoSize` |
-| [Aspect ratio](/slate/reference/settings#aspect-ratio) | `getAspectRatio` `setAspectRatio` |
-| [JPEG quality](/slate/reference/settings#jpeg-quality) | `getJpegQuality` `setJpegQuality` |
-| [RAW compression](/slate/reference/settings#raw-compression) | `getRawCompression` `setRawCompression` |
-| [Flash](/slate/reference/settings#flash) | `getFlashMode` `setFlashMode` |
-| [Shutter type](/slate/reference/settings#shutter-type) | `getShutterType` `setShutterType` |
-| [White balance](/slate/reference/settings#white-balance) | `getWhiteBalance` `setWhiteBalance` |
-| [Colour temperature](/slate/reference/settings#colour-temperature) | `getColorTemperature` `setColorTemperature` |
-| [Look](/slate/reference/settings#look) | `getPictureStyle` `setPictureStyle` |
-| [Picture profile](/slate/reference/settings#picture-profile) | `getPictureProfile` `setPictureProfile` |
-| [Focus mode](/slate/reference/settings#focus-mode) | `getFocusMode` `setFocusMode` |
-| [Focus area](/slate/reference/settings#focus-area) | `getFocusArea` `setFocusArea` |
-| [Subject detection](/slate/reference/settings#subject-detection) | `getSubjectDetection` `setSubjectDetection` |
-| [Detection subject](/slate/reference/settings#detection-subject) | `getDetectionSubject` `setDetectionSubject` |
-| [Eye selection](/slate/reference/settings#eye-selection) | `getEyeSelection` `setEyeSelection` |
-| [Continuous AF](/slate/reference/settings#continuous-af) | `getContinuousAutofocus` `setContinuousAutofocus` |
-| [Image stabilisation](/slate/reference/settings#image-stabilisation) | `getImageStabilization` `setImageStabilization` |
-| [Digital zoom](/slate/reference/settings#digital-zoom) | `getDigitalZoom` `setDigitalZoom` |
-| [Live-view quality](/slate/reference/settings#live-view-quality) | `getLiveViewQuality` `setLiveViewQuality` |
+| [Shutter speed](/slate/reference/settings#shutter-speed) | [`getShutterSpeed`](/slate/reference/settings#getshutterspeed) [`setShutterSpeed`](/slate/reference/settings#setshutterspeed) |
+| [ISO](/slate/reference/settings#iso) | [`getIso`](/slate/reference/settings#getiso) [`setIso`](/slate/reference/settings#setiso) |
+| [Aperture](/slate/reference/settings#aperture) | [`getAperture`](/slate/reference/settings#getaperture) [`setAperture`](/slate/reference/settings#setaperture) |
+| [Exposure mode](/slate/reference/settings#exposure-mode) | [`getExposureMode`](/slate/reference/settings#getexposuremode) [`setExposureMode`](/slate/reference/settings#setexposuremode) |
+| [Exposure compensation](/slate/reference/settings#exposure-compensation) | [`getExposureCompensation`](/slate/reference/settings#getexposurecompensation) [`setExposureCompensation`](/slate/reference/settings#setexposurecompensation) |
+| [Metering](/slate/reference/settings#metering) | [`getMeteringMode`](/slate/reference/settings#getmeteringmode) [`setMeteringMode`](/slate/reference/settings#setmeteringmode) |
+| [Photo / video](/slate/reference/settings#photo--video) | [`getPhotoVideoMode`](/slate/reference/settings#getphotovideomode) [`setPhotoVideoMode`](/slate/reference/settings#setphotovideomode) |
+| [Audio level](/slate/reference/settings#audio-level) | [`getAudioLevel`](/slate/reference/settings#getaudiolevel) [`setAudioLevel`](/slate/reference/settings#setaudiolevel) |
+| [Video format](/slate/reference/settings#video-format) | [`getVideoFormat`](/slate/reference/settings#getvideoformat) [`setVideoFormat`](/slate/reference/settings#setvideoformat) |
+| [Video quality](/slate/reference/settings#video-quality) | [`getVideoQuality`](/slate/reference/settings#getvideoquality) [`setVideoQuality`](/slate/reference/settings#setvideoquality) |
+| [Frame rate](/slate/reference/settings#frame-rate) | [`getFrameRate`](/slate/reference/settings#getframerate) [`setFrameRate`](/slate/reference/settings#setframerate) |
+| [Audio recording](/slate/reference/settings#audio-recording) | [`getAudioRecording`](/slate/reference/settings#getaudiorecording) [`setAudioRecording`](/slate/reference/settings#setaudiorecording) |
+| [Drive mode](/slate/reference/settings#drive-mode) | [`getDriveMode`](/slate/reference/settings#getdrivemode) [`setDriveMode`](/slate/reference/settings#setdrivemode) |
+| [Photo format](/slate/reference/settings#photo-format) | [`getPhotoFormat`](/slate/reference/settings#getphotoformat) [`setPhotoFormat`](/slate/reference/settings#setphotoformat) |
+| [Photo size](/slate/reference/settings#photo-size) | [`getPhotoSize`](/slate/reference/settings#getphotosize) [`setPhotoSize`](/slate/reference/settings#setphotosize) |
+| [Aspect ratio](/slate/reference/settings#aspect-ratio) | [`getAspectRatio`](/slate/reference/settings#getaspectratio) [`setAspectRatio`](/slate/reference/settings#setaspectratio) |
+| [JPEG quality](/slate/reference/settings#jpeg-quality) | [`getJpegQuality`](/slate/reference/settings#getjpegquality) [`setJpegQuality`](/slate/reference/settings#setjpegquality) |
+| [RAW compression](/slate/reference/settings#raw-compression) | [`getRawCompression`](/slate/reference/settings#getrawcompression) [`setRawCompression`](/slate/reference/settings#setrawcompression) |
+| [Flash](/slate/reference/settings#flash) | [`getFlashMode`](/slate/reference/settings#getflashmode) [`setFlashMode`](/slate/reference/settings#setflashmode) |
+| [Shutter type](/slate/reference/settings#shutter-type) | [`getShutterType`](/slate/reference/settings#getshuttertype) [`setShutterType`](/slate/reference/settings#setshuttertype) |
+| [White balance](/slate/reference/settings#white-balance) | [`getWhiteBalance`](/slate/reference/settings#getwhitebalance) [`setWhiteBalance`](/slate/reference/settings#setwhitebalance) |
+| [Colour temperature](/slate/reference/settings#colour-temperature) | [`getColorTemperature`](/slate/reference/settings#getcolortemperature) [`setColorTemperature`](/slate/reference/settings#setcolortemperature) |
+| [Look](/slate/reference/settings#look) | [`getPictureStyle`](/slate/reference/settings#getpicturestyle) [`setPictureStyle`](/slate/reference/settings#setpicturestyle) |
+| [Picture profile](/slate/reference/settings#picture-profile) | [`getPictureProfile`](/slate/reference/settings#getpictureprofile) [`setPictureProfile`](/slate/reference/settings#setpictureprofile) |
+| [Focus mode](/slate/reference/settings#focus-mode) | [`getFocusMode`](/slate/reference/settings#getfocusmode) [`setFocusMode`](/slate/reference/settings#setfocusmode) |
+| [Focus area](/slate/reference/settings#focus-area) | [`getFocusArea`](/slate/reference/settings#getfocusarea) [`setFocusArea`](/slate/reference/settings#setfocusarea) |
+| [Subject detection](/slate/reference/settings#subject-detection) | [`getSubjectDetection`](/slate/reference/settings#getsubjectdetection) [`setSubjectDetection`](/slate/reference/settings#setsubjectdetection) |
+| [Detection subject](/slate/reference/settings#detection-subject) | [`getDetectionSubject`](/slate/reference/settings#getdetectionsubject) [`setDetectionSubject`](/slate/reference/settings#setdetectionsubject) |
+| [Eye selection](/slate/reference/settings#eye-selection) | [`getEyeSelection`](/slate/reference/settings#geteyeselection) [`setEyeSelection`](/slate/reference/settings#seteyeselection) |
+| [Continuous AF](/slate/reference/settings#continuous-af) | [`getContinuousAutofocus`](/slate/reference/settings#getcontinuousautofocus) [`setContinuousAutofocus`](/slate/reference/settings#setcontinuousautofocus) |
+| [Image stabilisation](/slate/reference/settings#image-stabilisation) | [`getImageStabilization`](/slate/reference/settings#getimagestabilization) [`setImageStabilization`](/slate/reference/settings#setimagestabilization) |
+| [Digital zoom](/slate/reference/settings#digital-zoom) | [`getDigitalZoom`](/slate/reference/settings#getdigitalzoom) [`setDigitalZoom`](/slate/reference/settings#setdigitalzoom) |
+| [Live-view quality](/slate/reference/settings#live-view-quality) | [`getLiveViewQuality`](/slate/reference/settings#getliveviewquality) [`setLiveViewQuality`](/slate/reference/settings#setliveviewquality) |
 
 </Accordion>
 
@@ -699,7 +700,7 @@ autofocus(): Promise<FocusResult>
 
 Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode).
 
-**Returns** [`Promise<FocusResult>`](/slate/reference/types#focusresult)
+**Returns** [`Promise<FocusResult>`](/slate/reference/types-results#focusresult)
 
 **Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
 
@@ -806,7 +807,7 @@ Moves manual focus a small, medium or large step nearer or farther. Resolves wit
 
 `near` moves focus towards the camera, `far` away from it.
 
-See [`FocusDirection`](/slate/reference/types#focusdirection).
+See [`FocusDirection`](/slate/reference/types-options#focusdirection).
 
 </ParamField>
 
@@ -814,11 +815,11 @@ See [`FocusDirection`](/slate/reference/types#focusdirection).
 
 How big a step to take.
 
-See [`FocusStepSize`](/slate/reference/types#focusstepsize).
+See [`FocusStepSize`](/slate/reference/types-options#focusstepsize).
 
 </ParamField>
 
-**Returns** [`Promise<FocusNudge>`](/slate/reference/types#focusnudge)
+**Returns** [`Promise<FocusNudge>`](/slate/reference/types-results#focusnudge)
 
 <Expandable title="FocusNudge fields">
 
@@ -899,7 +900,7 @@ Zooms until [stopZoom](/slate/getting_started/camera#stopzoom), like holding a z
 
 `in` zooms towards the long end of the lens, `out` towards the wide end.
 
-See [`ZoomDirection`](/slate/reference/types#zoomdirection).
+See [`ZoomDirection`](/slate/reference/types-options#zoomdirection).
 
 </ParamField>
 
@@ -907,7 +908,7 @@ See [`ZoomDirection`](/slate/reference/types#zoomdirection).
 
 How fast to zoom.
 
-See [`ZoomOptions`](/slate/reference/types#zoomoptions).
+See [`ZoomOptions`](/slate/reference/types-options#zoomoptions).
 
 <Expandable title="ZoomOptions fields" defaultOpen>
 
@@ -915,7 +916,7 @@ See [`ZoomOptions`](/slate/reference/types#zoomoptions).
 
 How fast the lens zooms.
 
-See [`ZoomSpeed`](/slate/reference/types#zoomspeed).
+See [`ZoomSpeed`](/slate/reference/types-options#zoomspeed).
 
 </ParamField>
 
@@ -989,7 +990,7 @@ Takes one photo and resolves only once the camera shows the new file: its media 
 
 What happens to this one photo. Every field is optional.
 
-See [`TakePhotoOptions`](/slate/reference/types#takephotooptions).
+See [`TakePhotoOptions`](/slate/reference/types-options#takephotooptions).
 
 <Expandable title="TakePhotoOptions fields" defaultOpen>
 
@@ -1003,7 +1004,7 @@ Focus before the shutter. False releases without waiting for focus.
 
 With 'computer' the photo is still saved to the card, and its bytes are returned. With 'computerOnly' the camera sends it to the computer and does not save it to the card, so it has no media id.
 
-See [`PhotoDestination`](/slate/reference/types#photodestination).
+See [`PhotoDestination`](/slate/reference/types-options#photodestination).
 
 </ParamField>
 
@@ -1017,13 +1018,13 @@ False keeps every byte of the photo on the camera, even the copy some cameras se
 
 RAW compression for this photo only, put back afterwards, such as 'Lossless'.
 
-See [`RawCompression`](/slate/reference/types#rawcompression).
+See [`RawCompression`](/slate/reference/types-setting-values#rawcompression).
 
 </ParamField>
 
 <ParamField path="includeInfo" type="boolean" default="false">
 
-Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/reference/types#objectinfo)) as `info`.
+Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo)) as `info`.
 
 </ParamField>
 
@@ -1031,7 +1032,7 @@ Also return the camera's own description of the photo (its PTP [ObjectInfo](/sla
 
 </ParamField>
 
-**Returns** [`Promise<Photo>`](/slate/reference/types#photo)
+**Returns** [`Promise<Photo>`](/slate/reference/types-results#photo)
 
 <Expandable title="CardPhoto fields">
 
@@ -1061,9 +1062,9 @@ The size of the card file, as [`listMedia()`](/slate/getting_started/camera#list
 
 <ResponseField name="info?" type="ObjectInfo">
 
-With `includeInfo`: the [ObjectInfo](/slate/reference/types#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
+With `includeInfo`: the [ObjectInfo](/slate/reference/types-workflow#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
 
-See [`ObjectInfo`](/slate/reference/types#objectinfo).
+See [`ObjectInfo`](/slate/reference/types-workflow#objectinfo).
 
 </ResponseField>
 
@@ -1103,9 +1104,9 @@ The size of the card file, as [`listMedia()`](/slate/getting_started/camera#list
 
 <ResponseField name="info?" type="ObjectInfo">
 
-With `includeInfo`: the [ObjectInfo](/slate/reference/types#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
+With `includeInfo`: the [ObjectInfo](/slate/reference/types-workflow#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
 
-See [`ObjectInfo`](/slate/reference/types#objectinfo).
+See [`ObjectInfo`](/slate/reference/types-workflow#objectinfo).
 
 </ResponseField>
 
@@ -1157,7 +1158,7 @@ The current picture as a JPEG, with the camera's focus frames (0–1 from the to
 
 What to read besides the picture.
 
-See [`LiveViewFrameOptions`](/slate/reference/types#liveviewframeoptions).
+See [`LiveViewFrameOptions`](/slate/reference/types-options#liveviewframeoptions).
 
 <Expandable title="LiveViewFrameOptions fields" defaultOpen>
 
@@ -1171,7 +1172,7 @@ Also read the camera's on-screen info.
 
 </ParamField>
 
-**Returns** [`Promise<LiveViewFrame>`](/slate/reference/types#liveviewframe)
+**Returns** [`Promise<LiveViewFrame>`](/slate/reference/types-results#liveviewframe)
 
 <Expandable title="LiveViewFrame fields">
 
@@ -1185,7 +1186,7 @@ The current picture as a JPEG.
 
 The camera's focus frames in this picture.
 
-See [`FocusFrame`](/slate/reference/types#focusframe).
+See [`FocusFrame`](/slate/reference/types-results#focusframe).
 
 </ResponseField>
 
@@ -1193,7 +1194,7 @@ See [`FocusFrame`](/slate/reference/types#focusframe).
 
 Present when the overlay was requested.
 
-See [`LiveViewOverlay`](/slate/reference/types#liveviewoverlay).
+See [`LiveViewOverlay`](/slate/reference/types-results#liveviewoverlay).
 
 </ResponseField>
 
@@ -1223,7 +1224,7 @@ MCP `camera_start_recording` · CLI `darkgrade camera start-recording` · [Video
 startRecording(): Promise<void>
 ```
 
-Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording. Record is sent once and never repeated. Audio is recorded as [`setAudioRecording`](/slate/reference/settings#audio-recording) (or the camera's own menu) left it; startRecording never changes it.
+Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording. Record is sent once and never repeated. Audio is recorded as [`setAudioRecording`](/slate/reference/settings#setaudiorecording) (or the camera's own menu) left it; startRecording never changes it.
 
 **Returns** `Promise<void>`
 
@@ -1247,7 +1248,7 @@ stopRecording(): Promise<Clip>
 
 Stops, waits until a finished clip is on the card, puts the camera back, and resolves to the clip. Always allowed. Throws [CameraClipNotFoundError](/slate/reference/errors#cameraclipnotfounderror) when the camera stopped but no new clip appeared; called again after a failed restore, it retries only the restore.
 
-**Returns** [`Promise<Clip>`](/slate/reference/types#clip)
+**Returns** [`Promise<Clip>`](/slate/reference/types-results#clip)
 
 <Expandable title="Clip fields">
 
@@ -1297,7 +1298,7 @@ getRecordingState(): Promise<CameraRecordingState>
 
 What the camera reports now: `idle`, `starting`, `recording`, `stopping` or `unknown`. Unknown never counts as idle.
 
-**Returns** [`Promise<CameraRecordingState>`](/slate/reference/types#camerarecordingstate)
+**Returns** [`Promise<CameraRecordingState>`](/slate/reference/types-capabilities#camerarecordingstate)
 
 **Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
 
@@ -1323,7 +1324,7 @@ getCardStatus(): Promise<CardStatus[]>
 
 Per card slot: free space, photos left and recording time left, as the camera reports them now.
 
-**Returns** [`Promise<CardStatus[]>`](/slate/reference/types#cardstatus)
+**Returns** [`Promise<CardStatus[]>`](/slate/reference/types-results#cardstatus)
 
 <Expandable title="CardStatus fields">
 
@@ -1391,7 +1392,7 @@ listMedia(): Promise<MediaItem[]>
 
 Photos and clips on the card, newest first, with ids that survive a reconnect.
 
-**Returns** [`Promise<MediaItem[]>`](/slate/reference/types#mediaitem)
+**Returns** [`Promise<MediaItem[]>`](/slate/reference/types-results#mediaitem)
 
 <Expandable title="MediaItem fields">
 
@@ -1447,7 +1448,7 @@ The height of the picture, when the camera reports it.
 
 The preview sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) can return for this file.
 
-See [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize).
+See [`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize).
 
 </ResponseField>
 
@@ -1490,7 +1491,7 @@ A media id from [listMedia](/slate/getting_started/camera#listmedia).
 
 `thumbnail` is the small one every file has; `item.previews` lists the sizes this file offers.
 
-See [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize).
+See [`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize).
 
 </ParamField>
 
@@ -1537,7 +1538,7 @@ A media id from [listMedia](/slate/getting_started/camera#listmedia).
 
 Progress and cancel.
 
-See [`MediaDownloadOptions`](/slate/reference/types#mediadownloadoptions).
+See [`MediaDownloadOptions`](/slate/reference/types-options#mediadownloadoptions).
 
 <Expandable title="MediaDownloadOptions fields" defaultOpen>
 
@@ -1585,7 +1586,7 @@ getBattery(): Promise<Battery>
 
 Level, minutes left, and whether the camera runs on battery, USB or DC power.
 
-**Returns** [`Promise<Battery>`](/slate/reference/types#battery)
+**Returns** [`Promise<Battery>`](/slate/reference/types-results#battery)
 
 <Expandable title="Battery fields">
 
@@ -1687,7 +1688,7 @@ Called when a setting changes on the camera (`settingsChanged`) or a new photo o
 
 `settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
 
-See [`CameraEventName`](/slate/reference/types#cameraeventname).
+See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
 
 </ParamField>
 
@@ -1695,7 +1696,7 @@ See [`CameraEventName`](/slate/reference/types#cameraeventname).
 
 Called with no arguments each time the event fires.
 
-See [`CameraEventHandler`](/slate/reference/types#cameraeventhandler).
+See [`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler).
 
 </ParamField>
 
@@ -1732,7 +1733,7 @@ Stops `handler`, or every handler of the event when none is given.
 
 `settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
 
-See [`CameraEventName`](/slate/reference/types#cameraeventname).
+See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
 
 </ParamField>
 
@@ -1740,7 +1741,7 @@ See [`CameraEventName`](/slate/reference/types#cameraeventname).
 
 The handler to stop. Without it, every handler of the event stops.
 
-See [`CameraEventHandler`](/slate/reference/types#cameraeventhandler).
+See [`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler).
 
 </ParamField>
 

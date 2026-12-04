@@ -51,7 +51,7 @@ import {
     isLensPiece,
 } from '@/app/components/scenes/camera-rig'
 import { ANATOMY, isometricLayers } from '@/app/components/scenes/isometric-look'
-import { type Model, type ModelPiece, loadModel } from '@/app/components/scenes/load-model'
+import { type Model, type ModelPiece, loadModel, yieldToMain } from '@/app/components/scenes/load-model'
 import { lineMaterial } from '@/app/components/scenes/materials'
 import { placeCamera } from '@/app/components/scenes/staging'
 import { type Arrangement, type StandingItem, buildStudioSet, onArc } from '@/app/components/scenes/studio-set'
@@ -772,6 +772,8 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         loadModel('studio'),
         loadModel('laptop'),
     ])
+    // The scene is built in several turns, so the page can paint and answer between them.
+    await yieldToMain()
     const cameraScene = new Scene()
     const gearScene = new Scene()
     const viewer = new PerspectiveCamera(24, 1, 10, 9000)
@@ -860,6 +862,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     cameraMount.add(rig.root)
     cameraScene.add(cameraMount)
 
+    await yieldToMain()
     // The camera stands on the parabolic lamp's own tripod, and the studio is stood so that tripod's foot is on its floor.
     const layers = isometricLayers()
     const tripodPiece = studioModel.pieces.find(piece => piece.group === 'parabolicLamp' && piece.name === 'tripod')
@@ -874,6 +877,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         CAMERA_BASE.z - tripodHead.origin[2]
     )
 
+    await yieldToMain()
     const set = buildStudioSet(studioModel, INTERVIEW)
     const studioMount = new Group()
     studioMount.add(set.turntable)
@@ -898,6 +902,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     laptop.add(new LineSegments(deckMarkings(screen.deck), lineMaterial(ANATOMY.crease, 0.85)))
     // Where the laptop stands on the set: on top of the crate. The gear's frame is turned to the world's, so its turn is the same in both.
     const laptopOnCrate = set.gear.localToWorld(new Vector3(crate.home.x, crate.rig.size.y, crate.home.z))
+    await yieldToMain()
     const pools = lights.map(() => floorPool())
     const beams = lights.map(light => {
         const face = studioModel.pieces.find(
@@ -912,6 +917,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     const pointerInView = new Vector2()
     const headAt = new Vector3()
 
+    await yieldToMain()
     const gearDust = makeSettlingDust(
         narrowWindow ? GEAR_POINTS.narrow : GEAR_POINTS.wide,
         gearSurfaces(),
@@ -929,6 +935,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         )
     )
     const stream = makeStreamDust(STREAM_POINTS)
+    await yieldToMain()
     // The laptop's dust is laid on the laptop as it is modelled, and is then stood wherever the laptop stands.
     const laptopDust = makeSettlingDust(
         narrowWindow ? LAPTOP_POINTS.narrow : LAPTOP_POINTS.wide,
@@ -942,6 +949,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         ),
         LAPTOP_THROW_MILLIMETRES
     )
+    await yieldToMain()
     const laptopScene = new Scene()
     const dustScene = new Scene()
     dustScene.add(gearDust.points, ringDust.points, stream.points, laptopDust.points)

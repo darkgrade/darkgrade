@@ -1,6 +1,7 @@
 'use client'
 
 import { Icon } from '@/components/icon'
+import { IntentLink } from '@/components/intent-link'
 import { AssistantButton, currentProduct, NavList, SearchButton } from '@/components/sidebar'
 import { useUI } from '@/components/state'
 import { ThemeToggle } from '@/components/theme'
@@ -13,7 +14,6 @@ import {
 } from '@kevinschaich/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTitle } from '@kevinschaich/components/ui/sheet'
 import { ChevronDown, ChevronRight, EllipsisVertical, Menu, Search, Sparkles, Star } from 'lucide-react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 
@@ -30,24 +30,35 @@ interface Props {
     primary?: { label: string; href: string; icon: ReactNode; stars?: number }
 }
 
-function Logo({ logo }: { logo: Props['logo'] }) {
+function Logo({ logo, home }: { logo: Props['logo']; home: string }) {
+    // Each theme has its own file. `loading="lazy"` keeps the browser from fetching the one that is not shown
+    // (a lazy image with no box is never loaded); the one in use is at the top of the page and loads at once.
     return (
-        <Link
-            href="/"
+        <IntentLink
+            // The docs' first page itself: `/` only redirects there.
+            href={home}
             aria-label={`${logo.alt} home page`}
             className="flex shrink-0 items-center lg:w-[244px] dark:mark-glow"
         >
             <img
                 src={logo.light}
                 alt={logo.alt}
+                width={104}
+                height={24}
+                loading="lazy"
+                decoding="async"
                 className="nav-logo block h-6 w-auto max-w-[100px] object-contain object-left dark:hidden"
             />
             <img
                 src={logo.dark}
                 alt={logo.alt}
+                width={104}
+                height={24}
+                loading="lazy"
+                decoding="async"
                 className="nav-logo hidden h-6 w-auto max-w-[100px] object-contain object-left dark:block"
             />
-        </Link>
+        </IntentLink>
     )
 }
 
@@ -78,7 +89,7 @@ function ProductSwitcher({ tree }: { tree: ProductTree[] }) {
                 {tree.map(p => (
                     <DropdownMenuItem
                         key={p.name}
-                        render={<Link href={p.href} aria-current={p === current ? 'page' : undefined} />}
+                        render={<IntentLink href={p.href} aria-current={p === current ? 'page' : undefined} />}
                         className={`flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 ${p === current ? 'bg-gray-950/[0.05] dark:bg-white/[0.06]' : ''}`}
                     >
                         {p.icon && (
@@ -177,7 +188,7 @@ export function Navbar({ tree, logo, links, primary }: Props) {
             >
                 <div className="@container flex h-full items-center gap-x-4 px-4 lg:px-7">
                     <div className="flex min-w-0 flex-1 items-center gap-x-9 lg:gap-x-0">
-                        <Logo logo={logo} />
+                        <Logo logo={logo} home={tree[0]?.href ?? '/'} />
                         <div className="hidden lg:block">
                             <ProductSwitcher tree={tree} />
                         </div>

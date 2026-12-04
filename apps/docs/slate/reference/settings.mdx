@@ -1,7 +1,8 @@
 ---
 title: "Settings reference"
 sidebarTitle: "Settings"
-description: "Every Slate setting id with its getter and setter, value type, each value it takes, other names, and the vendor properties behind it on Canon, Nikon and Sony."
+seoTitle: "Slate settings reference: getters, setters and values"
+description: "Every Slate setting with its typed getter and setter (getIso, setShutterSpeed, setWhiteBalance), its values, and the vendor properties behind it on Canon, Nikon and Sony."
 eyebrow: "For developers"
 ---
 
@@ -19,7 +20,7 @@ const { controls } = await camera.getCapabilities()
 console.log(controls.iso?.value, controls.iso?.allowedValues)
 ```
 
-A camera has only some of these settings, and offers only some values of each: `getCapabilities().controls` is what the connected camera has now, as a [`CameraControlState`](/slate/reference/types#cameracontrolstate) per id. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+A camera has only some of these settings, and offers only some values of each: `getCapabilities().controls` is what the connected camera has now, as a [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) per id. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
 
 Guide: [Settings and values](/slate/getting_started/controls)
 
@@ -37,22 +38,12 @@ Guide: [Settings and values](/slate/getting_started/controls)
 
 How long the shutter stays open for each picture. Faster freezes motion; slower lets in more light.
 
-A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. Each vendor codec's label (Sony `BULB`, Canon `30`, a standard [ExposureTime](/slate/reference/types#exposuretime) tick count) is read through `parseExposureTime` and written back in this form.
-
-```typescript
-getShutterSpeed(): Promise<ShutterSpeed>
-setShutterSpeed(
-    value: ShutterSpeed | ExposureTime,
-    context?: ExposureContext,
-): Promise<ShutterSpeed>
-```
+A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. Each vendor codec's label (Sony `BULB`, Canon `30`, a standard [ExposureTime](/slate/reference/types-setting-values#exposuretime) tick count) is read through `parseExposureTime` and written back in this form.
 
 | | |
 | --- | --- |
 | Id | `shutterSpeed`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.shutterSpeed` |
-| Value type | [`ShutterSpeed`](/slate/reference/types#shutterspeed) |
-| MCP tools | `camera_get_shutter_speed`, `camera_set_shutter_speed` |
-| CLI commands | `darkgrade camera get-shutter-speed`, `darkgrade camera set-shutter-speed` |
+| Value type | [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) |
 | How to use it | [Exposure: Shutter speed](/functionality/exposure#shutter-speed) |
 | `setControl` also takes | An `ExposureTime` object, or text `parseExposureTime` reads: `1/250`, `0.5"`, `0.5 s`, `180°`, `180 deg`, `bulb`, `time`, `flash sync`, `auto`. It must equal a value the camera offers, never a nearby one. Converting between an angle and a duration needs `context.framesPerSecond`. |
 | Search words | *shutter speed*, *shutter angle*, *shutterAngle*, *exposureTime*, *exposure time* |
@@ -74,23 +65,33 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getShutterSpeed
+
+`getShutterSpeed(): Promise<ShutterSpeed>` · MCP `camera_get_shutter_speed` · CLI `darkgrade camera get-shutter-speed`
+
+### setShutterSpeed
+
+MCP `camera_set_shutter_speed` · CLI `darkgrade camera set-shutter-speed`
+
+```typescript
+setShutterSpeed(
+    value: ShutterSpeed | ExposureTime,
+    context?: ExposureContext,
+): Promise<ShutterSpeed>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## ISO
 
 The sensor's sensitivity. Higher is brighter in low light, with more noise.
 
 An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). Auto/manual on a Sony body with a separate gain switch is the recorded exception: Slate flips that switch inside the write.
 
-```typescript
-getIso(): Promise<Iso>
-setIso(value: Iso): Promise<Iso>
-```
-
 | | |
 | --- | --- |
 | Id | `iso`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.iso` |
-| Value type | [`Iso`](/slate/reference/types#iso) |
-| MCP tools | `camera_get_iso`, `camera_set_iso` |
-| CLI commands | `darkgrade camera get-iso`, `darkgrade camera set-iso` |
+| Value type | [`Iso`](/slate/reference/types-setting-values#iso) |
 | How to use it | [Exposure: ISO](/functionality/exposure#iso) |
 | `setControl` also takes | `800` or `iso 800` for `ISO 800`; `auto` in any case. |
 | Search words | *sensitivity*, *exposure index*, *gain*, *EI* |
@@ -112,23 +113,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getIso
+
+`getIso(): Promise<Iso>` · MCP `camera_get_iso` · CLI `darkgrade camera get-iso`
+
+### setIso
+
+MCP `camera_set_iso` · CLI `darkgrade camera set-iso`
+
+```typescript
+setIso(value: Iso): Promise<Iso>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Aperture
 
 How wide the lens opens. A lower f-number lets in more light and blurs the background more.
 
 An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`).
 
-```typescript
-getAperture(): Promise<Aperture>
-setAperture(value: Aperture): Promise<Aperture>
-```
-
 | | |
 | --- | --- |
 | Id | `aperture`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.aperture` |
-| Value type | [`Aperture`](/slate/reference/types#aperture) |
-| MCP tools | `camera_get_aperture`, `camera_set_aperture` |
-| CLI commands | `darkgrade camera get-aperture`, `darkgrade camera set-aperture` |
+| Value type | [`Aperture`](/slate/reference/types-setting-values#aperture) |
 | How to use it | [Exposure: Aperture](/functionality/exposure#aperture) |
 | `setControl` also takes | `f4`, `F4.0` or `4` for `f/4`; `auto` in any case. Only trailing zeros are dropped: `f/2.83` is refused, never written as `f/2.8`. |
 | Search words | *f number*, *f-stop*, *iris*, *T-stop* |
@@ -150,25 +158,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getAperture
+
+`getAperture(): Promise<Aperture>` · MCP `camera_get_aperture` · CLI `darkgrade camera get-aperture`
+
+### setAperture
+
+MCP `camera_set_aperture` · CLI `darkgrade camera set-aperture`
+
+```typescript
+setAperture(value: Aperture): Promise<Aperture>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Exposure mode
 
 Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority).
 
 On Sony, ExposureProgramMode also carries the Movie and S&Q programs: that half is photoVideoMode. Sony's cine MovieShootingMode (0xe000: Cine EI, Flexible ISO) is not mapped to any setting.
 
-```typescript
-getExposureMode(): Promise<ExposureMode>
-setExposureMode(
-    value: ExposureMode | ExposureModeAlias,
-): Promise<ExposureMode>
-```
-
 | | |
 | --- | --- |
 | Id | `exposureMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.exposureMode` |
-| Value type | [`ExposureMode`](/slate/reference/types#exposuremode) |
-| MCP tools | `camera_get_exposure_mode`, `camera_set_exposure_mode` |
-| CLI commands | `darkgrade camera get-exposure-mode`, `darkgrade camera set-exposure-mode` |
+| Value type | [`ExposureMode`](/slate/reference/types-setting-values#exposuremode) |
 | How to use it | [Exposure: Exposure mode](/functionality/exposure#exposure-mode) |
 | `setControl` also takes | The mode-dial letters `M` (Manual), `A` (Aperture priority), `Av` (Aperture priority), `S` (Shutter priority), `Tv` (Shutter priority), `P` (Program), `Fv` (Flexible priority), `B` (Bulb), and the mode names in any case. |
 | Search words | *exposure mode*, *exposure program*, *shooting mode*, *PASM*, *mode dial* |
@@ -192,25 +205,32 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getExposureMode
+
+`getExposureMode(): Promise<ExposureMode>` · MCP `camera_get_exposure_mode` · CLI `darkgrade camera get-exposure-mode`
+
+### setExposureMode
+
+MCP `camera_set_exposure_mode` · CLI `darkgrade camera set-exposure-mode`
+
+```typescript
+setExposureMode(
+    value: ExposureMode | ExposureModeAlias,
+): Promise<ExposureMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Exposure compensation
 
 Makes the picture brighter or darker than the camera's meter would choose, in stops. It applies when the camera sets part of the exposure itself.
 
 Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`.
 
-```typescript
-getExposureCompensation(): Promise<ExposureCompensation>
-setExposureCompensation(
-    value: ExposureCompensation,
-): Promise<ExposureCompensation>
-```
-
 | | |
 | --- | --- |
 | Id | `exposureCompensation`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.exposureCompensation` |
-| Value type | [`ExposureCompensation`](/slate/reference/types#exposurecompensation) |
-| MCP tools | `camera_get_exposure_compensation`, `camera_set_exposure_compensation` |
-| CLI commands | `darkgrade camera get-exposure-compensation`, `darkgrade camera set-exposure-compensation` |
+| Value type | [`ExposureCompensation`](/slate/reference/types-setting-values#exposurecompensation) |
 | How to use it | [Exposure: Exposure compensation](/functionality/exposure#exposure-compensation) |
 | `setControl` also takes | `+1` or `1 EV` for `+1.0`. Only exact one-decimal values: `+0.33` is refused, never rounded to `+0.3`. |
 | Search words | *exposure compensation*, *EV*, *exposure comp*, *exposure bias* |
@@ -232,21 +252,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getExposureCompensation
+
+`getExposureCompensation(): Promise<ExposureCompensation>` · MCP `camera_get_exposure_compensation` · CLI `darkgrade camera get-exposure-compensation`
+
+### setExposureCompensation
+
+MCP `camera_set_exposure_compensation` · CLI `darkgrade camera set-exposure-compensation`
+
+```typescript
+setExposureCompensation(
+    value: ExposureCompensation,
+): Promise<ExposureCompensation>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Metering
 
 Which part of the frame the camera measures light from.
 
-```typescript
-getMeteringMode(): Promise<MeteringMode>
-setMeteringMode(value: MeteringMode): Promise<MeteringMode>
-```
-
 | | |
 | --- | --- |
 | Id | `meteringMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.meteringMode` |
-| Value type | [`MeteringMode`](/slate/reference/types#meteringmode) |
-| MCP tools | `camera_get_metering_mode`, `camera_set_metering_mode` |
-| CLI commands | `darkgrade camera get-metering-mode`, `darkgrade camera set-metering-mode` |
+| Value type | [`MeteringMode`](/slate/reference/types-setting-values#meteringmode) |
 | How to use it | [Exposure: Metering](/functionality/exposure#metering) |
 | `setControl` also takes | The names in any case. |
 | Search words | *metering mode*, *metering* |
@@ -267,23 +296,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getMeteringMode
+
+`getMeteringMode(): Promise<MeteringMode>` · MCP `camera_get_metering_mode` · CLI `darkgrade camera get-metering-mode`
+
+### setMeteringMode
+
+MCP `camera_set_metering_mode` · CLI `darkgrade camera set-metering-mode`
+
+```typescript
+setMeteringMode(value: MeteringMode): Promise<MeteringMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Photo / video
 
 Whether the camera is set up for photos or for video. Taking a photo or starting a recording switches it for you and switches it back.
 
 Whether the camera is set up to take photos or record video. One view of each vendor's own switch: Canon's movie select switch, Nikon's LiveViewSelector, and on Sony the photo and movie halves of the exposure program (Manual and Movie Manual).
 
-```typescript
-getPhotoVideoMode(): Promise<PhotoVideoMode>
-setPhotoVideoMode(value: PhotoVideoMode): Promise<PhotoVideoMode>
-```
-
 | | |
 | --- | --- |
 | Id | `photoVideoMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.photoVideoMode` |
-| Value type | [`PhotoVideoMode`](/slate/reference/types#photovideomode) |
-| MCP tools | `camera_get_photo_video_mode`, `camera_set_photo_video_mode` |
-| CLI commands | `darkgrade camera get-photo-video-mode`, `darkgrade camera set-photo-video-mode` |
+| Value type | [`PhotoVideoMode`](/slate/reference/types-setting-values#photovideomode) |
 | How to use it | [Video: Photo / video](/functionality/video#photo--video) |
 | Search words | *photo video*, *photo/video*, *still/movie*, *Still/Movie/S&Q*, *S&Q*, *movie mode*, *video mode*, *stills*, *motion* |
 
@@ -301,23 +337,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getPhotoVideoMode
+
+`getPhotoVideoMode(): Promise<PhotoVideoMode>` · MCP `camera_get_photo_video_mode` · CLI `darkgrade camera get-photo-video-mode`
+
+### setPhotoVideoMode
+
+MCP `camera_set_photo_video_mode` · CLI `darkgrade camera set-photo-video-mode`
+
+```typescript
+setPhotoVideoMode(value: PhotoVideoMode): Promise<PhotoVideoMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Audio level
 
 How loud sound is recorded, on the camera's own scale (Canon 0 to 63, Nikon 1 to 20, Sony the range it reports). Whether sound is recorded at all is [Audio recording](#audio-recording).
 
 The movie sound recording level, on the camera's own scale (Canon 0 to 63, Nikon 1 to 20, Sony its advertised range): `allowedValues` or `range` say what this body takes. Whether sound is recorded at all is audioRecording.
 
-```typescript
-getAudioLevel(): Promise<AudioLevel>
-setAudioLevel(value: AudioLevel): Promise<AudioLevel>
-```
-
 | | |
 | --- | --- |
 | Id | `audioLevel`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.audioLevel` |
 | Value type | `AudioLevel` |
-| MCP tools | `camera_get_audio_level`, `camera_set_audio_level` |
-| CLI commands | `darkgrade camera get-audio-level`, `darkgrade camera set-audio-level` |
 | How to use it | [Video: Audio level](/functionality/video#audio-level) |
 | `setControl` also takes | A number, or its whole-number text. |
 | Search words | *audio level*, *audio input level*, *recording level*, *record level*, *mic level*, *microphone level*, *audio input sensitivity* |
@@ -336,23 +379,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getAudioLevel
+
+`getAudioLevel(): Promise<AudioLevel>` · MCP `camera_get_audio_level` · CLI `darkgrade camera get-audio-level`
+
+### setAudioLevel
+
+MCP `camera_set_audio_level` · CLI `darkgrade camera set-audio-level`
+
+```typescript
+setAudioLevel(value: AudioLevel): Promise<AudioLevel>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Video format
 
 The codec and file type a recording is saved in.
 
 A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's complete movie record. A raw number a body reports without a name is not a value to write.
 
-```typescript
-getVideoFormat(): Promise<VideoFormat>
-setVideoFormat(value: VideoFormat): Promise<VideoFormat>
-```
-
 | | |
 | --- | --- |
 | Id | `videoFormat`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.videoFormat` |
-| Value type | [`VideoFormat`](/slate/reference/types#videoformat) |
-| MCP tools | `camera_get_video_format`, `camera_set_video_format` |
-| CLI commands | `darkgrade camera get-video-format`, `darkgrade camera set-video-format` |
+| Value type | [`VideoFormat`](/slate/reference/types-setting-values#videoformat) |
 | How to use it | [Video: Video format](/functionality/video#video-format) |
 | Search words | *codec*, *movie format*, *movieFormat*, *recording format*, *video file type*, *movie file type* |
 
@@ -376,23 +426,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getVideoFormat
+
+`getVideoFormat(): Promise<VideoFormat>` · MCP `camera_get_video_format` · CLI `darkgrade camera get-video-format`
+
+### setVideoFormat
+
+MCP `camera_set_video_format` · CLI `darkgrade camera set-video-format`
+
+```typescript
+setVideoFormat(value: VideoFormat): Promise<VideoFormat>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Video quality
 
 The frame size of a recording (Canon, Nikon) or its bit rate and colour sampling (Sony). On Sony, 4K or HD is part of the [video format](#video-format).
 
 A video quality (bit rate, sampling and depth), as the vendor codecs name it: `150M 4:2:0 10-bit`.
 
-```typescript
-getVideoQuality(): Promise<VideoQuality>
-setVideoQuality(value: VideoQuality): Promise<VideoQuality>
-```
-
 | | |
 | --- | --- |
 | Id | `videoQuality`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.videoQuality` |
-| Value type | [`VideoQuality`](/slate/reference/types#videoquality) |
-| MCP tools | `camera_get_video_quality`, `camera_set_video_quality` |
-| CLI commands | `darkgrade camera get-video-quality`, `darkgrade camera set-video-quality` |
+| Value type | [`VideoQuality`](/slate/reference/types-setting-values#videoquality) |
 | How to use it | [Video: Video quality](/functionality/video#video-quality) |
 | Search words | *resolution*, *bit rate*, *bitrate*, *record setting*, *movie setting*, *movieSetting*, *movie quality*, *movie rec size*, *frame size*, *video size*, *movie size* |
 
@@ -416,23 +473,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getVideoQuality
+
+`getVideoQuality(): Promise<VideoQuality>` · MCP `camera_get_video_quality` · CLI `darkgrade camera get-video-quality`
+
+### setVideoQuality
+
+MCP `camera_set_video_quality` · CLI `darkgrade camera set-video-quality`
+
+```typescript
+setVideoQuality(value: VideoQuality): Promise<VideoQuality>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Frame rate
 
 Frames per second. Names follow the camera: Nikon lists real frequencies (`29.97p`, `23.98p`), while Sony lists both `24p` and `23.98p`.
 
 A frame rate: `24p`, `23.98p`, `60p`, `50i`.
 
-```typescript
-getFrameRate(): Promise<FrameRate>
-setFrameRate(value: FrameRate): Promise<FrameRate>
-```
-
 | | |
 | --- | --- |
 | Id | `frameRate`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.frameRate` |
-| Value type | [`FrameRate`](/slate/reference/types#framerate) |
-| MCP tools | `camera_get_frame_rate`, `camera_set_frame_rate` |
-| CLI commands | `darkgrade camera get-frame-rate`, `darkgrade camera set-frame-rate` |
+| Value type | [`FrameRate`](/slate/reference/types-setting-values#framerate) |
 | How to use it | [Video: Frame rate](/functionality/video#frame-rate) |
 | Search words | *fps*, *movie frame rate*, *movieFrameRate*, *recording frame rate* |
 
@@ -480,23 +544,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getFrameRate
+
+`getFrameRate(): Promise<FrameRate>` · MCP `camera_get_frame_rate` · CLI `darkgrade camera get-frame-rate`
+
+### setFrameRate
+
+MCP `camera_set_frame_rate` · CLI `darkgrade camera set-frame-rate`
+
+```typescript
+setFrameRate(value: FrameRate): Promise<FrameRate>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Audio recording
 
 Whether a recording has sound.
 
 Movie sound, Canon only for now: `On`, `Off` or `On (manual level)`.
 
-```typescript
-getAudioRecording(): Promise<AudioRecording>
-setAudioRecording(value: AudioRecording): Promise<AudioRecording>
-```
-
 | | |
 | --- | --- |
 | Id | `audioRecording`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.audioRecording` |
-| Value type | [`AudioRecording`](/slate/reference/types#audiorecording) |
-| MCP tools | `camera_get_audio_recording`, `camera_set_audio_recording` |
-| CLI commands | `darkgrade camera get-audio-recording`, `darkgrade camera set-audio-recording` |
+| Value type | [`AudioRecording`](/slate/reference/types-setting-values#audiorecording) |
 | How to use it | [Video: Audio recording](/functionality/video#audio-recording) |
 | Search words | *sound*, *movie audio*, *movie sound*, *sound recording* |
 
@@ -516,23 +587,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getAudioRecording
+
+`getAudioRecording(): Promise<AudioRecording>` · MCP `camera_get_audio_recording` · CLI `darkgrade camera get-audio-recording`
+
+### setAudioRecording
+
+MCP `camera_set_audio_recording` · CLI `darkgrade camera set-audio-recording`
+
+```typescript
+setAudioRecording(value: AudioRecording): Promise<AudioRecording>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Drive mode
 
 What one press of the shutter does: one photo, a burst, a self-timer, or an exposure bracket.
 
 A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...).
 
-```typescript
-getDriveMode(): Promise<DriveMode>
-setDriveMode(value: DriveMode): Promise<DriveMode>
-```
-
 | | |
 | --- | --- |
 | Id | `driveMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.driveMode` |
-| Value type | [`DriveMode`](/slate/reference/types#drivemode) |
-| MCP tools | `camera_get_drive_mode`, `camera_set_drive_mode` |
-| CLI commands | `darkgrade camera get-drive-mode`, `darkgrade camera set-drive-mode` |
+| Value type | [`DriveMode`](/slate/reference/types-setting-values#drivemode) |
 | How to use it | [Photos: Drive mode](/functionality/photos#drive-mode) |
 | Search words | *drive*, *release mode*, *burst*, *continuous shooting*, *still capture mode* |
 
@@ -556,23 +634,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getDriveMode
+
+`getDriveMode(): Promise<DriveMode>` · MCP `camera_get_drive_mode` · CLI `darkgrade camera get-drive-mode`
+
+### setDriveMode
+
+MCP `camera_set_drive_mode` · CLI `darkgrade camera set-drive-mode`
+
+```typescript
+setDriveMode(value: DriveMode): Promise<DriveMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Photo format
 
 What a photo is saved as: RAW, JPEG, HEIF, or RAW with a JPEG or HEIF beside it.
 
 A photo format, in each vendor codec's own spelling: `'RAW'`, `'RAW+JPEG'`, `'JPEG'` on current Sony bodies; format and quality together (`'RAW+JPEG Fine'`, `'HEIF Standard'`) on Sony bodies with one combined setting; Canon's format with its size (`'RAW'`, `'cRAW+L'`, `'M'`).
 
-```typescript
-getPhotoFormat(): Promise<PhotoFormat>
-setPhotoFormat(value: PhotoFormat): Promise<PhotoFormat>
-```
-
 | | |
 | --- | --- |
 | Id | `photoFormat`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.photoFormat` |
-| Value type | [`PhotoFormat`](/slate/reference/types#photoformat) |
-| MCP tools | `camera_get_photo_format`, `camera_set_photo_format` |
-| CLI commands | `darkgrade camera get-photo-format`, `darkgrade camera set-photo-format` |
+| Value type | [`PhotoFormat`](/slate/reference/types-setting-values#photoformat) |
 | How to use it | [Photos: Photo format](/functionality/photos#photo-format) |
 | Search words | *still format*, *stillFormat*, *image format*, *imageFormat*, *file format*, *file type*, *image quality* |
 
@@ -596,23 +681,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getPhotoFormat
+
+`getPhotoFormat(): Promise<PhotoFormat>` · MCP `camera_get_photo_format` · CLI `darkgrade camera get-photo-format`
+
+### setPhotoFormat
+
+MCP `camera_set_photo_format` · CLI `darkgrade camera set-photo-format`
+
+```typescript
+setPhotoFormat(value: PhotoFormat): Promise<PhotoFormat>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Photo size
 
 The pixel size of JPEG and HEIF photos.
 
 A photo size: Sony's codec names (`'Large'`, `'Medium'`, `'Small'`), or the pixel dimensions a standard body lists. The standard ImageSize property is a free-form string, which collapses the codec union to `string`; Sony's enumerated size names come from its own codec instead.
 
-```typescript
-getPhotoSize(): Promise<PhotoSize>
-setPhotoSize(value: PhotoSize): Promise<PhotoSize>
-```
-
 | | |
 | --- | --- |
 | Id | `photoSize`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.photoSize` |
-| Value type | [`PhotoSize`](/slate/reference/types#photosize) |
-| MCP tools | `camera_get_photo_size`, `camera_set_photo_size` |
-| CLI commands | `darkgrade camera get-photo-size`, `darkgrade camera set-photo-size` |
+| Value type | [`PhotoSize`](/slate/reference/types-setting-values#photosize) |
 | How to use it | [Photos: Photo size](/functionality/photos#photo-size) |
 | Search words | *image size*, *imageSize*, *jpeg size* |
 
@@ -632,21 +724,28 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getPhotoSize
+
+`getPhotoSize(): Promise<PhotoSize>` · MCP `camera_get_photo_size` · CLI `darkgrade camera get-photo-size`
+
+### setPhotoSize
+
+MCP `camera_set_photo_size` · CLI `darkgrade camera set-photo-size`
+
+```typescript
+setPhotoSize(value: PhotoSize): Promise<PhotoSize>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Aspect ratio
 
 The shape of the photo, or a crop of the sensor.
 
-```typescript
-getAspectRatio(): Promise<AspectRatio>
-setAspectRatio(value: AspectRatio): Promise<AspectRatio>
-```
-
 | | |
 | --- | --- |
 | Id | `aspectRatio`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.aspectRatio` |
-| Value type | [`AspectRatio`](/slate/reference/types#aspectratio) |
-| MCP tools | `camera_get_aspect_ratio`, `camera_set_aspect_ratio` |
-| CLI commands | `darkgrade camera get-aspect-ratio`, `darkgrade camera set-aspect-ratio` |
+| Value type | [`AspectRatio`](/slate/reference/types-setting-values#aspectratio) |
 | How to use it | [Photos: Aspect ratio](/functionality/photos#aspect-ratio) |
 | Search words | *aspect ratio*, *image area*, *cropping* |
 | Retired spellings | `3:2 (1.6x crop)` is now `3:2 (APS-C crop)`; `3:2 (DX crop)` is now `3:2 (APS-C crop)` |
@@ -667,21 +766,28 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getAspectRatio
+
+`getAspectRatio(): Promise<AspectRatio>` · MCP `camera_get_aspect_ratio` · CLI `darkgrade camera get-aspect-ratio`
+
+### setAspectRatio
+
+MCP `camera_set_aspect_ratio` · CLI `darkgrade camera set-aspect-ratio`
+
+```typescript
+setAspectRatio(value: AspectRatio): Promise<AspectRatio>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## JPEG quality
 
 How much a JPEG is compressed: finer keeps more detail in a bigger file.
 
-```typescript
-getJpegQuality(): Promise<JpegQuality>
-setJpegQuality(value: JpegQuality): Promise<JpegQuality>
-```
-
 | | |
 | --- | --- |
 | Id | `jpegQuality`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.jpegQuality` |
-| Value type | [`JpegQuality`](/slate/reference/types#jpegquality) |
-| MCP tools | `camera_get_jpeg_quality`, `camera_set_jpeg_quality` |
-| CLI commands | `darkgrade camera get-jpeg-quality`, `darkgrade camera set-jpeg-quality` |
+| Value type | [`JpegQuality`](/slate/reference/types-setting-values#jpegquality) |
 | How to use it | [Photos: JPEG quality](/functionality/photos#jpeg-quality) |
 | Search words | *jpeg quality*, *jpeg compression* |
 
@@ -701,23 +807,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getJpegQuality
+
+`getJpegQuality(): Promise<JpegQuality>` · MCP `camera_get_jpeg_quality` · CLI `darkgrade camera get-jpeg-quality`
+
+### setJpegQuality
+
+MCP `camera_set_jpeg_quality` · CLI `darkgrade camera set-jpeg-quality`
+
+```typescript
+setJpegQuality(value: JpegQuality): Promise<JpegQuality>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## RAW compression
 
 How RAW files are compressed: lossless, compressed, or high efficiency.
 
 A NEF compression the body names; a raw number it reports without a name is not a value to write.
 
-```typescript
-getRawCompression(): Promise<RawCompression>
-setRawCompression(value: RawCompression): Promise<RawCompression>
-```
-
 | | |
 | --- | --- |
 | Id | `rawCompression`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.rawCompression` |
-| Value type | [`RawCompression`](/slate/reference/types#rawcompression) |
-| MCP tools | `camera_get_raw_compression`, `camera_set_raw_compression` |
-| CLI commands | `darkgrade camera get-raw-compression`, `darkgrade camera set-raw-compression` |
+| Value type | [`RawCompression`](/slate/reference/types-setting-values#rawcompression) |
 | How to use it | [Photos: RAW compression](/functionality/photos#raw-compression) |
 | Search words | *raw compression*, *NEF compression*, *raw file type*, *ARW compression* |
 
@@ -737,21 +850,28 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getRawCompression
+
+`getRawCompression(): Promise<RawCompression>` · MCP `camera_get_raw_compression` · CLI `darkgrade camera get-raw-compression`
+
+### setRawCompression
+
+MCP `camera_set_raw_compression` · CLI `darkgrade camera set-raw-compression`
+
+```typescript
+setRawCompression(value: RawCompression): Promise<RawCompression>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Flash
 
 Whether and how the flash fires.
 
-```typescript
-getFlashMode(): Promise<FlashMode>
-setFlashMode(value: FlashMode): Promise<FlashMode>
-```
-
 | | |
 | --- | --- |
 | Id | `flashMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.flashMode` |
-| Value type | [`FlashMode`](/slate/reference/types#flashmode) |
-| MCP tools | `camera_get_flash_mode`, `camera_set_flash_mode` |
-| CLI commands | `darkgrade camera get-flash-mode`, `darkgrade camera set-flash-mode` |
+| Value type | [`FlashMode`](/slate/reference/types-setting-values#flashmode) |
 | How to use it | [Photos: Flash](/functionality/photos#flash) |
 | Search words | *flash mode*, *flash* |
 
@@ -769,23 +889,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getFlashMode
+
+`getFlashMode(): Promise<FlashMode>` · MCP `camera_get_flash_mode` · CLI `darkgrade camera get-flash-mode`
+
+### setFlashMode
+
+MCP `camera_set_flash_mode` · CLI `darkgrade camera set-flash-mode`
+
+```typescript
+setFlashMode(value: FlashMode): Promise<FlashMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Shutter type
 
 Which shutter takes the photo: mechanical, electronic (silent), or electronic first curtain.
 
 Which shutter takes a photo: mechanical, electronic front curtain, fully electronic, or the camera's choice.
 
-```typescript
-getShutterType(): Promise<ShutterType>
-setShutterType(value: ShutterType): Promise<ShutterType>
-```
-
 | | |
 | --- | --- |
 | Id | `shutterType`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.shutterType` |
 | Value type | `ShutterType` |
-| MCP tools | `camera_get_shutter_type`, `camera_set_shutter_type` |
-| CLI commands | `darkgrade camera get-shutter-type`, `darkgrade camera set-shutter-type` |
 | How to use it | [Photos: Shutter type](/functionality/photos#shutter-type) |
 | Search words | *shutter type*, *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS* |
 
@@ -805,23 +932,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getShutterType
+
+`getShutterType(): Promise<ShutterType>` · MCP `camera_get_shutter_type` · CLI `darkgrade camera get-shutter-type`
+
+### setShutterType
+
+MCP `camera_set_shutter_type` · CLI `darkgrade camera set-shutter-type`
+
+```typescript
+setShutterType(value: ShutterType): Promise<ShutterType>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## White balance
 
 Which light the camera corrects colour for: a preset such as Daylight, auto, or a temperature in Kelvin.
 
 A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. The names come from the vendor codecs, one table per vendor and mode.
 
-```typescript
-getWhiteBalance(): Promise<WhiteBalance>
-setWhiteBalance(value: WhiteBalance): Promise<WhiteBalance>
-```
-
 | | |
 | --- | --- |
 | Id | `whiteBalance`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.whiteBalance` |
-| Value type | [`WhiteBalance`](/slate/reference/types#whitebalance) |
-| MCP tools | `camera_get_white_balance`, `camera_set_white_balance` |
-| CLI commands | `darkgrade camera get-white-balance`, `darkgrade camera set-white-balance` |
+| Value type | [`WhiteBalance`](/slate/reference/types-setting-values#whitebalance) |
 | How to use it | [Colour and look: White balance](/functionality/color#white-balance) |
 | Search words | *white balance*, *wb* |
 
@@ -845,25 +979,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getWhiteBalance
+
+`getWhiteBalance(): Promise<WhiteBalance>` · MCP `camera_get_white_balance` · CLI `darkgrade camera get-white-balance`
+
+### setWhiteBalance
+
+MCP `camera_set_white_balance` · CLI `darkgrade camera set-white-balance`
+
+```typescript
+setWhiteBalance(value: WhiteBalance): Promise<WhiteBalance>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Colour temperature
 
 White balance as a temperature in Kelvin: lower is cooler (bluer), higher is warmer. It applies only while [white balance](#white-balance) is `Color Temperature`; under a preset, reading or setting it fails.
 
 A colour temperature in kelvin.
 
-```typescript
-getColorTemperature(): Promise<ColorTemperature>
-setColorTemperature(
-    value: ColorTemperature,
-): Promise<ColorTemperature>
-```
-
 | | |
 | --- | --- |
 | Id | `colorTemperature`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.colorTemperature` |
-| Value type | [`ColorTemperature`](/slate/reference/types#colortemperature) |
-| MCP tools | `camera_get_color_temperature`, `camera_set_color_temperature` |
-| CLI commands | `darkgrade camera get-color-temperature`, `darkgrade camera set-color-temperature` |
+| Value type | [`ColorTemperature`](/slate/reference/types-setting-values#colortemperature) |
 | How to use it | [Colour and look: Colour temperature](/functionality/color#colour-temperature) |
 | `setControl` also takes | A number of kelvin, or its whole-number text (`5600`), so every listed choice can be written back. |
 | Search words | *colour temperature*, *color temperature*, *kelvin* |
@@ -882,23 +1021,32 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getColorTemperature
+
+`getColorTemperature(): Promise<ColorTemperature>` · MCP `camera_get_color_temperature` · CLI `darkgrade camera get-color-temperature`
+
+### setColorTemperature
+
+MCP `camera_set_color_temperature` · CLI `darkgrade camera set-color-temperature`
+
+```typescript
+setColorTemperature(
+    value: ColorTemperature,
+): Promise<ColorTemperature>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Look
 
 The camera's colour and contrast look. A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all this one setting.
 
 A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...).
 
-```typescript
-getPictureStyle(): Promise<PictureStyle>
-setPictureStyle(value: PictureStyle): Promise<PictureStyle>
-```
-
 | | |
 | --- | --- |
 | Id | `pictureStyle`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.pictureStyle` |
-| Value type | [`PictureStyle`](/slate/reference/types#picturestyle) |
-| MCP tools | `camera_get_picture_style`, `camera_set_picture_style` |
-| CLI commands | `darkgrade camera get-picture-style`, `darkgrade camera set-picture-style` |
+| Value type | [`PictureStyle`](/slate/reference/types-setting-values#picturestyle) |
 | How to use it | [Colour and look: Look](/functionality/color#look) |
 | Search words | *look*, *picture style*, *picture control*, *creative look*, *creative style*, *film simulation* |
 
@@ -922,23 +1070,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getPictureStyle
+
+`getPictureStyle(): Promise<PictureStyle>` · MCP `camera_get_picture_style` · CLI `darkgrade camera get-picture-style`
+
+### setPictureStyle
+
+MCP `camera_set_picture_style` · CLI `darkgrade camera set-picture-style`
+
+```typescript
+setPictureStyle(value: PictureStyle): Promise<PictureStyle>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Picture profile
 
 Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes.
 
 A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`).
 
-```typescript
-getPictureProfile(): Promise<PictureProfile>
-setPictureProfile(value: PictureProfile): Promise<PictureProfile>
-```
-
 | | |
 | --- | --- |
 | Id | `pictureProfile`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.pictureProfile` |
-| Value type | [`PictureProfile`](/slate/reference/types#pictureprofile) |
-| MCP tools | `camera_get_picture_profile`, `camera_set_picture_profile` |
-| CLI commands | `darkgrade camera get-picture-profile`, `darkgrade camera set-picture-profile` |
+| Value type | [`PictureProfile`](/slate/reference/types-setting-values#pictureprofile) |
 | How to use it | [Colour and look: Picture profile](/functionality/color#picture-profile) |
 | Search words | *picture profile*, *gamma*, *log*, *tone mode*, *N-Log*, *HLG* |
 
@@ -961,23 +1116,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getPictureProfile
+
+`getPictureProfile(): Promise<PictureProfile>` · MCP `camera_get_picture_profile` · CLI `darkgrade camera get-picture-profile`
+
+### setPictureProfile
+
+MCP `camera_set_picture_profile` · CLI `darkgrade camera set-picture-profile`
+
+```typescript
+setPictureProfile(value: PictureProfile): Promise<PictureProfile>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Focus mode
 
 How the camera focuses: once and lock (AF-S), keep following the subject (AF-C), or by hand (MF).
 
 AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). Canon One-Shot is AF-S.
 
-```typescript
-getFocusMode(): Promise<FocusMode>
-setFocusMode(value: FocusMode): Promise<FocusMode>
-```
-
 | | |
 | --- | --- |
 | Id | `focusMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.focusMode` |
-| Value type | [`FocusMode`](/slate/reference/types#focusmode) |
-| MCP tools | `camera_get_focus_mode`, `camera_set_focus_mode` |
-| CLI commands | `darkgrade camera get-focus-mode`, `darkgrade camera set-focus-mode` |
+| Value type | [`FocusMode`](/slate/reference/types-setting-values#focusmode) |
 | How to use it | [Focus: Focus mode](/functionality/focus#focus-mode) |
 | Search words | *focus mode*, *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*, *movie servo autofocus* |
 
@@ -997,23 +1159,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getFocusMode
+
+`getFocusMode(): Promise<FocusMode>` · MCP `camera_get_focus_mode` · CLI `darkgrade camera get-focus-mode`
+
+### setFocusMode
+
+MCP `camera_set_focus_mode` · CLI `darkgrade camera set-focus-mode`
+
+```typescript
+setFocusMode(value: FocusMode): Promise<FocusMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Focus area
 
 Where in the frame autofocus looks: the whole frame, a zone, or a spot.
 
 Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking.
 
-```typescript
-getFocusArea(): Promise<FocusArea>
-setFocusArea(value: FocusArea): Promise<FocusArea>
-```
-
 | | |
 | --- | --- |
 | Id | `focusArea`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.focusArea` |
-| Value type | [`FocusArea`](/slate/reference/types#focusarea) |
-| MCP tools | `camera_get_focus_area`, `camera_set_focus_area` |
-| CLI commands | `darkgrade camera get-focus-area`, `darkgrade camera set-focus-area` |
+| Value type | [`FocusArea`](/slate/reference/types-setting-values#focusarea) |
 | How to use it | [Focus: Focus area](/functionality/focus#focus-area) |
 | Search words | *focus area*, *AF area*, *AF method*, *AF-area mode* |
 
@@ -1037,25 +1206,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getFocusArea
+
+`getFocusArea(): Promise<FocusArea>` · MCP `camera_get_focus_area` · CLI `darkgrade camera get-focus-area`
+
+### setFocusArea
+
+MCP `camera_set_focus_area` · CLI `darkgrade camera set-focus-area`
+
+```typescript
+setFocusArea(value: FocusArea): Promise<FocusArea>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Subject detection
 
 Whether autofocus finds and follows a subject, such as a face or an eye, on its own.
 
 Whether the camera looks for faces, eyes and other subjects to focus on.
 
-```typescript
-getSubjectDetection(): Promise<SubjectDetection>
-setSubjectDetection(
-    value: SubjectDetection,
-): Promise<SubjectDetection>
-```
-
 | | |
 | --- | --- |
 | Id | `subjectDetection`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.subjectDetection` |
-| Value type | [`SubjectDetection`](/slate/reference/types#subjectdetection) |
-| MCP tools | `camera_get_subject_detection`, `camera_set_subject_detection` |
-| CLI commands | `darkgrade camera get-subject-detection`, `darkgrade camera set-subject-detection` |
+| Value type | [`SubjectDetection`](/slate/reference/types-setting-values#subjectdetection) |
 | How to use it | [Focus: Subject detection](/functionality/focus#subject-detection) |
 | Search words | *subject recognition*, *subjectRecognition*, *eye tracking*, *eye AF*, *face detection*, *subject detection*, *face and eye detection* |
 
@@ -1075,25 +1249,32 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getSubjectDetection
+
+`getSubjectDetection(): Promise<SubjectDetection>` · MCP `camera_get_subject_detection` · CLI `darkgrade camera get-subject-detection`
+
+### setSubjectDetection
+
+MCP `camera_set_subject_detection` · CLI `darkgrade camera set-subject-detection`
+
+```typescript
+setSubjectDetection(
+    value: SubjectDetection,
+): Promise<SubjectDetection>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Detection subject
 
 What subject detection looks for: people, animals, vehicles.
 
 What subject detection looks for: People, Animals, Birds, ...
 
-```typescript
-getDetectionSubject(): Promise<DetectionSubject>
-setDetectionSubject(
-    value: DetectionSubject,
-): Promise<DetectionSubject>
-```
-
 | | |
 | --- | --- |
 | Id | `detectionSubject`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.detectionSubject` |
-| Value type | [`DetectionSubject`](/slate/reference/types#detectionsubject) |
-| MCP tools | `camera_get_detection_subject`, `camera_set_detection_subject` |
-| CLI commands | `darkgrade camera get-detection-subject`, `darkgrade camera set-detection-subject` |
+| Value type | [`DetectionSubject`](/slate/reference/types-setting-values#detectionsubject) |
 | How to use it | [Focus: Detection subject](/functionality/focus#detection-subject) |
 | Search words | *recognition target*, *recognitionTarget*, *subject to detect*, *detection subject*, *tracking object* |
 
@@ -1113,23 +1294,32 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getDetectionSubject
+
+`getDetectionSubject(): Promise<DetectionSubject>` · MCP `camera_get_detection_subject` · CLI `darkgrade camera get-detection-subject`
+
+### setDetectionSubject
+
+MCP `camera_set_detection_subject` · CLI `darkgrade camera set-detection-subject`
+
+```typescript
+setDetectionSubject(
+    value: DetectionSubject,
+): Promise<DetectionSubject>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Eye selection
 
 Which eye the camera focuses on when it detects a face.
 
 Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon).
 
-```typescript
-getEyeSelection(): Promise<EyeSelection>
-setEyeSelection(value: EyeSelection): Promise<EyeSelection>
-```
-
 | | |
 | --- | --- |
 | Id | `eyeSelection`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.eyeSelection` |
-| Value type | [`EyeSelection`](/slate/reference/types#eyeselection) |
-| MCP tools | `camera_get_eye_selection`, `camera_set_eye_selection` |
-| CLI commands | `darkgrade camera get-eye-selection`, `darkgrade camera set-eye-selection` |
+| Value type | [`EyeSelection`](/slate/reference/types-setting-values#eyeselection) |
 | How to use it | [Focus: Eye selection](/functionality/focus#eye-selection) |
 | Search words | *eye select*, *eyeSelect*, *eye selection*, *eye detection* |
 
@@ -1148,6 +1338,20 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getEyeSelection
+
+`getEyeSelection(): Promise<EyeSelection>` · MCP `camera_get_eye_selection` · CLI `darkgrade camera get-eye-selection`
+
+### setEyeSelection
+
+MCP `camera_set_eye_selection` · CLI `darkgrade camera set-eye-selection`
+
+```typescript
+setEyeSelection(value: EyeSelection): Promise<EyeSelection>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Continuous AF
 
 Canon's Continuous AF: the camera keeps the lens roughly in focus before you press, then locks focus as usual. Only cameras that have it list it.
@@ -1156,19 +1360,10 @@ Canon's Continuous AF: in One-Shot it keeps the lens roughly focused before the 
 
 Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off.
 
-```typescript
-getContinuousAutofocus(): Promise<ContinuousAutofocus>
-setContinuousAutofocus(
-    value: ContinuousAutofocus,
-): Promise<ContinuousAutofocus>
-```
-
 | | |
 | --- | --- |
 | Id | `continuousAutofocus`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.continuousAutofocus` |
-| Value type | [`ContinuousAutofocus`](/slate/reference/types#continuousautofocus) |
-| MCP tools | `camera_get_continuous_autofocus`, `camera_set_continuous_autofocus` |
-| CLI commands | `darkgrade camera get-continuous-autofocus`, `darkgrade camera set-continuous-autofocus` |
+| Value type | [`ContinuousAutofocus`](/slate/reference/types-setting-values#continuousautofocus) |
 | How to use it | [Focus: Continuous AF](/functionality/focus#continuous-af) |
 | Search words | *continuous AF*, *continuous autofocus*, *Pre-AF*, *pre AF* |
 
@@ -1187,25 +1382,32 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getContinuousAutofocus
+
+`getContinuousAutofocus(): Promise<ContinuousAutofocus>` · MCP `camera_get_continuous_autofocus` · CLI `darkgrade camera get-continuous-autofocus`
+
+### setContinuousAutofocus
+
+MCP `camera_set_continuous_autofocus` · CLI `darkgrade camera set-continuous-autofocus`
+
+```typescript
+setContinuousAutofocus(
+    value: ContinuousAutofocus,
+): Promise<ContinuousAutofocus>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Image stabilisation
 
 Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it.
 
 Lens and in-body stabilisation together, as each body's menu offers it: Off, On, and a brand's own modes.
 
-```typescript
-getImageStabilization(): Promise<ImageStabilization>
-setImageStabilization(
-    value: ImageStabilization,
-): Promise<ImageStabilization>
-```
-
 | | |
 | --- | --- |
 | Id | `imageStabilization`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.imageStabilization` |
 | Value type | `ImageStabilization` |
-| MCP tools | `camera_get_image_stabilization`, `camera_set_image_stabilization` |
-| CLI commands | `darkgrade camera get-image-stabilization`, `darkgrade camera set-image-stabilization` |
 | How to use it | [Zoom and stabilisation: Image stabilisation](/functionality/zoom#image-stabilisation) |
 | Search words | *image stabilisation*, *image stabilization*, *stabilization*, *stabilisation*, *IBIS*, *SteadyShot*, *steady shot*, *vibration reduction*, *VR*, *lens IS* |
 
@@ -1225,23 +1427,32 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getImageStabilization
+
+`getImageStabilization(): Promise<ImageStabilization>` · MCP `camera_get_image_stabilization` · CLI `darkgrade camera get-image-stabilization`
+
+### setImageStabilization
+
+MCP `camera_set_image_stabilization` · CLI `darkgrade camera set-image-stabilization`
+
+```typescript
+setImageStabilization(
+    value: ImageStabilization,
+): Promise<ImageStabilization>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Digital zoom
 
 Zooming past the lens inside the camera: Clear Image Zoom, Hi-Res Zoom, digital teleconverters.
 
 How far zoom reaches past the optics: Off is optical only.
 
-```typescript
-getDigitalZoom(): Promise<DigitalZoom>
-setDigitalZoom(value: DigitalZoom): Promise<DigitalZoom>
-```
-
 | | |
 | --- | --- |
 | Id | `digitalZoom`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.digitalZoom` |
-| Value type | [`DigitalZoom`](/slate/reference/types#digitalzoom) |
-| MCP tools | `camera_get_digital_zoom`, `camera_set_digital_zoom` |
-| CLI commands | `darkgrade camera get-digital-zoom`, `darkgrade camera set-digital-zoom` |
+| Value type | [`DigitalZoom`](/slate/reference/types-setting-values#digitalzoom) |
 | How to use it | [Zoom and stabilisation: Digital zoom](/functionality/zoom#digital-zoom) |
 | Search words | *zoom setting*, *zoomSetting*, *zoom mode*, *zoomMode*, *zoom range*, *Hi-Res Zoom*, *digital teleconverter*, *clear image zoom*, *movie digital zoom* |
 
@@ -1278,25 +1489,30 @@ The properties Slate reads and writes for it, by brand.
 
 </Accordion>
 
+### getDigitalZoom
+
+`getDigitalZoom(): Promise<DigitalZoom>` · MCP `camera_get_digital_zoom` · CLI `darkgrade camera get-digital-zoom`
+
+### setDigitalZoom
+
+MCP `camera_set_digital_zoom` · CLI `darkgrade camera set-digital-zoom`
+
+```typescript
+setDigitalZoom(value: DigitalZoom): Promise<DigitalZoom>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
 ## Live-view quality
 
 The size and quality of live-view pictures: sharper, or faster.
 
 The live-view picture's quality: High is sharper, Low lighter on the connection.
 
-```typescript
-getLiveViewQuality(): Promise<LiveViewQuality>
-setLiveViewQuality(
-    value: LiveViewQuality,
-): Promise<LiveViewQuality>
-```
-
 | | |
 | --- | --- |
 | Id | `liveViewQuality`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.liveViewQuality` |
-| Value type | [`LiveViewQuality`](/slate/reference/types#liveviewquality) |
-| MCP tools | `camera_get_live_view_quality`, `camera_set_live_view_quality` |
-| CLI commands | `darkgrade camera get-live-view-quality`, `darkgrade camera set-live-view-quality` |
+| Value type | [`LiveViewQuality`](/slate/reference/types-setting-values#liveviewquality) |
 | How to use it | [Live view: Live-view quality](/functionality/live-view#live-view-quality) |
 | Search words | *live view quality*, *preview quality*, *live view image quality*, *live view image size*, *live view size*, *live view resolution* |
 
@@ -1329,6 +1545,22 @@ The properties Slate reads and writes for it, by brand.
 | Sony | [`LiveViewImageQuality`](/slate/ptp-reference/vendors/sony/sony-property-definitions#liveviewimagequality-0xd26a) (`0xd26a`) |
 
 </Accordion>
+
+### getLiveViewQuality
+
+`getLiveViewQuality(): Promise<LiveViewQuality>` · MCP `camera_get_live_view_quality` · CLI `darkgrade camera get-live-view-quality`
+
+### setLiveViewQuality
+
+MCP `camera_set_live_view_quality` · CLI `darkgrade camera set-live-view-quality`
+
+```typescript
+setLiveViewQuality(
+    value: LiveViewQuality,
+): Promise<LiveViewQuality>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
 
 ## Related
 

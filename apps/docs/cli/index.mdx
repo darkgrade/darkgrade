@@ -1,11 +1,12 @@
 ---
 title: "CLI quickstart"
+seoTitle: "darkgrade CLI: control a camera from the terminal"
 sidebarTitle: "Quickstart"
 description: "Run a Sony, Canon or Nikon camera from the terminal with the darkgrade command: set it, shoot, and add --json for scripts and cron. Nothing to install."
 eyebrow: "For hackers"
 ---
 
-`darkgrade` runs your camera from the terminal. Every camera operation is one command: change a setting, focus, take a photo, record a clip, copy files off the card. Add `--json` and a command prints one JSON document, so it drops into a shell script, a cron job or a home automation.
+`darkgrade`, the Darkgrade CLI, is a command-line tool that controls a Sony, Canon or Nikon camera over USB, on macOS or Linux with Node.js 22.18 or later. Every camera operation is one command, run with `npx darkgrade`: change a setting, focus, take a photo, record a clip, copy files off the card. Add `--json` and a command prints one JSON document, so it drops into a shell script, a cron job or a home automation.
 
 You need [Node.js](https://nodejs.org) 22.18 or newer and a camera on a USB cable. There is nothing to install: `npx` fetches the CLI the first time.
 
@@ -68,6 +69,7 @@ Every camera command is `darkgrade camera <operation>`. Required inputs come fir
 | Take a photo without focusing first | `darkgrade camera take-photo --no-autofocus` |
 | Record ten seconds of video | `darkgrade camera start-recording --duration 10s` |
 | List what is on the card | `darkgrade camera list-media` |
+| Let Claude or Cursor run the camera | [`darkgrade mcp`](/cli/mcp) |
 
 Every setting has a `get-` and a `set-` command. Values are spelled the way [Functionality](/functionality/exposure) spells them (`'ISO 800'`, `f/2.8`, `1/250`, `Manual`); quote the ones with a space. A value your camera does not offer right now is refused.
 
@@ -123,6 +125,16 @@ These flags work on every command and can go anywhere on the line:
 | `--no-progress` | No spinner; one plain line for each step |
 
 `darkgrade help <command>` explains any command, with examples: try `npx darkgrade help camera take-photo`. The [environment variables](/cli/output#environment-variables) that do the same as these flags are listed with the output rules.
+
+## Let an AI app run the camera
+
+One command serves the camera to Claude, Cursor or any [MCP](/overview/glossary#mcp) app, with no Studio and no code. This line adds it to Claude Code:
+
+```bash
+claude mcp add darkgrade -- npx -y darkgrade mcp
+```
+
+[Serve your camera to an AI app](/cli/mcp) has the other apps, the flags and where photos are saved. `darkgrade mcp` ships in the next release of the CLI.
 
 ## Next
 

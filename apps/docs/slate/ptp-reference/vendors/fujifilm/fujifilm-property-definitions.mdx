@@ -1,7 +1,8 @@
 ---
 title: "Fujifilm properties"
+seoTitle: "Fujifilm PTP device property codes"
 sidebarTitle: "Fujifilm"
-description: "Every Fujifilm device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+description: "The 39 Fujifilm PTP device property codes Slate names (0xd001–0xd321), with datatype, access and values: FujiFilmSimulation 0xd001, FujiDynamicRange 0xd007."
 eyebrow: "For developers"
 ---
 
@@ -111,6 +112,8 @@ Shooting noise reduction, raw Fujifilm code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Same code, other vendors** Sony [GainControlSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#gaincontrolsetting-0xd01c)
+
 ## FujiGrainEffect (`0xd023`)
 
 Shooting grain-effect code.
@@ -128,6 +131,8 @@ Dynamic-range priority code.
 Shooting Color Chrome FX Blue code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Same code, other vendors** Nikon [NikonCaptureAreaCrop](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikoncaptureareacrop-0xd030)
 
 ## FujiClarity (`0xd032`)
 
@@ -183,11 +188,15 @@ Selected preset magenta/green tone times ten; conditional write.
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write
 
+**Same code, other vendors** Canon [CanonMultiAspect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmultiaspect-0xd194)
+
 ## FujiPresetGrainEffect (`0xd195`)
 
 Selected preset grain-effect code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Same code, other vendors** Canon [CanonMovieSoundRecording](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmoviesoundrecording-0xd195)
 
 ## FujiPresetColorChrome (`0xd196`)
 
@@ -272,6 +281,8 @@ Selected preset signed clarity times ten.
 Selected preset long-exposure noise-reduction code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Same code, other vendors** Canon [CanonWftStatus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwftstatus-0xd1a3)
 
 ## FujiPresetColorSpace (`0xd1a4`)
 

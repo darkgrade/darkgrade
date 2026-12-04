@@ -1,11 +1,12 @@
 ---
 title: "Checks before a shoot"
-description: "Check battery against a planned recording, prove a setting can be written and restored, and see which models Darkgrade has tested."
+seoTitle: "Slate checks before a shoot"
+description: "Check battery against a planned recording, prove a setting can be written and restored, and check a model name against the cameras on Darkgrade's benches."
 sidebarTitle: "Checks before a shoot"
 eyebrow: "For developers"
 ---
 
-Before a long take or an unattended job, find out what would stop it: a battery that won't last, a full card, a setting the camera won't accept. Each question has one call, and each call returns a plain result you can show or log.
+Before a long take or an unattended job, find out what would stop it: a battery that won't last, a full card, a setting the camera won't accept. Each question has one call in Darkgrade Slate, and each call returns a plain result you can show or log.
 
 | Question | Use |
 | -------- | --- |
@@ -17,7 +18,7 @@ Before a long take or an unattended job, find out what would stop it: a battery 
 
 ## Battery
 
-`assessCameraPower` turns a battery reading (a [`CameraPower`](/slate/reference/types#camerapower)) and a planned recording length into `pass`, `warn` or `fail`, with a sentence that says why.
+`assessCameraPower` turns a battery reading (a [`CameraPower`](/slate/reference/types-workflow#camerapower)) and a planned recording length into `pass`, `warn` or `fail`, with a sentence that says why.
 
 ```typescript
 import {
@@ -57,7 +58,7 @@ assessCameraPower(
 ): CameraPowerAssessment
 ```
 
-The result, a [`CameraPowerAssessment`](/slate/reference/types#camerapowerassessment), has `status`, `summary`, `reserveMinutes`, and `runtimeVerified`: `true` only when the camera's own minutes-remaining estimate covers the plan and the reserve.
+The result, a [`CameraPowerAssessment`](/slate/reference/types-workflow#camerapowerassessment), has `status`, `summary`, `reserveMinutes`, and `runtimeVerified`: `true` only when the camera's own minutes-remaining estimate covers the plan and the reserve.
 
 | Status | When |
 | ------ | ---- |
@@ -127,9 +128,11 @@ console.log(contract.iso)
 
 `status` is `'ready'`, `'absent'`, `'read-only-in-current-mode'` or `'no-alternative-advertised'` (fewer than two choices).
 
-## Tested models
+<span id="tested-models" />
 
-Darkgrade runs Slate on physical cameras on its own test benches. `validatedCameraModels` lists those six bodies by the model name each camera reports, and `isValidatedModel` checks a name against it, ignoring case and extra spaces.
+## Bench models
+
+Darkgrade runs Slate on physical cameras on its own test benches. `validatedCameraModels` lists those bench bodies by the model name each camera reports, and `isValidatedModel` checks a name against it, ignoring case and extra spaces. It is not the list of supported cameras: Darkgrade works with 97 Sony, Canon and Nikon cameras, all in [Camera compatibility](/slate/getting_started/camera-compatibility).
 
 ```typescript
 import {
@@ -148,7 +151,7 @@ console.log(validatedCameraModels)
 //  'Canon EOS R6 Mark III', 'Canon EOS R8 Mark II']
 ```
 
-A model outside the list is not refused. Slate tries each operation and reports what the camera can't do through [`getCapabilities()`](/functionality/connection#what-the-camera-can-do). The wider list of cameras expected to work is in [Camera compatibility](/slate/getting_started/camera-compatibility#expected-to-work).
+A model outside the list is not refused, and Slate treats it no differently: it tries each operation and reports what the camera can't do through [`getCapabilities()`](/functionality/connection#what-the-camera-can-do).
 
 `isVerifiedFeature(feature, model)` answers the same question for three vendor features confirmed on specific bodies: `'sony-wireless'`, `'sony-card-fallback'` and `'nikon-wireless-status'`. The bodies for each are in `verifiedFeatureModels`.
 

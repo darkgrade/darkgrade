@@ -1,0 +1,797 @@
+---
+title: "Result types"
+sidebarTitle: "Results"
+seoTitle: "Slate result types"
+description: "The TypeScript types Slate's Camera methods resolve to, field by field: Photo, Clip, MediaItem, LiveViewFrame, CameraInfo, Battery, CardStatus and RecoveryReport."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports. This is one of the 5 pages of the [types reference](/slate/reference/types), which names every type. A field ending in `?` may be absent: Slate leaves out what a camera does not report, and never guesses it.
+
+```typescript
+import type { Photo, RecoveryReport } from '@darkgrade/slate'
+```
+
+| Group | Types |
+| --- | --- |
+| [Results](#results) | [`FocusNudge`](#focusnudge) [`FocusResult`](#focusresult) [`CardPhoto`](#cardphoto) [`ComputerPhoto`](#computerphoto) [`Photo`](#photo) [`Clip`](#clip) [`FocusFrame`](#focusframe) [`LiveViewFrame`](#liveviewframe) [`LiveViewOverlay`](#liveviewoverlay) [`CardStatus`](#cardstatus) [`MediaItem`](#mediaitem) [`Battery`](#battery) [`CameraInfo`](#camerainfo) [`DiscoveredCamera`](#discoveredcamera) [`RecoveryReport`](#recoveryreport) |
+| [Recovery](#recovery) | [`CameraRecoveryOptions`](#camerarecoveryoptions) [`CameraRecoveryReport`](#camerarecoveryreport) [`CameraRecoveryStep`](#camerarecoverystep) |
+
+## Results
+
+What the methods of [`Camera`](/slate/getting_started/camera) resolve to, and what its events carry.
+
+### FocusNudge
+
+What a focus nudge did.
+
+```typescript
+interface FocusNudge {
+    atLimit: boolean
+}
+```
+
+<Expandable title="FocusNudge fields" defaultOpen>
+
+<ResponseField name="atLimit" type="boolean">
+
+The lens stopped at the end of its focus travel that way: it moved less than the step, or not at all when it was already there. Another nudge the same way will not move it.
+
+</ResponseField>
+
+</Expandable>
+
+### FocusResult
+
+Whether [`autofocus`](/slate/getting_started/camera#autofocus) confirmed focus.
+
+- `acquired`: the camera reported focus.
+- `not-acquired`: the camera reported it could not focus (low contrast, too dark, too close).
+- `unknown`: the camera focused for a while but reports nothing either way (Canon's timed hold, Sony in movie mode).
+
+```typescript
+type FocusResult = 'acquired' | 'not-acquired' | 'unknown'
+```
+
+### CardPhoto
+
+A photo confirmed on the card.
+
+```typescript
+interface CardPhoto {
+    destination: 'card'
+    mediaId?: string
+    name: string
+    sizeBytes: number
+    info?: ObjectInfo
+}
+```
+
+<Expandable title="CardPhoto fields">
+
+<ResponseField name="destination" type="'card'">
+
+Where the photo went.
+
+</ResponseField>
+
+<ResponseField name="mediaId?" type="string">
+
+The card file's media id, the same id [`listMedia()`](/slate/getting_started/camera#listmedia) gives it, for [`getMediaPreview()`](/slate/getting_started/camera#getmediapreview) and [`downloadMedia()`](/slate/getting_started/camera#downloadmedia). Absent only when the camera offers no card listing over this connection (`listMedia` is unsupported), so no id can name the file.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name the camera gave the photo, such as `DSC01234.JPG`.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes" type="number">
+
+The size of the card file, as [`listMedia()`](/slate/getting_started/camera#listmedia) reports it.
+
+</ResponseField>
+
+<ResponseField name="info?" type="ObjectInfo">
+
+With `includeInfo`: the [ObjectInfo](/slate/reference/types-workflow#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
+
+See [`ObjectInfo`](/slate/reference/types-workflow#objectinfo).
+
+</ResponseField>
+
+</Expandable>
+
+### ComputerPhoto
+
+A photo whose bytes reached this computer. With destination 'computer' it is also on the card, and `data` is the card file. With 'computerOnly' it is not on the card: it has no `mediaId`.
+
+```typescript
+interface ComputerPhoto extends Omit<CardPhoto, 'destination'> {
+    destination: 'computer' | 'computerOnly'
+    data: Uint8Array
+    name: string
+    mediaId?: string
+    sizeBytes: number
+    info?: ObjectInfo
+}
+```
+
+<Expandable title="ComputerPhoto fields">
+
+<ResponseField name="destination" type="'computer' | 'computerOnly'">
+
+Where the photo went.
+
+</ResponseField>
+
+<ResponseField name="data" type="Uint8Array">
+
+The photo's bytes.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name the camera gave the photo, such as `DSC01234.JPG`.
+
+</ResponseField>
+
+<ResponseField name="mediaId?" type="string">
+
+The card file's media id, the same id [`listMedia()`](/slate/getting_started/camera#listmedia) gives it, for [`getMediaPreview()`](/slate/getting_started/camera#getmediapreview) and [`downloadMedia()`](/slate/getting_started/camera#downloadmedia). Absent only when the camera offers no card listing over this connection (`listMedia` is unsupported), so no id can name the file.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes" type="number">
+
+The size of the card file, as [`listMedia()`](/slate/getting_started/camera#listmedia) reports it.
+
+</ResponseField>
+
+<ResponseField name="info?" type="ObjectInfo">
+
+With `includeInfo`: the [ObjectInfo](/slate/reference/types-workflow#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
+
+See [`ObjectInfo`](/slate/reference/types-workflow#objectinfo).
+
+</ResponseField>
+
+</Expandable>
+
+Extends [`CardPhoto`](/slate/reference/types-results#cardphoto).
+
+### Photo
+
+What [`takePhoto`](/slate/getting_started/camera#takephoto) resolves to: a [`CardPhoto`](/slate/reference/types-results#cardphoto) for the destination `card`, a [`ComputerPhoto`](/slate/reference/types-results#computerphoto) for `computer` and `computerOnly`.
+
+```typescript
+type Photo = CardPhoto | ComputerPhoto
+```
+
+### Clip
+
+A finished movie file the camera wrote to its card during one recording.
+
+```typescript
+interface Clip {
+    mediaId: string
+    name: string
+    sizeBytes?: number
+}
+```
+
+<Expandable title="Clip fields" defaultOpen>
+
+<ResponseField name="mediaId" type="string">
+
+The clip's media id: the one [`listMedia()`](/slate/getting_started/camera#listmedia) gives it, or its PTP object handle in decimal on a camera that names card files only by handle.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name on the card, such as `C0001.MP4`.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes?" type="number">
+
+Bytes on the card; absent when the camera reports a size it cannot state (over 4 GiB).
+
+</ResponseField>
+
+</Expandable>
+
+### FocusFrame
+
+A frame the camera draws over its picture: its focus area, a detected face or a tracked subject.
+
+```typescript
+interface FocusFrame {
+    kind: 'focus' | 'face' | 'tracking'
+    focused: boolean
+    centerX: number
+    centerY: number
+    width: number
+    height: number
+}
+```
+
+<Expandable title="FocusFrame fields">
+
+<ResponseField name="kind" type="'focus' | 'face' | 'tracking'">
+
+Whether it marks the focus area, a detected face or a tracked subject.
+
+</ResponseField>
+
+<ResponseField name="focused" type="boolean">
+
+True once the camera reports this frame in focus.
+
+</ResponseField>
+
+<ResponseField name="centerX" type="number">
+
+The centre's horizontal position, 0 (left) to 1 (right).
+
+</ResponseField>
+
+<ResponseField name="centerY" type="number">
+
+The centre's vertical position, 0 (top) to 1 (bottom).
+
+</ResponseField>
+
+<ResponseField name="width" type="number">
+
+The width, as a fraction of the picture.
+
+</ResponseField>
+
+<ResponseField name="height" type="number">
+
+The height, as a fraction of the picture.
+
+</ResponseField>
+
+</Expandable>
+
+### LiveViewFrame
+
+What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) resolves to: one picture and the frames the camera draws over it.
+
+```typescript
+interface LiveViewFrame {
+    jpeg: Uint8Array
+    focusFrames: FocusFrame[]
+    overlay?: LiveViewOverlay
+}
+```
+
+<Expandable title="LiveViewFrame fields" defaultOpen>
+
+<ResponseField name="jpeg" type="Uint8Array">
+
+The current picture as a JPEG.
+
+</ResponseField>
+
+<ResponseField name="focusFrames" type="FocusFrame[]">
+
+The camera's focus frames in this picture.
+
+See [`FocusFrame`](/slate/reference/types-results#focusframe).
+
+</ResponseField>
+
+<ResponseField name="overlay?" type="LiveViewOverlay">
+
+Present when the overlay was requested.
+
+See [`LiveViewOverlay`](/slate/reference/types-results#liveviewoverlay).
+
+</ResponseField>
+
+</Expandable>
+
+### LiveViewOverlay
+
+The camera's own on-screen info (menus, dialogs, shooting info), drawn to lay over the picture.
+
+```typescript
+interface LiveViewOverlay {
+    png: Uint8Array
+}
+```
+
+<Expandable title="LiveViewOverlay fields" defaultOpen>
+
+<ResponseField name="png" type="Uint8Array">
+
+A PNG with transparency, the size of the camera's display.
+
+</ResponseField>
+
+</Expandable>
+
+### CardStatus
+
+One card slot as the camera reports it now. A field the camera does not report is absent.
+
+```typescript
+interface CardStatus {
+    slot: number
+    state: 'ready' | 'absent' | 'error' | 'unknown'
+    writable?: boolean
+    capacityBytes?: number
+    freeBytes?: number
+    photosRemaining?: number
+    recordingSecondsRemaining?: number
+}
+```
+
+<Expandable title="CardStatus fields">
+
+<ResponseField name="slot" type="number">
+
+1 for the first slot.
+
+</ResponseField>
+
+<ResponseField name="state" type="'ready' | 'absent' | 'error' | 'unknown'">
+
+`ready`: a card is in and readable. `unknown`: the camera did not say.
+
+</ResponseField>
+
+<ResponseField name="writable?" type="boolean">
+
+Whether the camera says it can record to this card; absent when it does not say.
+
+</ResponseField>
+
+<ResponseField name="capacityBytes?" type="number">
+
+The card's size.
+
+</ResponseField>
+
+<ResponseField name="freeBytes?" type="number">
+
+The space left on it.
+
+</ResponseField>
+
+<ResponseField name="photosRemaining?" type="number">
+
+The photos that still fit, as the camera counts them at its current settings.
+
+</ResponseField>
+
+<ResponseField name="recordingSecondsRemaining?" type="number">
+
+The recording time left, as the camera counts it at its current settings.
+
+</ResponseField>
+
+</Expandable>
+
+### MediaItem
+
+One file on the card, as [`listMedia`](/slate/getting_started/camera#listmedia) lists it.
+
+```typescript
+interface MediaItem {
+    id: string
+    name: string
+    kind: 'photo' | 'clip' | 'other'
+    slot: number
+    sizeBytes?: number
+    capturedAt?: string
+    widthPixels?: number
+    heightPixels?: number
+    previews: readonly MediaPreviewSize[]
+}
+```
+
+<Expandable title="MediaItem fields">
+
+<ResponseField name="id" type="string">
+
+Opaque; survives a reconnect while the file stays on the card.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name on the card, such as `DSC01234.ARW`.
+
+</ResponseField>
+
+<ResponseField name="kind" type="'photo' | 'clip' | 'other'">
+
+Whether the file is a photo, a clip or something else.
+
+</ResponseField>
+
+<ResponseField name="slot" type="number">
+
+The card slot it is on; 1 for the first.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes?" type="number">
+
+Bytes on the card, when the camera reports the size.
+
+</ResponseField>
+
+<ResponseField name="capturedAt?" type="string">
+
+The camera's local wall time, ISO 8601 without an offset (`2026-11-24T14:05:09`).
+
+</ResponseField>
+
+<ResponseField name="widthPixels?" type="number">
+
+The width of the picture, when the camera reports it.
+
+</ResponseField>
+
+<ResponseField name="heightPixels?" type="number">
+
+The height of the picture, when the camera reports it.
+
+</ResponseField>
+
+<ResponseField name="previews" type="readonly MediaPreviewSize[]">
+
+The preview sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) can return for this file.
+
+See [`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize).
+
+</ResponseField>
+
+</Expandable>
+
+### Battery
+
+What the camera reports about its power now. A field the camera does not report is absent.
+
+```typescript
+interface Battery {
+    percent?: number
+    level?: 'empty' | 'low' | 'medium' | 'high' | 'full'
+    minutesRemaining?: number
+  powerSource: 'battery'
+    | 'usb'
+    | 'dc'
+    | 'poe'
+    | 'unknown'
+    batteryPresent?: boolean
+}
+```
+
+<Expandable title="Battery fields">
+
+<ResponseField name="percent?" type="number">
+
+0–100, when the camera reports a percentage.
+
+</ResponseField>
+
+<ResponseField name="level?" type="'empty' | 'low' | 'medium' | 'high' | 'full'">
+
+The camera's coarse level, when it reports one (Canon reports only this).
+
+</ResponseField>
+
+<ResponseField name="minutesRemaining?" type="number">
+
+The camera's own estimate for current conditions; never derived from the percentage.
+
+</ResponseField>
+
+<ResponseField name="powerSource" type="'battery' | 'usb' | 'dc' | 'poe' | 'unknown'">
+
+`unknown` unless the camera says; a USB cable or an outlet is not evidence.
+
+</ResponseField>
+
+<ResponseField name="batteryPresent?" type="boolean">
+
+Present only when the camera reports it.
+
+</ResponseField>
+
+</Expandable>
+
+### CameraInfo
+
+What the body reports about itself. Fields the body does not report are absent, never guessed.
+
+```typescript
+interface CameraInfo {
+    manufacturer: string
+    model: string
+    firmware: string
+    serialNumber?: string
+    lensMount?: string
+    connection: 'usb' | 'wifi' | 'ip'
+}
+```
+
+<Expandable title="CameraInfo fields">
+
+<ResponseField name="manufacturer" type="string">
+
+The make, such as `Sony`.
+
+</ResponseField>
+
+<ResponseField name="model" type="string">
+
+As the camera names itself, such as `ILCE-7M5`.
+
+</ResponseField>
+
+<ResponseField name="firmware" type="string">
+
+The firmware version, as the camera reports it.
+
+</ResponseField>
+
+<ResponseField name="serialNumber?" type="string">
+
+The body's serial number, when it reports one.
+
+</ResponseField>
+
+<ResponseField name="lensMount?" type="string">
+
+Present only for model families whose mount follows from the name (E, A, Z, F, RF).
+
+</ResponseField>
+
+<ResponseField name="connection" type="'usb' | 'wifi' | 'ip'">
+
+`ip` is PTP/IP, over Wi-Fi or Ethernet; `wifi` is a vendor's own Wi-Fi session.
+
+</ResponseField>
+
+</Expandable>
+
+### DiscoveredCamera
+
+One attached camera found by [`Camera.discover()`](/slate/getting_started/camera#cameradiscover), without opening a session.
+
+```typescript
+interface DiscoveredCamera {
+    vendorId: number
+    productId: number
+    serialNumber?: string
+    manufacturer?: string
+    model?: string
+}
+```
+
+<Expandable title="DiscoveredCamera fields">
+
+<ResponseField name="vendorId" type="number">
+
+The USB vendor ID, such as `0x054c` for Sony.
+
+</ResponseField>
+
+<ResponseField name="productId" type="number">
+
+The USB product ID of the model.
+
+</ResponseField>
+
+<ResponseField name="serialNumber?" type="string">
+
+The USB serial number, when the device reports one.
+
+</ResponseField>
+
+<ResponseField name="manufacturer?" type="string">
+
+The USB manufacturer string, as the device reports it.
+
+</ResponseField>
+
+<ResponseField name="model?" type="string">
+
+The USB product string, as the device reports it.
+
+</ResponseField>
+
+</Expandable>
+
+### RecoveryReport
+
+What [`Camera.recover()`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered GetDeviceInfo afterwards, and whether only power or hub cycling is left. [`CameraRecoveryReport`](/slate/reference/types-results#camerarecoveryreport) is the same type.
+
+```typescript
+type RecoveryReport = CameraRecoveryReport
+```
+
+## Recovery
+
+What [`recover()`](/slate/getting_started/camera#recover) takes and reports. [Errors and recovery](/slate/guides/errors) shows when to call it.
+
+### CameraRecoveryOptions
+
+Limits for [`recover`](/slate/getting_started/camera#recover).
+
+```typescript
+interface CameraRecoveryOptions {
+    stepTimeoutMilliseconds?: number
+    waitForDeviceMilliseconds?: number
+    allowPortReset?: boolean
+}
+```
+
+<Expandable title="CameraRecoveryOptions fields" defaultOpen>
+
+<ResponseField name="stepTimeoutMilliseconds?" type="number" default="8 s">
+
+Upper bound for each transaction and reset during recovery.
+
+</ResponseField>
+
+<ResponseField name="waitForDeviceMilliseconds?" type="number" default="20 s">
+
+How long to wait for the camera to (re)appear on USB.
+
+</ResponseField>
+
+<ResponseField name="allowPortReset?" type="boolean" default="true">
+
+Disable when recovery must preserve USB enumeration and other consumers.
+
+</ResponseField>
+
+</Expandable>
+
+### CameraRecoveryReport
+
+What [`recover`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered afterwards, and whether only power or hub cycling is left.
+
+```typescript
+interface CameraRecoveryReport {
+    recovered: boolean
+    needsPhysicalAction: boolean
+    steps: CameraRecoveryStep[]
+    durationMilliseconds: number
+    identity?: {
+        manufacturer: string
+        model: string
+        firmware: string
+    }
+}
+```
+
+<Expandable title="CameraRecoveryReport fields">
+
+<ResponseField name="recovered" type="boolean">
+
+The camera answered GetDeviceInfo after one of the steps.
+
+</ResponseField>
+
+<ResponseField name="needsPhysicalAction" type="boolean">
+
+Software recovery could not bring the camera back: only now are power or hub cycling warranted.
+
+</ResponseField>
+
+<ResponseField name="steps" type="CameraRecoveryStep[]">
+
+Each step tried, in order.
+
+See [`CameraRecoveryStep`](/slate/reference/types-results#camerarecoverystep).
+
+</ResponseField>
+
+<ResponseField name="durationMilliseconds" type="number">
+
+How long the whole recovery took.
+
+</ResponseField>
+
+<ResponseField name="identity?" type="{ manufacturer: string; model: string; firmware: string }">
+
+What the camera answered to GetDeviceInfo, when it recovered.
+
+</ResponseField>
+
+</Expandable>
+
+### CameraRecoveryStep
+
+One step of a recovery and how it went.
+
+```typescript
+interface CameraRecoveryStep {
+  step: 'enumerate'
+    | 'session'
+    | 'device-reset'
+    | 'port-reset'
+    ok: boolean
+    durationMilliseconds: number
+    detail?: string
+}
+```
+
+<Expandable title="CameraRecoveryStep fields">
+
+<ResponseField name="step" type="'enumerate' | 'session' | 'device-reset' | 'port-reset'">
+
+Which step: finding the device, a fresh session, a PTP Device Reset or a USB port reset.
+
+</ResponseField>
+
+<ResponseField name="ok" type="boolean">
+
+Whether the step succeeded.
+
+</ResponseField>
+
+<ResponseField name="durationMilliseconds" type="number">
+
+How long the step took.
+
+</ResponseField>
+
+<ResponseField name="detail?" type="string">
+
+What went wrong, when it did.
+
+</ResponseField>
+
+</Expandable>
+
+## Other types
+
+<CardGroup cols={2}>
+<Card title="Option types" icon="braces" href="/slate/reference/types-options">
+The types you pass to `Camera`: its constructor options, and the options and choices of its methods.
+</Card>
+<Card title="Capability types" icon="braces" href="/slate/reference/types-capabilities">
+The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified.
+</Card>
+<Card title="Setting value types" icon="braces" href="/slate/reference/types-setting-values">
+One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with.
+</Card>
+<Card title="Workflow, protocol and runtime types" icon="braces" href="/slate/reference/types-workflow">
+The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers.
+</Card>
+</CardGroup>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

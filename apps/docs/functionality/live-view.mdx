@@ -1,11 +1,12 @@
 ---
 title: "Live view"
+seoTitle: "Camera live view on your computer"
 description: "Read the camera's live picture as JPEG frames with its focus frames and on-screen display, and set live-view quality."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Live view is what the camera sees right now, one JPEG at a time: for a monitor, a focus aid, or an AI model that looks at the shot.
+Live view is what a Sony, Canon or Nikon camera sees right now, sent to your computer one JPEG at a time: for a monitor, a focus aid, or an AI model that looks at the shot.
 
 Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
@@ -55,7 +56,7 @@ const frame = await camera.getLiveViewFrame()
 
 <Accordion title="What you get back">
 
-Slate returns a [`LiveViewFrame`](/slate/reference/types#liveviewframe). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`LiveViewFrame`](/slate/reference/types-results#liveviewframe). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`jpeg`** · `Uint8Array`<br/>The current picture as a JPEG.
 - **`focusFrames`** · `FocusFrame[]`<br/>The camera's focus, face and tracking boxes; empty when it draws none.

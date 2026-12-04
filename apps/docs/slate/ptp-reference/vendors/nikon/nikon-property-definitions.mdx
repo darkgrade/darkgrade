@@ -1,7 +1,8 @@
 ---
 title: "Nikon properties"
+seoTitle: "Nikon PTP device property codes"
 sidebarTitle: "Nikon"
-description: "Every Nikon device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+description: "The 11 Nikon PTP device property codes (0x500a–0x1d075), with datatype, access and values: FocusMode 0x500a, FlashMode 0x500c, FocusMeteringMode 0x501c."
 eyebrow: "For developers"
 ---
 
@@ -33,6 +34,8 @@ Focus mode, with Nikon autofocus modes.
 
 **Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
 
+**Same code, other vendors** Sony [FocusMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusmode-0x500a)
+
 **Values**
 
 | Value | Name |
@@ -52,6 +55,8 @@ Flash mode, with Nikon sync modes.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [FlashMode](/slate/ptp-reference/property-definitions#flashmode-0x500c)
 
 **Camera API** [`flashMode`](/slate/reference/settings#flash) setting ([Flash](/functionality/photos#flash))
+
+**Same code, other vendors** Sony [FlashMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#flashmode-0x500c)
 
 **Values**
 
@@ -125,6 +130,8 @@ AC adapter connection reported by the camera.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
+**Same code, other vendors** Canon [CanonAperture](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaperture-0xd101)
+
 **Values**
 
 | Value | Name |
@@ -137,6 +144,8 @@ AC adapter connection reported by the camera.
 Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+**Same code, other vendors** Canon [CanonShutterSpeed](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshutterspeed-0xd102)
 
 ## ConnectionPath (`0xd12e`)
 
@@ -164,6 +173,8 @@ Indicates the state of live view mode (Photo Lv or Video Lv).
 Indicates the status of live view (ON or OFF).
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Same code, other vendors** Canon [CanonRecordStatus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonrecordstatus-0xd1b8) · Sony [FaceEyeFrameDisplay](/slate/ptp-reference/vendors/sony/sony-property-definitions#faceeyeframedisplay-0xd1b8)
 
 **Values**
 

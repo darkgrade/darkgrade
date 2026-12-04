@@ -7,8 +7,10 @@ import './globals.css'
 const siteSans = Public_Sans({ subsets: ['latin'], variable: '--font-site-sans', display: 'swap' })
 const siteMono = Fragment_Mono({ subsets: ['latin'], weight: '400', variable: '--font-site-mono', display: 'swap' })
 
-const TITLE = 'Darkgrade — Shoot more. Edit less.'
-const DESCRIPTION = 'Local-first AI for creative professionals.'
+// The same title and description as darkgrade.com's home page (app/components/page-metadata.ts there).
+const TITLE = 'Darkgrade — Camera control for Sony, Canon and Nikon'
+const DESCRIPTION =
+    'Darkgrade runs a Sony, Canon or Nikon camera from your computer: Studio for Mac, MCP tools for Claude and Cursor, the darkgrade CLI and Slate, a TypeScript library.'
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://drkgrd.co'),
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
     },
     openGraph: {
         title: TITLE,
-        siteName: TITLE,
+        siteName: 'Darkgrade',
         description: DESCRIPTION,
         type: 'website',
         url: 'https://drkgrd.co',

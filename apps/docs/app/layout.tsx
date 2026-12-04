@@ -1,8 +1,7 @@
-import { Assistant } from '@/components/assistant'
 import { Frame } from '@/components/frame'
 import { Icon } from '@/components/icon'
 import { Navbar } from '@/components/navbar'
-import { Search } from '@/components/search'
+import { Panels } from '@/components/panels'
 import { Sidebar } from '@/components/sidebar'
 import { UIProvider } from '@/components/state'
 import { THEME_SCRIPT } from '@/components/theme'
@@ -10,13 +9,15 @@ import { BASE_PATH, config, ORIGIN } from '@/lib/config'
 import { navTree } from '@/lib/nav'
 import { TooltipProvider } from '@kevinschaich/components/ui/tooltip'
 import type { Metadata, Viewport } from 'next'
-import { Fragment_Mono } from 'next/font/google'
+import { Fragment_Mono, Public_Sans } from 'next/font/google'
 import type { ReactNode } from 'react'
 import './globals.css'
 // The docs' own stylesheet, which Mintlify loads after its theme.
 import '../style.css'
 
-// Public Sans comes with the components' theme; Fragment Mono is darkgrade.com's face for code and readings.
+// Both faces are darkgrade.com's, loaded by next/font: served from this site, preloaded, and each with a fallback
+// sized to match, so text does not move when the face arrives. Public Sans is the text, Fragment Mono code and readings.
+const sans = Public_Sans({ subsets: ['latin'], variable: '--font-site-sans', display: 'swap' })
 const mono = Fragment_Mono({ subsets: ['latin'], weight: '400', variable: '--font-site-mono', display: 'swap' })
 
 export const metadata: Metadata = {
@@ -70,7 +71,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         icon: <Icon icon={l.icon ?? 'link'} size={16} />,
     }))
     return (
-        <html lang="en" className={mono.variable} suppressHydrationWarning>
+        <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
             </head>
@@ -108,8 +109,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                             >
                                 {children}
                             </main>
-                            <Assistant />
-                            <Search />
+                            <Panels />
                         </Frame>
                     </TooltipProvider>
                 </UIProvider>

@@ -5,22 +5,82 @@ const EXPERIMENTS = [
     { path: 'cambench', origin: 'https://cambench.vercel.app' },
 ]
 
+/** This site's own pages below the home page. Each answers at one address: its slash-suffixed form redirects. */
+const PAGES = ['about', 'blog', 'careers', 'changelog', 'press-kit', 'privacy', 'studio', 'mcp', 'cli', 'slate']
+
+/** Docs pages that were merged into the camera compatibility page. */
+const MERGED = 'vendor-features|feature-compatibility|sony-wifi-wip'
+
+/**
+ * Crawlers that do not run JavaScript get each page's metadata inside <head> (never streamed into the body).
+ * Setting this replaces Next's own list, so that list (next/dist/shared/lib/router/utils/html-bots.js, 15.5) comes
+ * first; the AI search and assistant crawlers follow.
+ */
+const HTML_LIMITED_BOTS = new RegExp(
+    [
+        '[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare',
+        'quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot',
+        'LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight',
+        'GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User',
+        'Amazonbot|meta-externalagent|DuckAssistBot|CCBot',
+    ].join('|'),
+    'i'
+)
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     // The experiments' canonical URLs end in a slash; Next's default slash-stripping redirect would bounce them.
     skipTrailingSlashRedirect: true,
-    // Keep indexed documentation addresses working after the Slate rename.
+    htmlLimitedBots: HTML_LIMITED_BOTS,
+    // Keep indexed documentation addresses working after the Slate rename. The first rule that matches wins, so each
+    // exact rule sits above the wildcard it would otherwise fall into, and each points at the address the docs
+    // finally answer at (one hop, not two).
     async redirects() {
         return [
+            { source: '/docs/', destination: '/docs/overview', permanent: true },
             { source: '/docs/link', destination: '/docs/slate', permanent: true },
+            ...['/docs/getting_started', '/docs/link/getting_started'].flatMap(section => [
+                { source: section, destination: '/docs/slate/getting_started/quickstart', permanent: true },
+                {
+                    source: `${section}/:page(${MERGED})`,
+                    destination: '/docs/slate/getting_started/camera-compatibility',
+                    permanent: true,
+                },
+            ]),
             { source: '/docs/link/:page*', destination: '/docs/slate/:page*', permanent: true },
             ...['getting_started', 'ptp-reference'].map(section => ({
                 source: `/docs/${section}/:page*`,
                 destination: `/docs/slate/${section}/:page*`,
                 permanent: true,
             })),
+            { source: `/:page(${PAGES.join('|')})/`, destination: '/:page', permanent: true },
+            // The docs' Download button points here. Temporary until there is a download to point at.
+            { source: '/download', destination: '/studio', permanent: false },
             // The roadmap page is gone; its address is still linked from outside.
             { source: '/roadmap', destination: '/', permanent: false },
+        ]
+    },
+    async headers() {
+        return [
+            {
+                source: '/:path*',
+                headers: [
+                    { key: 'X-Content-Type-Options', value: 'nosniff' },
+                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+                    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+                ],
+            },
+            // Vercel's own addresses for this site stay out of search results. A header, not a redirect, so
+            // preview deployments keep working.
+            {
+                source: '/:path*',
+                has: [{ type: 'host', value: '.*\\.vercel\\.app' }],
+                headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+            },
+            {
+                source: '/models/:path*',
+                headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+            },
         ]
     },
     async rewrites() {

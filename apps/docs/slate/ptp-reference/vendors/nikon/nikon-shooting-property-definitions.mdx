@@ -1,7 +1,8 @@
 ---
 title: "Nikon shooting properties"
+seoTitle: "Nikon PTP shooting property codes"
 sidebarTitle: "Nikon shooting"
-description: "More Nikon device properties Slate defines, for exposure, white balance, focus, drive and card slots: code, datatype, access, values and its Camera setting."
+description: "The 26 Nikon PTP shooting property codes (0x5005–0x1d016), with datatype, access and values: WhiteBalance 0x5005, StillCaptureMode 0x5013 and 24 more."
 eyebrow: "For developers"
 ---
 
@@ -48,6 +49,8 @@ Photo white balance (Nikon values).
 
 **Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
 
+**Same code, other vendors** Sony [WhiteBalance](/slate/ptp-reference/vendors/sony/sony-property-definitions#whitebalance-0x5005)
+
 <Accordion title="Values (10)">
 
 | Value | Name |
@@ -72,6 +75,8 @@ Release mode (Nikon values).
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)
 
 **Camera API** [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+
+**Same code, other vendors** Sony [StillCaptureMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillcapturemode-0x5013)
 
 **Values**
 
@@ -285,6 +290,8 @@ Movie white balance temperature in kelvin.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
 **Camera API** [`colorTemperature`](/slate/reference/settings#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+
+**Same code, other vendors** Canon [CanonShutterType](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshuttertype-0xd21a)
 
 ## NikonMoviePictureControl (`0xd237`)
 

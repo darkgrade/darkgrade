@@ -1,7 +1,8 @@
 ---
 title: "Nikon format properties"
+seoTitle: "Nikon PTP format property codes"
 sidebarTitle: "Nikon format"
-description: "More Nikon device properties Slate defines, for video format, subject detection and live view: code, datatype, access, values and its Camera setting."
+description: "The 22 Nikon PTP format property codes (0xd030–0x1d033), with datatype, access and values: NikonCaptureAreaCrop 0xd030, NikonStillFocusMeteringMode 0xd05d."
 eyebrow: "For developers"
 ---
 
@@ -43,6 +44,8 @@ Photo image area.
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
 **Camera API** [`aspectRatio`](/slate/reference/settings#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
+
+**Same code, other vendors** Fujifilm [FujiColorChromeFxBlue](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolorchromefxblue-0xd030)
 
 **Values**
 
@@ -142,6 +145,8 @@ Photo vibration reduction.
 
 **Camera API** [`imageStabilization`](/slate/reference/settings#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
 
+**Same code, other vendors** Canon [CanonAeModeDial](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaemodedial-0xd138)
+
 **Values**
 
 | Value | Name |
@@ -181,6 +186,8 @@ Video exposure metering mode.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
 **Camera API** [`meteringMode`](/slate/reference/settings#metering) setting ([Metering](/functionality/exposure#metering))
+
+**Same code, other vendors** Sony [PreAF](/slate/ptp-reference/vendors/sony/sony-property-definitions#preaf-0xd1af)
 
 ## NikonMovieFocusMeteringMode (`0xd1f8`)
 
@@ -226,6 +233,8 @@ Shutter type.
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
 **Camera API** [`shutterType`](/slate/reference/settings#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
+
+**Same code, other vendors** Sony [ShutterSpeed](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterspeed-0xd20d)
 
 **Values**
 

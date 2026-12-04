@@ -1,5 +1,6 @@
 ---
 title: "What to ask"
+seoTitle: "Prompts for directing a camera with Claude over MCP"
 description: "Prompts for directing a camera with Claude, from reading its settings to shooting and reviewing the card, with the tools each one calls."
 eyebrow: "For AI directors"
 ---
@@ -11,7 +12,7 @@ Two habits get better results:
 - **Say the result, not the menu.** “Freeze the motion” or “blur the background more” is enough. Claude knows which setting that means.
 - **Say when to shoot.** Claude changes settings when you describe the picture. It takes a photo or records only when you ask.
 
-Tools marked **Studio** are [Studio's own tools](/ai/studio-tools). You have them when Claude is connected through Studio, not when you [serve the tools yourself](/ai/server).
+Tools marked **Studio** are [Studio's own tools](/ai/studio-tools). You have them when Claude is connected through Studio, not when the tools come from [`npx darkgrade mcp`](/cli/mcp) or [your own server](/ai/server).
 
 ## Start of the session
 
@@ -130,7 +131,7 @@ two best.
 ```
 
 <Warning>
-  Through Studio, Claude can't save a file from the card to your Mac. [`camera_download_media`](/functionality/media#download-a-file) reads the whole file off the card, then reports its size and keeps nothing. Download from Studio's own window instead. A server you run yourself saves files when you [give it a folder](/ai/server#save-photos-and-downloads).
+  Through Studio, Claude can't save a file from the card to your Mac. [`camera_download_media`](/functionality/media#download-a-file) reads the whole file off the card, then reports its size and keeps nothing. Download from Studio's own window instead. [`npx darkgrade mcp`](/cli/mcp) saves them in `Pictures/Darkgrade` in your home folder, and a server you write yourself saves files when you [give it a folder](/ai/server#save-photos-and-downloads).
 </Warning>
 
 ## Use Studio's view

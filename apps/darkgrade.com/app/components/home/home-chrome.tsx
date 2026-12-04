@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { EXPERIMENTS, LINKS } from '@/app/components/home/content'
+import { CAMERAS, EXPERIMENTS, LINKS, PRODUCTS } from '@/app/components/home/content'
 import { Lockup } from '@/app/components/wordmark'
 
 const TEXT = {
@@ -101,8 +101,8 @@ const COLUMNS = [
     {
         head: 'Product',
         links: [
-            { label: 'Slate', href: '/#link' },
-            { label: 'Studio', href: '/#studio' },
+            ...PRODUCTS.map(product => ({ label: product.name, href: product.href })),
+            { label: 'Supported cameras', href: CAMERAS.href },
             { label: 'Docs', href: LINKS.docs },
             { label: 'Changelog', href: LINKS.changelog },
         ],
@@ -141,7 +141,7 @@ export function HomeFooter({ className = '' }: { className?: string }) {
                     <div className="mb-[18px]">
                         <Lockup className={`text-[25px] ${text.strong}`} />
                     </div>
-                    Local-first AI for creative professionals.
+                    Camera control for Sony, Canon and Nikon.
                 </div>
                 {COLUMNS.map(column => (
                     <div key={column.head}>

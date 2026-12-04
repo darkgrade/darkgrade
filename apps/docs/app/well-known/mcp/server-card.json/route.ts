@@ -1,10 +1,10 @@
 import { config, ORIGIN } from '@/lib/config'
-import { TOOLS } from '@/lib/mcp'
+import { SERVER_NAME, TOOLS } from '@/lib/mcp'
 
 export const dynamic = 'force-static'
 
 export function GET() {
-    const name = `${config.name} Docs MCP`
+    const name = SERVER_NAME
     return Response.json({
         name,
         description: `Search and retrieve ${config.name} documentation`,

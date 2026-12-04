@@ -1,11 +1,12 @@
 ---
 title: "Card and files"
+seoTitle: "List and download files from the camera's card"
 description: "Free space per card slot, the photos and clips on the card, previews and downloads. Nothing on the card is changed."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-See how much space the card has, list the photos and clips on it, look at one, and copy it to your computer. Nothing on the card is ever deleted or changed.
+See how much space the card in a Sony, Canon or Nikon camera has, list the photos and clips on it, look at one, and copy it to your computer. Nothing on the card is ever deleted or changed.
 
 | What | Does |
 | --- | --- |
@@ -43,7 +44,7 @@ const cards = await camera.getCardStatus()
 
 <Accordion title="What you get back">
 
-Slate returns a list of [`CardStatus`](/slate/reference/types#cardstatus). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a list of [`CardStatus`](/slate/reference/types-results#cardstatus). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`slot`** · `number`<br/>The card slot: 1 for the first.
 - **`state`** · `"ready"` `"absent"` `"error"` `"unknown"`<br/>`ready`: a card is in and readable. `unknown`: the camera did not say.
@@ -83,7 +84,7 @@ const items = await camera.listMedia() // newest first
 
 <Accordion title="What you get back">
 
-Slate returns a list of [`MediaItem`](/slate/reference/types#mediaitem). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a list of [`MediaItem`](/slate/reference/types-results#mediaitem). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`id`** · `string`<br/>The id that the preview and the download take. It stays the same after a reconnect.
 - **`name`** · `string`<br/>The file name on the card, such as `DSC01234.ARW`.

@@ -1,11 +1,12 @@
 ---
 title: "Errors and recovery"
+seoTitle: "Slate errors and recovery"
 description: "Handle the three errors every Camera operation throws, decide when a retry is safe, read the PTP error behind one, and recover a camera that stopped answering."
 sidebarTitle: "Errors and recovery"
 eyebrow: "For developers"
 ---
 
-Every `Camera` operation fails in one of three ways. The class tells you whether anything reached the camera, and so whether a retry is safe.
+Every `Camera` operation in Darkgrade Slate fails in one of three ways. The class tells you whether anything reached the camera, and so whether a retry is safe.
 
 ```typescript
 import {
@@ -39,7 +40,7 @@ try {
 ## The three errors
 
 - [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror): this camera can't do it right now. Nothing was sent.<br/>**Retry?** Not as it stands. Read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do): `operations` gives the reason for a method, `controls` shows whether a setting is there and writable. Change the mode or lens, then call again.
-- [`CameraRefusedError`](/slate/reference/errors#camerarefusederror): the camera said no, or the value isn't one it offers now. Nothing changed.<br/>**Retry?** Yes, with a value from the setting's [`allowedValues`](/slate/reference/types#cameracontrolstate), or once the camera is no longer busy.
+- [`CameraRefusedError`](/slate/reference/errors#camerarefusederror): the camera said no, or the value isn't one it offers now. Nothing changed.<br/>**Retry?** Yes, with a value from the setting's [`allowedValues`](/slate/reference/types-capabilities#cameracontrolstate), or once the camera is no longer busy.
 - [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror): the command was sent but its result could not be confirmed. Slate never resends it.<br/>**Retry?** Only after you read the camera's state. A second shutter or a second Stop is yours to decide.
 
 Each error has `operation`: the method name (`'takePhoto'`) or the setting id (`'iso'`) that failed, so you can report it without parsing `message`. When a transport or protocol failure is behind it, that error is [`cause`](#read-the-cause).
@@ -109,6 +110,26 @@ try {
     }
 }
 ```
+
+### DeviceBusy (0x2019)
+
+- **Cause.** The camera can't start this operation right now, usually because it is still finishing something else, such as writing a photo to the card or changing mode. PTP defines [DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019) as "not performed", so nothing changed.
+- **What Slate does.** It sends a standard PTP operation again by itself: up to 6 retries, waiting 50 ms and doubling each time, for at most 2 seconds. You see the code only when the camera is still busy after that. [`transactionPolicy`](/slate/guides/timeouts-and-logging) changes those limits.
+- **Fix.** Wait and call again: a retry is safe. If it keeps coming back, let the camera finish what it is doing first.
+
+### SessionAlreadyOpen (0x201E)
+
+- **Cause.** The camera still holds a [session](/slate/getting_started/what-is-ptp#sessions) from an earlier connection, usually a program that exited without closing it. A camera serves one session at a time and answers OpenSession with [SessionAlreadyOpen](/slate/ptp-reference/response-definitions#sessionalreadyopen-0x201e).
+- **What Slate does.** `connect()` handles it: it closes the stale session and opens a new one, so you don't normally see this code from `Camera`.
+- **Fix.** With [raw protocol access](/slate/guides/protocol) or another PTP library, send CloseSession and open the session again. If another program is really using the camera, close that program first: only one can hold the connection.
+
+### Sony AuthenticationFailed (0xA101)
+
+- **Cause.** A Sony camera refused the handshake that starts remote control. Sony defines [AuthenticationFailed](/slate/ptp-reference/vendors/sony/sony-response-definitions#authenticationfailed-0xa101) as: the computer announced an older protocol version than the camera's, or authentication failed for another reason. The code is in Sony's vendor range, so it has this meaning only on a Sony.
+- **What Slate does.** During `connect()` it announces protocol version 3.00, then 2.00 for older bodies. If the camera refuses both, `connect()` throws `CameraRefusedError` whose `cause` is a `PTPResponseError` with `code` `0xA101`.
+- **Fix.** Check the camera's USB connection mode is **PC Remote** (or **Remote Shooting**), not Mass Storage, close other apps that use the camera, replug it and connect again. If it still refuses, [tell us](/overview/help#what-to-include) the model and firmware version.
+
+The messages these and other failures print in Studio, MCP, the CLI and Slate are listed in [Error messages](/overview/errors), and every standard code is in [Responses](/slate/ptp-reference/response-definitions).
 
 `connect`, `getInfo`, `recover` and `disconnect` always wrap: a `PTPResponseError` becomes `CameraRefusedError`, and any other `PTPError` becomes `CameraOutcomeUnknownError`. With [raw protocol access](/slate/guides/protocol) you catch these classes directly.
 

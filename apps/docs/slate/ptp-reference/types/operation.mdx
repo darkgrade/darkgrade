@@ -1,7 +1,8 @@
 ---
 title: "Operation types"
+seoTitle: "PTP operation definition types in Slate (TypeScript)"
 sidebarTitle: "Operation"
-description: "The shape of an operation definition: its code, data direction, data codec, and up to five parameters each way."
+description: "The TypeScript shape of a PTP operation definition in Slate: code, data direction, data codec and up to five parameters each way, as in GetDeviceInfo (0x1001)."
 eyebrow: "For developers"
 ---
 
@@ -10,6 +11,10 @@ These are the TypeScript types in `ptp/types/operation.ts` of Slate's source. Ev
 ```typescript
 import type { OperationDefinition } from '@darkgrade/slate/protocol'
 ```
+
+Every entry on an operation page of this reference is one `OperationDefinition`, and [`session.send()`](/slate/guides/protocol#send-an-operation) takes one as its first argument. `dataDirection` says whether the operation has a data phase: `'none'` for no data, `'in'` when the computer sends data to the camera, `'out'` when the camera sends data back. `dataCodec` decodes that data; without one, `send` returns the bytes. Parameters travel by position, so the order of `operationParameters` and `responseParameters` is their order on the wire; each is a [ParameterDefinition](/slate/ptp-reference/types/parameter). `OperationCode` is a plain `number`.
+
+For example, [GetDeviceInfo](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001) (`0x1001`) is defined with `dataDirection: 'out'`, no parameters, and a `dataCodec` that decodes the [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset) dataset.
 
 ## OperationDefinition
 

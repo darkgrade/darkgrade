@@ -1,5 +1,6 @@
-import { config, navFor, SITE } from '@/lib/config'
+import { config, SITE } from '@/lib/config'
 import { loadPage } from '@/lib/content'
+import { sectionOf } from '@/lib/jsonld'
 import { backdropDataURI, CARD_SIZE, darkgradeMark, OgCard } from '@kevinschaich/components/og'
 import { ImageResponse } from 'next/og'
 
@@ -26,7 +27,9 @@ export async function GET(req: Request) {
     const path = new URL(req.url).searchParams.get('path') ?? ''
     const page = /^[a-z0-9/_.-]{1,200}$/i.test(path) ? loadPage(path) : null
     if (path && !page) return new Response('Not found', { status: 404 })
-    const division = page ? navFor(page.path)?.groups.at(-1) : undefined
+    // The card names what the page's title and trail name: its product (Studio, MCP, CLI, Slate), not a sidebar
+    // group that every product has ("Guides", "Reference").
+    const division = page ? sectionOf(page.path) : undefined
     const [fonts, background] = await Promise.all([
         Promise.all([
             face('Public Sans', 400, 'body'),

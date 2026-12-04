@@ -1,7 +1,8 @@
 ---
 title: "Canon operations"
+seoTitle: "Canon EOS PTP operation codes (0x9108–0x9195)"
 sidebarTitle: "Canon"
-description: "Every Canon operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
+description: "The 31 Canon PTP operation codes (0x9108–0x9195), with parameters and data phase: CanonGetExtendedDeviceInfo 0x9108, CanonRemoteRelease 0x910f and 29 more."
 eyebrow: "For developers"
 ---
 
@@ -56,6 +57,8 @@ Read Canon EOS extended event, property and remote-mode capabilities.
 **Data direction** camera → computer, [CanonExtendedDeviceInfo](/slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset) dataset
 
 **Camera API** [`getInfo()`](/slate/getting_started/camera#getinfo) ([Camera info](/functionality/connection#camera-info))
+
+**Same code, other vendors** Panasonic [PanasonicListProperty](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasoniclistproperty-0x9108)
 
 ## CanonRemoteRelease (`0x910f`)
 

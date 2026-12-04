@@ -1,11 +1,12 @@
 ---
 title: "Timeouts and logging"
+seoTitle: "Slate timeouts and logging"
 description: "Set how long Slate waits for a camera and how it retries a busy one with transactionPolicy, and watch every PTP exchange with the logger."
 sidebarTitle: "Timeouts and logging"
 eyebrow: "For developers"
 ---
 
-Two `Camera` options control how Slate talks to the camera under every method: `transactionPolicy` sets its patience, and `logger` shows you the conversation.
+Two `Camera` options control how Darkgrade Slate talks to the camera under every method: `transactionPolicy` sets its patience, and `logger` shows you the conversation.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -52,7 +53,7 @@ After a timeout or a malformed reply on USB, Slate resets the connection and reo
 Your own recovery, run in place of the automatic USB reset. See [Your own recovery](#your-own-recovery).
 </ParamField>
 
-The defaults are exported as `DEFAULT_TRANSACTION_POLICY`, with the type [`TransactionPolicy`](/slate/reference/types#transactionpolicy):
+The defaults are exported as `DEFAULT_TRANSACTION_POLICY`, with the type [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy):
 
 ```typescript
 import { Camera, DEFAULT_TRANSACTION_POLICY } from '@darkgrade/slate'
@@ -138,7 +139,7 @@ await camera.getCapabilities() // each exchange appears as it happens
 await camera.disconnect()
 ```
 
-The defaults are exported as `defaultLoggerConfig`, with the type [`LoggerConfig`](/slate/reference/types#loggerconfig).
+The defaults are exported as `defaultLoggerConfig`, with the type [`LoggerConfig`](/slate/reference/types-workflow#loggerconfig).
 
 <Tip>
 For a record of what a failed call sent, rather than a live display, see the `callId` that [telemetry](/slate/guides/telemetry) attaches to each `Camera` call and the commands behind it.

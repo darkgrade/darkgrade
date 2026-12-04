@@ -5,7 +5,63 @@
     "redirects": [
         {
             "source": "/link",
-            "destination": "/overview"
+            "destination": "/slate"
+        },
+        {
+            "source": "/link/getting_started/vendor-features",
+            "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/getting_started/vendor-features",
+            "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/link/getting_started/feature-compatibility",
+            "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/getting_started/feature-compatibility",
+            "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/link/getting_started/sony-wifi-wip",
+            "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/getting_started/sony-wifi-wip",
+            "destination": "/slate/getting_started/camera-compatibility"
+        },
+        {
+            "source": "/link/ptp-reference/vendors/sony/sony-device-property-definitions",
+            "destination": "/slate/ptp-reference/vendors/sony/sony-property-definitions"
+        },
+        {
+            "source": "/link/ptp-reference/vendors/sony/sony-device-properties",
+            "destination": "/slate/ptp-reference/vendors/sony/sony-property-definitions"
+        },
+        {
+            "source": "/link/ptp-reference/vendors/nikon/nikon-device-properties",
+            "destination": "/slate/ptp-reference/vendors/nikon/nikon-property-definitions"
+        },
+        {
+            "source": "/link/getting_started",
+            "destination": "/slate/getting_started/quickstart"
+        },
+        {
+            "source": "/getting_started",
+            "destination": "/slate/getting_started/quickstart"
+        },
+        {
+            "source": "/link/guides",
+            "destination": "/slate/getting_started/controls"
+        },
+        {
+            "source": "/link/guides/entry-points",
+            "destination": "/slate/reference/entry-points"
+        },
+        {
+            "source": "/link/reference",
+            "destination": "/slate/getting_started/camera"
         },
         {
             "source": "/link/:slug*",
@@ -38,10 +94,6 @@
         {
             "source": "/slate/ptp-reference/vendors/nikon/nikon-device-properties",
             "destination": "/slate/ptp-reference/vendors/nikon/nikon-property-definitions"
-        },
-        {
-            "source": "/slate",
-            "destination": "/slate/getting_started/quickstart"
         },
         {
             "source": "/overview/choosing",
@@ -153,6 +205,10 @@
                         "pages": ["studio/index", "ai/index", "cli/index", "slate/getting_started/quickstart"]
                     },
                     {
+                        "group": "Cameras",
+                        "pages": ["cameras/sony", "cameras/canon", "cameras/nikon"]
+                    },
+                    {
                         "group": "Functionality",
                         "pages": [
                             "functionality/connection",
@@ -169,7 +225,13 @@
                     },
                     {
                         "group": "Help",
-                        "pages": ["overview/help", "overview/glossary", "slate/getting_started/vocabulary"]
+                        "pages": [
+                            "overview/help",
+                            "overview/faq",
+                            "overview/errors",
+                            "overview/glossary",
+                            "slate/getting_started/vocabulary"
+                        ]
                     }
                 ]
             },
@@ -180,7 +242,7 @@
                 "groups": [
                     {
                         "group": "Get started",
-                        "pages": ["studio/index", "studio/connect"]
+                        "pages": ["studio/index", "studio/connect", "studio/compared"]
                     },
                     {
                         "group": "Guides",
@@ -245,7 +307,13 @@
                 "groups": [
                     {
                         "group": "Get started",
-                        "pages": ["slate/getting_started/quickstart", "slate/getting_started/installation", "ai/docs"]
+                        "pages": [
+                            "slate/index",
+                            "slate/getting_started/quickstart",
+                            "slate/getting_started/installation",
+                            "slate/getting_started/compared",
+                            "ai/docs"
+                        ]
                     },
                     {
                         "group": "Guides",
@@ -275,7 +343,17 @@
                         "pages": [
                             "slate/getting_started/camera",
                             "slate/reference/settings",
-                            "slate/reference/types",
+                            {
+                                "group": "Types",
+                                "pages": [
+                                    "slate/reference/types",
+                                    "slate/reference/types-options",
+                                    "slate/reference/types-results",
+                                    "slate/reference/types-capabilities",
+                                    "slate/reference/types-setting-values",
+                                    "slate/reference/types-workflow"
+                                ]
+                            },
                             "slate/reference/errors",
                             "slate/reference/entry-points"
                         ]
@@ -284,6 +362,7 @@
                         "group": "PTP reference",
                         "pages": [
                             "slate/ptp-reference/index",
+                            "slate/ptp-reference/code-index",
                             "slate/getting_started/what-is-ptp",
                             {
                                 "group": "Properties",

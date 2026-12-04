@@ -1,6 +1,7 @@
 ---
 title: "Entry points"
 sidebarTitle: "Entry points"
+seoTitle: "@darkgrade/slate entry points"
 description: "Every import path of the @darkgrade/slate package and what each exports: the camera API, controls, runtime, MCP server, protocol access, the CLI and telemetry."
 eyebrow: "For developers"
 ---
@@ -73,24 +74,24 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 
 | Export | What it is |
 | --- | --- |
-| `analyseShot()` | Measures a picture's exposure, focus detail and colour, optionally with a vision-model review of the subject, as a [`ShotAnalysis`](/slate/reference/types#shotanalysis). |
+| `analyseShot()` | Measures a picture's exposure, focus detail and colour, optionally with a vision-model review of the subject, as a [`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis). |
 | `assessCameraPower()` | Whether the battery lasts a planned recording with a reserve (5 minutes unless given), from the camera's own runtime estimate, never from the percentage. |
 | `cameraControlContract()` | Each qualification setting from one read of the controls: whether it is present and writable, its value and its choices. |
 | `chooseIso()` | The ISO among the values the camera offers that best corrects the analysed exposure; `undefined` when none applies or it is already set. |
 | `chooseShutterSpeed()` | Choose the closest advertised shutter to a 180-degree shutter angle. |
 | `configureSlateTelemetry()` | Sets the diagnostics client Slate reports to, or clears it with `undefined`. A browser application supplies its own persistent store this way. |
-| `describeShot()` | Reads [`ShotMetrics`](/slate/reference/types#shotmetrics) as words: exposure `balanced`, `bright` or `dark`; focus `detail-visible` or `soft`; colour `neutral`, `cast` or `unknown`. |
+| `describeShot()` | Reads [`ShotMetrics`](/slate/reference/types-workflow#shotmetrics) as words: exposure `balanced`, `bright` or `dark`; focus `detail-visible` or `soft`; colour `neutral`, `cast` or `unknown`. |
 | `exifIso()` | Read standard EXIF ISO, so locking Auto ISO preserves the camera's metered exposure. |
 | `exposureSeconds()` | An exposure time in seconds. An angle needs `context.framesPerSecond`; a named value such as Bulb gives `undefined`. |
 | `identifyCamera()` | Resolves USB identity without opening a device or starting any service. |
 | `isValidatedModel()` | Whether a model name is in `validatedCameraModels`, ignoring case and extra spaces. |
 | `isVerifiedFeature()` | Whether a vendor feature is confirmed on that model in `verifiedFeatureModels`. |
 | `matchExposureTime()` | Match an actual advertised value; do not round to a nearby camera setting. |
-| `measureShot()` | Measures RGB pixels (three bytes each, `width` by `height`) into [`ShotMetrics`](/slate/reference/types#shotmetrics). |
+| `measureShot()` | Measures RGB pixels (three bytes each, `width` by `height`) into [`ShotMetrics`](/slate/reference/types-workflow#shotmetrics). |
 | `normalizeCameraPower()` | Normalize documented units; preserve unsupported/sentinel values as raw evidence. |
 | `observeCameraEvents()` | Counts the events a protocol session delivers during an operation, by code and name. |
-| `optimiseShot()` | Sets a shot up from a picture within a time budget: chooses among the values the camera offers, applies them through your callback and reports each change as a [`ShotSetupReport`](/slate/reference/types#shotsetupreport). |
-| `parseExposureTime()` | Reads text such as `1/250`, `0.5"`, `180°` or `bulb`, or an [`ExposureTime`](/slate/reference/types#exposuretime) object, into an `ExposureTime`. Throws on input it cannot read. |
+| `optimiseShot()` | Sets a shot up from a picture within a time budget: chooses among the values the camera offers, applies them through your callback and reports each change as a [`ShotSetupReport`](/slate/reference/types-workflow#shotsetupreport). |
+| `parseExposureTime()` | Reads text such as `1/250`, `0.5"`, `180°` or `bulb`, or an [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) object, into an `ExposureTime`. Throws on input it cannot read. |
 | `qualifyCameraSetting()` | Writes one setting to a value the camera offers, reads it back and restores the original, also after a failed or ambiguous write. The caller owns the camera throughout. |
 | `readCameraPower()` | Reuse an owned camera session for battery telemetry over USB or Sony SDK Wi-Fi. |
 | `readStandardCameraPower()` | Read one standard battery descriptor on an already-owned PTP session. |
@@ -106,7 +107,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | Export | What it is |
 | --- | --- |
 | `cameraControlDefinitions` | Canonical application vocabulary: ids, labels and search aliases (a vendor's own word is only an alias). |
-| `DEFAULT_TRANSACTION_POLICY` | The [`TransactionPolicy`](/slate/reference/types#transactionpolicy) a camera uses unless told otherwise: 30 s per phase, up to 6 DeviceBusy retries within 2 s. |
+| `DEFAULT_TRANSACTION_POLICY` | The [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy) a camera uses unless told otherwise: 30 s per phase, up to 6 DeviceBusy retries within 2 s. |
 | `defaultLoggerConfig` | Inert by default: a logger takes over the console or draws in the terminal only when asked. |
 | `qualificationSettings` | Portable, deliberately small control contracts. |
 | `validatedCameraModels` | The single source of truth for which bodies Darkgrade has run on its physical test benches, keyed by the exact DeviceInfo model string. |
@@ -118,111 +119,111 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 
 | Export | What it is |
 | --- | --- |
-| [`Aperture`](/slate/reference/types#aperture) | An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`). |
-| [`AspectRatio`](/slate/reference/types#aspectratio) | The shape of the photo, or a crop of the sensor. |
-| [`AudioRecording`](/slate/reference/types#audiorecording) | Movie sound, Canon only for now: `On`, `Off` or `On (manual level)`. |
-| [`Battery`](/slate/reference/types#battery) | What the camera reports about its power now. |
-| [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck) | One check of `runBenchmark` and how it went. |
-| [`BenchmarkOptions`](/slate/reference/types#benchmarkoptions) | What `runBenchmark` takes. |
-| [`CameraCapabilities`](/slate/reference/types#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
-| [`CameraControlId`](/slate/reference/types#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
-| [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
-| [`CameraControlSession`](/slate/reference/types#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#shutter-speed), `setShutterSpeed`, ...). |
-| [`CameraControlState`](/slate/reference/types#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
-| [`CameraEventHandler`](/slate/reference/types#cameraeventhandler) | A handler for [`on`](/slate/getting_started/camera#on): called with no arguments each time the event fires. |
-| [`CameraEventName`](/slate/reference/types#cameraeventname) | The events [`on`](/slate/getting_started/camera#on) delivers: `settingsChanged` and `mediaAdded`. |
-| [`CameraIdentification`](/slate/reference/types#cameraidentification) | What `identifyCamera` makes of a USB vendor and product ID, without opening the device. |
-| [`CameraIdentityCandidate`](/slate/reference/types#cameraidentitycandidate) | A camera line and model aliases that a cited source associates with one USB vendor/product ID. |
-| [`CameraInfo`](/slate/reference/types#camerainfo) | What the body reports about itself. |
-| [`CameraLens`](/slate/reference/types#cameralens) | The attached lens as the camera reports it. |
-| [`CameraOptions`](/slate/reference/types#cameraoptions) | What `new Camera()` takes. |
-| [`CameraPower`](/slate/reference/types#camerapower) | A camera's battery and power reading, as `readCameraPower` returns it. |
-| [`CameraPowerAssessment`](/slate/reference/types#camerapowerassessment) | What `assessCameraPower` concludes for a planned recording. |
-| [`CameraRecordingState`](/slate/reference/types#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
-| [`CameraRecoveryOptions`](/slate/reference/types#camerarecoveryoptions) | Limits for [`recover`](/slate/getting_started/camera#recover). |
-| [`CameraRecoveryReport`](/slate/reference/types#camerarecoveryreport) | What [`recover`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered afterwards, and whether only power or hub cycling is left. |
-| [`CameraRecoveryStep`](/slate/reference/types#camerarecoverystep) | One step of a recovery and how it went. |
-| [`CardPhoto`](/slate/reference/types#cardphoto) | A photo confirmed on the card. |
-| [`CardStatus`](/slate/reference/types#cardstatus) | One card slot as the camera reports it now. |
-| [`Clip`](/slate/reference/types#clip) | A finished movie file the camera wrote to its card during one recording. |
-| [`ColorTemperature`](/slate/reference/types#colortemperature) | A colour temperature in kelvin. |
-| [`ComputerPhoto`](/slate/reference/types#computerphoto) | A photo whose bytes reached this computer. |
-| [`ConnectOptions`](/slate/reference/types#connectoptions) | How [`Camera.connect`](/slate/getting_started/camera#connect) opens the camera. |
-| [`ContinuousAutofocus`](/slate/reference/types#continuousautofocus) | Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off. |
-| [`DetectionSubject`](/slate/reference/types#detectionsubject) | What subject detection looks for: People, Animals, Birds, ... |
-| [`DeviceDescriptor`](/slate/reference/types#devicedescriptor) | Which device to open: a USB filter, or a host on the network. |
-| [`DigitalZoom`](/slate/reference/types#digitalzoom) | How far zoom reaches past the optics: Off is optical only. |
-| [`DiscoveredCamera`](/slate/reference/types#discoveredcamera) | One attached camera found by [`Camera.discover()`](/slate/getting_started/camera#cameradiscover), without opening a session. |
-| [`DriveMode`](/slate/reference/types#drivemode) | A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...). |
-| [`EventParams`](/slate/reference/types#eventparams) | The parameters of a raw event, by name. |
-| [`ExposureCompensation`](/slate/reference/types#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
-| [`ExposureContext`](/slate/reference/types#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
-| [`ExposureMode`](/slate/reference/types#exposuremode) | Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority). |
-| [`ExposureModeAlias`](/slate/reference/types#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#exposure-mode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
-| [`ExposureTime`](/slate/reference/types#exposuretime) | A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`). |
-| [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
-| [`EyeSelection`](/slate/reference/types#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
-| [`FlashMode`](/slate/reference/types#flashmode) | Whether and how the flash fires. |
-| [`FocusArea`](/slate/reference/types#focusarea) | Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking. |
-| [`FocusDirection`](/slate/reference/types#focusdirection) | Which way [`nudgeFocus`](/slate/getting_started/camera#nudgefocus) moves focus: `near` towards the camera, `far` away from it. |
-| [`FocusFrame`](/slate/reference/types#focusframe) | A frame the camera draws over its picture: its focus area, a detected face or a tracked subject. |
-| [`FocusMode`](/slate/reference/types#focusmode) | AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). |
-| [`FocusNudge`](/slate/reference/types#focusnudge) | What a focus nudge did. |
-| [`FocusResult`](/slate/reference/types#focusresult) | Whether [`autofocus`](/slate/getting_started/camera#autofocus) confirmed focus: `acquired`, `not-acquired` or `unknown`. |
-| [`FocusStepSize`](/slate/reference/types#focusstepsize) | A small, medium or large manual-focus step, like the \< \<\< \<\<\< buttons in vendor remote apps. |
-| [`FrameRate`](/slate/reference/types#framerate) | A frame rate: `24p`, `23.98p`, `60p`, `50i`. |
-| [`Iso`](/slate/reference/types#iso) | An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). |
-| [`JpegQuality`](/slate/reference/types#jpegquality) | How much a JPEG is compressed: finer keeps more detail in a bigger file. |
-| [`LiveViewFrame`](/slate/reference/types#liveviewframe) | What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) resolves to: one picture and the frames the camera draws over it. |
-| [`LiveViewFrameOptions`](/slate/reference/types#liveviewframeoptions) | What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) takes. |
-| [`LiveViewOverlay`](/slate/reference/types#liveviewoverlay) | The camera's own on-screen info (menus, dialogs, shooting info), drawn to lay over the picture. |
-| [`LiveViewQuality`](/slate/reference/types#liveviewquality) | The live-view picture's quality: High is sharper, Low lighter on the connection. |
-| [`LoggerConfig`](/slate/reference/types#loggerconfig) | What the `logger` option of `new Camera()` takes. |
-| [`MediaDownloadOptions`](/slate/reference/types#mediadownloadoptions) | Progress and cancel for [`downloadMedia`](/slate/getting_started/camera#downloadmedia). |
-| [`MediaItem`](/slate/reference/types#mediaitem) | One file on the card, as [`listMedia`](/slate/getting_started/camera#listmedia) lists it. |
-| [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize) | The sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) returns: `thumbnail` is the small one, `preview` a larger one. |
-| [`MeteringMode`](/slate/reference/types#meteringmode) | Which part of the frame the camera measures light from. |
-| [`ObjectInfo`](/slate/reference/types#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types#objectinfo) dataset, as the camera sent it. |
-| [`OperationAvailability`](/slate/reference/types#operationavailability) | One operation's availability now: an unsupported one says why, in words a user can act on. |
-| [`OperationParams`](/slate/reference/types#operationparams) | The parameters of a raw operation, by name, as `protocolSession(camera).send` takes them. |
-| [`OperationResponse`](/slate/reference/types#operationresponse) | What a raw operation resolves to: the response code and parameters, with `data` when the operation returns any. |
-| [`Photo`](/slate/reference/types#photo) | What [`takePhoto`](/slate/getting_started/camera#takephoto) resolves to: a [`CardPhoto`](/slate/reference/types#cardphoto) for the destination `card`, a [`ComputerPhoto`](/slate/reference/types#computerphoto) for `computer` and `computerOnly`. |
-| [`PhotoDestination`](/slate/reference/types#photodestination) | Where a photo goes: the camera's card; the card and this computer (its bytes come back); or this computer only, never saved to the card (`computerOnly`). |
-| [`PhotoFormat`](/slate/reference/types#photoformat) | A photo format, in each vendor codec's own spelling: `'RAW'`, `'RAW+JPEG'`, `'JPEG'` on current Sony bodies; format and quality together (`'RAW+JPEG Fine'`, `'HEIF Standard'`) on Sony bodies with one combined setting; Canon's format with its size (`'RAW'`, `'cRAW+L'`, `'M'`). |
-| [`PhotoSize`](/slate/reference/types#photosize) | A photo size: Sony's codec names (`'Large'`, `'Medium'`, `'Small'`), or the pixel dimensions a standard body lists. |
-| [`PhotoVideoMode`](/slate/reference/types#photovideomode) | Whether the camera is set up to take photos or record video. |
-| [`PictureProfile`](/slate/reference/types#pictureprofile) | A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`). |
-| [`PictureStyle`](/slate/reference/types#picturestyle) | A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...). |
-| [`PTPProtocolViolation`](/slate/reference/types#ptpprotocolviolation) | How a reply broke PTP container framing, on [`PTPProtocolError.violation`](/slate/reference/errors#ptpprotocolerror). |
-| [`QualificationCamera`](/slate/reference/types#qualificationcamera) | The camera `qualifyCameraSetting` drives: one read of its controls and one write of a setting. |
-| [`QualificationSetting`](/slate/reference/types#qualificationsetting) | The settings `qualifyCameraSetting` can exercise. |
-| [`RawCompression`](/slate/reference/types#rawcompression) | A NEF compression the body names; a raw number it reports without a name is not a value to write. |
-| [`RecoveryReport`](/slate/reference/types#recoveryreport) | What [`Camera.recover()`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered GetDeviceInfo afterwards, and whether only power or hub cycling is left. |
-| [`SettingInput`](/slate/reference/types#settinginput) | What the typed setter of a setting accepts. |
-| [`SettingValue`](/slate/reference/types#settingvalue) | What the typed getter of a setting returns, and its setter resolves to. |
-| [`ShotAnalysis`](/slate/reference/types#shotanalysis) | What `analyseShot` measured in a picture, and how it reads the exposure, focus and colour. |
-| [`ShotMetrics`](/slate/reference/types#shotmetrics) | The numbers `measureShot` takes from the middle of a picture, leaving a 15% border out. |
-| [`ShotProperty`](/slate/reference/types#shotproperty) | A setting as `optimiseShot` reads it: the fields of a [`CameraControlState`](/slate/reference/types#cameracontrolstate) it needs. |
-| [`ShotSetupReport`](/slate/reference/types#shotsetupreport) | What `optimiseShot` changed, and whether the result was verified. |
-| [`ShutterSpeed`](/slate/reference/types#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
-| [`SubjectDetection`](/slate/reference/types#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
-| [`TakeCamera`](/slate/reference/types#takecamera) | What `VideoTake` needs from each camera: the five steps of a take, which you implement over a [`Camera`](/slate/getting_started/camera). |
-| [`TakeCameraState`](/slate/reference/types#takecamerastate) | One camera's part in a take: its state, when it started and stopped, and its clips. |
-| [`TakeMedia`](/slate/reference/types#takemedia) | One clip of a take. |
-| [`TakePhotoOptions`](/slate/reference/types#takephotooptions) | What [`takePhoto`](/slate/getting_started/camera#takephoto) takes. |
-| [`TransactionPolicy`](/slate/reference/types#transactionpolicy) | How long and how often Slate waits for a camera before giving up on a transaction. |
-| [`TransportInterface`](/slate/reference/types#transportinterface) | What a transport implements to carry PTP for a [`Camera`](/slate/getting_started/camera). |
-| [`TypedSettingId`](/slate/reference/types#typedsettingid) | The settings with a typed getter and setter. |
-| [`TypedSettingMethods`](/slate/reference/types#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#shutter-speed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
-| [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
-| [`VerifiedFeature`](/slate/reference/types#verifiedfeature) | A vendor feature confirmed on specific bodies on Darkgrade's benches, for `isVerifiedFeature`. |
-| [`VideoFormat`](/slate/reference/types#videoformat) | A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's complete movie record. |
-| [`VideoQuality`](/slate/reference/types#videoquality) | A video quality (bit rate, sampling and depth), as the vendor codecs name it: `150M 4:2:0 10-bit`. |
-| [`VideoTakeState`](/slate/reference/types#videotakestate) | A take on several cameras as `VideoTake` publishes it: its stage and each camera's state. |
-| [`WhiteBalance`](/slate/reference/types#whitebalance) | A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. |
-| [`ZoomDirection`](/slate/reference/types#zoomdirection) | Which way [`startZoom`](/slate/getting_started/camera#startzoom) zooms: `in` towards the long end of the lens, `out` towards the wide end. |
-| [`ZoomOptions`](/slate/reference/types#zoomoptions) | What [`startZoom`](/slate/getting_started/camera#startzoom) takes. |
-| [`ZoomSpeed`](/slate/reference/types#zoomspeed) | How fast [`startZoom`](/slate/getting_started/camera#startzoom) moves the lens. |
+| [`Aperture`](/slate/reference/types-setting-values#aperture) | An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`). |
+| [`AspectRatio`](/slate/reference/types-setting-values#aspectratio) | The shape of the photo, or a crop of the sensor. |
+| [`AudioRecording`](/slate/reference/types-setting-values#audiorecording) | Movie sound, Canon only for now: `On`, `Off` or `On (manual level)`. |
+| [`Battery`](/slate/reference/types-results#battery) | What the camera reports about its power now. |
+| [`BenchmarkCheck`](/slate/reference/types-workflow#benchmarkcheck) | One check of `runBenchmark` and how it went. |
+| [`BenchmarkOptions`](/slate/reference/types-workflow#benchmarkoptions) | What `runBenchmark` takes. |
+| [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
+| [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
+| [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
+| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings#setshutterspeed), ...). |
+| [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
+| [`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler) | A handler for [`on`](/slate/getting_started/camera#on): called with no arguments each time the event fires. |
+| [`CameraEventName`](/slate/reference/types-options#cameraeventname) | The events [`on`](/slate/getting_started/camera#on) delivers: `settingsChanged` and `mediaAdded`. |
+| [`CameraIdentification`](/slate/reference/types-capabilities#cameraidentification) | What `identifyCamera` makes of a USB vendor and product ID, without opening the device. |
+| [`CameraIdentityCandidate`](/slate/reference/types-capabilities#cameraidentitycandidate) | A camera line and model aliases that a cited source associates with one USB vendor/product ID. |
+| [`CameraInfo`](/slate/reference/types-results#camerainfo) | What the body reports about itself. |
+| [`CameraLens`](/slate/reference/types-capabilities#cameralens) | The attached lens as the camera reports it. |
+| [`CameraOptions`](/slate/reference/types-options#cameraoptions) | What `new Camera()` takes. |
+| [`CameraPower`](/slate/reference/types-workflow#camerapower) | A camera's battery and power reading, as `readCameraPower` returns it. |
+| [`CameraPowerAssessment`](/slate/reference/types-workflow#camerapowerassessment) | What `assessCameraPower` concludes for a planned recording. |
+| [`CameraRecordingState`](/slate/reference/types-capabilities#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
+| [`CameraRecoveryOptions`](/slate/reference/types-results#camerarecoveryoptions) | Limits for [`recover`](/slate/getting_started/camera#recover). |
+| [`CameraRecoveryReport`](/slate/reference/types-results#camerarecoveryreport) | What [`recover`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered afterwards, and whether only power or hub cycling is left. |
+| [`CameraRecoveryStep`](/slate/reference/types-results#camerarecoverystep) | One step of a recovery and how it went. |
+| [`CardPhoto`](/slate/reference/types-results#cardphoto) | A photo confirmed on the card. |
+| [`CardStatus`](/slate/reference/types-results#cardstatus) | One card slot as the camera reports it now. |
+| [`Clip`](/slate/reference/types-results#clip) | A finished movie file the camera wrote to its card during one recording. |
+| [`ColorTemperature`](/slate/reference/types-setting-values#colortemperature) | A colour temperature in kelvin. |
+| [`ComputerPhoto`](/slate/reference/types-results#computerphoto) | A photo whose bytes reached this computer. |
+| [`ConnectOptions`](/slate/reference/types-options#connectoptions) | How [`Camera.connect`](/slate/getting_started/camera#connect) opens the camera. |
+| [`ContinuousAutofocus`](/slate/reference/types-setting-values#continuousautofocus) | Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off. |
+| [`DetectionSubject`](/slate/reference/types-setting-values#detectionsubject) | What subject detection looks for: People, Animals, Birds, ... |
+| [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor) | Which device to open: a USB filter, or a host on the network. |
+| [`DigitalZoom`](/slate/reference/types-setting-values#digitalzoom) | How far zoom reaches past the optics: Off is optical only. |
+| [`DiscoveredCamera`](/slate/reference/types-results#discoveredcamera) | One attached camera found by [`Camera.discover()`](/slate/getting_started/camera#cameradiscover), without opening a session. |
+| [`DriveMode`](/slate/reference/types-setting-values#drivemode) | A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...). |
+| [`EventParams`](/slate/reference/types-workflow#eventparams) | The parameters of a raw event, by name. |
+| [`ExposureCompensation`](/slate/reference/types-setting-values#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
+| [`ExposureContext`](/slate/reference/types-setting-values#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
+| [`ExposureMode`](/slate/reference/types-setting-values#exposuremode) | Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority). |
+| [`ExposureModeAlias`](/slate/reference/types-setting-values#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
+| [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) | A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`). |
+| [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types-setting-values#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
+| [`EyeSelection`](/slate/reference/types-setting-values#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
+| [`FlashMode`](/slate/reference/types-setting-values#flashmode) | Whether and how the flash fires. |
+| [`FocusArea`](/slate/reference/types-setting-values#focusarea) | Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking. |
+| [`FocusDirection`](/slate/reference/types-options#focusdirection) | Which way [`nudgeFocus`](/slate/getting_started/camera#nudgefocus) moves focus: `near` towards the camera, `far` away from it. |
+| [`FocusFrame`](/slate/reference/types-results#focusframe) | A frame the camera draws over its picture: its focus area, a detected face or a tracked subject. |
+| [`FocusMode`](/slate/reference/types-setting-values#focusmode) | AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). |
+| [`FocusNudge`](/slate/reference/types-results#focusnudge) | What a focus nudge did. |
+| [`FocusResult`](/slate/reference/types-results#focusresult) | Whether [`autofocus`](/slate/getting_started/camera#autofocus) confirmed focus: `acquired`, `not-acquired` or `unknown`. |
+| [`FocusStepSize`](/slate/reference/types-options#focusstepsize) | A small, medium or large manual-focus step, like the \< \<\< \<\<\< buttons in vendor remote apps. |
+| [`FrameRate`](/slate/reference/types-setting-values#framerate) | A frame rate: `24p`, `23.98p`, `60p`, `50i`. |
+| [`Iso`](/slate/reference/types-setting-values#iso) | An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). |
+| [`JpegQuality`](/slate/reference/types-setting-values#jpegquality) | How much a JPEG is compressed: finer keeps more detail in a bigger file. |
+| [`LiveViewFrame`](/slate/reference/types-results#liveviewframe) | What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) resolves to: one picture and the frames the camera draws over it. |
+| [`LiveViewFrameOptions`](/slate/reference/types-options#liveviewframeoptions) | What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) takes. |
+| [`LiveViewOverlay`](/slate/reference/types-results#liveviewoverlay) | The camera's own on-screen info (menus, dialogs, shooting info), drawn to lay over the picture. |
+| [`LiveViewQuality`](/slate/reference/types-setting-values#liveviewquality) | The live-view picture's quality: High is sharper, Low lighter on the connection. |
+| [`LoggerConfig`](/slate/reference/types-workflow#loggerconfig) | What the `logger` option of `new Camera()` takes. |
+| [`MediaDownloadOptions`](/slate/reference/types-options#mediadownloadoptions) | Progress and cancel for [`downloadMedia`](/slate/getting_started/camera#downloadmedia). |
+| [`MediaItem`](/slate/reference/types-results#mediaitem) | One file on the card, as [`listMedia`](/slate/getting_started/camera#listmedia) lists it. |
+| [`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize) | The sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) returns: `thumbnail` is the small one, `preview` a larger one. |
+| [`MeteringMode`](/slate/reference/types-setting-values#meteringmode) | Which part of the frame the camera measures light from. |
+| [`ObjectInfo`](/slate/reference/types-workflow#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo) dataset, as the camera sent it. |
+| [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability) | One operation's availability now: an unsupported one says why, in words a user can act on. |
+| [`OperationParams`](/slate/reference/types-workflow#operationparams) | The parameters of a raw operation, by name, as `protocolSession(camera).send` takes them. |
+| [`OperationResponse`](/slate/reference/types-workflow#operationresponse) | What a raw operation resolves to: the response code and parameters, with `data` when the operation returns any. |
+| [`Photo`](/slate/reference/types-results#photo) | What [`takePhoto`](/slate/getting_started/camera#takephoto) resolves to: a [`CardPhoto`](/slate/reference/types-results#cardphoto) for the destination `card`, a [`ComputerPhoto`](/slate/reference/types-results#computerphoto) for `computer` and `computerOnly`. |
+| [`PhotoDestination`](/slate/reference/types-options#photodestination) | Where a photo goes: the camera's card; the card and this computer (its bytes come back); or this computer only, never saved to the card (`computerOnly`). |
+| [`PhotoFormat`](/slate/reference/types-setting-values#photoformat) | A photo format, in each vendor codec's own spelling: `'RAW'`, `'RAW+JPEG'`, `'JPEG'` on current Sony bodies; format and quality together (`'RAW+JPEG Fine'`, `'HEIF Standard'`) on Sony bodies with one combined setting; Canon's format with its size (`'RAW'`, `'cRAW+L'`, `'M'`). |
+| [`PhotoSize`](/slate/reference/types-setting-values#photosize) | A photo size: Sony's codec names (`'Large'`, `'Medium'`, `'Small'`), or the pixel dimensions a standard body lists. |
+| [`PhotoVideoMode`](/slate/reference/types-setting-values#photovideomode) | Whether the camera is set up to take photos or record video. |
+| [`PictureProfile`](/slate/reference/types-setting-values#pictureprofile) | A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`). |
+| [`PictureStyle`](/slate/reference/types-setting-values#picturestyle) | A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...). |
+| [`PTPProtocolViolation`](/slate/reference/types-workflow#ptpprotocolviolation) | How a reply broke PTP container framing, on [`PTPProtocolError.violation`](/slate/reference/errors#ptpprotocolerror). |
+| [`QualificationCamera`](/slate/reference/types-workflow#qualificationcamera) | The camera `qualifyCameraSetting` drives: one read of its controls and one write of a setting. |
+| [`QualificationSetting`](/slate/reference/types-workflow#qualificationsetting) | The settings `qualifyCameraSetting` can exercise. |
+| [`RawCompression`](/slate/reference/types-setting-values#rawcompression) | A NEF compression the body names; a raw number it reports without a name is not a value to write. |
+| [`RecoveryReport`](/slate/reference/types-results#recoveryreport) | What [`Camera.recover()`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered GetDeviceInfo afterwards, and whether only power or hub cycling is left. |
+| [`SettingInput`](/slate/reference/types-setting-values#settinginput) | What the typed setter of a setting accepts. |
+| [`SettingValue`](/slate/reference/types-setting-values#settingvalue) | What the typed getter of a setting returns, and its setter resolves to. |
+| [`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis) | What `analyseShot` measured in a picture, and how it reads the exposure, focus and colour. |
+| [`ShotMetrics`](/slate/reference/types-workflow#shotmetrics) | The numbers `measureShot` takes from the middle of a picture, leaving a 15% border out. |
+| [`ShotProperty`](/slate/reference/types-workflow#shotproperty) | A setting as `optimiseShot` reads it: the fields of a [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) it needs. |
+| [`ShotSetupReport`](/slate/reference/types-workflow#shotsetupreport) | What `optimiseShot` changed, and whether the result was verified. |
+| [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
+| [`SubjectDetection`](/slate/reference/types-setting-values#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
+| [`TakeCamera`](/slate/reference/types-workflow#takecamera) | What `VideoTake` needs from each camera: the five steps of a take, which you implement over a [`Camera`](/slate/getting_started/camera). |
+| [`TakeCameraState`](/slate/reference/types-workflow#takecamerastate) | One camera's part in a take: its state, when it started and stopped, and its clips. |
+| [`TakeMedia`](/slate/reference/types-workflow#takemedia) | One clip of a take. |
+| [`TakePhotoOptions`](/slate/reference/types-options#takephotooptions) | What [`takePhoto`](/slate/getting_started/camera#takephoto) takes. |
+| [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy) | How long and how often Slate waits for a camera before giving up on a transaction. |
+| [`TransportInterface`](/slate/reference/types-workflow#transportinterface) | What a transport implements to carry PTP for a [`Camera`](/slate/getting_started/camera). |
+| [`TypedSettingId`](/slate/reference/types-setting-values#typedsettingid) | The settings with a typed getter and setter. |
+| [`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
+| [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
+| [`VerifiedFeature`](/slate/reference/types-capabilities#verifiedfeature) | A vendor feature confirmed on specific bodies on Darkgrade's benches, for `isVerifiedFeature`. |
+| [`VideoFormat`](/slate/reference/types-setting-values#videoformat) | A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's complete movie record. |
+| [`VideoQuality`](/slate/reference/types-setting-values#videoquality) | A video quality (bit rate, sampling and depth), as the vendor codecs name it: `150M 4:2:0 10-bit`. |
+| [`VideoTakeState`](/slate/reference/types-workflow#videotakestate) | A take on several cameras as `VideoTake` publishes it: its stage and each camera's state. |
+| [`WhiteBalance`](/slate/reference/types-setting-values#whitebalance) | A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. |
+| [`ZoomDirection`](/slate/reference/types-options#zoomdirection) | Which way [`startZoom`](/slate/getting_started/camera#startzoom) zooms: `in` towards the long end of the lens, `out` towards the wide end. |
+| [`ZoomOptions`](/slate/reference/types-options#zoomoptions) | What [`startZoom`](/slate/getting_started/camera#startzoom) takes. |
+| [`ZoomSpeed`](/slate/reference/types-options#zoomspeed) | How fast [`startZoom`](/slate/getting_started/camera#startzoom) moves the lens. |
 
 </Accordion>
 
@@ -287,7 +288,7 @@ Guide: [Settings and values](/slate/getting_started/controls)
 | `exposureSeconds()` | An exposure time in seconds. An angle needs `context.framesPerSecond`; a named value such as Bulb gives `undefined`. |
 | `formatShutterSpeed()` | The canonical spelling of an observed exposure; the camera's label is used only to keep a ratio. |
 | `matchExposureTime()` | Match an actual advertised value; do not round to a nearby camera setting. |
-| `parseExposureTime()` | Reads text such as `1/250`, `0.5"`, `180°` or `bulb`, or an [`ExposureTime`](/slate/reference/types#exposuretime) object, into an `ExposureTime`. Throws on input it cannot read. |
+| `parseExposureTime()` | Reads text such as `1/250`, `0.5"`, `180°` or `bulb`, or an [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) object, into an `ExposureTime`. Throws on input it cannot read. |
 | `resolveCameraControl()` | The setting id for a name or alias, ignoring case, spaces, hyphens and underscores; `undefined` when none matches. |
 | `unrecognizedValueLabel()` | Hexadecimal for integers (`0x1234`), verbatim for text. |
 
@@ -307,43 +308,43 @@ Guide: [Settings and values](/slate/getting_started/controls)
 
 | Export | What it is |
 | --- | --- |
-| [`Aperture`](/slate/reference/types#aperture) | An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`). |
-| [`CameraCapabilities`](/slate/reference/types#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
-| [`CameraControlId`](/slate/reference/types#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
-| [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
-| [`CameraControlSession`](/slate/reference/types#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#shutter-speed), `setShutterSpeed`, ...). |
-| [`CameraControlState`](/slate/reference/types#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
-| [`CameraLens`](/slate/reference/types#cameralens) | The attached lens as the camera reports it. |
-| [`CameraRecordingState`](/slate/reference/types#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
-| [`ColorTemperature`](/slate/reference/types#colortemperature) | A colour temperature in kelvin. |
-| [`ContinuousAutofocus`](/slate/reference/types#continuousautofocus) | Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off. |
-| [`DetectionSubject`](/slate/reference/types#detectionsubject) | What subject detection looks for: People, Animals, Birds, ... |
-| [`DigitalZoom`](/slate/reference/types#digitalzoom) | How far zoom reaches past the optics: Off is optical only. |
-| [`DriveMode`](/slate/reference/types#drivemode) | A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...). |
-| [`ExposureCompensation`](/slate/reference/types#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
-| [`ExposureContext`](/slate/reference/types#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
-| [`ExposureMode`](/slate/reference/types#exposuremode) | Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority). |
-| [`ExposureModeAlias`](/slate/reference/types#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#exposure-mode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
-| [`ExposureTime`](/slate/reference/types#exposuretime) | A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`). |
-| [`ExposureTimeInput`](/slate/reference/types#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
-| [`EyeSelection`](/slate/reference/types#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
-| [`FocusArea`](/slate/reference/types#focusarea) | Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking. |
-| [`FocusMode`](/slate/reference/types#focusmode) | AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). |
-| [`Iso`](/slate/reference/types#iso) | An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). |
-| [`LiveViewQuality`](/slate/reference/types#liveviewquality) | The live-view picture's quality: High is sharper, Low lighter on the connection. |
-| [`MeteringMode`](/slate/reference/types#meteringmode) | Which part of the frame the camera measures light from. |
-| [`OperationAvailability`](/slate/reference/types#operationavailability) | One operation's availability now: an unsupported one says why, in words a user can act on. |
-| [`PhotoVideoMode`](/slate/reference/types#photovideomode) | Whether the camera is set up to take photos or record video. |
-| [`PictureProfile`](/slate/reference/types#pictureprofile) | A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`). |
-| [`PictureStyle`](/slate/reference/types#picturestyle) | A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...). |
-| [`SettingInput`](/slate/reference/types#settinginput) | What the typed setter of a setting accepts. |
-| [`SettingValue`](/slate/reference/types#settingvalue) | What the typed getter of a setting returns, and its setter resolves to. |
-| [`ShutterSpeed`](/slate/reference/types#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
-| [`SubjectDetection`](/slate/reference/types#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
-| [`TypedSettingId`](/slate/reference/types#typedsettingid) | The settings with a typed getter and setter. |
-| [`TypedSettingMethods`](/slate/reference/types#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#shutter-speed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
-| [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
-| [`WhiteBalance`](/slate/reference/types#whitebalance) | A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. |
+| [`Aperture`](/slate/reference/types-setting-values#aperture) | An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`). |
+| [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
+| [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
+| [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
+| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings#setshutterspeed), ...). |
+| [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
+| [`CameraLens`](/slate/reference/types-capabilities#cameralens) | The attached lens as the camera reports it. |
+| [`CameraRecordingState`](/slate/reference/types-capabilities#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
+| [`ColorTemperature`](/slate/reference/types-setting-values#colortemperature) | A colour temperature in kelvin. |
+| [`ContinuousAutofocus`](/slate/reference/types-setting-values#continuousautofocus) | Whether the camera keeps focusing before a half-press (Canon Continuous AF): On or Off. |
+| [`DetectionSubject`](/slate/reference/types-setting-values#detectionsubject) | What subject detection looks for: People, Animals, Birds, ... |
+| [`DigitalZoom`](/slate/reference/types-setting-values#digitalzoom) | How far zoom reaches past the optics: Off is optical only. |
+| [`DriveMode`](/slate/reference/types-setting-values#drivemode) | A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...). |
+| [`ExposureCompensation`](/slate/reference/types-setting-values#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
+| [`ExposureContext`](/slate/reference/types-setting-values#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
+| [`ExposureMode`](/slate/reference/types-setting-values#exposuremode) | Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority). |
+| [`ExposureModeAlias`](/slate/reference/types-setting-values#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
+| [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) | A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`). |
+| [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types-setting-values#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
+| [`EyeSelection`](/slate/reference/types-setting-values#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
+| [`FocusArea`](/slate/reference/types-setting-values#focusarea) | Wide, Zone, Spot M, Tracking Spot M, ...; Sony's Flexible Spot is Spot, Lock-on AF is Tracking. |
+| [`FocusMode`](/slate/reference/types-setting-values#focusmode) | AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). |
+| [`Iso`](/slate/reference/types-setting-values#iso) | An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). |
+| [`LiveViewQuality`](/slate/reference/types-setting-values#liveviewquality) | The live-view picture's quality: High is sharper, Low lighter on the connection. |
+| [`MeteringMode`](/slate/reference/types-setting-values#meteringmode) | Which part of the frame the camera measures light from. |
+| [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability) | One operation's availability now: an unsupported one says why, in words a user can act on. |
+| [`PhotoVideoMode`](/slate/reference/types-setting-values#photovideomode) | Whether the camera is set up to take photos or record video. |
+| [`PictureProfile`](/slate/reference/types-setting-values#pictureprofile) | A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`). |
+| [`PictureStyle`](/slate/reference/types-setting-values#picturestyle) | A look in Slate's one spelling: Canon Picture Style, Nikon Picture Control and Sony Creative Look or Creative Style (`'Standard'`, `'Portrait'`, `'Monochrome'`, ...). |
+| [`SettingInput`](/slate/reference/types-setting-values#settinginput) | What the typed setter of a setting accepts. |
+| [`SettingValue`](/slate/reference/types-setting-values#settingvalue) | What the typed getter of a setting returns, and its setter resolves to. |
+| [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
+| [`SubjectDetection`](/slate/reference/types-setting-values#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
+| [`TypedSettingId`](/slate/reference/types-setting-values#typedsettingid) | The settings with a typed getter and setter. |
+| [`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
+| [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
+| [`WhiteBalance`](/slate/reference/types-setting-values#whitebalance) | A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. |
 
 </Accordion>
 
@@ -432,7 +433,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 | `EventData` | An event emitter for Node.js and browsers. |
 | `NikonQueuedEvent` | Nikon GetEventEx records carry a count for each event's UINT32 parameter words. |
 | `NikonWifiAdvertisement` | Nikon Royalmile advertises PTP endpoints through Bonjour. |
-| [`ObjectInfo`](/slate/reference/types#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types#objectinfo) dataset, as the camera sent it. |
+| [`ObjectInfo`](/slate/reference/types-workflow#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo) dataset, as the camera sent it. |
 | `ProtocolSession` | Raw protocol access to one Camera, for bench diagnostics. |
 | `SonyContentFile` | Sony's ContentInfoList (Camera Control PTP 3 reference, "ContentInfoList"): the card's contents as the camera indexes them in Remote Control with Transfer Mode. |
 | `SonyFrameKind` | Sony's FocalFrameInfo (Camera Control PTP 3 reference, "FocalFrameInfo"): the frames the camera draws over live view (its focus area, detected faces and tracked subjects), carried in every live-view dataset. |
@@ -489,16 +490,16 @@ Guide: [Host cameras for other processes](/slate/guides/runtime)
 
 | Export | What it is |
 | --- | --- |
-| [`CameraClient`](/slate/reference/types#cameraclient) | What MCP and other remote frontends call: the public operations, by their library name. |
+| [`CameraClient`](/slate/reference/types-workflow#cameraclient) | What MCP and other remote frontends call: the public operations, by their library name. |
 | `CameraOperationDescription` | One public Camera method as the generator read it. |
-| [`CameraProvider`](/slate/reference/types#cameraprovider) | Platform hosts supply the connected Camera and physical services, never a second MCP-owned session. |
-| [`OperationFile`](/slate/reference/types#operationfile) | A file an operation returned: a live-view frame, a preview, a photo's or a download's bytes. |
-| [`OperationInput`](/slate/reference/types#operationinput) | One call's inputs by parameter name, as an MCP client or the command line gave them. |
+| [`CameraProvider`](/slate/reference/types-workflow#cameraprovider) | Platform hosts supply the connected Camera and physical services, never a second MCP-owned session. |
+| [`OperationFile`](/slate/reference/types-workflow#operationfile) | A file an operation returned: a live-view frame, a preview, a photo's or a download's bytes. |
+| [`OperationInput`](/slate/reference/types-workflow#operationinput) | One call's inputs by parameter name, as an MCP client or the command line gave them. |
 | `OperationOutcome` | An operation's result, as Slate returned it, with its bytes moved out into files. |
 | `OperationParameter` | One input of an operation, the same on every surface: a named MCP argument, and on the CLI a positional argument when required, otherwise a flag. |
-| [`OperationReply`](/slate/reference/types#operationreply) | An operation's result as it crosses a process: JSON, with any bytes the host saved by path. |
-| [`OwnershipStore`](/slate/reference/types#ownershipstore) | The store a `HardwareCoordinator` keeps its leases in, shared by every process that might open the same camera. |
-| [`SurfaceOperation`](/slate/reference/types#surfaceoperation) | One public [`Camera`](/slate/getting_started/camera) operation with its MCP tool and CLI command names, as `surfaceOperations()` lists it. |
+| [`OperationReply`](/slate/reference/types-workflow#operationreply) | An operation's result as it crosses a process: JSON, with any bytes the host saved by path. |
+| [`OwnershipStore`](/slate/reference/types-workflow#ownershipstore) | The store a `HardwareCoordinator` keeps its leases in, shared by every process that might open the same camera. |
+| [`SurfaceOperation`](/slate/reference/types-workflow#surfaceoperation) | One public [`Camera`](/slate/getting_started/camera) operation with its MCP tool and CLI command names, as `surfaceOperations()` lists it. |
 
 Also exported: `surfaceOperation()`
 
@@ -533,15 +534,15 @@ import { HttpCameraClient } from '@darkgrade/slate/runtime/browser'
 
 | Export | What it is |
 | --- | --- |
-| [`CameraClient`](/slate/reference/types#cameraclient) | What MCP and other remote frontends call: the public operations, by their library name. |
+| [`CameraClient`](/slate/reference/types-workflow#cameraclient) | What MCP and other remote frontends call: the public operations, by their library name. |
 | `CameraOperationDescription` | One public Camera method as the generator read it. |
-| [`CameraProvider`](/slate/reference/types#cameraprovider) | Platform hosts supply the connected Camera and physical services, never a second MCP-owned session. |
-| [`OperationFile`](/slate/reference/types#operationfile) | A file an operation returned: a live-view frame, a preview, a photo's or a download's bytes. |
-| [`OperationInput`](/slate/reference/types#operationinput) | One call's inputs by parameter name, as an MCP client or the command line gave them. |
+| [`CameraProvider`](/slate/reference/types-workflow#cameraprovider) | Platform hosts supply the connected Camera and physical services, never a second MCP-owned session. |
+| [`OperationFile`](/slate/reference/types-workflow#operationfile) | A file an operation returned: a live-view frame, a preview, a photo's or a download's bytes. |
+| [`OperationInput`](/slate/reference/types-workflow#operationinput) | One call's inputs by parameter name, as an MCP client or the command line gave them. |
 | `OperationOutcome` | An operation's result, as Slate returned it, with its bytes moved out into files. |
 | `OperationParameter` | One input of an operation, the same on every surface: a named MCP argument, and on the CLI a positional argument when required, otherwise a flag. |
-| [`OperationReply`](/slate/reference/types#operationreply) | An operation's result as it crosses a process: JSON, with any bytes the host saved by path. |
-| [`SurfaceOperation`](/slate/reference/types#surfaceoperation) | One public [`Camera`](/slate/getting_started/camera) operation with its MCP tool and CLI command names, as `surfaceOperations()` lists it. |
+| [`OperationReply`](/slate/reference/types-workflow#operationreply) | An operation's result as it crosses a process: JSON, with any bytes the host saved by path. |
+| [`SurfaceOperation`](/slate/reference/types-workflow#surfaceoperation) | One public [`Camera`](/slate/getting_started/camera) operation with its MCP tool and CLI command names, as `surfaceOperations()` lists it. |
 
 Also exported: `surfaceOperation()`
 
@@ -612,7 +613,7 @@ import { HardwareCoordinator } from '@darkgrade/slate/runtime/ownership'
 
 | Export | What it is |
 | --- | --- |
-| [`OwnershipStore`](/slate/reference/types#ownershipstore) | The store a `HardwareCoordinator` keeps its leases in, shared by every process that might open the same camera. |
+| [`OwnershipStore`](/slate/reference/types-workflow#ownershipstore) | The store a `HardwareCoordinator` keeps its leases in, shared by every process that might open the same camera. |
 
 Also exported: `OWNERSHIP_HEARTBEAT_MILLISECONDS`
 
@@ -721,7 +722,7 @@ import {
 
 | Export | What it is |
 | --- | --- |
-| `ApiCall` | A public Camera operation as the caller asked for it: the operation table's name ([`setShutterSpeed`](/slate/reference/settings#shutter-speed)) with its MCP tool and CLI command, where it came from, and how it ended. |
+| `ApiCall` | A public Camera operation as the caller asked for it: the operation table's name ([`setShutterSpeed`](/slate/reference/settings#setshutterspeed)) with its MCP tool and CLI command, where it came from, and how it ended. |
 | `ApiCallArgument` | One input of a public call. |
 | `ApiCallError` | A failed call's typed error. |
 

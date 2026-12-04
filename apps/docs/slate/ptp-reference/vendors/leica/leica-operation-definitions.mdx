@@ -1,13 +1,14 @@
 ---
 title: "Leica operations"
+seoTitle: "Leica PTP operation codes (0x9005–0x9006)"
 sidebarTitle: "Leica"
-description: "Every Leica operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
+description: "The 2 Leica PTP operation codes Slate names (0x9005–0x9006), with parameters and data phase: LeicaLEOpenSession 0x9005 and LeicaLECloseSession 0x9006."
 eyebrow: "For developers"
 ---
 
-The 2 operations Slate defines for Leica cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
+Slate names 2 Leica operation codes, `0x9005` to `0x9006`: `LeicaLEOpenSession` and `LeicaLECloseSession`. Each has no data phase. Each is an [operation](/slate/ptp-reference#operations) with its own parameters, listed below beside the [standard ones](/slate/ptp-reference/operation-definitions).
 
-Slate has no Leica driver: a Leica camera runs on the standard driver, which never sends these. They are defined so that you can use them through [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) and so that logs show their names. None has been checked on a camera. What a Leica camera can do is under [Other brands](/slate/getting_started/camera-compatibility#other-brands).
+Leica has no driver in Slate: a Leica camera opens with the standard driver, which never sends them. To send one to a Leica camera yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access). Neither has been checked on a Leica camera; [Other brands](/slate/getting_started/camera-compatibility#other-brands) says what one can do.
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
 

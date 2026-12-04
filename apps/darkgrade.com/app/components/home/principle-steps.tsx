@@ -35,7 +35,7 @@ export function PrincipleSteps({ principles, active, onChoose }: PrincipleStepsP
                                 className={`w-[34px] shrink-0 font-mono text-[12px] tracking-[.1em] transition-colors duration-300 ${isActive ? 'text-gold' : 'text-ink-52'}`}
                             >
                                 {principle.index}
-                            </span>
+                            </span>{' '}
                             <span
                                 className={`font-serif text-[clamp(1.375rem,min(2.4vw,3.8vh),2.25rem)] leading-none heading-weight tracking-[-.04em] transition-colors duration-300 ${isActive ? 'text-ink' : 'text-ink/40'}`}
                             >
@@ -47,7 +47,7 @@ export function PrincipleSteps({ principles, active, onChoose }: PrincipleStepsP
                         >
                             <div className="overflow-hidden">
                                 <p className="max-w-[42ch] pb-[clamp(12px,2.2vh,22px)] pl-[54px] text-[15px] leading-[1.6] text-ink-66 max-[900px]:pl-0">
-                                    {principle.body}
+                                    {principle.body}{' '}
                                     {principle.link && (
                                         <a
                                             href={principle.link.href}

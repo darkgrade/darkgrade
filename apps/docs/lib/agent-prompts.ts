@@ -18,7 +18,7 @@ export const AGENT_PROMPTS = {
     mcp: {
         title: 'Have Claude set itself up',
         blurb: 'Open Claude with this guide loaded. It works out which app you use and gives you the exact steps to connect it to your camera.',
-        prompt: `Set up Darkgrade's camera tools so you can run my camera over MCP. Read ${ORIGIN}/ai.md and ${ORIGIN}/ai/clients.md first. Ask me which AI app I use and whether I have Darkgrade Studio, then give me the exact steps for that app, one at a time. When it is connected, check it by asking the camera what it can do.`,
+        prompt: `Set up Darkgrade's camera tools so you can run my camera over MCP. Read ${ORIGIN}/ai.md and ${ORIGIN}/ai/clients.md first. Ask me which AI app I use and whether I have Darkgrade Studio, then give me the exact steps for that app, one at a time. If I have no Studio or am not on a Mac, use the one-command server, npx -y darkgrade mcp, from ${ORIGIN}/cli/mcp.md. When it is connected, check it by asking the camera what it can do.`,
     },
     cli: {
         title: 'Have your agent set it up',

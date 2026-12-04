@@ -1,12 +1,14 @@
 {
-    "rewrites": [
+    "redirects": [
         {
             "source": "/docs",
-            "destination": "https://darkgrade.mintlify.dev/docs"
+            "destination": "https://darkgrade.com/docs/overview",
+            "permanent": true
         },
         {
             "source": "/docs/:match*",
-            "destination": "https://darkgrade.mintlify.dev/docs/:match*"
+            "destination": "https://darkgrade.com/docs/:match*",
+            "permanent": true
         }
     ]
 }

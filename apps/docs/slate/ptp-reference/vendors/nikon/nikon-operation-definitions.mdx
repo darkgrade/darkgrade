@@ -1,7 +1,8 @@
 ---
 title: "Nikon operations"
+seoTitle: "Nikon PTP operation codes"
 sidebarTitle: "Nikon"
-description: "Every Nikon operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
+description: "The 35 Nikon PTP operation codes (0x90c0–0xd054), with parameters and data phase: InitiateCaptureRecInSdram 0x90c0, AfDrive 0x90c1, ChangeCameraMode 0x90c2."
 eyebrow: "For developers"
 ---
 
@@ -154,11 +155,15 @@ Start remote live view mode (activation-type command).
 
 **Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
+**Same code, other vendors** Sony [SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201)
+
 ## EndLiveView (`0x9202`)
 
 End remote live view mode.
 
 **Data direction** no data phase
+
+**Same code, other vendors** Sony [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202)
 
 ## GetLiveViewImg (`0x9203`)
 
@@ -191,6 +196,8 @@ Place the autofocus area in Nikon live-view whole-size coordinates.
 
 **Camera API** [`setFocusPoint()`](/slate/getting_started/camera#setfocuspoint) ([Focus on a point](/functionality/focus#focus-on-a-point))
 
+**Same code, other vendors** Sony [SDIO_SetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_setextdevicepropvalue-0x9205)
+
 **Parameters**
 
 | Parameter | Description |
@@ -204,6 +211,8 @@ Cancel autofocus drive.
 
 **Data direction** no data phase
 
+**Same code, other vendors** Sony [SDIO_GetControlDeviceDesc](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontroldevicedesc-0x9206)
+
 ## InitiateCaptureRecInMedia (`0x9207`)
 
 Captures to the memory card. Not hardware-verified.
@@ -211,6 +220,8 @@ Captures to the memory card. Not hardware-verified.
 **Data direction** no data phase
 
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
+
+**Same code, other vendors** Sony [SDIO_ControlDevice](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_controldevice-0x9207)
 
 **Parameters**
 

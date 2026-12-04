@@ -1,7 +1,8 @@
 ---
 title: "Response types"
+seoTitle: "PTP response code definition types in Slate"
 sidebarTitle: "Response"
-description: "The shape of a response code definition."
+description: "The TypeScript shape of a PTP response code definition in Slate: a code, a name and a description, as in OK (0x2001) and DeviceBusy (0x2019)."
 eyebrow: "For developers"
 ---
 
@@ -10,6 +11,10 @@ These are the TypeScript types in `ptp/types/response.ts` of Slate's source. Eve
 ```typescript
 import type { ResponseDefinition } from '@darkgrade/slate/protocol'
 ```
+
+Every entry on a response page of this reference is one `ResponseDefinition`: the code, its name and a sentence on what it means, nothing more. A camera ends every operation with one of these codes. [`session.send()`](/slate/guides/protocol#send-an-operation) returns it as `code` without throwing, so you compare it yourself. When a `Camera` method is refused, the error's [`cause`](/slate/guides/errors#read-the-cause) is a `PTPResponseError` with the same number in `code`. Slate's logs look a code up among the maker's responses and the standard ones, and print the name with the code. `ResponseCode` is a plain `number`.
+
+For example, [OK](/slate/ptp-reference/response-definitions#ok-0x2001) (`0x2001`) means the operation was done, and [DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019) (`0x2019`) is logged as `DeviceBusy (0x2019)`.
 
 ## ResponseDefinition
 

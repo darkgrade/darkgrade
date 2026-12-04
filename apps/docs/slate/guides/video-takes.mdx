@@ -1,11 +1,12 @@
 ---
 title: "Record a take on several cameras"
+seoTitle: "Slate VideoTake: record a take on several cameras"
 description: "Start, stop and collect video from 1 to 64 cameras as one take with VideoTake: stages, per-camera states, the TakeCamera adapter and resuming after a restart."
 sidebarTitle: "Multi-camera takes"
 eyebrow: "For developers"
 ---
 
-`VideoTake` records one take on several cameras: it prepares and starts them together, stops them, and copies every clip off the cards. Its one state object is ready to show in a UI and save to disk.
+Darkgrade Slate's `VideoTake` records one take on several cameras: it prepares and starts them together, stops them, and copies every clip off the cards. Its one state object is ready to show in a UI and save to disk.
 
 For one camera, [`startRecording()` and `stopRecording()`](/functionality/video#start-recording) are all you need. Use `VideoTake` when a take has to succeed or fail as a whole.
 
@@ -22,7 +23,7 @@ await take.collect() // copies the clips off the cards
 console.log(take.state.stage) // 'complete'
 ```
 
-`cameras` is a `Map` from a name you choose to a [`TakeCamera`](/slate/reference/types#takecamera): a small adapter you write over each camera.
+`cameras` is a `Map` from a name you choose to a [`TakeCamera`](/slate/reference/types-workflow#takecamera): a small adapter you write over each camera.
 
 ## Write the adapter
 
@@ -32,7 +33,7 @@ console.log(take.state.stage) // 'complete'
 | ------ | ------- |
 | `prepare()` | Get the camera ready to record. Throw if it can't. Called once, before the start. |
 | `start()` | Start recording. Resolve to `{ recordingConfirmed, evidence }`: whether the camera confirmed it, and how you know. Throw if it didn't start. Called once. |
-| `stop()` | Stop recording. Resolve to `{ stopped, media, warning? }` with the clips it wrote, each a [`TakeMedia`](/slate/reference/types#takemedia). `stopped: false` or a throw marks the camera uncertain. Called when the take or this camera stops. |
+| `stop()` | Stop recording. Resolve to `{ stopped, media, warning? }` with the clips it wrote, each a [`TakeMedia`](/slate/reference/types-workflow#takemedia). `stopped: false` or a throw marks the camera uncertain. Called when the take or this camera stops. |
 | `collect(media, progress)` | Reopen the camera, copy the files and resolve to the same list with `verified: true` and a `downloadUrl` on each. Call `progress(bytes, total)` as you go. Called after every camera stopped and was closed. |
 | `close()` | Release the camera. Called whenever the camera is not recording: after it stops, and again after its clips are collected. Make a second call harmless. |
 
@@ -128,7 +129,7 @@ new VideoTake(
 | `name` | A label. Trimmed to 100 characters; `'Untitled take'` when empty. |
 | `devices` | 1 to 64 cameras, by the name each has in `state.cameras`. |
 | `maximumMinutes` | The take's safety stop, 1 to 120. `VideoTake` records it in `state.maximumMinutes`; it runs no timer, so your code calls `stop()` when it elapses. |
-| `publish` | Called with a copy of the state, a [`VideoTakeState`](/slate/reference/types#videotakestate), after every change. Use it to redraw a UI or save the take. |
+| `publish` | Called with a copy of the state, a [`VideoTakeState`](/slate/reference/types-workflow#videotakestate), after every change. Use it to redraw a UI or save the take. |
 
 The constructor throws `Choose 1–64 cameras and a safety stop of 1–120 minutes` when an argument is out of range.
 
@@ -172,7 +173,7 @@ The constructor throws `Choose 1–64 cameras and a safety stop of 1–120 minut
 
 ### Camera states
 
-Each entry of `state.cameras` is a [`TakeCameraState`](/slate/reference/types#takecamerastate) with its own `state`:
+Each entry of `state.cameras` is a [`TakeCameraState`](/slate/reference/types-workflow#takecamerastate) with its own `state`:
 
 | State | Meaning |
 | ----- | ------- |

@@ -1,11 +1,12 @@
 ---
 title: "Host cameras for other processes"
+seoTitle: "Slate CameraRuntime: host cameras for other processes"
 description: "Hold a camera in one process with CameraRuntime and let MCP clients, HTTP clients and your own code share it in turn."
 sidebarTitle: "Host cameras"
 eyebrow: "For developers"
 ---
 
-Only one program can hold a camera's connection. `CameraRuntime` lets one process hold it while everything else goes through that process: an AI app over MCP, a web page over HTTP and your own code, all taking turns on the same camera.
+Only one program can hold a camera's connection. Darkgrade Slate's `CameraRuntime` lets one process hold it while everything else goes through that process: an AI app over MCP, a web page over HTTP and your own code, all taking turns on the same camera.
 
 This is how [Studio serves its MCP tools](/ai). Use it to build the same thing in your own app, on a headless machine or in a rig. If all you want is the MCP tools, start with the shorter [Serve the tools yourself](/ai/server).
 
@@ -33,8 +34,8 @@ console.log(reply.result)
 | Piece | Job |
 | ----- | --- |
 | `CameraRuntime` | Runs operations by name on the cameras your provider holds, one at a time per camera. |
-| [`CameraProvider`](/slate/reference/types#cameraprovider) | The object you write: it hands the runtime a `Camera` for an identity, and decides what is allowed. |
-| `createCameraMcpServer` | Serves a runtime, or any [`CameraClient`](/slate/reference/types#cameraclient), as the [`camera_` MCP tools](/ai/tools). |
+| [`CameraProvider`](/slate/reference/types-workflow#cameraprovider) | The object you write: it hands the runtime a `Camera` for an identity, and decides what is allowed. |
+| `createCameraMcpServer` | Serves a runtime, or any [`CameraClient`](/slate/reference/types-workflow#cameraclient), as the [`camera_` MCP tools](/ai/tools). |
 | `HttpCameraClient` | A `CameraClient` that calls a runtime in another process over HTTP. |
 | `HardwareCoordinator` | Leases, so separate processes on one computer don't open the same camera. |
 
@@ -63,7 +64,7 @@ The provider is the only part that knows where cameras come from. The runtime ca
 | `discover()` | The attached cameras. Usually [`Camera.discover()`](/slate/getting_started/camera#cameradiscover). |
 | `camera(identity)` | The `Camera` you hold for this identity, connected or ready for `connect()`. Called when the call's turn comes up, so you can have replaced the camera meanwhile. |
 | `assertAllowed(identity, operation)` | Throw to refuse an operation right now, for example [`HardwareBusyError`](#a-busy-camera) during a recording. Return to allow it. |
-| `saveFile(identity, file)` | Optional. Keep a returned [`OperationFile`](/slate/reference/types#operationfile) (a photo, a download) and return its path, which the reply then carries. |
+| `saveFile(identity, file)` | Optional. Keep a returned [`OperationFile`](/slate/reference/types-workflow#operationfile) (a photo, a download) and return its path, which the reply then carries. |
 | `benchmark(identity)` | Optional. Run [`runBenchmark`](/slate/guides/telemetry#benchmark-a-camera), for hosts that offer it. |
 
 The *identity* is any non-empty string you choose: `'main'`, a serial number, a rig position. Callers pass it as the first argument of every call.
@@ -109,7 +110,7 @@ runtime.operation(
 ): Promise<OperationReply>
 ```
 
-`name` is a [`Camera`](/slate/getting_started/camera) method name (`'takePhoto'`, `'setIso'`, `'getCapabilities'`), and `input`, an [`OperationInput`](/slate/reference/types#operationinput), holds its arguments by name. Both are checked when you call, before the call queues, so a bad call never reaches the camera:
+`name` is a [`Camera`](/slate/getting_started/camera) method name (`'takePhoto'`, `'setIso'`, `'getCapabilities'`), and `input`, an [`OperationInput`](/slate/reference/types-workflow#operationinput), holds its arguments by name. Both are checked when you call, before the call queues, so a bad call never reaches the camera:
 
 - An unknown operation rejects with `Unknown camera operation <name>`.
 - An unknown input, a missing required input or a wrong type rejects with `OperationInputError`.
@@ -120,7 +121,7 @@ await runtime.operation('main', 'zoomTo', { focalLengthMillimetres: 50 })
 const { result } = await runtime.operation('main', 'getCapabilities')
 ```
 
-`surfaceOperations()` lists every operation as a [`SurfaceOperation`](/slate/reference/types#surfaceoperation) with its inputs, so you can build a UI or validate a request without hard-coding the list:
+`surfaceOperations()` lists every operation as a [`SurfaceOperation`](/slate/reference/types-workflow#surfaceoperation) with its inputs, so you can build a UI or validate a request without hard-coding the list:
 
 ```typescript
 import { surfaceOperations } from '@darkgrade/slate/runtime'
@@ -150,7 +151,7 @@ await runtime.runExclusive('main', async () => {
 
 ### Replies and files
 
-An [`OperationReply`](/slate/reference/types#operationreply) is JSON. Any bytes the method returned (a photo, a live-view frame, a preview, a download) are moved out into `files`, and `{ file, bytes }` is left in their place in `result`.
+An [`OperationReply`](/slate/reference/types-workflow#operationreply) is JSON. Any bytes the method returned (a photo, a live-view frame, a preview, a download) are moved out into `files`, and `{ file, bytes }` is left in their place in `result`.
 
 | Field | Contents |
 | ----- | -------- |
@@ -261,7 +262,7 @@ await coordinator.run('camera:main', 'Nightly timelapse', async () => {
 
 A lease lasts 45 seconds and is renewed every 10 while it is held, so a process that dies stops renewing and its lease lapses.
 
-You supply the store by implementing the four methods of [`OwnershipStore`](/slate/reference/types#ownershipstore):
+You supply the store by implementing the four methods of [`OwnershipStore`](/slate/reference/types-workflow#ownershipstore):
 
 ```typescript
 interface OwnershipStore {

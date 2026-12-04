@@ -1,13 +1,20 @@
-import type { Metadata } from 'next'
-
+import { JsonLd, webPageGraph } from '@/app/components/jsonld'
+import { pageMetadata } from '@/app/components/page-metadata'
 import { Privacy } from '@/app/components/privacy/privacy'
 
-export const metadata: Metadata = {
+const PAGE = {
     title: 'Privacy · Darkgrade',
     description: 'Data we collect, why we collect it, which services we use, and the controls you have.',
-    alternates: { canonical: '/privacy' },
+    path: '/privacy',
 }
 
+export const metadata = pageMetadata(PAGE)
+
 export default function PrivacyPage() {
-    return <Privacy />
+    return (
+        <>
+            <JsonLd data={webPageGraph({ ...PAGE, name: 'Privacy' })} />
+            <Privacy />
+        </>
+    )
 }

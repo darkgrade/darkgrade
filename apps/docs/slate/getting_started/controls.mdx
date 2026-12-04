@@ -1,5 +1,6 @@
 ---
 title: "Settings and values"
+seoTitle: "Slate settings and values"
 sidebarTitle: "Settings and values"
 eyebrow: "For developers"
 description: "How Slate models camera settings: setting ids, one spelling per value, what a camera offers now, typed setters and setControl."
@@ -37,9 +38,9 @@ Both write once, wait for the camera to confirm, and resolve to what the camera 
 
 | Term | What it is |
 | --- | --- |
-| **Setting id** | The name of a setting, the same on every brand, such as `shutterSpeed`. Type [`CameraControlId`](/slate/reference/types#cameracontrolid). |
+| **Setting id** | The name of a setting, the same on every brand, such as `shutterSpeed`. Type [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid). |
 | **Value** | One spelling per value, as a string: `'1/250'`. Two settings are numbers: `5600`. |
-| **State** | What the camera reports for one setting now: value, choices, whether you can write it. Type [`CameraControlState`](/slate/reference/types#cameracontrolstate). |
+| **State** | What the camera reports for one setting now: value, choices, whether you can write it. Type [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate). |
 | **Capabilities** | Every setting's state from one read, plus which [operations](/functionality/connection#what-the-camera-can-do) can run and the lens. |
 | **Alias** | Another word for a setting, such as `'kelvin'` for `colorTemperature`. It finds the id; it is not a second API. |
 
@@ -74,7 +75,7 @@ resolveCameraControl('codec') // 'videoFormat'
 | `range` | `{ minimum, maximum, step }`, for a setting on a numeric scale such as `audioLevel`. |
 | `writable`, `enabled` | Disable the row unless both are true. |
 
-[`CameraControlState`](/slate/reference/types#cameracontrolstate) has every field.
+[`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) has every field.
 
 Capabilities are an observation, not a fixed list for a model. Changing the exposure mode, the photo/video mode or the video format can add, remove or re-list other settings. Read `getCapabilities()` again after such a change, or when the camera [says something moved](/slate/guides/events):
 
@@ -147,7 +148,7 @@ The audio level scale is the camera's own, so read `range` or `allowedValues` be
 
 ## Shutter speed and shutter angle
 
-`shutterSpeed` is one setting whether the camera counts in seconds or in degrees. Its state carries `exposureTime`, the value as data, an [`ExposureTime`](/slate/reference/types#exposuretime):
+`shutterSpeed` is one setting whether the camera counts in seconds or in degrees. Its state carries `exposureTime`, the value as data, an [`ExposureTime`](/slate/reference/types-setting-values#exposuretime):
 
 ```typescript
 type ExposureTime =
@@ -297,7 +298,7 @@ const label = (id: CameraControlId) =>
     cameraControlDefinitions[id].label
 ```
 
-Useful types from either import: [`CameraCapabilities`](/slate/reference/types#cameracapabilities), `CameraControlState`, `CameraControlId`, [`CameraControlInputs`](/slate/reference/types#cameracontrolinputs) (what `setControl` accepts per id), and [`SettingValue<'iso'>`](/slate/reference/types#settingvalue) and [`SettingInput<'iso'>`](/slate/reference/types#settinginput) (what a typed getter returns and a typed setter accepts). [Types](/slate/reference/types) has them all.
+Useful types from either import: [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities), `CameraControlState`, `CameraControlId`, [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) (what `setControl` accepts per id), and [`SettingValue<'iso'>`](/slate/reference/types-setting-values#settingvalue) and [`SettingInput<'iso'>`](/slate/reference/types-setting-values#settinginput) (what a typed getter returns and a typed setter accepts). [Types](/slate/reference/types) has them all.
 
 <CardGroup cols={2}>
 <Card title="Settings reference" icon="list" href="/slate/reference/settings">

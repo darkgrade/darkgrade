@@ -1,0 +1,131 @@
+---
+title: "Control a Canon camera from your computer"
+seoTitle: "Control a Canon EOS camera from a computer over USB"
+sidebarTitle: "Canon"
+description: "How to control a Canon EOS camera from a computer with Darkgrade, without EOS Utility or the EDSDK: the 52 supported EOS R, DSLR and Rebel models, what works and what does not yet, Wi-Fi, and Canon's own words for each setting."
+---
+
+Darkgrade controls 52 Canon EOS cameras from a computer over USB: the EOS R mirrorless bodies, and DSLRs from the EOS 5D Mark II and EOS 50D to the Rebel line. It is the longest list of the three brands. Darkgrade talks to a Canon directly, so it needs neither EOS Utility nor Canon's SDK.
+
+## Before you plug in a Canon
+
+A Canon has no USB mode to set. Two things matter:
+
+- **Quit EOS Utility.** Only one program can hold a camera over USB, and Canon's own app takes it when it is open.
+- **Put the photo/movie lever at Photo** to take photos, on a body that has one. A camera with the lever at Movie refuses the shutter.
+
+Then connect it with a USB cable that carries data and switch it on. On a Mac, macOS itself may hold the camera: [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device) has the fix for each product.
+
+## Supported Canon cameras
+
+All 52 work in [Studio](/studio), [MCP](/ai), the [CLI](/cli) and [Slate](/slate). A Rebel is listed under its EOS number, with the Rebel name in brackets.
+
+<CameraSeries models="EOS R | EOS RP | EOS R1 | EOS R3 | EOS R5 | EOS R5 Mark II | EOS R6 | EOS R6 Mark II | EOS R6 Mark III | EOS R8 | EOS R8 Mark II | EOS R7 | EOS R10 | EOS R50 | EOS R50 V | EOS R100 | EOS-1D Mark IV | EOS-1D X | EOS-1D X Mark II | EOS-1D X Mark III | EOS 5D Mark II | EOS 5D Mark III | EOS 5D Mark IV | EOS 5DS | EOS 5DS R | EOS 6D | EOS 6D Mark II | EOS 7D | EOS 7D Mark II | EOS 50D | EOS 60D | EOS 70D | EOS 77D | EOS 80D | EOS 90D | EOS 100D (Rebel SL1) | EOS 200D (Rebel SL2) | EOS 250D (Rebel SL3) | EOS 500D (Rebel T1i) | EOS 550D (Rebel T2i) | EOS 600D (Rebel T3i) | EOS 650D (Rebel T4i) | EOS 700D (Rebel T5i) | EOS 750D (Rebel T6i) | EOS 760D (Rebel T6s) | EOS 800D (Rebel T7i) | EOS 850D (Rebel T8i) | EOS 1100D (Rebel T3) | EOS 1200D (Rebel T5) | EOS 1300D (Rebel T6) | EOS 2000D (Rebel T7, 1500D) | EOS 4000D (Rebel T100)" />
+
+A Canon that is not here still gets the Canon driver when you plug it in: [try it](/slate/getting_started/camera-compatibility#if-your-camera-isnt-listed). The [full list](/slate/getting_started/camera-compatibility) has a search box and the other two brands.
+
+## What a Canon can do
+
+Settings, autofocus, focus on a point, manual focus steps, photos, live view, video, card files and the battery all work. A Canon also has [eye selection](/functionality/focus#eye-selection) and its own [Continuous AF](/functionality/focus#continuous-af), which keeps the lens roughly in focus before you press.
+
+Four things are not there on a Canon:
+
+| Not on Canon | Why |
+| --- | --- |
+| [Flash](/functionality/photos#flash) | Not supported yet. |
+| [Picture profile](/functionality/color#picture-profile) | Canon Log can't be set over USB. |
+| [Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length) | Sony only. A Canon can [start and stop](/functionality/zoom#start-zooming) a power zoom. |
+| The camera's on-screen display in live view | Sony only. |
+
+### Good to know
+
+- Darkgrade keeps a Canon awake while it is connected. In Slate, `new Camera({ keepAlive: false })` turns this off.
+- Photo formats combine a type and a size, as in `RAW+L` or `cRAW+M1`.
+- A video format is one value for size, rate, file type and compression together, such as `4K 23.98 fps · MP4 · IPB (Standard)`.
+- Live-view quality is `High` (960×640 on an EOS R6 Mark III) or `Low` (480×320).
+- Manual focus steps turn live view on, and never report `atLimit`.
+- A Canon does not say whether autofocus found focus, so [autofocus](/functionality/focus#autofocus) reports `unknown`.
+- The battery is a coarse level, such as `low` or `full`, not a percentage.
+- Image stabilisation is the lens's IS setting, so it appears only when the camera reports one.
+- The audio level runs from 0 to 63, and has so far been read-only.
+- Power zoom appears only when a power-zoom lens or adapter reports its zoom position. Darkgrade has not yet run it on one.
+
+## Wi-Fi
+
+Studio, MCP and the CLI reach a Canon over USB only. From Slate, a Canon also connects over Wi-Fi or Ethernet with PTP/IP, the network form of the same protocol: give `IPTransport` the camera's address and tell Slate the brand with `vendorId: VendorIDs.CANON`. Support over a network is partial. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
+
+Darkgrade uses neither of Canon's own interfaces, the EDSDK library or the CCAPI web API. [How Slate compares](/slate/getting_started/compared) sets them side by side.
+
+## Canon's words
+
+Darkgrade uses one name per setting on every brand. These are the Canon words for them:
+
+| Canon says | In Darkgrade |
+| --- | --- |
+| Picture Style | [Look](/functionality/color#look) |
+| One-Shot, AI Servo, Movie Servo AF | [Focus modes](/functionality/focus#focus-mode) |
+| AF method | [Focus area](/functionality/focus#focus-area) |
+| Continuous AF | [Continuous AF](/functionality/focus#continuous-af) |
+| Lens IS | [Image stabilisation](/functionality/zoom#image-stabilisation) |
+| Movie rec size | [Video quality](/functionality/video#video-quality) |
+| Digital teleconverter | [Digital zoom](/functionality/zoom#digital-zoom) |
+| Rebel T7i, Rebel SL3 and so on | The EOS number: 800D, 250D |
+
+The [Vocabulary](/slate/getting_started/vocabulary) has the rest.
+
+## First steps with a Canon
+
+With EOS Utility closed and the camera plugged in, choose RAW with a large JPEG and take a photo.
+
+<CodeGroup>
+```text Studio
+Open Studio. The camera's name replaces
+"No camera" above the picture.
+
+In the sidebar, choose the photo format,
+then press Return to take a photo.
+```
+
+```text MCP
+Ask Claude: “What photo formats does this camera offer?
+Set RAW plus large JPEG and take a photo.”
+→ camera_get_capabilities {}
+→ camera_set_photo_format {"value": "RAW+L"}
+→ camera_take_photo {}
+```
+
+```bash CLI
+npx darkgrade doctor
+npx darkgrade camera set-photo-format RAW+L
+npx darkgrade camera take-photo
+```
+
+```typescript Slate
+import { Camera } from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+try {
+    console.log(await camera.setPhotoFormat('RAW+L'))
+    const photo = await camera.takePhoto()
+    console.log(photo.name)
+} finally {
+    await camera.disconnect()
+}
+```
+</CodeGroup>
+
+Each product has a quickstart: [Studio](/studio), [MCP](/ai), [CLI](/cli) and [Slate](/slate/getting_started/quickstart).
+
+## Canon PTP reference
+
+Over USB, Slate speaks standard PTP plus Canon's EOS extensions. A Canon is put into remote mode with `CanonSetRemoteMode` when it connects, and reports changes in batches that the computer asks for with `CanonGetEventData`. Canon's USB vendor ID is `04a9`.
+
+<CardGroup cols={2}>
+  <Card title="Canon properties" icon="sliders-horizontal" href="/slate/ptp-reference/vendors/canon/canon-property-definitions">Every Canon device property, with its code and values.</Card>
+  <Card title="Canon operations" icon="terminal" href="/slate/ptp-reference/vendors/canon/canon-operation-definitions">The EOS operations, from remote release to live view.</Card>
+  <Card title="Canon events" icon="bell" href="/slate/ptp-reference/vendors/canon/canon-event-definitions">What a Canon reports, and how it is read.</Card>
+  <Card title="Canon response codes" icon="circle-alert" href="/slate/ptp-reference/vendors/canon/canon-response-definitions">Canon's own response codes.</Card>
+</CardGroup>
+
+Other brands: [Sony](/cameras/sony) and [Nikon](/cameras/nikon).

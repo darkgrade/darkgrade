@@ -1,11 +1,12 @@
 ---
 title: "Video"
+seoTitle: "Start and stop camera video recording from your computer"
 description: "Start and stop recording with the finished clip confirmed on the card, and the video format, quality, frame rate and sound settings."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Start a recording, stop it, and get the finished clip from the card. The settings below decide what is recorded.
+Start a recording on a Sony, Canon or Nikon camera from your computer, stop it, and get the finished clip from the card. The settings below decide what is recorded.
 
 Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
@@ -88,7 +89,7 @@ const clip = await camera.stopRecording()
 
 <Accordion title="What you get back">
 
-Slate returns a [`Clip`](/slate/reference/types#clip). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`Clip`](/slate/reference/types-results#clip). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`mediaId`** · `string`<br/>The clip's id on the card, the same one [the file list](/functionality/media#list-photos-and-clips) gives it.
 - **`name`** · `string`<br/>The file name on the card, such as `C0001.MP4`.

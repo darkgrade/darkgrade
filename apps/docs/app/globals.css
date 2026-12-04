@@ -17,6 +17,9 @@
     --radius-xl: 12px;
     --radius-2xl: 16px;
     --radius-3xl: 24px;
+    /* next/font's faces (app/layout.tsx). The theme's own @font-face rules for these names are never fetched. */
+    --font-sans: var(--font-site-sans), ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-sans);
     --font-mono: var(--font-site-mono), ui-monospace, monospace;
     --color-primary: var(--brand);
     --color-primary-light: #f5cd8a;
@@ -84,6 +87,7 @@
     --input: var(--hair);
     --ring: var(--g900);
     --radius: 0.75rem;
+    --font-sans: var(--font-site-sans), ui-sans-serif, system-ui, sans-serif;
     --font-mono: var(--font-site-mono), ui-monospace, monospace;
     color-scheme: light;
 }

@@ -1,17 +1,20 @@
 ---
 title: "Nikon live view dataset"
+seoTitle: "Nikon PTP live view dataset: fields and types"
 sidebarTitle: "NikonLiveViewDataset"
-description: "Nikon LiveViewObject DataSet (with version), Nikon PTP Reference §9.7.1. Fields and types as Slate decodes them."
+description: "What Nikon GetLiveViewImageEx (0x9428) returns with each live view JPEG: picture and display sizes, focus state, the AF frame, and video time and audio levels."
 eyebrow: "For developers"
 ---
 
-All multi-byte values are big-endian on every transport; the specification does not say so, but it was determined empirically.
+The JPEG follows this header in the same data phase.
 
 Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `NikonLiveViewDataset` object below.
 
 **Used by** [GetLiveViewImageEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428)
 
 ## NikonLiveViewDataset
+
+Nikon LiveViewObject DataSet (with version), Nikon PTP Reference §9.7.1. All multi-byte values are big-endian on every transport; the specification does not say so, but it was determined empirically.
 
 | Field | Type |
 | --- | --- |

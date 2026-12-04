@@ -1,7 +1,8 @@
 ---
 title: "Event types"
+seoTitle: "PTP event definition types in Slate (TypeScript)"
 sidebarTitle: "Event"
-description: "The shape of an event definition and its parameters, and the small event emitter Slate uses in Node and browsers."
+description: "The TypeScript shape of a PTP event definition and its parameters, as in ObjectAdded (0x4002), and the small event emitter Slate uses in Node and browsers."
 eyebrow: "For developers"
 ---
 
@@ -10,6 +11,10 @@ These are the TypeScript types in `ptp/types/event.ts` of Slate's source. Every 
 ```typescript
 import type { EventParameter } from '@darkgrade/slate/protocol'
 ```
+
+Every entry on an event page of this reference is one `EventDefinition`, and [`session.on()` and `session.off()`](/slate/guides/protocol#listen-to-raw-events) take one with a handler. `parameters` holds up to three `EventParameter`s in the order the camera sends them, each with the codec that decodes it; the handler receives the decoded parameters. `EventEmitter` has nothing to do with PTP codes: it is the emitter Slate uses so that the same code runs in Node.js and in a browser. Most code never handles an `EventDefinition`: Slate turns the events it needs into the two [`Camera` events](/slate/guides/events), `settingsChanged` and `mediaAdded`.
+
+For example, [ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002) (`0x4002`) is defined with one parameter: `ObjectHandle`.
 
 ## EventParameter
 

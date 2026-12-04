@@ -1,14 +1,15 @@
 ---
 title: "Slate quickstart"
+seoTitle: "Slate quickstart: control a camera from TypeScript"
 sidebarTitle: "Quickstart"
-description: "Take your first photo from TypeScript with Slate in a few minutes, then tour settings, focus, live view, video, card files, events and errors."
+description: "Slate (@darkgrade/slate) is a TypeScript library that controls Sony, Canon and Nikon cameras. Take your first photo in a few minutes, then tour settings, focus, live view, video, card files, events and errors."
 eyebrow: "For developers"
 ---
 
-Take a photo from TypeScript with one short script, then tour the rest of the [`Camera`](/slate/getting_started/camera) class. The same code runs on every supported Sony, Canon and Nikon.
+Slate (`@darkgrade/slate`) is a TypeScript library that controls Sony, Canon and Nikon cameras in the cameras' own protocol, [PTP](/slate/getting_started/what-is-ptp), over USB or [Wi-Fi](/slate/getting_started/ptp-ip): one API for all three brands. On this page you take a photo from TypeScript with one short script, then tour the rest of the [`Camera`](/slate/getting_started/camera) class. The same code runs on every supported Sony, Canon and Nikon.
 
 <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
-  Six verified cameras, and the Sony, Canon and Nikon bodies expected to work. Check yours.
+  Darkgrade works with 97 Sony, Canon and Nikon cameras. Find yours.
 </Card>
 
 <AgentSetup product="slate" />
@@ -85,6 +86,8 @@ console.log(lens?.name, lens?.focalLengthMillimetres)
 
 [What the camera can do](/functionality/connection#what-the-camera-can-do) · [`getCapabilities`](/slate/getting_started/camera#getcapabilities)
 
+<span id="settings" />
+
 ### Change settings
 
 Each of the 33 settings has a typed getter and setter. A value has one spelling on every brand, and a setter resolves to the value the camera read back.
@@ -111,6 +114,8 @@ console.log(await camera.zoomTo(35)) // power zoom: where it landed, mm
 
 [Focus](/functionality/focus) · [Zoom](/functionality/zoom) · [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint) · [`zoomTo`](/slate/getting_started/camera#zoomto)
 
+<span id="live-view" />
+
 ### Read live view
 
 Each call waits for the camera's next frame, so a loop never asks faster than the camera makes them.
@@ -122,6 +127,8 @@ console.log(focusFrames) // the camera's focus boxes, 0–1
 ```
 
 [Read a live-view frame](/functionality/live-view#read-a-live-view-frame) · [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe)
+
+<span id="video" />
 
 ### Record video
 
@@ -150,6 +157,8 @@ if (newest) {
 
 [Files on the card](/functionality/media) · [`listMedia`](/slate/getting_started/camera#listmedia) · [`downloadMedia`](/slate/getting_started/camera#downloadmedia)
 
+<span id="events" />
+
 ### React to the camera
 
 Two events say when to read again: a setting changed on the camera, or a new file landed on the card.
@@ -163,6 +172,8 @@ camera.on('mediaAdded', async () => {
 ```
 
 [Events](/functionality/connection#events) · [Camera events](/slate/guides/events) · [`on`](/slate/getting_started/camera#on)
+
+<span id="when-something-fails" />
 
 ### Handle errors
 

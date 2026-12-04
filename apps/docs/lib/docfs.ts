@@ -21,6 +21,10 @@ function fs() {
                 } catch {}
             }
         }
+        // The agent skill is a file of its own beside the pages.
+        try {
+            files.set('/skill.md', readFileSync(join(ROOT, 'skill.md'), 'utf8'))
+        } catch {}
     }
     return files
 }

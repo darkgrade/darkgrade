@@ -11,12 +11,15 @@ import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import { AGENT_PROMPTS, type AgentProduct } from './agent-prompts'
-import { config, hrefOf, navFor, navPages, ORIGIN, ROOT } from './config'
+import { hrefOf, navFor, navPages, ORIGIN, ROOT, type NavPage } from './config'
+import { lastModified } from './dates'
 
 export interface Page {
     path: string
     href: string
     title: string
+    /** The title for search results and link previews, when it differs from the h1 (`title`). */
+    seoTitle?: string
     description?: string
     sidebarTitle?: string
     frontmatter: Record<string, unknown>
@@ -56,6 +59,7 @@ export function loadPage(path: string): Page | null {
             path,
             href: hrefOf(path),
             title: String(data.title ?? path.split('/').pop()),
+            seoTitle: data.seoTitle ? String(data.seoTitle) : undefined,
             description: data.description ? String(data.description) : undefined,
             sidebarTitle: data.sidebarTitle ? String(data.sidebarTitle) : undefined,
             frontmatter: data,
@@ -199,16 +203,39 @@ const para = (text: string, url?: string): Paragraph => ({
         : [{ type: 'text', value: text }],
 })
 
-function lower(nodes: RootContent[]): RootContent[] {
+const code = (value: string): RootContent => ({ type: 'inlineCode', value })
+const words = (value: string): RootContent => ({ type: 'text', value })
+
+/** Where `lower` is in the page: the heading it is under, and the step it is on inside `<Steps>`. */
+interface Place {
+    /** The depth of the heading above (1 is the page's title). */
+    depth: number
+    step: number
+    /** Search keeps titled blocks (accordions, tabs) below h3, so they stay inside their section. */
+    flat?: boolean
+}
+
+function lower(nodes: RootContent[], at: Place = { depth: 1, step: 0 }): RootContent[] {
     const out: RootContent[] = []
     for (const node of nodes as Jsx[]) {
         if (node.type !== 'mdxJsxFlowElement' && node.type !== 'mdxJsxTextElement') {
-            if (node.children) node.children = lower(node.children)
+            if (node.type === 'heading') at.depth = (node as Heading).depth
+            if (node.children) node.children = lower(node.children, { ...at })
             out.push(node)
             continue
         }
         const name = node.name ?? ''
-        const kids = lower(node.children ?? [])
+        // A titled block's heading sits one level below the heading it is under, and its own content below that.
+        const titled = ['Tab', 'Accordion', 'Step', 'Expandable'].includes(name) && attr(node, 'title')
+        const depth = !titled
+            ? at.depth
+            : name === 'Step'
+              ? Math.min(6, Math.max(4, at.depth + 1))
+              : at.flat
+                ? 5
+                : Math.min(6, Math.max(3, at.depth + 1))
+        if (name === 'Step') at.step++
+        const kids = lower(node.children ?? [], { ...at, depth, step: 0 })
         if (CALLOUTS[name])
             out.push(
                 quote([
@@ -309,8 +336,8 @@ function lower(nodes: RootContent[]): RootContent[] {
                     ? [
                           {
                               type: 'heading',
-                              depth: name === 'Step' ? 4 : 5,
-                              children: [{ type: 'text', value: title }],
+                              depth,
+                              children: [words(name === 'Step' ? `${at.step}. ${title}` : title)],
                           } as Heading,
                       ]
                     : []),
@@ -319,9 +346,30 @@ function lower(nodes: RootContent[]): RootContent[] {
         } else if (name === 'br') {
             out.push({ type: 'text', value: ' ' } as RootContent)
         } else if (name === 'ParamField' || name === 'ResponseField') {
-            const field = attr(node, 'path') ?? attr(node, 'query') ?? attr(node, 'body') ?? attr(node, 'name') ?? ''
+            // **`name`** · `type` · required · default `x`: the type and default as code, so `<` and `|` stay as written.
+            const field =
+                attr(node, 'path') ??
+                attr(node, 'query') ??
+                attr(node, 'body') ??
+                attr(node, 'header') ??
+                attr(node, 'name') ??
+                ''
             const type = attr(node, 'type')
-            out.push(para(`${field}${type ? ` (${type})` : ''}`), ...kids)
+            const fallback = attr(node, 'default')
+            out.push(
+                {
+                    type: 'paragraph',
+                    children: [
+                        { type: 'strong', children: [code(field)] },
+                        ...(type ? [words(' · '), code(type)] : []),
+                        ...(node.attributes?.some(a => 'name' in a && a.name === 'required')
+                            ? [words(' · required')]
+                            : []),
+                        ...(fallback !== undefined ? [words(' · default '), code(fallback)] : []),
+                    ],
+                } as Paragraph,
+                ...kids
+            )
         } else out.push(...kids)
     }
     return out
@@ -330,8 +378,9 @@ function lower(nodes: RootContent[]): RootContent[] {
 // Two quotes in a row stay two quotes (a card group's cards), not one run-together quote.
 const apart = (left: { type: string }, right: { type: string }) =>
     left.type === 'blockquote' && right.type === 'blockquote' ? 1 : undefined
+// Table cells are not padded to line up: the padding is a tenth of a page's bytes and says nothing to a reader of markdown.
 const stringify = unified()
-    .use(remarkGfm)
+    .use(remarkGfm, { tablePipeAlign: false })
     .use(remarkStringify, { bullet: '-', fences: true, rule: '-', join: [apart] })
 
 export function markdownBody(page: Page): string {
@@ -346,9 +395,25 @@ export function markdownBody(page: Page): string {
 
 export const INDEX_NOTE = `> ## Documentation Index\n> Fetch the complete documentation index at: ${ORIGIN}/llms.txt\n> Use this file to discover all available pages before exploring further.`
 
+/**
+ * A page for an agent: YAML frontmatter (the address to cite is `url`, the page itself, never this `.md` copy), the
+ * title and description, then where the index is, then the page.
+ */
 export function pageMarkdown(page: Page): string {
+    const updated = lastModified(page.path)?.slice(0, 10)
+    const front = [
+        '---',
+        `title: ${JSON.stringify(page.title)}`,
+        page.description && `description: ${JSON.stringify(page.description)}`,
+        `url: ${ORIGIN}${page.href}`,
+        updated && `last_updated: ${updated}`,
+        `docs_index: ${ORIGIN}/llms.txt`,
+        '---',
+    ]
+        .filter(Boolean)
+        .join('\n')
     const head = [`# ${page.title}`, page.description && `> ${page.description}`].filter(Boolean).join('\n\n')
-    return `${INDEX_NOTE}\n\n${head}\n\n${markdownBody(page)}\n`
+    return `${front}\n\n${head}\n\n${INDEX_NOTE}\n\n${markdownBody(page)}\n`
 }
 
 /** Pages in navigation order, then any page not listed (they are still served and searchable). */
@@ -358,28 +423,161 @@ export function orderedPages(): Page[] {
     return [...listed, ...rest].map(loadPage).filter((p): p is Page => !!p)
 }
 
-export function llmsTxt(): string {
-    const lines = navPages
-        .map(n => loadPage(n.path))
-        .filter((p): p is Page => !!p)
-        .map(p => `- [${p.title}](${ORIGIN}/${p.path}.md)${p.description ? `: ${p.description}` : ''}`)
-    return `# ${config.name}\n\n${lines.join('\n')}\n`
+// llms.txt and llms-full.txt: what a coding agent reads first. Structured as https://llmstxt.org asks: a title, a
+// summary in a blockquote, notes, then one H2 per part of the site with a link per page, the skippable ones last
+// under "Optional".
+
+/** What Darkgrade is, in one sentence: the same sentence the main site's llms.txt opens with. */
+const DEFINITION =
+    'Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos, live view, video and the files on the card.'
+
+/** The four products in their fixed order, by the folder their pages are in, with their one line. */
+const PRODUCTS: { name: string; folder: string; line: string }[] = [
+    {
+        name: 'Studio',
+        folder: 'studio',
+        line: 'for creatives: the Mac app, with the live picture, every setting, the shutter and voice control.',
+    },
+    {
+        name: 'MCP',
+        folder: 'ai',
+        line: 'for AI directors: `camera_` tools that let Claude, Cursor or any MCP app direct the camera. Three ways to serve them: Studio (Mac, no code), one CLI command (`npx -y darkgrade mcp`), or your own server written with Slate.',
+    },
+    { name: 'CLI', folder: 'cli', line: 'for hackers: the `darkgrade` command, for scripts, cron and automations.' },
+    {
+        name: 'Slate',
+        folder: 'slate',
+        line: 'for developers: the TypeScript library `@darkgrade/slate`, with every control. Studio, MCP and the CLI run on it.',
+    },
+]
+
+const CAMERAS = `It works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nikon): ${ORIGIN}/slate/getting_started/camera-compatibility`
+
+const isTable = (path: string) => path.includes('/ptp-reference/') && !path.endsWith('/ptp-reference/index')
+/** Reference: every method, setting, type and word, and the PTP background. Long, and read one entry at a time. */
+const isReference = (n: NavPage) =>
+    /reference$/i.test(n.groups[0] ?? '') ||
+    n.path.startsWith('slate/reference/') ||
+    ['slate/getting_started/vocabulary', 'overview/glossary'].includes(n.path)
+
+/**
+ * Every page, as the sitemap has them: in navigation order, then any page the navigation does not list yet, under
+ * the product whose folder it is in.
+ */
+function sitePages(): NavPage[] {
+    const listed = new Set(navPages.map(n => n.path))
+    const rest = allPaths()
+        .filter(path => !listed.has(path))
+        .map(path => ({
+            path,
+            product: PRODUCTS.find(p => p.folder === path.split('/')[0])?.name ?? 'Docs',
+            groups: [],
+        }))
+    return [...navPages, ...rest]
 }
 
+const link = (p: Page) => `- [${p.title}](${ORIGIN}${hrefOf(p.path)}.md)${p.description ? `: ${p.description}` : ''}`
+const loaded = (list: NavPage[]) => list.map(n => loadPage(n.path)).filter((p): p is Page => !!p)
+
+/** The parts of the site in order: Overview, What you can control, each product, then the PTP tables. */
+function parts(): { title: string; pages: NavPage[] }[] {
+    const named = new Set(PRODUCTS.map(p => p.name))
+    const all = sitePages()
+    const rest = all.filter(n => !isTable(n.path))
+    const shared = rest.filter(n => !named.has(n.product))
+    return [
+        { title: 'Overview', pages: shared.filter(n => n.groups[0] !== 'Functionality') },
+        { title: 'What you can control', pages: shared.filter(n => n.groups[0] === 'Functionality') },
+        ...PRODUCTS.map(p => ({ title: p.name, pages: rest.filter(n => n.product === p.name) })),
+        { title: 'Optional', pages: all.filter(n => isTable(n.path)) },
+    ].filter(part => part.pages.length)
+}
+
+export function llmsTxt(): string {
+    const summary = [DEFINITION, CAMERAS, 'Four products:', ...PRODUCTS.map(p => `- ${p.name}, ${p.line}`)]
+    const notes = [
+        `Every page has a markdown copy: add \`.md\` to its address, or ask for the page with \`Accept: text/markdown\`. The docs' own MCP server (search and read these pages; it does not run a camera) is at ${ORIGIN}/mcp. The guides in one file: ${ORIGIN}/llms-full.txt. One product in full: ${PRODUCTS.map(p => `${ORIGIN}/${p.folder}/llms-full.txt`).join(', ')}.`,
+        `\`darkgrade mcp\` ships in the next release of the CLI; until then it runs from the repository, as ${ORIGIN}/cli/mcp says.`,
+    ]
+    const sections = parts().map(part => {
+        const note =
+            part.title === 'Optional'
+                ? 'The PTP reference tables: every operation, property, event, response and format code Slate knows, one page each. Skip them unless you need a code.\n\n'
+                : ''
+        return `## ${part.title}\n\n${note}${loaded(part.pages).map(link).join('\n')}`
+    })
+    return `# Darkgrade\n\n${summary.map(l => `> ${l}`).join('\n')}\n\n${notes.join('\n\n')}\n\n${sections.join('\n\n')}\n`
+}
+
+const full = (p: Page) =>
+    `# ${p.title}\nSource: ${ORIGIN}${p.href}\n\n${p.description ? `${p.description}\n\n` : ''}${markdownBody(p)}`
+
+const linked = (title: string, note: string, pages: Page[]) =>
+    pages.length ? `\n\n\n# ${title}\n\n${note}\n\n${pages.map(link).join('\n')}` : ''
+
+/** The guides in full. The references and the PTP code tables (most of the site by size) are links, read on demand. */
 export function llmsFullTxt(): string {
-    // The guides and API reference in full; the PTP code tables (most of the site by size) as links, read on demand.
-    const pages = navPages.map(n => loadPage(n.path)).filter((p): p is Page => !!p)
-    const tables = (p: Page) => p.path.includes('/ptp-reference/') && !p.path.endsWith('/ptp-reference/index')
-    const parts = pages
-        .filter(p => !tables(p))
-        .map(
-            p =>
-                `# ${p.title}\nSource: ${ORIGIN}${p.href}\n\n${p.description ? `${p.description}\n\n` : ''}${markdownBody(p)}`
-        )
-    const links = pages
-        .filter(tables)
-        .map(p => `- [${p.title}](${ORIGIN}${p.href}.md)${p.description ? `: ${p.description}` : ''}`)
-    return `# ${config.name}\n\n${parts.join('\n\n\n')}\n\n\n# PTP reference tables\n\nEvery code Slate knows, one page each as markdown:\n\n${links.join('\n')}\n`
+    const all = sitePages()
+    const pages = all.filter(n => !isTable(n.path))
+    const guides = loaded(pages.filter(n => !isReference(n)))
+    return (
+        `# Darkgrade\n\n> ${DEFINITION}\n\n${CAMERAS}\n\nThis file holds the guides in full. The references are linked at the end, and each product's pages are also in one file: ${PRODUCTS.map(p => `${ORIGIN}/${p.folder}/llms-full.txt`).join(', ')}.\n\n\n` +
+        guides.map(full).join('\n\n\n') +
+        linked(
+            'References',
+            'Every tool, command, method, setting, type and word, one page each as markdown:',
+            loaded(pages.filter(isReference))
+        ) +
+        linked(
+            'PTP reference tables',
+            'Every code Slate knows, one page each as markdown:',
+            loaded(all.filter(n => isTable(n.path)))
+        ) +
+        '\n'
+    )
+}
+
+/** The folders that have a file of their own at `/<folder>/llms-full.txt`. */
+export const fullTextProducts = () => PRODUCTS.map(p => p.folder)
+
+/** How large a product's file may grow before its reference pages are linked instead of included. */
+const ROOM = 250_000
+
+/**
+ * One product's pages in full, for an agent working in that product: its guides, then as much of its reference as
+ * fits in 250 kB, in navigation order. Reference pages that do not fit (most of Slate's generated API reference) and
+ * the PTP tables are links.
+ */
+export function productFullTxt(folder: string): string | null {
+    const product = PRODUCTS.find(p => p.folder === folder)
+    if (!product) return null
+    const all = sitePages().filter(n => n.product === product.name)
+    const pages = all
+        .filter(n => !isTable(n.path))
+        .flatMap(n => loaded([n]).map(page => ({ page, text: full(page), reference: isReference(n) })))
+    let size = pages.filter(p => !p.reference).reduce((sum, p) => sum + Buffer.byteLength(p.text), 0)
+    const long = new Set<string>()
+    for (const p of pages.filter(p => p.reference)) {
+        const bytes = Buffer.byteLength(p.text)
+        if (size + bytes > ROOM) long.add(p.page.path)
+        else size += bytes
+    }
+    const short = pages.filter(p => !long.has(p.page.path))
+    return (
+        `# Darkgrade ${product.name}\n\n> ${DEFINITION}\n\n${product.name} is ${product.line}\n\n${CAMERAS}\n\nEvery page: ${ORIGIN}/llms.txt. The guides for all four products: ${ORIGIN}/llms-full.txt.\n\n\n` +
+        short.map(p => p.text).join('\n\n\n') +
+        linked(
+            'More reference',
+            'Not included here for their length, one page each as markdown:',
+            pages.filter(p => long.has(p.page.path)).map(p => p.page)
+        ) +
+        linked(
+            'PTP reference tables',
+            'Every code Slate knows, one page each as markdown:',
+            loaded(all.filter(n => isTable(n.path)))
+        ) +
+        '\n'
+    )
 }
 
 /** A node's words for search: cells, rows and list items kept apart, so words at their edges are not fused. */
@@ -404,7 +602,7 @@ export function sections(page: Page): Section[] {
     const nav = navFor(page.path)
     const trail = [nav?.product, ...(nav?.groups ?? [])].filter((x): x is string => !!x)
     const tree = parse(page.body)
-    tree.children = lower(tree.children)
+    tree.children = lower(tree.children, { depth: 1, step: 0, flat: true })
     const slug = slugger()
     const out: Section[] = [{ id: page.path, href: page.href, page: page.title, trail, text: page.description ?? '' }]
     for (const node of tree.children) {

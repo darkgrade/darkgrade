@@ -1,12 +1,26 @@
 ---
 title: "Connect your AI app"
-description: "Exact setup for adding Darkgrade's camera tools to Claude Code, Claude Desktop, Cursor, VS Code or any MCP app, and how to check the connection."
+seoTitle: "Add the camera MCP server to Claude, Cursor or VS Code"
+description: "Add Darkgrade's camera MCP server to Claude Code, Claude Desktop, Cursor, VS Code or any MCP app, with Studio or one command, and check the connection."
 eyebrow: "For AI directors"
 ---
 
-Add Darkgrade to your AI app once, and the camera tools are there in every conversation while Studio is open.
+Add Darkgrade's camera MCP server to Claude Code, Claude Desktop, Cursor or VS Code once, and the camera tools are there in every conversation. With Darkgrade Studio open, the server's address is `http://127.0.0.1:7461/mcp`. Without Studio, your app starts the server itself with one command, `npx -y darkgrade mcp`.
 
 ## Before you start
+
+Pick what serves the tools. Each app's section below has both entries.
+
+| | With Studio | Without Studio: one command |
+| --- | --- | --- |
+| **What it is** | The Mac app serves the tools while it is open | The [Darkgrade CLI](/cli/mcp) serves them; your AI app starts it |
+| **You need** | A Mac with [Darkgrade Studio](/studio) | [Node.js](https://nodejs.org) 22.18 or newer, on macOS or Linux |
+| **Your app is given** | The address `http://127.0.0.1:7461/mcp` | The command `npx` with the arguments `-y darkgrade mcp` |
+| **Server name in the examples** | `darkgrade-studio` | `darkgrade` |
+
+Use one or the other for a camera, not both at once: only one program can hold a camera over USB. Developers can also [write their own server](/ai/server#write-the-server) with Slate.
+
+### With Studio
 
 In Studio, open **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>) and turn on **Let AI apps control the camera**. It is off until you turn it on, and Studio remembers your choice. Studio then serves the tools here:
 
@@ -17,6 +31,22 @@ In Studio, open **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd
 | **Sign-in** | None |
 | **Reachable from** | Apps on the same Mac as Studio only |
 | **Server name** | `darkgrade-studio` in the examples below. Any name works. |
+
+### Without Studio
+
+Plug the camera in over USB, switch it on, and quit Studio and the maker's own utility. There is nothing to turn on: your AI app starts `npx -y darkgrade mcp` when it needs the tools, and the server opens the attached camera on first use.
+
+| | |
+| --- | --- |
+| **Command** | `npx`, with the arguments `-y darkgrade mcp` |
+| **Transport** | stdio: the app starts the server and talks to it directly |
+| **Sign-in** | None |
+| **Files** | Photos sent to the computer and downloads are saved in `Pictures/Darkgrade` in your home folder. `--output <folder>` changes it. |
+| **Several cameras** | Add `--camera VID:PID` to choose one. [Serve your camera to an AI app](/cli/mcp#flags) has both flags. |
+
+<Note>
+  `darkgrade mcp` ships in the next release of the CLI. Until then, run it from the repository: [Install Slate](/slate/getting_started/installation) builds it.
+</Note>
 
 ## Add Darkgrade
 
@@ -36,7 +66,13 @@ claude mcp add --scope user --transport http \
   darkgrade-studio http://127.0.0.1:7461/mcp
 ```
 
-Check it with `claude mcp list`, or type `/mcp` inside Claude Code. To take it out again, run `claude mcp remove darkgrade-studio`.
+Without Studio, add the one-command server instead:
+
+```bash
+claude mcp add darkgrade -- npx -y darkgrade mcp
+```
+
+Check it with `claude mcp list`, or type `/mcp` inside Claude Code. To take it out again, run `claude mcp remove darkgrade-studio` (or `claude mcp remove darkgrade`).
 
 ### Claude Desktop
 
@@ -69,8 +105,22 @@ Claude Desktop's config file starts each server as a command, and has no entry f
     }
     ```
   </Step>
+  <Step title="Or, without Studio">
+    Add this entry instead. Claude starts the server itself, so no relay is needed.
+
+    ```json
+    {
+      "mcpServers": {
+        "darkgrade": {
+          "command": "npx",
+          "args": ["-y", "darkgrade", "mcp"]
+        }
+      }
+    }
+    ```
+  </Step>
   <Step title="Restart Claude">
-    Quit Claude Desktop completely (<kbd>⌘</kbd> <kbd>Q</kbd>) and open it again. In a new chat, `darkgrade-studio` is listed under **Connectors** in the menu beside the message box.
+    Quit Claude Desktop completely (<kbd>⌘</kbd> <kbd>Q</kbd>) and open it again. In a new chat, `darkgrade-studio` (or `darkgrade`) is listed under **Connectors** in the menu beside the message box.
   </Step>
 </Steps>
 
@@ -92,7 +142,20 @@ The button opens Cursor, which asks you to confirm the server. To add it by hand
 }
 ```
 
-Check it in Cursor's settings, under MCP: `darkgrade-studio` should be on, with its tools listed.
+Without Studio, use this entry in the same file:
+
+```json
+{
+  "mcpServers": {
+    "darkgrade": {
+      "command": "npx",
+      "args": ["-y", "darkgrade", "mcp"]
+    }
+  }
+}
+```
+
+Check it in Cursor's settings, under MCP: `darkgrade-studio` (or `darkgrade`) should be on, with its tools listed.
 
 ### VS Code
 
@@ -116,6 +179,20 @@ Or put this in `.vscode/mcp.json` in your project:
 }
 ```
 
+Without Studio, use this entry in the same file:
+
+```json
+{
+  "servers": {
+    "darkgrade": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "darkgrade", "mcp"]
+    }
+  }
+}
+```
+
 The tools appear in Copilot Chat's agent mode.
 
 ### ChatGPT and other apps
@@ -130,7 +207,7 @@ Give the app Studio's address as a Streamable HTTP server. An app on your Mac th
 }
 ```
 
-If the app only starts servers as commands (stdio), use the `mcp-remote` entry from [Claude Desktop](#claude-desktop).
+If the app only starts servers as commands (stdio), use the `mcp-remote` entry from [Claude Desktop](#claude-desktop). Without Studio, give the app the command `npx` with the arguments `-y darkgrade mcp`, in the same shape as the second entry there.
 
 An app whose connectors are called from its maker's servers, such as ChatGPT, cannot reach `127.0.0.1`, for the same reason as Claude's **Settings › Connectors**. Studio's address works only from an app that connects from your Mac.
 
@@ -140,7 +217,7 @@ Ask something that only reads:
 
 > What camera is connected, and how much battery is left?
 
-Claude calls [`camera_get_info`](/functionality/connection#camera-info) and [`camera_get_battery`](/functionality/power#battery) and answers with your camera's model. If it says no camera is connected, plug the camera in and wait for it to appear in Studio. For anything else, see [Troubleshooting](/ai/troubleshooting).
+Claude calls [`camera_get_info`](/functionality/connection#camera-info) and [`camera_get_battery`](/functionality/power#battery) and answers with your camera's model. If it says no camera is connected, plug the camera in and wait for it to appear in Studio. Without Studio, the message is `No camera is attached over USB`: plug the camera in, switch it on and ask again. For anything else, see [Troubleshooting](/ai/troubleshooting).
 
 ## What your app receives
 
@@ -152,13 +229,17 @@ When your app connects, Studio sends it three things:
 
 Studio's server offers tools only. It has no MCP resources or prompts.
 
+**Without Studio**, `darkgrade mcp` sends the camera tools in the [tool reference](/ai/tools) except `camera_connect` and `camera_disconnect`, which the server does itself. No tool takes a `camera` argument, and `camera_run_benchmark` is listed but fails, because this server has no benchmark. [Studio's own tools](/ai/studio-tools) and its shooting guidance are not included: the instructions tell the model to read `camera_get_capabilities` before it writes, and that a command is never resent. [What differs from Studio](/ai/server#what-differs-from-studio) compares the servers.
+
 ## Turn it off
 
 Turn **Let AI apps control the camera** off in Studio's Settings, or quit Studio. The address stops answering, and the tools in your AI app fail until you turn it back on.
+
+Without Studio, the server runs only while your AI app has it open, and closes the camera when the app disconnects. Remove the `darkgrade` entry from your app to stop it being started.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts by task, and what Claude does for each.</Card>
-  <Card title="Serve the tools yourself" icon="server" href="/ai/server">Run the tools without Studio, from your own process.</Card>
+  <Card title="Serve the tools yourself" icon="server" href="/ai/server">Run the tools without Studio: one command, or your own process.</Card>
 </CardGroup>

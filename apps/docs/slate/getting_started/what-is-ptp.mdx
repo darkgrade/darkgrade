@@ -1,8 +1,9 @@
 ---
 title: "What is PTP?"
+seoTitle: "What is PTP (Picture Transfer Protocol)? A developer guide"
 sidebarTitle: "What is PTP?"
 eyebrow: "For developers"
-description: "PTP for developers: sessions, transactions, operations, properties, events, responses, datasets and vendor extensions, each linked to its reference."
+description: "PTP, the Picture Transfer Protocol (ISO 15740), is how a camera talks to a computer over USB or a network. Sessions, operations, properties, events, responses and vendor extensions, explained."
 ---
 
 PTP, the Picture Transfer Protocol (ISO 15740), is the protocol a camera speaks to a computer over USB, and over a network as [PTP/IP](/slate/getting_started/ptp-ip). Slate is built on it. You don't need PTP to use [`Camera`](/slate/getting_started/camera). Read this page to understand the [PTP reference](/slate/ptp-reference), read a protocol trace, or [send raw commands](#send-raw-ptp-yourself).
@@ -24,7 +25,35 @@ Each kind has a second range for vendors' own codes, with the top bit set: `0x9�
 
 Files have a fifth code, the [object format](/slate/ptp-reference/format-definitions) (`0x3…`, vendor `0xB…`): `0x3801` is a JPEG.
 
-So the top digit tells you what a code is. In a trace, `0x1009` is an operation ([GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009)), `0x2019` a response ([DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019)), `0x4002` an event ([ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002)) and `0xD…` a vendor's own property.
+So the top digit tells you what a code is. To look up a code you met in a trace or an error, search the [code index](/slate/ptp-reference/code-index). In a trace, `0x1009` is an operation ([GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009)), `0x2019` a response ([DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019)), `0x4002` an event ([ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002)) and `0xD…` a vendor's own property.
+
+## PTP vs MTP
+
+MTP, the Media Transfer Protocol, is PTP extended by Microsoft for phones and music players, and later standardised by the USB Implementers Forum. It keeps PTP's sessions, transactions, containers and standard codes, and adds what a media player needs: any kind of file, not only pictures, and **object properties**, metadata read and written per file with operations in the `0x98…` range.
+
+| | PTP | MTP |
+| --- | --- | --- |
+| Made for | Cameras: copy pictures, then remote control through vendor extensions | Phones and media players: manage any file |
+| Files | Images and what the camera records | Any format, with folders, playlists and metadata |
+| Per-file metadata | The fixed [ObjectInfo](#objectinfo-and-object-handles) dataset | ObjectInfo, plus object properties |
+| Camera control | Device properties, capture, events, [vendor extensions](#vendor-extensions) | Not its purpose |
+
+Cameras are PTP devices first, and some also answer MTP operations. Slate uses one where PTP has no answer: a clip of 4 GiB or more does not fit ObjectInfo's 32-bit size field, so on a Sony Slate reads its real size from the MTP object property ObjectSize (`0xDC04`).
+
+## PTP vs USB mass storage
+
+Many cameras offer two USB modes. They are different ideas:
+
+- **Mass storage** hands the memory card to the computer as a disk. The computer reads the file system itself, and there is nothing else on the connection: no settings, no shutter, no live view.
+- **PTP** keeps the card with the camera. The computer asks for a list of [objects](#objectinfo-and-object-handles) and downloads them one by one, and the same connection carries commands, [properties](#properties) and [events](#events). Remote control exists only here.
+
+So a camera set to mass storage can't be controlled. On a Sony, set the USB connection mode to **PC Remote**, not Mass Storage: see [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera).
+
+## PTP and tethering
+
+Tethering, or tethered shooting, means a computer controls the camera and receives each photo as it is taken. Over USB it is PTP with the maker's [vendor extensions](#vendor-extensions): that is what the makers' own tethering apps, such as Canon's EOS Utility and Nikon's NX Tether, speak, and what Slate speaks too.
+
+In Slate, a tethered photo is one call: [`takePhoto({ destination: 'computer' })`](/functionality/photos#take-a-photo) fires the shutter and resolves to the file's bytes. [Live view](/functionality/live-view), [settings](/slate/getting_started/controls) and [events](/slate/guides/events) cover the rest of a tethering app. If you want tethering without writing code, [Studio](/studio) is the Mac app.
 
 ## Sessions
 

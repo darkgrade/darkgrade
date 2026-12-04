@@ -1,13 +1,14 @@
 ---
 title: "Sigma operations"
+seoTitle: "Sigma PTP operation codes (0x9012–0x902b)"
 sidebarTitle: "Sigma"
-description: "Every Sigma operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
+description: "The 5 Sigma PTP operation codes Slate names (0x9012–0x902b), with parameters and data phase: SigmaGetDataGroup1 0x9012, SigmaGetCaptureStatus 0x9015 and 3 more."
 eyebrow: "For developers"
 ---
 
-The 5 operations Slate defines for Sigma cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
+Slate names 5 Sigma operation codes, `0x9012` to `0x902b`: `SigmaGetDataGroup1`, `SigmaGetCaptureStatus`, `SigmaSetDataGroup1`, `SigmaSnap` and `SigmaGetCamViewFrame`. Of these, 3 return data and 2 send data. Each is an [operation](/slate/ptp-reference#operations) with its own parameters, listed below beside the [standard ones](/slate/ptp-reference/operation-definitions).
 
-Slate has no Sigma driver: a Sigma camera runs on the standard driver, which never sends these. They are defined so that you can use them through [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) and so that logs show their names. None has been checked on a camera. What a Sigma camera can do is under [Other brands](/slate/getting_started/camera-compatibility#other-brands).
+Sigma has no driver in Slate: a Sigma camera opens with the standard driver, which never sends them. To send one to a Sigma camera yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access). None of the 5 has been checked on a Sigma camera; [Other brands](/slate/getting_started/camera-compatibility#other-brands) says what one can do.
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions)
 
@@ -54,3 +55,5 @@ Releases the shutter (data: count 2, mode, amount, checksum). Not hardware-verif
 Gets one live-view frame; returned undecoded. Not hardware-verified.
 
 **Data direction** camera → computer
+
+**Same code, other vendors** Fujifilm [FujiGetDeviceInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetdeviceinfo-0x902b)

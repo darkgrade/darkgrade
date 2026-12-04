@@ -1,11 +1,12 @@
 ---
 title: "Serve the tools yourself"
+seoTitle: "Run a camera MCP server without Studio: npx or Node.js"
 sidebarTitle: "Serve the tools yourself"
 description: "Serve Darkgrade's camera MCP tools without Studio: one command, npx darkgrade mcp, or your own Node.js server written with Slate."
 eyebrow: "For developers"
 ---
 
-Serve the `camera_` tools without Studio: on a headless machine, on Linux, beside your own app, or in a rig with several cameras. There are two ways, one command or a short script.
+Serve Darkgrade's camera MCP tools without Studio: on a headless machine, on Linux, beside your own app, or in a rig with several cameras. There are two ways, one command or a short script.
 
 | You want | Use |
 | --- | --- |
@@ -109,18 +110,18 @@ In any other app that starts MCP servers as a command, the command is `npx` with
 
 ## What differs from Studio
 
-Your server offers every tool in the [tool reference](/ai/tools). Compared with Studio's server:
+Your server offers every tool in the [tool reference](/ai/tools). Compared with Studio's server and with [`darkgrade mcp`](#run-it-with-one-command):
 
-| | Studio | Your own process |
-| --- | --- | --- |
-| Connection tools | Not offered: Studio connects for you | `camera_discover`, `camera_connect`, `camera_disconnect`, `camera_recover` |
-| `camera` argument | None | On every tool except `camera_discover`: the name your script knows the camera by |
-| [Studio's own tools](/ai/studio-tools) | Yes | No |
-| Setting values | Loose: `"daylight"` finds `"Daylight"` | Slate's spelling, as [the camera lists them](/functionality/connection#what-the-camera-can-do) |
-| Photos sent to the computer, and downloads | Not saved | Saved by your [`saveFile`](#save-photos-and-downloads) |
-| `camera_run_benchmark` | Not offered | Offered; fails unless your provider has `benchmark` |
-| Transport | HTTP on port 7461 | stdio or [HTTP](#serve-over-http) |
-| Server name | `darkgrade-studio` | `darkgrade` |
+| | Studio | `darkgrade mcp` | Your own process |
+| --- | --- | --- | --- |
+| Connection tools | Not offered: Studio connects for you | `camera_discover` and `camera_recover`: the server connects and disconnects for you | `camera_discover`, `camera_connect`, `camera_disconnect`, `camera_recover` |
+| `camera` argument | None | None | On every tool except `camera_discover`: the name your script knows the camera by |
+| [Studio's own tools](/ai/studio-tools) | Yes | No | No |
+| Setting values | Loose: `"daylight"` finds `"Daylight"` | Slate's spelling | Slate's spelling, as [the camera lists them](/functionality/connection#what-the-camera-can-do) |
+| Photos sent to the computer, and downloads | Not saved | Saved in `Pictures/Darkgrade`, or the `--output` folder | Saved by your [`saveFile`](#save-photos-and-downloads) |
+| `camera_run_benchmark` | Not offered | Offered; fails | Offered; fails unless your provider has `benchmark` |
+| Transport | HTTP on port 7461 | stdio | stdio or [HTTP](#serve-over-http) |
+| Server name | `darkgrade-studio` | `darkgrade` | `darkgrade` |
 
 Your server's instructions tell the model to read `camera_get_capabilities` before it writes, that a command is never resent, and that a busy camera is not a reason to switch USB or power.
 

@@ -1,7 +1,8 @@
 ---
 title: "Sony responses"
+seoTitle: "Sony PTP response codes (0xa101–0xa106)"
 sidebarTitle: "Sony"
-description: "Every Sony response code Slate defines, and what each one means."
+description: "The 6 Sony PTP response codes (0xa101–0xa106) and what each means: AuthenticationFailed 0xa101, PasswordLengthOverMax 0xa102 and 4 more."
 eyebrow: "For developers"
 ---
 
@@ -30,9 +31,15 @@ sonyResponseRegistry.AuthenticationFailed.code // 0xa101
 
 Indicates that the major version of the connected host is less than that of the camera. It also indicates that authentication fails due to some other factor.
 
+**Cause.** The camera refused the connect handshake ([SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201) and [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202)). Sony defines the code as: the computer's major protocol version is lower than the camera's, or authentication failed for another reason. **What to do.** Nothing in your code: Slate announces version 3.00 first and repeats the handshake with 2.00 if the camera refuses, and `connect()` fails only when both are refused. If it does, check [how the camera is set up](/slate/getting_started/camera-compatibility#set-up-the-camera) and connect again. See [Errors and recovery](/slate/guides/errors).
+
+**Also known as** [`PTP_RC_Sony_AuthenticationFailed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1228) in libgphoto2
+
 ## PasswordLengthOverMax (`0xa102`)
 
 Indicates that the password length is over max.
+
+**Same code, other vendors** Canon [ObjectNotReady](/slate/ptp-reference/vendors/canon/canon-response-definitions#objectnotready-0xa102)
 
 ## PasswordIncludesInvalidCharacter (`0xa103`)
 

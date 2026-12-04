@@ -1,11 +1,12 @@
 ---
 title: "Telemetry"
+seoTitle: "Slate telemetry and diagnostics"
 description: "Control Slate's diagnostics sharing in your application: the defaults, the off switches, first contact with a new model, and runBenchmark."
 sidebarTitle: "Telemetry"
 eyebrow: "For developers"
 ---
 
-Slate records diagnostics about the camera exchanges it makes, and on Node.js it shares them with Darkgrade unless you turn that off. This page shows how to control that from an application you ship: the switches, what Slate does on its own, and the benchmark you can run yourself.
+Darkgrade Slate records diagnostics about the camera exchanges it makes, and on Node.js it shares them with Darkgrade unless you turn that off. This page shows how to control that from an application you ship: the switches, what Slate does on its own, and the benchmark you can run yourself.
 
 This page covers behaviour and controls only. What is collected and why is in the [privacy policy](https://darkgrade.com/privacy). The same defaults apply to any product built on Slate, so read it before you ship.
 
@@ -103,7 +104,7 @@ The camera must be connected, idle and yours for the duration: don't run other o
 | `timeoutMilliseconds` | The whole benchmark's deadline. Default 180000, at most 300000. A check that would start after it is recorded as `'deadline'`. |
 | `maximumProperties` | How many property descriptors to read. Default 128, at most 512. |
 | `signal` | An `AbortSignal`. Cancellation takes effect between checks. |
-| `onProgress` | Called with each [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck) as it finishes. |
+| `onProgress` | Called with each [`BenchmarkCheck`](/slate/reference/types-workflow#benchmarkcheck) as it finishes. |
 | `flushEvidence` | Called between phases, for hosts that manage their own upload queue. |
 | `purpose` | `'first-contact'` runs the read-only inventory above: no photo, no live view. Default `'benchmark'`. |
 
@@ -111,7 +112,7 @@ The result:
 
 | Field | Meaning |
 | ----- | ------- |
-| `checks` | One [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck) per step: `name`, `passed`, `durationMilliseconds`, and `error` (`'operation-failed'`, `'deadline'` or `'cancelled'`) when it did not pass. |
+| `checks` | One [`BenchmarkCheck`](/slate/reference/types-workflow#benchmarkcheck) per step: `name`, `passed`, `durationMilliseconds`, and `error` (`'operation-failed'`, `'deadline'` or `'cancelled'`) when it did not pass. |
 | `passed` | Every check passed, nothing was cut short. |
 | `profile` | A `darkgrade.camera-profile/v1` document: the camera's `identity`, `vendorId`, `transport`, `status` (`'complete'`, `'partial'` or `'cancelled'`), and the datasets that were read. |
 | `mediaDecoded` | Always `false`: a returned photo proves the transfer, not that the image decodes. |

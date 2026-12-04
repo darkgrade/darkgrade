@@ -1,0 +1,355 @@
+---
+title: "Option types"
+sidebarTitle: "Options"
+seoTitle: "Slate option types"
+description: "The TypeScript types Slate's Camera methods take, field by field: CameraOptions, ConnectOptions, TakePhotoOptions, LiveViewFrameOptions, ZoomOptions and the rest."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+The types you pass to `Camera`: its constructor options, and the options and choices of its methods. This is one of the 5 pages of the [types reference](/slate/reference/types), which names every type. A field ending in `?` may be absent: Slate leaves out what a camera does not report, and never guesses it.
+
+```typescript
+import type { CameraOptions, TakePhotoOptions } from '@darkgrade/slate'
+```
+
+| Group | Types |
+| --- | --- |
+| [Options](#options) | [`FocusDirection`](#focusdirection) [`FocusStepSize`](#focusstepsize) [`PhotoDestination`](#photodestination) [`TakePhotoOptions`](#takephotooptions) [`LiveViewFrameOptions`](#liveviewframeoptions) [`ZoomDirection`](#zoomdirection) [`ZoomOptions`](#zoomoptions) [`ZoomSpeed`](#zoomspeed) [`MediaDownloadOptions`](#mediadownloadoptions) [`MediaPreviewSize`](#mediapreviewsize) [`CameraEventHandler`](#cameraeventhandler) [`CameraEventName`](#cameraeventname) [`CameraOptions`](#cameraoptions) [`ConnectOptions`](#connectoptions) |
+
+## Options
+
+What the methods of [`Camera`](/slate/getting_started/camera) take.
+
+### FocusDirection
+
+Which way [`nudgeFocus`](/slate/getting_started/camera#nudgefocus) moves focus: `near` towards the camera, `far` away from it.
+
+```typescript
+type FocusDirection = 'near' | 'far'
+```
+
+### FocusStepSize
+
+A small, medium or large manual-focus step, like the \< \<\< \<\<\< buttons in vendor remote apps.
+
+```typescript
+type FocusStepSize = 'small' | 'medium' | 'large'
+```
+
+### PhotoDestination
+
+Where a photo goes: the camera's card; the card and this computer (its bytes come back); or this computer only, never saved to the card (`computerOnly`).
+
+```typescript
+type PhotoDestination = 'card' | 'computer' | 'computerOnly'
+```
+
+### TakePhotoOptions
+
+What [`takePhoto`](/slate/getting_started/camera#takephoto) takes. Every field is optional.
+
+```typescript
+interface TakePhotoOptions {
+    autofocus?: boolean
+    destination?: PhotoDestination
+    download?: boolean
+    rawCompression?: RawCompression
+    includeInfo?: boolean
+}
+```
+
+<Expandable title="TakePhotoOptions fields">
+
+<ResponseField name="autofocus?" type="boolean" default="true">
+
+Focus before the shutter. False releases without waiting for focus.
+
+</ResponseField>
+
+<ResponseField name="destination?" type="PhotoDestination" default="'card'">
+
+With 'computer' the photo is still saved to the card, and its bytes are returned. With 'computerOnly' the camera sends it to the computer and does not save it to the card, so it has no media id.
+
+See [`PhotoDestination`](/slate/reference/types-options#photodestination).
+
+</ResponseField>
+
+<ResponseField name="download?" type="boolean" default="true">
+
+False keeps every byte of the photo on the camera, even the copy some cameras send the computer to name a new file (Sony); the card's own listing confirms it. Only with destination 'card'.
+
+</ResponseField>
+
+<ResponseField name="rawCompression?" type="RawCompression">
+
+RAW compression for this photo only, put back afterwards, such as 'Lossless'.
+
+See [`RawCompression`](/slate/reference/types-setting-values#rawcompression).
+
+</ResponseField>
+
+<ResponseField name="includeInfo?" type="boolean" default="false">
+
+Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo)) as `info`.
+
+</ResponseField>
+
+</Expandable>
+
+### LiveViewFrameOptions
+
+What [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe) takes.
+
+```typescript
+interface LiveViewFrameOptions {
+    overlay?: boolean
+}
+```
+
+<Expandable title="LiveViewFrameOptions fields" defaultOpen>
+
+<ResponseField name="overlay?" type="boolean" default="false">
+
+Also read the camera's on-screen info.
+
+</ResponseField>
+
+</Expandable>
+
+### ZoomDirection
+
+Which way [`startZoom`](/slate/getting_started/camera#startzoom) zooms: `in` towards the long end of the lens, `out` towards the wide end.
+
+```typescript
+type ZoomDirection = 'in' | 'out'
+```
+
+### ZoomOptions
+
+What [`startZoom`](/slate/getting_started/camera#startzoom) takes.
+
+```typescript
+interface ZoomOptions {
+    speed: ZoomSpeed
+}
+```
+
+<Expandable title="ZoomOptions fields" defaultOpen>
+
+<ResponseField name="speed" type="ZoomSpeed">
+
+How fast the lens zooms.
+
+See [`ZoomSpeed`](/slate/reference/types-options#zoomspeed).
+
+</ResponseField>
+
+</Expandable>
+
+### ZoomSpeed
+
+How fast [`startZoom`](/slate/getting_started/camera#startzoom) moves the lens.
+
+```typescript
+type ZoomSpeed = 'slow' | 'medium' | 'fast'
+```
+
+### MediaDownloadOptions
+
+Progress and cancel for [`downloadMedia`](/slate/getting_started/camera#downloadmedia).
+
+```typescript
+interface MediaDownloadOptions {
+    onProgress?: (
+        receivedBytes: number,
+        totalBytes: number,
+    ) => void
+    signal?: AbortSignal
+}
+```
+
+<Expandable title="MediaDownloadOptions fields" defaultOpen>
+
+<ResponseField name="onProgress?" type="(receivedBytes: number, totalBytes: number) => void">
+
+Called after each chunk with the bytes received so far.
+
+</ResponseField>
+
+<ResponseField name="signal?" type="AbortSignal">
+
+Cancels between chunks; the download rejects with the signal's reason.
+
+</ResponseField>
+
+</Expandable>
+
+### MediaPreviewSize
+
+The sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) returns: `thumbnail` is the small one, `preview` a larger one. A file's `previews` lists which it offers.
+
+```typescript
+type MediaPreviewSize = 'thumbnail' | 'preview'
+```
+
+### CameraEventHandler
+
+A handler for [`on`](/slate/getting_started/camera#on): called with no arguments each time the event fires.
+
+```typescript
+type CameraEventHandler = () => void
+```
+
+### CameraEventName
+
+`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+
+```typescript
+type CameraEventName = 'settingsChanged' | 'mediaAdded'
+```
+
+### CameraOptions
+
+What `new Camera()` takes. Every field is optional.
+
+```typescript
+interface CameraOptions {
+    logger?: Partial<LoggerConfig>
+    device?: DeviceDescriptor
+    transport?: TransportInterface
+    usb?: USB
+    transactionPolicy?: Partial<TransactionPolicy>
+    keepAlive?: boolean
+    vendorId?: number
+    firstContact?: boolean
+}
+```
+
+<Expandable title="CameraOptions fields">
+
+<ResponseField name="logger?" type="Partial<LoggerConfig>" default="off">
+
+Logging. Off unless you turn it on: nothing is drawn in the terminal and the console is left alone.
+
+See [`LoggerConfig`](/slate/reference/types-workflow#loggerconfig).
+
+</ResponseField>
+
+<ResponseField name="device?" type="DeviceDescriptor" default="the one attached camera">
+
+Which camera to open, such as a USB filter when several are attached. Without it, Slate opens the one attached camera.
+
+See [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor).
+
+</ResponseField>
+
+<ResponseField name="transport?" type="TransportInterface" default="USB">
+
+A transport other than the built-in USB one, such as `IPTransport` from `@darkgrade/slate/protocol` for [PTP/IP](/slate/getting_started/ptp-ip).
+
+See [`TransportInterface`](/slate/reference/types-workflow#transportinterface).
+
+</ResponseField>
+
+<ResponseField name="usb?" type="USB">
+
+A WebUSB implementation for the built-in USB transport to use under Node.
+
+</ResponseField>
+
+<ResponseField name="transactionPolicy?" type="Partial<TransactionPolicy>" default="DEFAULT_TRANSACTION_POLICY">
+
+Timeouts and DeviceBusy retries for every transaction. A field you leave out keeps its default.
+
+See [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy).
+
+</ResponseField>
+
+<ResponseField name="keepAlive?" type="boolean" default="true">
+
+Send the advertised Canon session heartbeat without changing saved body settings.
+
+</ResponseField>
+
+<ResponseField name="vendorId?" type="number">
+
+Which vendor's driver to use when the transport cannot tell, as over PTP/IP. On USB the attached camera's own vendor ID decides, and a different `vendorId` here makes [`connect()`](/slate/getting_started/camera#connect) fail with [CameraRefusedError](/slate/reference/errors#camerarefusederror).
+
+</ResponseField>
+
+<ResponseField name="firstContact?" type="boolean" default="true">
+
+On Node, a body outside Slate's validated list gets one read-only inventory per model+firmware per installation, shared as a `first-contact` profile unless telemetry is off.
+
+</ResponseField>
+
+</Expandable>
+
+### ConnectOptions
+
+How [`Camera.connect`](/slate/getting_started/camera#connect) opens the camera.
+
+```typescript
+interface ConnectOptions {
+    observeOnly?: boolean
+    device?: DeviceDescriptor
+}
+```
+
+<Expandable title="ConnectOptions fields" defaultOpen>
+
+<ResponseField name="observeOnly?" type="boolean" default="false">
+
+Read without changing any setting. Slate still opens the vendor's control session (Canon's remote and event modes, Sony's authenticated remote session) because nothing can be read without it, but it writes no host preference: Sony keeps its dial priority and saved image destination.
+
+</ResponseField>
+
+<ResponseField name="device?" type="DeviceDescriptor">
+
+The body to open, when it differs from the `device` given to the constructor.
+
+See [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor).
+
+</ResponseField>
+
+</Expandable>
+
+## Other types
+
+<CardGroup cols={2}>
+<Card title="Result types" icon="braces" href="/slate/reference/types-results">
+The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports.
+</Card>
+<Card title="Capability types" icon="braces" href="/slate/reference/types-capabilities">
+The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified.
+</Card>
+<Card title="Setting value types" icon="braces" href="/slate/reference/types-setting-values">
+One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with.
+</Card>
+<Card title="Workflow, protocol and runtime types" icon="braces" href="/slate/reference/types-workflow">
+The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers.
+</Card>
+</CardGroup>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

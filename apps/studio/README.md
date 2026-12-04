@@ -1,9 +1,19 @@
 # Darkgrade Studio
 
-One tap & we’re rolling.
+**Darkgrade Studio is a Mac app for tethered shooting: it controls a Sony, Canon or Nikon camera over
+USB, with live view, every setting, photos, video and the card on one screen, by mouse, keyboard or
+voice.** It works with
+[97 Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility).
 
-An app that sets your camera, takes orders by voice and, soon, hands you a first cut. Camera control,
-speech recognition and text models run on your own machine.
+[Studio docs](https://darkgrade.com/docs/studio) · [Discord](https://discord.gg/fbDbdJv9dX)
+
+Studio is one of four Darkgrade products: Studio (for creatives), [MCP](https://darkgrade.com/docs/ai)
+(for AI directors: Claude and Cursor direct the camera), the [CLI](https://darkgrade.com/docs/cli)
+(for hackers: the `darkgrade` command) and [Slate](https://darkgrade.com/docs/slate) (for developers:
+the TypeScript library Studio is built on).
+
+One tap & we’re rolling: Studio sets your camera, takes orders by voice and, soon, hands you a first
+cut. Camera control, speech recognition and text models run on your own machine.
 
 ## How it works
 
@@ -15,7 +25,8 @@ card. Return takes a photo and F focuses. With several cameras attached, `DARKGR
 Press **Voice** and say what you want: *“set ISO to 800”*, *“take a photo”*, *“start recording”*.
 
 To let an assistant like Claude run the camera, turn on **Let AI apps control the camera** in
-Preferences. Only apps on your Mac can connect.
+Settings. Only apps on your Mac can connect. The [MCP quickstart](https://darkgrade.com/docs/ai)
+has the steps for each AI app.
 
 ## Run locally
 

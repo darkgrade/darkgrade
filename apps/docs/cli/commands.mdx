@@ -1,7 +1,8 @@
 ---
 title: "Command reference"
+seoTitle: "darkgrade CLI command reference"
 sidebarTitle: "Commands"
-description: "Every darkgrade command with its arguments and flags. Camera commands are grouped like the Functionality pages."
+description: "Every darkgrade command with its arguments and flags, from darkgrade camera take-photo to darkgrade camera set-iso, grouped like the Functionality pages."
 eyebrow: "For hackers"
 ---
 
@@ -128,20 +129,20 @@ On a Mac, if a command fails with an access or busy error, see [If a ready camer
 
 | Command | Does |
 | --- | --- |
-| `watch` | Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event": …, "at": …}`. [More](/cli/output#watch-for-events)<br/>Flags: `--duration <duration>` |
+| `watch` | Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event": …, "at": …}`. [Watch for events](/cli/output#watch-for-events)<br/>Flags: `--duration <duration>` |
 
 ## AI apps
 
 | Command | Does |
 | --- | --- |
-| `mcp` | Serve the camera tools to an AI app over MCP. [More](/cli/mcp)<br/>Flags: `--camera <VID:PID>`, `--output <folder>` |
+| `mcp` | Serve the camera tools to an AI app over MCP. [Serve your camera to an AI app](/cli/mcp)<br/>Flags: `--camera <VID:PID>`, `--output <folder>` |
 
 ## This computer
 
 | Command | Does |
 | --- | --- |
-| `cameras` | List the cameras attached over USB. [More](/cli/install#list-cameras)<br/>Flags: `--json` |
-| `doctor` | Check this computer and any attached camera. [More](/cli/install#check-your-setup)<br/>Flags: `--json` |
+| `cameras` | List the cameras attached over USB. [List cameras](/cli/install#list-cameras)<br/>Flags: `--json` |
+| `doctor` | Check this computer and any attached camera. [Check your setup](/cli/install#check-your-setup)<br/>Flags: `--json` |
 
 ## Diagnostics sharing
 
@@ -149,20 +150,20 @@ On a Mac, if a command fails with an access or busy error, see [If a ready camer
 
 | Command | Does |
 | --- | --- |
-| `telemetry benchmark` | Run every check on the attached camera. [More](/cli/telemetry#benchmark-your-camera)<br/>Flags: `--camera <VID:PID>`, `--no-photo`, `--no-live-view`, `--json` |
-| `telemetry status` | Show the sharing preference. [More](/cli/telemetry#see-the-sharing-preference)<br/>Flags: `--email`, `--json` |
-| `telemetry opt-in` | Share diagnostics. [More](/cli/telemetry#turn-sharing-off-or-on) |
-| `telemetry opt-out` | Stop sharing diagnostics. [More](/cli/telemetry#turn-sharing-off-or-on) |
-| `telemetry delete` | Turn sharing off and delete what was shared. [More](/cli/telemetry#delete-what-was-shared)<br/>Flags: `-y`, `--yes` |
-| `telemetry whoami` | Print your diagnostic ID. [More](/cli/telemetry#your-diagnostic-id) |
-| `telemetry login` `<email>` | Link an email to your contributions. [More](/cli/telemetry#link-an-email) |
-| `telemetry logout` | Remove the linked email. [More](/cli/telemetry#link-an-email) |
+| `telemetry benchmark` | Run every check on the attached camera. [Benchmark your camera](/cli/telemetry#benchmark-your-camera)<br/>Flags: `--camera <VID:PID>`, `--no-photo`, `--no-live-view`, `--json` |
+| `telemetry status` | Show the sharing preference. [See the sharing preference](/cli/telemetry#see-the-sharing-preference)<br/>Flags: `--email`, `--json` |
+| `telemetry opt-in` | Share diagnostics. [Turn sharing off or on](/cli/telemetry#turn-sharing-off-or-on) |
+| `telemetry opt-out` | Stop sharing diagnostics. [Turn sharing off or on](/cli/telemetry#turn-sharing-off-or-on) |
+| `telemetry delete` | Turn sharing off and delete what was shared. [Delete what was shared](/cli/telemetry#delete-what-was-shared)<br/>Flags: `-y`, `--yes` |
+| `telemetry whoami` | Print your diagnostic ID. [Your diagnostic ID](/cli/telemetry#your-diagnostic-id) |
+| `telemetry login` `<email>` | Link an email to your contributions. [Link an email](/cli/telemetry#link-an-email) |
+| `telemetry logout` | Remove the linked email. [Link an email](/cli/telemetry#link-an-email) |
 
 ## Shell
 
 | Command | Does |
 | --- | --- |
-| `completions` `<bash\|zsh\|fish>` | Print a shell completion script. [More](/cli/install#tab-completion) |
-| `man` | Open the manual page. [More](/cli/install#the-manual-page) |
-| `help` `[command]` | Show help for a command. [More](/cli/install#get-help-in-the-terminal) |
-| `version` | Print the version. [More](/cli/install#run-or-install)<br/>Flags: `--json` |
+| `completions` `<bash\|zsh\|fish>` | Print a shell completion script. [Tab completion](/cli/install#tab-completion) |
+| `man` | Open the manual page. [The manual page](/cli/install#the-manual-page) |
+| `help` `[command]` | Show help for a command. [Get help in the terminal](/cli/install#get-help-in-the-terminal) |
+| `version` | Print the version. [Run or install](/cli/install#run-or-install)<br/>Flags: `--json` |

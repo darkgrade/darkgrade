@@ -1,5 +1,5 @@
 ---
-name: Darkgrade
+name: darkgrade
 description: "Use when someone wants to run a Sony, Canon or Nikon camera
   from a computer over USB or Wi-Fi: change settings, focus, take photos, read
   live view, record video or copy files off the card. Covers all four Darkgrade
@@ -14,7 +14,9 @@ metadata:
 
 Darkgrade runs real cameras from a computer: Sony, Canon and Nikon bodies over USB, or over Wi-Fi with PTP/IP on Canon and Nikon. It reads and changes settings, focuses, takes photos, reads live view, records video, and lists and copies the files on the card. It never deletes or modifies a file on the card.
 
-Docs: https://darkgrade.com/docs. Every page list: https://darkgrade.com/docs/llms.txt. Add `.md` to any page address for its markdown.
+It works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nikon). The list, with a search box: https://darkgrade.com/docs/slate/getting_started/camera-compatibility.
+
+Docs: https://darkgrade.com/docs/overview. Every page list: https://darkgrade.com/docs/llms.txt. Add `.md` to any page address for its markdown.
 
 ## Pick the product first
 
@@ -23,9 +25,9 @@ There are four products. Each is written for one kind of person. Work out which 
 | Product | For | What it is | Start here |
 | --- | --- | --- | --- |
 | **Studio** | Creatives | The Mac desktop app: live picture, settings, shutter, record, card, voice | https://darkgrade.com/docs/studio |
-| **MCP** | AI directors | `camera_` tools that let Claude, Cursor or any MCP app run the camera | https://darkgrade.com/docs/ai |
+| **MCP** | AI directors | `camera_` tools that let Claude, Cursor or any MCP app direct the camera, served by Studio, by one CLI command or by your own server | https://darkgrade.com/docs/ai |
 | **CLI** | Hackers | The `darkgrade` command for scripts, cron and home automations | https://darkgrade.com/docs/cli |
-| **Slate** | Developers | `@darkgrade/slate`, the TypeScript library with every control | https://darkgrade.com/docs/slate/getting_started/quickstart |
+| **Slate** | Developers | `@darkgrade/slate`, the TypeScript library with every control | https://darkgrade.com/docs/slate |
 
 How to tell:
 
@@ -64,7 +66,7 @@ Values are Slate's spellings, the same on every brand: `'1/250'`, `'f/2.8'`, `'I
 
 ## Darkgrade Studio (for creatives)
 
-Studio is a Mac app for Apple silicon. Download it from https://darkgrade.com/download.
+Studio is a Mac app for Apple silicon. Its page: https://darkgrade.com/studio.
 
 - Plug in a Sony, Canon or Nikon camera over USB and switch it on. Studio connects by itself and shows the live picture. On a Sony, set USB Connection Mode to PC Remote on the camera first.
 - **Return** takes a photo. **F** focuses. Click the picture to focus there. Settings are in the sidebar.
@@ -76,7 +78,7 @@ Pages: [quickstart](https://darkgrade.com/docs/studio), [connect a camera](https
 
 ## Darkgrade MCP (for AI directors)
 
-The camera tools are served in one of two ways.
+The camera tools are served in one of three ways: Studio (a Mac app, no code), one CLI command, or your own server written with Slate.
 
 **From Studio.** Turn on **Let AI apps control the camera** in Studio's Settings. Studio then serves MCP over HTTP at `http://127.0.0.1:7461/mcp`, to apps on the same Mac, for the camera it has open. Settings shows the address and the command for Claude Code:
 
@@ -86,7 +88,15 @@ claude mcp add --transport http darkgrade-studio http://127.0.0.1:7461/mcp
 
 Studio serves every `camera_` tool except `camera_discover`, `camera_connect`, `camera_disconnect` and `camera_recover` (Studio holds the connection itself), with no `camera` argument. It adds tools of its own: `adjust_exposure` (brighter or darker by stops), `adjust_color_temperature` (warmer or cooler), `undo_last_change`, `analyze_frame` (histogram, clipping, colour cast and sharpness of the live picture), `get_frame` (the live picture as an image), `set_live_view`, `set_studio_view`, `set_camera_display_overlay` and `get_shooting_guidance`.
 
-**From your own process.** `createCameraMcpServer` from `@darkgrade/slate/runtime/mcp` serves the same `camera_` tools for a `CameraRuntime`, without Studio. Served this way every tool except `camera_discover` also takes `camera`, the identity the host gives the camera. See [serve the tools yourself](https://darkgrade.com/docs/ai/server).
+**From one CLI command.** `darkgrade mcp` serves the camera tools over stdio and holds the one attached camera itself: no Studio and no code. Add it to Claude Code:
+
+```bash
+claude mcp add darkgrade -- npx -y darkgrade mcp
+```
+
+In any other app that starts MCP servers as a command, the command is `npx` with the arguments `-y darkgrade mcp`. The server opens the camera the first time a tool needs it, so the tools take no `camera` argument and there is no `camera_connect` or `camera_disconnect`. Photos taken to the computer and downloads are saved in `Pictures/Darkgrade` (`--output <folder>` changes it; `--camera VID:PID` picks one of several cameras). Studio's own tools (`adjust_exposure`, `undo_last_change` and the rest) are not included. `darkgrade mcp` ships in the next release of the CLI; until then it runs from the repository. See [serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp).
+
+**From your own process.** `createCameraMcpServer` from `@darkgrade/slate/runtime/mcp` serves the same `camera_` tools for a `CameraRuntime`, for several cameras, over HTTP or with your own rules. Served this way every tool except `camera_discover` also takes `camera`, the identity the host gives the camera. See [serve the tools yourself](https://darkgrade.com/docs/ai/server).
 
 When you are the agent holding these tools:
 
@@ -96,7 +106,7 @@ When you are the agent holding these tools:
 - An unconfirmed result is reported, never resent. Inspect the camera before retrying. A busy camera is not a reason to replug or power-cycle it.
 - A tool cannot be found by the word you expected? Each description lists the other words for it ("shoot", "release shutter").
 
-Pages: [quickstart](https://darkgrade.com/docs/ai), [connect your AI app](https://darkgrade.com/docs/ai/clients), [what to ask](https://darkgrade.com/docs/ai/prompts), [tool reference](https://darkgrade.com/docs/ai/tools), [serve the tools yourself](https://darkgrade.com/docs/ai/server), [docs for coding agents](https://darkgrade.com/docs/ai/docs).
+Pages: [quickstart](https://darkgrade.com/docs/ai), [connect your AI app](https://darkgrade.com/docs/ai/clients), [what to ask](https://darkgrade.com/docs/ai/prompts), [tool reference](https://darkgrade.com/docs/ai/tools), [serve the tools yourself](https://darkgrade.com/docs/ai/server), [one command, no Studio](https://darkgrade.com/docs/cli/mcp), [docs for coding agents](https://darkgrade.com/docs/ai/docs).
 
 ## Darkgrade CLI (for hackers)
 
@@ -124,7 +134,7 @@ npx darkgrade camera watch                    # a line per setting change or new
 - Global flags: `-q`/`--quiet`, `--no-color`, `--no-input`, `--no-progress`, `-h`/`--help`, `-V`/`--version`.
 - Also: `darkgrade completions bash|zsh|fish`, `darkgrade man`, `darkgrade help <command>`, and `darkgrade telemetry` (`benchmark`, `status`, `opt-in`, `opt-out`, `delete`, `whoami`, `login`, `logout`).
 
-Pages: [quickstart](https://darkgrade.com/docs/cli), [install and setup](https://darkgrade.com/docs/cli/install), [scripts and automations](https://darkgrade.com/docs/cli/scripting), [output and exit codes](https://darkgrade.com/docs/cli/output), [benchmark and sharing](https://darkgrade.com/docs/cli/telemetry), [command reference](https://darkgrade.com/docs/cli/commands).
+Pages: [quickstart](https://darkgrade.com/docs/cli), [install and setup](https://darkgrade.com/docs/cli/install), [scripts and automations](https://darkgrade.com/docs/cli/scripting), [serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp), [output and exit codes](https://darkgrade.com/docs/cli/output), [benchmark and sharing](https://darkgrade.com/docs/cli/telemetry), [command reference](https://darkgrade.com/docs/cli/commands).
 
 ## Darkgrade Slate (for developers)
 
@@ -233,7 +243,7 @@ Also: [introduction](https://darkgrade.com/docs/overview), [how it works](https:
 
 ## Common gotchas
 
-- **One program holds a camera's USB connection at a time.** Close the maker's utility (EOS Utility, Imaging Edge, NX Tether) and anything else using the camera. Studio, a `darkgrade` command and your own Slate process each open the camera themselves, so run one of them at a time on a given camera. An AI app that connects to Studio's MCP server shares Studio's connection.
+- **One program holds a camera's USB connection at a time.** Close the maker's utility (EOS Utility, Imaging Edge, NX Tether) and anything else using the camera. Studio, a `darkgrade` command and your own Slate process each open the camera themselves, so run one of them at a time on a given camera. An AI app that connects to Studio's MCP server shares Studio's connection; `darkgrade mcp` holds the camera itself, so it cannot share a camera with Studio or another `darkgrade` command.
 - **macOS claims a PTP camera when it is plugged in.** Studio handles this while it runs. In Slate, call `killMacCameraDaemons()` from `@darkgrade/slate/runtime` about once a second while you use the camera. `darkgrade doctor` says what is in the way.
 - **Sony needs USB Connection Mode set to PC Remote** (Remote Shooting on some bodies), not Mass Storage. Canon and Nikon usually need nothing.
 - **`autofocus()` can answer `'unknown'`** (Canon's timed hold, Sony in movie mode). Only `'acquired'` is confirmed focus.
@@ -257,9 +267,9 @@ Also: [introduction](https://darkgrade.com/docs/overview), [how it works](https:
 
 ## Use these docs as an agent
 
-- Page list: https://darkgrade.com/docs/llms.txt. Everything in one file: https://darkgrade.com/docs/llms-full.txt.
-- Any page as markdown: add `.md` (https://darkgrade.com/docs/functionality/photos.md).
-- The docs' own MCP server: `https://darkgrade.com/docs/mcp`, with `search_darkgrade` (search), `query_docs_filesystem_darkgrade` (read pages with `cat`, `head`, `rg`, `tree`; a page at `/cli/commands` is `/cli/commands.mdx`) and `submit_feedback` (report a page that is wrong or missing something). This is not the camera's MCP server.
+- Page list: https://darkgrade.com/docs/llms.txt. The guides in one file: https://darkgrade.com/docs/llms-full.txt. One product in one file: `/docs/studio/llms-full.txt`, `/docs/ai/llms-full.txt`, `/docs/cli/llms-full.txt`, `/docs/slate/llms-full.txt`.
+- Any page as markdown: add `.md` (https://darkgrade.com/docs/functionality/photos.md), or ask for the page with `Accept: text/markdown`. Cite the page's own address (the `url` in the markdown's frontmatter), not the `.md` copy.
+- The docs' own MCP server, named Darkgrade Docs: `https://darkgrade.com/docs/mcp`, with `search_darkgrade` (search), `query_docs_filesystem_darkgrade` (read pages with `cat`, `head`, `rg`, `tree`; a page at `/cli/commands` is `/cli/commands.mdx`) and `submit_feedback` (report a page that is wrong or missing something). This is not the camera's MCP server.
 
 ---
 

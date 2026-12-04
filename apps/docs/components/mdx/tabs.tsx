@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, isValidElement, useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { Children, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { CodeBlock, metaTitle } from './code-block'
 
 interface TabProps {
@@ -13,13 +13,31 @@ export function Tab({ children }: TabProps) {
     return <>{children}</>
 }
 
-function TabBar({ titles, active, onSelect }: { titles: string[]; active: number; onSelect: (i: number) => void }) {
+/*
+ * Every panel of a tab set is in the page's HTML, the ones not showing marked `hidden`: a crawler, a coding agent
+ * or find-in-page's source reads the CLI command and the MCP tool as well as the first tab, without running a script.
+ */
+
+function TabBar({
+    id,
+    titles,
+    active,
+    onSelect,
+}: {
+    id: string
+    titles: string[]
+    active: number
+    onSelect: (i: number) => void
+}) {
     return (
         <div role="tablist" className="flex gap-6 overflow-x-auto border-b border-hair text-sm font-semibold">
             {titles.map((title, i) => (
                 <button
                     key={`${title}-${i}`}
+                    type="button"
                     role="tab"
+                    id={`${id}-tab-${i}`}
+                    aria-controls={`${id}-panel-${i}`}
                     aria-selected={i === active}
                     onClick={() => onSelect(i)}
                     className={`-mb-px shrink-0 border-b-2 pt-3 pb-2.5 transition-colors ${
@@ -38,10 +56,39 @@ function TabBar({ titles, active, onSelect }: { titles: string[]; active: number
 export function Tabs({ children }: { children: ReactNode }) {
     const tabs = Children.toArray(children).filter(isValidElement) as ReactElement<TabProps>[]
     const [active, setActive] = useState(0)
+    const id = useId()
+    const box = useRef<HTMLDivElement>(null)
+    // A link to a heading inside a tab that is not showing opens that tab, so the heading can be scrolled to.
+    useEffect(() => {
+        const reveal = () => {
+            const target =
+                location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)))
+            if (!target) return
+            const panels = [...(box.current?.querySelectorAll(':scope > [role=tabpanel]') ?? [])]
+            const i = panels.findIndex(panel => panel.contains(target))
+            if (i < 0 || !(panels[i] as HTMLElement).hidden) return
+            setActive(i)
+            requestAnimationFrame(() => target.scrollIntoView())
+        }
+        reveal()
+        window.addEventListener('hashchange', reveal)
+        return () => window.removeEventListener('hashchange', reveal)
+    }, [])
     return (
-        <div className="tabs mt-5 mb-8">
-            <TabBar titles={tabs.map(t => t.props.title)} active={active} onSelect={setActive} />
-            <div className="mdx-body pt-4">{tabs[active]?.props.children}</div>
+        <div ref={box} className="tabs mt-5 mb-8">
+            <TabBar id={id} titles={tabs.map(t => t.props.title)} active={active} onSelect={setActive} />
+            {tabs.map((tab, i) => (
+                <div
+                    key={i}
+                    role="tabpanel"
+                    id={`${id}-panel-${i}`}
+                    aria-labelledby={`${id}-tab-${i}`}
+                    hidden={i !== active}
+                    className="mdx-body pt-4"
+                >
+                    {tab.props.children}
+                </div>
+            ))}
         </div>
     )
 }
@@ -86,7 +133,7 @@ export function CodeGroup({ children }: { children: ReactNode }) {
     const blocks = Children.toArray(children).filter(isValidElement) as Pre[]
     const titles = blocks.map(b => metaTitle(b.props['data-meta']) ?? b.props['data-language'] ?? 'Code')
     const [active, setActive] = useChosenTab(titles)
-    const current = blocks[active]
+    const id = useId()
     return (
         <div data-slot="code-group" className="mt-5 mb-8 overflow-hidden rounded-2xl border border-hair">
             <div
@@ -96,7 +143,10 @@ export function CodeGroup({ children }: { children: ReactNode }) {
                 {titles.map((title, i) => (
                     <button
                         key={`${title}-${i}`}
+                        type="button"
                         role="tab"
+                        id={`${id}-tab-${i}`}
+                        aria-controls={`${id}-panel-${i}`}
                         aria-selected={i === active}
                         onClick={() => setActive(i)}
                         className={`relative shrink-0 px-2 pt-2 pb-2.5 ${i === active ? 'text-gray-900 dark:text-primary-light' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
@@ -108,7 +158,17 @@ export function CodeGroup({ children }: { children: ReactNode }) {
                     </button>
                 ))}
             </div>
-            {current && <CodeBlock {...(current.props as object)} inGroup />}
+            {blocks.map((block, i) => (
+                <div
+                    key={i}
+                    role="tabpanel"
+                    id={`${id}-panel-${i}`}
+                    aria-labelledby={`${id}-tab-${i}`}
+                    hidden={i !== active}
+                >
+                    <CodeBlock {...(block.props as object)} inGroup />
+                </div>
+            ))}
         </div>
     )
 }

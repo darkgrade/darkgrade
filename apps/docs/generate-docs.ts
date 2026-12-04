@@ -2,6 +2,7 @@ import GithubSlugger from 'github-slugger'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import ts from 'typescript'
+import { PTP_NOTES } from './ptp-notes'
 
 /**
  * Writes the PTP reference (`slate/ptp-reference/**`) from Slate itself.
@@ -16,6 +17,11 @@ import ts from 'typescript'
  *
  * Heading ids are shared publicly: an entry's heading stays "Name (`0xcode`)" with the code in unpadded
  * lower-case hex, and a page is never removed.
+ *
+ * Search titles and descriptions are written from the registry too: `seoTitle` (read by the page for its
+ * <title>; the visible title and sidebar are unchanged) names the brand, "PTP" and the kind of code, and a
+ * description gives the count, the range and the first entries with their codes, so no two pages share one.
+ * `ptp-notes.ts` holds the few hand-kept notes merged into entries; `code-index` lists every code by number.
  */
 
 /**
@@ -33,10 +39,14 @@ const uncited = (text: string) =>
               .join(' ')
               .replace(/;$/, '')
         : text
+/** Starts a line that is written as it is. */
+const KEEP = '\0KEEP\0'
 function publicText(content: string): string {
     return content
         .split('\n')
         .map(line => {
+            // A hand-kept note (`ptp-notes.ts`) may name and link a public source on purpose.
+            if (line.startsWith(KEEP)) return line.slice(KEEP.length)
             if (!CITATION.test(line)) return line
             const closed = line.endsWith(' |')
             const cells = (closed ? line.slice(0, -2) : line).split(' | ')
@@ -183,6 +193,24 @@ function foldable(title: string, body: string, count: number, limit = 8): string
 function frontmatter(fields: Record<string, string | undefined>): string {
     const lines = Object.entries(fields).filter(([, value]) => value).map(([key, value]) => `${key}: ${quoted(value!)}`)
     return `---\n${lines.join('\n')}\n---\n\n`
+}
+
+/** A search description is 90 to 160 characters: the first candidate that fits, else the shortest long enough. */
+const DESCRIPTION = { min: 90, max: 160 }
+function fitted(candidates: string[], page: string): string {
+    const fits = candidates.find(text => text.length >= DESCRIPTION.min && text.length <= DESCRIPTION.max)
+    if (fits) return fits
+    const long = candidates.filter(text => text.length >= DESCRIPTION.min).sort((a, b) => a.length - b.length)[0]
+    if (!long) throw new Error(`${page}: no description of ${DESCRIPTION.min} characters or more`)
+    return long
+}
+const descriptions = new Map<string, string>()
+/** Every page's description is its own: a repeat fails the run. */
+function described(page: string, description: string): string {
+    const other = descriptions.get(description)
+    if (other) throw new Error(`${page} and ${other} share one description`)
+    descriptions.set(description, page)
+    return description
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -502,6 +530,10 @@ async function main() {
         page.entries.sort((a, b) => Number(placeholder(a)) - Number(placeholder(b)))
     }
     const allEntries = pages.flatMap(page => page.entries)
+    /** Every definition of one number. A vendor code means something else on each maker's cameras. */
+    const byCode = new Map<number, Entry[]>()
+    for (const entry of allEntries) byCode.set(entry.def.code, [...(byCode.get(entry.def.code) ?? []), entry])
+    const notesUsed = new Set<string>()
     const standard = (kind: Kind, match: (def: any) => boolean) => allEntries.find(entry => entry.kind === kind && entry.brand === 'ptp' && match(entry.def))
     const pageOf = (kind: Kind, brand: string) => pages.find(page => page.kind === kind && page.brand === brand && !page.part) ?? pages.find(page => page.kind === kind && page.brand === 'ptp')!
     const link = (entry: Entry, label = entry.def.name) => `[${label}](${entry.href})`
@@ -773,6 +805,23 @@ async function main() {
         if (facts.length) out += `${facts.join(' · ')}\n\n`
         const api = cameraApi(entry)
         if (api) out += `**Camera API** ${api}\n\n`
+        const noteKey = `${brand}:${kind}:${def.name}`
+        const note = PTP_NOTES[noteKey]
+        if (note) {
+            if (note.code !== def.code) throw new Error(`ptp-notes.ts: ${noteKey} is ${hex(def.code)}, not ${hex(note.code)}`)
+            notesUsed.add(noteKey)
+            if (note.note) out += `${KEEP}${note.note}\n\n`
+            if (note.sequence) out += `${KEEP}**Sequence** ${note.sequence}\n\n`
+        }
+        // The same number on another maker's cameras: a trace shows only the number, so say what else it can be.
+        const elsewhere =
+            brand === 'ptp' || def.code === 0
+                ? []
+                : (byCode.get(def.code) ?? []).filter(other => other.brand !== brand && other.brand !== 'ptp')
+        if (elsewhere.length)
+            out += `**Same code, other vendors** ${elsewhere.map(other => `${capital(other.brand)}${other.kind === kind ? '' : ` ${KINDS[other.kind].one.replace(' code', '')}`} ${link(other)}`).join(' · ')}\n\n`
+        if (note?.aliases?.length)
+            out += `${KEEP}**Also known as** ${note.aliases.map(alias => `[\`${alias.name}\`](${alias.href}) in ${alias.where}`).join(', ')}\n\n`
         if (kind === 'property' && def.code === 0)
             out += `Slate defines this name with the placeholder code \`0x0\`. No camera reports a property with that code, and nothing in Slate reads or writes it.\n\n`
         return out + details
@@ -788,6 +837,41 @@ async function main() {
         'nikon:shooting': ' They cover exposure, white balance, focus mode, release mode and bracketing, Picture Control and the card slots, for photo and video.',
         'nikon:format': ' They cover the video file type and frame size, tone mode, subject detection, image area, vibration reduction, microphone level, Hi-Res Zoom and live-view size.',
     }
+    /** The codes on a page, lowest and highest, leaving out the placeholder `0x0`. */
+    function span(page: DefinitionPage): { low: number; high: number; oneBlock: boolean } {
+        const codes = page.entries.map(entry => entry.def.code).filter(code => code !== 0)
+        const low = Math.min(...codes)
+        const high = Math.max(...codes)
+        return { low, high, oneBlock: low >> 12 === high >> 12 }
+    }
+    /**
+     * A brand with no driver has a short page; what it says first is its own: how many codes, their range,
+     * what they are for (the words its definitions start with) and how many carry data each way.
+     */
+    function otherBrandOperations(page: DefinitionPage): string {
+        const brand = brandName(page.brand)
+        const count = page.entries.length
+        const { low, high } = span(page)
+        const names = page.entries.map(entry => `\`${entry.def.name}\``)
+        const directions = (['out', 'in', 'none'] as const)
+            .map(direction => [direction, page.entries.filter(entry => entry.def.dataDirection === direction).length] as const)
+            .filter(([, total]) => total > 0)
+            .map(([direction, total]) => `${total} ${{ out: total === 1 ? 'returns data' : 'return data', in: total === 1 ? 'sends data' : 'send data', none: total === 1 ? 'has no data phase' : 'have no data phase' }[direction]}`)
+        const codes = count === 1 ? `one ${brand} operation code, \`${hex(low)}\`` : `${count} ${brand} operation codes, \`${hex(low)}\` to \`${hex(high)}\``
+        const shown = names.length > 6 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : list(names)
+        const one = page.entries[0]!.def.dataDirection as 'out' | 'in' | 'none'
+        return count > 1
+            ? `Slate names ${codes}: ${shown}. ${directions.length === 1 ? `Each ${{ out: 'returns data', in: 'sends data', none: 'has no data phase' }[one]}` : `Of these, ${list(directions)}`}. Each is an [operation](${REF}#operations) with its own parameters, listed below beside the [standard ones](${pageOf('operation', 'ptp').href}).`
+            : `Slate names ${codes}: ${shown}. It ${{ out: 'returns data', in: 'sends data', none: 'has no data phase' }[one]}, and is an [operation](${REF}#operations) like the [standard ones](${pageOf('operation', 'ptp').href}).`
+    }
+    function otherBrandUse(page: DefinitionPage): string {
+        const brand = brandName(page.brand)
+        const a = /^[AEIOU]/.test(brand) ? 'an' : 'a'
+        const them = page.entries.length === 1 ? 'it' : 'them'
+        const one = page.entries.length === 1
+        return `${brand} has no driver in Slate: ${a} ${brand} camera opens with the standard driver, which never sends ${them}. To send ${one ? 'it' : 'one'} to ${a} ${brand} camera yourself, use [\`protocolSession(camera)\`](${CAMERA}#protocol-access). ${one ? 'It has not' : page.entries.length === 2 ? 'Neither has' : `None of the ${page.entries.length} has`} been checked on ${a} ${brand} camera; [Other brands](/slate/getting_started/camera-compatibility#other-brands) says what one can do.`
+    }
+
     function intro(page: DefinitionPage): string {
         const count = page.entries.length
         const brand = brandName(page.brand)
@@ -814,11 +898,13 @@ async function main() {
                 break
             case 'operation':
                 lines.push(
-                    vendor
+                    unused
+                        ? otherBrandOperations(page)
+                        : vendor
                         ? `The ${count} operations Slate defines for ${brand} cameras, beside the [standard ones](${standardPage.href}). An ${kindLink} is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](${REF}/response-definitions).`
                         : `The ${count} operations of the PTP standard that Slate defines, with the MTP object-property queries. An ${kindLink} is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](${REF}/response-definitions).`
                 )
-                lines.push(unused ?? `[\`Camera\`](${CAMERA}) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use ${protocol}.`)
+                lines.push(unused ? otherBrandUse(page) : `[\`Camera\`](${CAMERA}) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use ${protocol}.`)
                 break
             case 'event':
                 lines.push(
@@ -861,21 +947,63 @@ async function main() {
             out += `**Other ${KINDS[page.kind].plural}** ${others.map(other => `[${other.title.replace(new RegExp(` ${KINDS[page.kind].plural}$`), '')}](${other.href})`).join(' · ')}\n\n`
         return out
     }
-    const DESCRIPTIONS: Record<Kind, (brand: string, part?: string) => string> = {
-        property: (brand, part) => `${part ? `More ${brand} device properties Slate defines, for ${part === 'format' ? 'video format, subject detection and live view' : 'exposure, white balance, focus, drive and card slots'}: code, datatype, access, values and its Camera setting.` : `Every ${brand} device property Slate defines: code, datatype, access, values and the Camera setting that uses it.`}`,
-        operation: brand => `Every ${brand} operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it.`,
-        event: brand => `Every ${brand} event Slate defines: code, meaning and parameters.`,
-        response: brand => `Every ${brand} response code Slate defines, and what each one means.`,
-        format: brand => `Every ${brand} object format code Slate defines, by category: image, video, audio and other files.`,
-        datatype: () => 'Every PTP datatype code: the integer, array and string layouts device properties are encoded in.',
+    // ----- what a search result shows: the brand, "PTP", the kind of code, and real codes -----------------
+    const SEARCH_KIND: Record<Kind, string> = { property: 'device property', operation: 'operation', event: 'event', response: 'response', format: 'object format', datatype: 'datatype' }
+    const SEARCH_DETAIL: Record<Kind, string> = {
+        property: ', with datatype, access and values',
+        operation: ', with parameters and data phase',
+        event: ', with what each means and carries',
+        response: ' and what each means',
+        format: ', by kind of file',
+        datatype: ' and how each lays a value out in bytes',
+    }
+    const searchKind = (page: DefinitionPage) => (page.part ? `${page.part.replace(/-/g, ' ')} property` : SEARCH_KIND[page.kind])
+    function searchTitle(page: DefinitionPage): string {
+        if (page.kind === 'datatype') return 'PTP datatype codes'
+        if (page.kind === 'response' && page.brand === 'ptp') return 'PTP response codes and what they mean'
+        // Canon's codes are those of its EOS protocol, the name they are searched by.
+        const base = `${page.brand === 'canon' ? 'Canon EOS' : brandName(page.brand)} PTP ${searchKind(page)} codes`.replace('Standard PTP PTP', 'Standard PTP')
+        const { low, high, oneBlock } = span(page)
+        const tag =
+            page.brand === 'ptp' && page.kind === 'operation'
+                ? 'ISO 15740'
+                : page.entries.length > 1 && page.entries.every(entry => entry.def.name.startsWith('SDIO_'))
+                  ? 'SDIO'
+                  : undefined
+        const range = oneBlock && page.entries.length > 1 ? `${hex(low)}–${hex(high)}` : undefined
+        const full = `${base} (${[tag, range].filter(Boolean).join(', ')})`
+        // With " | Darkgrade Docs" after it, a title of 46 characters or fewer is shown whole.
+        return tag || range ? (full.length <= 46 ? full : tag ? `${base} (${tag})` : base) : base
+    }
+    function searchDescription(page: DefinitionPage): string {
+        const count = page.entries.length
+        const label = page.brand === 'ptp' ? (page.kind === 'datatype' ? 'PTP' : 'standard PTP') : `${brandName(page.brand)} PTP`
+        const unused = page.brand !== 'ptp' && !dedicated.has(page.brand)
+        const { low, high } = span(page)
+        const codes = count === 1 ? `one ${label} ${searchKind(page)} code` : `${count} ${label} ${searchKind(page)} codes`
+        const range = count > 1 && page.kind !== 'datatype' ? ` (${hex(low)}–${hex(high)})` : ''
+        const lead = `The ${codes}${unused ? ' Slate names' : ''}${range}${count === 1 ? SEARCH_DETAIL[page.kind].replace('each', 'it') : SEARCH_DETAIL[page.kind]}`
+        const examples = page.entries.filter(entry => entry.def.code !== 0 && !/^undef(ined)?$/i.test(entry.def.name)).map(entry => `${entry.def.name} ${hex(entry.def.code)}`)
+        const tail = unused ? ` Slate's standard driver never sends ${count === 1 ? 'it' : 'them'}.` : ''
+        // As many of the first three entries as fit, then the same with the closing sentence a short page needs.
+        const candidates: string[] = []
+        for (const shown of [3, 2, 1]) {
+            const more = count - Math.min(shown, examples.length)
+            const names = examples.slice(0, shown)
+            if (more > 0) candidates.push(`${lead}: ${names.join(', ')} and ${more} more.`)
+            candidates.push(`${lead}: ${more > 0 ? names.join(', ') : list(names)}.`)
+        }
+        const only = count === 1 ? ` ${sentence(uncited(page.entries[0]!.def.description))}` : ''
+        const closing = only || tail || ' Generated from the definitions Slate runs with.'
+        return described(page.page, fitted([...candidates, ...candidates.map(text => text + closing)], page.page))
     }
 
     function renderDefinitionPage(page: DefinitionPage): string {
-        const brand = page.brand === 'ptp' ? 'standard PTP' : brandName(page.brand)
         let out = frontmatter({
             title: page.title,
+            seoTitle: searchTitle(page),
             sidebarTitle: page.kind === 'datatype' ? undefined : `${brandName(page.brand).replace('Standard PTP', 'Standard')}${page.part ? ` ${page.part.replace(/-/g, ' ')}` : ''}`,
-            description: DESCRIPTIONS[page.kind](brand, page.part?.replace(/-/g, ' ')),
+            description: searchDescription(page),
             eyebrow: 'For developers',
         })
         out += intro(page)
@@ -947,6 +1075,8 @@ async function main() {
         write(page.page, content)
         console.log(`${page.page}: ${page.entries.length} ${KINDS[page.kind].plural}`)
     }
+    const strayNotes = Object.keys(PTP_NOTES).filter(key => !notesUsed.has(key))
+    if (strayNotes.length) throw new Error(`ptp-notes.ts: no definition for ${strayNotes.join(', ')}`)
 
     // ----- datasets ----------------------------------------------------------------------------------------
     const FIELD_LINKS: Record<string, string> = {
@@ -970,7 +1100,57 @@ async function main() {
         for (const match of text.matchAll(/\['(\w+)', '(u?int(?:8|16|32|64)|string)'\]/g)) wire.set(match[1]!, match[2]!)
         return wire
     }
-    const DATASET_NOTES: Record<string, { summary: string; body?: string }> = {
+    /**
+     * `summary` is the page's first sentence. `search` is its search description where the summary alone would not
+     * say which operation or property carries the dataset: `{by}` is replaced with those, name and code, from the
+     * definitions that use its codec.
+     */
+    const DATASET_NOTES: Record<string, { summary: string; body?: string; search?: string }> = {
+        'canon-event-data-dataset': {
+            summary: 'The records a Canon EOS camera queues for the computer: changed properties, the values each now accepts, and new files.',
+            search: 'What Canon EOS {by} returns: a list of records, each a size, an event code and its payload, such as a changed property or a new file.',
+            body: 'Each record starts with a `uint32` size and a `uint32` event code, unlike a USB event container. `rawData` keeps the complete body of a record, including fields whose meaning is not known.',
+        },
+        'canon-extended-device-info-dataset': {
+            summary: 'What a Canon EOS camera supports beyond its standard DeviceInfo: its event codes, property codes and remote modes.',
+            search: 'What Canon EOS {by} returns: a header word, then the event codes, property codes and remote modes the camera supports.',
+        },
+        'canon-image-format-dataset': {
+            summary: 'A Canon photo format: one file type, or a RAW and a JPEG recorded together, each with its size and compression.',
+            search: 'The value of the Canon EOS properties {by}: one or two entries, each JPEG or RAW with a size and compression, read as a label such as RAW+L.',
+        },
+        'canon-live-view-dataset': {
+            summary: 'One Canon EOS live view frame: its JPEG picture and the segments sent around it, such as the focus frames.',
+            search: 'What Canon EOS {by} returns for one live view frame: the JPEG picture and the length-prefixed segments around it, such as focus frames.',
+        },
+        'canon-movie-format-dataset': {
+            summary: 'One Canon recording format: its resolution, frame rate, container (MOV or MP4) and compression.',
+            search: 'The value of the Canon EOS property {by}: one recording format with its resolution, frame rate, container (MOV or MP4) and compression.',
+            body: 'A combination Slate cannot name keeps its complete wire record in `wireValues`.',
+        },
+        'canon-movie-record-dataset': {
+            summary: 'The recording format of current EOS R cameras: a 32-byte record naming frame size, frame rate, container and compression.',
+            search: 'The value of the Canon EOS R property {by}: a 32-byte record of eight uint32 fields naming frame size, frame rate, container and compression.',
+            body: 'The record is eight `uint32` fields, the first its own length (32). A field Slate cannot name keeps its number.',
+        },
+        'nikon-event-list-dataset': {
+            summary: 'The events a Nikon camera has queued for the computer, each an event code and one parameter.',
+            search: 'What Nikon {by} returns: a uint16 count, then that many queued events, each a uint16 event code and a uint32 parameter.',
+        },
+        'nikon-live-view-dataset': {
+            summary: 'The header of one Nikon live view frame: picture and display sizes, focus state, the AF frame, and video time and audio levels while recording.',
+            search: 'What Nikon {by} returns with each live view JPEG: picture and display sizes, focus state, the AF frame, and video time and audio levels.',
+            body: 'The JPEG follows this header in the same data phase.',
+        },
+        'sdi-ext-device-info-dataset': {
+            summary: 'What a Sony camera supports: its protocol version, then its property codes and control codes.',
+            search: 'What Sony {by} returns in the connect handshake: the protocol version (300 is 3.00), then the camera\'s property codes and control codes.',
+        },
+        'sdi-ext-device-prop-info-dataset': {
+            summary: 'A standard DevicePropDesc with Sony\'s flags and its two value lists: the values the camera accepts now, and every value it can report.',
+            search: 'How Sony describes one property in {by}: a DevicePropDesc with an enabled flag and two value lists, accepted now and all it can report.',
+            body: 'Slate offers the choices of the first list when the camera sends it: a value that is only in the second is one the camera reports but ignores when written.',
+        },
         'device-info-dataset': {
             summary: 'What a camera says about itself: its model, firmware version, and the operations, events, properties and formats it supports.',
             body: 'Slate reads it when it connects, to choose a driver and to know what the camera can do. Each list of codes comes back twice: the raw numbers, and the names Slate has for them (`Unknown_0x…` for a code it has no definition for).',
@@ -995,6 +1175,7 @@ async function main() {
         },
         'sony-live-view-dataset': {
             summary: 'One Sony live view frame: its JPEG picture and, when the camera sends it, the focus-frame data that goes with it.',
+            search: 'One Sony live view frame, read with {by} on handle 0xffffc002: its JPEG picture and, when the camera sends it, its focus-frame data.',
             body: 'Sony serves live view as an object: [GetObject](' + REF + '/operation-definitions#getobject-0x1009) on the fixed [ObjectHandle](' + REF + '#objecthandle) `0xffffc002` returns this dataset. It starts with two pairs of `uint32` (an offset from the start of the dataset, then a size): the first pair finds the JPEG, the second the focus-frame data.',
         },
         'sony-osd-image-dataset': {
@@ -1022,13 +1203,33 @@ async function main() {
         const doc = dataset.declared.interfaces.find(declared => declared.name === main)?.doc
         const summary = note?.summary ?? doc ?? `${words} data.`
         const named = `${dataset.brand !== 'ptp' && !main.toLowerCase().startsWith(dataset.brand) ? `${capital(dataset.brand)} ` : ''}${main}`
+        // What carries the dataset, as a search result names it: "GetDeviceInfo (0x1001)".
+        const carriers = users.map(user => /^\[([^\]]+)\]\([^)]*-(0x[0-9a-f]+)\)$/.exec(user)).filter(Boolean).map(match => `${match![1]} (${match![2]})`)
+        const first = sentence(summary.split(/(?<=[.!?])\s+/)[0]!.replace(/`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
+        const carried = carriers.length ? ` ${users[0]!.includes('property-definitions') ? 'The value of' : 'Returned by'} ${list(carriers)}.` : ''
+        if (note?.search && !carriers.length) throw new Error(`${dataset.page}: nothing carries this dataset`)
+        // "PTP DeviceInfo dataset (GetDeviceInfo 0x1001)", "Canon PTP event dataset (CanonGetEventData 0x9116)":
+        // what carries it is named where the title stays short enough to be shown whole.
+        const searchBase = dataset.brand === 'ptp' ? `PTP ${named} dataset` : `${capital(dataset.brand)} PTP ${words.slice(dataset.brand.length + 1)} dataset`
+        const searchCarrier = carriers.length === 1 ? ` (${carriers[0]!.replace(/[()]/g, '')})` : ''
+        const searchDatasetTitle = searchCarrier && searchBase.length + searchCarrier.length <= 50 ? searchBase + searchCarrier : searchBase.length <= 32 ? `${searchBase}: fields and types` : searchBase
         let out = frontmatter({
             // A vendor dataset is titled in words: its interface name is one long word, wider than a phone's heading.
             title: dataset.brand === 'ptp' ? `${named} dataset` : `${words} dataset`,
+            seoTitle: searchDatasetTitle,
             sidebarTitle: named,
-            // One sentence of about 150 characters: the closing words are kept only where they fit.
-            description: (first => (first.length > 110 ? first : `${first} Fields and types as Slate decodes them.`))(
-                sentence(summary.split(/(?<=[.!?])\s+/)[0]!.replace(/`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
+            // What the dataset is and which operation or property carries it, with its code.
+            description: described(
+                dataset.page,
+                fitted(
+                    [
+                        ...(note?.search ? [note.search.replace('{by}', list(carriers)), note.search.replace('{by}', carriers[0]!)] : []),
+                        `${first}${carried}`,
+                        first,
+                        `${first} Fields and types as Slate decodes them.`,
+                    ],
+                    dataset.page
+                )
             ),
             eyebrow: 'For developers',
         })
@@ -1059,30 +1260,120 @@ async function main() {
         }
         const codecs = dataset.declared.classes.filter(declared => declared.heritage)
         if (codecs.length)
-            out += `## Codec\n\n${codecs.map(declared => `\`${declared.name}\` decodes ${declared.value ? code(declared.value, false) : 'this dataset'}${declared.doc && !note ? `. ${sentence(prose(declared.doc.split(/(?<=[.!?])\s+/).filter(part => !/\b[\w-]+\.ts\b/.test(part)).join(' ')))}` : '.'}`).join('\n\n')}\n\n`
+            out += `## Codec\n\n${codecs.map(declared => `\`${declared.name}\` decodes ${declared.value ? code(declared.value, false) : 'this dataset'}${declared.doc && (!note || note.search) ? `. ${sentence(prose(declared.doc.split(/(?<=[.!?])\s+/).filter(part => !/\b[\w-]+\.ts\b/.test(part)).join(' ')))}` : '.'}`).join('\n\n')}\n\n`
         write(dataset.page, out)
         console.log(`${dataset.page}: ${dataset.declared.interfaces.length} structures`)
     }
 
     // ----- types -------------------------------------------------------------------------------------------
-    const TYPE_NOTES: Record<string, { title: string; summary: string }> = {
-        operation: { title: 'Operation types', summary: 'The shape of an operation definition: its code, data direction, data codec, and up to five parameters each way.' },
-        property: { title: 'Property types', summary: 'The shape of a device property definition: its code, datatype, access and the codec that decodes its value.' },
-        event: { title: 'Event types', summary: 'The shape of an event definition and its parameters, and the small event emitter Slate uses in Node and browsers.' },
-        format: { title: 'Format types', summary: 'The shape of an object format definition: a code, a name and a category.' },
-        response: { title: 'Response types', summary: 'The shape of a response code definition.' },
-        datatype: { title: 'Datatype types', summary: 'The shape of a datatype definition: a code and the codec that reads and writes values of that type.' },
-        parameter: { title: 'Parameter types', summary: 'The shape of one operation or response parameter: its name, codec, whether it is required and its default.' },
-        codec: { title: 'Codec types', summary: 'The codecs that turn PTP bytes into values and back: integers, strings, arrays, enumerations, ranges and bit flags.' },
-        'type-helpers': { title: 'Type helpers', summary: 'TypeScript helpers that infer an operation\'s parameter object, its reply and an event\'s parameters from their definitions.' },
+    // A registry entry named in a description or an example: looked up, so its code is the registry's.
+    const example = (kind: Kind, name: string): Entry => {
+        const entry = standard(kind, def => def.name === name)
+        if (!entry) throw new Error(`types: no standard ${kind} ${name}`)
+        return entry
     }
+    const coded = (entry: Entry) => `${entry.def.name} (${hex(entry.def.code)})`
+    const linked = (entry: Entry) => `${link(entry)} (\`${hex(entry.def.code)}\`)`
+    const plain = (label: string) => label.replace(/\[(`?[^\]`]+`?)\]\([^)]*\)/g, '$1')
+    const PROTOCOL = '/slate/guides/protocol'
+    const getDeviceInfo = example('operation', 'GetDeviceInfo')
+    const getObjectHandles = example('operation', 'GetObjectHandles')
+    const whiteBalance = example('property', 'WhiteBalance')
+    const objectAdded = example('event', 'ObjectAdded')
+    const ok = example('response', 'OK')
+    const deviceBusy = example('response', 'DeviceBusy')
+    const uint16 = example('datatype', 'UINT16')
+    const jpeg = example('format', 'EXIF_JPEG')
+    const handleParameters: any[] = getObjectHandles.def.operationParameters.filter(Boolean)
+    const whiteBalanceCodec = codecInfo(whiteBalance.def.codec, 'ptp')!.label
+    const parameterWords = (parameter: any) => `\`${parameter.name}\` (${plain(codecInfo(parameter.codec, 'ptp')?.label ?? '')}, ${parameter.required ? 'required' : `optional${parameter.defaultValue !== undefined ? `, default \`${parameter.defaultValue}\`` : ''}`})`
+    /**
+     * `summary` is the search description (90 characters or more, with a code from the registry). `use` is the
+     * paragraph on where the type is used, ending with one definition from the registry as its example.
+     */
+    const TYPE_NOTES: Record<string, { title: string; seoTitle: string; summary: string; use: string }> = {
+        operation: {
+            title: 'Operation types',
+            seoTitle: 'PTP operation definition types in Slate (TypeScript)',
+            summary: `The TypeScript shape of a PTP operation definition in Slate: code, data direction, data codec and up to five parameters each way, as in ${coded(getDeviceInfo)}.`,
+            use:
+                `Every entry on an operation page of this reference is one \`OperationDefinition\`, and [\`session.send()\`](${PROTOCOL}#send-an-operation) takes one as its first argument. \`dataDirection\` says whether the operation has a data phase: \`'none'\` for no data, \`'in'\` when the computer sends data to the camera, \`'out'\` when the camera sends data back. \`dataCodec\` decodes that data; without one, \`send\` returns the bytes. Parameters travel by position, so the order of \`operationParameters\` and \`responseParameters\` is their order on the wire; each is a [ParameterDefinition](${REF}/types/parameter). \`OperationCode\` is a plain \`number\`.\n\n` +
+                `For example, ${linked(getDeviceInfo)} is defined with \`dataDirection: '${getDeviceInfo.def.dataDirection}'\`, no parameters, and a \`dataCodec\` that decodes the ${codecInfo(getDeviceInfo.def.dataCodec, 'ptp')!.label}.`,
+        },
+        property: {
+            title: 'Property types',
+            seoTitle: 'PTP device property definition types in Slate',
+            summary: `The TypeScript shape of a PTP device property definition in Slate: code, datatype, access and the codec that decodes its value, as in ${coded(whiteBalance)}.`,
+            use:
+                `Every entry on a property page of this reference is one \`PropertyDefinition\`, and [\`session.get()\` and \`session.set()\`](${PROTOCOL}#read-and-write-properties) each take one. \`datatype\` is the [datatype code](${REF}/datatype-definitions) the value has on the wire. \`access\` is \`'Get'\` for a property that can only be read and \`'GetSet'\` for one that can also be written: \`session.set()\` does not compile for a read-only definition. \`codec\` turns the wire value into what you read, a number or a name from an enumeration. \`PropertyAccess\` is the union of those two access values, and \`DevicePropCode\` is a plain \`number\`.\n\n` +
+                `For example, ${linked(whiteBalance)} has \`datatype\` \`${hex(whiteBalance.def.datatype)}\` (${uint16.def.code === whiteBalance.def.datatype ? link(uint16) : 'its datatype'}), \`access: '${whiteBalance.def.access}'\`, and a codec that reads it as an ${whiteBalanceCodec}.`,
+        },
+        event: {
+            title: 'Event types',
+            seoTitle: 'PTP event definition types in Slate (TypeScript)',
+            summary: `The TypeScript shape of a PTP event definition and its parameters, as in ${coded(objectAdded)}, and the small event emitter Slate uses in Node and browsers.`,
+            use:
+                `Every entry on an event page of this reference is one \`EventDefinition\`, and [\`session.on()\` and \`session.off()\`](${PROTOCOL}#listen-to-raw-events) take one with a handler. \`parameters\` holds up to three \`EventParameter\`s in the order the camera sends them, each with the codec that decodes it; the handler receives the decoded parameters. \`EventEmitter\` has nothing to do with PTP codes: it is the emitter Slate uses so that the same code runs in Node.js and in a browser. Most code never handles an \`EventDefinition\`: Slate turns the events it needs into the two [\`Camera\` events](/slate/guides/events), \`settingsChanged\` and \`mediaAdded\`.\n\n` +
+                `For example, ${linked(objectAdded)} is defined with ${objectAdded.def.parameters.filter(Boolean).length === 1 ? 'one parameter' : `${objectAdded.def.parameters.filter(Boolean).length} parameters`}: ${list(objectAdded.def.parameters.filter(Boolean).map((parameter: any) => `\`${parameter.name}\``))}.`,
+        },
+        format: {
+            title: 'Format types',
+            seoTitle: 'PTP object format definition types in Slate',
+            summary: `The TypeScript shape of a PTP object format definition in Slate: a code, a name, a description and a category, as in ${coded(jpeg)}.`,
+            use:
+                `Every entry on a format page of this reference is one \`FormatDefinition\`. A camera reports format codes in two places: as the \`objectFormat\` of an [ObjectInfo](${REF}/datasets/object-info-dataset), and in the capture and image formats of its [DeviceInfo](${REF}/datasets/device-info-dataset). \`category\` sorts every code into \`'image'\`, \`'video'\`, \`'audio'\`, \`'non-image'\` or \`'other'\`, so code that lists a card can tell a photo from a clip without knowing each code. A \`FormatDefinition\` has no codec: on the wire a format code is a \`uint16\`, as \`objectFormat\` and \`thumbFormat\` are in an ObjectInfo, and Slate adds its name beside it as \`objectFormatDecoded\`.\n\n` +
+                `For example, ${linked(jpeg)} has \`category: '${jpeg.def.category}'\` and the description "${prose(jpeg.def.description)}".`,
+        },
+        response: {
+            title: 'Response types',
+            seoTitle: 'PTP response code definition types in Slate',
+            summary: `The TypeScript shape of a PTP response code definition in Slate: a code, a name and a description, as in ${coded(ok)} and ${coded(deviceBusy)}.`,
+            use:
+                `Every entry on a response page of this reference is one \`ResponseDefinition\`: the code, its name and a sentence on what it means, nothing more. A camera ends every operation with one of these codes. [\`session.send()\`](${PROTOCOL}#send-an-operation) returns it as \`code\` without throwing, so you compare it yourself. When a \`Camera\` method is refused, the error's [\`cause\`](/slate/guides/errors#read-the-cause) is a \`PTPResponseError\` with the same number in \`code\`. Slate's logs look a code up among the maker's responses and the standard ones, and print the name with the code. \`ResponseCode\` is a plain \`number\`.\n\n` +
+                `For example, ${linked(ok)} means the operation was done, and ${linked(deviceBusy)} is logged as \`${coded(deviceBusy)}\`.`,
+        },
+        datatype: {
+            title: 'Datatype types',
+            seoTitle: 'PTP datatype definition types in Slate (TypeScript)',
+            summary: `The TypeScript shape of a PTP datatype definition in Slate: a code and the codec that reads and writes values of that type, as in ${coded(uint16)}.`,
+            use:
+                `Every entry on the [Datatypes](${REF}/datatype-definitions) page is one \`DatatypeDefinition\`. A [device property](${REF}/types/property) names its datatype by \`code\`, and a [DevicePropDesc](${REF}/datasets/device-prop-desc-dataset) carries the same code as \`dataType\`: that is how Slate knows how many bytes the current value, the default and each allowed value take. \`codec\` reads and writes one value of the type: an integer of a fixed width, an array of them, or a string. The type parameter \`T\` is what a value decodes to in TypeScript: a number, a bigint, a string, or an array of one of them. \`DatatypeCode\` is a plain \`number\`.\n\n` +
+                `For example, ${linked(uint16)} has a codec that reads ${plain(codecInfo(uint16.def.codec, 'ptp')!.label)}, and ${link(whiteBalance)} names it as its \`datatype\`.`,
+        },
+        parameter: {
+            title: 'Parameter types',
+            seoTitle: 'PTP operation parameter types in Slate (TypeScript)',
+            summary: `The TypeScript shape of one PTP operation or response parameter in Slate: name, codec, whether it is required and its default, as in ${coded(getObjectHandles)}.`,
+            use:
+                `An [OperationDefinition](${REF}/types/operation) holds up to five \`ParameterDefinition\`s for the operation and up to five for its response. \`name\` is the key you pass in the object given to [\`session.send()\`](${PROTOCOL}#send-an-operation), and the name a response parameter is listed under in this reference. \`codec\` encodes the value. \`required\` says whether \`send\` refuses to run without it; an optional parameter you leave out is sent as its \`defaultValue\`. \`description\` is the text this reference shows beside the parameter, and the type parameter \`T\` is what its codec takes: a number, a bigint or a string.\n\n` +
+                `For example, ${linked(getObjectHandles)} has ${handleParameters.length} parameters: ${list(handleParameters.map(parameterWords))}.`,
+        },
+        codec: {
+            title: 'Codec types',
+            seoTitle: 'PTP codec types in Slate: enum, range, array, bitfield',
+            summary: 'The codecs that turn PTP bytes into values and back in Slate: integers, strings, arrays, enumerations, ranges and bit flags.',
+            use:
+                `A property's \`codec\`, an operation's \`dataCodec\` and a parameter's \`codec\` are each a \`CodecDefinition\`. In this reference an entry's **Decoded as** line and its table of values are read from the codec the definition holds.\n\n` +
+                `For example, ${linked(whiteBalance)} is decoded by an \`EnumCodec\`: an ${whiteBalanceCodec}, with a name for each value the standard defines.`,
+        },
+        'type-helpers': {
+            title: 'Type helpers',
+            seoTitle: 'PTP type helpers in Slate: OperationParams, EventParams',
+            summary: 'TypeScript helpers that infer a PTP operation\'s parameter object, its reply and an event\'s parameters from their definitions in Slate.',
+            use:
+                `\`OperationParams\` types the object [\`session.send()\`](${PROTOCOL}#send-an-operation) takes: a required parameter becomes a required key and an optional one an optional key, each typed by its codec. \`OperationResponse\` types the reply: \`data\` is what the operation's \`dataCodec\` decodes, a \`Uint8Array\` when the camera sends data and the definition has no codec, and absent otherwise. \`EventParams\` types what a handler given to [\`session.on()\`](${PROTOCOL}#listen-to-raw-events) receives. These types work on a definition written \`as const\`, as every registry in Slate is.\n\n` +
+                `For example, for ${linked(getObjectHandles)} \`OperationParams\` is an object with ${list(handleParameters.map((parameter: any) => `${parameter.required ? 'a required' : 'an optional'} \`${parameter.name}\``))}.`,
+        },
+    }
+    if (!whiteBalanceCodec.startsWith('enumeration')) throw new Error('types: WhiteBalance is no longer an enumeration; choose another example')
     const typesDir = join(SLATE, 'ptp/types')
     for (const file of walk(typesDir, name => name.endsWith('.ts'))) {
         const name = datasetName(file)
         const declared = declarations(file)
         if (!declared.interfaces.length && !declared.aliases.length && !declared.classes.length) continue
-        const note = TYPE_NOTES[name] ?? { title: `${capital(name.replace(/-/g, ' '))} types`, summary: `The ${name} types Slate's PTP definitions are written in.` }
-        let out = frontmatter({ title: note.title, sidebarTitle: capital(name.replace(/-/g, ' ')), description: note.summary, eyebrow: 'For developers' })
+        const note = TYPE_NOTES[name]
+        if (!note) throw new Error(`types/${name}: add its note (title, search title, description, where it is used) to TYPE_NOTES`)
+        let out = frontmatter({ title: note.title, seoTitle: note.seoTitle, sidebarTitle: capital(name.replace(/-/g, ' ')), description: described(`types/${name}`, fitted([note.summary], `types/${name}`)), eyebrow: 'For developers' })
         // What `@darkgrade/slate/protocol` re-exports whole can be imported; the rest is only in the source.
         const firstName = (declared.interfaces[0] ?? declared.aliases[0] ?? declared.classes[0])!.name
         const importable = starExports.has(`@ptp/types/${name}`)
@@ -1094,6 +1385,7 @@ async function main() {
             (importable ? '' : ` \`@darkgrade/slate/protocol\` does not export them.`) +
             `\n\n`
         if (importable) out += `\`\`\`typescript\nimport type { ${firstName} } from '@darkgrade/slate/protocol'\n\`\`\`\n\n`
+        out += `${note.use}\n\n`
         for (const item of declared.interfaces) {
             out += `## ${item.name}\n\n`
             if (item.doc) out += `${sentence(prose(item.doc))}\n\n`
@@ -1133,7 +1425,14 @@ async function main() {
         'vendor-ids',
         frontmatter({
             title: 'Vendor IDs',
-            description: 'The USB vendor IDs of the camera makers Slate recognises, and the reference pages for each maker\'s PTP extension.',
+            seoTitle: 'PTP USB vendor IDs: Sony, Canon, Nikon and more',
+            description: described(
+                'vendor-ids',
+                fitted(
+                    [3, 2].map(shown => `The ${vendorEntries.length} USB vendor IDs Slate recognises for PTP cameras, with each maker's reference pages: ${vendorEntries.slice(0, shown).map(([key, id]) => `${capital(key.toLowerCase())} 0x${id.toString(16).padStart(4, '0')}`).join(', ')} and ${vendorEntries.length - shown} more.`),
+                    'vendor-ids'
+                )
+            ),
             eyebrow: 'For developers',
         }) +
             `The ${vendorEntries.length} USB vendor IDs Slate recognises. When a camera connects over USB, Slate reads its vendor ID to pick the maker's definitions; over [PTP/IP](/slate/getting_started/ptp-ip) there is no USB vendor ID, so you pass one as \`vendorId\` to [\`new Camera()\`](${CAMERA}#constructor).\n\n` +
@@ -1144,6 +1443,64 @@ async function main() {
             `An ID that is not in this table is treated as a standard PTP camera.\n`
     )
     console.log('vendor-ids')
+
+    // ----- code lookup: every code by number ----------------------------------------------------------------
+    // One page, not a page a code: a trace gives only a number, and a vendor number has a meaning per maker.
+    const kindOrder = Object.keys(KINDS)
+    const indexed = allEntries
+        .filter(entry => entry.def.code !== 0 || entry.kind === 'datatype')
+        .sort(
+            (a, b) =>
+                a.def.code - b.def.code ||
+                BRAND_ORDER.indexOf(a.brand) - BRAND_ORDER.indexOf(b.brand) ||
+                kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind) ||
+                a.def.name.localeCompare(b.def.name)
+        )
+    const codeIndexTotal = new Set(indexed.map(entry => entry.def.code)).size
+    /** Codes are read in blocks of 0x1000: a kind and whether it is the standard's or a maker's. */
+    const blockOf = (code: number) => (code > 0xffff ? 0x10 : code >> 12)
+    const blocks = [...new Set(indexed.map(entry => blockOf(entry.def.code)))]
+    const kindWords = (kind: Kind, total: number) => (total === 1 ? KINDS[kind].one.replace(' code', '') : KINDS[kind].plural)
+    const blockSections = blocks.map(block => {
+        const entries = indexed.filter(entry => blockOf(entry.def.code) === block)
+        const kinds = kindOrder.filter(kind => entries.some(entry => entry.kind === kind)) as Kind[]
+        const makers = entries.some(entry => entry.brand === 'ptp') ? (entries.every(entry => entry.brand === 'ptp') ? 'standard' : 'standard and vendor') : 'vendor'
+        const range = block === 0x10 ? 'Above 0xffff' : `${hex(block << 12)} to ${hex((block << 12) | 0xfff)}`
+        const heading = `${range}: ${makers} ${list(kinds.map(kind => KINDS[kind].plural))}`
+        const rows = entries.map(entry => [`\`${hex(entry.def.code)}\``, `${brandName(entry.brand).replace('Standard PTP', 'Standard')} ${KINDS[entry.kind].one.replace(' code', '')} ${link(entry)}`])
+        return { heading, entries, text: `## ${heading}\n\n${table(['Code', 'What it is'], rows)}` }
+    })
+    const indexSlug = slugger()
+    const collision = (() => {
+        // The example of one number with two meanings: the lowest operation code two makers both define.
+        for (const [, entries] of [...byCode].sort((a, b) => a[0] - b[0])) {
+            const vendors = entries.filter(entry => entry.brand !== 'ptp' && entry.kind === 'operation')
+            if (new Set(vendors.map(entry => entry.brand)).size > 1) return vendors
+        }
+        return undefined
+    })()
+    const shared = [...byCode.values()].filter(entries => new Set(entries.map(entry => entry.brand)).size > 1).length
+    write(
+        'code-index',
+        frontmatter({
+            title: 'PTP code lookup',
+            seoTitle: 'PTP code lookup: find any PTP code by its hex number',
+            sidebarTitle: 'Code lookup',
+            description: described(
+                'code-index',
+                `Look up a PTP code by its number: all ${codeIndexTotal} operation, response, event, property, format and datatype codes Slate defines, with every maker's meaning.`
+            ),
+            eyebrow: 'For developers',
+        }) +
+            `Every code Slate defines, in numeric order: ${indexed.length} definitions of ${codeIndexTotal} numbers. Search this page for the number you have (your browser's find works on the whole list), then follow the name to its entry for parameters, values and the [\`Camera\`](${CAMERA}) method that uses it.\n\n` +
+            `Codes are written as Slate writes them: lower-case hexadecimal without leading zeros, so \`0x201E\` is listed as \`0x201e\`.\n\n` +
+            `${shared} numbers have more than one meaning. A standard code means the same on every camera, though a maker may give it its own values. A vendor code belongs to the maker${collision ? `: \`${hex(collision[0]!.def.code)}\` is ${list(collision.map(entry => `${capital(entry.brand)}'s ${link(entry)}`))}` : ''}. Which one applies depends on the camera you are talking to: over USB its [vendor ID](${REF}/vendor-ids) says so. Rows for one number sit together.\n\n` +
+            `**Jump to** ${blockSections.map(section => `[${section.heading.split(':')[0]}](#${indexSlug(section.heading)})`).join(' · ')}\n\n` +
+            blockSections.map(section => section.text).join('') +
+            `## Codes that are not here\n\n` +
+            `Canon and Sony cameras report more properties than Slate decodes. Slate knows those by name only: see [Canon](${pageOf('property', 'canon').href}#codes-slate-names-but-does-not-decode) and [Sony](${pageOf('property', 'sony').href}#codes-slate-names-but-does-not-decode). USB vendor IDs are not PTP codes: they are under [Vendor IDs](${REF}/vendor-ids). For how the ranges are laid out, see the [PTP reference](${REF}#find-a-code).\n`
+    )
+    console.log(`code-index: ${indexed.length} definitions of ${codeIndexTotal} codes`)
 
     // ----- overview ----------------------------------------------------------------------------------------
     const count = (kind: Kind, brand: string) => pages.filter(page => page.kind === kind && page.brand === brand)
@@ -1174,8 +1531,9 @@ async function main() {
         'index',
         frontmatter({
             title: 'PTP reference',
+            seoTitle: 'PTP reference: operation, property and event codes',
             sidebarTitle: 'Overview',
-            description: 'Every PTP operation, property, event, response, format, datatype and dataset Slate defines, for the standard and for each camera maker.',
+            description: described('index', 'Every PTP operation, property, event, response, format, datatype and dataset Slate defines, for the standard and for each camera maker.'),
             eyebrow: 'For developers',
         }) +
             `Look up any PTP code Slate knows: what it means, how its value is laid out, and which [\`Camera\`](${CAMERA}) method or setting uses it. The pages are generated from Slate's own definitions, so they match what the code sends.\n\n` +
@@ -1183,6 +1541,7 @@ async function main() {
             `## Find a code\n\n` +
             table(['Maker', 'Definitions'], map) +
             `Slate has drivers for ${list(['sony', 'canon', 'nikon'].filter(brand => dedicated.has(brand)).map(brandName))}. For ${list(brandsShown.filter(brand => brand !== 'ptp' && !dedicated.has(brand)).map(brandName))}, these are the codes Slate knows by name: a camera from any other brand opens with the standard PTP driver, which sends none of them. See [Other brands](/slate/getting_started/camera-compatibility#other-brands).\n\n` +
+            `Have only a number from a trace or an error? The [PTP code lookup](${REF}/code-index) lists all ${codeIndexTotal} codes in numeric order, with every maker's meaning of each.\n\n` +
             `Also: [Datatypes](${REF}/datatype-definitions) · [Vendor IDs](${REF}/vendor-ids) · [Datasets](#datasets) · [Types](#types)\n\n` +
             `Each kind of code has its own range, so a code's first digit usually says what it is:\n\n` +
             table(

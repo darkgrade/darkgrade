@@ -1,8 +1,11 @@
 import { POST as assistant } from '@/app/api/assistant/route'
+import { GET as productFull } from '@/app/llms-full/[product]/route'
 import { POST as mcp, GET as mcpGet } from '@/app/mcp/route'
 import { GET as markdown } from '@/app/md/[...slug]/route'
+import { GET as searchJson } from '@/app/search.json/route'
 import { navPages, redirected } from '@/lib/config'
-import { headings, llmsTxt, loadPage, slugger } from '@/lib/content'
+import { headings, llmsFullTxt, llmsTxt, loadPage, orderedPages, pageMarkdown, resolve, slugger } from '@/lib/content'
+import { runSearch } from '@/lib/tools'
 import { describe, expect, test } from 'bun:test'
 
 const rpc = async (method: string, params: Record<string, unknown> = {}, id = 1) => {
@@ -19,36 +22,48 @@ const call = async (name: string, args: Record<string, unknown>) =>
     (await rpc('tools/call', { name, arguments: args })).body.result.content[0].text as string
 
 describe('MCP server', () => {
-    test('offers the tools and skill Mintlify did, under the same names', async () => {
+    test('offers the tools Mintlify did under the same names, and the skill, as Darkgrade Docs', async () => {
         const init = await rpc('initialize', {
             protocolVersion: '2025-06-18',
             capabilities: {},
             clientInfo: { name: 't', version: '0' },
         })
         expect(init.body.result.protocolVersion).toBe('2025-06-18')
+        expect(init.body.result.serverInfo.name).toBe('Darkgrade Docs')
+        // A version it does not speak is answered with the latest it does.
+        const future = await rpc('initialize', { protocolVersion: '2099-01-01', capabilities: {} })
+        expect(future.body.result.protocolVersion).toBe('2025-11-25')
         const tools = (await rpc('tools/list')).body.result.tools.map((t: { name: string }) => t.name)
         expect(tools).toEqual(['search_darkgrade', 'query_docs_filesystem_darkgrade', 'submit_feedback'])
-        const res = (await rpc('resources/read', { uri: 'mintlify://skills/darkgrade' })).body.result.contents[0]
-        expect(res.text).toContain('# Darkgrade Slate')
+        const listed = (await rpc('resources/list')).body.result.resources[0]
+        expect(listed.uri).toBe('https://darkgrade.com/docs/skill.md')
+        // The address Mintlify's server gave the skill is still read.
+        for (const uri of [listed.uri, 'mintlify://skills/darkgrade']) {
+            const res = (await rpc('resources/read', { uri })).body.result.contents[0]
+            expect(res.text).toStartWith('---\nname: darkgrade\n')
+            expect(res.text).toContain('# Darkgrade Slate')
+        }
     })
 
     test('searches and reads the pages', async () => {
         expect(await call('search_darkgrade', { query: 'shutter speed' })).toContain('ShutterSpeed')
         expect(
-            await call('query_docs_filesystem_darkgrade', { command: 'head -3 /slate/getting_started/quickstart.mdx' })
-        ).toBe('---\ntitle: "Slate quickstart"\nsidebarTitle: "Quickstart"')
+            await call('query_docs_filesystem_darkgrade', { command: 'head -2 /slate/getting_started/quickstart.mdx' })
+        ).toBe('---\ntitle: "Slate quickstart"')
         expect(
             await call('query_docs_filesystem_darkgrade', {
                 command: 'rg -l "0x5005" /slate/ptp-reference/vendors/sony',
             })
         ).toBe('/slate/ptp-reference/vendors/sony/sony-property-definitions.mdx')
-        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('6')
+        expect((await call('query_docs_filesystem_darkgrade', { command: 'ls /' })).split('\n')).toEqual(
+            expect.arrayContaining(['ai/', 'cli/', 'functionality/', 'overview/', 'slate/', 'studio/'])
+        )
         expect(await call('query_docs_filesystem_darkgrade', { command: 'curl https://example.com' })).toContain(
             'command not supported'
         )
     })
 
-    test('answers a notification with 202 and describes itself to a GET', async () => {
+    test('answers a notification with 202 and a GET with 405', async () => {
         const note = await mcp(
             new Request('http://x/docs/mcp', {
                 method: 'POST',
@@ -56,35 +71,114 @@ describe('MCP server', () => {
             })
         )
         expect(note.status).toBe(202)
-        const info = mcpGet()
-        expect(info.status).toBe(200)
-        expect(((await info.json()) as { tools: { name: string }[] }).tools.map(t => t.name)).toContain(
-            'search_darkgrade'
-        )
+        const get = mcpGet()
+        expect(get.status).toBe(405)
+        expect(get.headers.get('allow')).toBe('POST, OPTIONS')
     })
 })
 
 describe('pages for LLMs', () => {
-    test('a page as markdown: components as blockquotes, links absolute and to .md', async () => {
+    test('a page as markdown: frontmatter to cite, components as blockquotes, links absolute and to .md', async () => {
         const res = await markdown(new Request('http://x'), {
             params: Promise.resolve({ slug: ['slate', 'getting_started', 'installation'] }),
         })
         const text = await res.text()
         expect(res.headers.get('content-type')).toContain('text/markdown')
-        expect(text).toStartWith('> ## Documentation Index')
-        expect(text).toContain('# Install Slate')
+        expect(text).toStartWith('---\ntitle: "Install Slate"\n')
+        expect(text).toContain('\nurl: https://darkgrade.com/docs/slate/getting_started/installation\n')
+        expect(text).toContain('\ndocs_index: https://darkgrade.com/docs/llms.txt\n---\n\n# Install Slate\n')
+        // The pointer to the index comes after the title and description, never first.
+        expect(text.indexOf('> ## Documentation Index')).toBeGreaterThan(text.indexOf('# Install Slate'))
         expect(text).toContain(
             '> [card] [Is my camera supported?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility.md)'
         )
-        expect(text).toContain('> [!NOTE]')
+        const note = pageMarkdown({
+            path: 'x',
+            href: '/x',
+            title: 'X',
+            frontmatter: {},
+            body: '<Note>Read this.</Note>',
+        })
+        expect(note).toContain('> [!NOTE]\n>\n> Read this.')
     })
 
-    test('llms.txt lists every page in navigation order', () => {
-        const lines = llmsTxt()
+    test('a field keeps its type, required and default; steps are numbered', () => {
+        const fields = pageMarkdown(loadPage('slate/guides/timeouts-and-logging')!)
+        expect(fields).toContain('**`timeoutMilliseconds`** · `number` · default `30000`')
+        expect(fields).not.toContain('\\<')
+        const steps = pageMarkdown(loadPage('studio/index')!)
             .split('\n')
-            .filter(l => l.startsWith('- ['))
-        expect(lines.length).toBe(navPages.length)
-        expect(lines[0]).toStartWith('- [Darkgrade documentation](https://darkgrade.com/docs/overview/index.md)')
+            .filter(l => l.startsWith('#### '))
+        expect(steps.length).toBeGreaterThan(1)
+        steps.forEach((line, i) => expect(line).toStartWith(`#### ${i + 1}. `))
+    })
+
+    test('llms.txt: a summary, then every page once under its part of the site, the PTP tables last', () => {
+        const text = llmsTxt()
+        const all = text.split('\n')
+        expect(all[0]).toBe('# Darkgrade')
+        expect(all[2]).toStartWith('> Darkgrade is software that runs Sony, Canon and Nikon cameras')
+        expect(all.filter(l => l.startsWith('# ')).length).toBe(1)
+        expect(all.filter(l => l.startsWith('## '))).toEqual([
+            '## Overview',
+            '## What you can control',
+            '## Studio',
+            '## MCP',
+            '## CLI',
+            '## Slate',
+            '## Optional',
+        ])
+        const lines = all.filter(l => l.startsWith('- ['))
+        // As many as the sitemap: a page the navigation does not list yet is still listed.
+        expect(lines.length).toBe(orderedPages().length)
+        expect(lines.length).toBeGreaterThanOrEqual(navPages.length)
+        expect(new Set(lines).size).toBe(lines.length)
+        expect(lines[0]).toStartWith('- [Darkgrade documentation](https://darkgrade.com/docs/overview.md)')
+        expect(text).not.toContain('/index.md')
+        expect(text).toContain('97 Sony, Canon and Nikon cameras')
+        expect(text).toContain('npx -y darkgrade mcp')
+        expect(text).toContain('https://darkgrade.com/docs/cli/mcp.md')
+        for (const product of ['studio', 'ai', 'cli', 'slate'])
+            expect(text).toContain(`https://darkgrade.com/docs/${product}/llms-full.txt`)
+    })
+
+    test('the full text fits an agent’s context: the guides in one file, a product in one file', async () => {
+        expect(Buffer.byteLength(llmsFullTxt())).toBeLessThan(600_000)
+        for (const product of ['studio', 'ai', 'cli', 'slate']) {
+            const res = await productFull(new Request('http://x'), { params: Promise.resolve({ product }) })
+            const text = await res.text()
+            expect(res.status).toBe(200)
+            expect(Buffer.byteLength(text)).toBeLessThan(300_000)
+            expect(text).toContain(`Source: https://darkgrade.com/docs/${product}`)
+        }
+        const unknown = await productFull(new Request('http://x'), { params: Promise.resolve({ product: 'nope' }) })
+        expect(unknown.status).toBe(404)
+    })
+})
+
+describe('search', () => {
+    const first = (q: string) => runSearch(q).text.split('\n')[0]
+
+    test('a question in the reader’s own words leads with the section it names', () => {
+        expect(first('how do I change ISO from the terminal')).toBe('Title: Exposure › ISO')
+        expect(first('shutter speed')).toBe('Title: Exposure › Shutter speed')
+        expect(first('tethered shooting')).toMatch(/^Title: (Photos|Connect a camera|Studio quickstart)/)
+    })
+
+    test('no result still says where cameras and help are', () => {
+        const none = runSearch('zzzqqq')
+        expect(none.text).toContain('https://darkgrade.com/docs/slate/getting_started/camera-compatibility')
+        expect(none.text).toContain('https://darkgrade.com/docs/overview/help')
+        expect(none.sources.map(s => s.href)).toEqual(['/slate/getting_started/camera-compatibility', '/overview/help'])
+    })
+
+    test('the browser’s index has no section without text', async () => {
+        const docs = (await searchJson().json()) as { text: string; href: string }[]
+        expect(docs.length).toBeGreaterThan(500)
+        expect(docs.filter(d => !d.text.trim())).toEqual([])
+        expect(
+            Math.max(...docs.filter(d => d.href.includes('/ptp-reference/')).map(d => d.text.length))
+        ).toBeLessThanOrEqual(120)
     })
 })
 
@@ -97,8 +191,10 @@ describe('addresses', () => {
     })
 
     test('links follow docs.json redirects', () => {
-        expect(redirected('/link')).toBe('/overview')
-        expect(redirected('/slate')).toBe('/slate/getting_started/quickstart')
+        expect(redirected('/link')).toBe('/slate')
+        // Slate's hub is a page of its own, not a redirect.
+        expect(redirected('/slate')).toBe('/slate')
+        expect(resolve(['slate'])).toBe('slate/index')
         expect(redirected('/link/getting_started/quickstart#settings')).toBe(
             '/slate/getting_started/quickstart#settings'
         )

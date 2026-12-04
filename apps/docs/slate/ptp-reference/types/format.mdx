@@ -1,11 +1,16 @@
 ---
 title: "Format types"
+seoTitle: "PTP object format definition types in Slate"
 sidebarTitle: "Format"
-description: "The shape of an object format definition: a code, a name and a category."
+description: "The TypeScript shape of a PTP object format definition in Slate: a code, a name, a description and a category, as in EXIF_JPEG (0x3801)."
 eyebrow: "For developers"
 ---
 
 These are the TypeScript types in `ptp/types/format.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them. `@darkgrade/slate/protocol` does not export them.
+
+Every entry on a format page of this reference is one `FormatDefinition`. A camera reports format codes in two places: as the `objectFormat` of an [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset), and in the capture and image formats of its [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset). `category` sorts every code into `'image'`, `'video'`, `'audio'`, `'non-image'` or `'other'`, so code that lists a card can tell a photo from a clip without knowing each code. A `FormatDefinition` has no codec: on the wire a format code is a `uint16`, as `objectFormat` and `thumbFormat` are in an ObjectInfo, and Slate adds its name beside it as `objectFormatDecoded`.
+
+For example, [EXIF_JPEG](/slate/ptp-reference/format-definitions#exif_jpeg-0x3801) (`0x3801`) has `category: 'image'` and the description "Exchangeable Image File Format JPEG".
 
 ## FormatDefinition
 

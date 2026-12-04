@@ -1,7 +1,8 @@
 ---
 title: "Canon properties"
+seoTitle: "Canon EOS PTP device property codes"
 sidebarTitle: "Canon"
-description: "Every Canon device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+description: "The 51 Canon PTP device property codes (0xd101–0xd29e), with datatype, access and values: CanonAperture 0xd101, CanonShutterSpeed 0xd102, CanonIso 0xd103."
 eyebrow: "For developers"
 ---
 
@@ -77,6 +78,8 @@ Canon Aperture (f-stop).
 
 **Camera API** [`aperture`](/slate/reference/settings#aperture) setting ([Aperture](/functionality/exposure#aperture))
 
+**Same code, other vendors** Nikon [ExternalDCIn](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#externaldcin-0xd101)
+
 <Accordion title="Values (56)">
 
 | Value | Name |
@@ -147,6 +150,8 @@ Canon Shutter Speed.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
 **Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+
+**Same code, other vendors** Nikon [NikonWarningStatus](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#nikonwarningstatus-0xd102)
 
 <Accordion title="Values (77)">
 
@@ -523,6 +528,8 @@ Canon AE Mode Dial.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read only
 
+**Same code, other vendors** Nikon [NikonVibrationReduction](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonvibrationreduction-0xd138)
+
 ## CanonNetworkServerRegion (`0xd14a`)
 
 Canon network server region.
@@ -534,6 +541,8 @@ Canon network server region.
 Canon Picture Style Ex Standard.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Same code, other vendors** Sony [SubjectRecognitionInAF](/slate/ptp-reference/vendors/sony/sony-property-definitions#subjectrecognitioninaf-0xd157)
 
 ## CanonNetworkCommunicationMode (`0xd175`)
 
@@ -572,6 +581,8 @@ Still crop/aspect ratio.
 
 **Camera API** [`aspectRatio`](/slate/reference/settings#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
 
+**Same code, other vendors** Fujifilm [FujiPresetMonochromeMagentaGreen](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetmonochromemagentagreen-0xd194)
+
 **Values**
 
 | Value | Name |
@@ -590,6 +601,8 @@ Sound recorded in the camera movie.
 
 **Camera API** [`audioRecording`](/slate/reference/settings#audio-recording) setting ([Audio recording](/functionality/video#audio-recording))
 
+**Same code, other vendors** Fujifilm [FujiPresetGrainEffect](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetgraineffect-0xd195)
+
 **Values**
 
 | Value | Name |
@@ -604,6 +617,8 @@ Sound recorded in the camera movie.
 Canon wireless file transmitter status.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+**Same code, other vendors** Fujifilm [FujiPresetLongExposureNoiseReduction](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetlongexposurenoisereduction-0xd1a3)
 
 ## CanonLiveViewMode (`0xd1b0`)
 
@@ -635,6 +650,8 @@ Canon Exposure Simulation Mode.
 Movie Record command and status: 4 records to the card, 0 stops.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Same code, other vendors** Sony [FaceEyeFrameDisplay](/slate/ptp-reference/vendors/sony/sony-property-definitions#faceeyeframedisplay-0xd1b8) · Nikon [LiveViewStatus](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewstatus-0xd1b8)
 
 **Values**
 
@@ -751,6 +768,8 @@ Shutter mode.
 
 **Camera API** [`shutterType`](/slate/reference/settings#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
 
+**Same code, other vendors** Nikon [NikonMovieWhiteBalanceKelvin](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalancekelvin-0xd21a)
+
 **Values**
 
 | Value | Name |
@@ -799,6 +818,8 @@ Built-in microphone recording level, 0 to 63.
 
 **Camera API** [`audioLevel`](/slate/reference/settings#audio-level) setting ([Audio level](/functionality/video#audio-level))
 
+**Same code, other vendors** Sony [ZoomSpeed](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomspeed-0xd25e)
+
 ## CanonLensIsSetting (`0xd295`)
 
 Lens image stabiliser.
@@ -806,6 +827,8 @@ Lens image stabiliser.
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
 **Camera API** [`imageStabilization`](/slate/reference/settings#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+
+**Same code, other vendors** Sony [ContentTransferEnable](/slate/ptp-reference/vendors/sony/sony-property-definitions#contenttransferenable-0xd295)
 
 **Values**
 

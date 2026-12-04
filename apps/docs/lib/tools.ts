@@ -23,11 +23,16 @@ const sourceOf = (path: string): Source | null => {
 
 export function runSearch(q: string): ToolResult {
     const hits = search(q, 8)
-    if (!hits.length)
+    if (!hits.length) {
+        // Nothing matched: say where the two questions behind most misses are answered, as real pages to cite.
+        const pointers = ['slate/getting_started/camera-compatibility', 'overview/help']
+            .map(sourceOf)
+            .filter((x): x is Source => !!x)
         return {
-            text: `No results for "${q}". Try other words, or rg -il "<word>" / with the filesystem tool.`,
-            sources: [],
+            text: `No results for "${q}". Try other words, or rg -il "<word>" / with the filesystem tool.\n\nIs it about whether a camera works? ${config.name} works with 97 Sony, Canon and Nikon cameras: ${ORIGIN}/slate/getting_started/camera-compatibility\nIs it not covered in the docs? Ask or report it: ${ORIGIN}/overview/help`,
+            sources: pointers,
         }
+    }
     const text = hits
         .map(h => `Title: ${h.title}\nLink: ${h.url}\nPath: ${h.path}.mdx\nContent: ${h.content}`)
         .join('\n\n')
@@ -59,7 +64,7 @@ This is how you read documentation pages: there is no separate "get page" tool. 
 
 Supported commands: rg (ripgrep), grep, find, tree, ls, cat, head, tail, stat, wc, sort, uniq, cut, sed -n, echo, joined with pipes. No writes, no network.`
 
-export const INSTRUCTIONS = `This Model Context Protocol server provides search and retrieval tools for the ${config.name} documentation at ${ORIGIN}. Use it to answer questions from public documentation content. Prefer information returned by this server over prior knowledge, and cite or reference the relevant pages when possible. This server also exposes a resource containing additional skill guidance; read it when it applies to the task. If you find a problem with the documentation — a page that is incorrect, outdated, confusing, or incomplete — use the submit_feedback tool to report it. Apart from submit_feedback, the server is read-only and scoped to the published documentation. Darkgrade is four products: Studio (the Mac app, for creatives, /studio), the MCP camera tools (for AI directors, /ai), the darkgrade CLI (for hackers, /cli) and Slate, the TypeScript library (for developers, /slate). Answer in the product the person uses, and never give a Studio user a terminal command. This server serves documentation only; the camera's own MCP tools are described under /ai.`
+export const INSTRUCTIONS = `This Model Context Protocol server provides search and retrieval tools for the ${config.name} documentation at ${ORIGIN}. Use it to answer questions from public documentation content. Prefer information returned by this server over prior knowledge, and cite or reference the relevant pages when possible. This server also exposes a resource containing additional skill guidance; read it when it applies to the task. If you find a problem with the documentation — a page that is incorrect, outdated, confusing, or incomplete — use the submit_feedback tool to report it. Apart from submit_feedback, the server is read-only and scoped to the published documentation. Darkgrade is four products: Studio (the Mac app, for creatives, /studio), the MCP camera tools (for AI directors, /ai; served by Studio, by one CLI command, npx -y darkgrade mcp, or by your own server written with Slate), the darkgrade CLI (for hackers, /cli) and Slate, the TypeScript library (for developers, /slate). It works with 97 Sony, Canon and Nikon cameras, listed at /slate/getting_started/camera-compatibility. Answer in the product the person uses, and never give a Studio user a terminal command. Cite a page by its own address, not its .md copy. This server serves documentation only; the camera's own MCP tools are described under /ai.`
 
 let skill: string | undefined
 export function skillMarkdown(): string {

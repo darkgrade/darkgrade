@@ -1,9 +1,10 @@
 ---
 title: "How it works"
+seoTitle: "How Darkgrade works: your request to the camera over PTP"
 description: "How a request travels from you to your camera: Studio, MCP, the CLI or your own code ask Slate, and Slate speaks the camera's own protocol, PTP."
 ---
 
-Everything in Darkgrade goes through **Slate**, the library that talks to your camera in the camera's own language. [Studio](/studio), [MCP](/ai) and the [CLI](/cli) are built on it, so what you learn in one product works in the other three, on every supported brand.
+Darkgrade runs a Sony, Canon or Nikon camera from a computer, and everything in it goes through **Slate**, the TypeScript library that talks to your camera in the camera's own language. [Studio](/studio), [MCP](/ai) and the [CLI](/cli) are built on it, so what you learn in one product works in the other three, on every supported brand.
 
 ## What this means for you
 
@@ -27,9 +28,9 @@ flowchart LR
 You ask for something in the product that suits you. That product passes the request to Slate. Slate turns it into your camera brand's commands, sends them, and confirms the camera did it.
 
 - **Studio** holds the camera while it's open. Its controls, [live view](/studio/live-view), recording and [card browser](/studio/card) call Slate directly, and its [voice control](/studio/voice) turns what you say into the same operations.
-- **MCP** is a set of [tools](/ai/tools), one per operation, that an AI app such as Claude can call. Studio serves them when you turn on **Let AI apps control the camera** in its [Settings](/studio/claude), so Claude runs the camera Studio has open. Developers can also [serve the tools](/ai/server) from their own process.
+- **MCP** is a set of [tools](/ai/tools), one per operation, that an AI app such as Claude can call. There are three ways to serve them. Studio serves them when you turn on **Let AI apps control the camera** in its [Settings](/studio/claude), so Claude runs the camera Studio has open. The CLI serves them from one command, [`darkgrade mcp`](/cli/mcp), which holds the camera itself with no Studio and no code. Developers can [write their own server](/ai/server#write-the-server) with Slate.
 - **The CLI** opens the camera, runs one operation and closes it again, so each command stands alone in a script.
-- **Your code** imports [Slate](/slate/getting_started/quickstart) and calls [`Camera`](/slate/getting_started/camera) itself.
+- **Your code** imports [Slate](/slate) and calls [`Camera`](/slate/getting_started/camera) itself.
 
 Every product connects over USB. Slate can also open a camera [over Wi-Fi](/slate/getting_started/ptp-ip); the other three cannot.
 

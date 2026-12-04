@@ -1,11 +1,16 @@
 ---
 title: "Type helpers"
+seoTitle: "PTP type helpers in Slate: OperationParams, EventParams"
 sidebarTitle: "Type helpers"
-description: "TypeScript helpers that infer an operation's parameter object, its reply and an event's parameters from their definitions."
+description: "TypeScript helpers that infer a PTP operation's parameter object, its reply and an event's parameters from their definitions in Slate."
 eyebrow: "For developers"
 ---
 
 These are the TypeScript types in `ptp/types/type-helpers.ts` of Slate's source. [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) uses them to type what `send` takes and returns and what an event handler receives. `@darkgrade/slate/protocol` does not export them.
+
+`OperationParams` types the object [`session.send()`](/slate/guides/protocol#send-an-operation) takes: a required parameter becomes a required key and an optional one an optional key, each typed by its codec. `OperationResponse` types the reply: `data` is what the operation's `dataCodec` decodes, a `Uint8Array` when the camera sends data and the definition has no codec, and absent otherwise. `EventParams` types what a handler given to [`session.on()`](/slate/guides/protocol#listen-to-raw-events) receives. These types work on a definition written `as const`, as every registry in Slate is.
+
+For example, for [GetObjectHandles](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007) (`0x1007`) `OperationParams` is an object with a required `StorageID`, an optional `ObjectFormatCode` and an optional `ParentObject`.
 
 ## OperationParams
 

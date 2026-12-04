@@ -1,11 +1,12 @@
 ---
 title: "Wi-Fi with PTP/IP"
+seoTitle: "Control a camera over Wi-Fi with PTP/IP"
 description: "Connect Slate to a Canon or Nikon camera over Wi-Fi or Ethernet with IPTransport, pair a Nikon, reach a Sony through its own SDK, and know the limits."
 sidebarTitle: "Wi-Fi with PTP/IP"
 eyebrow: "For developers"
 ---
 
-Control a camera without a cable. Slate speaks PTP/IP, the network form of [PTP](/slate/getting_started/what-is-ptp), so the same `Camera` methods work over Wi-Fi or Ethernet as over USB.
+Control a camera without a cable. Darkgrade Slate speaks PTP/IP, the network form of [PTP](/slate/getting_started/what-is-ptp), so the same `Camera` methods work over Wi-Fi or Ethernet as over USB.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -240,6 +241,47 @@ const { controls } = await camera.getCapabilities()
 All five fields are required; the user name, password and fingerprint must be printable ASCII. An optional `model` names the camera model. `createSonySdkBridge` also takes `workingDirectory`, `environment`, `timeoutMilliseconds` and `startupTimeoutMilliseconds`.
 
 </Accordion>
+
+## How PTP/IP works
+
+PTP/IP is CIPA DC-005, "Picture Transfer Protocol over TCP/IP networks". It carries the same [sessions, transactions and codes](/slate/getting_started/what-is-ptp) as PTP over USB, in its own packets over TCP. This is what `IPTransport` does on the wire.
+
+**Two TCP connections, one port.** The camera listens on TCP port 15740. The computer opens two connections to it:
+
+- the **command/data connection**, for operations, their data and their responses;
+- the **event connection**, where the camera sends [events](/slate/getting_started/what-is-ptp#events) unasked.
+
+**The handshake.**
+
+1. The computer opens the first connection and sends **Init Command Request**: its 16-byte GUID, its friendly name (UTF-16, null-terminated) and the protocol version, 1.0. These are `clientGuid` and `clientName`.
+2. The camera answers **Init Command Ack** with a connection number, its own GUID, its name and its protocol version. This is where a camera may wait for you to approve the computer on its screen. A camera that refuses answers **Init Fail**, and `connect()` throws `Camera rejected the PTP/IP command connection`.
+3. The computer opens the second connection and sends **Init Event Request** with that connection number, which ties the two connections together.
+4. The camera answers **Init Event Ack**. Only now does the computer send OpenSession, as it would over USB.
+
+**Packets.** Every packet starts with an 8-byte little-endian header: the packet's whole length (4 bytes), then its type (4 bytes).
+
+| Type | Packet | Carries |
+| --- | --- | --- |
+| 1 | Init Command Request | The computer's GUID, name and protocol version. |
+| 2 | Init Command Ack | A connection number, and the camera's GUID, name and protocol version. |
+| 3 | Init Event Request | The connection number. |
+| 4 | Init Event Ack | Nothing. |
+| 5 | Init Fail | The camera refused the connection. |
+| 6 | Operation Request | Whether the computer will send data (`1` no, `2` yes), the operation code, the transaction id, and up to five 32-bit parameters. |
+| 7 | Operation Response | The response code, the transaction id, and up to five parameters. |
+| 8 | Event | The event code, a transaction id, and up to three parameters. |
+| 9 | Start Data | The transaction id and the total length of the data to come, as 64 bits. |
+| 10 | Data | The transaction id and a piece of the data. |
+| 11 | Cancel | The transaction id of the transaction being cancelled. |
+| 12 | End Data | The transaction id and the last piece of the data. |
+| 13 | Ping | Nothing. A check that the other side is still there. |
+| 14 | Pong | Nothing. The answer to a Ping. |
+
+**A transaction.** A read is Operation Request, then from the camera Start Data, any number of Data packets, End Data and Operation Response. A write is Operation Request, then from the computer Start Data, Data packets and End Data (split at `dataPacketSize`), then the camera's Operation Response. An operation with no data is just the request and the response. Unlike a USB container, no packet carries a session id: the pair of connections is the session's channel.
+
+**What Slate adds.** `IPTransport` answers a Ping with a Pong on either connection, turns on TCP keep-alive, and checks every packet's length and transaction id. A packet that doesn't belong to the current transaction closes both connections ([Limits](#limits)). A Cancel from the camera ends only that transaction.
+
+**How the brands differ.** The packets are the same for every brand; what differs is around them. A Canon is reached with `IPTransport` and its address. A Nikon announces itself on the network and checks a pairing code before it accepts a computer: see [Nikon: discover, pair and connect](#nikon-discover-pair-and-connect). A Sony does not use PTP/IP for remote control at all: see [Sony uses its own SDK](#sony-uses-its-own-sdk).
 
 ## Limits
 

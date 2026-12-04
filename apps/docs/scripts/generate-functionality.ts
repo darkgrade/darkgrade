@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import GithubSlugger from 'github-slugger'
@@ -1045,6 +1045,8 @@ interface Category {
     slug: string
     title: string
     sidebar?: string
+    /** The page's title in search results: the task in the words people search. The heading and sidebar keep `title`. */
+    seoTitle: string
     description: string
     intro: string
     operations?: string[]
@@ -1057,46 +1059,51 @@ const categories: Category[] = [
     {
         slug: 'connection',
         title: 'Connect and read capabilities',
+        seoTitle: 'Connect a camera to your computer and read what it can do',
         sidebar: 'Connection',
         description:
             'Find attached cameras, open one, ask what it can do right now, set any setting by id, and recover a camera that stopped answering.',
-        intro: 'Start here: find the camera, open it, and ask what it offers. What a camera can do depends on its model, its mode and its lens, so read [What the camera can do](#what-the-camera-can-do) before changing anything.',
+        intro: 'Remote control starts here: find the Sony, Canon or Nikon camera attached to your computer, open it, and ask what it offers. What a camera can do depends on its model, its mode and its lens, so read [What the camera can do](#what-the-camera-can-do) before changing anything.',
         operations: ['discover', 'connect', 'getInfo', 'getCapabilities', 'setControl', 'recover', 'disconnect'],
         custom: [{ after: 'disconnect', section: eventsSection }],
     },
     {
         slug: 'exposure',
         title: 'Exposure',
+        seoTitle: 'Set shutter speed, aperture and ISO from your computer',
         description:
             'Shutter speed, aperture, ISO, exposure mode, exposure compensation and metering, read and set the same way on every brand.',
-        intro: 'Set and read shutter speed, aperture, ISO and the modes around them. Values are written the same on every brand: `1/250`, `f/2.8`, `ISO 800`.',
+        intro: 'Set and read shutter speed, aperture, ISO and the modes around them from your computer. Values are written the same on Sony, Canon and Nikon: `1/250`, `f/2.8`, `ISO 800`.',
         settings: ['exposureMode', 'shutterSpeed', 'aperture', 'iso', 'exposureCompensation', 'meteringMode'],
     },
     {
         slug: 'focus',
         title: 'Focus',
+        seoTitle: 'Autofocus and manual focus from your computer',
         description:
             'Autofocus once, focus on a point in the frame, nudge manual focus, and the focus mode, area and subject detection settings.',
-        intro: 'Focus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.',
+        intro: 'Focus a Sony, Canon or Nikon camera from your computer: autofocus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.',
         operations: ['autofocus', 'setFocusPoint', 'resetFocusPoint', 'nudgeFocus'],
         settings: ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus'],
     },
     {
         slug: 'zoom',
         title: 'Zoom and stabilisation',
+        seoTitle: 'Power zoom and image stabilisation from your computer',
         sidebar: 'Zoom and stabilisation',
         description:
             'Zoom a power-zoom lens to a focal length or like a zoom rocker, digital zoom, and lens and in-body stabilisation.',
-        intro: `Zooming needs a [power-zoom lens](/overview/glossary#power-zoom): see ${capabilitiesLink} for whether zoom is available. Digital zoom and stabilisation are settings, set like any other.`,
+        intro: `Zoom a Sony, Canon or Nikon camera from your computer. Zooming needs a [power-zoom lens](/overview/glossary#power-zoom): see ${capabilitiesLink} for whether zoom is available. Digital zoom and stabilisation are settings, set like any other.`,
         operations: ['zoomTo', 'startZoom', 'stopZoom'],
         settings: ['digitalZoom', 'imageStabilization'],
     },
     {
         slug: 'photos',
         title: 'Photos',
+        seoTitle: 'Take a photo from your computer (tethered capture)',
         description:
             'Take a photo to the card or the computer, and the drive mode, shutter type, flash, format, size, aspect ratio and quality settings.',
-        intro: 'Take a photo and get its file name back once the camera has saved it. The settings below decide what the file is.',
+        intro: 'Take a photo on a Sony, Canon or Nikon camera from your computer and get its file name back once the camera has saved it. This is tethered shooting: the computer fires the shutter and can receive the file. The settings below decide what the file is.',
         operations: ['takePhoto'],
         settings: [
             'driveMode',
@@ -1112,42 +1119,47 @@ const categories: Category[] = [
     {
         slug: 'live-view',
         title: 'Live view',
+        seoTitle: 'Camera live view on your computer',
         description:
             "Read the camera's live picture as JPEG frames with its focus frames and on-screen display, and set live-view quality.",
-        intro: 'Live view is what the camera sees right now, one JPEG at a time: for a monitor, a focus aid, or an AI model that looks at the shot.',
+        intro: 'Live view is what a Sony, Canon or Nikon camera sees right now, sent to your computer one JPEG at a time: for a monitor, a focus aid, or an AI model that looks at the shot.',
         operations: ['getLiveViewFrame'],
         settings: ['liveViewQuality'],
     },
     {
         slug: 'video',
         title: 'Video',
+        seoTitle: 'Start and stop camera video recording from your computer',
         description:
             'Start and stop recording with the finished clip confirmed on the card, and the video format, quality, frame rate and sound settings.',
-        intro: 'Start a recording, stop it, and get the finished clip from the card. The settings below decide what is recorded.',
+        intro: 'Start a recording on a Sony, Canon or Nikon camera from your computer, stop it, and get the finished clip from the card. The settings below decide what is recorded.',
         operations: ['startRecording', 'stopRecording', 'getRecordingState'],
         settings: ['photoVideoMode', 'videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'audioLevel'],
     },
     {
         slug: 'color',
         title: 'Colour and look',
+        seoTitle: 'Set white balance and picture style from your computer',
         description:
             'White balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profiles.',
-        intro: 'White balance sets the colour of the light; the look and the picture profile set how the camera renders colour and contrast.',
+        intro: 'Set the colour of a Sony, Canon or Nikon camera from your computer: white balance sets the colour of the light; the look and the picture profile set how the camera renders colour and contrast.',
         settings: ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile'],
     },
     {
         slug: 'media',
         title: 'Card and files',
+        seoTitle: "List and download files from the camera's card",
         description:
             'Free space per card slot, the photos and clips on the card, previews and downloads. Nothing on the card is changed.',
-        intro: 'See how much space the card has, list the photos and clips on it, look at one, and copy it to your computer. Nothing on the card is ever deleted or changed.',
+        intro: 'See how much space the card in a Sony, Canon or Nikon camera has, list the photos and clips on it, look at one, and copy it to your computer. Nothing on the card is ever deleted or changed.',
         operations: ['getCardStatus', 'listMedia', 'getMediaPreview', 'downloadMedia'],
     },
     {
         slug: 'power',
         title: 'Battery and clock',
+        seoTitle: 'Read camera battery level and set its clock',
         description: "The battery level, minutes left and power source, and setting the camera's date and time.",
-        intro: "What powers the camera and how long it will last, and the camera's clock.",
+        intro: "What powers a Sony, Canon or Nikon camera and how long it will last, and the camera's clock, read and set from your computer.",
         operations: ['getBattery', 'setClock'],
     },
 ]
@@ -1544,6 +1556,8 @@ const tool = (name: string, input: Input = {}) => `→ camera_${snakeCase(name)}
 
 /** Operations Studio runs itself, so its server offers no tool for them. */
 const studioOwned = new Set(['discover', 'connect', 'disconnect', 'recover'])
+/** Operations `darkgrade mcp` does itself: it holds one camera and opens it on first use. */
+const hostOwned = new Set(['connect', 'disconnect'])
 
 function mcpLines(name: string, example: Example): string[] {
     if (studioOwned.has(name))
@@ -1715,7 +1729,15 @@ function fieldTable(owner: string, fields: Field[]): string[] {
     )
 }
 
-const typeLink = (name: string) => `[\`${name}\`](/slate/reference/types#${name.toLowerCase()})`
+/** The reference page that documents a type: one of the five parts of the types reference, else its index. */
+const typePages = ['options', 'results', 'capabilities', 'setting-values', 'workflow'].map(part => {
+    const file = join(here, `../slate/reference/types-${part}.mdx`)
+    return { part, text: existsSync(file) ? readFileSync(file, 'utf8') : '' }
+})
+const typeLink = (name: string) => {
+    const page = typePages.find(candidate => candidate.text.includes(`\n### ${name}\n`))
+    return `[\`${name}\`](/slate/reference/types${page ? `-${page.part}` : ''}#${name.toLowerCase()})`
+}
 const asJson = (what: string) =>
     `[MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same ${what} as JSON.`
 
@@ -1905,6 +1927,7 @@ function page(category: Category): string {
     return [
         '---',
         `title: "${category.title}"`,
+        `seoTitle: "${category.seoTitle}"`,
         ...(category.sidebar ? [`sidebarTitle: "${category.sidebar}"`] : []),
         `description: "${category.description.replace(/"/g, '\\"')}"`,
         '---',
@@ -1978,27 +2001,29 @@ const usage = (command: CommandDefinition, prefix = '') =>
     [`${prefix}${command.name}`, ...(command.arguments ?? []).map(argumentPart)].map(part => `\`${cell(part)}\``).join(' ')
 
 /** Where the commands that are not camera operations are documented. */
-const commandHomes: Record<string, { section: string; link: string; does?: string }> = {
-    cameras: { section: 'This computer', link: '/cli/install#list-cameras' },
-    doctor: { section: 'This computer', link: '/cli/install#check-your-setup' },
-    mcp: { section: 'AI apps', link: '/cli/mcp' },
+/** `label` is the link's text: the name of the page or section it opens. */
+const commandHomes: Record<string, { section: string; link: string; label: string; does?: string }> = {
+    cameras: { section: 'This computer', link: '/cli/install#list-cameras', label: 'List cameras' },
+    doctor: { section: 'This computer', link: '/cli/install#check-your-setup', label: 'Check your setup' },
+    mcp: { section: 'AI apps', link: '/cli/mcp', label: 'Serve your camera to an AI app' },
     'camera watch': {
         section: 'Events',
         link: '/cli/output#watch-for-events',
+        label: 'Watch for events',
         does: 'Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event": …, "at": …}`',
     },
-    'telemetry benchmark': { section: 'Diagnostics sharing', link: '/cli/telemetry#benchmark-your-camera' },
-    'telemetry status': { section: 'Diagnostics sharing', link: '/cli/telemetry#see-the-sharing-preference' },
-    'telemetry opt-in': { section: 'Diagnostics sharing', link: '/cli/telemetry#turn-sharing-off-or-on' },
-    'telemetry opt-out': { section: 'Diagnostics sharing', link: '/cli/telemetry#turn-sharing-off-or-on' },
-    'telemetry delete': { section: 'Diagnostics sharing', link: '/cli/telemetry#delete-what-was-shared' },
-    'telemetry whoami': { section: 'Diagnostics sharing', link: '/cli/telemetry#your-diagnostic-id' },
-    'telemetry login': { section: 'Diagnostics sharing', link: '/cli/telemetry#link-an-email' },
-    'telemetry logout': { section: 'Diagnostics sharing', link: '/cli/telemetry#link-an-email' },
-    completions: { section: 'Shell', link: '/cli/install#tab-completion' },
-    man: { section: 'Shell', link: '/cli/install#the-manual-page' },
-    help: { section: 'Shell', link: '/cli/install#get-help-in-the-terminal' },
-    version: { section: 'Shell', link: '/cli/install#run-or-install' },
+    'telemetry benchmark': { section: 'Diagnostics sharing', link: '/cli/telemetry#benchmark-your-camera', label: 'Benchmark your camera' },
+    'telemetry status': { section: 'Diagnostics sharing', link: '/cli/telemetry#see-the-sharing-preference', label: 'See the sharing preference' },
+    'telemetry opt-in': { section: 'Diagnostics sharing', link: '/cli/telemetry#turn-sharing-off-or-on', label: 'Turn sharing off or on' },
+    'telemetry opt-out': { section: 'Diagnostics sharing', link: '/cli/telemetry#turn-sharing-off-or-on', label: 'Turn sharing off or on' },
+    'telemetry delete': { section: 'Diagnostics sharing', link: '/cli/telemetry#delete-what-was-shared', label: 'Delete what was shared' },
+    'telemetry whoami': { section: 'Diagnostics sharing', link: '/cli/telemetry#your-diagnostic-id', label: 'Your diagnostic ID' },
+    'telemetry login': { section: 'Diagnostics sharing', link: '/cli/telemetry#link-an-email', label: 'Link an email' },
+    'telemetry logout': { section: 'Diagnostics sharing', link: '/cli/telemetry#link-an-email', label: 'Link an email' },
+    completions: { section: 'Shell', link: '/cli/install#tab-completion', label: 'Tab completion' },
+    man: { section: 'Shell', link: '/cli/install#the-manual-page', label: 'The manual page' },
+    help: { section: 'Shell', link: '/cli/install#get-help-in-the-terminal', label: 'Get help in the terminal' },
+    version: { section: 'Shell', link: '/cli/install#run-or-install', label: 'Run or install' },
 }
 
 /** Every command that runs something, by its words after `darkgrade`. */
@@ -2048,7 +2073,7 @@ function commandReference(): string {
                 const prefix = line === 'camera watch' ? '' : words.slice(0, -1).join(' ')
                 const does = entry.does ?? command.summary
                 const skip = line === 'camera watch' ? ['camera', 'json'] : []
-                return `| ${usage(command, prefix ? `${prefix} ` : '')} | ${cell(does)}. [More](${entry.link})${flagsLine(command, skip)} |`
+                return `| ${usage(command, prefix ? `${prefix} ` : '')} | ${cell(does)}. [${entry.label}](${entry.link})${flagsLine(command, skip)} |`
             })
         const lead =
             section === 'Events'
@@ -2063,8 +2088,9 @@ function commandReference(): string {
     return [
         '---',
         'title: "Command reference"',
+        'seoTitle: "darkgrade CLI command reference"',
         'sidebarTitle: "Commands"',
-        'description: "Every darkgrade command with its arguments and flags. Camera commands are grouped like the Functionality pages."',
+        'description: "Every darkgrade command with its arguments and flags, from darkgrade camera take-photo to darkgrade camera set-iso, grouped like the Functionality pages."',
         'eyebrow: "For hackers"',
         '---',
         '',
@@ -2102,7 +2128,12 @@ function toolReference(): string {
         const rows = rowsOf(category).map(row => {
             row.names.forEach(name => placed.add(name))
             const parameters = row.names.flatMap(name => byName.get(name)!.parameters)
-            const own = row.names.some(name => studioOwned.has(name)) ? ' Your own server only.' : ''
+            // `darkgrade mcp` holds one camera and connects by itself (hostOwnedOperations in Slate's runtime/mcp.ts).
+            const own = row.names.some(name => hostOwned.has(name))
+                ? ' Your own server only.'
+                : row.names.some(name => studioOwned.has(name))
+                  ? ' Served by `darkgrade mcp` and your own server.'
+                  : ''
             const does = row.setting ? `Read or set [${row.title}](${row.link}).` : `[${row.title}](${row.link}). ${row.short}${own}`
             const takes = parameters.length ? `<br/>${row.setting ? 'Set takes' : 'Takes'} ${parameters.map(argumentType).join(', ')}` : ''
             return `| ${row.names.map(name => `\`camera_${snakeCase(name)}\``).join('<br/>')} | ${cell(does)}${takes} |`
@@ -2111,7 +2142,7 @@ function toolReference(): string {
             category.slug === 'connection'
                 ? [
                       '',
-                      'Studio holds the camera itself, so its server leaves out `camera_discover`, `camera_connect`, `camera_recover` and `camera_disconnect`.',
+                      'Studio holds the camera itself, so its server leaves out `camera_discover`, `camera_connect`, `camera_recover` and `camera_disconnect`. [`darkgrade mcp`](/cli/mcp) leaves out `camera_connect` and `camera_disconnect`: it opens the camera the first time a tool needs it.',
                   ]
                 : []
         return [`## ${category.sidebar ?? category.title}`, '', table(rows), ...note].join('\n')
@@ -2121,14 +2152,15 @@ function toolReference(): string {
     return [
         '---',
         'title: "Tool reference"',
+        'seoTitle: "Camera MCP tool reference: every camera_ tool"',
         'sidebarTitle: "Tools"',
-        'description: "Every camera_ MCP tool with its arguments and their types, grouped like the Functionality pages."',
+        'description: "Every camera_ MCP tool, from camera_take_photo to camera_set_iso, with its arguments and their types, grouped like the Functionality pages."',
         'eyebrow: "For AI directors"',
         '---',
         '',
         generatedNote,
         '',
-        "Every tool is a camera operation in snake_case, with the same argument names as Slate. Served by Studio, tools act on the camera Studio has open. On [your own server](/ai/server#what-differs-from-studio), every tool except `camera_discover` also takes `camera: string`, the name your server knows the camera by.",
+        "Every tool is a camera operation in snake_case, with the same argument names as Slate. Served by Studio, tools act on the camera Studio has open. Served by [`npx darkgrade mcp`](/cli/mcp), tools take no `camera` argument and the server connects for you. On [your own server](/ai/server#what-differs-from-studio), every tool except `camera_discover` also takes `camera: string`, the name your server knows the camera by.",
         '',
         'Each tool links to its section in Functionality, with an example and what it returns. An argument with `?` is optional. A setting\'s `value` must be spelled as its section lists it, and be one your camera offers right now: [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) says which. [Results and safety](/ai/results) covers what a tool returns, which tools change the camera and what happens when one fails.',
         '',
@@ -2139,7 +2171,7 @@ function toolReference(): string {
         '## Benchmark',
         '',
         table([
-            '| `camera_run_benchmark` | Reads what an idle camera offers (its operations, events and numeric settings) and saves a profile. It takes no photo and records nothing, and can take up to three minutes. Your own server only, and it fails unless your server offers a benchmark. [More](/ai/server#what-differs-from-studio)<br/>Takes `camera: string` |',
+            '| `camera_run_benchmark` | Reads what an idle camera offers (its operations, events and numeric settings) and saves a profile. It takes no photo and records nothing, and can take up to three minutes. Studio does not serve it, `darkgrade mcp` lists it but cannot run it, and on your own server it fails unless your server offers a benchmark. [What differs from Studio](/ai/server#what-differs-from-studio)<br/>Takes `camera: string` on your own server only |',
         ]),
         '',
     ].join('\n')
@@ -2161,6 +2193,17 @@ const covered = new Set([
 ])
 const missing = cameraOperations.map(o => o.name).filter(name => !covered.has(name))
 if (missing.length) throw new Error(`Not on any Functionality page: ${missing.join(', ')}`)
+// A search title is cut at about 60 characters in a result, and two pages with one title compete for it.
+const searchTitles = files.map(([path, text]) => [path, /^seoTitle: "(.*)"$/m.exec(text)?.[1] ?? ''] as const)
+for (const [path, title] of searchTitles) {
+    if (!title || title.length >= 60) throw new Error(`${path} needs a seoTitle under 60 characters: "${title}"`)
+    if (searchTitles.filter(([, other]) => other === title).length > 1) throw new Error(`Two pages share the seoTitle "${title}"`)
+}
+// The two reference descriptions name a command and a tool: both must exist.
+for (const name of ['takePhoto', 'setIso']) {
+    if (!byName.has(name)) throw new Error(`The reference descriptions name ${name}, which is not a camera operation`)
+    if (resolveCommand(['camera', kebabCase(name)]).path.length !== 3) throw new Error(`The CLI has no command camera ${kebabCase(name)}`)
+}
 for (const [path, text] of files) {
     mkdirSync(dirname(path), { recursive: true })
     let current = ''

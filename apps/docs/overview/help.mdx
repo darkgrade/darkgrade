@@ -1,9 +1,10 @@
 ---
 title: "Get help"
+seoTitle: "Get help with Darkgrade"
 description: "Where to ask a question or report a problem with Darkgrade, what to include for Studio, MCP, the CLI and Slate, and how to ask for a camera to be supported."
 ---
 
-Ask a question in Discord, or open an issue on GitHub for a bug or a camera that doesn't work. Either way, a report with your camera's model and the details below gets a useful answer on the first reply.
+To get help with Darkgrade, ask a question in Discord, or open an issue on GitHub for a bug or a camera that doesn't work. Either way, a report with your camera's model and the details below gets a useful answer on the first reply.
 
 <CardGroup cols={2}>
   <Card title="Ask in Discord" icon="discord" href="https://discord.gg/fbDbdJv9dX">
@@ -25,7 +26,9 @@ Most problems are a USB mode, a cable, or another app holding the camera. Each p
 | CLI | [Check your setup](/cli/install#check-your-setup) with `doctor` |
 | Slate | [Errors and recovery](/slate/guides/errors) |
 
-Not sure your camera should work at all? [Camera compatibility](/slate/getting_started/camera-compatibility#is-my-camera-supported) lists the cameras and what each brand supports.
+Not sure your camera should work at all? [Camera compatibility](/slate/getting_started/camera-compatibility#is-my-camera-supported) lists the 97 Sony, Canon and Nikon cameras Darkgrade works with and what each brand supports.
+
+Seeing a specific message? [Error messages](/overview/errors) explains each one, and the [FAQ](/overview/faq) has short answers.
 
 ## What to include
 
@@ -51,9 +54,7 @@ Open **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>) and look
 
 - The AI app you use, such as Claude Code, Claude Desktop or Cursor.
 - What you asked, the tool the app called, and the error it showed. [A tool fails](/ai/troubleshooting#a-tool-fails) explains each error.
-- The Studio details from the Studio tab, since Studio holds the camera.
-
-Serving the tools from [your own process](/ai/server)? Send the Slate details instead.
+- How the tools are served. From Studio: the Studio details from the Studio tab, since Studio holds the camera. From [`darkgrade mcp`](/cli/mcp): the CLI details from the CLI tab. From [your own server](/ai/server#write-the-server): the Slate details.
 
 </Tab>
 <Tab title="CLI">

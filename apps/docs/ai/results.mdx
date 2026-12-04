@@ -1,5 +1,6 @@
 ---
 title: "Results and safety"
+seoTitle: "Camera MCP tool results, errors and safety"
 description: "What Darkgrade's MCP tools return (JSON, pictures, errors), which tools change the camera, how your AI app knows to ask first, and how to undo a change."
 eyebrow: "For AI directors"
 ---
@@ -33,9 +34,10 @@ File bytes never travel inside the JSON. Where a result holds a file, the JSON h
 What happens to the file itself depends on what serves the tools:
 
 - **Studio** reads it from the camera and does not keep it. A photo is still on the card, unless you asked for the `computerOnly` destination.
+- **`npx darkgrade mcp`** saves it in `Pictures/Darkgrade` in your home folder, or the folder given with [`--output`](/cli/mcp#flags), with the path in the result's `files` list. Nothing is overwritten.
 - **Your own process** saves it wherever your [`saveFile`](/ai/server#save-photos-and-downloads) puts it, with the path in the result's `files` list. Without `saveFile`, it is not kept.
 
-Served from your own process, the text is `{ "result": …, "files": [ … ] }`: the result, and one entry per file with its `role` (`photo`, `frame`, `overlay`, `preview` or `download`), `name`, `mimeType`, `bytes` and, when saved, `path`. Ask `camera_get_live_view_frame` for `overlay` and your own process also attaches the camera's on-screen display as a second picture. Studio attaches the frame only.
+Served by `darkgrade mcp` or your own process, the text is `{ "result": …, "files": [ … ] }`: the result, and one entry per file with its `role` (`photo`, `frame`, `overlay`, `preview` or `download`), `name`, `mimeType`, `bytes` and, when saved, `path`. Ask `camera_get_live_view_frame` for `overlay` and your own process also attaches the camera's on-screen display as a second picture. Studio attaches the frame only.
 
 </Accordion>
 

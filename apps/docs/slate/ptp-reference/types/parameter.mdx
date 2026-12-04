@@ -1,7 +1,8 @@
 ---
 title: "Parameter types"
+seoTitle: "PTP operation parameter types in Slate (TypeScript)"
 sidebarTitle: "Parameter"
-description: "The shape of one operation or response parameter: its name, codec, whether it is required and its default."
+description: "The TypeScript shape of one PTP operation or response parameter in Slate: name, codec, whether it is required and its default, as in GetObjectHandles (0x1007)."
 eyebrow: "For developers"
 ---
 
@@ -10,6 +11,10 @@ These are the TypeScript types in `ptp/types/parameter.ts` of Slate's source. Ev
 ```typescript
 import type { ParameterDefinition } from '@darkgrade/slate/protocol'
 ```
+
+An [OperationDefinition](/slate/ptp-reference/types/operation) holds up to five `ParameterDefinition`s for the operation and up to five for its response. `name` is the key you pass in the object given to [`session.send()`](/slate/guides/protocol#send-an-operation), and the name a response parameter is listed under in this reference. `codec` encodes the value. `required` says whether `send` refuses to run without it; an optional parameter you leave out is sent as its `defaultValue`. `description` is the text this reference shows beside the parameter, and the type parameter `T` is what its codec takes: a number, a bigint or a string.
+
+For example, [GetObjectHandles](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007) (`0x1007`) has 3 parameters: `StorageID` (`uint32`, required), `ObjectFormatCode` (`uint32`, optional, default `0`) and `ParentObject` (`uint32`, optional, default `0`).
 
 ## ParameterDefinition
 

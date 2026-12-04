@@ -1,0 +1,671 @@
+---
+title: "PTP code lookup"
+seoTitle: "PTP code lookup: find any PTP code by its hex number"
+sidebarTitle: "Code lookup"
+description: "Look up a PTP code by its number: all 532 operation, response, event, property, format and datatype codes Slate defines, with every maker's meaning."
+eyebrow: "For developers"
+---
+
+Every code Slate defines, in numeric order: 582 definitions of 532 numbers. Search this page for the number you have (your browser's find works on the whole list), then follow the name to its entry for parameters, values and the [`Camera`](/slate/getting_started/camera) method that uses it.
+
+Codes are written as Slate writes them: lower-case hexadecimal without leading zeros, so `0x201E` is listed as `0x201e`.
+
+34 numbers have more than one meaning. A standard code means the same on every camera, though a maker may give it its own values. A vendor code belongs to the maker: `0x902b` is Fujifilm's [FujiGetDeviceInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetdeviceinfo-0x902b) and Sigma's [SigmaGetCamViewFrame](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcamviewframe-0x902b). Which one applies depends on the camera you are talking to: over USB its [vendor ID](/slate/ptp-reference/vendor-ids) says so. Rows for one number sit together.
+
+**Jump to** [0x0 to 0xfff](#0x0-to-0xfff-standard-datatypes) · [0x1000 to 0x1fff](#0x1000-to-0x1fff-standard-operations) · [0x2000 to 0x2fff](#0x2000-to-0x2fff-standard-responses) · [0x3000 to 0x3fff](#0x3000-to-0x3fff-standard-formats) · [0x4000 to 0x4fff](#0x4000-to-0x4fff-standard-and-vendor-events-and-datatypes) · [0x5000 to 0x5fff](#0x5000-to-0x5fff-standard-and-vendor-properties) · [0x9000 to 0x9fff](#0x9000-to-0x9fff-standard-and-vendor-operations) · [0xa000 to 0xafff](#0xa000-to-0xafff-vendor-responses) · [0xb000 to 0xbfff](#0xb000-to-0xbfff-vendor-formats) · [0xc000 to 0xcfff](#0xc000-to-0xcfff-vendor-events) · [0xd000 to 0xdfff](#0xd000-to-0xdfff-vendor-properties) · [0xe000 to 0xefff](#0xe000-to-0xefff-vendor-properties) · [0xf000 to 0xffff](#0xf000-to-0xffff-standard-datatypes) · [Above 0xffff](#above-0xffff-vendor-properties)
+
+## 0x0 to 0xfff: standard datatypes
+
+| Code | What it is |
+| --- | --- |
+| `0x0` | Standard datatype [UNDEF](/slate/ptp-reference/datatype-definitions#undef-0x0) |
+| `0x1` | Standard datatype [INT8](/slate/ptp-reference/datatype-definitions#int8-0x1) |
+| `0x2` | Standard datatype [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) |
+| `0x3` | Standard datatype [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) |
+| `0x4` | Standard datatype [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) |
+| `0x5` | Standard datatype [INT32](/slate/ptp-reference/datatype-definitions#int32-0x5) |
+| `0x6` | Standard datatype [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+| `0x7` | Standard datatype [INT64](/slate/ptp-reference/datatype-definitions#int64-0x7) |
+| `0x8` | Standard datatype [UINT64](/slate/ptp-reference/datatype-definitions#uint64-0x8) |
+| `0x9` | Standard datatype [INT128](/slate/ptp-reference/datatype-definitions#int128-0x9) |
+| `0xa` | Standard datatype [UINT128](/slate/ptp-reference/datatype-definitions#uint128-0xa) |
+
+## 0x1000 to 0x1fff: standard operations
+
+| Code | What it is |
+| --- | --- |
+| `0x1000` | Standard operation [Undefined](/slate/ptp-reference/operation-definitions#undefined-0x1000) |
+| `0x1001` | Standard operation [GetDeviceInfo](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001) |
+| `0x1002` | Standard operation [OpenSession](/slate/ptp-reference/operation-definitions#opensession-0x1002) |
+| `0x1003` | Standard operation [CloseSession](/slate/ptp-reference/operation-definitions#closesession-0x1003) |
+| `0x1004` | Standard operation [GetStorageIDs](/slate/ptp-reference/operation-definitions#getstorageids-0x1004) |
+| `0x1005` | Standard operation [GetStorageInfo](/slate/ptp-reference/operation-definitions#getstorageinfo-0x1005) |
+| `0x1006` | Standard operation [GetNumObjects](/slate/ptp-reference/operation-definitions#getnumobjects-0x1006) |
+| `0x1007` | Standard operation [GetObjectHandles](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007) |
+| `0x1008` | Standard operation [GetObjectInfo](/slate/ptp-reference/operation-definitions#getobjectinfo-0x1008) |
+| `0x1009` | Standard operation [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009) |
+| `0x100a` | Standard operation [GetThumb](/slate/ptp-reference/operation-definitions#getthumb-0x100a) |
+| `0x100b` | Standard operation [DeleteObject](/slate/ptp-reference/operation-definitions#deleteobject-0x100b) |
+| `0x100c` | Standard operation [SendObjectInfo](/slate/ptp-reference/operation-definitions#sendobjectinfo-0x100c) |
+| `0x100d` | Standard operation [SendObject](/slate/ptp-reference/operation-definitions#sendobject-0x100d) |
+| `0x100e` | Standard operation [InitiateCapture](/slate/ptp-reference/operation-definitions#initiatecapture-0x100e) |
+| `0x100f` | Standard operation [FormatStore](/slate/ptp-reference/operation-definitions#formatstore-0x100f) |
+| `0x1010` | Standard operation [ResetDevice](/slate/ptp-reference/operation-definitions#resetdevice-0x1010) |
+| `0x1011` | Standard operation [SelfTest](/slate/ptp-reference/operation-definitions#selftest-0x1011) |
+| `0x1012` | Standard operation [SetObjectProtection](/slate/ptp-reference/operation-definitions#setobjectprotection-0x1012) |
+| `0x1013` | Standard operation [PowerDown](/slate/ptp-reference/operation-definitions#powerdown-0x1013) |
+| `0x1014` | Standard operation [GetDevicePropDesc](/slate/ptp-reference/operation-definitions#getdevicepropdesc-0x1014) |
+| `0x1015` | Standard operation [GetDevicePropValue](/slate/ptp-reference/operation-definitions#getdevicepropvalue-0x1015) |
+| `0x1016` | Standard operation [SetDevicePropValue](/slate/ptp-reference/operation-definitions#setdevicepropvalue-0x1016) |
+| `0x1017` | Standard operation [ResetDevicePropValue](/slate/ptp-reference/operation-definitions#resetdevicepropvalue-0x1017) |
+| `0x1018` | Standard operation [TerminateOpenCapture](/slate/ptp-reference/operation-definitions#terminateopencapture-0x1018) |
+| `0x1019` | Standard operation [MoveObject](/slate/ptp-reference/operation-definitions#moveobject-0x1019) |
+| `0x101a` | Standard operation [CopyObject](/slate/ptp-reference/operation-definitions#copyobject-0x101a) |
+| `0x101b` | Standard operation [GetPartialObject](/slate/ptp-reference/operation-definitions#getpartialobject-0x101b) |
+| `0x101c` | Standard operation [InitiateOpenCapture](/slate/ptp-reference/operation-definitions#initiateopencapture-0x101c) |
+| `0x101d` | Standard operation [StartEnumHandles](/slate/ptp-reference/operation-definitions#startenumhandles-0x101d) |
+| `0x101e` | Standard operation [EnumHandles](/slate/ptp-reference/operation-definitions#enumhandles-0x101e) |
+| `0x101f` | Standard operation [StopEnumHandles](/slate/ptp-reference/operation-definitions#stopenumhandles-0x101f) |
+| `0x1020` | Standard operation [GetVendorExtensionMaps](/slate/ptp-reference/operation-definitions#getvendorextensionmaps-0x1020) |
+| `0x1021` | Standard operation [GetVendorDeviceInfo](/slate/ptp-reference/operation-definitions#getvendordeviceinfo-0x1021) |
+| `0x1022` | Standard operation [GetResizedImageObject](/slate/ptp-reference/operation-definitions#getresizedimageobject-0x1022) |
+| `0x1023` | Standard operation [GetFilesystemManifest](/slate/ptp-reference/operation-definitions#getfilesystemmanifest-0x1023) |
+| `0x1024` | Standard operation [GetStreamInfo](/slate/ptp-reference/operation-definitions#getstreaminfo-0x1024) |
+| `0x1025` | Standard operation [GetStream](/slate/ptp-reference/operation-definitions#getstream-0x1025) |
+
+## 0x2000 to 0x2fff: standard responses
+
+| Code | What it is |
+| --- | --- |
+| `0x2000` | Standard response [Undefined](/slate/ptp-reference/response-definitions#undefined-0x2000) |
+| `0x2001` | Standard response [OK](/slate/ptp-reference/response-definitions#ok-0x2001) |
+| `0x2002` | Standard response [GeneralError](/slate/ptp-reference/response-definitions#generalerror-0x2002) |
+| `0x2003` | Standard response [SessionNotOpen](/slate/ptp-reference/response-definitions#sessionnotopen-0x2003) |
+| `0x2004` | Standard response [InvalidTransactionID](/slate/ptp-reference/response-definitions#invalidtransactionid-0x2004) |
+| `0x2005` | Standard response [OperationNotSupported](/slate/ptp-reference/response-definitions#operationnotsupported-0x2005) |
+| `0x2006` | Standard response [ParameterNotSupported](/slate/ptp-reference/response-definitions#parameternotsupported-0x2006) |
+| `0x2007` | Standard response [IncompleteTransfer](/slate/ptp-reference/response-definitions#incompletetransfer-0x2007) |
+| `0x2008` | Standard response [InvalidStorageID](/slate/ptp-reference/response-definitions#invalidstorageid-0x2008) |
+| `0x2009` | Standard response [InvalidObjectHandle](/slate/ptp-reference/response-definitions#invalidobjecthandle-0x2009) |
+| `0x200a` | Standard response [DevicePropNotSupported](/slate/ptp-reference/response-definitions#devicepropnotsupported-0x200a) |
+| `0x200b` | Standard response [InvalidObjectFormatCode](/slate/ptp-reference/response-definitions#invalidobjectformatcode-0x200b) |
+| `0x200c` | Standard response [StoreFull](/slate/ptp-reference/response-definitions#storefull-0x200c) |
+| `0x200d` | Standard response [ObjectWriteProtected](/slate/ptp-reference/response-definitions#objectwriteprotected-0x200d) |
+| `0x200e` | Standard response [StoreReadOnly](/slate/ptp-reference/response-definitions#storereadonly-0x200e) |
+| `0x200f` | Standard response [AccessDenied](/slate/ptp-reference/response-definitions#accessdenied-0x200f) |
+| `0x2010` | Standard response [NoThumbnailPresent](/slate/ptp-reference/response-definitions#nothumbnailpresent-0x2010) |
+| `0x2011` | Standard response [SelfTestFailed](/slate/ptp-reference/response-definitions#selftestfailed-0x2011) |
+| `0x2012` | Standard response [PartialDeletion](/slate/ptp-reference/response-definitions#partialdeletion-0x2012) |
+| `0x2013` | Standard response [StoreNotAvailable](/slate/ptp-reference/response-definitions#storenotavailable-0x2013) |
+| `0x2014` | Standard response [SpecificationByFormatUnsupported](/slate/ptp-reference/response-definitions#specificationbyformatunsupported-0x2014) |
+| `0x2015` | Standard response [NoValidObjectInfo](/slate/ptp-reference/response-definitions#novalidobjectinfo-0x2015) |
+| `0x2016` | Standard response [InvalidCodeFormat](/slate/ptp-reference/response-definitions#invalidcodeformat-0x2016) |
+| `0x2017` | Standard response [UnknownVendorCode](/slate/ptp-reference/response-definitions#unknownvendorcode-0x2017) |
+| `0x2018` | Standard response [CaptureAlreadyTerminated](/slate/ptp-reference/response-definitions#capturealreadyterminated-0x2018) |
+| `0x2019` | Standard response [DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019) |
+| `0x201a` | Standard response [InvalidParentObject](/slate/ptp-reference/response-definitions#invalidparentobject-0x201a) |
+| `0x201b` | Standard response [InvalidDevicePropFormat](/slate/ptp-reference/response-definitions#invaliddevicepropformat-0x201b) |
+| `0x201c` | Standard response [InvalidDevicePropValue](/slate/ptp-reference/response-definitions#invaliddevicepropvalue-0x201c) |
+| `0x201d` | Standard response [InvalidParameter](/slate/ptp-reference/response-definitions#invalidparameter-0x201d) |
+| `0x201e` | Standard response [SessionAlreadyOpen](/slate/ptp-reference/response-definitions#sessionalreadyopen-0x201e) |
+| `0x201f` | Standard response [TransactionCancelled](/slate/ptp-reference/response-definitions#transactioncancelled-0x201f) |
+| `0x2020` | Standard response [SpecificationOfDestinationUnsupported](/slate/ptp-reference/response-definitions#specificationofdestinationunsupported-0x2020) |
+| `0x2021` | Standard response [InvalidEnumHandle](/slate/ptp-reference/response-definitions#invalidenumhandle-0x2021) |
+| `0x2022` | Standard response [NoStreamEnabled](/slate/ptp-reference/response-definitions#nostreamenabled-0x2022) |
+| `0x2023` | Standard response [InvalidDataset](/slate/ptp-reference/response-definitions#invaliddataset-0x2023) |
+
+## 0x3000 to 0x3fff: standard formats
+
+| Code | What it is |
+| --- | --- |
+| `0x3000` | Standard format [Undefined](/slate/ptp-reference/format-definitions#undefined-0x3000) |
+| `0x3001` | Standard format [Association](/slate/ptp-reference/format-definitions#association-0x3001) |
+| `0x3002` | Standard format [Script](/slate/ptp-reference/format-definitions#script-0x3002) |
+| `0x3003` | Standard format [Executable](/slate/ptp-reference/format-definitions#executable-0x3003) |
+| `0x3004` | Standard format [Text](/slate/ptp-reference/format-definitions#text-0x3004) |
+| `0x3005` | Standard format [HTML](/slate/ptp-reference/format-definitions#html-0x3005) |
+| `0x3006` | Standard format [DPOF](/slate/ptp-reference/format-definitions#dpof-0x3006) |
+| `0x3007` | Standard format [AIFF](/slate/ptp-reference/format-definitions#aiff-0x3007) |
+| `0x3008` | Standard format [WAV](/slate/ptp-reference/format-definitions#wav-0x3008) |
+| `0x3009` | Standard format [MP3](/slate/ptp-reference/format-definitions#mp3-0x3009) |
+| `0x300a` | Standard format [AVI](/slate/ptp-reference/format-definitions#avi-0x300a) |
+| `0x300b` | Standard format [MPEG](/slate/ptp-reference/format-definitions#mpeg-0x300b) |
+| `0x300c` | Standard format [ASF](/slate/ptp-reference/format-definitions#asf-0x300c) |
+| `0x300d` | Standard format [QuickTime](/slate/ptp-reference/format-definitions#quicktime-0x300d) |
+| `0x300e` | Standard format [XML](/slate/ptp-reference/format-definitions#xml-0x300e) |
+| `0x3800` | Standard format [UndefinedImage](/slate/ptp-reference/format-definitions#undefinedimage-0x3800) |
+| `0x3801` | Standard format [EXIF_JPEG](/slate/ptp-reference/format-definitions#exif_jpeg-0x3801) |
+| `0x3802` | Standard format [TIFF_EP](/slate/ptp-reference/format-definitions#tiff_ep-0x3802) |
+| `0x3803` | Standard format [FlashPix](/slate/ptp-reference/format-definitions#flashpix-0x3803) |
+| `0x3804` | Standard format [BMP](/slate/ptp-reference/format-definitions#bmp-0x3804) |
+| `0x3805` | Standard format [CIFF](/slate/ptp-reference/format-definitions#ciff-0x3805) |
+| `0x3807` | Standard format [GIF](/slate/ptp-reference/format-definitions#gif-0x3807) |
+| `0x3808` | Standard format [JFIF](/slate/ptp-reference/format-definitions#jfif-0x3808) |
+| `0x3809` | Standard format [PCD](/slate/ptp-reference/format-definitions#pcd-0x3809) |
+| `0x380a` | Standard format [PICT](/slate/ptp-reference/format-definitions#pict-0x380a) |
+| `0x380b` | Standard format [PNG](/slate/ptp-reference/format-definitions#png-0x380b) |
+| `0x380d` | Standard format [TIFF](/slate/ptp-reference/format-definitions#tiff-0x380d) |
+| `0x380e` | Standard format [TIFF_IT](/slate/ptp-reference/format-definitions#tiff_it-0x380e) |
+| `0x380f` | Standard format [JP2](/slate/ptp-reference/format-definitions#jp2-0x380f) |
+| `0x3810` | Standard format [JPX](/slate/ptp-reference/format-definitions#jpx-0x3810) |
+| `0x3811` | Standard format [DNG](/slate/ptp-reference/format-definitions#dng-0x3811) |
+
+## 0x4000 to 0x4fff: standard and vendor events and datatypes
+
+| Code | What it is |
+| --- | --- |
+| `0x4000` | Standard event [Undefined](/slate/ptp-reference/event-definitions#undefined-0x4000) |
+| `0x4001` | Standard event [CancelTransaction](/slate/ptp-reference/event-definitions#canceltransaction-0x4001) |
+| `0x4001` | Standard datatype [AINT8](/slate/ptp-reference/datatype-definitions#aint8-0x4001) |
+| `0x4002` | Standard event [ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002) |
+| `0x4002` | Standard datatype [AUINT8](/slate/ptp-reference/datatype-definitions#auint8-0x4002) |
+| `0x4003` | Standard event [ObjectRemoved](/slate/ptp-reference/event-definitions#objectremoved-0x4003) |
+| `0x4003` | Standard datatype [AINT16](/slate/ptp-reference/datatype-definitions#aint16-0x4003) |
+| `0x4004` | Standard event [StoreAdded](/slate/ptp-reference/event-definitions#storeadded-0x4004) |
+| `0x4004` | Standard datatype [AUINT16](/slate/ptp-reference/datatype-definitions#auint16-0x4004) |
+| `0x4005` | Standard event [StoreRemoved](/slate/ptp-reference/event-definitions#storeremoved-0x4005) |
+| `0x4005` | Standard datatype [AINT32](/slate/ptp-reference/datatype-definitions#aint32-0x4005) |
+| `0x4006` | Standard event [DevicePropChanged](/slate/ptp-reference/event-definitions#devicepropchanged-0x4006) |
+| `0x4006` | Standard datatype [AUINT32](/slate/ptp-reference/datatype-definitions#auint32-0x4006) |
+| `0x4006` | Nikon event [DevicePropChanged](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#devicepropchanged-0x4006) |
+| `0x4007` | Standard event [ObjectInfoChanged](/slate/ptp-reference/event-definitions#objectinfochanged-0x4007) |
+| `0x4007` | Standard datatype [AINT64](/slate/ptp-reference/datatype-definitions#aint64-0x4007) |
+| `0x4008` | Standard event [DeviceInfoChanged](/slate/ptp-reference/event-definitions#deviceinfochanged-0x4008) |
+| `0x4008` | Standard datatype [AUINT64](/slate/ptp-reference/datatype-definitions#auint64-0x4008) |
+| `0x4009` | Standard event [RequestObjectTransfer](/slate/ptp-reference/event-definitions#requestobjecttransfer-0x4009) |
+| `0x4009` | Standard datatype [AINT128](/slate/ptp-reference/datatype-definitions#aint128-0x4009) |
+| `0x400a` | Standard event [StoreFull](/slate/ptp-reference/event-definitions#storefull-0x400a) |
+| `0x400a` | Standard datatype [AUINT128](/slate/ptp-reference/datatype-definitions#auint128-0x400a) |
+| `0x400b` | Standard event [DeviceReset](/slate/ptp-reference/event-definitions#devicereset-0x400b) |
+| `0x400c` | Standard event [StorageInfoChanged](/slate/ptp-reference/event-definitions#storageinfochanged-0x400c) |
+| `0x400d` | Standard event [CaptureComplete](/slate/ptp-reference/event-definitions#capturecomplete-0x400d) |
+| `0x400e` | Standard event [UnreportedStatus](/slate/ptp-reference/event-definitions#unreportedstatus-0x400e) |
+
+## 0x5000 to 0x5fff: standard and vendor properties
+
+| Code | What it is |
+| --- | --- |
+| `0x5000` | Standard property [Undefined](/slate/ptp-reference/property-definitions#undefined-0x5000) |
+| `0x5001` | Standard property [BatteryLevel](/slate/ptp-reference/property-definitions#batterylevel-0x5001) |
+| `0x5002` | Standard property [FunctionalMode](/slate/ptp-reference/property-definitions#functionalmode-0x5002) |
+| `0x5003` | Standard property [ImageSize](/slate/ptp-reference/property-definitions#imagesize-0x5003) |
+| `0x5004` | Standard property [CompressionSetting](/slate/ptp-reference/property-definitions#compressionsetting-0x5004) |
+| `0x5004` | Sony property [CompressionSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#compressionsetting-0x5004) |
+| `0x5005` | Standard property [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005) |
+| `0x5005` | Sony property [WhiteBalance](/slate/ptp-reference/vendors/sony/sony-property-definitions#whitebalance-0x5005) |
+| `0x5005` | Nikon property [WhiteBalance](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#whitebalance-0x5005) |
+| `0x5006` | Standard property [RGBGain](/slate/ptp-reference/property-definitions#rgbgain-0x5006) |
+| `0x5007` | Standard property [FNumber](/slate/ptp-reference/property-definitions#fnumber-0x5007) |
+| `0x5007` | Sony property [Aperture](/slate/ptp-reference/vendors/sony/sony-property-definitions#aperture-0x5007) |
+| `0x5008` | Standard property [FocalLength](/slate/ptp-reference/property-definitions#focallength-0x5008) |
+| `0x5009` | Standard property [FocusDistance](/slate/ptp-reference/property-definitions#focusdistance-0x5009) |
+| `0x500a` | Standard property [FocusMode](/slate/ptp-reference/property-definitions#focusmode-0x500a) |
+| `0x500a` | Sony property [FocusMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusmode-0x500a) |
+| `0x500a` | Nikon property [FocusMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmode-0x500a) |
+| `0x500b` | Standard property [ExposureMeteringMode](/slate/ptp-reference/property-definitions#exposuremeteringmode-0x500b) |
+| `0x500b` | Sony property [ExposureMeteringMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposuremeteringmode-0x500b) |
+| `0x500c` | Standard property [FlashMode](/slate/ptp-reference/property-definitions#flashmode-0x500c) |
+| `0x500c` | Sony property [FlashMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#flashmode-0x500c) |
+| `0x500c` | Nikon property [FlashMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#flashmode-0x500c) |
+| `0x500d` | Standard property [ExposureTime](/slate/ptp-reference/property-definitions#exposuretime-0x500d) |
+| `0x500e` | Standard property [ExposureProgramMode](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e) |
+| `0x500f` | Standard property [ExposureIndex](/slate/ptp-reference/property-definitions#exposureindex-0x500f) |
+| `0x5010` | Standard property [ExposureBiasCompensation](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010) |
+| `0x5010` | Sony property [ExposureBiasCompensation](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurebiascompensation-0x5010) |
+| `0x5010` | Sony property [ExposureCompensation](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurecompensation-0x5010) |
+| `0x5011` | Standard property [DateTime](/slate/ptp-reference/property-definitions#datetime-0x5011) |
+| `0x5012` | Standard property [CaptureDelay](/slate/ptp-reference/property-definitions#capturedelay-0x5012) |
+| `0x5013` | Standard property [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013) |
+| `0x5013` | Sony property [StillCaptureMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillcapturemode-0x5013) |
+| `0x5013` | Nikon property [StillCaptureMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#stillcapturemode-0x5013) |
+| `0x5014` | Standard property [Contrast](/slate/ptp-reference/property-definitions#contrast-0x5014) |
+| `0x5015` | Standard property [Sharpness](/slate/ptp-reference/property-definitions#sharpness-0x5015) |
+| `0x5016` | Standard property [DigitalZoom](/slate/ptp-reference/property-definitions#digitalzoom-0x5016) |
+| `0x5017` | Standard property [EffectMode](/slate/ptp-reference/property-definitions#effectmode-0x5017) |
+| `0x5018` | Standard property [BurstNumber](/slate/ptp-reference/property-definitions#burstnumber-0x5018) |
+| `0x5019` | Standard property [BurstInterval](/slate/ptp-reference/property-definitions#burstinterval-0x5019) |
+| `0x501a` | Standard property [TimelapseNumber](/slate/ptp-reference/property-definitions#timelapsenumber-0x501a) |
+| `0x501b` | Standard property [TimelapseInterval](/slate/ptp-reference/property-definitions#timelapseinterval-0x501b) |
+| `0x501c` | Standard property [FocusMeteringMode](/slate/ptp-reference/property-definitions#focusmeteringmode-0x501c) |
+| `0x501c` | Nikon property [FocusMeteringMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmeteringmode-0x501c) |
+| `0x501d` | Standard property [UploadURL](/slate/ptp-reference/property-definitions#uploadurl-0x501d) |
+| `0x501e` | Standard property [Artist](/slate/ptp-reference/property-definitions#artist-0x501e) |
+| `0x501f` | Standard property [CopyrightInfo](/slate/ptp-reference/property-definitions#copyrightinfo-0x501f) |
+| `0x5020` | Standard property [SupportedStreams](/slate/ptp-reference/property-definitions#supportedstreams-0x5020) |
+| `0x5021` | Standard property [EnabledStreams](/slate/ptp-reference/property-definitions#enabledstreams-0x5021) |
+| `0x5022` | Standard property [VideoFormat](/slate/ptp-reference/property-definitions#videoformat-0x5022) |
+| `0x5023` | Standard property [VideoResolution](/slate/ptp-reference/property-definitions#videoresolution-0x5023) |
+| `0x5024` | Standard property [VideoQuality](/slate/ptp-reference/property-definitions#videoquality-0x5024) |
+| `0x5025` | Standard property [VideoFrameRate](/slate/ptp-reference/property-definitions#videoframerate-0x5025) |
+| `0x5026` | Standard property [VideoContrast](/slate/ptp-reference/property-definitions#videocontrast-0x5026) |
+| `0x5027` | Standard property [VideoBrightness](/slate/ptp-reference/property-definitions#videobrightness-0x5027) |
+| `0x5028` | Standard property [AudioFormat](/slate/ptp-reference/property-definitions#audioformat-0x5028) |
+| `0x5029` | Standard property [AudioBitrate](/slate/ptp-reference/property-definitions#audiobitrate-0x5029) |
+| `0x502a` | Standard property [AudioSamplingRate](/slate/ptp-reference/property-definitions#audiosamplingrate-0x502a) |
+| `0x502b` | Standard property [AudioBitPerSample](/slate/ptp-reference/property-definitions#audiobitpersample-0x502b) |
+| `0x502c` | Standard property [AudioVolume](/slate/ptp-reference/property-definitions#audiovolume-0x502c) |
+
+## 0x9000 to 0x9fff: standard and vendor operations
+
+| Code | What it is |
+| --- | --- |
+| `0x9005` | Leica operation [LeicaLEOpenSession](/slate/ptp-reference/vendors/leica/leica-operation-definitions#leicaleopensession-0x9005) |
+| `0x9006` | Leica operation [LeicaLECloseSession](/slate/ptp-reference/vendors/leica/leica-operation-definitions#leicaleclosesession-0x9006) |
+| `0x9012` | Sigma operation [SigmaGetDataGroup1](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetdatagroup1-0x9012) |
+| `0x9015` | Sigma operation [SigmaGetCaptureStatus](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcapturestatus-0x9015) |
+| `0x9016` | Sigma operation [SigmaSetDataGroup1](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmasetdatagroup1-0x9016) |
+| `0x901b` | Sigma operation [SigmaSnap](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmasnap-0x901b) |
+| `0x902b` | Fujifilm operation [FujiGetDeviceInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetdeviceinfo-0x902b) |
+| `0x902b` | Sigma operation [SigmaGetCamViewFrame](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcamviewframe-0x902b) |
+| `0x90c0` | Nikon operation [InitiateCaptureRecInSdram](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinsdram-0x90c0) |
+| `0x90c1` | Nikon operation [AfDrive](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afdrive-0x90c1) |
+| `0x90c2` | Nikon operation [ChangeCameraMode](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changecameramode-0x90c2) |
+| `0x90c3` | Nikon operation [DelImageSDRAM](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#delimagesdram-0x90c3) |
+| `0x90c7` | Nikon operation [GetEvent](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7) |
+| `0x90c8` | Nikon operation [DeviceReady](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#deviceready-0x90c8) |
+| `0x90ca` | Nikon operation [GetVendorPropCodes](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getvendorpropcodes-0x90ca) |
+| `0x90cb` | Nikon operation [AfCaptureSDRAM](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afcapturesdram-0x90cb) |
+| `0x90e8` | Nikon operation [WirelessAuthenticate](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#wirelessauthenticate-0x90e8) |
+| `0x9101` | Olympus operation [OlympusCapture](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions#olympuscapture-0x9101) |
+| `0x9108` | Canon operation [CanonGetExtendedDeviceInfo](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108) |
+| `0x9108` | Panasonic operation [PanasonicListProperty](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasoniclistproperty-0x9108) |
+| `0x910b` | Olympus operation [OlympusSetCameraControlMode](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions#olympussetcameracontrolmode-0x910b) |
+| `0x910f` | Canon operation [CanonRemoteRelease](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremoterelease-0x910f) |
+| `0x9110` | Canon operation [CanonSetPropValue](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonsetpropvalue-0x9110) |
+| `0x9114` | Canon operation [CanonSetRemoteMode](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonsetremotemode-0x9114) |
+| `0x9115` | Canon operation [CanonSetEventMode](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonseteventmode-0x9115) |
+| `0x9116` | Canon operation [CanonGetEventData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116) |
+| `0x9117` | Canon operation [CanonTransferComplete](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canontransfercomplete-0x9117) |
+| `0x911a` | Canon operation [CanonPCHDDCapacity](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonpchddcapacity-0x911a) |
+| `0x911b` | Canon operation [CanonSetUILock](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonsetuilock-0x911b) |
+| `0x911c` | Canon operation [CanonResetUILock](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonresetuilock-0x911c) |
+| `0x911d` | Canon operation [CanonKeepDeviceOn](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonkeepdeviceon-0x911d) |
+| `0x9127` | Canon operation [CanonRequestDevicePropValue](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonrequestdevicepropvalue-0x9127) |
+| `0x9128` | Canon operation [CanonRemoteReleaseOn](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremotereleaseon-0x9128) |
+| `0x9129` | Canon operation [CanonRemoteReleaseOff](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremotereleaseoff-0x9129) |
+| `0x9133` | Canon operation [CanonMovieSelectSwitchOn](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonmovieselectswitchon-0x9133) |
+| `0x9134` | Canon operation [CanonMovieSelectSwitchOff](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonmovieselectswitchoff-0x9134) |
+| `0x913d` | Canon operation [CanonSetRequestOLCInfoGroup](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonsetrequestolcinfogroup-0x913d) |
+| `0x913f` | Canon operation [CanonGetCameraSupport](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetcamerasupport-0x913f) |
+| `0x914d` | Canon operation [CanonDrivePowerZoom](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canondrivepowerzoom-0x914d) |
+| `0x9151` | Canon operation [CanonInitiateViewfinder](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canoninitiateviewfinder-0x9151) |
+| `0x9152` | Canon operation [CanonTerminateViewfinder](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonterminateviewfinder-0x9152) |
+| `0x9153` | Canon operation [CanonGetViewfinderData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153) |
+| `0x9154` | Canon operation [CanonDoAutofocus](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canondoautofocus-0x9154) |
+| `0x9155` | Canon operation [CanonDriveLens](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canondrivelens-0x9155) |
+| `0x9158` | Canon operation [CanonViewfinderZoom](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonviewfinderzoom-0x9158) |
+| `0x9159` | Canon operation [CanonViewfinderPosition](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonviewfinderposition-0x9159) |
+| `0x915b` | Canon operation [CanonTouchFramePoint](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canontouchframepoint-0x915b) |
+| `0x9160` | Canon operation [CanonCancelAutofocus](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canoncancelautofocus-0x9160) |
+| `0x917c` | Canon operation [CanonGetRemoteErrLogMode](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetremoteerrlogmode-0x917c) |
+| `0x917d` | Canon operation [CanonGetDebugLogEx](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetdebuglogex-0x917d) |
+| `0x9195` | Canon operation [CanonGetFolderRecord](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetfolderrecord-0x9195) |
+| `0x9201` | Sony operation [SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201) |
+| `0x9201` | Nikon operation [StartLiveView](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startliveview-0x9201) |
+| `0x9202` | Sony operation [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202) |
+| `0x9202` | Nikon operation [EndLiveView](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#endliveview-0x9202) |
+| `0x9203` | Nikon operation [GetLiveViewImg](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimg-0x9203) |
+| `0x9204` | Nikon operation [MfDrive](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#mfdrive-0x9204) |
+| `0x9205` | Sony operation [SDIO_SetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_setextdevicepropvalue-0x9205) |
+| `0x9205` | Nikon operation [ChangeAfArea](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changeafarea-0x9205) |
+| `0x9206` | Sony operation [SDIO_GetControlDeviceDesc](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontroldevicedesc-0x9206) |
+| `0x9206` | Nikon operation [AfDriveCancel](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afdrivecancel-0x9206) |
+| `0x9207` | Sony operation [SDIO_ControlDevice](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_controldevice-0x9207) |
+| `0x9207` | Nikon operation [InitiateCaptureRecInMedia](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinmedia-0x9207) |
+| `0x9209` | Sony operation [SDIO_GetAllExtDevicePropInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209) |
+| `0x920a` | Nikon operation [StartMovieRecord](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startmovierecord-0x920a) |
+| `0x920b` | Nikon operation [EndMovieRecord](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#endmovierecord-0x920b) |
+| `0x9210` | Sony operation [SDIO_OpenSession](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_opensession-0x9210) |
+| `0x9211` | Sony operation [SDIO_GetPartialLargeObject](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getpartiallargeobject-0x9211) |
+| `0x9212` | Sony operation [SDIO_SetContentsTransferMode](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_setcontentstransfermode-0x9212) |
+| `0x9238` | Sony operation [SDIO_GetOsdImage](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getosdimage-0x9238) |
+| `0x923b` | Sony operation [SDIO_GetCapturedDateList](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcaptureddatelist-0x923b) |
+| `0x923c` | Sony operation [SDIO_GetContentInfoList](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontentinfolist-0x923c) |
+| `0x923e` | Sony operation [SDIO_GetContentCompressedData](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontentcompresseddata-0x923e) |
+| `0x9251` | Sony operation [SDIO_GetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251) |
+| `0x9301` | Olympus operation [OlympusGetDeviceInfo](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions#olympusgetdeviceinfo-0x9301) |
+| `0x9302` | Olympus operation [OlympusOpenSession](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions#olympusopensession-0x9302) |
+| `0x935a` | Nikon operation [CompleteWirelessPairing](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#completewirelesspairing-0x935a) |
+| `0x935d` | Nikon operation [GetWirelessHardwareType](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getwirelesshardwaretype-0x935d) |
+| `0x936d` | Nikon operation [GetSupportedWirelessProfileTypes](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getsupportedwirelessprofiletypes-0x936d) |
+| `0x9402` | Panasonic operation [PanasonicGetProperty](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicgetproperty-0x9402) |
+| `0x9403` | Panasonic operation [PanasonicSetProperty](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicsetproperty-0x9403) |
+| `0x9404` | Panasonic operation [PanasonicInitiateCapture](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicinitiatecapture-0x9404) |
+| `0x940b` | Panasonic operation [PanasonicSetCaptureTarget](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicsetcapturetarget-0x940b) |
+| `0x940c` | Panasonic operation [PanasonicMovieRecControl](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicmoviereccontrol-0x940c) |
+| `0x9412` | Panasonic operation [PanasonicLiveview](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicliveview-0x9412) |
+| `0x9414` | Panasonic operation [PanasonicGetLiveViewParameters](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicgetliveviewparameters-0x9414) |
+| `0x9415` | Panasonic operation [PanasonicSetLiveViewParameters](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicsetliveviewparameters-0x9415) |
+| `0x941c` | Nikon operation [GetEventEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#geteventex-0x941c) |
+| `0x941d` | Nikon operation [MirrorUpCancel](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#mirrorupcancel-0x941d) |
+| `0x9421` | Nikon operation [GetObjectSize](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getobjectsize-0x9421) |
+| `0x9424` | Nikon operation [StartTracking](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#starttracking-0x9424) |
+| `0x9425` | Nikon operation [EndTracking](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#endtracking-0x9425) |
+| `0x9428` | Nikon operation [GetLiveViewImageEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428) |
+| `0x9431` | Nikon operation [GetPartialObjectEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getpartialobjectex-0x9431) |
+| `0x9435` | Nikon operation [ChangeApplicationMode](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changeapplicationmode-0x9435) |
+| `0x9439` | Nikon operation [GetVendorCodes](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getvendorcodes-0x9439) |
+| `0x943a` | Nikon operation [GetDevicePropDescEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a) |
+| `0x943b` | Nikon operation [GetDevicePropValueEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropvalueex-0x943b) |
+| `0x943c` | Nikon operation [SetDevicePropValueEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#setdevicepropvalueex-0x943c) |
+| `0x9464` | Nikon operation [PowerZoomDrive](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#powerzoomdrive-0x9464) |
+| `0x9481` | Olympus operation [OlympusOmdCapture](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions#olympusomdcapture-0x9481) |
+| `0x9484` | Olympus operation [OlympusGetLiveViewImage](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions#olympusgetliveviewimage-0x9484) |
+| `0x9487` | Olympus operation [OlympusOmdMfDrive](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions#olympusomdmfdrive-0x9487) |
+| `0x9706` | Panasonic operation [PanasonicLiveviewImage](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasonicliveviewimage-0x9706) |
+| `0x9801` | Standard operation [MtpGetObjectPropsSupported](/slate/ptp-reference/operation-definitions#mtpgetobjectpropssupported-0x9801) |
+| `0x9802` | Standard operation [MtpGetObjectPropDesc](/slate/ptp-reference/operation-definitions#mtpgetobjectpropdesc-0x9802) |
+| `0x9803` | Standard operation [MtpGetObjectPropValue](/slate/ptp-reference/operation-definitions#mtpgetobjectpropvalue-0x9803) |
+| `0x9805` | Standard operation [MtpGetObjectPropList](/slate/ptp-reference/operation-definitions#mtpgetobjectproplist-0x9805) |
+
+## 0xa000 to 0xafff: vendor responses
+
+| Code | What it is |
+| --- | --- |
+| `0xa001` | Nikon response [HardwareError](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#hardwareerror-0xa001) |
+| `0xa002` | Nikon response [OutOfFocus](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#outoffocus-0xa002) |
+| `0xa003` | Nikon response [ChangeCameraModeFailed](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#changecameramodefailed-0xa003) |
+| `0xa004` | Nikon response [InvalidStatus](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#invalidstatus-0xa004) |
+| `0xa00b` | Nikon response [NotLiveView](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#notliveview-0xa00b) |
+| `0xa00c` | Nikon response [MfDriveStepEnd](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#mfdrivestepend-0xa00c) |
+| `0xa00e` | Nikon response [MfDriveStepInsufficiency](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#mfdrivestepinsufficiency-0xa00e) |
+| `0xa101` | Sony response [AuthenticationFailed](/slate/ptp-reference/vendors/sony/sony-response-definitions#authenticationfailed-0xa101) |
+| `0xa102` | Canon response [ObjectNotReady](/slate/ptp-reference/vendors/canon/canon-response-definitions#objectnotready-0xa102) |
+| `0xa102` | Sony response [PasswordLengthOverMax](/slate/ptp-reference/vendors/sony/sony-response-definitions#passwordlengthovermax-0xa102) |
+| `0xa103` | Sony response [PasswordIncludesInvalidCharacter](/slate/ptp-reference/vendors/sony/sony-response-definitions#passwordincludesinvalidcharacter-0xa103) |
+| `0xa104` | Sony response [FeatureVersionInvalidValue](/slate/ptp-reference/vendors/sony/sony-response-definitions#featureversioninvalidvalue-0xa104) |
+| `0xa105` | Sony response [TemporaryStorageFull](/slate/ptp-reference/vendors/sony/sony-response-definitions#temporarystoragefull-0xa105) |
+| `0xa106` | Sony response [CameraStatusError](/slate/ptp-reference/vendors/sony/sony-response-definitions#camerastatuserror-0xa106) |
+| `0xa201` | Nikon response [SilentReleaseBusy](/slate/ptp-reference/vendors/nikon/nikon-response-definitions#silentreleasebusy-0xa201) |
+
+## 0xb000 to 0xbfff: vendor formats
+
+| Code | What it is |
+| --- | --- |
+| `0xb101` | Sony format [RAW](/slate/ptp-reference/vendors/sony/sony-format-definitions#raw-0xb101) |
+| `0xb110` | Sony format [HEIF](/slate/ptp-reference/vendors/sony/sony-format-definitions#heif-0xb110) |
+| `0xb301` | Sony format [MPO](/slate/ptp-reference/vendors/sony/sony-format-definitions#mpo-0xb301) |
+| `0xb982` | Sony format [MP4](/slate/ptp-reference/vendors/sony/sony-format-definitions#mp4-0xb982) |
+
+## 0xc000 to 0xcfff: vendor events
+
+| Code | What it is |
+| --- | --- |
+| `0xc101` | Nikon event [ObjectAddedInSdram](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#objectaddedinsdram-0xc101) |
+| `0xc102` | Nikon event [CaptureCompleteRecInSdram](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#capturecompleterecinsdram-0xc102) |
+| `0xc105` | Nikon event [MovieRecordInterrupted](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#movierecordinterrupted-0xc105) |
+| `0xc108` | Nikon event [MovieRecordComplete](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#movierecordcomplete-0xc108) |
+| `0xc10a` | Nikon event [MovieRecordStarted](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#movierecordstarted-0xc10a) |
+| `0xc10b` | Nikon event [PictureControlAdjustChanged](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#picturecontroladjustchanged-0xc10b) |
+| `0xc10c` | Nikon event [LiveViewStateChanged](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#liveviewstatechanged-0xc10c) |
+| `0xc10e` | Nikon event [ManualSettingsLensDataChanged](/slate/ptp-reference/vendors/nikon/nikon-event-definitions#manualsettingslensdatachanged-0xc10e) |
+| `0xc181` | Canon event [CanonObjectAddedEx](/slate/ptp-reference/vendors/canon/canon-event-definitions#canonobjectaddedex-0xc181) |
+| `0xc189` | Canon event [CanonValueChanged](/slate/ptp-reference/vendors/canon/canon-event-definitions#canonvaluechanged-0xc189) |
+| `0xc18a` | Canon event [CanonAllowedValuesChanged](/slate/ptp-reference/vendors/canon/canon-event-definitions#canonallowedvalueschanged-0xc18a) |
+| `0xc1a7` | Canon event [CanonObjectAddedEx64](/slate/ptp-reference/vendors/canon/canon-event-definitions#canonobjectaddedex64-0xc1a7) |
+| `0xc1b6` | Canon event [CanonObjectAddedEx64LFN](/slate/ptp-reference/vendors/canon/canon-event-definitions#canonobjectaddedex64lfn-0xc1b6) |
+| `0xc201` | Sony event [SDIE_ObjectAdded](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_objectadded-0xc201) |
+| `0xc202` | Sony event [SDIE_ObjectRemoved](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_objectremoved-0xc202) |
+| `0xc203` | Sony event [SDIE_DevicePropChanged](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_devicepropchanged-0xc203) |
+| `0xc205` | Sony event [SDIE_DateTimeSettingResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_datetimesettingresult-0xc205) |
+| `0xc206` | Sony event [SDIE_CapturedEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_capturedevent-0xc206) |
+| `0xc208` | Sony event [SDIE_CWBCapturedResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_cwbcapturedresult-0xc208) |
+| `0xc209` | Sony event [SDIE_CameraSettingReadResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_camerasettingreadresult-0xc209) |
+| `0xc20a` | Sony event [SDIE_FTPSettingReadResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_ftpsettingreadresult-0xc20a) |
+| `0xc20b` | Sony event [SDIE_MediaFormatResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_mediaformatresult-0xc20b) |
+| `0xc20d` | Sony event [SDIE_ContentsTransferEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_contentstransferevent-0xc20d) |
+| `0xc20e` | Sony event [SDIE_ZoomandFocusPositionEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_zoomandfocuspositionevent-0xc20e) |
+| `0xc20f` | Sony event [SDIE_DisplayListChangedEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_displaylistchangedevent-0xc20f) |
+| `0xc210` | Sony event [SDIE_MediaProfileChanged](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_mediaprofilechanged-0xc210) |
+| `0xc211` | Sony event [SDIE_ControlJobListEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_controljoblistevent-0xc211) |
+| `0xc213` | Sony event [SDIE_ControlUploadDataResultOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_controluploaddataresultold-0xc213) |
+| `0xc214` | Sony event [SDIE_ControlUploadDataResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_controluploaddataresult-0xc214) |
+| `0xc216` | Sony event [SDIE_ZoomPositionResultOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_zoompositionresultold-0xc216) |
+| `0xc217` | Sony event [SDIE_ZoomPositionResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_zoompositionresult-0xc217) |
+| `0xc218` | Sony event [SDIE_FocusPositionResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_focuspositionresult-0xc218) |
+| `0xc219` | Sony event [SDIE_LensInformationChangedOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_lensinformationchangedold-0xc219) |
+| `0xc21a` | Sony event [SDIE_FirmwareUpdateCheckResultOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_firmwareupdatecheckresultold-0xc21a) |
+| `0xc21b` | Sony event [SDIE_LensInformationChanged](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_lensinformationchanged-0xc21b) |
+| `0xc21c` | Sony event [SDIE_FirmwareUpdateEventOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_firmwareupdateeventold-0xc21c) |
+| `0xc21d` | Sony event [SDIE_FirmwareUpdateCheckResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_firmwareupdatecheckresult-0xc21d) |
+| `0xc21e` | Sony event [SDIE_FirmwareUpdateEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_firmwareupdateevent-0xc21e) |
+| `0xc21f` | Sony event [SDIE_StreamStatusEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_streamstatusevent-0xc21f) |
+| `0xc220` | Sony event [SDIE_OperationResultsOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_operationresultsold-0xc220) |
+| `0xc222` | Sony event [SDIE_OperationResults](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_operationresults-0xc222) |
+| `0xc223` | Sony event [SDIE_AFStatus](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_afstatus-0xc223) |
+| `0xc224` | Sony event [SDIE_MovieRecOperationResults](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_movierecoperationresults-0xc224) |
+| `0xc225` | Sony event [SDIE_PresetInfoListChangedOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_presetinfolistchangedold-0xc225) |
+| `0xc226` | Sony event [SDIE_PresetInfoListChanged](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_presetinfolistchanged-0xc226) |
+| `0xc227` | Sony event [SDIE_CautionDisplayEventOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_cautiondisplayeventold-0xc227) |
+| `0xc228` | Sony event [SDIE_CautionDisplayEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_cautiondisplayevent-0xc228) |
+| `0xc229` | Sony event [SDIE_ContentInfoListChangedOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_contentinfolistchangedold-0xc229) |
+| `0xc234` | Sony event [SDIE_ContentInfoListChanged](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_contentinfolistchanged-0xc234) |
+| `0xc235` | Sony event [SDIE_ControlPTZFResultOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_controlptzfresultold-0xc235) |
+| `0xc237` | Sony event [SDIE_PresetPTZFEventOld](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_presetptzfeventold-0xc237) |
+| `0xc238` | Sony event [SDIE_ControlPTZFResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_controlptzfresult-0xc238) |
+| `0xc239` | Sony event [SDIE_PresetPTZFEvent](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_presetptzfevent-0xc239) |
+| `0xc240` | Sony event [SDIE_DeleteContentResult](/slate/ptp-reference/vendors/sony/sony-event-definitions#sdie_deletecontentresult-0xc240) |
+
+## 0xd000 to 0xdfff: vendor properties
+
+| Code | What it is |
+| --- | --- |
+| `0xd001` | Fujifilm property [FujiFilmSimulation](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujifilmsimulation-0xd001) |
+| `0xd007` | Fujifilm property [FujiDynamicRange](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujidynamicrange-0xd007) |
+| `0xd008` | Fujifilm property [FujiColor](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolor-0xd008) |
+| `0xd00a` | Fujifilm property [FujiColorSpace](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolorspace-0xd00a) |
+| `0xd00b` | Fujifilm property [FujiWhiteBalanceShiftRed](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiwhitebalanceshiftred-0xd00b) |
+| `0xd00c` | Fujifilm property [FujiWhiteBalanceShiftBlue](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiwhitebalanceshiftblue-0xd00c) |
+| `0xd016` | Nikon property [NikonRawCompression](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonrawcompression-0xd016) |
+| `0xd017` | Fujifilm property [FujiColorTemperature](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolortemperature-0xd017) |
+| `0xd018` | Fujifilm property [FujiImageQuality](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiimagequality-0xd018) |
+| `0xd01c` | Sony property [GainControlSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#gaincontrolsetting-0xd01c) |
+| `0xd01c` | Fujifilm property [FujiNoiseReduction](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujinoisereduction-0xd01c) |
+| `0xd01e` | Nikon property [NikonWhiteBalanceKelvin](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonwhitebalancekelvin-0xd01e) |
+| `0xd023` | Fujifilm property [FujiGrainEffect](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujigraineffect-0xd023) |
+| `0xd02e` | Fujifilm property [FujiDynamicRangePriority](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujidynamicrangepriority-0xd02e) |
+| `0xd030` | Nikon property [NikonCaptureAreaCrop](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikoncaptureareacrop-0xd030) |
+| `0xd030` | Fujifilm property [FujiColorChromeFxBlue](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolorchromefxblue-0xd030) |
+| `0xd032` | Fujifilm property [FujiClarity](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiclarity-0xd032) |
+| `0xd054` | Nikon property [ISOAutoControl](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#isoautocontrol-0xd054) |
+| `0xd054` | Nikon property [NikonPhotoAutoISO](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonphotoautoiso-0xd054) |
+| `0xd05d` | Nikon property [NikonStillFocusMeteringMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonstillfocusmeteringmode-0xd05d) |
+| `0xd061` | Nikon property [NikonStillFocusMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonstillfocusmode-0xd061) |
+| `0xd078` | Nikon property [NikonBracketingType](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonbracketingtype-0xd078) |
+| `0xd0a0` | Nikon property [NikonMovieRecordScreenSize](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovierecordscreensize-0xd0a0) |
+| `0xd0a2` | Nikon property [NikonMovieMicrophoneLevel](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviemicrophonelevel-0xd0a2) |
+| `0xd0a4` | Nikon property [MovieRecProhibitionCondition](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#movierecprohibitioncondition-0xd0a4) |
+| `0xd0a8` | Nikon property [NikonMovieMicrophoneLevelValue](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviemicrophonelevelvalue-0xd0a8) |
+| `0xd0ad` | Nikon property [NikonMovieAutoISO](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieautoiso-0xd0ad) |
+| `0xd0af` | Nikon property [NikonMovieFileType](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviefiletype-0xd0af) |
+| `0xd0bc` | Sony property [CameraOperatingMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#cameraoperatingmode-0xd0bc) |
+| `0xd0c0` | Nikon property [NikonEnableBracketing](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonenablebracketing-0xd0c0) |
+| `0xd0c1` | Nikon property [NikonAEBracketingStep](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonaebracketingstep-0xd0c1) |
+| `0xd0c2` | Nikon property [NikonAEBracketingPattern](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonaebracketingpattern-0xd0c2) |
+| `0xd0d2` | Sony property [AudioRecording](/slate/ptp-reference/vendors/sony/sony-property-definitions#audiorecording-0xd0d2) |
+| `0xd0d9` | Sony property [ImageStabilizationSteadyShot](/slate/ptp-reference/vendors/sony/sony-property-definitions#imagestabilizationsteadyshot-0xd0d9) |
+| `0xd0da` | Sony property [MovieImageStabilizationSteadyShot](/slate/ptp-reference/vendors/sony/sony-property-definitions#movieimagestabilizationsteadyshot-0xd0da) |
+| `0xd0df` | Sony property [ShutterType](/slate/ptp-reference/vendors/sony/sony-property-definitions#shuttertype-0xd0df) |
+| `0xd0e7` | Nikon property [NikonLensTypeML](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonlenstypeml-0xd0e7) |
+| `0xd0fa` | Sony property [CreativeLook](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativelook-0xd0fa) |
+| `0xd100` | Nikon property [NikonPhotoShutterSpeed](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonphotoshutterspeed-0xd100) |
+| `0xd101` | Canon property [CanonAperture](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaperture-0xd101) |
+| `0xd101` | Nikon property [ExternalDCIn](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#externaldcin-0xd101) |
+| `0xd102` | Canon property [CanonShutterSpeed](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshutterspeed-0xd102) |
+| `0xd102` | Nikon property [NikonWarningStatus](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#nikonwarningstatus-0xd102) |
+| `0xd103` | Canon property [CanonIso](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoniso-0xd103) |
+| `0xd104` | Canon property [CanonExpCompensation](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonexpcompensation-0xd104) |
+| `0xd105` | Canon property [CanonAutoExposureMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105) |
+| `0xd106` | Canon property [CanonDriveMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondrivemode-0xd106) |
+| `0xd107` | Canon property [CanonMeteringMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmeteringmode-0xd107) |
+| `0xd108` | Canon property [CanonFocusMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonfocusmode-0xd108) |
+| `0xd109` | Canon property [CanonWhiteBalance](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwhitebalance-0xd109) |
+| `0xd10a` | Canon property [CanonColorTemperature](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncolortemperature-0xd10a) |
+| `0xd10b` | Canon property [CanonWhiteBalanceAdjustA](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwhitebalanceadjusta-0xd10b) |
+| `0xd10c` | Canon property [CanonWhiteBalanceAdjustB](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwhitebalanceadjustb-0xd10c) |
+| `0xd10d` | Canon property [CanonWhiteBalanceXA](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwhitebalancexa-0xd10d) |
+| `0xd10e` | Canon property [CanonWhiteBalanceXB](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwhitebalancexb-0xd10e) |
+| `0xd10f` | Canon property [CanonColorSpace](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncolorspace-0xd10f) |
+| `0xd110` | Canon property [CanonPictureStyle](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonpicturestyle-0xd110) |
+| `0xd114` | Canon property [CanonAutoPowerOff](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautopoweroff-0xd114) |
+| `0xd116` | Canon property [CanonModelId](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmodelid-0xd116) |
+| `0xd11b` | Canon property [CanonAvailableShots](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonavailableshots-0xd11b) |
+| `0xd11c` | Canon property [CanonCaptureDestination](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncapturedestination-0xd11c) |
+| `0xd120` | Canon property [CanonImageFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120) |
+| `0xd122` | Canon property [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122) |
+| `0xd12c` | Canon property [CanonEyeDetection](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoneyedetection-0xd12c) |
+| `0xd12e` | Nikon property [ConnectionPath](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#connectionpath-0xd12e) |
+| `0xd138` | Canon property [CanonAeModeDial](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaemodedial-0xd138) |
+| `0xd138` | Nikon property [NikonVibrationReduction](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonvibrationreduction-0xd138) |
+| `0xd148` | Nikon property [NikonSecondarySlotMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonsecondaryslotmode-0xd148) |
+| `0xd14a` | Canon property [CanonNetworkServerRegion](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonnetworkserverregion-0xd14a) |
+| `0xd150` | Sony property [UsbPowerSupply](/slate/ptp-reference/vendors/sony/sony-property-definitions#usbpowersupply-0xd150) |
+| `0xd156` | Nikon property [NikonPrimarySlot](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonprimaryslot-0xd156) |
+| `0xd157` | Canon property [CanonPictureStyleExStandard](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonpicturestyleexstandard-0xd157) |
+| `0xd157` | Sony property [SubjectRecognitionInAF](/slate/ptp-reference/vendors/sony/sony-property-definitions#subjectrecognitioninaf-0xd157) |
+| `0xd158` | Sony property [RecognitionTarget](/slate/ptp-reference/vendors/sony/sony-property-definitions#recognitiontarget-0xd158) |
+| `0xd159` | Sony property [RightLeftEyeSelect](/slate/ptp-reference/vendors/sony/sony-property-definitions#rightlefteyeselect-0xd159) |
+| `0xd175` | Canon property [CanonNetworkCommunicationMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonnetworkcommunicationmode-0xd175) |
+| `0xd179` | Canon property [CanonMovieServoAutofocus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieservoautofocus-0xd179) |
+| `0xd17c` | Canon property [CanonUtcTime](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonutctime-0xd17c) |
+| `0xd189` | Fujifilm property [FujiSmoothSkin](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujismoothskin-0xd189) |
+| `0xd18c` | Fujifilm property [FujiPresetSlot](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetslot-0xd18c) |
+| `0xd18e` | Fujifilm property [FujiPresetImageSize](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetimagesize-0xd18e) |
+| `0xd18f` | Fujifilm property [FujiPresetImageQuality](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetimagequality-0xd18f) |
+| `0xd190` | Fujifilm property [FujiPresetDynamicRange](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetdynamicrange-0xd190) |
+| `0xd192` | Fujifilm property [FujiPresetFilmSimulation](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetfilmsimulation-0xd192) |
+| `0xd193` | Fujifilm property [FujiPresetMonochromeWarmCool](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetmonochromewarmcool-0xd193) |
+| `0xd194` | Canon property [CanonMultiAspect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmultiaspect-0xd194) |
+| `0xd194` | Fujifilm property [FujiPresetMonochromeMagentaGreen](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetmonochromemagentagreen-0xd194) |
+| `0xd195` | Canon property [CanonMovieSoundRecording](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmoviesoundrecording-0xd195) |
+| `0xd195` | Fujifilm property [FujiPresetGrainEffect](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetgraineffect-0xd195) |
+| `0xd196` | Fujifilm property [FujiPresetColorChrome](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetcolorchrome-0xd196) |
+| `0xd197` | Fujifilm property [FujiPresetColorChromeFxBlue](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetcolorchromefxblue-0xd197) |
+| `0xd198` | Fujifilm property [FujiPresetSmoothSkin](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetsmoothskin-0xd198) |
+| `0xd199` | Fujifilm property [FujiPresetWhiteBalance](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetwhitebalance-0xd199) |
+| `0xd19a` | Fujifilm property [FujiPresetWhiteBalanceShiftRed](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetwhitebalanceshiftred-0xd19a) |
+| `0xd19b` | Fujifilm property [FujiPresetWhiteBalanceShiftBlue](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetwhitebalanceshiftblue-0xd19b) |
+| `0xd19c` | Fujifilm property [FujiPresetColorTemperature](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetcolortemperature-0xd19c) |
+| `0xd19d` | Fujifilm property [FujiPresetHighlightTone](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresethighlighttone-0xd19d) |
+| `0xd19e` | Fujifilm property [FujiPresetShadowTone](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetshadowtone-0xd19e) |
+| `0xd19f` | Fujifilm property [FujiPresetColor](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetcolor-0xd19f) |
+| `0xd1a0` | Fujifilm property [FujiPresetSharpness](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetsharpness-0xd1a0) |
+| `0xd1a1` | Fujifilm property [FujiPresetHighIsoNoiseReduction](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresethighisonoisereduction-0xd1a1) |
+| `0xd1a2` | Fujifilm property [FujiPresetClarity](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetclarity-0xd1a2) |
+| `0xd1a3` | Canon property [CanonWftStatus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonwftstatus-0xd1a3) |
+| `0xd1a3` | Fujifilm property [FujiPresetLongExposureNoiseReduction](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetlongexposurenoisereduction-0xd1a3) |
+| `0xd1a4` | Fujifilm property [FujiPresetColorSpace](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetcolorspace-0xd1a4) |
+| `0xd1a6` | Nikon property [LiveViewSelector](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewselector-0xd1a6) |
+| `0xd1a8` | Nikon property [NikonMovieShutterSpeed](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieshutterspeed-0xd1a8) |
+| `0xd1a9` | Nikon property [NikonMovieFNumber](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefnumber-0xd1a9) |
+| `0xd1aa` | Nikon property [NikonMovieISO](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieiso-0xd1aa) |
+| `0xd1ab` | Nikon property [NikonMovieExposureBiasCompensation](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposurebiascompensation-0xd1ab) |
+| `0xd1ac` | Nikon property [NikonLiveViewImageSize](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonliveviewimagesize-0xd1ac) |
+| `0xd1af` | Sony property [PreAF](/slate/ptp-reference/vendors/sony/sony-property-definitions#preaf-0xd1af) |
+| `0xd1af` | Nikon property [NikonMovieExposureMeteringMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposuremeteringmode-0xd1af) |
+| `0xd1b0` | Canon property [CanonLiveViewMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonliveviewmode-0xd1b0) |
+| `0xd1b5` | Sony property [MeteredExposure](/slate/ptp-reference/vendors/sony/sony-property-definitions#meteredexposure-0xd1b5) |
+| `0xd1b7` | Canon property [CanonExposureSimMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonexposuresimmode-0xd1b7) |
+| `0xd1b8` | Canon property [CanonRecordStatus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonrecordstatus-0xd1b8) |
+| `0xd1b8` | Sony property [FaceEyeFrameDisplay](/slate/ptp-reference/vendors/sony/sony-property-definitions#faceeyeframedisplay-0xd1b8) |
+| `0xd1b8` | Nikon property [LiveViewStatus](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewstatus-0xd1b8) |
+| `0xd1ba` | Canon property [CanonLiveViewAutofocusMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonliveviewautofocusmode-0xd1ba) |
+| `0xd1bb` | Canon property [CanonMovieSize](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmoviesize-0xd1bb) |
+| `0xd1bc` | Canon property [CanonLvViewTypeSelect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonlvviewtypeselect-0xd1bc) |
+| `0xd1c0` | Canon property [CanonFlashChargingState](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonflashchargingstate-0xd1c0) |
+| `0xd1c1` | Canon property [CanonAloMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonalomode-0xd1c1) |
+| `0xd1c3` | Canon property [CanonOneShotRawOn](/slate/ptp-reference/vendors/canon/canon-property-definitions#canononeshotrawon-0xd1c3) |
+| `0xd1c9` | Canon property [CanonContinuousAutofocus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncontinuousautofocus-0xd1c9) |
+| `0xd1cd` | Canon property [CanonMovieFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd) |
+| `0xd1d5` | Canon property [CanonBrightness](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonbrightness-0xd1d5) |
+| `0xd1d9` | Canon property [CanonAeb](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaeb-0xd1d9) |
+| `0xd1f1` | Nikon property [NikonExposureRemaining](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonexposureremaining-0xd1f1) |
+| `0xd1f2` | Nikon property [NikonActiveSlot](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonactiveslot-0xd1f2) |
+| `0xd1f8` | Nikon property [NikonMovieFocusMeteringMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmoviefocusmeteringmode-0xd1f8) |
+| `0xd1f9` | Nikon property [NikonMovieVibrationReduction](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovievibrationreduction-0xd1f9) |
+| `0xd1fa` | Nikon property [NikonMovieFocusMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefocusmode-0xd1fa) |
+| `0xd200` | Nikon property [NikonPictureControl](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonpicturecontrol-0xd200) |
+| `0xd203` | Sony property [SonyImageSize](/slate/ptp-reference/vendors/sony/sony-property-definitions#sonyimagesize-0xd203) |
+| `0xd207` | Sony property [OsdImageMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#osdimagemode-0xd207) |
+| `0xd20d` | Sony property [ShutterSpeed](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterspeed-0xd20d) |
+| `0xd20d` | Nikon property [NikonShutterType](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonshuttertype-0xd20d) |
+| `0xd20f` | Sony property [ColorTemperature](/slate/ptp-reference/vendors/sony/sony-property-definitions#colortemperature-0xd20f) |
+| `0xd211` | Sony property [AspectRatio](/slate/ptp-reference/vendors/sony/sony-property-definitions#aspectratio-0xd211) |
+| `0xd213` | Sony property [FocusIndication](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusindication-0xd213) |
+| `0xd214` | Sony property [ZoomPosition](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomposition-0xd214) |
+| `0xd215` | Sony property [ShootingFileInfo](/slate/ptp-reference/vendors/sony/sony-property-definitions#shootingfileinfo-0xd215) |
+| `0xd21a` | Canon property [CanonShutterType](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshuttertype-0xd21a) |
+| `0xd21a` | Nikon property [NikonMovieWhiteBalanceKelvin](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalancekelvin-0xd21a) |
+| `0xd21d` | Sony property [MovieRecordingState](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingstate-0xd21d) |
+| `0xd21e` | Sony property [Iso](/slate/ptp-reference/vendors/sony/sony-property-definitions#iso-0xd21e) |
+| `0xd221` | Sony property [LiveViewStatus](/slate/ptp-reference/vendors/sony/sony-property-definitions#liveviewstatus-0xd221) |
+| `0xd222` | Sony property [StillImageSaveDestination](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillimagesavedestination-0xd222) |
+| `0xd223` | Sony property [DateTimeSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#datetimesetting-0xd223) |
+| `0xd229` | Canon property [CanonSubjectToDetect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonsubjecttodetect-0xd229) |
+| `0xd22c` | Sony property [FocusArea](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusarea-0xd22c) |
+| `0xd237` | Nikon property [NikonMoviePictureControl](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviepicturecontrol-0xd237) |
+| `0xd23a` | Nikon property [NikonMovieWhiteBalance](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalance-0xd23a) |
+| `0xd23f` | Sony property [PictureProfile](/slate/ptp-reference/vendors/sony/sony-property-definitions#pictureprofile-0xd23f) |
+| `0xd240` | Sony property [CreativeStyle](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativestyle-0xd240) |
+| `0xd241` | Sony property [MovieFileFormat](/slate/ptp-reference/vendors/sony/sony-property-definitions#moviefileformat-0xd241) |
+| `0xd242` | Sony property [MovieRecordingSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingsetting-0xd242) |
+| `0xd243` | Canon property [CanonDigitalZoom](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondigitalzoom-0xd243) |
+| `0xd251` | Sony property [DeviceOverheatingState](/slate/ptp-reference/vendors/sony/sony-property-definitions#deviceoverheatingstate-0xd251) |
+| `0xd252` | Sony property [JpegQuality](/slate/ptp-reference/vendors/sony/sony-property-definitions#jpegquality-0xd252) |
+| `0xd253` | Sony property [StillFileFormat](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillfileformat-0xd253) |
+| `0xd25a` | Sony property [PositionKeySetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#positionkeysetting-0xd25a) |
+| `0xd25b` | Sony property [ZoomEnableStatus](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomenablestatus-0xd25b) |
+| `0xd25c` | Sony property [ZoomScale](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomscale-0xd25c) |
+| `0xd25d` | Sony property [ZoomBarInfo](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoombarinfo-0xd25d) |
+| `0xd25e` | Canon property [CanonMovieRecVolumeIntMic](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecvolumeintmic-0xd25e) |
+| `0xd25e` | Sony property [ZoomSpeed](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomspeed-0xd25e) |
+| `0xd25f` | Sony property [ZoomSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomsetting-0xd25f) |
+| `0xd260` | Sony property [ZoomTypeStatus](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomtypestatus-0xd260) |
+| `0xd26a` | Sony property [LiveViewImageQuality](/slate/ptp-reference/vendors/sony/sony-property-definitions#liveviewimagequality-0xd26a) |
+| `0xd286` | Sony property [MovieRecordingFrameRate](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingframerate-0xd286) |
+| `0xd288` | Sony property [RawFileCompressionType](/slate/ptp-reference/vendors/sony/sony-property-definitions#rawfilecompressiontype-0xd288) |
+| `0xd295` | Canon property [CanonLensIsSetting](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonlensissetting-0xd295) |
+| `0xd295` | Sony property [ContentTransferEnable](/slate/ptp-reference/vendors/sony/sony-property-definitions#contenttransferenable-0xd295) |
+| `0xd29e` | Canon property [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e) |
+| `0xd2c1` | Sony property [ShutterHalfReleaseButton](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterhalfreleasebutton-0xd2c1) |
+| `0xd2c2` | Sony property [ShutterReleaseButton](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterreleasebutton-0xd2c2) |
+| `0xd2c8` | Sony property [MovieRecButton](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecbutton-0xd2c8) |
+| `0xd2e6` | Sony property [S1S2Button](/slate/ptp-reference/vendors/sony/sony-property-definitions#s1s2button-0xd2e6) |
+| `0xd312` | Sony property [SetPostViewEnable](/slate/ptp-reference/vendors/sony/sony-property-definitions#setpostviewenable-0xd312) |
+| `0xd313` | Sony property [SetLiveViewEnable](/slate/ptp-reference/vendors/sony/sony-property-definitions#setliveviewenable-0xd313) |
+| `0xd320` | Fujifilm property [FujiHighlightTone](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujihighlighttone-0xd320) |
+| `0xd321` | Fujifilm property [FujiShadowTone](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujishadowtone-0xd321) |
+
+## 0xe000 to 0xefff: vendor properties
+
+| Code | What it is |
+| --- | --- |
+| `0xe043` | Sony property [FocusPositionCurrentValue](/slate/ptp-reference/vendors/sony/sony-property-definitions#focuspositioncurrentvalue-0xe043) |
+| `0xe050` | Sony property [AudioInputMasterLevel](/slate/ptp-reference/vendors/sony/sony-property-definitions#audioinputmasterlevel-0xe050) |
+
+## 0xf000 to 0xffff: standard datatypes
+
+| Code | What it is |
+| --- | --- |
+| `0xffff` | Standard datatype [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) |
+
+## Above 0xffff: vendor properties
+
+| Code | What it is |
+| --- | --- |
+| `0x1d000` | Nikon property [NikonMovieProResToneMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieprorestonemode-0x1d000) |
+| `0x1d001` | Nikon property [NikonMovieH265ToneMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieh265tonemode-0x1d001) |
+| `0x1d005` | Nikon property [NikonAFSubjectDetection](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonafsubjectdetection-0x1d005) |
+| `0x1d006` | Nikon property [NikonMovieAFSubjectDetection](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieafsubjectdetection-0x1d006) |
+| `0x1d015` | Nikon property [NikonFocusPointLock](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonfocuspointlock-0x1d015) |
+| `0x1d016` | Nikon property [NikonMovieFocusPointLock](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefocuspointlock-0x1d016) |
+| `0x1d01c` | Nikon property [NikonToneMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikontonemode-0x1d01c) |
+| `0x1d028` | Nikon property [NikonMovieNRawToneMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovienrawtonemode-0x1d028) |
+| `0x1d029` | Nikon property [NikonMovieProResRawToneMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieproresrawtonemode-0x1d029) |
+| `0x1d033` | Nikon property [NikonHiResZoom](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonhireszoom-0x1d033) |
+| `0x1d074` | Nikon property [MovieShutterMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#movieshuttermode-0x1d074) |
+| `0x1d075` | Nikon property [MovieShutterAngle](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#movieshutterangle-0x1d075) |
+
+## Codes that are not here
+
+Canon and Sony cameras report more properties than Slate decodes. Slate knows those by name only: see [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions#codes-slate-names-but-does-not-decode) and [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions#codes-slate-names-but-does-not-decode). USB vendor IDs are not PTP codes: they are under [Vendor IDs](/slate/ptp-reference/vendor-ids). For how the ranges are laid out, see the [PTP reference](/slate/ptp-reference#find-a-code).

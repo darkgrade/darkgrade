@@ -1,7 +1,8 @@
 ---
 title: "Standard PTP responses"
+seoTitle: "PTP response codes and what they mean"
 sidebarTitle: "Standard"
-description: "Every standard PTP response code Slate defines, and what each one means."
+description: "The 36 standard PTP response codes (0x2000–0x2023) and what each means: OK 0x2001, GeneralError 0x2002, SessionNotOpen 0x2003 and 33 more."
 eyebrow: "For developers"
 ---
 
@@ -124,6 +125,10 @@ Store referred to by operation is read-only.
 
 Access to data has been denied.
 
+**Cause.** The camera will not hand over that data now. A Sony camera answers it to a live view read when no new frame is ready yet, or while it is still showing playback after card access. **What to do.** Ask again shortly: for live view, Slate waits until the next frame is due, then asks again for up to 150 ms. Anywhere else it is a refusal like any other: [Read the cause](/slate/guides/errors#read-the-cause) shows how to get the code.
+
+**Also known as** [`PTP_RC_AccessDenied`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1133) in libgphoto2
+
 ## NoThumbnailPresent (`0x2010`)
 
 Object exists but contains no producible thumbnail.
@@ -164,6 +169,10 @@ Capture session already terminated.
 
 Device or store is busy.
 
+**Cause.** The camera is in the middle of something else (writing a file, driving the lens, changing mode) and did not perform the operation: nothing changed. **What to do.** Send it again a moment later. Slate does this by itself for a standard operation (`0x1000`–`0x1fff`): up to 6 more times within 2 seconds, which the [transaction policy](/slate/guides/timeouts-and-logging#transaction-policy) sets. If the camera is still busy after that, the code reaches you as a refusal ([`CameraRefusedError`](/slate/guides/errors#the-three-errors) from most `Camera` methods): nothing was applied, so it is safe to retry.
+
+**Also known as** [`PTP_RC_DeviceBusy`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1143) in libgphoto2
+
 ## InvalidParentObject (`0x201a`)
 
 Object is not of type Association.
@@ -183,6 +192,10 @@ Parameter value is not legal.
 ## SessionAlreadyOpen (`0x201e`)
 
 Session is already open.
+
+**Cause.** OpenSession reached a camera that still holds a session, usually one an earlier program or run left open. **What to do.** Send CloseSession, then OpenSession again. `connect()` does that when it gets this code, so you only see it when you send OpenSession yourself: [`protocolSession(camera)`](/slate/guides/protocol) already shares the session `connect()` opened. Other failures and how to recover are in [Errors and recovery](/slate/guides/errors).
+
+**Also known as** [`PTP_RC_SessionAlreadyOpened`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1148) in libgphoto2
 
 ## TransactionCancelled (`0x201f`)
 

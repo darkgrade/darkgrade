@@ -1,7 +1,8 @@
 ---
 title: "Sony properties"
+seoTitle: "Sony PTP device property codes"
 sidebarTitle: "Sony"
-description: "Every Sony device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+description: "The 64 Sony PTP device property codes (0x5004–0xe050), with datatype, access and values: CompressionSetting 0x5004, WhiteBalance 0x5005, Aperture 0x5007."
 eyebrow: "For developers"
 ---
 
@@ -128,6 +129,8 @@ Sony white-balance mode.
 
 **Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
 
+**Same code, other vendors** Nikon [WhiteBalance](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#whitebalance-0x5005)
+
 <Accordion title="Values (16)">
 
 | Value | Name |
@@ -166,6 +169,8 @@ Sony focus mode.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [FocusMode](/slate/ptp-reference/property-definitions#focusmode-0x500a)
 
 **Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+
+**Same code, other vendors** Nikon [FocusMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmode-0x500a)
 
 **Values**
 
@@ -207,6 +212,8 @@ Sony flash mode.
 
 **Camera API** [`flashMode`](/slate/reference/settings#flash) setting ([Flash](/functionality/photos#flash))
 
+**Same code, other vendors** Nikon [FlashMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#flashmode-0x500c)
+
 **Values**
 
 | Value | Name |
@@ -240,6 +247,8 @@ Get/Set the drive mode.
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Overrides** standard [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)
 
 **Camera API** [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+
+**Same code, other vendors** Nikon [StillCaptureMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#stillcapturemode-0x5013)
 
 <Accordion title="Values (153)">
 
@@ -407,6 +416,8 @@ ISO auto/manual switch in Sony Flexible Exposure mode.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
+**Same code, other vendors** Fujifilm [FujiNoiseReduction](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujinoisereduction-0xd01c)
+
 **Values**
 
 | Value | Name |
@@ -547,6 +558,8 @@ Sony subject recognition (face and eye detection) in AF.
 
 **Camera API** [`subjectDetection`](/slate/reference/settings#subject-detection) setting ([Subject detection](/functionality/focus#subject-detection))
 
+**Same code, other vendors** Canon [CanonPictureStyleExStandard](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonpicturestyleexstandard-0xd157)
+
 **Values**
 
 | Value | Name |
@@ -599,6 +612,8 @@ Sony Pre-AF: focus before a half-press.
 
 **Camera API** [`continuousAutofocus`](/slate/reference/settings#continuous-af) setting ([Continuous AF](/functionality/focus#continuous-af))
 
+**Same code, other vendors** Nikon [NikonMovieExposureMeteringMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposuremeteringmode-0xd1af)
+
 **Values**
 
 | Value | Name |
@@ -617,6 +632,8 @@ AKA Metered Manual Level - Get the metered manual level.
 Sony face/eye frame display.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Same code, other vendors** Canon [CanonRecordStatus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonrecordstatus-0xd1b8) · Nikon [LiveViewStatus](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewstatus-0xd1b8)
 
 **Values**
 
@@ -661,6 +678,8 @@ Get/Set the shutter speed.
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec, read as a string
 
 **Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+
+**Same code, other vendors** Nikon [NikonShutterType](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonshuttertype-0xd20d)
 
 ## ColorTemperature (`0xd20f`)
 
@@ -1093,6 +1112,8 @@ Current Sony remote zoom direction/speed.
 
 **Datatype** [INT8](/slate/ptp-reference/datatype-definitions#int8-0x1) · **Access** read only
 
+**Same code, other vendors** Canon [CanonMovieRecVolumeIntMic](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecvolumeintmic-0xd25e)
+
 ## ZoomSetting (`0xd25f`)
 
 Sony zoom range/type setting.
@@ -1203,6 +1224,8 @@ Sony RAW file type (compression).
 Get the contents transfer enabled status.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Same code, other vendors** Canon [CanonLensIsSetting](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonlensissetting-0xd295)
 
 **Values**
 

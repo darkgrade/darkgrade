@@ -1,11 +1,12 @@
 'use client'
 
+import { IntentLink } from '@/components/intent-link'
+import { warmAssistant, warmSearch } from '@/components/panels'
 import { useUI } from '@/components/state'
 import { ThemeToggle } from '@/components/theme'
 import type { NavItem, NavSection, ProductTree } from '@/lib/nav'
 import { Kbd } from '@kevinschaich/components/ui/kbd'
 import { ChevronRight, Search, Sparkles } from 'lucide-react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -24,7 +25,7 @@ function Item({ item, depth, onNavigate }: { item: NavItem; depth: number; onNav
     const active = pathname === item.href || pathname === `${item.href}/index`
     return (
         <li>
-            <Link
+            <IntentLink
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
@@ -37,7 +38,7 @@ function Item({ item, depth, onNavigate }: { item: NavItem; depth: number; onNav
                 style={{ paddingLeft: 16 + depth * 12 }}
             >
                 <div className="flex min-w-0 flex-1 items-center gap-x-2.5">{item.title}</div>
-            </Link>
+            </IntentLink>
         </li>
     )
 }
@@ -60,7 +61,8 @@ function Nested({ section, depth, onNavigate }: { section: NavSection; depth: nu
                 {section.title}
                 <ChevronRight className={`size-3 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} />
             </button>
-            {open && <Items items={section.items} depth={depth + 1} onNavigate={onNavigate} />}
+            {/* A closed section's links stay in the HTML, hidden: a crawler follows them without opening anything. */}
+            <Items items={section.items} depth={depth + 1} onNavigate={onNavigate} hidden={!open} />
         </li>
     )
 }
@@ -69,13 +71,15 @@ function Items({
     items,
     depth,
     onNavigate,
+    hidden,
 }: {
     items: (NavItem | NavSection)[]
     depth: number
     onNavigate?: () => void
+    hidden?: boolean
 }) {
     return (
-        <ul className="space-y-px">
+        <ul className="space-y-px" hidden={hidden}>
             {items.map((i, n) =>
                 i.kind === 'page' ? (
                     <Item key={i.href} item={i} depth={depth} onNavigate={onNavigate} />
@@ -116,6 +120,8 @@ export function SearchButton({ className = '' }: { className?: string }) {
             id="search-bar-entry"
             type="button"
             onClick={() => setSearchOpen(true)}
+            onPointerEnter={warmSearch}
+            onFocus={warmSearch}
             className={`flex h-9 min-w-0 flex-1 items-center justify-between rounded-xl border border-hair bg-background-light pr-3 pl-3.5 text-sm text-gray-500 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-hair-strong dark:bg-background-dark dark:text-white/50 ${className}`}
         >
             <span className="flex min-w-0 items-center gap-2">
@@ -136,6 +142,8 @@ export function AssistantButton({ id = 'assistant-entry' }: { id?: string }) {
             aria-label="Toggle assistant panel"
             aria-pressed={assistantOpen}
             onClick={() => setAssistantOpen(!assistantOpen)}
+            onPointerEnter={warmAssistant}
+            onFocus={warmAssistant}
             className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-hair bg-background-light text-gray-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-hair-strong aria-pressed:text-gray-900 dark:bg-background-dark dark:text-gray-400 dark:aria-pressed:text-primary-light"
         >
             <Sparkles className="size-4" />

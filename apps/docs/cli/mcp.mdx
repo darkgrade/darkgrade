@@ -48,7 +48,7 @@ claude mcp add darkgrade -- npx -y darkgrade mcp
 ## What it does
 
 - **Holds one camera.** It opens the attached camera the first time a tool needs it and closes it when the app disconnects. The tools take no `camera` argument, and there is no `camera_connect` or `camera_disconnect`: the server does both.
-- **Serves every camera tool.** The same tools Studio serves, named in the [tool reference](/ai/tools). Studio's [own tools](/ai/studio-tools) (brighter or darker, undo) are not included.
+- **Serves the camera tools.** Every tool in the [tool reference](/ai/tools) except `camera_connect` and `camera_disconnect`. Studio's [own tools](/ai/studio-tools) (brighter or darker, undo) are not included. [What differs from Studio](/ai/server#what-differs-from-studio) compares the three servers.
 - **Saves files.** A photo taken to the computer, or a file downloaded from the card, is saved in `Pictures/Darkgrade` in your home folder, and the reply names the path. Nothing is overwritten: a second `photo.jpg` becomes `photo-1.jpg`.
 - **Stops the Mac's camera service.** On a Mac it stops the system service that otherwise claims the camera, for as long as the camera is open.
 

@@ -66,6 +66,16 @@ const SURFACE_OF_MATERIAL: Record<string, SurfaceKind> = {
     emission: 'element',
 }
 
+/**
+ * Lets the browser paint and answer input before the work that follows. Decoding a model, working
+ * out its lines and building a scene from it are each long enough to hold a frame back on their own.
+ */
+export function yieldToMain(): Promise<void> {
+    const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
+    if (scheduler?.yield) return scheduler.yield()
+    return new Promise(resolve => setTimeout(resolve, 0))
+}
+
 async function gunzip(compressed: ArrayBuffer): Promise<ArrayBuffer> {
     const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))
     return new Response(stream).arrayBuffer()
@@ -80,6 +90,8 @@ function decodeDraco(mesh: ArrayBuffer): Promise<BufferGeometry> {
 
 async function readPiece(part: Description['parts'][number], meshes: Uint8Array, index: number): Promise<ModelPiece> {
     const decoded = await decodeDraco(meshes.slice(part.byteStart, part.byteStart + part.byteLength).buffer)
+    // Each part's lines are worked out in a turn of its own.
+    await yieldToMain()
     const positions = decoded.getAttribute('position').array as Float32Array
     const normals = Int8Array.from(decoded.getAttribute('normal').array, value => Math.round(value * 127))
     const decodedTriangles = decoded.getIndex()
@@ -98,13 +110,23 @@ async function readPiece(part: Description['parts'][number], meshes: Uint8Array,
     crease.boundingSphere = solid.boundingSphere
 
     const bounds = new Box3().setFromBufferAttribute(solid.getAttribute('position') as BufferAttribute)
-    return { index, name: part.name, group: part.group, surface: SURFACE_OF_MATERIAL[part.material] ?? 'body', solid, crease, bounds, centre: bounds.getCenter(new Vector3()) }
+    return {
+        index,
+        name: part.name,
+        group: part.group,
+        surface: SURFACE_OF_MATERIAL[part.material] ?? 'body',
+        solid,
+        crease,
+        bounds,
+        centre: bounds.getCenter(new Vector3()),
+    }
 }
 
 async function load(name: ModelName): Promise<Model> {
     const response = await fetch(`${MODEL_FOLDER}/${name}.bin`)
     if (!response.ok) throw new Error(`${name}.bin: ${response.status}`)
     const container = new Uint8Array(await gunzip(await response.arrayBuffer()))
+    await yieldToMain()
     const descriptionBytes = new DataView(container.buffer).getUint32(0, true)
     const description = JSON.parse(new TextDecoder().decode(container.subarray(4, 4 + descriptionBytes))) as Description
     const meshes = container.subarray(4 + descriptionBytes)

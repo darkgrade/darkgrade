@@ -41,7 +41,7 @@ export default async function OpenGraphImage() {
         <OgCard
             logo={{ mark: darkgradeMark.dark, name: 'Darkgrade' }}
             main="Shoot more. Edit less."
-            sub="Local-first AI for creative professionals"
+            sub="Camera control for Sony, Canon and Nikon"
             address="drkgrd.co"
             background={backdrop}
         />,

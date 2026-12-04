@@ -1,7 +1,7 @@
 import { Icon } from '@/components/icon'
+import { IntentLink } from '@/components/intent-link'
 import { BASE_PATH } from '@/lib/config-client'
 import { ArrowRight } from 'lucide-react'
-import Link from 'next/link'
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
 
 // darkgrade.com's own pieces, for the docs' front pages: the hero over the dust with one word lit, the spec strip in its
@@ -28,9 +28,9 @@ function Pill({ href, primary, children }: { href: string; primary?: boolean; ch
             </a>
         )
     return local(href) ? (
-        <Link href={href} className={className}>
+        <IntentLink href={href} className={className}>
             {body}
-        </Link>
+        </IntentLink>
     ) : (
         <a href={href} className={className} target="_blank" rel="noreferrer">
             {body}
@@ -60,11 +60,20 @@ export function Hero({
 }) {
     return (
         <section className="hero not-typeset relative isolate my-8 overflow-hidden rounded-2xl bg-[#0a0a0b] px-7 py-12 text-[#eae6dc] ring-1 ring-black/5 sm:px-10 sm:py-14 dark:ring-white/10">
-            <div
-                aria-hidden
-                className="absolute inset-0 -z-10 bg-cover bg-center opacity-90"
-                style={{ backgroundImage: `url(${BASE_PATH}/assets/backdrop.jpg)` }}
-            />
+            {/* A real image, not a CSS background: the browser finds it in the HTML and fetches it first. */}
+            <picture>
+                <source srcSet={`${BASE_PATH}/assets/backdrop.avif`} type="image/avif" />
+                <source srcSet={`${BASE_PATH}/assets/backdrop.webp`} type="image/webp" />
+                <img
+                    src={`${BASE_PATH}/assets/backdrop.jpg`}
+                    alt=""
+                    width={1200}
+                    height={630}
+                    fetchPriority="high"
+                    decoding="async"
+                    className="absolute inset-0 -z-10 size-full max-w-none object-cover opacity-90"
+                />
+            </picture>
             <div
                 aria-hidden
                 className="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_15%_45%,transparent,rgb(10_10_11/0.8))]"
@@ -220,13 +229,13 @@ export function Product({
                 </div>
             </div>
             {features.length > 0 && <ul className="mt-6 border-b border-hair">{features}</ul>}
-            <Link
+            <IntentLink
                 href={href}
                 className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-gray-900 no-underline dark:text-gray-200 dark:hover:text-primary-light"
             >
                 {cta ?? `Read the ${name} docs`}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            </IntentLink>
         </article>
     )
 }
@@ -274,7 +283,7 @@ export function Persona({
     children?: ReactNode
 }) {
     return (
-        <Link
+        <IntentLink
             href={href}
             className="persona not-typeset group flex flex-col rounded-2xl border border-hair bg-background-light p-6 no-underline transition-[border-color,box-shadow] hover:border-gray-400 dark:bg-[rgb(16_16_18/0.82)] dark:hover:border-primary-light/50 dark:hover:shadow-[0_0_40px_-12px_rgb(245_205_138/0.35)]"
         >
@@ -290,7 +299,7 @@ export function Persona({
                 {cta ?? `${product} quickstart`}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </div>
-        </Link>
+        </IntentLink>
     )
 }
 
@@ -328,9 +337,9 @@ export function Button({
     return (
         <span className="cta not-typeset my-5 inline-flex flex-wrap items-center gap-x-4 gap-y-2 align-middle [.cta+&]:ml-3">
             {local(href) ? (
-                <Link href={href} className={className}>
+                <IntentLink href={href} className={className}>
                     {body}
-                </Link>
+                </IntentLink>
             ) : (
                 <a
                     href={href}

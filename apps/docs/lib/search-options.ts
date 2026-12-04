@@ -33,6 +33,12 @@ for (const [word, others] of Object.entries({
     error: 'errors fail fails failed failing broken problem problems issue issues',
     brightness: 'brighter darker exposure',
     voice: 'speak speaking say talk talking microphone mic',
+    tether: 'tethered tethering tethers',
+    remote: 'remotely',
+    library: 'libraries',
+    script: 'scripts scripting scripted',
+    automation: 'automate automated automations automating',
+    timelapse: 'timelapses intervalometer',
 }))
     for (const other of others.split(' ')) SAME[other] = word
 
@@ -62,7 +68,7 @@ export const indexOptions: Options<SearchDoc> = {
 
 /** Words that carry no meaning in a question ("how do I take a photo" is "take photo"). */
 const STOP = new Set(
-    'a an and are as at be can do does for from how i in is it my of on or that the this to what when where which who why will with you your'.split(
+    'a an and are as at be can change do does for from how i in is it my of on or that the this to what when where which who why will with you your'.split(
         ' '
     )
 )
@@ -81,6 +87,56 @@ export const queryOptions: SearchOptions = {
     prefix: true,
     fuzzy: term => (term.length > 4 ? 0.2 : false),
     combineWith: 'AND',
+}
+
+/** A query's words as the index holds them: split, without the filler words, each as its page word. */
+export const meaning = (query: string): string[] =>
+    (indexOptions.tokenize?.(query) ?? []).filter(t => !STOP.has(t.toLowerCase())).map(canonical)
+
+/**
+ * A heading the query names in full, and that is at least half of what it asks ("how do I change ISO from the
+ * terminal" names the heading ISO; "Nikon Wi-Fi errors" is not about every section headed Errors).
+ */
+export function namesHeading(query: string[], heading?: string): boolean {
+    const words = [...new Set(heading ? meaning(heading) : [])]
+    return words.length > 0 && words.every(w => query.includes(w)) && words.length * 2 >= new Set(query).size
+}
+
+/**
+ * Words readers arrive with that no page is named after, and the pages that answer them: someone typing "tethering"
+ * wants to take photos from a computer, and someone typing another tool's name wants to know how Darkgrade compares.
+ * Page paths, best first; one that does not exist is skipped.
+ */
+const POINTERS: { when: string[]; to: string[] }[] = [
+    {
+        when: ['gphoto', 'gphoto2', 'libgphoto2'],
+        to: ['slate/getting_started/compared', 'studio/compared'],
+    },
+    {
+        when: ['imaging edge', 'eos utility', 'nx tether'],
+        to: ['studio/compared', 'slate/getting_started/compared'],
+    },
+    {
+        when: ['tether', 'tethered', 'tethering', 'tethered shooting', 'tethered capture'],
+        to: ['functionality/photos', 'studio/connect', 'studio/index'],
+    },
+    {
+        when: ['remote control', 'remote shooting', 'remote capture', 'control camera from computer'],
+        to: ['overview/index', 'functionality/connection'],
+    },
+    { when: ['sdk', 'library', 'api'], to: ['slate/index', 'slate/getting_started/quickstart'] },
+    {
+        when: ['node', 'nodejs', 'node.js', 'typescript', 'javascript', 'npm'],
+        to: ['slate/getting_started/quickstart', 'slate/getting_started/installation'],
+    },
+    { when: ['terminal', 'command line', 'commandline', 'shell', 'bash'], to: ['cli/index', 'cli/commands'] },
+]
+
+/** The pages a query's own words point to, best first. */
+export function pointers(query: string): string[] {
+    const text = ` ${(query.toLowerCase().match(/[\p{L}\p{N}.]+/gu) ?? []).join(' ')} `
+    const found = POINTERS.filter(p => p.when.some(w => text.includes(` ${w} `))).flatMap(p => p.to)
+    return [...new Set(found)]
 }
 
 export const terms = (query: string) => query.toLowerCase().match(/0x[0-9a-f]+|[\p{L}\p{N}_]+/giu) ?? []

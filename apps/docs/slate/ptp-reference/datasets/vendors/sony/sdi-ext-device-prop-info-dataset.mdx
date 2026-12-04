@@ -1,15 +1,20 @@
 ---
 title: "Sony extended device property dataset"
+seoTitle: "Sony PTP extended device property dataset"
 sidebarTitle: "SonyDevicePropDesc"
-description: "A standard DevicePropDesc with Sony's flags and its two value lists: display (Set) and Get/Set. Fields and types as Slate decodes them."
+description: "A standard DevicePropDesc with Sony's flags and its two value lists: the values the camera accepts now, and every value it can report."
 eyebrow: "For developers"
 ---
+
+Slate offers the choices of the first list when the camera sends it: a value that is only in the second is one the camera reports but ignores when written.
 
 Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `SonyDevicePropDesc` object below.
 
 **Used by** [SDIO_GetAllExtDevicePropInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [SDIO_GetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251)
 
 ## SonyDevicePropDesc
+
+A standard DevicePropDesc with Sony's flags and its two value lists: display (Set) and Get/Set.
 
 | Field | Type |
 | --- | --- |

@@ -1,6 +1,23 @@
 'use client'
 
-import { FactStrip, SheetClosing, SheetHeadline, SheetPage, SheetSection } from '@/app/components/sheet-page'
+import {
+    boilerplateMarkdown,
+    DEFINITION,
+    DESCRIPTION,
+    FACT_SHEET,
+    NAMING,
+    OFFICIAL_LINKS,
+    PRODUCTS,
+} from '@/app/components/about/facts'
+import {
+    FactStrip,
+    HEADING,
+    SheetClosing,
+    SheetHeadline,
+    SheetPage,
+    SheetRows,
+    SheetSection,
+} from '@/app/components/sheet-page'
 import { BTN_GHOST, BTN_SOLID, LINKS } from '@/app/components/site-links'
 import { ASSET_FORMATS, getAssetFilename, type AssetFormat } from '@/app/press-kit/formats'
 import { canvasToPngBlob, readTypefaces, renderAssetCanvas } from '@/app/press-kit/render-asset'
@@ -16,6 +33,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 const DOCUMENT_NUMBER = 'DG-PK-001'
 const ZIP_FILENAME = 'darkgrade-press-kit.zip'
+/** The words of the page as a file in the zip, beside the images. */
+const BOILERPLATE_FILENAME = 'boilerplate.md'
 /** Where the backdrop is cropped to behind the banners and the full-bleed square, 0 = its top edge, 1 = its foot. */
 const BACKDROP_POSITION_Y = 0.5
 /** The picture behind the link preview card: the camera as Slate drives it, with its four readings pinned to it. The laptop is left out, and the camera stands to the right of the words. */
@@ -43,7 +62,7 @@ const TALLEST_PREVIEW = '62vh'
 /* The words of the Press kit page. */
 const PRESS_KIT = {
     headline: { first: 'Press kit', second: 'ready to', lit: 'use.' },
-    lede: 'Every image on this page is drawn by the site itself, at the size the platform asks for. Take the one you need, or the whole set as a zip.',
+    lede: `${DEFINITION} This page has the words to describe it, the facts to check and how to write the names, and every image is drawn by the site itself at the size the platform asks for. Take the one you need, or the whole set as a zip.`,
     facts: [
         { name: 'Images', value: `${ASSET_FORMATS.length} sizes` },
         { name: 'Format', value: 'PNG, exact pixels' },
@@ -196,6 +215,7 @@ export function PressKit() {
                 const png = await canvasToPngBlob(rendered)
                 entries.push({ name: getAssetFilename(format), bytes: new Uint8Array(await png.arrayBuffer()) })
             }
+            entries.push({ name: BOILERPLATE_FILENAME, bytes: new TextEncoder().encode(boilerplateMarkdown()) })
             saveBlob(new Blob([createZipBytes(entries)], { type: 'application/zip' }), ZIP_FILENAME)
             setErrorMessage(null)
         } catch (error) {
@@ -285,7 +305,7 @@ export function PressKit() {
                                 onClick={() => void downloadAll()}
                                 className={`${BTN_GHOST} cursor-pointer disabled:cursor-wait disabled:opacity-60`}
                             >
-                                All {ASSET_FORMATS.length} as a zip
+                                All {ASSET_FORMATS.length} and the words as a zip
                             </button>
                         </div>
                         <div
@@ -297,6 +317,58 @@ export function PressKit() {
                         </div>
                     </div>
                 </div>
+            </SheetSection>
+
+            {/* The words a writer copies. They are in the page as it is served, before any script runs, and in the zip as boilerplate.md. */}
+            <SheetSection name="Words" title="How to describe Darkgrade">
+                <div className="mt-[clamp(20px,3vh,32px)] grid max-w-[78ch] gap-y-[clamp(22px,3.4vh,34px)]">
+                    <div>
+                        <h3 className={`${HEADING} mb-[8px] text-[clamp(1.25rem,1.8vw,1.625rem)] leading-[1.15]`}>
+                            In one sentence
+                        </h3>
+                        <p className="text-body leading-[1.6] text-ink-66">{DEFINITION}</p>
+                    </div>
+                    <div>
+                        <h3 className={`${HEADING} mb-[8px] text-[clamp(1.25rem,1.8vw,1.625rem)] leading-[1.15]`}>
+                            In one paragraph
+                        </h3>
+                        <p className="text-body leading-[1.6] text-ink-66">{DESCRIPTION}</p>
+                    </div>
+                </div>
+            </SheetSection>
+
+            <SheetSection name="Facts" title="The fact sheet">
+                <SheetRows rows={FACT_SHEET.map(fact => ({ name: fact.name, detail: fact.value }))} />
+            </SheetSection>
+
+            <SheetSection name="Products" title="The four, in order">
+                <SheetRows
+                    rows={PRODUCTS.map(product => ({
+                        name: product.name,
+                        detail: `${product.audience}. ${product.line}`,
+                        href: product.href,
+                    }))}
+                />
+            </SheetSection>
+
+            <SheetSection name="Names" title="How to write them">
+                <ul className="mt-[clamp(20px,3vh,32px)] max-w-[78ch] border-b border-hair">
+                    {NAMING.map(rule => (
+                        <li key={rule} className="border-t border-hair py-[13px] text-body leading-[1.6] text-ink-66">
+                            {rule}
+                        </li>
+                    ))}
+                </ul>
+            </SheetSection>
+
+            <SheetSection name="Links" title="The official ones">
+                <SheetRows
+                    rows={OFFICIAL_LINKS.map(link => ({
+                        name: link.name,
+                        detail: link.href.replace('https://', ''),
+                        href: link.href,
+                    }))}
+                />
             </SheetSection>
 
             <SheetClosing line={PRESS_KIT.closing.line} detail={PRESS_KIT.closing.detail}>

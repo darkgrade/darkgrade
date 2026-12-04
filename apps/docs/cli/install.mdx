@@ -1,11 +1,12 @@
 ---
 title: "Install and setup"
+seoTitle: "Install the darkgrade CLI and set up your camera"
 sidebarTitle: "Install and setup"
 description: "Run the darkgrade CLI with npx or install it globally, check your camera with doctor, and add tab completion and the manual page to your shell."
 eyebrow: "For hackers"
 ---
 
-Run `darkgrade` with `npx`, or install it once for a shorter command, tab completion and a manual page. Then `doctor` says whether this computer and your camera are ready.
+Run `darkgrade`, the Darkgrade CLI, with `npx`, or install it once for a shorter command, tab completion and a manual page. Then `doctor` says whether this computer and your camera are ready.
 
 ## Run or install
 
@@ -74,7 +75,7 @@ Use a USB cable that carries data, switch the camera on, then run the command ag
 
 Only one program can hold a camera's USB connection. Close [Studio](/studio) and the maker's own utility (EOS Utility, NX Tether) first.
 
-**On a Mac**, the system's own camera service claims a camera when it is plugged in, and a command then fails with an access or busy error ([why](/slate/getting_started/installation#prepare-your-computer)). The CLI does not stop the service for you. Stop it, then run your command straight away, because macOS starts it again:
+**On a Mac**, the system's own camera service claims a camera when it is plugged in, and a command then fails with an access or busy error ([why](/slate/getting_started/installation#prepare-your-computer); [Camera not found and other errors](/overview/errors#could-not-claim-the-usb-device) lists every such message with its fix). The CLI does not stop the service for you. Stop it, then run your command straight away, because macOS starts it again:
 
 ```bash
 killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null

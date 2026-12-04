@@ -1,11 +1,12 @@
 ---
 title: "Focus"
+seoTitle: "Autofocus and manual focus from your computer"
 description: "Autofocus once, focus on a point in the frame, nudge manual focus, and the focus mode, area and subject detection settings."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Focus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.
+Focus a Sony, Canon or Nikon camera from your computer: autofocus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.
 
 Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
@@ -161,7 +162,7 @@ const nudge = await camera.nudgeFocus('near', 'small')
 
 <Accordion title="What you get back">
 
-Slate returns a [`FocusNudge`](/slate/reference/types#focusnudge). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`FocusNudge`](/slate/reference/types-results#focusnudge). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`atLimit`** · `boolean`<br/>The lens stopped at the end of its focus travel that way: it moved less than the step, or not at all when it was already there. Another nudge the same way will not move it.
 

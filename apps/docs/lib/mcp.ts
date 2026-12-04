@@ -1,6 +1,13 @@
+import { ORIGIN } from './config'
 import { QUERY_DESCRIPTION, SEARCH_DESCRIPTION, SLUG } from './tools'
 
-export const SKILL_URI = `mintlify://skills/${SLUG}`
+/** The docs' MCP server names itself apart from the camera's MCP server, which is the product called Darkgrade MCP. */
+export const SERVER_NAME = 'Darkgrade Docs'
+
+/** The skill as a resource, at the address it is also served from. */
+export const SKILL_URI = `${ORIGIN}/skill.md`
+/** The address Mintlify's server gave it: still read, for a client that kept it. */
+export const OLD_SKILL_URI = `mintlify://skills/${SLUG}`
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
 

@@ -1,10 +1,11 @@
 ---
 title: "Scripts and automations"
+seoTitle: "Camera automation with the CLI: cron timelapse and backup"
 description: "Copy-and-adapt darkgrade recipes: a cron timelapse, a photo on a trigger, shoot setup, card backups, timed recordings and bash + jq patterns."
 eyebrow: "For hackers"
 ---
 
-Put your camera in a shell script, a cron job or a home automation. Every recipe here is built from the same three facts: a command prints JSON with `--json`, exits non-zero when it fails, and opens and closes the camera by itself. [Output, JSON and exit codes](/cli/output) has the detail.
+Put your camera in a shell script, a cron job or a home automation with the Darkgrade CLI. Every recipe here is built from the same three facts: a command prints JSON with `--json`, exits non-zero when it fails, and opens and closes the camera by itself. [Output, JSON and exit codes](/cli/output) has the detail.
 
 The recipes use the `darkgrade` command from a [global install](/cli/install#run-or-install) and [`jq`](https://jqlang.org) to read JSON. With `npx`, write `npx darkgrade` instead. They run in bash and zsh.
 

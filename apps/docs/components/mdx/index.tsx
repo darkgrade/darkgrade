@@ -1,4 +1,5 @@
 import { Icon } from '@/components/icon'
+import { IntentLink } from '@/components/intent-link'
 import { BASE_PATH, redirected } from '@/lib/config'
 import {
     ArrowUpRight,
@@ -10,7 +11,6 @@ import {
     OctagonAlert,
     TriangleAlert,
 } from 'lucide-react'
-import Link from 'next/link'
 import {
     Children,
     cloneElement,
@@ -46,9 +46,9 @@ const route = (href: string) => redirected(href.replace(/^\/docs(?=\/|$|#)/, '')
 export function A({ href = '', children, ...props }: ComponentProps<'a'>) {
     if (local(href))
         return (
-            <Link href={route(href)} {...props}>
+            <IntentLink href={route(href)} {...props}>
                 {children}
-            </Link>
+            </IntentLink>
         )
     if (href.startsWith('#'))
         return (
@@ -255,9 +255,9 @@ export function Card({ title, icon, href, horizontal, img, cta, arrow, color, ch
         )
     const linked = `${cls} cursor-pointer transition-[border-color,box-shadow] hover:!border-gray-400 dark:hover:!border-primary-light/60 dark:hover:shadow-[0_0_32px_-8px_rgb(245_205_138/0.35)]`
     return local(href) ? (
-        <Link data-component-part="card" href={route(href)} className={linked}>
+        <IntentLink data-component-part="card" href={route(href)} className={linked}>
             {body}
-        </Link>
+        </IntentLink>
     ) : (
         <a data-component-part="card" href={href} target="_blank" rel="noreferrer" className={linked}>
             {body}

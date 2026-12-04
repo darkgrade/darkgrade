@@ -1,7 +1,8 @@
 ---
 title: "Codec types"
+seoTitle: "PTP codec types in Slate: enum, range, array, bitfield"
 sidebarTitle: "Codec"
-description: "The codecs that turn PTP bytes into values and back: integers, strings, arrays, enumerations, ranges and bit flags."
+description: "The codecs that turn PTP bytes into values and back in Slate: integers, strings, arrays, enumerations, ranges and bit flags."
 eyebrow: "For developers"
 ---
 
@@ -10,6 +11,10 @@ These are the TypeScript types in `ptp/types/codec.ts` of Slate's source. Every 
 ```typescript
 import type { CodecInstance } from '@darkgrade/slate/protocol'
 ```
+
+A property's `codec`, an operation's `dataCodec` and a parameter's `codec` are each a `CodecDefinition`. In this reference an entry's **Decoded as** line and its table of values are read from the codec the definition holds.
+
+For example, [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005) (`0x5005`) is decoded by an `EnumCodec`: an enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4), with a name for each value the standard defines.
 
 ## CodecInstance
 

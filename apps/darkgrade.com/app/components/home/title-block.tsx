@@ -1,4 +1,4 @@
-import { BACKED_BY, TESTED_ON } from '@/app/components/home/content'
+import { BACKED_BY, CAMERAS } from '@/app/components/home/content'
 import { RollBoard } from '@/app/components/roll-board'
 
 const CELL = 'flex min-w-0 flex-col justify-between gap-[6px] border-l border-hair px-[18px] py-[13px] first:border-l-0'
@@ -32,7 +32,7 @@ function RollingCell({ name, names, direction }: { name: string; names: readonly
 
 /**
  * The title block of a drawing sheet: the product's status, the
- * document and edition, who the product is tested on and backed by (each rolling through its
+ * document and edition, how many cameras the product works with and who it is backed by (each rolling through its
  * list), and the sheet number. Not shown on a phone.
  */
 export function TitleBlock({ document, sheet, sheets }: { document: string; sheet: number; sheets: number }) {
@@ -50,7 +50,7 @@ export function TitleBlock({ document, sheet, sheets }: { document: string; shee
             </Cell>
             <Cell name="Document">{document}</Cell>
             <Cell name="Edition">MMXXVI</Cell>
-            <RollingCell name="Tested on" names={TESTED_ON} direction="up" />
+            <RollingCell name="Works with" names={CAMERAS.byMaker} direction="up" />
             <RollingCell name="Backed by" names={BACKED_BY} direction="down" />
             <Cell name="Sheet">
                 {sheet} of {sheets}

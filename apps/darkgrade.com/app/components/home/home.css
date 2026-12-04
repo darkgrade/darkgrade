@@ -34,6 +34,18 @@
         opacity 0.45s ease,
         transform 0.45s cubic-bezier(0.4, 0, 1, 1);
 }
+/* The first fold's words are there when the page is first painted: they are never hidden while the
+   script loads, which would keep the headline from counting as painted until it had. They still
+   rise into place, once, by moving alone. */
+@keyframes hero-rise {
+    from {
+        transform: translateY(28px);
+    }
+}
+.js .home [data-chapter='hero'] [data-rise] {
+    animation: hero-rise 0.9s cubic-bezier(0.19, 1, 0.22, 1) backwards;
+    animation-delay: calc(var(--rise-order, 0) * 90ms);
+}
 .js .home [data-words='passed'] [data-rise] {
     transform: translateY(-20px);
 }
@@ -77,6 +89,9 @@
         transform: none;
         transition: opacity 0.2s linear;
         transition-delay: 0s;
+    }
+    .js .home [data-chapter='hero'] [data-rise] {
+        animation: none;
     }
     .home .cut-playhead {
         animation: none;

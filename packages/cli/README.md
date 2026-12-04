@@ -1,23 +1,72 @@
 # Darkgrade CLI
 
-`npx darkgrade`. Every change to the CLI or Slate on `main` publishes a new build,
-and both the `latest` and `alpha` tags point at it.
-For local development, build Slate and CLI and run `node packages/cli/dist/main.js`.
+**`darkgrade`, the Darkgrade CLI, is a command-line tool that controls a Sony, Canon or Nikon camera
+over USB, on macOS or Linux with Node.js 22.18 or later.** Every camera operation is one command:
+change a setting, focus, take a photo, record a clip, copy files off the card. Add `--json` and a
+command prints one JSON document, for shell scripts, cron jobs and home automations.
 
-This package is a thin executable wrapper. Command parsing, help, completions, the manual
-page, preference actions and camera benchmark orchestration live in Slate and are also
-available to Node consumers through `runDarkgradeCli` from `@darkgrade/slate/cli`. The
-published executable bundles that runner, preserving standalone `npx darkgrade` installation.
-The wrapper passes its own version and writes `dist/darkgrade.1` at build time.
+Plug in a camera, switch it on, and run (nothing to install: `npx` fetches the CLI the first time):
+
+```sh
+npx darkgrade doctor                     # is this computer and camera ready?
+npx darkgrade camera set-iso 'ISO 800'   # prints the value the camera read back
+npx darkgrade camera take-photo --destination computer --output photo.jpg
+```
+
+It works with [97 Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
+(30 Sony, 52 Canon, 15 Nikon). A Sony needs its USB mode set to **PC Remote**.
+
+[CLI docs](https://darkgrade.com/docs/cli) ·
+[Command reference](https://darkgrade.com/docs/cli/commands) ·
+[Is my camera supported?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility) ·
+[Discord](https://discord.gg/fbDbdJv9dX)
+
+## Let Claude or Cursor run the camera
+
+`darkgrade mcp` serves the camera [MCP](https://darkgrade.com/docs/ai) tools over stdio and holds the
+attached camera itself: no Studio and no code. One line adds it to Claude Code:
+
+```sh
+claude mcp add darkgrade -- npx -y darkgrade mcp
+```
+
+Then ask: *“What camera is connected?”* In any other app that starts MCP servers as a command
+(Claude Desktop, Cursor), the command is `npx` with the arguments `-y darkgrade mcp`.
+
+- It opens the one attached camera the first time a tool needs it and closes it when the app
+  disconnects. With several cameras attached, pass `--camera VID:PID`.
+- A photo taken to the computer, or a file downloaded from the card, is saved in `Pictures/Darkgrade`
+  in your home folder, or in the folder `--output` names. Nothing is overwritten.
+- It holds the camera while the app is connected, so quit Studio and don't run other
+  `darkgrade camera` commands at the same time.
+
+`darkgrade mcp` ships in the next release of the CLI; until then, run it from a build of the
+repository (see [Development](#development)).
+[Serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp) has each app's configuration.
+
+## The four Darkgrade products
+
+| Product | For | What it is |
+| --- | --- | --- |
+| [Studio](https://darkgrade.com/docs/studio) | Creatives | A Mac app: live view, every setting, photos, video and the card on one screen. |
+| [MCP](https://darkgrade.com/docs/ai) | AI directors | Camera tools for Claude, Cursor and any MCP app, served by Studio, by `darkgrade mcp`, or by your own server. |
+| [CLI](https://darkgrade.com/docs/cli) | Hackers | This package: the `darkgrade` command. |
+| [Slate](https://darkgrade.com/docs/slate) | Developers | The TypeScript library, `@darkgrade/slate`, that the other three are built on. |
+
+## Commands at a glance
 
 ```sh
 darkgrade                      # every command on one screen
 darkgrade doctor               # is this computer and camera ready?
 darkgrade cameras              # what is attached
 darkgrade camera set-iso 'ISO 800'  # operate the attached camera
+darkgrade mcp                  # serve the camera tools to an AI app
 darkgrade telemetry benchmark  # run every check on the attached camera
 darkgrade telemetry status     # is sharing on?
 ```
+
+With `npm install -g darkgrade` the command is `darkgrade` without `npx`, with tab completion and
+`man darkgrade`.
 
 ## Finding your way
 
@@ -114,6 +163,12 @@ library's events, a line each time a setting changes on the camera or a new phot
 until Ctrl-C or `--duration`; it only reads. Inputs are checked against the operation table before
 the camera is opened; a wrong one is a usage error.
 
+### `darkgrade mcp`
+
+Serve the camera tools to an AI app over stdio; see
+[Let Claude or Cursor run the camera](#let-claude-or-cursor-run-the-camera). Flags: `--camera VID:PID`
+and `--output <folder>`. Standard output carries the protocol only.
+
 ### `darkgrade telemetry`
 
 The rest are under `darkgrade telemetry`. What is collected and why is in the [privacy policy](https://darkgrade.com/privacy).
@@ -150,7 +205,7 @@ second direct session over an existing owner.
 
 CLI and Studio share `~/.darkgrade/settings.json`. Set `DARKGRADE_TELEMETRY_URL` to the
 collector origin. Email linking is optional and requires sharing to be enabled when requested;
-logout still works after opting out. Studio Preferences provides
+logout still works after opting out. Studio Settings provides
 sharing, Copy diagnostic ID, Delete cloud data and the same read-only Check camera run.
 The explicit capture/live CLI options remain camera operations, not background telemetry.
 
@@ -158,3 +213,15 @@ Submitting a different address is allowed immediately (up to five confirmations 
 Verifying the latest address reassigns the installation's entire retained history; previous
 links cannot undo it. Private support lookup is in Outpost **Telemetry → Contributors**.
 See `packages/slate/docs/telemetry-email-enrollment.md` in the source repository for a test walkthrough.
+
+## Development
+
+Every change to the CLI or Slate on `main` publishes a new build,
+and both the `latest` and `alpha` tags point at it.
+For local development, build Slate and CLI and run `node packages/cli/dist/main.js`.
+
+This package is a thin executable wrapper. Command parsing, help, completions, the manual
+page, preference actions and camera benchmark orchestration live in Slate and are also
+available to Node consumers through `runDarkgradeCli` from `@darkgrade/slate/cli`. The
+published executable bundles that runner, preserving standalone `npx darkgrade` installation.
+The wrapper passes its own version and writes `dist/darkgrade.1` at build time.

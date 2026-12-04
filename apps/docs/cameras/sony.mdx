@@ -1,0 +1,138 @@
+---
+title: "Control a Sony camera from your computer"
+seoTitle: "Control a Sony α, FX or ZV camera from a computer over USB"
+sidebarTitle: "Sony"
+description: "How to control a Sony α, FX or ZV camera from a computer with Darkgrade: set USB to PC Remote, the 30 supported models, what Sony cameras can do that others cannot, Wi-Fi, and Sony's own words for each setting."
+---
+
+Darkgrade controls 30 Sony cameras from a computer over USB, from the α7 and α6000 series to the FX2, FX3 and ZV-E10: settings, focus, photos, live view, video and the files on the card. A Sony needs one menu setting first, and it is the brand with the most to offer once connected.
+
+## Set USB to PC Remote
+
+A Sony ships with its USB port set for copying files. Before a computer can control it:
+
+<Steps>
+  <Step title="Open the camera's menu">
+    Find **USB Connection Mode** in the setup pages.
+  </Step>
+  <Step title="Choose PC Remote">
+    Some models call it **Remote Shooting**. Do not leave it at Mass Storage, in which the camera acts as a card reader.
+  </Step>
+  <Step title="Plug in">
+    Use a USB cable that carries data, and switch the camera on. If it was already plugged in, unplug it and plug it back in.
+  </Step>
+</Steps>
+
+A Sony left in Mass Storage shows in the CLI as **attached, not in PTP mode**. [Sony camera not detected](/overview/errors#sony-camera-not-detected-set-usb-to-pc-remote) has the symptoms in each product.
+
+## Supported Sony cameras
+
+All 30 work in [Studio](/studio), [MCP](/ai), the [CLI](/cli) and [Slate](/slate). The model number in brackets is the one the camera reports, and the one `darkgrade cameras` prints.
+
+<CameraSeries models="α1 (ILCE-1) | α1 II (ILCE-1M2) | α9 (ILCE-9) | α9 III (ILCE-9M3) | α7 II (ILCE-7M2) | α7 III (ILCE-7M3) | α7 IV (ILCE-7M4) | α7 V (ILCE-7M5) | α7C (ILCE-7C) | α7R II (ILCE-7RM2) | α7R III (ILCE-7RM3) | α7R IIIA (ILCE-7RM3A) | α7R IV (ILCE-7RM4) | α7R IVA (ILCE-7RM4A) | α7R V (ILCE-7RM5) | α7S (ILCE-7S) | α7S II (ILCE-7SM2) | α7S III (ILCE-7SM3) | α5100 (ILCE-5100) | α6100 (ILCE-6100) | α6300 (ILCE-6300) | α6400 (ILCE-6400) | α6500 (ILCE-6500) | α6600 (ILCE-6600) | α6700 (ILCE-6700) | FX2 (ILME-FX2) | FX3 (ILME-FX3) | ZV-1 | ZV-E10 | ILX-LR1" />
+
+A Sony that is not here still gets the Sony driver when you plug it in: [try it](/slate/getting_started/camera-compatibility#if-your-camera-isnt-listed). The [full list](/slate/getting_started/camera-compatibility) has a search box and the other two brands.
+
+## What a Sony can do
+
+Everything Darkgrade does on any brand: change settings, autofocus, focus on a point, step manual focus, take photos, read live view, record video, list and download card files, read the battery and set the clock. Sony adds two things no other brand has yet:
+
+- **[Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length).** Ask for 35 mm and a power-zoom lens goes there. Canon and Nikon only start and stop a zoom.
+- **The camera's on-screen display.** [Live view](/functionality/live-view#read-a-live-view-frame) can return the camera's own display as an overlay, and Studio draws it with [**Show camera display**](/studio/live-view#the-cameras-own-display).
+
+Sony also has every optional setting: [flash](/functionality/photos#flash), [picture profile](/functionality/color#picture-profile), [eye selection](/functionality/focus#eye-selection) and [continuous AF](/functionality/focus#continuous-af).
+
+### Good to know
+
+- Manual focus steps need the focus mode at MF or DMF.
+- In video mode, image stabilisation is the camera's movie SteadyShot setting.
+- [Video quality](/functionality/video#video-quality) is a bit rate with its colour sampling, such as `100M 4:2:0 10-bit`; 4K or HD is part of the [video format](/functionality/video#video-format), such as `XAVC S 4K`.
+- Frame rates list both `24p` and `23.98p`.
+- In movie mode a Sony does not say whether autofocus found focus, so [autofocus](/functionality/focus#autofocus) reports `unknown`.
+- When you focus on a point in Wide, Zone or Center, the camera is switched to a spot and subject detection is paused, so it does not pull focus back to a face.
+- A zoom to a focal length returns once the lens has come to rest, which takes up to 2.5 seconds.
+- Files over 4 GB download in full.
+
+## Wi-Fi
+
+Studio, MCP and the CLI reach a Sony over USB only. From Slate, a Sony over Wi-Fi does not use PTP/IP as Canon and Nikon do: it goes through Sony's own Camera Remote SDK, by way of a bridge program you install yourself. That path is a separate class, `SonyWifiCamera`, which shares method names with `Camera` but is not one. See [Sony uses its own SDK](/slate/getting_started/ptp-ip#sony-uses-its-own-sdk).
+
+## Sony's words
+
+Darkgrade uses one name per setting on every brand. These are the Sony words for them:
+
+| Sony says | In Darkgrade |
+| --- | --- |
+| PC Remote, Remote Shooting | The USB mode for control: see [above](#set-usb-to-pc-remote) |
+| Creative Look, Creative Style | [Look](/functionality/color#look) |
+| Picture Profile (`PP1` to `PP11`, `PP LUT 1` to `PP LUT 4`) | [Picture profile](/functionality/color#picture-profile) |
+| SteadyShot | [Image stabilisation](/functionality/zoom#image-stabilisation) |
+| DMF | A [focus mode](/functionality/focus#focus-mode) |
+| Still / Movie / S&Q | [Photo / video](/functionality/video#photo--video) |
+| Clear Image Zoom | [Digital zoom](/functionality/zoom#digital-zoom) |
+| ARW compression | [RAW compression](/functionality/photos#raw-compression) |
+| S1, S2 | Half press ([autofocus](/functionality/focus#autofocus)) and full press ([take a photo](/functionality/photos#take-a-photo)) |
+
+The [Vocabulary](/slate/getting_started/vocabulary) has the rest.
+
+## First steps with a Sony
+
+With the camera at PC Remote and plugged in, set a picture profile and take a photo. The profile is there when the camera offers one in its current mode.
+
+<CodeGroup>
+```text Studio
+Open Studio. The camera's name replaces
+"No camera" above the picture.
+
+Click the microphone and say:
+  “Picture profile 8.”
+  “Take a photo.”
+```
+
+```text MCP
+Ask Claude: “Picture profile 8, then take a photo.”
+→ camera_set_picture_profile {"value": "PP8"}
+→ camera_take_photo {}
+```
+
+```bash CLI
+npx darkgrade cameras
+npx darkgrade camera set-picture-profile PP8
+npx darkgrade camera take-photo
+```
+
+```typescript Slate
+import { Camera } from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+try {
+    await camera.setPictureProfile('PP8')
+    const photo = await camera.takePhoto()
+    console.log(photo.name)
+} finally {
+    await camera.disconnect()
+}
+```
+</CodeGroup>
+
+Each product has a quickstart: [Studio](/studio), [MCP](/ai), [CLI](/cli) and [Slate](/slate/getting_started/quickstart).
+
+## If a Sony will not connect
+
+- **Not detected:** the USB mode is not PC Remote. See [above](#set-usb-to-pc-remote).
+- **Busy on a Mac:** macOS has claimed the camera. See [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device).
+- **Authentication failed (`0xA101`):** the camera refused Sony's remote-control handshake. See [Sony: authentication failed](/overview/errors#sony-authentication-failed-0xa101).
+
+## Sony PTP reference
+
+Over USB, Slate speaks standard PTP plus Sony's extensions, whose operations begin with `SDIO_`. A Sony is opened with a handshake, `SDIO_Connect`, before it accepts anything else, and most of its controls, the shutter button included, are properties, not operations. Sony's USB vendor ID is `054c`.
+
+<CardGroup cols={2}>
+  <Card title="Sony properties" icon="sliders-horizontal" href="/slate/ptp-reference/vendors/sony/sony-property-definitions">Every Sony device property, with its code and values.</Card>
+  <Card title="Sony operations" icon="terminal" href="/slate/ptp-reference/vendors/sony/sony-operation-definitions">The `SDIO_` operations, from `SDIO_Connect` on.</Card>
+  <Card title="Sony events" icon="bell" href="/slate/ptp-reference/vendors/sony/sony-event-definitions">What a Sony tells the computer, and when.</Card>
+  <Card title="Sony response codes" icon="circle-alert" href="/slate/ptp-reference/vendors/sony/sony-response-definitions">`0xA101` and the other Sony codes.</Card>
+</CardGroup>
+
+Other brands: [Canon](/cameras/canon) and [Nikon](/cameras/nikon).

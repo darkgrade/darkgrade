@@ -1,7 +1,8 @@
 ---
 title: "Sony operations"
+seoTitle: "Sony PTP operation codes (SDIO, 0x9201–0x9251)"
 sidebarTitle: "Sony"
-description: "Every Sony operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it."
+description: "The 14 Sony PTP operation codes (0x9201–0x9251), with parameters and data phase: SDIO_Connect 0x9201, SDIO_GetExtDeviceInfo 0x9202 and 12 more."
 eyebrow: "For developers"
 ---
 
@@ -42,6 +43,12 @@ This is for the Sony SDIO authentication handshake.
 
 **Camera API** [`connect()`](/slate/getting_started/camera#connect) ([Connect](/functionality/connection#connect))
 
+**Sequence** [SDIO_OpenSession](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_opensession-0x9210), then SDIO_Connect with `phaseType` 1, SDIO_Connect with `phaseType` 2, [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202), and SDIO_Connect with `phaseType` 3. Both key codes are 0 in every phase. `connect()` runs the whole handshake.
+
+**Same code, other vendors** Nikon [StartLiveView](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startliveview-0x9201)
+
+**Also known as** [`PTP_OC_SONY_SDIO_Connect`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L702) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -78,6 +85,12 @@ Get the protocol version and the supported properties of the connected device.
 
 **Camera API** [`getInfo()`](/slate/getting_started/camera#getinfo) ([Camera info](/functionality/connection#camera-info))
 
+**Sequence** Sent between phases 2 and 3 of [SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201). Slate announces `initiatorVersion` 3.00 first; if the camera refuses it, Slate runs phases 1 and 2 again and announces 2.00.
+
+**Same code, other vendors** Nikon [EndLiveView](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#endliveview-0x9202)
+
+**Also known as** [`PTP_OC_SONY_SDIO_GetExtDeviceInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L706) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -107,6 +120,8 @@ Set a DevicePropValue for a device property.
 
 **Camera API** [`setControl()`](/slate/getting_started/camera#setcontrol) ([Set any setting](/functionality/connection#set-any-setting))
 
+**Same code, other vendors** Nikon [ChangeAfArea](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changeafarea-0x9205)
+
 **Parameters**
 
 | Parameter | Description |
@@ -127,6 +142,8 @@ Read the descriptor and accepted values for a Sony momentary control.
 
 **Data direction** camera → computer
 
+**Same code, other vendors** Nikon [AfDriveCancel](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afdrivecancel-0x9206)
+
 **Parameters**
 
 | Parameter | Description |
@@ -138,6 +155,8 @@ Read the descriptor and accepted values for a Sony momentary control.
 Set the SDIControl value for the SDIControlCode.
 
 **Data direction** computer → camera
+
+**Same code, other vendors** Nikon [InitiateCaptureRecInMedia](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinmedia-0x9207)
 
 **Parameters**
 

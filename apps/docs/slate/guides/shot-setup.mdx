@@ -1,11 +1,12 @@
 ---
 title: "Analyse and set up a shot"
+seoTitle: "Slate shot analysis and setup"
 description: "Measure a frame's exposure, sharpness and colour with analyseShot, and let optimiseShot set exposure and focus and verify the result."
 sidebarTitle: "Shot analysis and setup"
 eyebrow: "For developers"
 ---
 
-`analyseShot` looks at a picture from the camera and tells you whether it is too dark, too bright, soft or colour-cast. `optimiseShot` then fixes the exposure: it picks a shutter speed and ISO the camera offers, focuses, and checks its work on a new frame.
+Darkgrade Slate's `analyseShot` looks at a picture from the camera and tells you whether it is too dark, too bright, soft or colour-cast. `optimiseShot` then fixes the exposure: it picks a shutter speed and ISO the camera offers, focuses, and checks its work on a new frame.
 
 ```typescript
 import { Camera, analyseShot } from '@darkgrade/slate'
@@ -35,14 +36,14 @@ analyseShot(
 
 `image` is any still FFmpeg can read: a [live-view frame](/slate/getting_started/camera#getliveviewframe), a photo's `data`, or a [preview](/slate/getting_started/camera#getmediapreview). Slate scales it to 160×90 and measures the middle 70% of the frame, so borders and on-screen overlays at the edges don't count. Decoding has a three-second budget; past it, `analyseShot` throws `Visual analysis exceeded its three-second budget`.
 
-It resolves to a [`ShotAnalysis`](/slate/reference/types#shotanalysis):
+It resolves to a [`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis):
 
 | Field | Meaning |
 | ----- | ------- |
 | `exposure` | `'bright'` when more than 2.5% of pixels are clipped or the median is above 0.72. `'dark'` when the median and highlights are both low. Otherwise `'balanced'`. |
 | `focus` | `'detail-visible'` or `'soft'`: whether the frame has fine edge detail. This describes the image; it can't prove your subject is the sharp part. |
 | `colour` | `'neutral'` or `'cast'`: whether near-grey pixels are balanced between red and blue. `'unknown'` when under 3% of the frame is near grey. |
-| `metrics` | A [`ShotMetrics`](/slate/reference/types#shotmetrics): the numbers behind the three verdicts (below). |
+| `metrics` | A [`ShotMetrics`](/slate/reference/types-workflow#shotmetrics): the numbers behind the three verdicts (below). |
 | `effectiveIso` | The ISO in the image's EXIF data, when it has one. |
 | `scene` | A vision model's review of the subject, when one ran (below). |
 | `method` | A sentence saying which of the two methods produced the result. |
@@ -179,14 +180,14 @@ The first five are required.
 
 ### The report
 
-`optimiseShot` resolves to a [`ShotSetupReport`](/slate/reference/types#shotsetupreport):
+`optimiseShot` resolves to a [`ShotSetupReport`](/slate/reference/types-workflow#shotsetupreport):
 
 | Field | Meaning |
 | ----- | ------- |
 | `status` | `'verified'`: exposure is balanced on a frame taken after the last change, every change read back, shutter and ISO are fixed values, and focus is verified if you asked for it. `'attention'`: anything less. The type also allows `'unavailable'`, which `optimiseShot` never returns. |
 | `summary` | One sentence a person can act on, such as `Scene remains too dark at the automatic gain limit; add light or reframe`. |
 | `changes` | Each write: `setting`, `before`, `after`, `verified` (the camera read it back), and `reverted` with `attempted` for a white balance that was put back. |
-| `analysis`, `before` | The final and the first [`ShotAnalysis`](/slate/reference/types#shotanalysis). |
+| `analysis`, `before` | The final and the first [`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis). |
 | `exposureVerified`, `focusVerified`, `imageVerified` | Which parts were confirmed on a frame taken after the last change. |
 | `budgetExceeded` | The time budget ran out before verification finished. |
 | `durationMilliseconds` | How long the setup took. |

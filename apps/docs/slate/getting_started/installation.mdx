@@ -1,14 +1,15 @@
 ---
 title: "Install Slate"
+seoTitle: "Install Slate (@darkgrade/slate)"
 sidebarTitle: "Install Slate"
-description: "Build and install @darkgrade/slate in a Node.js project, and prepare your camera and computer for USB control."
+description: "Install Slate (@darkgrade/slate) in a Node.js project: build it from source until it is on npm, then prepare your camera and computer for USB control."
 eyebrow: "For developers"
 ---
 
-Add Slate to a Node.js project and check that your computer sees the camera. Then take your first photo in the [quickstart](/slate/getting_started/quickstart).
+Slate (`@darkgrade/slate`) is not on npm yet, so `npm install @darkgrade/slate` does not work today. Until it is, you build the package from the repository and install the tarball, which takes a few minutes: the commands are under [Install](#install). Then check that your computer sees the camera and take your first photo in the [quickstart](/slate/getting_started/quickstart).
 
 <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
-  Six verified cameras, and the Sony, Canon and Nikon bodies expected to work. Check yours.
+  Darkgrade works with 97 Sony, Canon and Nikon cameras. Find yours.
 </Card>
 
 ## Requirements
@@ -20,10 +21,6 @@ Add Slate to a Node.js project and check that your computer sees the camera. The
 | **Git and Bun** | Only to build the package from source, until it is on npm. |
 
 ## Install
-
-<Note>
-  `@darkgrade/slate` is not on npm yet, so `npm install @darkgrade/slate` does not work today. Build the package from the repository and install the tarball instead. It takes a few minutes.
-</Note>
 
 <Steps>
   <Step title="Build the package">
@@ -121,7 +118,7 @@ Only one program can hold a camera's USB connection. Before you connect, close o
     }
     ```
 
-    [Studio](/studio) does this for you while it runs.
+    [Studio](/studio) does this for you while it runs. The exact messages this produces, and the fix in each product, are in [Error messages](/overview/errors).
   </Accordion>
   <Accordion title="Linux: USB permission">
     Your user needs permission to open the camera's USB device. Grant it with a udev rule for your camera maker's USB vendor ID (Sony `054c`, Canon `04a9`, Nikon `04b0`). Save this as `/etc/udev/rules.d/70-camera.rules`:

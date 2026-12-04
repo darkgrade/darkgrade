@@ -1,11 +1,12 @@
 ---
 title: "Battery and clock"
+seoTitle: "Read camera battery level and set its clock"
 description: "The battery level, minutes left and power source, and setting the camera's date and time."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-What powers the camera and how long it will last, and the camera's clock.
+What powers a Sony, Canon or Nikon camera and how long it will last, and the camera's clock, read and set from your computer.
 
 | What | Does |
 | --- | --- |
@@ -41,7 +42,7 @@ const battery = await camera.getBattery()
 
 <Accordion title="What you get back">
 
-Slate returns a [`Battery`](/slate/reference/types#battery). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`Battery`](/slate/reference/types-results#battery). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`percent`** · `number` · optional<br/>0–100, when the camera reports a percentage.
 - **`level`** · `"empty"` `"low"` `"medium"` `"high"` `"full"` · optional<br/>The camera's coarse level, when it reports one (Canon reports only this).

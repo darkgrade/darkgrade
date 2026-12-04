@@ -4,16 +4,30 @@ import { type RefObject, useEffect, useRef, useState } from 'react'
 
 import { CALLOUT_NAMES, CALLOUT_SIDE, FIRST_READINGS, leaderPixels } from '@/app/components/home/callouts'
 import { CameraErrors, MONITOR_WIDTH_PIXELS } from '@/app/components/home/camera-errors'
-import { DREAM, HERO, SLATE as SLATE_PRODUCT, LINKS, MANIFESTO, PRINCIPLES, STUDIO } from '@/app/components/home/content'
+import {
+    CAMERAS,
+    DEMO,
+    DREAM,
+    HERO,
+    LINKS,
+    MANIFESTO,
+    PRINCIPLES,
+    PRODUCTS,
+    PRODUCT_BLOCK,
+    QUESTIONS,
+    RENAMED,
+    SLATE as SLATE_PRODUCT,
+    STUDIO,
+} from '@/app/components/home/content'
 import { CALLOUTS, CHAPTERS, type Callout } from '@/app/components/home/cut-scene'
 import { FIRST_CUT_COPY, FirstCutApp } from '@/app/components/home/cut-screen'
 import { HomeFooter, HomeHeader } from '@/app/components/home/home-chrome'
 import { LaptopScreen, SCREEN_WIDTH_PIXELS, transformOnto } from '@/app/components/home/laptop-screen'
-import { EXCHANGES_KEPT, type Exchange, SlateDesk } from '@/app/components/home/slate-desk'
 import { between, watch } from '@/app/components/home/motion'
 import { PageTimeline, type TimelineClip, type TimelineControls } from '@/app/components/home/page-timeline'
 import { PrincipleSteps } from '@/app/components/home/principle-steps'
 import { useHeldWords } from '@/app/components/home/rise'
+import { EXCHANGES_KEPT, type Exchange, SlateDesk } from '@/app/components/home/slate-desk'
 import { TitleBlock } from '@/app/components/home/title-block'
 import { FeatureList } from '@/app/components/products'
 import { BTN_GHOST, BTN_SOLID } from '@/app/components/site-links'
@@ -31,7 +45,11 @@ const SHEETS = [
     { scene: 'Scene 02', title: 'Our thesis', caption: 'The shutter button.' },
     { scene: 'Scene 03', title: 'Our thesis', caption: 'Every control it has, all at once.' },
     { scene: 'Scene 04', title: 'Our thesis', caption: 'Every control but one, removed.' },
-    { scene: 'Act I', title: SLATE_PRODUCT.kind, caption: 'Ask on the laptop; Slate makes the call; the camera answers.' },
+    {
+        scene: 'Act I',
+        title: SLATE_PRODUCT.kind,
+        caption: 'Ask on the laptop; Slate makes the call; the camera answers.',
+    },
     { scene: 'Act II', title: STUDIO.kind, caption: 'The studio, lit. Move your pointer: the lights lean after it.' },
     {
         scene: 'Act II',
@@ -91,6 +109,9 @@ const PRINCIPLES_HERE = PRINCIPLES.map((principle, index) =>
     index === 0 ? { ...principle, title: 'Human-First. No Slop.' } : principle
 )
 
+/** How tall the header is at its tallest, in pixels. */
+const HEADER_PIXELS = 76
+
 /** The window under the tabs and above the timeline: what the picture and each pinned sheet fill. */
 const STAGE_HEIGHT = 'h-[calc(100dvh-var(--timeline-h))]'
 /** Everything fixed over the page rides up with the last of it when the footer comes in, by `--lift`, so the picture stays where its words are. */
@@ -131,7 +152,7 @@ function RegistrationMark() {
  */
 function Slates({ head, foot }: { head: RefObject<HTMLDivElement | null>; foot: RefObject<HTMLDivElement | null> }) {
     return (
-        <div aria-hidden="true" className={`${STAGE} z-[7]`}>
+        <div aria-hidden="true" data-nosnippet className={`${STAGE} z-[7]`}>
             {/* the slate hangs from the foot of the header, which is half as tall in a narrow window */}
             <div className="shell pt-[76px] max-[900px]:pt-[38px]">
                 <div className={`flex items-center justify-between gap-4 border-t border-hair pt-[10px] ${SLATE}`}>
@@ -225,6 +246,90 @@ function Sheet({ id, anchor, register, align = 'middle', marks = [], windowsTall
 
 const order = (place: number) => ({ '--rise-order': place }) as React.CSSProperties
 
+/** A link in running text: underlined, and gold under the pointer. */
+const TEXT_LINK =
+    'text-ink underline decoration-ink/30 underline-offset-[5px] transition-colors duration-300 hover:text-gold hover:decoration-gold'
+const BLOCK_EYEBROW = 'font-mono text-[11px] tracking-[.18em] text-ink-52 uppercase'
+const BLOCK_TITLE =
+    'mt-[14px] font-serif text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.06] heading-weight tracking-[-.045em] text-balance'
+
+/** The four products, each named in full and linked to its own page and to where its documentation starts. Plain words that scroll with the page. */
+function ProductBlock() {
+    return (
+        <section id="products" aria-labelledby="products-title" className="border-t border-hair">
+            <div className="shell py-[clamp(56px,9vh,96px)]">
+                <p className={BLOCK_EYEBROW}>{PRODUCT_BLOCK.eyebrow}</p>
+                <h2 id="products-title" className={BLOCK_TITLE}>
+                    {PRODUCT_BLOCK.title}
+                </h2>
+                <ul className="mt-[clamp(28px,5vh,48px)] grid grid-cols-4 gap-x-[clamp(20px,2.6vw,40px)] gap-y-10 max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
+                    {PRODUCTS.map(product => (
+                        <li key={product.name} className="flex flex-col border-t border-hair pt-[18px]">
+                            <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] tracking-[.06em] uppercase">
+                                <span className="text-gold">{product.audience}</span>{' '}
+                                <span className="text-ink-52">{product.category}</span>
+                            </p>
+                            <h3 className="mt-[12px] font-serif text-[1.375rem] leading-[1.15] heading-weight tracking-[-.03em]">
+                                <a href={product.href} className="transition-colors duration-300 hover:text-gold">
+                                    {product.title}
+                                </a>
+                            </h3>
+                            <p className="mt-[10px] flex-1 text-body leading-[1.6] text-ink-66">{product.summary}</p>
+                            <p className="mt-[14px] text-body-sm">
+                                <a href={product.docsHref} className={TEXT_LINK}>
+                                    {product.docsLabel}
+                                </a>
+                            </p>
+                        </li>
+                    ))}
+                </ul>
+                <p className="mt-[clamp(28px,5vh,44px)] flex flex-wrap gap-x-8 gap-y-3 text-body-sm text-ink-66">
+                    <span>{CAMERAS.line}</span>
+                    {PRODUCT_BLOCK.more.map(link => (
+                        <a key={link.href} href={link.href} className={TEXT_LINK}>
+                            {link.label}
+                        </a>
+                    ))}
+                </p>
+            </div>
+        </section>
+    )
+}
+
+/** What people ask first, answered in a sentence or two each. */
+function Questions() {
+    return (
+        <section id="questions" aria-labelledby="questions-title" className="border-t border-hair">
+            <div className="shell py-[clamp(56px,9vh,96px)]">
+                <h2 id="questions-title" className={BLOCK_EYEBROW}>
+                    Questions
+                </h2>
+                <div className="mt-[clamp(20px,4vh,36px)] grid grid-cols-2 gap-x-[clamp(28px,5vw,80px)] max-[900px]:grid-cols-1">
+                    {QUESTIONS.map(question => (
+                        <div key={question.ask} className="border-t border-hair py-[clamp(18px,3vh,26px)]">
+                            <h3 className="font-serif text-[1.25rem] leading-[1.2] heading-weight tracking-[-.03em]">
+                                {question.ask}
+                            </h3>
+                            <p className="mt-[10px] max-w-[58ch] text-body leading-[1.65] text-ink-66">
+                                {question.answer}
+                                {question.link && (
+                                    <>
+                                        {' '}
+                                        <a href={question.link.href} className={TEXT_LINK}>
+                                            {question.link.label}
+                                        </a>
+                                    </>
+                                )}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+                <p className="mt-[clamp(18px,3vh,26px)] text-body-sm text-ink-52">{RENAMED}</p>
+            </div>
+        </section>
+    )
+}
+
 /**
  * The home page. One camera that every section moves,
  * drawn in line from first to last: it opens in pieces, comes together for the thesis, and is
@@ -254,6 +359,10 @@ export function Home() {
     const exchangeCount = useRef(0)
     const [principle, setPrinciple] = useState(0)
     const [ready, setReady] = useState(false)
+    // What is laid over the picture's screens and parts shows only once the picture is drawn, so it is put on the page in the browser and is not in the page as it is sent.
+    const [afterTheFilm, setAfterTheFilm] = useState(false)
+    const [staged, setStaged] = useState(false)
+    useEffect(() => setStaged(true), [])
     useHeldWords(page)
     const timeline = useRef<TimelineControls>(null)
     const watchItInAction = () => timeline.current?.playFromStart()
@@ -371,7 +480,11 @@ export function Home() {
         if (!host || !foot) return
         const stopLifting = watch(
             () => Math.max(0, innerHeight - foot.getBoundingClientRect().top),
-            lift => host.style.setProperty('--lift', `${lift.toFixed(1)}px`)
+            lift => {
+                host.style.setProperty('--lift', `${lift.toFixed(1)}px`)
+                // Once the words after the film have come up as far as the header, they scroll under it.
+                setAfterTheFilm(lift > innerHeight - HEADER_PIXELS)
+            }
         )
         // The timeline is below the first fold, as if it were the next thing on the page: scrolling brings it up until it docks.
         const timelineHeight = () => parseFloat(getComputedStyle(host).getPropertyValue('--timeline-h'))
@@ -417,7 +530,7 @@ export function Home() {
 
     return (
         <div ref={page} id="top" className="home relative bg-bg text-ink">
-            <HomeHeader />
+            <HomeHeader overScrollingWords={afterTheFilm} />
 
             <canvas
                 ref={canvas}
@@ -436,78 +549,6 @@ export function Home() {
                 className={`${STAGE} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] opacity-[var(--words-over-picture,0)] max-[900px]:hidden`}
             />
 
-            <div aria-hidden="true" className={`${STAGE} z-[5] overflow-hidden max-[900px]:hidden`}>
-                {CALLOUTS.map(callout => (
-                    <div
-                        key={callout}
-                        ref={element => {
-                            if (element) callouts.current.set(callout, element)
-                        }}
-                        className="absolute top-0 left-0 opacity-0 will-change-transform"
-                        style={{ '--leader': `${leaderPixels(callout, 0)}px` } as React.CSSProperties}
-                    >
-                        <span className="absolute top-[-3px] left-[-3px] size-[7px] rounded-full bg-gold shadow-[0_0_10px_rgba(244,198,110,.9)]" />
-                        {/* the leader runs up from the dot as far as the page says each frame (`--leader`): far enough that the words stand clear of the camera */}
-                        <span className="absolute bottom-0 left-0 h-[var(--leader)] w-px bg-gradient-to-t from-gold/80 to-gold/20" />
-                        <span
-                            className={`absolute top-[calc(var(--leader)*-1)] flex -translate-y-full flex-col border-gold/60 pb-[2px] whitespace-nowrap ${CALLOUT_SIDE[callout] === 'left' ? 'right-0 items-end border-r pr-[10px]' : 'left-[-1px] border-l pl-[10px]'}`}
-                        >
-                            <span className="font-mono text-[10px] tracking-[.1em] text-ink-55 uppercase">
-                                {CALLOUT_NAMES[callout]}
-                            </span>
-                            <span
-                                ref={element => {
-                                    if (element) readings.current.set(callout, element)
-                                }}
-                                className="glow-sm font-serif text-[1.375rem] leading-[1.1] font-medium tracking-[-.03em] tabular-nums"
-                            >
-                                {FIRST_READINGS[callout]}
-                            </span>
-                        </span>
-                    </div>
-                ))}
-            </div>
-
-            {/* what runs on the laptop, and what the camera's own monitor says in the menus chapter, each laid over its screen in the picture */}
-            <div aria-hidden="true" className={`${STAGE} z-[6] overflow-hidden`}>
-                <CameraErrors frame={monitor} />
-                <LaptopScreen
-                    frame={laptopScreen}
-                    link={{ layer: linkLayer, children: <SlateDesk exchanges={exchanges} typing={typing} /> }}
-                    cut={{ layer: cutLayer, children: <FirstCutApp /> }}
-                />
-            </div>
-
-            <Slates head={slateHead} foot={slateFoot} />
-
-            {/* The closing words are not part of the page that scrolls: they are held at the middle of the stage, where the ring forms, and come up in place as it does. */}
-            <div ref={dreamWords} className={`${STAGE} z-[11] flex items-center opacity-0`}>
-                {/* the words sit inside the ring of light, so they are held to its width */}
-                <div className="mx-auto w-[min(86vw,calc((100dvh-var(--timeline-h))*.62),52vw)] text-center max-[900px]:w-[min(58vw,calc((100dvh-var(--timeline-h))*.4))]">
-                    <h2 className="font-serif text-[clamp(1.25rem,2.3vw,2.25rem)] leading-[1.2] heading-weight tracking-[-.04em] max-[900px]:text-[clamp(1rem,2.7vw,1.5rem)]">
-                        {DREAM.line} <span className="text-ink-52">{DREAM.turn}</span>
-                    </h2>
-                    <p className="glow-hot mx-auto mt-[clamp(14px,3vh,30px)] max-w-[20ch] font-serif text-[clamp(1.375rem,2.5vw,2.5rem)] leading-[1.1] heading-weight tracking-[-.04em] italic max-[900px]:mt-[12px] max-[900px]:text-[clamp(1.125rem,3vw,1.75rem)]">
-                        {DREAM.punch}
-                    </p>
-                    <div className="mt-[clamp(20px,4vh,40px)] flex flex-wrap justify-center gap-[14px] max-[900px]:mt-[18px] max-[900px]:gap-[8px]">
-                        <a className={BTN_GHOST} href={LINKS.discord} target="_blank" rel="noopener">
-                            <span>{DREAM.action}</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            {/* the title block is the last thing on the first fold; it stays where it is and fades as the page is scrolled and the timeline comes up over it */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none fixed inset-x-0 bottom-[22px] z-[8] opacity-[var(--first-fold,1)] [@media(max-height:700px)]:hidden"
-            >
-                <div className="shell">
-                    <TitleBlock document={DOCUMENT_NUMBER} sheet={1} sheets={SHEETS.length} />
-                </div>
-            </div>
-
             <main className="relative z-10">
                 {/* the first fold is the whole window: the timeline is not in it, and the title block is the last thing on it */}
                 <section
@@ -515,8 +556,9 @@ export function Home() {
                     data-chapter="hero"
                     className="relative flex h-dvh min-h-[620px] flex-col"
                 >
+                    {/* the first fold's words are in place when the page is first painted: nothing waits for the script to say they are here */}
                     <div
-                        data-words="ahead"
+                        data-words="here"
                         className="flex h-dvh min-h-0 flex-1 items-center pt-[124px] max-[900px]:items-end max-[900px]:pb-[26px]"
                     >
                         <div className="shell">
@@ -526,7 +568,7 @@ export function Home() {
                                     data-rise
                                     style={order(1)}
                                 >
-                                    <span className="block whitespace-nowrap">Shoot more.</span>
+                                    <span className="block whitespace-nowrap">Shoot more.</span>{' '}
                                     <span className="block whitespace-nowrap">
                                         Edit <span className="glow-hot italic">less.</span>
                                     </span>
@@ -563,6 +605,21 @@ export function Home() {
                                         <span>{HERO.secondary.label}</span>
                                     </a>
                                 </div>
+                                <p
+                                    className="mt-[clamp(14px,2.2vh,24px)] flex flex-wrap gap-x-6 gap-y-1 text-[13px] leading-[1.6] text-ink-52 max-[900px]:hidden [@media(max-height:760px)]:hidden"
+                                    data-rise
+                                    style={order(4)}
+                                >
+                                    <span>
+                                        {CAMERAS.line}{' '}
+                                        <a href={CAMERAS.href} className={TEXT_LINK}>
+                                            {CAMERAS.ask}
+                                        </a>
+                                    </span>
+                                    <a href={DEMO.href} target="_blank" rel="noopener" className={TEXT_LINK}>
+                                        {DEMO.label}
+                                    </a>
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -587,11 +644,13 @@ export function Home() {
                 </Sheet>
 
                 <div id="product" />
+                {/* Slate was called Link, and links to that name still land here */}
+                <div id="link" />
                 {/* the camera is up and to the left with what Slate is under it; the laptop it is driven from is on the right */}
-                <Sheet id="link" anchor="link" register={register} align="bottom">
+                <Sheet id="link" anchor="slate" register={register} align="bottom">
                     <div className="max-w-[min(460px,36%)] max-[900px]:max-w-none">
                         <p className={KICKER} data-rise>
-                            <span className="text-gold">{SLATE_PRODUCT.name}</span>
+                            <span className="text-gold">{SLATE_PRODUCT.name}</span>{' '}
                             <span className={KIND}>{SLATE_PRODUCT.kind}</span>
                         </p>
                         <h2
@@ -617,8 +676,7 @@ export function Home() {
                 <Sheet id="studio" anchor="studio" register={register}>
                     <div className="max-w-[min(520px,42%)] max-[900px]:max-w-none">
                         <p className={KICKER} data-rise>
-                            <span className="text-gold">{STUDIO.name}</span>
-                            <span className={KIND}>{STUDIO.kind}</span>
+                            <span className="text-gold">{STUDIO.name}</span> <span className={KIND}>{STUDIO.kind}</span>
                         </p>
                         <h2
                             className={`${ACT_TITLE} mt-[12px] text-[clamp(2.25rem,min(4.2vw,7vh),4rem)]`}
@@ -644,7 +702,7 @@ export function Home() {
                 <Sheet id="cut" register={register} align="bottom">
                     <div className="min-[900px]:sr-only">
                         <p className={KICKER} data-rise>
-                            <span className="text-gold">{FIRST_CUT_COPY.title}</span>
+                            <span className="text-gold">{FIRST_CUT_COPY.title}</span>{' '}
                             <span className={KIND}>{FIRST_CUT_COPY.status}</span>
                         </p>
                         <h2
@@ -704,12 +762,94 @@ export function Home() {
                     ]}
                 ></Sheet>
 
+                {/* The closing words are not part of the page that scrolls: they are held at the middle of the stage, where the ring forms, and come up in place as it does. */}
+                <div ref={dreamWords} className={`${STAGE} z-[11] flex items-center opacity-0`}>
+                    {/* the words sit inside the ring of light, so they are held to its width */}
+                    <div className="mx-auto w-[min(86vw,calc((100dvh-var(--timeline-h))*.62),52vw)] text-center max-[900px]:w-[min(58vw,calc((100dvh-var(--timeline-h))*.4))]">
+                        <h2 className="font-serif text-[clamp(1.25rem,2.3vw,2.25rem)] leading-[1.2] heading-weight tracking-[-.04em] max-[900px]:text-[clamp(1rem,2.7vw,1.5rem)]">
+                            {DREAM.line} <span className="text-ink-52">{DREAM.turn}</span>
+                        </h2>
+                        <p className="glow-hot mx-auto mt-[clamp(14px,3vh,30px)] max-w-[20ch] font-serif text-[clamp(1.375rem,2.5vw,2.5rem)] leading-[1.1] heading-weight tracking-[-.04em] italic max-[900px]:mt-[12px] max-[900px]:text-[clamp(1.125rem,3vw,1.75rem)]">
+                            {DREAM.punch}
+                        </p>
+                        <div className="mt-[clamp(20px,4vh,40px)] flex flex-wrap justify-center gap-[14px] max-[900px]:mt-[18px] max-[900px]:gap-[8px]">
+                            <a className={BTN_GHOST} href={LINKS.discord} target="_blank" rel="noopener">
+                                <span>{DREAM.action}</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
                 {/* the timeline's place once the footer has pushed it up off the bottom of the window */}
                 <div className="h-[var(--timeline-h)]" />
-                <div ref={footer}>
-                    <HomeFooter className="panel" />
+                {/* what comes after the film of the page: the products and the questions in plain words, then the footer */}
+                <div ref={footer} className="panel">
+                    <ProductBlock />
+                    <Questions />
+                    <HomeFooter />
                 </div>
             </main>
+
+            {/* What follows is the picture's furniture: fixed over the page, and after the page's words in the document so they are read first. */}
+            <div aria-hidden="true" data-nosnippet className={`${STAGE} z-[5] overflow-hidden max-[900px]:hidden`}>
+                {staged &&
+                    CALLOUTS.map(callout => (
+                        <div
+                            key={callout}
+                            ref={element => {
+                                if (element) callouts.current.set(callout, element)
+                            }}
+                            className="absolute top-0 left-0 opacity-0 will-change-transform"
+                            style={{ '--leader': `${leaderPixels(callout, 0)}px` } as React.CSSProperties}
+                        >
+                            <span className="absolute top-[-3px] left-[-3px] size-[7px] rounded-full bg-gold shadow-[0_0_10px_rgba(244,198,110,.9)]" />
+                            {/* the leader runs up from the dot as far as the page says each frame (`--leader`): far enough that the words stand clear of the camera */}
+                            <span className="absolute bottom-0 left-0 h-[var(--leader)] w-px bg-gradient-to-t from-gold/80 to-gold/20" />
+                            <span
+                                className={`absolute top-[calc(var(--leader)*-1)] flex -translate-y-full flex-col border-gold/60 pb-[2px] whitespace-nowrap ${CALLOUT_SIDE[callout] === 'left' ? 'right-0 items-end border-r pr-[10px]' : 'left-[-1px] border-l pl-[10px]'}`}
+                            >
+                                <span className="font-mono text-[10px] tracking-[.1em] text-ink-55 uppercase">
+                                    {CALLOUT_NAMES[callout]}
+                                </span>
+                                <span
+                                    ref={element => {
+                                        if (element) readings.current.set(callout, element)
+                                    }}
+                                    className="glow-sm font-serif text-[1.375rem] leading-[1.1] font-medium tracking-[-.03em] tabular-nums"
+                                >
+                                    {FIRST_READINGS[callout]}
+                                </span>
+                            </span>
+                        </div>
+                    ))}
+            </div>
+
+            {/* what runs on the laptop, and what the camera's own monitor says in the menus chapter, each laid over its screen in the picture */}
+            <div aria-hidden="true" data-nosnippet className={`${STAGE} z-[6] overflow-hidden`}>
+                {staged && (
+                    <>
+                        <CameraErrors frame={monitor} />
+                        <LaptopScreen
+                            frame={laptopScreen}
+                            link={{ layer: linkLayer, children: <SlateDesk exchanges={exchanges} typing={typing} /> }}
+                            cut={{ layer: cutLayer, children: <FirstCutApp /> }}
+                        />
+                    </>
+                )}
+            </div>
+
+            <Slates head={slateHead} foot={slateFoot} />
+
+            {/* the title block is the last thing on the first fold; it stays where it is and fades as the page is scrolled and the timeline comes up over it */}
+            <div
+                aria-hidden="true"
+                data-nosnippet
+                className="pointer-events-none fixed inset-x-0 bottom-[22px] z-[8] opacity-[var(--first-fold,1)] [@media(max-height:700px)]:hidden"
+            >
+                <div className="shell">
+                    <TitleBlock document={DOCUMENT_NUMBER} sheet={1} sheets={SHEETS.length} />
+                </div>
+            </div>
 
             <PageTimeline clips={CLIPS} sections={sections} after={footer} controls={timeline} />
         </div>

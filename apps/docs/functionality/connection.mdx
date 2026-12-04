@@ -1,12 +1,13 @@
 ---
 title: "Connect and read capabilities"
+seoTitle: "Connect a camera to your computer and read what it can do"
 sidebarTitle: "Connection"
 description: "Find attached cameras, open one, ask what it can do right now, set any setting by id, and recover a camera that stopped answering."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Start here: find the camera, open it, and ask what it offers. What a camera can do depends on its model, its mode and its lens, so read [What the camera can do](#what-the-camera-can-do) before changing anything.
+Remote control starts here: find the Sony, Canon or Nikon camera attached to your computer, open it, and ask what it offers. What a camera can do depends on its model, its mode and its lens, so read [What the camera can do](#what-the-camera-can-do) before changing anything.
 
 | What | Does |
 | --- | --- |
@@ -50,7 +51,7 @@ const cameras = await Camera.discover()
 
 <Accordion title="What you get back">
 
-Slate returns a list of [`DiscoveredCamera`](/slate/reference/types#discoveredcamera), and `camera_discover` the same fields.
+Slate returns a list of [`DiscoveredCamera`](/slate/reference/types-results#discoveredcamera), and `camera_discover` the same fields.
 
 - **`vendorId`** · `number`<br/>The USB vendor id.
 - **`productId`** · `number`<br/>The USB product id.
@@ -134,7 +135,7 @@ const info = await camera.getInfo()
 
 <Accordion title="What you get back">
 
-Slate returns a [`CameraInfo`](/slate/reference/types#camerainfo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`CameraInfo`](/slate/reference/types-results#camerainfo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`manufacturer`** · `string`<br/>The make, such as `Sony`.
 - **`model`** · `string`<br/>As the camera names itself, such as `ILCE-7M5`.
@@ -176,7 +177,7 @@ console.log(capabilities.operations?.takePhoto?.supported)
 
 <Accordion title="What you get back">
 
-Slate returns a [`CameraCapabilities`](/slate/reference/types#cameracapabilities). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`observedAt`** · `number`<br/>When this was read, in milliseconds since 1970.
 - **`controls`** · object, by setting id<br/>Each setting the camera reports now, by id: its value, the values it accepts and whether it can be changed.
@@ -270,7 +271,7 @@ console.log(state.value) // 'ISO 800'
 
 <Accordion title="What you get back">
 
-Slate returns a [`CameraControlState`](/slate/reference/types#cameracontrolstate). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`id`** · `CameraControlId`<br/>The setting's id, such as `iso`.
 - **`label`** · `string`<br/>The setting's name for people, such as `ISO`.
@@ -326,7 +327,7 @@ if (report.recovered) await camera.connect()
 
 <Accordion title="What you get back">
 
-Slate returns a [`CameraRecoveryReport`](/slate/reference/types#camerarecoveryreport). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+Slate returns a [`CameraRecoveryReport`](/slate/reference/types-results#camerarecoveryreport). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`recovered`** · `boolean`<br/>True when the camera answered again after one of the steps.
 - **`needsPhysicalAction`** · `boolean`<br/>True when software could not bring the camera back: unplug it, or turn it off and on.

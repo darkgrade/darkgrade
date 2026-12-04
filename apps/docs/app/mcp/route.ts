@@ -1,8 +1,8 @@
-import { config } from '@/lib/config'
-import { SKILL_URI, TOOLS } from '@/lib/mcp'
+import { OLD_SKILL_URI, SERVER_NAME, SKILL_URI, TOOLS } from '@/lib/mcp'
 import { INSTRUCTIONS, runQuery, runSearch, skillDescription, skillMarkdown, SLUG, submitFeedback } from '@/lib/tools'
 
-// The docs' MCP server, stateless over streamable HTTP: the tools and resource Mintlify's had, under the same names.
+// The docs' MCP server, stateless over streamable HTTP: the tools Mintlify's had, under the same names, and the skill
+// as a resource.
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -26,9 +26,10 @@ async function handle(msg: Rpc) {
     switch (method) {
         case 'initialize':
             return ok(id, {
-                protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[1],
+                // A version this server does not speak is answered with the latest it does, as the specification asks.
+                protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
                 capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
-                serverInfo: { name: config.name, version: '1.0.0' },
+                serverInfo: { name: SERVER_NAME, title: SERVER_NAME, version: '1.0.0' },
                 instructions: INSTRUCTIONS,
             })
         case 'ping':
@@ -60,8 +61,9 @@ async function handle(msg: Rpc) {
                 resources: [{ uri: SKILL_URI, name: SLUG, description: skillDescription(), mimeType: 'text/markdown' }],
             })
         case 'resources/read':
-            if (params.uri !== SKILL_URI) return fail(id, -32002, `Resource not found: ${params.uri}`)
-            return ok(id, { contents: [{ uri: SKILL_URI, mimeType: 'text/markdown', text: skillMarkdown() }] })
+            if (params.uri !== SKILL_URI && params.uri !== OLD_SKILL_URI)
+                return fail(id, -32002, `Resource not found: ${params.uri}`)
+            return ok(id, { contents: [{ uri: params.uri, mimeType: 'text/markdown', text: skillMarkdown() }] })
         case 'resources/templates/list':
             return ok(id, { resourceTemplates: [] })
         default:
@@ -71,7 +73,7 @@ async function handle(msg: Rpc) {
 
 const CORS = {
     'access-control-allow-origin': '*',
-    'access-control-allow-methods': 'POST, GET, OPTIONS',
+    'access-control-allow-methods': 'POST, OPTIONS',
     'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-session-id, authorization',
 }
 
@@ -110,18 +112,13 @@ export async function POST(req: Request) {
     return Response.json(payload, { headers: CORS })
 }
 
-// A GET is someone looking: what this server is and offers, as Mintlify's answers.
+// This server keeps no stream open for a client to listen on, so a GET is answered 405, as the specification asks of
+// a server without one. What the server offers is in /.well-known/mcp/server-card.json.
 export function GET() {
-    return Response.json(
-        {
-            server: { name: config.name, version: '1.0.0', transport: 'http' },
-            instructions: INSTRUCTIONS,
-            capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
-            tools: TOOLS,
-            resources: [{ uri: SKILL_URI, name: SLUG, description: skillDescription(), mimeType: 'text/markdown' }],
-        },
-        { headers: CORS }
-    )
+    return Response.json(fail(null, -32000, 'Method not allowed: send JSON-RPC requests with POST'), {
+        status: 405,
+        headers: { ...CORS, allow: 'POST, OPTIONS' },
+    })
 }
 
 export function OPTIONS() {
