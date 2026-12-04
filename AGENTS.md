@@ -21,7 +21,7 @@ The one set of instructions for every agent harness, which read `AGENTS.md` dire
 Before adding a primitive, command, property map, parser, retry loop, package or helper, search its
 canonical name, aliases and existing consumers. State in the PR which existing implementation was
 reused, or why a new one is necessary. Consolidate a primitive and its callers together; never add a
-parallel implementation for a new host. (Claude's `/untangle-codebase` command points here.)
+parallel implementation for a new host.
 
 1. State the behaviour to preserve; list its definitions, adapters, workflows, UI consumers and
    tests, searching canonical names and aliases.
@@ -68,7 +68,7 @@ hidden, deprecated alias. An alias never creates support, writable choices or ha
   object keyed by package name) and drops the `npm_config_*` settings a parent `npm publish` passes down.
 - **Documentation:** outside the docs site, the only docs are the root `README.md`, the npm READMEs of
   `packages/slate` and `packages/cli` (what npmjs.com shows), this file and `LICENSE` (plus the docs'
-  `skill.md` and `.claude/commands/untangle-codebase.md`, which are tools, not docs). A README is short and for users, like
+  `skill.md`, which the docs site serves). No harness-specific files (commands, rules, skills). A README is short and for users, like
   the root one: what it is, a quickstart, links to darkgrade.com/docs. Never write contributor notes,
   flags tables or privacy claims in one; users get the docs site, contributors this file. A README
   links with absolute URLs (npm cannot resolve repository paths).
