@@ -1981,6 +1981,7 @@ const usage = (command: CommandDefinition, prefix = '') =>
 const commandHomes: Record<string, { section: string; link: string; does?: string }> = {
     cameras: { section: 'This computer', link: '/cli/install#list-cameras' },
     doctor: { section: 'This computer', link: '/cli/install#check-your-setup' },
+    mcp: { section: 'AI apps', link: '/cli/mcp' },
     'camera watch': {
         section: 'Events',
         link: '/cli/output#watch-for-events',
@@ -2038,7 +2039,7 @@ function commandReference(): string {
                 : []
         return [`## ${category.sidebar ?? category.title}`, '', table(rows), ...note].join('\n')
     })
-    const otherSections = ['Events', 'This computer', 'Diagnostics sharing', 'Shell'].map(section => {
+    const otherSections = ['Events', 'AI apps', 'This computer', 'Diagnostics sharing', 'Shell'].map(section => {
         const rows = Object.entries(commandHomes)
             .filter(([, entry]) => entry.section === section)
             .map(([line, entry]) => {

@@ -20,6 +20,7 @@ import {
     type ReactElement,
     type ReactNode,
 } from 'react'
+import { AgentSetup } from './agent-setup'
 import {
     Button,
     Feature,
@@ -34,6 +35,7 @@ import {
     Spec,
     SpecItem,
 } from './brand'
+import { CameraFilter, CameraSeries } from './cameras'
 import { CodeBlock } from './code-block'
 import { Mermaid } from './mermaid'
 import { CodeGroup, Tab, Tabs } from './tabs'
@@ -522,6 +524,9 @@ export const mdxComponents = {
     Update,
     Icon: InlineIcon,
     Mermaid,
+    AgentSetup,
+    CameraFilter,
+    CameraSeries,
     Button,
     Hero,
     Persona,

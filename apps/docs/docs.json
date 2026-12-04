@@ -230,7 +230,7 @@
                     },
                     {
                         "group": "Guides",
-                        "pages": ["cli/scripting", "cli/output", "cli/telemetry"]
+                        "pages": ["cli/scripting", "cli/mcp", "cli/output", "cli/telemetry"]
                     },
                     {
                         "group": "Reference",

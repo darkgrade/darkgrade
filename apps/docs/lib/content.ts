@@ -10,6 +10,7 @@ import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
+import { AGENT_PROMPTS, type AgentProduct } from './agent-prompts'
 import { config, hrefOf, navFor, navPages, ORIGIN, ROOT } from './config'
 
 export interface Page {
@@ -89,6 +90,9 @@ export function slugger() {
 
 // Components that are blocks even when written on consecutive lines, which MDX reads as one paragraph of inline elements.
 const BLOCKS = new Set([
+    'AgentSetup',
+    'CameraFilter',
+    'CameraSeries',
     'Button',
     'Persona',
     'Personas',
@@ -236,6 +240,22 @@ function lower(nodes: RootContent[]): RootContent[] {
                 } as Heading,
                 ...kids
             )
+        } else if (name === 'CameraSeries') {
+            const models = (attr(node, 'models') ?? '')
+                .split('|')
+                .map(m => m.trim())
+                .filter(Boolean)
+            const name = attr(node, 'name')
+            out.push(para(`${name ? `${name}: ` : ''}${models.join(', ')}`))
+        } else if (name === 'CameraFilter') {
+            // The search box is for the page; the markdown lists every camera.
+        } else if (name === 'AgentSetup') {
+            const which = (attr(node, 'product') ?? 'darkgrade') as AgentProduct
+            const { title, prompt } = AGENT_PROMPTS[which] ?? AGENT_PROMPTS.darkgrade
+            out.push(para(`${title}. Paste this prompt into Claude, ChatGPT or your coding agent:`), {
+                type: 'html',
+                value: `> ${prompt}`,
+            } as Html)
         } else if (name === 'Button') {
             const href = attr(node, 'href')
             const note = attr(node, 'note')

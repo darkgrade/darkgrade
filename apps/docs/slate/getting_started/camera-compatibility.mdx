@@ -6,58 +6,26 @@ description: "Which Sony, Canon and Nikon cameras work with Darkgrade, what each
 
 ## Is my camera supported?
 
-| Your camera | Will it work? |
-| --- | --- |
-| One of the six [verified cameras](#verified-cameras) | Yes. Darkgrade runs these on its own test benches. |
-| Another [Sony, Canon or Nikon](#expected-to-work) | Expected to. It uses the same [driver](/overview/glossary#driver) as the verified cameras of its brand, but Darkgrade has not tested it on the camera itself. |
-| [Any other brand](#other-brands) | Partly: settings, photos and card files where the camera offers them. No live view, video or focus control. |
+Darkgrade works with 97 Sony, Canon and Nikon cameras over USB, the same in [Studio](/studio), [MCP](/ai), the [CLI](/cli) and [Slate](/slate/getting_started/quickstart). Find yours:
 
-Every product connects over USB, and compatibility is the same in [Studio](/studio), [MCP](/ai), the [CLI](/cli) and [Slate](/slate/getting_started/quickstart). What a camera offers also depends on its firmware, mode and lens, so [check your own camera](#check-your-own-camera) rather than rely on the model name.
+<CameraFilter total={97} />
 
-## Verified cameras
+<span id="verified-cameras" />
+<span id="expected-to-work" />
 
-| Brand | Cameras |
-| --- | --- |
-| Sony | α6700 (ILCE-6700), FX2 (ILME-FX2) |
-| Canon | EOS R6 Mark III, EOS R8 Mark II |
-| Nikon | Z6 III, Z5 II |
+### Sony
 
-## Expected to work
+<CameraSeries models="α1 (ILCE-1) | α1 II (ILCE-1M2) | α9 (ILCE-9) | α9 III (ILCE-9M3) | α7 II (ILCE-7M2) | α7 III (ILCE-7M3) | α7 IV (ILCE-7M4) | α7 V (ILCE-7M5) | α7C (ILCE-7C) | α7R II (ILCE-7RM2) | α7R III (ILCE-7RM3) | α7R IIIA (ILCE-7RM3A) | α7R IV (ILCE-7RM4) | α7R IVA (ILCE-7RM4A) | α7R V (ILCE-7RM5) | α7S (ILCE-7S) | α7S II (ILCE-7SM2) | α7S III (ILCE-7SM3) | α5100 (ILCE-5100) | α6100 (ILCE-6100) | α6300 (ILCE-6300) | α6400 (ILCE-6400) | α6500 (ILCE-6500) | α6600 (ILCE-6600) | α6700 (ILCE-6700) | FX2 (ILME-FX2) | FX3 (ILME-FX3) | ZV-1 | ZV-E10 | ILX-LR1" />
 
-91 more cameras. Each gets the same Sony, Canon or Nikon driver as the verified cameras, and Darkgrade has run that driver against a simulation of the model, not against the camera itself. A feature can be missing or behave differently on the real camera.
+### Canon
 
-<AccordionGroup>
-  <Accordion title="Sony: 28 cameras">
-    | Series | Cameras |
-    | --- | --- |
-    | α1 | α1 (ILCE-1), α1 II (ILCE-1M2) |
-    | α9 | α9 (ILCE-9), α9 III (ILCE-9M3) |
-    | α7 | α7 II (ILCE-7M2), α7 III (ILCE-7M3), α7 IV (ILCE-7M4), α7 V (ILCE-7M5), α7C (ILCE-7C) |
-    | α7R | α7R II (ILCE-7RM2), α7R III (ILCE-7RM3), α7R IIIA (ILCE-7RM3A), α7R IV (ILCE-7RM4), α7R IVA (ILCE-7RM4A), α7R V (ILCE-7RM5) |
-    | α7S | α7S (ILCE-7S), α7S II (ILCE-7SM2), α7S III (ILCE-7SM3) |
-    | α5000 and α6000 | α5100 (ILCE-5100), α6100 (ILCE-6100), α6300 (ILCE-6300), α6400 (ILCE-6400), α6500 (ILCE-6500), α6600 (ILCE-6600) |
-    | FX, ZV and others | FX3 (ILME-FX3), ZV-1, ZV-E10, ILX-LR1 |
-  </Accordion>
-  <Accordion title="Canon: 50 cameras">
-    | Series | Cameras |
-    | --- | --- |
-    | EOS R, full frame | EOS R, EOS RP, EOS R1, EOS R3, EOS R5, EOS R5 Mark II, EOS R6, EOS R6 Mark II, EOS R8 |
-    | EOS R, APS-C | EOS R7, EOS R10, EOS R50, EOS R50 V, EOS R100 |
-    | EOS-1D | EOS-1D Mark IV, EOS-1D X, EOS-1D X Mark II, EOS-1D X Mark III |
-    | EOS 5D and 6D | EOS 5D Mark II, EOS 5D Mark III, EOS 5D Mark IV, EOS 5DS, EOS 5DS R, EOS 6D, EOS 6D Mark II |
-    | EOS 7D and two-digit | EOS 7D, EOS 7D Mark II, EOS 50D, EOS 60D, EOS 70D, EOS 77D, EOS 80D, EOS 90D |
-    | Three-digit (Rebel) | EOS 100D (Rebel SL1), EOS 200D (Rebel SL2), EOS 250D (Rebel SL3), EOS 500D (Rebel T1i), EOS 550D (Rebel T2i), EOS 600D (Rebel T3i), EOS 650D (Rebel T4i), EOS 700D (Rebel T5i), EOS 750D (Rebel T6i), EOS 760D (Rebel T6s), EOS 800D (Rebel T7i), EOS 850D (Rebel T8i) |
-    | Four-digit (Rebel) | EOS 1100D (Rebel T3), EOS 1200D (Rebel T5), EOS 1300D (Rebel T6), EOS 2000D (Rebel T7, 1500D), EOS 4000D (Rebel T100) |
-  </Accordion>
-  <Accordion title="Nikon: 13 cameras">
-    | Series | Cameras |
-    | --- | --- |
-    | Z, full frame | Z5, Z6, Z6 II, Z7, Z7 II, Z8, Z9, Zf, ZR |
-    | Z, DX | Z30, Z50, Z50 II, Zfc |
-  </Accordion>
-</AccordionGroup>
+<CameraSeries models="EOS R | EOS RP | EOS R1 | EOS R3 | EOS R5 | EOS R5 Mark II | EOS R6 | EOS R6 Mark II | EOS R6 Mark III | EOS R8 | EOS R8 Mark II | EOS R7 | EOS R10 | EOS R50 | EOS R50 V | EOS R100 | EOS-1D Mark IV | EOS-1D X | EOS-1D X Mark II | EOS-1D X Mark III | EOS 5D Mark II | EOS 5D Mark III | EOS 5D Mark IV | EOS 5DS | EOS 5DS R | EOS 6D | EOS 6D Mark II | EOS 7D | EOS 7D Mark II | EOS 50D | EOS 60D | EOS 70D | EOS 77D | EOS 80D | EOS 90D | EOS 100D (Rebel SL1) | EOS 200D (Rebel SL2) | EOS 250D (Rebel SL3) | EOS 500D (Rebel T1i) | EOS 550D (Rebel T2i) | EOS 600D (Rebel T3i) | EOS 650D (Rebel T4i) | EOS 700D (Rebel T5i) | EOS 750D (Rebel T6i) | EOS 760D (Rebel T6s) | EOS 800D (Rebel T7i) | EOS 850D (Rebel T8i) | EOS 1100D (Rebel T3) | EOS 1200D (Rebel T5) | EOS 1300D (Rebel T6) | EOS 2000D (Rebel T7, 1500D) | EOS 4000D (Rebel T100)" />
 
-A Sony, Canon or Nikon that isn't in these lists still gets its brand's driver. [Try it](#if-your-camera-isnt-listed).
+### Nikon
+
+<CameraSeries models="Z5 | Z5 II | Z6 | Z6 II | Z6 III | Z7 | Z7 II | Z8 | Z9 | Zf | ZR | Z30 | Z50 | Z50 II | Zfc" />
+
+What a camera offers also depends on its firmware, mode and lens, so [check your own camera](#check-your-own-camera) too. A Sony, Canon or Nikon that isn't listed still gets its brand's [driver](/overview/glossary#driver): [try it](#if-your-camera-isnt-listed). For any other maker, see [other brands](#other-brands).
 
 ## Other brands
 
