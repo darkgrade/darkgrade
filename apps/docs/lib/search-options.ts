@@ -9,7 +9,40 @@ export interface SearchDoc {
     text: string
 }
 
+/**
+ * Words readers use for the words the pages use, so a question in the reader's own words finds the page
+ * ("plug in my camera" finds Connect a camera). Applied to the pages and to the query alike.
+ */
+const SAME: Record<string, string> = Object.create(null) as Record<string, string>
+for (const [word, others] of Object.entries({
+    photo: 'photos picture pictures pic pics image images still stills shot shots',
+    video: 'videos movie movies film footage',
+    clip: 'clips',
+    record: 'recording records recorded',
+    connect: 'connecting connected connection plug plugged attach attached hook hooked',
+    camera: 'cameras body bodies',
+    multiple: 'several two both many',
+    cli: 'terminal shell command commandline line',
+    download: 'downloads downloading copy copying transfer import save',
+    card: 'sd storage memory',
+    setting: 'settings option options',
+    supported: 'support supports compatible compatibility work works',
+    install: 'installing installation setup',
+    focus: 'focusing af',
+    zoom: 'zooming',
+    error: 'errors fail fails failed failing broken problem problems issue issues',
+    brightness: 'brighter darker exposure',
+    voice: 'speak speaking say talk talking microphone mic',
+}))
+    for (const other of others.split(' ')) SAME[other] = word
+
+const canonical = (term: string) => {
+    const lower = term.toLowerCase()
+    return SAME[lower] ?? lower
+}
+
 export const indexOptions: Options<SearchDoc> = {
+    processTerm: canonical,
     fields: ['heading', 'page', 'text'],
     storeFields: ['href', 'page', 'heading', 'trail', 'text'],
     // Codes are searched as written (0x5005), and camelCase names by their words too (ShutterSpeed → shutter, speed).
@@ -35,7 +68,7 @@ const STOP = new Set(
 )
 
 export const queryOptions: SearchOptions = {
-    processTerm: term => (STOP.has(term.toLowerCase()) ? null : term.toLowerCase()),
+    processTerm: term => (STOP.has(term.toLowerCase()) ? null : canonical(term)),
     boost: { heading: 3, page: 2, text: 1 },
     // The pages for everyone first, then each product's guides, then the generated references: a reader typing
     // "shutter speed" wants the concept before the type.

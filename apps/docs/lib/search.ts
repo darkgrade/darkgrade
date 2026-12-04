@@ -29,7 +29,11 @@ export interface Hit {
 export function search(query: string, limit = 8): Hit[] {
     const idx = getIndex()
     let found = idx.search(query, queryOptions)
-    if (!found.length) found = idx.search(query, { ...queryOptions, combineWith: 'OR' })
+    // Too few pages hold every word: add the best that hold some of them.
+    if (found.length < 5) {
+        const have = new Set(found.map(r => r.id))
+        found = [...found, ...idx.search(query, { ...queryOptions, combineWith: 'OR' }).filter(r => !have.has(r.id))]
+    }
     return found.slice(0, limit).map(r => {
         const doc = r as unknown as SearchDoc
         return {

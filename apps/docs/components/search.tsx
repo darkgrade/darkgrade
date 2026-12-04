@@ -69,7 +69,13 @@ export function Search() {
     const results = useMemo(() => {
         if (!index || !query.trim()) return []
         let found = index.search(query, queryOptions)
-        if (!found.length) found = index.search(query, { ...queryOptions, combineWith: 'OR' })
+        if (found.length < 5) {
+            const have = new Set(found.map(r => r.id))
+            found = [
+                ...found,
+                ...index.search(query, { ...queryOptions, combineWith: 'OR' }).filter(r => !have.has(r.id)),
+            ]
+        }
         return found.slice(0, 10) as unknown as SearchDoc[]
     }, [index, query])
 
