@@ -12,13 +12,15 @@ interface PrincipleStepsProps {
     active: number
     /** Asks the page to make another the open one. */
     onChoose: (index: number) => void
+    /** Smaller titles and a wider body, for a longer list whose links stay on this site. */
+    compact?: boolean
 }
 
 /**
  * The principles as numbered steps, laid out as a manual lays out an operation: ruled rows of
  * titles, with only the active one lit and opened to its body.
  */
-export function PrincipleSteps({ principles, active, onChoose }: PrincipleStepsProps) {
+export function PrincipleSteps({ principles, active, onChoose, compact }: PrincipleStepsProps) {
     return (
         <ol>
             {principles.map((principle, index) => {
@@ -37,7 +39,7 @@ export function PrincipleSteps({ principles, active, onChoose }: PrincipleStepsP
                                 {principle.index}
                             </span>{' '}
                             <span
-                                className={`font-serif text-[clamp(1.375rem,min(2.4vw,3.8vh),2.25rem)] leading-none heading-weight tracking-[-.04em] transition-colors duration-300 ${isActive ? 'text-ink' : 'text-ink/40'}`}
+                                className={`font-serif ${compact ? 'text-[clamp(1.0625rem,min(1.7vw,2.9vh),1.5rem)] leading-[1.15]' : 'text-[clamp(1.375rem,min(2.4vw,3.8vh),2.25rem)] leading-none'} heading-weight tracking-[-.04em] transition-colors duration-300 ${isActive ? 'text-ink' : 'text-ink/40'}`}
                             >
                                 {principle.title}
                             </span>
@@ -46,13 +48,14 @@ export function PrincipleSteps({ principles, active, onChoose }: PrincipleStepsP
                             className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.19,1,.22,1)] ${isActive ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
                         >
                             <div className="overflow-hidden">
-                                <p className="max-w-[42ch] pb-[clamp(12px,2.2vh,22px)] pl-[54px] text-[15px] leading-[1.6] text-ink-66 max-[900px]:pl-0">
+                                <p
+                                    className={`${compact ? 'max-w-[62ch]' : 'max-w-[42ch]'} pb-[clamp(12px,2.2vh,22px)] pl-[54px] text-[15px] leading-[1.6] text-ink-66 max-[900px]:pl-0`}
+                                >
                                     {principle.body}{' '}
                                     {principle.link && (
                                         <a
                                             href={principle.link.href}
-                                            target="_blank"
-                                            rel="noopener"
+                                            {...(compact ? {} : { target: '_blank', rel: 'noopener' })}
                                             tabIndex={isActive ? undefined : -1}
                                             className="mt-[8px] block text-ink underline decoration-ink/30 underline-offset-[5px] transition-colors duration-300 hover:text-gold hover:decoration-gold"
                                         >

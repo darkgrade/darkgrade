@@ -56,7 +56,7 @@ export const PRODUCTS: readonly ProductFact[] = [
         kind: 'Mac app',
         audience: 'For creatives',
         line: 'A Mac app for tethered shooting: live view, every setting, photos, video and the card on one screen, by mouse, keyboard or voice.',
-        href: '/studio',
+        href: `${DOCS}/studio`,
         docs: `${DOCS}/studio`,
     },
     {
@@ -66,7 +66,7 @@ export const PRODUCTS: readonly ProductFact[] = [
         kind: 'MCP server',
         audience: 'For AI directors',
         line: 'A camera MCP server: Claude, Cursor or any MCP app sets the camera, focuses, shoots and records when you ask.',
-        href: '/mcp',
+        href: `${DOCS}/ai`,
         docs: `${DOCS}/ai`,
     },
     {
@@ -76,7 +76,7 @@ export const PRODUCTS: readonly ProductFact[] = [
         kind: 'Command line',
         audience: 'For hackers',
         line: 'The darkgrade command: every camera operation is one command, with JSON output for scripts and cron.',
-        href: '/cli',
+        href: `${DOCS}/cli`,
         docs: `${DOCS}/cli`,
     },
     {
@@ -86,7 +86,7 @@ export const PRODUCTS: readonly ProductFact[] = [
         kind: 'TypeScript library',
         audience: 'For developers',
         line: 'The TypeScript library (@darkgrade/slate) that Studio, MCP and the CLI are built on: every control in your own code.',
-        href: '/slate',
+        href: `${DOCS}/slate`,
         docs: `${DOCS}/slate`,
     },
 ]

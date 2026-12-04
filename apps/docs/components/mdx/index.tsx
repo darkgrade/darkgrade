@@ -39,6 +39,7 @@ import {
 import { CameraFilter, CameraSeries } from './cameras'
 import { CodeBlock } from './code-block'
 import { Mermaid } from './mermaid'
+import { No, Partly, SupportKey, SupportMatrix, Yes } from './support'
 import { CodeGroup, Tab, Tabs } from './tabs'
 
 const local = (href: string) => href.startsWith('/') && !href.startsWith('//')
@@ -569,6 +570,11 @@ export const mdxComponents = {
     AgentSetup,
     CameraFilter,
     CameraSeries,
+    Yes,
+    Partly,
+    No,
+    SupportKey,
+    SupportMatrix,
     Button,
     Hero,
     Persona,

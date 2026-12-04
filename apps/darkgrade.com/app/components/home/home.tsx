@@ -12,10 +12,6 @@ import {
     LINKS,
     MANIFESTO,
     PRINCIPLES,
-    PRODUCTS,
-    PRODUCT_BLOCK,
-    QUESTIONS,
-    RENAMED,
     SLATE as SLATE_PRODUCT,
     STUDIO,
 } from '@/app/components/home/content'
@@ -26,6 +22,7 @@ import { LaptopScreen, SCREEN_WIDTH_PIXELS, transformOnto } from '@/app/componen
 import { between, watch } from '@/app/components/home/motion'
 import { PageTimeline, type TimelineClip, type TimelineControls } from '@/app/components/home/page-timeline'
 import { PrincipleSteps } from '@/app/components/home/principle-steps'
+import { Questions } from '@/app/components/home/questions'
 import { useHeldWords } from '@/app/components/home/rise'
 import { EXCHANGES_KEPT, type Exchange, SlateDesk } from '@/app/components/home/slate-desk'
 import { TitleBlock } from '@/app/components/home/title-block'
@@ -249,86 +246,6 @@ const order = (place: number) => ({ '--rise-order': place }) as React.CSSPropert
 /** A link in running text: underlined, and gold under the pointer. */
 const TEXT_LINK =
     'text-ink underline decoration-ink/30 underline-offset-[5px] transition-colors duration-300 hover:text-gold hover:decoration-gold'
-const BLOCK_EYEBROW = 'font-mono text-[11px] tracking-[.18em] text-ink-52 uppercase'
-const BLOCK_TITLE =
-    'mt-[14px] font-serif text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.06] heading-weight tracking-[-.045em] text-balance'
-
-/** The four products, each named in full and linked to its own page and to where its documentation starts. Plain words that scroll with the page. */
-function ProductBlock() {
-    return (
-        <section id="products" aria-labelledby="products-title" className="border-t border-hair">
-            <div className="shell py-[clamp(56px,9vh,96px)]">
-                <p className={BLOCK_EYEBROW}>{PRODUCT_BLOCK.eyebrow}</p>
-                <h2 id="products-title" className={BLOCK_TITLE}>
-                    {PRODUCT_BLOCK.title}
-                </h2>
-                <ul className="mt-[clamp(28px,5vh,48px)] grid grid-cols-4 gap-x-[clamp(20px,2.6vw,40px)] gap-y-10 max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
-                    {PRODUCTS.map(product => (
-                        <li key={product.name} className="flex flex-col border-t border-hair pt-[18px]">
-                            <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] tracking-[.06em] uppercase">
-                                <span className="text-gold">{product.audience}</span>{' '}
-                                <span className="text-ink-52">{product.category}</span>
-                            </p>
-                            <h3 className="mt-[12px] font-serif text-[1.375rem] leading-[1.15] heading-weight tracking-[-.03em]">
-                                <a href={product.href} className="transition-colors duration-300 hover:text-gold">
-                                    {product.title}
-                                </a>
-                            </h3>
-                            <p className="mt-[10px] flex-1 text-body leading-[1.6] text-ink-66">{product.summary}</p>
-                            <p className="mt-[14px] text-body-sm">
-                                <a href={product.docsHref} className={TEXT_LINK}>
-                                    {product.docsLabel}
-                                </a>
-                            </p>
-                        </li>
-                    ))}
-                </ul>
-                <p className="mt-[clamp(28px,5vh,44px)] flex flex-wrap gap-x-8 gap-y-3 text-body-sm text-ink-66">
-                    <span>{CAMERAS.line}</span>
-                    {PRODUCT_BLOCK.more.map(link => (
-                        <a key={link.href} href={link.href} className={TEXT_LINK}>
-                            {link.label}
-                        </a>
-                    ))}
-                </p>
-            </div>
-        </section>
-    )
-}
-
-/** What people ask first, answered in a sentence or two each. */
-function Questions() {
-    return (
-        <section id="questions" aria-labelledby="questions-title" className="border-t border-hair">
-            <div className="shell py-[clamp(56px,9vh,96px)]">
-                <h2 id="questions-title" className={BLOCK_EYEBROW}>
-                    Questions
-                </h2>
-                <div className="mt-[clamp(20px,4vh,36px)] grid grid-cols-2 gap-x-[clamp(28px,5vw,80px)] max-[900px]:grid-cols-1">
-                    {QUESTIONS.map(question => (
-                        <div key={question.ask} className="border-t border-hair py-[clamp(18px,3vh,26px)]">
-                            <h3 className="font-serif text-[1.25rem] leading-[1.2] heading-weight tracking-[-.03em]">
-                                {question.ask}
-                            </h3>
-                            <p className="mt-[10px] max-w-[58ch] text-body leading-[1.65] text-ink-66">
-                                {question.answer}
-                                {question.link && (
-                                    <>
-                                        {' '}
-                                        <a href={question.link.href} className={TEXT_LINK}>
-                                            {question.link.label}
-                                        </a>
-                                    </>
-                                )}
-                            </p>
-                        </div>
-                    ))}
-                </div>
-                <p className="mt-[clamp(18px,3vh,26px)] text-body-sm text-ink-52">{RENAMED}</p>
-            </div>
-        </section>
-    )
-}
 
 /**
  * The home page. One camera that every section moves,
@@ -782,9 +699,8 @@ export function Home() {
 
                 {/* the timeline's place once the footer has pushed it up off the bottom of the window */}
                 <div className="h-[var(--timeline-h)]" />
-                {/* what comes after the film of the page: the products and the questions in plain words, then the footer */}
+                {/* what comes after the film of the page: the questions, opened by the scroll as the principles are, then the footer */}
                 <div ref={footer} className="panel">
-                    <ProductBlock />
                     <Questions />
                     <HomeFooter />
                 </div>

@@ -6,7 +6,7 @@ const EXPERIMENTS = [
 ]
 
 /** This site's own pages below the home page. Each answers at one address: its slash-suffixed form redirects. */
-const PAGES = ['about', 'blog', 'careers', 'changelog', 'press-kit', 'privacy', 'studio', 'mcp', 'cli', 'slate']
+const PAGES = ['about', 'blog', 'careers', 'changelog', 'press-kit', 'privacy']
 
 /** Docs pages that were merged into the camera compatibility page. */
 const MERGED = 'vendor-features|feature-compatibility|sony-wifi-wip'
@@ -76,8 +76,14 @@ const nextConfig = {
                 permanent: true,
             })),
             { source: `/:page(${PAGES.join('|')})/`, destination: '/:page', permanent: true },
-            // The docs' Download button points here. Temporary until there is a download to point at.
-            { source: '/download', destination: '/studio', permanent: false },
+            // The four products' pages are the docs' own: one place to keep current.
+            ...Object.entries({ studio: 'studio', mcp: 'ai', cli: 'cli', slate: 'slate' }).map(([page, docs]) => ({
+                source: `/${page}`,
+                destination: `/docs/${docs}`,
+                permanent: true,
+            })),
+            // Temporary until there is a download to point at.
+            { source: '/download', destination: '/docs/studio', permanent: false },
             // The roadmap page is gone; its address is still linked from outside.
             { source: '/roadmap', destination: '/', permanent: false },
         ]

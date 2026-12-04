@@ -65,18 +65,6 @@ export const CAMERAS = {
 /** The link to the film, in words that say what it shows. */
 export const DEMO = { label: 'Watch the demo: Darkgrade running a camera', href: LINKS.youtube } as const
 
-/** The four products as a block of their own, under the film of the page. */
-export const PRODUCT_BLOCK = {
-    eyebrow: 'Products',
-    title: 'Four ways to run your camera.',
-    /** The links under the four, into the documentation. */
-    more: [
-        { label: CAMERAS.ask, href: DOCS.cameras },
-        { label: 'What is PTP?', href: DOCS.ptp },
-        { label: 'Read the documentation', href: LINKS.docs },
-    ],
-} as const
-
 /** What people ask first, each answered in a sentence or two that stands alone. The answers are the documentation's. */
 export const QUESTIONS: readonly { ask: string; answer: string; link?: { label: string; href: string } }[] = [
     {
@@ -95,7 +83,7 @@ export const QUESTIONS: readonly { ask: string; answer: string; link?: { label: 
     },
     {
         ask: 'Can Claude or Cursor run my camera?',
-        answer: 'Yes. Darkgrade gives Claude, Cursor and any other MCP app a tool for every camera operation, so you ask in your own words and it sets the camera, focuses and shoots. Studio serves the tools with no code; from the next CLI release, so does one command, npx darkgrade mcp.',
+        answer: 'Yes. Darkgrade gives Claude, Cursor and any other MCP app a tool for every camera operation, so you ask in your own words and it sets the camera, focuses and shoots. Studio serves the tools with no code, and so does one command, npx darkgrade mcp.',
         link: { label: 'MCP quickstart for Claude and Cursor', href: DOCS.mcp },
     },
     {
@@ -113,9 +101,6 @@ export const QUESTIONS: readonly { ask: string; answer: string; link?: { label: 
         link: { label: 'Wi-Fi with PTP/IP', href: DOCS.wifi },
     },
 ]
-
-/** The library's earlier name, said once so the two are known to be one. */
-export const RENAMED = 'Slate was previously called Link (@darkgrade/link).'
 
 /** Everyone who has backed the company, the four who led first. `site` is the page where they say so. */
 export const BACKERS = [

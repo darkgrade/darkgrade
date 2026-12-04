@@ -5,7 +5,7 @@ import { join } from 'node:path'
 const ORIGIN = 'https://darkgrade.com'
 
 /** Below the home page, in the order the site names them. Keep equal to PAGES in scripts/dates.ts. */
-const PAGES = ['about', 'careers', 'press-kit', 'privacy', 'studio', 'mcp', 'cli', 'slate']
+const PAGES = ['about', 'careers', 'press-kit', 'privacy']
 
 /** When each page last changed, by path: written by scripts/dates.ts before a build, from git. */
 function dates(): Record<string, string> {
