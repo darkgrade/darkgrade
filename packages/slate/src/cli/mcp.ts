@@ -1,10 +1,11 @@
 import type { Camera } from '@camera/index'
-import { cameraForDevice, describeDevice, onProcessStopRequest, usbId } from '@cli/camera-selection'
+import { cameraForDevice, describeDevice, isNamedCamera, onProcessStopRequest } from '@cli/camera-selection'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { createCameraMcpServer } from '@runtime/mcp'
 import type { OperationFile } from '@runtime/operations'
 import { CameraRuntime, type CameraProvider } from '@runtime/runtime'
 import { killMacCameraDaemons } from '@transport/usb/macos-camera-daemons'
+import { formatUsbDeviceId, type UsbDeviceId } from '@transport/usb/usb-device-id'
 import { mkdir, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { extname, join } from 'node:path'
@@ -22,8 +23,8 @@ const HELD_CAMERA = 'camera'
 const MAC_SERVICE_INTERVAL_MS = 1000
 
 export interface McpCommandOptions {
-    /** `--camera VID:PID`: which device to open when several are attached. */
-    camera?: { vendorId: number; productId: number }
+    /** `--camera VID:PID` or `VID:PID:SERIAL`: which device to open when several are attached. */
+    camera?: UsbDeviceId
     /** `--output`: the folder photos and downloads are saved in. */
     folder?: string
 }
@@ -54,15 +55,12 @@ export function heldCameraProvider(options: McpCommandOptions = {}): CameraProvi
     const open = async (): Promise<Camera> => {
         if (held && connected) return held
         if (!held) {
-            const devices = (await discover()).filter(
-                device =>
-                    !options.camera ||
-                    (device.vendorId === options.camera.vendorId && device.productId === options.camera.productId)
-            )
+            const named = options.camera
+            const devices = (await discover()).filter(device => !named || isNamedCamera(device, named))
             if (!devices.length)
                 throw new Error(
                     options.camera
-                        ? `No camera ${usbId(options.camera)} is attached over USB.`
+                        ? `No camera ${formatUsbDeviceId(options.camera, true)} is attached over USB.`
                         : 'No camera is attached over USB. Connect one, switch it on and set it for computer control.'
                 )
             if (devices.length > 1)

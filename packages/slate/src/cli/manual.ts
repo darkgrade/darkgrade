@@ -46,7 +46,7 @@ export function manualPage(version = 'development'): string {
             ['FORCE_COLOR', 'Any value except 0 keeps colour when output is piped.'],
             ['CI', 'Any value turns the spinner and every question off.'],
             ['DARKGRADE_NO_SPINNER', 'Any value replaces the spinner with one plain line for each step.'],
-            ['DARKGRADE_CAMERA', 'The USB device to use, as VID:PID, when several cameras are attached.'],
+            ['DARKGRADE_CAMERA', 'The USB device to use, as VID:PID or VID:PID:SERIAL, when several cameras are attached.'],
             ['DARKGRADE_HOME', 'The settings folder. The default is ~/.darkgrade, shared with Darkgrade Studio.'],
             ['DARKGRADE_CONTRIBUTIONS, DO_NOT_TRACK', 'DARKGRADE_CONTRIBUTIONS=0 or DO_NOT_TRACK=1 stops sharing whatever the saved preference.'],
             ['DARKGRADE_TELEMETRY_URL', 'The collector origin, for a private deployment.'],

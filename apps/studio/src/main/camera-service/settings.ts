@@ -9,6 +9,7 @@ import {
 } from '@main/camera-service/shared'
 import type { CameraControl, CameraControlName, CameraControls, CameraSettings } from '@shared/ipc'
 import { CAMERA_CONTROL_LABELS, CAMERA_CONTROL_NAMES } from '@shared/ipc'
+import { isNumberSetting } from '@shared/setting-values'
 
 /** The camera service's settings refresh and control writes. Installed on CameraService in camera-service.ts. */
 export interface SettingsOperations {
@@ -93,7 +94,7 @@ export const settingsOperations: SettingsOperations & ThisType<CameraService> = 
             let observed: CameraControlState
             try {
                 observed =
-                    name === 'colorTemperature'
+                    isNumberSetting(name)
                         ? await camera.setControl(name, Number(value))
                         : await camera.setControl(name, value)
             } catch (error) {

@@ -2,11 +2,11 @@
 title: "Sony PTP device property codes"
 seoTitle: "Sony PTP device property codes"
 sidebarTitle: "Sony"
-description: "The 64 Sony PTP device property codes (0x5004–0xe050), with datatype, access and values: CompressionSetting 0x5004, WhiteBalance 0x5005, Aperture 0x5007."
+description: "The 63 Sony PTP device property codes (0x5004–0xe050), with datatype, access and values: CompressionSetting 0x5004, WhiteBalance 0x5005, Aperture 0x5007."
 eyebrow: "For developers"
 ---
 
-The 64 device properties Slate defines for Sony cameras: Sony's own codes, and 9 standard codes Sony gives its own values. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
+The 63 device properties Slate defines for Sony cameras: Sony's own codes, and 9 standard codes Sony gives its own values. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
 
 Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
@@ -18,7 +18,7 @@ sonyPropertyRegistry.CompressionSetting.code // 0x5004
 
 **Other properties** [Standard PTP](/slate/ptp-reference/property-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [Nikon format](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [Nikon shooting](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions)
 
-<Accordion title="All 64 properties">
+<Accordion title="All 63 properties">
 
 | Property | Description |
 | --- | --- |
@@ -85,7 +85,6 @@ sonyPropertyRegistry.CompressionSetting.code // 0x5004
 | [`SetLiveViewEnable`](#setliveviewenable-0xd313) | `0xd313` Set live view enable. When using Live View while connected in "Remote Control with Transfer Mode," it is necessary to enable the feature using this Control Code. |
 | [`FocusPositionCurrentValue`](#focuspositioncurrentvalue-0xe043) | `0xe043` Sony current focus position (0 to 0xFFFF). |
 | [`AudioInputMasterLevel`](#audioinputmasterlevel-0xe050) | `0xe050` Sony audio recording level. |
-| [`Exposure`](#exposure-0x0) | `0x0` Exposure (either metered or manually set). |
 
 </Accordion>
 
@@ -1399,14 +1398,6 @@ Sony audio recording level.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
 **Camera API** [`audioLevel`](/slate/reference/settings-video#audio-level) setting ([Audio level](/functionality/video#audio-level))
-
-## Exposure (`0x0`)
-
-Exposure (either metered or manually set).
-
-**Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read only
-
-Slate defines this name with the placeholder code `0x0`. No camera reports a property with that code, and nothing in Slate reads or writes it.
 
 ## Codes Slate names but does not decode
 

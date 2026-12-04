@@ -24,6 +24,7 @@ import {
 } from '@main/camera-service/shared'
 import { videoOperations, type VideoOperations } from '@main/camera-service/video'
 import { zoomOperations, type ZoomOperations } from '@main/camera-service/zoom'
+import { preferences } from '@main/preferences'
 import { onUsbTransportChanged, swiftLiveViewJpeg } from '@main/usb-experiments'
 import type {
     CameraBattery,
@@ -40,6 +41,7 @@ import type {
 } from '@shared/ipc'
 import { IPC_EVENTS } from '@shared/ipc'
 import { app } from 'electron'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { join } from 'node:path'
 
 /** Studio holds one camera; Slate's runtime queues its work under this identity. */
@@ -78,9 +80,11 @@ export class CameraService {
      * wire, and stopping never waits behind other work.
      */
     readonly runtime: CameraRuntime
+    /** The card file a camera tool asked for by id, for the file the runtime hands back to `saveFile`. */
+    private readonly toolMediaId = new AsyncLocalStorage<string | undefined>()
 
     constructor() {
-        this.downloadDir = join(app.getPath('pictures'), 'Darkgrade Studio')
+        this.downloadDir = preferences.get().downloadDir ?? join(app.getPath('pictures'), 'Darkgrade Studio')
         this.runtime = new CameraRuntime(this.provider(), { surface: 'studio' })
     }
 
@@ -92,6 +96,16 @@ export class CameraService {
             assertAllowed: (_camera, operation) => {
                 if (surfaceOperation(operation)?.readOnly) this.requireCamera()
                 else this.requireCameraForControl()
+            },
+            // A photo or a download a camera tool returns is saved as the window saves its own; frames and previews are not kept.
+            saveFile: async (_camera, { role, name, data }) => {
+                if (role === 'photo') return (await this.savePhoto(name, data)).savedPath
+                if (role !== 'download') return ''
+                // Slate hands a download over as bare bytes: its name on the card is the one to save it under.
+                const filename = (await this.mediaName(this.toolMediaId.getStore())) ?? name
+                const savedPath = await this.saveToDownloadDir(filename, data)
+                this.log('system', `Downloaded ${filename} → ${savedPath}`)
+                return savedPath
             },
             benchmark: () => this.benchmarkNow(),
         }
@@ -125,8 +139,10 @@ export class CameraService {
         }
     }
 
+    /** The folder photos and downloads are saved to, remembered for the next launch. */
     setDownloadDir(dir: string): void {
         this.downloadDir = dir
+        preferences.set({ downloadDir: dir })
         this.broadcastState()
     }
 
@@ -211,10 +227,23 @@ export class CameraService {
         return result
     }
 
-    /** One public Camera operation, as Studio's camera tools call it, through the same runtime. */
+    /**
+     * One public Camera operation, as Studio's camera tools call it, through the same runtime. A
+     * recording a tool starts, or stops while Studio shows one, is followed like the window's own, so
+     * REC and Stop show it.
+     */
     async operation(name: string, input: OperationInput): Promise<OperationReply> {
+        let reply!: OperationReply
+        const mediaId = typeof input.id === 'string' ? input.id : undefined
+        const run = async () =>
+            (reply = await this.toolMediaId.run(mediaId, () => this.runtime.operation(STUDIO_CAMERA, name, input)))
         try {
-            return await this.runtime.operation(STUDIO_CAMERA, name, input)
+            if (name === 'startRecording') await this.followRecordingStart(this.requireCameraForControl(), run)
+            else if (name === 'stopRecording' && this.recording) {
+                await this.followRecordingStop(this.requireCamera(), async () => (await run()).result as { name: string })
+                this.scheduleFilesRefresh()
+            } else await run()
+            return reply
         } catch (error) {
             // Stopping runs outside the queue and never started a reconnect.
             if (!surfaceOperation(name)?.immediate && requiresReconnect(error)) this.scheduleRecovery(error)
@@ -301,6 +330,8 @@ export class CameraService {
     filesRefreshRunning = false
 
     thumbnailCache = new Map<string, Uint8Array>()
+    /** Card file names by Slate media id, from the latest card list. */
+    mediaNames = new Map<string, string>()
 
     // ---------------------------------------------------------------- preview
 

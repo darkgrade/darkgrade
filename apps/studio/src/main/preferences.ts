@@ -16,6 +16,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     depthModelSize: DEFAULT_DEPTH_MODEL_SIZE,
     windowMaterial: 'sidebar',
     dimWhenInactive: true,
+    downloadDir: null,
 }
 
 /** Studio's settings, kept as JSON in Application Support and read once at launch. */

@@ -84,20 +84,22 @@ Only one program can hold a camera's USB connection. Before you connect, close o
 ## Prepare your computer
 
 <AccordionGroup>
-  <Accordion title="macOS: stop the system's camera service">
-    macOS starts its own camera service the moment a camera is plugged in (`ptpcamerad`; `PTPCamera` on older versions; `mscamerad` for cameras in mass-storage mode). It claims the camera's USB interface, so `connect()` fails with an access or busy error.
+  <Accordion title="macOS: the system's camera service">
+    macOS starts its own camera service the moment a camera is plugged in (`ptpcamerad`; `PTPCamera` on older versions; `mscamerad` for cameras in mass-storage mode). It claims the camera's USB interface, so another program finds the camera busy.
 
-    For a one-off script, stop the service from a shell and run the script straight away:
+    Over USB, `connect()` stops that service for you. macOS starts it again, so Slate stops it again about once a second until you disconnect. There is nothing to run first.
 
-    ```bash
-    killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null
-    node first-photo.mts
-    ```
-
-    macOS starts the service again, so a program that keeps or reopens a camera stops it from code. [`killMacCameraDaemons()`](/slate/reference/entry-points#darkgradeslateruntime) stops the ones that are running and returns their names. Repeat it about once a second for as long as you use the camera:
+    To leave the service alone, turn this off when you make the camera:
 
     ```typescript
     import { Camera } from '@darkgrade/slate'
+
+    const camera = new Camera({ stopMacCameraDaemons: false })
+    ```
+
+    Slate stops the service only for the USB connection it opens itself. It does not when you pass a `transport` or a `usb` of your own, and never over Wi-Fi. With your own USB transport, stop the service from code: [`killMacCameraDaemons()`](/slate/reference/entry-points#darkgradeslateruntime) stops the ones that are running and returns their names. Repeat it about once a second for as long as you use the camera:
+
+    ```typescript
     import {
         killMacCameraDaemons,
     } from '@darkgrade/slate/runtime'
@@ -108,17 +110,11 @@ Only one program can hold a camera's USB connection. Before you connect, close o
         () => void killMacCameraDaemons(),
         1_000,
     )
-    const camera = new Camera()
-    try {
-        await camera.connect()
-        // ... use the camera ...
-    } finally {
-        clearInterval(keepFree)
-        await camera.disconnect()
-    }
+    // ... connect and use the camera, then:
+    clearInterval(keepFree)
     ```
 
-    [Studio](/studio) does this for you while it runs. The exact messages this produces, and the fix in each product, are in [Error messages](/overview/errors).
+    [Studio](/studio) and the [CLI](/cli) stop the service the same way while they hold a camera. The exact messages this produces, and the fix in each product, are in [Error messages](/overview/errors).
   </Accordion>
   <Accordion title="Linux: USB permission">
     Your user needs permission to open the camera's USB device. Grant it with a udev rule for your camera maker's USB vendor ID (Sony `054c`, Canon `04a9`, Nikon `04b0`). Save this as `/etc/udev/rules.d/70-camera.rules`:

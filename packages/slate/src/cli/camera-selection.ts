@@ -1,7 +1,7 @@
 import type { DiscoveredCamera } from '@camera/driver'
 import type { Camera, CameraOptions } from '@camera/index'
 import { getVendorName } from '@ptp/definitions/vendor-ids'
-import { formatUsbDeviceId, parseUsbDeviceId } from '@transport/usb/usb-device-id'
+import { formatUsbDeviceId, parseUsbDeviceId, type UsbDeviceId } from '@transport/usb/usb-device-id'
 import { vendorEntry, vendorTable } from '@vendors/vendors'
 
 /*
@@ -9,11 +9,18 @@ import { vendorEntry, vendorTable } from '@vendors/vendors'
  * connection help, the stop signal.
  */
 
-export function parseCameraId(text: string): { vendorId: number; productId: number } {
-    const id = parseUsbDeviceId(text)
-    if (!id) throw new Error(`"${text}" is not a USB id such as 054c:0e78`)
+/** `VID:PID`, or `VID:PID:SERIAL` to name one of two bodies of the same model. */
+export function parseCameraId(text: string): UsbDeviceId {
+    const id = parseUsbDeviceId(text, true)
+    if (!id) throw new Error(`"${text}" is not a USB id such as 054c:0e78 or 054c:0e78:SERIAL`)
     return id
 }
+
+/** Whether a discovered device is the one `--camera` or DARKGRADE_CAMERA named. */
+export const isNamedCamera = (device: DiscoveredCamera, named: UsbDeviceId) =>
+    device.vendorId === named.vendorId &&
+    device.productId === named.productId &&
+    (named.serialNumber === undefined || device.serialNumber === named.serialNumber)
 
 /** A Camera for one discovered USB device, logging nothing to the terminal. */
 export async function cameraForDevice(device: DiscoveredCamera, options: CameraOptions = {}): Promise<Camera> {
@@ -33,6 +40,10 @@ export function onProcessStopRequest(request: () => void): () => void {
 }
 
 export const usbId = (device: { vendorId: number; productId: number }) => formatUsbDeviceId(device)
+
+/** The id to pass to `--camera` for one of `devices`: with its serial number when another has the same VID:PID. */
+const cameraFlagId = (device: DiscoveredCamera, devices: readonly DiscoveredCamera[]) =>
+    formatUsbDeviceId(device, devices.some(other => other !== device && usbId(other) === usbId(device)))
 
 export const describeDevice = (device: DiscoveredCamera) =>
     `${device.model ?? getVendorName(device.vendorId)} (${usbId(device)})`
@@ -61,7 +72,7 @@ export function selectBenchmarkCamera(
     return {
         message: [
             'Several cameras are attached. Choose one with --camera VID:PID:',
-            ...devices.map(device => `  ${command} --camera ${usbId(device)}   # ${describeDevice(device)}`),
+            ...devices.map(device => `  ${command} --camera ${cameraFlagId(device, devices)}   # ${describeDevice(device)}`),
         ].join('\n'),
     }
 }
@@ -78,6 +89,22 @@ export async function chooseCameraDevice(
     if ('device' in selection) return selection.device
     report(selection.message)
     return undefined
+}
+
+/**
+ * Rethrows a failed open. When the camera was named by `--camera` or DARKGRADE_CAMERA and is not attached
+ * in PTP mode, the error says so and carries the connection help that a command without `--camera` prints.
+ */
+export async function namedCameraError(
+    named: UsbDeviceId | undefined,
+    error: unknown,
+    discover: () => Promise<DiscoveredCamera[]>
+): Promise<never> {
+    const ready = named && (await discover().catch(() => undefined))
+    if (!named || !ready || ready.some(device => isNamedCamera(device, named))) throw error
+    const reason = error instanceof Error ? error.message : String(error)
+    const first = `Camera ${formatUsbDeviceId(named, true)} is not attached in PTP mode (${reason}).`
+    throw new Error([first, connectionHelp].join('\n'), { cause: error })
 }
 
 /** What the one-camera commands open the attached camera with. */

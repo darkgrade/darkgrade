@@ -650,8 +650,6 @@ export const GainControlSetting = sonyProperty(0xd01c, 'GainControlSetting', 'IS
     { value: 2, name: 'Manual', description: 'Manually selected ISO sensitivity' },
 ]))
 
-export const Exposure = sonyProperty(0x0000, 'Exposure', 'Exposure (either metered or manually set)', INT16, 'Get', baseCodecs.int16)
-
 export const MeteredExposure = sonyProperty(
     0xd1b5, 'MeteredExposure', 'AKA Metered Manual Level - Get the metered manual level.', INT16, 'GetSet',
     (registry: PTPRegistry) => new ExposureValueCodec(registry)
@@ -1234,7 +1232,6 @@ export const sonyPropertyRegistry = {
     ZoomSpeed,
     ZoomSetting,
     ZoomTypeStatus,
-    Exposure,
     MeteredExposure,
     ExposureCompensation,
     ExposureBiasCompensation,

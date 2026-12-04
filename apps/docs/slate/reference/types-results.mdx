@@ -16,7 +16,7 @@ import type { Photo, RecoveryReport } from '@darkgrade/slate'
 
 | Group | Types |
 | --- | --- |
-| [Results](#results) | [`FocusNudge`](#focusnudge) [`FocusResult`](#focusresult) [`CardPhoto`](#cardphoto) [`ComputerPhoto`](#computerphoto) [`Photo`](#photo) [`Clip`](#clip) [`FocusFrame`](#focusframe) [`LiveViewFrame`](#liveviewframe) [`LiveViewOverlay`](#liveviewoverlay) [`CardStatus`](#cardstatus) [`MediaItem`](#mediaitem) [`Battery`](#battery) [`CameraInfo`](#camerainfo) [`DiscoveredCamera`](#discoveredcamera) [`RecoveryReport`](#recoveryreport) |
+| [Results](#results) | [`FocusNudge`](#focusnudge) [`FocusResult`](#focusresult) [`CardPhoto`](#cardphoto) [`ComputerPhoto`](#computerphoto) [`Photo`](#photo) [`Clip`](#clip) [`FocusFrame`](#focusframe) [`LiveViewFrame`](#liveviewframe) [`LiveViewOverlay`](#liveviewoverlay) [`CameraOperationName`](#cameraoperationname) [`CardStatus`](#cardstatus) [`MediaItem`](#mediaitem) [`Battery`](#battery) [`CameraInfo`](#camerainfo) [`DiscoveredCamera`](#discoveredcamera) [`RecoveryReport`](#recoveryreport) |
 | [Recovery](#recovery) | [`CameraRecoveryOptions`](#camerarecoveryoptions) [`CameraRecoveryReport`](#camerarecoveryreport) [`CameraRecoveryStep`](#camerarecoverystep) |
 
 ## Results
@@ -318,6 +318,22 @@ A PNG with transparency, the size of the camera's display.
 </ResponseField>
 
 </Expandable>
+
+### CameraOperationName
+
+A public Camera method, by name.
+
+```typescript
+type CameraOperationName = Extract<keyof Camera, string>
+```
+
+<Accordion title="Every value (92)">
+
+`getAperture` `getShutterSpeed` `getIso` `getExposureMode` `getExposureCompensation` `getMeteringMode` `getPhotoVideoMode` `getDriveMode` `getWhiteBalance` `getColorTemperature` `getPictureStyle` `getPictureProfile` `getFocusMode` `getFocusArea` `getSubjectDetection` `getContinuousAutofocus` `getImageStabilization` `getAudioLevel` `getShutterType` `getDetectionSubject` `getEyeSelection` `getPhotoFormat` `getPhotoSize` `getAspectRatio` `getJpegQuality` `getRawCompression` `getFlashMode` `getVideoFormat` `getVideoQuality` `getFrameRate` `getAudioRecording` `getDigitalZoom` `getLiveViewQuality` `setAperture` `setShutterSpeed` `setIso` `setExposureMode` `setExposureCompensation` `setMeteringMode` `setPhotoVideoMode` `setDriveMode` `setWhiteBalance` `setColorTemperature` `setPictureStyle` `setPictureProfile` `setFocusMode` `setFocusArea` `setSubjectDetection` `setContinuousAutofocus` `setImageStabilization` `setAudioLevel` `setShutterType` `setDetectionSubject` `setEyeSelection` `setPhotoFormat` `setPhotoSize` `setAspectRatio` `setJpegQuality` `setRawCompression` `setFlashMode` `setVideoFormat` `setVideoQuality` `setFrameRate` `setAudioRecording` `setDigitalZoom` `setLiveViewQuality` `off` `on` `connect` `getInfo` `recover` `disconnect` `getCapabilities` `setControl` `autofocus` `setFocusPoint` `resetFocusPoint` `nudgeFocus` `zoomTo` `startZoom` `stopZoom` `takePhoto` `getLiveViewFrame` `getRecordingState` `startRecording` `stopRecording` `getCardStatus` `listMedia` `getMediaPreview` `downloadMedia` `getBattery` `setClock`
+
+</Accordion>
+
+Uses [`Camera`](/slate/getting_started/camera).
 
 ### CardStatus
 

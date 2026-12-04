@@ -46,7 +46,7 @@ export const globalFlags: readonly FlagDefinition[] = [
     { name: 'version', short: 'V', summary: 'Print the version' },
     { name: 'quiet', short: 'q', summary: 'Print results only, no progress' },
     { name: 'no-color', summary: 'Plain text; NO_COLOR does the same' },
-    { name: 'no-input', summary: 'Never ask a question; fail and name the missing flag instead' },
+    { name: 'no-input', summary: 'Never ask a question; commands run as they do when piped' },
     { name: 'no-progress', summary: 'No spinner; one plain line for each step' },
 ]
 
@@ -54,7 +54,7 @@ const json: FlagDefinition = { name: 'json', summary: 'Print the result as one J
 const camera: FlagDefinition = {
     name: 'camera',
     value: 'VID:PID',
-    summary: 'Use this USB device; DARKGRADE_CAMERA does the same',
+    summary: 'Use this USB device (VID:PID:SERIAL names one of two alike); DARKGRADE_CAMERA does the same',
 }
 
 const telemetry: CommandDefinition = {

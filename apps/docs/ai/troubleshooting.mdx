@@ -103,7 +103,7 @@ http://127.0.0.1:7461/mcp
 
 ## A tool fails
 
-Claude shows you the error's sentence. Match it here. `…` stands for the name of a setting or operation. An entry with two sentences lists both wordings of the same failure.
+Claude shows you the error's sentence. Match it here. `…` stands for the name of a setting or operation. An entry with two sentences lists both wordings of the same failure. For a setting that can't be set, the first is how `darkgrade mcp` and your own server word it, and the second is how Studio words it: by the setting's label, with its choices.
 
 - `No camera is connected`<br/>`No camera is attached over USB`
 
@@ -149,7 +149,7 @@ Claude shows you the error's sentence. Match it here. `…` stands for the name 
 | Claude keeps asking permission | That is your app's setting for tools that change something. Allow the read-only tools permanently and keep prompts for the rest. See [Which tools change the camera](/ai/results#which-tools-change-the-camera). |
 | Claude sets a value the camera refuses | Ask it to read the camera's choices first: “check what ISO values this camera offers, then set the closest to 640.” |
 | Claude took a photo you didn't ask for | Say so at the start: “don't shoot or record until I say.” Keep the permission prompt on for `camera_take_photo` and `camera_start_recording`. |
-| Claude says a download worked but there is no file | Through Studio, `camera_download_media` doesn't save the file. [Download in Studio's window](/studio/card#download-files). Served by `darkgrade mcp`, the file is in `Pictures/Darkgrade` in your home folder. |
+| You can't find a file Claude downloaded | The tool's reply names the path. Through Studio, the file is in Studio's [download folder](/studio/card#choose-where-downloads-go): **Darkgrade Studio** in your Pictures folder, unless you chose another. Served by `darkgrade mcp`, it is in `Pictures/Darkgrade` in your home folder. |
 | “Record ten seconds” ran long or short | Claude has no stopwatch. Say “roll” and “cut” yourself. |
 
 ## The camera itself

@@ -1,5 +1,6 @@
 import type { CameraCapabilities, CameraControlState, FocusResult } from '@darkgrade/slate'
 import { CameraService } from '@main/camera-service'
+import { FOCUS_NOT_ACQUIRED } from '@shared/ipc'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { getPath: () => '/tmp', getPathForFile: () => '/tmp' } }))
@@ -108,14 +109,22 @@ describe('Studio focus', () => {
         const { service, camera, order } = await connectedFixture(initial)
         const reads = camera.getCapabilities.mock.calls.length
         await service.focusAt(0.25, 0.75)
-        expect(camera.setFocusPoint).toHaveBeenCalledWith(0.25, 0.75)
+        expect(camera.setFocusPoint).toHaveBeenCalledWith(0.25, 0.75, { autofocus: false })
         expect(camera.getCapabilities.mock.calls.length > reads).toBe(rereadsSettings)
         // The panel shows what the camera now uses.
         expect(service.getState().controls?.focusArea?.value).toBe(focusArea)
         await service.focus()
         await service.focus()
         expect(camera.resetFocusPoint).not.toHaveBeenCalled()
-        expect(order).toEqual(['setFocusPoint', 'autofocus', 'autofocus'])
+        expect(order).toEqual(['setFocusPoint', 'autofocus', 'autofocus', 'autofocus'])
+    })
+
+    it('a click says whether the camera locked focus at the point, never Focused when it did not', async () => {
+        expect(await (await connectedFixture({ result: 'acquired' })).service.focusAt(0.5, 0.5)).toBe('Focused')
+        expect(await (await connectedFixture({ result: 'unknown' })).service.focusAt(0.5, 0.5)).toBe('Autofocus complete')
+        const { service, order } = await connectedFixture({ result: 'not-acquired' })
+        expect(await service.focusAt(0.5, 0.5)).toBe(FOCUS_NOT_ACQUIRED)
+        expect(order).toEqual(['setFocusPoint', 'autofocus'])
     })
 
     it('offers click-to-focus only when Slate says a focus point can be placed', async () => {

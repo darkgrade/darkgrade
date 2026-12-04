@@ -8,7 +8,9 @@ export interface TakeCamera {
 }
 /** stopRequestedAt precedes the first adapter stop attempt; stoppedAt includes card finalization/media discovery. */
 export interface TakeCameraState {camera:string;state:'preparing'|'ready'|'recording'|'stopping'|'stopped'|'collected'|'error'|'uncertain';recordingConfirmed?:boolean;startedAt?:string;stopRequestedAt?:string;stoppedAt?:string;evidence?:string;error?:string;warning?:string;media:TakeMedia[];transferredBytes?:number;totalBytes?:number;transferRecovery?:string}
-export interface VideoTakeState {id:string;name:string;stage:'preparing'|'armed'|'recording'|'stopping'|'review'|'collecting'|'complete'|'attention';createdAt:string;maximumMinutes:number;error?:string;stopRequested?:boolean;startedAt?:string;stoppedAt?:string;startSkewMilliseconds?:number;cameras:TakeCameraState[]}
+export interface VideoTakeState {id:string;name:string;stage:'preparing'|'armed'|'recording'|'stopping'|'review'|'collecting'|'complete'|'attention';createdAt:string;maximumMinutes:number;error?:string;stopRequested?:boolean;startedAt?:string;stoppedAt?:string;startSkewMilliseconds?:number;
+    /** True once the take ran for `maximumMinutes` and was stopped by its safety stop rather than by the caller. */
+    safetyStopped?:boolean;cameras:TakeCameraState[]}
 const message=(error:unknown)=>error instanceof Error?error.message:String(error)
 function matchesOriginalMedia(original:TakeMedia[],files:TakeMedia[]):boolean {
     if(!Array.isArray(files)||files.length!==original.length)return false
@@ -22,7 +24,11 @@ function matchesOriginalMedia(original:TakeMedia[],files:TakeMedia[]):boolean {
 
 /**
  * Device-independent take lifecycle shared by applications and MCP. No framesync is implied.
- * `maximumMinutes` is advisory: it is checked and kept in `state.maximumMinutes`, but no timer runs, so the caller calls `stop()` when it elapses.
+ * `maximumMinutes` is the safety stop: once every camera records, a timer runs that long and then stops the take as
+ * `stop()` does (marking `state.safetyStopped`). It ends when the last camera stops and never keeps the process alive.
+ * A camera whose stop then fails stays `uncertain` with the take in `attention`, as after any failed stop: it is not retried.
+ * `collect()` completes a take when every camera that recorded has its clips; one that recorded but reported no clip
+ * keeps the take in `attention`, and one that never started has nothing to collect.
  */
 export class VideoTake {
     readonly state:VideoTakeState
@@ -30,6 +36,7 @@ export class VideoTake {
     private starting=false
     private stopRequested=false
     private attempted=new Set<string>()
+    private safetyStop?:ReturnType<typeof setTimeout>
     constructor(id:string,name:string,private readonly devices:Map<string,TakeCamera>,maximumMinutes=30,private readonly publish:(state:VideoTakeState)=>void=()=>{}){
         if(!id||!devices.size||devices.size>64||!Number.isFinite(maximumMinutes)||maximumMinutes<1||maximumMinutes>120)throw new Error('Choose 1–64 cameras and a safety stop of 1–120 minutes')
         this.state={id,name:name.trim().slice(0,100)||'Untitled take',stage:'preparing',createdAt:new Date().toISOString(),maximumMinutes,cameras:[...devices.keys()].map(camera=>({camera,state:'preparing',media:[]}))}
@@ -76,15 +83,23 @@ export class VideoTake {
             }))
             if(this.stopRequested||this.state.cameras.some(camera=>camera.state!=='recording')){await this.stopAttempted();this.state.stage=this.stopRequested&&!this.attempted.size?'review':'attention';await this.closeIdle();this.changed();return this.state}
             const times=this.state.cameras.map(camera=>Date.parse(camera.startedAt!))
-            this.state.stage='recording';this.state.startedAt=new Date(Math.min(...times)).toISOString();this.state.startSkewMilliseconds=Math.max(...times)-Math.min(...times);this.changed();return this.state
+            this.state.stage='recording';this.state.startedAt=new Date(Math.min(...times)).toISOString();this.state.startSkewMilliseconds=Math.max(...times)-Math.min(...times)
+            this.safetyStop=setTimeout(()=>void this.stopAtMaximum(),this.state.maximumMinutes*60000);this.safetyStop.unref?.()
+            this.changed();return this.state
         }finally{this.busy=false}
+    }
+    /** The safety stop: the same path as stop(). An operation already running is told to stop everything when it ends. */
+    private async stopAtMaximum(){
+        if(!this.attempted.size)return
+        this.state.safetyStopped=true;this.requestStop()
+        if(!this.busy)await this.stop().catch(()=>undefined)
     }
     private async stopAttempted(){
         await Promise.all(this.state.cameras.filter(state=>this.attempted.has(state.camera)).map(async state=>{await this.stopOne(state);this.changed()}))
         this.state.stoppedAt=new Date().toISOString()
     }
     private async stopOne(state:TakeCameraState){
-        try{state.stopRequestedAt??=new Date().toISOString();this.changed();const result=await this.devices.get(state.camera)!.stop();if(!result.stopped)throw new Error('Camera did not confirm recording stopped');state.state='stopped';state.media=structuredClone(result.media);state.warning=result.warning;state.stoppedAt=new Date().toISOString();delete state.error;this.attempted.delete(state.camera)}
+        try{state.stopRequestedAt??=new Date().toISOString();this.changed();const result=await this.devices.get(state.camera)!.stop();if(!result.stopped)throw new Error('Camera did not confirm recording stopped');state.state='stopped';state.media=structuredClone(result.media);state.warning=result.warning;state.stoppedAt=new Date().toISOString();delete state.error;this.attempted.delete(state.camera);if(!this.attempted.size)clearTimeout(this.safetyStop)}
         catch(error){state.state='uncertain';state.error=message(error)}
     }
     /** Stop one camera while the remaining cameras continue their take. */
@@ -120,7 +135,8 @@ export class VideoTake {
         try{
             // Limit simultaneous large transfers and make retries camera-specific.
             for(const state of this.state.cameras){
-                if(state.state==='collected'||!state.media.length)continue
+                if(state.state==='collected')continue
+                if(!state.media.length){if(state.startedAt)state.error='The camera recorded but reported no clip to collect';continue}
                 try{
                     delete state.error
                     const original=structuredClone(state.media)
@@ -145,7 +161,8 @@ export class VideoTake {
                 }
                 this.changed()
             }
-            this.state.stage=this.state.cameras.every(camera=>camera.state==='collected')?'complete':'attention';this.changed();return this.state
+            // A camera that never started recording has nothing to collect; one that recorded must have its clips.
+            this.state.stage=this.state.cameras.every(camera=>camera.state==='collected'||(camera.state==='stopped'&&!camera.startedAt&&!camera.media.length))?'complete':'attention';this.changed();return this.state
         }finally{await this.closeIdle();this.busy=false}
     }
     private async releasePreparedCameras(){

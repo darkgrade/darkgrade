@@ -57,12 +57,7 @@ Slate (`@darkgrade/slate`) is a TypeScript library that controls Sony, Canon and
 
     The camera focuses, fires, and the photo lands next to your script under the camera's own file name, such as `DSC01234.JPG`.
 
-    On macOS, the system claims a camera as soon as it is plugged in, and `connect()` fails with an access or busy error. Stop its camera service, then run the script straight away:
-
-    ```bash
-    killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null
-    node first-photo.mts
-    ```
+    On macOS, the system claims a camera as soon as it is plugged in. `connect()` stops the system's camera service for you and keeps it stopped until you disconnect.
   </Step>
 </Steps>
 

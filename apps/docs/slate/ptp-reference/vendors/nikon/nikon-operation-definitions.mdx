@@ -1,12 +1,12 @@
 ---
 title: "Nikon PTP operation codes"
-seoTitle: "Nikon PTP operation codes"
+seoTitle: "Nikon PTP operation codes (0x90c0–0x9464)"
 sidebarTitle: "Nikon"
-description: "The 35 Nikon PTP operation codes (0x90c0–0xd054), with parameters and data phase: InitiateCaptureRecInSdram 0x90c0, AfDrive 0x90c1, ChangeCameraMode 0x90c2."
+description: "The 34 Nikon PTP operation codes (0x90c0–0x9464), with parameters and data phase: InitiateCaptureRecInSdram 0x90c0, AfDrive 0x90c1, ChangeCameraMode 0x90c2."
 eyebrow: "For developers"
 ---
 
-The 35 operations Slate defines for Nikon cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
+The 34 operations Slate defines for Nikon cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
 
 [`Camera`](/slate/getting_started/camera) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
@@ -18,7 +18,7 @@ nikonOperationRegistry.InitiateCaptureRecInSdram.code // 0x90c0
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
 
-<Accordion title="All 35 operations">
+<Accordion title="All 34 operations">
 
 | Operation | Description |
 | --- | --- |
@@ -56,7 +56,6 @@ nikonOperationRegistry.InitiateCaptureRecInSdram.code // 0x90c0
 | [`GetDevicePropValueEx`](#getdevicepropvalueex-0x943b) | `0x943b` Get device property value (4-byte extension). |
 | [`SetDevicePropValueEx`](#setdevicepropvalueex-0x943c) | `0x943c` Set device property value (4-byte extension). |
 | [`PowerZoomDrive`](#powerzoomdrive-0x9464) | `0x9464` Start or stop power zoom on a power-zoom lens. |
-| [`ISOAutoControl`](#isoautocontrol-0xd054) | `0xd054` ISO sensitivity settings – Auto ISO sensitivity control. |
 
 </Accordion>
 
@@ -509,18 +508,3 @@ Start or stop power zoom on a power-zoom lens.
 | `Action`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0 stop, 1 start. |
 | `Direction`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 1 wide, 2 tele. |
 | `Speed`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0 slow to 10 fast. |
-
-## ISOAutoControl (`0xd054`)
-
-ISO sensitivity settings – Auto ISO sensitivity control.
-
-**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
-
-**Also known as** [`PTP_DPC_NIKON_ISOAuto`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2397) in libgphoto2
-
-**Values**
-
-| Value | Name |
-| --- | --- |
-| `0x00` | `OFF` Auto ISO control disabled. |
-| `0x01` | `ON` Auto ISO control enabled. |

@@ -301,7 +301,7 @@ function definitionSources(): Omit<DefinitionPage, 'entries' | 'href' | 'title'>
     return sources
 }
 
-/** A definition is rendered as what it is: Nikon keeps one property (ISOAutoControl) in its operations file. */
+/** A definition is rendered as what it is, whatever file it is kept in. */
 function shapeKind(def: any): Kind | undefined {
     if (typeof def.dataDirection === 'string') return 'operation'
     if (typeof def.datatype === 'number' && typeof def.access === 'string') return 'property'
@@ -549,9 +549,6 @@ async function main() {
             const id = slug(heading)
             page.entries.push({ def, kind: shapeKind(def) ?? page.kind, brand: page.brand, page, heading, id, href: `${page.href}#${id}` })
         }
-        // A property with the placeholder code 0x0 is one no camera reports: it goes last, under the same heading and id.
-        const placeholder = (entry: Entry) => entry.kind === 'property' && entry.def.code === 0
-        page.entries.sort((a, b) => Number(placeholder(a)) - Number(placeholder(b)))
     }
     const allEntries = pages.flatMap(page => page.entries)
     /** Every definition of one number. A vendor code means something else on each maker's cameras. */
@@ -564,7 +561,7 @@ async function main() {
     /** An entry's names elsewhere: the hand-kept ones first, then libgphoto2's for the same kind, maker and code. */
     const aliasesOf = (entry: Entry): PtpAlias[] => {
         const kept = PTP_NOTES[`${entry.brand}:${entry.kind}:${entry.def.name}`]?.aliases ?? []
-        const joined = entry.def.code === 0 ? undefined : libgphoto2Alias(libgphoto2.names, entry.brand, entry.kind, entry.def.code)
+        const joined = libgphoto2Alias(libgphoto2.names, entry.brand, entry.kind, entry.def.code)
         return joined && !kept.some(alias => alias.name === joined.name) ? [...kept, joined] : kept
     }
     const standard = (kind: Kind, match: (def: any) => boolean) => allEntries.find(entry => entry.kind === kind && entry.brand === 'ptp' && match(entry.def))
@@ -728,13 +725,11 @@ async function main() {
         }
     }
     interface Term { name: string; kind: string; protocol: Record<string, readonly string[]>; serves?: string }
-    /** The vocabulary names two Canon definitions as Canon's SDK does; the definitions carry Slate's names. */
-    const VOCABULARY_NAMES: Record<string, string> = { 'canon:UTCTime': 'canon:CanonUtcTime', 'canon:DriveLensEvf': 'canon:CanonDriveLens' }
     const users = new Map<string, Term[]>()
     for (const term of cameraVocabulary() as Term[])
         for (const [namespace, names] of Object.entries(term.protocol))
             for (const name of names) {
-                const key = VOCABULARY_NAMES[`${namespace}:${name}`] ?? `${namespace}:${name}`
+                const key = `${namespace}:${name}`
                 users.set(key, [...(users.get(key) ?? []), term])
             }
     const matched = new Set<string>()
@@ -849,7 +844,7 @@ async function main() {
         }
         // The same number on another maker's cameras: a trace shows only the number, so say what else it can be.
         const elsewhere =
-            brand === 'ptp' || def.code === 0
+            brand === 'ptp'
                 ? []
                 : (byCode.get(def.code) ?? []).filter(other => other.brand !== brand && other.brand !== 'ptp')
         if (elsewhere.length)
@@ -857,8 +852,6 @@ async function main() {
         const aliases = aliasesOf(entry)
         if (aliases.length)
             out += `${KEEP}**Also known as** ${aliases.map(alias => `[\`${alias.name}\`](${alias.href}) in ${alias.where}`).join(', ')}\n\n`
-        if (kind === 'property' && def.code === 0)
-            out += `Slate defines this name with the placeholder code \`0x0\`. No camera reports a property with that code, and nothing in Slate reads or writes it.\n\n`
         return out + details
     }
 
@@ -872,9 +865,9 @@ async function main() {
         'nikon:shooting': ' They cover exposure, white balance, focus mode, release mode and bracketing, Picture Control and the card slots, for photo and video.',
         'nikon:format': ' They cover the video file type and frame size, tone mode, subject detection, image area, vibration reduction, microphone level, Hi-Res Zoom and live-view size.',
     }
-    /** The codes on a page, lowest and highest, leaving out the placeholder `0x0`. */
+    /** The codes on a page, lowest and highest. */
     function span(page: DefinitionPage): { low: number; high: number; oneBlock: boolean } {
-        const codes = page.entries.map(entry => entry.def.code).filter(code => code !== 0)
+        const codes = page.entries.map(entry => entry.def.code)
         const low = Math.min(...codes)
         const high = Math.max(...codes)
         return { low, high, oneBlock: low >> 12 === high >> 12 }

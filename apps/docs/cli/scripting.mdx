@@ -9,14 +9,6 @@ Put your camera in a shell script, a cron job or a home automation with the Dark
 
 The recipes use the `darkgrade` command from a [global install](/cli/install#run-or-install) and [`jq`](https://jqlang.org) to read JSON. With `npx`, write `npx darkgrade` instead. They run in bash and zsh.
 
-<Note>
-  On a Mac, the system's camera service takes the camera back between commands. Every recipe here needs this line before each `darkgrade camera` line on a Mac ([why](/cli/install#if-a-ready-camera-will-not-open)). The timelapse script below shows where it goes:
-
-  ```bash
-  killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null || true
-  ```
-</Note>
-
 ## A timelapse from cron
 
 The computer is the intervalometer: cron takes one frame a minute, copied to this computer under the camera's own file name, with a log of every frame.
@@ -28,8 +20,6 @@ set -euo pipefail
 mkdir -p "$HOME/timelapse"
 cd "$HOME/timelapse"
 exec 2>> errors.log
-# macOS only: free the camera from the system's camera service
-killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null || true
 darkgrade camera take-photo --destination computer --no-autofocus --json \
   >> frames.jsonl
 ```
@@ -262,7 +252,7 @@ for id in $(darkgrade cameras --json |
 done
 ```
 
-The id names a model, so this works when the cameras are different models.
+The id names a model, so this works when the cameras are different models. For two of the same model, name each by `VID:PID:SERIAL`, with the `serialNumber` that `cameras --json` reports.
 
 ## Handle failures
 

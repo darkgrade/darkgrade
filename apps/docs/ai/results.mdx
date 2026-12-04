@@ -33,11 +33,15 @@ File bytes never travel inside the JSON. Where a result holds a file, the JSON h
 
 What happens to the file itself depends on what serves the tools:
 
-- **Studio** reads it from the camera and does not keep it. A photo is still on the card, unless you asked for the `computerOnly` destination.
+- **Studio** saves it in its download folder: **Darkgrade Studio** in your Pictures folder, unless you [chose another](/studio/card#choose-where-downloads-go). The result's `savedTo` list has the path. A file of the same name is kept: the new one is numbered, such as `DSC01234 (2).JPG`.
 - **`npx darkgrade mcp`** saves it in `Pictures/Darkgrade` in your home folder, or the folder given with [`--output`](/cli/mcp#flags), with the path in the result's `files` list. Nothing is overwritten.
 - **Your own process** saves it wherever your [`saveFile`](/ai/server#save-photos-and-downloads) puts it, with the path in the result's `files` list. Without `saveFile`, it is not kept.
 
-Served by `darkgrade mcp` or your own process, the text is `{ "result": …, "files": [ … ] }`: the result, and one entry per file with its `role` (`photo`, `frame`, `overlay`, `preview` or `download`), `name`, `mimeType`, `bytes` and, when saved, `path`. Ask `camera_get_live_view_frame` for `overlay` and your own process also attaches the camera's on-screen display as a second picture. Studio attaches the frame only.
+Served by `darkgrade mcp` or your own process, the text is `{ "result": …, "files": [ … ] }`: the result, and one entry per file with its `role` (`photo`, `frame`, `overlay`, `preview` or `download`), `name`, `mimeType`, `bytes` and, when saved, `path`. Served by Studio, the text is the result itself, with `savedTo` added when a file was saved.
+
+Only a photo sent to the computer (the `computer` or `computerOnly` destination) and a download are files to save. A photo taken to the card alone stays on the card.
+
+Ask `camera_get_live_view_frame` for `overlay` and the camera's on-screen display is attached as a second picture.
 
 </Accordion>
 
@@ -60,9 +64,10 @@ MCP tools carry hints, called annotations, that an app can read.
 
 - **`readOnlyHint`** is `true` for the tools that only read.
 - **`openWorldHint`** is `false` for every tool.
-- **`destructiveHint`** and **`idempotentHint`** are not set by Studio. Your own process sets `destructiveHint` to `true` for `camera_take_photo` and `camera_start_recording` and `false` for the rest, and `idempotentHint` to `true` for the tools that only read.
+- **`destructiveHint`** is `true` for `camera_take_photo` and `camera_start_recording` and `false` for the rest, Studio's own tools included.
+- **`idempotentHint`** is `true` for the tools that only read.
 
-An app that follows the MCP specification treats a tool with no `destructiveHint` as possibly destructive, so through Studio every tool that changes something may prompt, `set_studio_view` included.
+Studio, `darkgrade mcp` and your own process set the same hints on the camera tools.
 
 Studio's Developer Mode tools (`estimate_depth`, `segment_objects`) and its [performance tools](/ai/studio-tools#performance-tools) (`get_performance`, `trace_performance`) only read. On your own process, `camera_discover` only reads, and `camera_connect`, `camera_disconnect`, `camera_recover` and `camera_run_benchmark` count as changes.
 
@@ -73,7 +78,7 @@ Studio's Developer Mode tools (`estimate_depth`, `segment_objects`) and its [per
 - **Approve as you go.** Leave your app's permission prompts on for the tools that change the camera until you trust the session. Allowing the tools that only read is safe at any time.
 - **Say what is off limits.** “Don't take a photo or record until I say” at the start of a conversation holds for the conversation. Studio's instructions already tell the model to shoot, record or download only when you asked.
 - **Watch Studio.** Every change shows in Studio's window as it happens, and you can change a setting there yourself at any time. Tell Claude when you do, so it reads the camera again.
-- **Undo.** Through Studio, ask Claude to “undo that”. [`undo_last_change`](/ai/studio-tools#undo_last_change) puts back the most recent setting change Claude made, and asking again steps further back, through the last 50. It doesn't undo photos, recordings, or a colour temperature or audio level that Claude set to an exact number.
+- **Undo.** Through Studio, ask Claude to “undo that”. [`undo_last_change`](/ai/studio-tools#undo_last_change) puts back the most recent setting change Claude made, and asking again steps further back, through the last 50. It doesn't undo photos or recordings.
 - **Turn it off.** Switch **Let AI apps control the camera** off in Studio's Settings and every tool stops answering.
 
 ## How commands are sent

@@ -7,6 +7,8 @@ import {
     type RecordingCamera,
     type StartRecordingDependencies,
 } from '@cli/recording'
+import { createTerminal } from '@cli/terminal'
+import { streams } from '@tests/fixtures/terminal-streams'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(() => vi.useRealTimers())
@@ -59,6 +61,7 @@ describe('darkgrade camera start-recording', () => {
         expect(parseRecordingDuration('30')).toBe(30_000)
         for (const invalid of ['0s', '500ms', 'ten', '25h', '-1s']) expect(() => parseRecordingDuration(invalid)).toThrow()
         expect(parseCameraId('054C:0F56')).toEqual({ vendorId: 0x054c, productId: 0x0f56 })
+        expect(parseCameraId('054c:0f56:S01:23')).toEqual({ vendorId: 0x054c, productId: 0x0f56, serialNumber: 'S01:23' })
         expect(() => parseCameraId('sony')).toThrow()
     })
 
@@ -72,6 +75,35 @@ describe('darkgrade camera start-recording', () => {
         expect(await result).toBe(0)
         expect(run.calls).toEqual(['connect', 'start', 'stop', 'disconnect'])
         expect(run.printed).toEqual(['Stopped. C0002.MP4 (12.0 MB) is on the card.'])
+        expect(run.progress).toEqual(['Starting to record on ILCE-7M5 (054c:0f56)…', 'Recording for 10s. Ctrl-C stops sooner.', 'Stopping…'])
+    })
+
+    it('prints only the result with --quiet, and still warns when Record was not confirmed', async () => {
+        const quiet = createTerminal({ noColor: true, noInput: true, noProgress: true, quiet: true }, streams().value)
+        const run = harness()
+        const result = runStartRecordingCommand({ json: false }, run.dependencies, quiet)
+        await vi.waitFor(() => expect(run.calls).toEqual(['connect', 'start']))
+        run.interrupt()
+        expect(await result).toBe(0)
+        expect(run.printed).toEqual(['Stopped. C0002.MP4 (12.0 MB) is on the card.'])
+        expect(run.progress).toEqual([])
+        const unconfirmed = harness()
+        unconfirmed.camera.startRecording.mockImplementation(async () => {
+            unconfirmed.setState('unknown')
+            throw new CameraConfirmationError('record_start', 'recording', 'unknown')
+        })
+        expect(await runStartRecordingCommand({ json: false }, unconfirmed.dependencies, quiet)).toBe(1)
+        expect(unconfirmed.progress).toEqual([expect.stringMatching(/^Record was not confirmed/)])
+    })
+
+    it('gives the connection help when the camera --camera names is not in PTP mode', async () => {
+        const run = harness()
+        run.camera.connect.mockRejectedValue(new Error('PTP interface not found'))
+        run.dependencies.discover = async () => []
+        await expect(runStartRecordingCommand({ camera: { vendorId: 0x054c, productId: 0x0f56 }, json: false }, run.dependencies)).rejects.toThrow(
+            /^Camera 054c:0f56 is not attached in PTP mode \(PTP interface not found\)\.\nConnect the camera/
+        )
+        expect(run.camera.startRecording).not.toHaveBeenCalled()
     })
 
     it('stops on Ctrl-C and prints JSON when asked', async () => {

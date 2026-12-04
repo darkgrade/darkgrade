@@ -128,7 +128,7 @@ new VideoTake(
 | `id` | Your identifier for the take. Must not be empty. |
 | `name` | A label. Trimmed to 100 characters; `'Untitled take'` when empty. |
 | `devices` | 1 to 64 cameras, by the name each has in `state.cameras`. |
-| `maximumMinutes` | The take's safety stop, 1 to 120. `VideoTake` records it in `state.maximumMinutes`; it runs no timer, so your code calls `stop()` when it elapses. |
+| `maximumMinutes` | The take's safety stop, 1 to 120, kept in `state.maximumMinutes`. Once every camera records, a timer runs that long, then stops the take as `stop()` does and sets `state.safetyStopped`. |
 | `publish` | Called with a copy of the state, a [`VideoTakeState`](/slate/reference/types-workflow#videotakestate), after every change. Use it to redraw a UI or save the take. |
 
 The constructor throws `Choose 1–64 cameras and a safety stop of 1–120 minutes` when an argument is out of range.
@@ -145,10 +145,10 @@ The constructor throws `Choose 1–64 cameras and a safety stop of 1–120 minut
     A camera whose adapter resolved with `recordingConfirmed: false` still counts as recording: the take records what you reported and does not judge it.
   </Step>
   <Step title="Stop">
-    `stop()` stops every camera that started. `stopCamera(name)` stops one and leaves the rest recording. When every camera has confirmed its stop, the take is in `review`.
+    `stop()` stops every camera that started. `stopCamera(name)` stops one and leaves the rest recording. When every camera has confirmed its stop, the take is in `review`. The safety stop does the same when `maximumMinutes` have passed.
   </Step>
   <Step title="Collect">
-    `collect()` copies each camera's clips, one camera at a time, and closes each camera as it finishes. When every camera is `collected`, the take is `complete`.
+    `collect()` copies each camera's clips, one camera at a time, and closes each camera as it finishes. When every camera that recorded is `collected`, the take is `complete`. A camera that never started recording has nothing to collect.
   </Step>
 </Steps>
 
@@ -168,8 +168,8 @@ The constructor throws `Choose 1–64 cameras and a safety stop of 1–120 minut
 | `stopping` | A stop is in progress. |
 | `review` | Every camera has stopped. Ready to collect. |
 | `collecting` | Clips are being copied. |
-| `complete` | Every camera's clips are copied and verified. |
-| `attention` | Something needs a person: a camera failed to prepare or start, a stop was not confirmed, or a transfer failed. Read each camera's `error`. |
+| `complete` | The clips of every camera that recorded are copied and verified. |
+| `attention` | Something needs a person: a camera failed to prepare or start, a stop was not confirmed, a camera recorded but reports no clip, or a transfer failed. Read each camera's `error`. |
 
 ### Camera states
 
@@ -191,7 +191,8 @@ During a transfer, `transferredBytes` and `totalBytes` track progress, and `tran
 
 - **A stop is not confirmed.** The camera becomes `uncertain` and the take needs `attention`. Call `stop()` again: it retries only the cameras still unstopped. `hasUnstoppedCameras()` says whether any remain. `collect()` refuses to run until none do.
 - **A transfer fails.** `collect()` retries a camera once, and only when the error your adapter threw has `retryable: true`. Any other failure is kept as that camera's `error`, the other cameras still collect, and the take ends in `attention`. Call `collect()` again to retry the cameras that are not yet `collected`.
-- **A camera has no clips.** It stays `stopped`, so the take ends in `attention`, not `complete`.
+- **The safety stop fires.** The take stops as if you had called `stop()`, and `state.safetyStopped` is `true`. A camera whose stop is not confirmed is handled as above. The stop is not sent again by itself.
+- **A camera recorded but reports no clip.** It stays `stopped` with the `error` `The camera recorded but reported no clip to collect`, so the take ends in `attention`, not `complete`. A camera that never started recording has nothing to collect and does not hold the take back.
 - **You need to cancel while it prepares or starts.** `requestStop()` sets a flag that `prepare()` and `start()` honour: cameras that had not started are released, and any that had are stopped.
 - **Two calls overlap.** While another call is in progress, `stop()`, `stopCamera()` and `collect()` throw `A take operation is still running`.
 

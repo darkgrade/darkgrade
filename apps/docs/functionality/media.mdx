@@ -167,7 +167,7 @@ Claude gets the file's name and size, not the file.
 
 ```bash CLI
 ID=$(npx darkgrade camera list-media --json | jq -r '.[0].id')
-# Pass --output: a download has no file name of its own.
+# Without --output, it is saved under its name on the card.
 npx darkgrade camera download-media "$ID" --output clip.mp4
 ```
 
@@ -202,10 +202,10 @@ const bytes = await camera.downloadMedia(item.id, {
 
 <Accordion title="What you get back">
 
-The file's bytes in Slate. The CLI saves them as `<id>-download` (`<id>-download.jpg` for a JPEG) unless `--output` names a file, so pass `--output` for clips and RAW photos.
+The file's bytes in Slate. The CLI saves them under the file's own name on the card, unless `--output` names a file. When the card cannot be listed, the name is `<id>-download` (`<id>-download.jpg` for a JPEG).
 
 </Accordion>
 
-- Over MCP the file is not sent to Claude, and Studio's server does not save it. To get a file onto disk, use Studio's Card section, the CLI or Slate, or give your own server a [`saveFile`](/ai/server#save-photos-and-downloads).
+- Over MCP the file is not sent to Claude. Studio's server saves it in Studio's download folder, `darkgrade mcp` in `Pictures/Darkgrade` in your home folder, and your own server where its [`saveFile`](/ai/server#save-photos-and-downloads) says. The reply names the path.
 
 Also called *get media*, *save to computer*. Slate reference: [`downloadMedia`](/slate/getting_started/camera#downloadmedia)

@@ -1,4 +1,5 @@
 import { Logger } from '@core/logger'
+import { PTPDisconnectedError, PTPError, PTPTimeoutError } from '@core/ptp-errors'
 import { concatenateBytes } from '@ptp/datasets/codecs/byte-sequence'
 import { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import { TransportType } from '@transport/interfaces/transport-types'
@@ -66,6 +67,13 @@ function stableClientGuid(clientName: string): Uint8Array {
     return guid
 }
 
+/**
+ * The typed timeout the USB path raises, so callers map both the same way (a timeout is an unknown
+ * outcome, never a refusal); the PTP/IP wording stays as its cause.
+ */
+const packetTimeout = (milliseconds: number, detail: string, phase: 'send' | 'response' = 'response'): PTPError =>
+    new PTPTimeoutError(phase, milliseconds, { cause: new Error(detail) })
+
 class PTPIPConnection {
     private bufferedBytes: Bytes = new Uint8Array()
     private packets: PTPIPPacket[] = []
@@ -78,8 +86,8 @@ class PTPIPConnection {
         private maximumPacketBytes = 1024
     ) {
         socket.on('data', data => this.accept(new Uint8Array(data)))
-        socket.on('error', error => this.fail(error))
-        socket.on('close', () => this.fail(new Error('PTP/IP connection closed')))
+        socket.on('error', error => this.fail(new PTPDisconnectedError(`PTP/IP connection failed: ${error.message}`, { cause: error })))
+        socket.on('close', () => this.fail(new PTPDisconnectedError('PTP/IP connection closed')))
     }
 
     private accept(bytes: Bytes): void {
@@ -152,7 +160,7 @@ class PTPIPConnection {
                         ? setTimeout(() => {
                               const index = this.waiters.indexOf(waiter)
                               if (index >= 0) this.waiters.splice(index, 1)
-                              reject(new Error(`Timed out waiting ${timeoutMilliseconds} ms for a PTP/IP packet`))
+                              reject(packetTimeout(timeoutMilliseconds, `Timed out waiting ${timeoutMilliseconds} ms for a PTP/IP packet`))
                           }, timeoutMilliseconds)
                         : undefined,
             }
@@ -162,7 +170,7 @@ class PTPIPConnection {
 
     close(): void {
         this.socket.destroy()
-        this.fail(new Error('PTP/IP connection closed'))
+        this.fail(new PTPDisconnectedError('PTP/IP connection closed'))
     }
 }
 
@@ -263,7 +271,7 @@ export class IPTransport implements TransportInterface {
             const timer = setTimeout(() => {
                 cleanup()
                 socket.destroy()
-                reject(new Error(`Timed out connecting to PTP/IP endpoint ${address}:${port}`))
+                reject(packetTimeout(this.options.timeout, `Timed out connecting to PTP/IP endpoint ${address}:${port}`, 'send'))
             }, this.options.timeout)
             const onConnect = () => {
                 cleanup()
@@ -411,7 +419,7 @@ export class IPTransport implements TransportInterface {
 
     private async nextTransactionPacket(connection: PTPIPConnection, deadline: number): Promise<PTPIPPacket> {
         const remaining = deadline - Date.now()
-        if (remaining <= 0) throw new Error('PTP/IP transaction exceeded its time limit')
+        if (remaining <= 0) throw packetTimeout(this.options.timeout, 'PTP/IP transaction exceeded its time limit')
         return connection.nextPacket(remaining)
     }
 
@@ -504,7 +512,7 @@ export class IPTransport implements TransportInterface {
     }
 
     private requireCommandConnection(): PTPIPConnection {
-        if (!this.connected || !this.commandConnection) throw new Error('PTP/IP transport is not connected')
+        if (!this.connected || !this.commandConnection) throw new PTPDisconnectedError('PTP/IP transport is not connected')
         return this.commandConnection
     }
 

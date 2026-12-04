@@ -1,13 +1,9 @@
 import { DevicePropDescCodec } from '@ptp/datasets/device-prop-desc-dataset'
-import { getDatatypeByName } from '@ptp/definitions/datatype-definitions'
-import { ArrayCodec, baseCodecs, createEnumCodec, EnumCodec, type EnumValue, type PTPRegistry } from '@ptp/types/codec'
+import { ArrayCodec, baseCodecs, createEnumCodec, type EnumValue, type PTPRegistry } from '@ptp/types/codec'
 import { OperationDefinition } from '@ptp/types/operation'
-import { PropertyDefinition } from '@ptp/types/property'
 import { NikonEventListCodec } from '@vendors/nikon/datasets/nikon-event-list-dataset'
 import { NikonLiveViewDatasetCodec } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
-
-const UINT8 = getDatatypeByName('UINT8')!.code
 
 const required = <const Name extends string>(name: Name, description: string) =>
     ({ name, description, codec: baseCodecs.uint32, required: true }) as const
@@ -40,23 +36,6 @@ const modeParameter = <const Values extends readonly EnumValue<number>[]>(descri
         codec: (registry: PTPRegistry) => createEnumCodec(registry, values, registry.codecs.uint32),
         required: true,
     }) as const
-
-export const ISOAutoControl = {
-    code: 0xd054,
-    name: 'ISOAutoControl',
-    description: 'ISO sensitivity settings – Auto ISO sensitivity control',
-    datatype: UINT8,
-    access: 'GetSet',
-    codec: registry =>
-        new EnumCodec(
-            registry,
-            [
-                { value: 0, name: 'OFF', description: 'Auto ISO control disabled' },
-                { value: 1, name: 'ON', description: 'Auto ISO control enabled' },
-            ] as const,
-            registry.codecs.uint8
-        ),
-} as const satisfies PropertyDefinition
 
 export const GetPartialObjectEx = operation(0x9431, 'GetPartialObjectEx', 'Get partial object with 64-bit offset support (extension of GetPartialObject)', 'out', [
     required('ObjectHandle', 'Object handle'),

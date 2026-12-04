@@ -72,6 +72,13 @@ export interface CameraOptions {
      * model+firmware per installation, shared as a `first-contact` profile unless telemetry is off.
      */
     firstContact?: boolean
+    /**
+     * Default true: on macOS, connecting over this Camera's own USB transport stops the system camera
+     * service (`ptpcamerad`, `PTPCamera`, `mscamerad`), which otherwise holds the camera, and keeps it
+     * stopped about once a second until disconnect. Nothing is stopped on other systems, over Wi-Fi, or
+     * with a `transport` or `usb` of your own (stop it yourself there: `killMacCameraDaemons` in `/runtime`).
+     */
+    stopMacCameraDaemons?: boolean
 }
 
 /**
@@ -133,6 +140,7 @@ export class Camera {
         try {
             await withPublicErrors('disconnect', () => context.driver.disconnect())
         } finally {
+            if (!context.transport.isConnected()) context.releaseMacCameraDaemons?.()
             if (context.driver.sessionId === null) {
                 context.subscriptions.clear()
                 for (const subscription of cameraContext(this).namedSubscriptions.splice(0)) subscription.stop()
@@ -340,14 +348,14 @@ export class Camera {
 
     // ------------------------------------------------------------------------------------- Body
 
-    /** Level, minutes left, and whether the camera runs on battery, USB or DC power. */
+    /** Level, minutes left, and what powers the camera (battery, USB, DC or PoE). */
     async getBattery(): Promise<Battery> {
         return supported(this, 'getBattery').getBattery()
     }
 
     /**
      * Sets the camera's date and time (default: now) and resolves once the camera confirms it.
-     * @param moment ISO 8601 date and time; now when not given
+     * @param moment the date and time to set; now when not given
      */
     async setClock(moment: Date = new Date()): Promise<void> {
         if (!(moment instanceof Date) || Number.isNaN(moment.getTime()))
@@ -460,6 +468,32 @@ async function withPublicErrors<Result>(operation: string, action: () => Promise
 }
 
 async function openCamera(camera: Camera, options: ConnectOptions): Promise<void> {
+    const context = cameraContext(camera)
+    await stopMacCameraService(context)
+    try {
+        await openCameraSession(camera, options)
+    } finally {
+        context.openingTransport = false
+        if (!context.transport.isConnected()) context.releaseMacCameraDaemons?.()
+    }
+}
+
+/**
+ * macOS hands an attached camera to its own camera service, so claiming it fails with access or busy.
+ * Only for the USB transport and USB implementation Camera made itself: a caller's own are the caller's.
+ */
+async function stopMacCameraService(context: CameraContext): Promise<void> {
+    const { transport: suppliedTransport, usb, stopMacCameraDaemons } = context.options
+    const ownUsb = context.transport instanceof USBTransport && !suppliedTransport && !usb
+    if (!ownUsb || stopMacCameraDaemons === false || typeof process === 'undefined' || process.platform !== 'darwin') return
+    context.releaseMacCameraDaemons?.()
+    context.openingTransport = true
+    const { holdMacCameraDaemons } = await import('@transport/usb/macos-camera-daemons')
+    // A failed connect, recover() and an unplugged camera all leave the transport closed, which ends the hold.
+    context.releaseMacCameraDaemons = await holdMacCameraDaemons(() => context.openingTransport === true || context.transport.isConnected())
+}
+
+async function openCameraSession(camera: Camera, options: ConnectOptions): Promise<void> {
     const context = cameraContext(camera)
     const descriptor = options.device ?? context.deviceDescriptor
     let vendorId = context.options.vendorId ?? descriptorVendor(descriptor)

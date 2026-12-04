@@ -241,12 +241,12 @@ The runtime's queue orders calls inside one process. When several processes on o
 
 ```typescript
 import {
+    FileOwnershipStore,
     HardwareCoordinator,
-    type OwnershipStore,
 } from '@darkgrade/slate/runtime/ownership'
 
-// Your shared store: a database table, a lock file.
-declare const store: OwnershipStore
+// One folder of leases, shared by every process on this computer.
+const store = new FileOwnershipStore()
 const coordinator = new HardwareCoordinator(store)
 
 await coordinator.run('camera:main', 'Nightly timelapse', async () => {
@@ -262,7 +262,9 @@ await coordinator.run('camera:main', 'Nightly timelapse', async () => {
 
 A lease lasts 45 seconds and is renewed every 10 while it is held, so a process that dies stops renewing and its lease lapses.
 
-You supply the store by implementing the four methods of [`OwnershipStore`](/slate/reference/types-workflow#ownershipstore):
+`FileOwnershipStore` is the ready-made store. It keeps the leases in `.darkgrade/leases` in your home folder (exported as `defaultLeaseDirectory`), in the folder `DARKGRADE_LEASE_DIRECTORY` names, or in the folder you pass to its constructor. Every process that uses the same folder shares the leases. Its `hardwareOwners()` returns a `HardwareClaim` for each lease: the resource, owner, purpose, host and process, and when it was claimed and expires.
+
+For a store of your own, such as a database table, implement the four methods of [`OwnershipStore`](/slate/reference/types-workflow#ownershipstore):
 
 ```typescript
 interface OwnershipStore {

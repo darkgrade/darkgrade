@@ -7,6 +7,7 @@
  */
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { Camera } from '@camera/index'
+import { PTPDisconnectedError, PTPTimeoutError } from '@core/ptp-errors'
 import { readCameraObjectHandles } from '@vendors/generic/storage'
 import type { CanonCamera } from '@vendors/canon/canon-camera'
 import type { NikonCamera } from '@vendors/nikon/nikon-camera'
@@ -662,6 +663,28 @@ describe('battery', () => {
         vi.mocked(driver.send).mockImplementation((async (operation: OperationDefinition, parameters: Record<string, unknown>, data?: Uint8Array) =>
             operation.name === 'GetDevicePropDesc' ? { code: 0x200a } : send(operation, parameters, data)) as never)
         await expect(camera.getBattery()).rejects.toBeInstanceOf(CameraUnsupportedError)
+    })
+
+    it.each([
+        ['a timeout', new PTPTimeoutError('response', 5000)],
+        ['a lost transport', new PTPDisconnectedError('USB device disconnected')],
+    ])('reports %s as an unknown outcome that keeps the protocol error, and sends nothing again', async (_case, failure) => {
+        const battery = sonyCamera()
+        vi.mocked(battery.driver.send).mockRejectedValue(failure)
+        const unread = await battery.camera.getBattery().catch(error => error)
+        expect(unread).toBeInstanceOf(CameraOutcomeUnknownError)
+        expect(unread).toMatchObject({ operation: 'getBattery', cause: failure })
+        expect(battery.driver.send).toHaveBeenCalledTimes(1)
+
+        const clock = genericCamera()
+        vi.mocked(clock.driver.send).mockImplementation((async (operation: OperationDefinition, parameters: Record<string, unknown>, data?: Uint8Array) => {
+            if (operation.name === 'SetDevicePropValue') throw failure
+            return clock.send(operation, parameters, data)
+        }) as never)
+        const unset = await clock.camera.setClock(new Date(2026, 10, 24, 14, 5, 9)).catch(error => error)
+        expect(unset).toBeInstanceOf(CameraOutcomeUnknownError)
+        expect(unset).toMatchObject({ operation: 'setClock', cause: failure })
+        expect(vi.mocked(clock.driver.send).mock.calls.filter(([operation]) => operation.name === 'SetDevicePropValue')).toHaveLength(1)
     })
 })
 

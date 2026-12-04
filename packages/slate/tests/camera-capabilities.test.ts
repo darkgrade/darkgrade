@@ -153,6 +153,17 @@ describe('Nikon capabilities from real descriptor codecs', () => {
         expect((await fixture.camera.getCapabilities()).controls.shutterSpeed?.source.code).toBe(0xd100)
         expect(fixture.calls).not.toContain('ChangeCameraMode')
     })
+    it('refuses an angle for a camera listing durations when no frame rate is given, with nothing written', async () => {
+        const fixture = nikonFixture()
+        const refusal = await fixture.camera.setShutterSpeed('180°').catch(error => error)
+        expect(refusal).toBeInstanceOf(CameraRefusedError)
+        expect(refusal).toMatchObject({ operation: 'shutterSpeed', message: expect.stringContaining('framesPerSecond') })
+        // The other direction, on a camera offering an angle range.
+        fixture.properties.get(0x1d074)!.value = 2
+        fixture.properties.get(0x1d075)!.range = [9000, 36000, 9000]
+        await expect(fixture.camera.setShutterSpeed('1/96')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(fixture.writes).toEqual([])
+    })
     it('never writes absent or read-only controls', async () => {
         const fixture = nikonFixture()
         fixture.properties.get(0x1d074)!.value = 2
@@ -503,6 +514,10 @@ describe('Sony native and SDK capabilities share the same exposure contract', ()
             expect(await camera.getShutterSpeed()).toBe('180°')
             await camera.setShutterSpeed('1/96', { framesPerSecond: 24 })
             expect(writes).toEqual([{ code: '378', value: '90000' }])
+            const refusal = await camera.setShutterSpeed('1/48').catch(error => error)
+            expect(refusal).toBeInstanceOf(CameraRefusedError)
+            expect(refusal).toMatchObject({ operation: 'shutterSpeed', message: expect.stringContaining('framesPerSecond') })
+            expect(writes).toHaveLength(1)
             property.writable = false
             expect(await camera.getShutterSpeed()).toBe('90°')
             await expect(camera.setShutterSpeed('180°')).rejects.toThrow('not writable')

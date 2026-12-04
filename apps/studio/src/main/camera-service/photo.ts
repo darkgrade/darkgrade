@@ -9,6 +9,8 @@ export interface PhotoOperations {
     // ---------------------------------------------------------------- capture
 
     capture(options?: CaptureOptions): Promise<CaptureResult>
+    /** Saves a new photo's bytes to the download folder and tells the window ("Photo saved"), for Take photo and the camera tools alike. */
+    savePhoto(filename: string, data: Uint8Array): Promise<CaptureResult>
 }
 
 export const photoOperations: PhotoOperations & ThisType<CameraService> = {
@@ -27,7 +29,10 @@ export const photoOperations: PhotoOperations & ThisType<CameraService> = {
             }
             throw error
         })
-        const { data, name: filename } = photo
+        return this.savePhoto(photo.name, photo.data)
+    },
+
+    async savePhoto(filename: string, data: Uint8Array): Promise<CaptureResult> {
         const savedPath = await this.saveToDownloadDir(filename, data)
         this.log('system', `Captured ${filename} (${formatBytes(data.byteLength)}) → ${savedPath}`)
 

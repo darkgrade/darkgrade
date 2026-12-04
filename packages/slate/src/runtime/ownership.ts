@@ -1,6 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { HardwareBusyError } from '@runtime/errors'
 
+// The ready-made store: one file per claim, shared by every process on this computer.
+export { FileOwnershipStore, defaultLeaseDirectory, type HardwareClaim } from '@runtime/file-ownership-store'
+
 /** How long a claim lasts without a heartbeat, how often a held claim is renewed, and how often a waiting call retries. */
 export const OWNERSHIP_LEASE_MILLISECONDS = 45000
 export const OWNERSHIP_HEARTBEAT_MILLISECONDS = 10000

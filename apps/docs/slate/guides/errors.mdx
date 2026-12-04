@@ -56,7 +56,6 @@ A few failures keep their own class, which is why the example above ends with `t
 
 - **An argument of the wrong shape.** `connect()` and `on()` throw `TypeError`, for example for `connect({ usb: … })` in place of `connect({ device })`. Nothing is sent.
 - **No camera to open.** `connect()` throws a plain `Error` when no USB device matches, or when several do: `Multiple USB cameras match; select a unique serialNumber before connecting`. See [Choose a camera](/slate/guides/multiple-cameras).
-- **A protocol error that was not wrapped.** Some reads rethrow a `PTPError` as it is, such as a timeout during `getBattery()`. Handle it like the same class as a [`cause`](#read-the-cause).
 
 ## A camera that stopped answering
 
@@ -131,7 +130,7 @@ try {
 
 The messages these and other failures print in Studio, MCP, the CLI and Slate are listed in [Error messages](/overview/errors), and every standard code is in [Responses](/slate/ptp-reference/response-definitions).
 
-`connect`, `getInfo`, `recover` and `disconnect` always wrap: a `PTPResponseError` becomes `CameraRefusedError`, and any other `PTPError` becomes `CameraOutcomeUnknownError`. With [raw protocol access](/slate/guides/protocol) you catch these classes directly.
+`connect`, `getInfo`, `recover` and `disconnect` always wrap: a `PTPResponseError` becomes `CameraRefusedError`, and any other `PTPError` becomes `CameraOutcomeUnknownError`. The battery, clock and card reads (`getBattery`, `setClock`, `getCardStatus`, `listMedia`, `getMediaPreview`, `downloadMedia`) do the same, so a timeout or a lost connection during one is a `CameraOutcomeUnknownError` with the protocol error as its `cause`. With [raw protocol access](/slate/guides/protocol) you catch these classes directly.
 
 ## A camera another process is using
 

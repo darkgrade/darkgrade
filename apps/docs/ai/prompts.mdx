@@ -131,9 +131,9 @@ have closed eyes or missed focus. Give me the file names of the
 two best.
 ```
 
-<Warning>
-  Through Studio, Claude can't save a file from the card to your Mac. [`camera_download_media`](/functionality/media#download-a-file) reads the whole file off the card, then reports its size and keeps nothing. Download from Studio's own window instead. [`npx darkgrade mcp`](/cli/mcp) saves them in `Pictures/Darkgrade` in your home folder, and a server you write yourself saves files when you [give it a folder](/ai/server#save-photos-and-downloads).
-</Warning>
+<Note>
+  [`camera_download_media`](/functionality/media#download-a-file) copies a file from the card to your computer, and the reply names where it went. Studio saves it in its [download folder](/studio/card#choose-where-downloads-go). [`npx darkgrade mcp`](/cli/mcp) saves it in `Pictures/Darkgrade` in your home folder, and a server you write yourself saves files when you [give it a folder](/ai/server#save-photos-and-downloads).
+</Note>
 
 ## Use Studio's view
 
@@ -154,7 +154,7 @@ Through Studio, Claude can also turn on Studio's scopes and overlays. Studio dra
 | “Make it look good.” | “It's too dark and a bit blue. Fix that.” Claude needs a direction. Through Studio it can measure the picture, but it can't know your taste. |
 | “Set ISO 640.” on a camera with no 640 | “Set ISO as close to 640 as the camera allows.” A value outside the camera's list is refused. |
 | “Shoot whenever it looks right.” | “Tell me when the exposure is right, then wait for me.” Claude acts when you ask. It doesn't watch the picture between your messages. |
-| “Download everything.” | “List what's on the card.” Through Studio, downloads aren't saved. |
+| “Download everything.” | “List what's on the card, then download the three I name.” Each file is read off the card in full, so a whole card takes a long time. |
 
 ## Next
 

@@ -93,13 +93,11 @@
         },
         "./telemetry/server": {
             "types": "./dist/telemetry/server/index.d.ts",
-            "import": "./dist/telemetry/server/index.js",
-            "require": "./dist/telemetry/server/index.js"
+            "default": "./dist/telemetry/server/index.js"
         },
         "./telemetry/postgres": {
             "types": "./dist/telemetry/server/postgres.d.ts",
-            "import": "./dist/telemetry/server/postgres.js",
-            "require": "./dist/telemetry/server/postgres.js"
+            "default": "./dist/telemetry/server/postgres.js"
         }
     },
     "files": [

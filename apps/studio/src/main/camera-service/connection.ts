@@ -146,6 +146,7 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
         this.startBatteryPolling()
         this.startClockSync()
         this.previewCache.clear()
+        this.mediaNames.clear()
         this.scheduleFilesRefresh(FILES_REFRESH_DELAY_MS * 2)
         this.log(
             'system',

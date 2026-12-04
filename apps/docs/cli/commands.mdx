@@ -10,7 +10,7 @@ eyebrow: "For hackers"
 
 Run a camera command as `npx darkgrade camera <command>`: it opens the camera, does one thing and closes it. Run the commands from [This computer](#this-computer) on as `npx darkgrade <command>`. Required inputs come in order; the rest are flags.
 
-Every camera command also takes `--camera VID:PID`, to choose between several cameras, and `--json`, written after the command, plus the [global flags](/cli#global-flags). `--duration` takes `10s`, `2m` or `1h`, from 1 second to 24 hours; a bare number is seconds. A value that starts with `-`, such as an exposure compensation of `-1.0`, is read as a flag and cannot be passed today. [Output and scripting](/cli/output) covers `--json`, `--output` and the commands that hold.
+Every camera command also takes `--camera VID:PID`, to choose between several cameras (`VID:PID:SERIAL` for two of the same model), and `--json`, written after the command, plus the [global flags](/cli#global-flags). `--duration` takes `10s`, `2m` or `1h`, from 1 second to 24 hours; a bare number is seconds. A negative number, such as an exposure compensation of `-1.0`, is read as a value. Every word after `--` is a value too, never a flag. [Output and scripting](/cli/output) covers `--json`, `--output` and the commands that hold.
 
 On a Mac, if a command fails with an access or busy error, see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open).
 

@@ -1,3 +1,4 @@
+import { CameraRefusedError, CameraUnsupportedError } from '@darkgrade/slate'
 import { readOperationInput } from '@darkgrade/slate/runtime'
 import { cameraToolDefinitions } from '@darkgrade/slate/runtime/mcp'
 import { cameraService } from '@main/camera-service'
@@ -20,7 +21,14 @@ import * as z from 'zod/v4'
 /** What a tool returns: JSON for the model to read, and optionally a picture for one that can see. */
 export interface ToolResult {
     data: unknown
-    image?: { base64: string; mimeType: 'image/jpeg' | 'image/png' }
+    image?: ToolImage
+    /** Any pictures after the first (a live-view frame's on-screen display), for clients that take several. */
+    furtherImages?: ToolImage[]
+}
+
+export interface ToolImage {
+    base64: string
+    mimeType: 'image/jpeg' | 'image/png'
 }
 
 export interface StudioTool {
@@ -30,6 +38,8 @@ export interface StudioTool {
     inputSchema: z.ZodObject
     /** Changes the camera or files (as opposed to only reading). Clients may ask before running these. */
     changesSomething: boolean
+    /** Slate's own hints for a camera tool: irreversible (a photo, a recording), and safe to repeat. */
+    annotations?: { destructiveHint: boolean; idempotentHint: boolean }
     run(input: Record<string, unknown>): Promise<ToolResult>
 }
 
@@ -106,18 +116,43 @@ function photoVideoRequest(name: SettingName, requested: string): SettingName {
         : name
 }
 
-async function applySetting(requestedName: SettingName, value: string): Promise<string> {
-    const name = photoVideoRequest(requestedName, value)
+/** A setting as the camera reports it now; refused, by its label, when it is missing or locked. */
+function changeableSetting(name: SettingName): CameraControl {
     const control = availableSettings()[name]
     if (!control) throw new Error(`${CAMERA_CONTROL_LABELS[name]} isn't available on this camera right now`)
     if (!control.enabled)
         throw new Error(`${CAMERA_CONTROL_LABELS[name]} can't be changed in the camera's current mode`)
+    return control
+}
+
+/** The camera's own spelling of a requested value; refused with its choices when it offers no such value. */
+function chosenValue(name: SettingName, value: string, control: CameraControl): string {
     const chosen = control.options.length ? matchOption(name, value, control.options) : value
-    if (!chosen) {
-        throw new Error(
-            `${CAMERA_CONTROL_LABELS[name]} has no value "${value}". Choices: ${control.options.join(', ')}`
-        )
+    if (!chosen)
+        throw new Error(`${CAMERA_CONTROL_LABELS[name]} has no value "${value}". Choices: ${control.options.join(', ')}`)
+    return chosen
+}
+
+/**
+ * Slate's refusal of a setting write, in the words Studio's own tools use: by the setting's label,
+ * with the choices when the value is not one of them. Read from the camera's settings as they are
+ * now; any other failure is returned as it came.
+ */
+async function settingRefusal(name: SettingName, value: string, error: unknown): Promise<unknown> {
+    if (!(error instanceof CameraUnsupportedError) && !(error instanceof CameraRefusedError)) return error
+    await cameraService.refreshSettings().catch(() => {})
+    try {
+        chosenValue(name, value, changeableSetting(name))
+    } catch (refusal) {
+        return refusal
     }
+    return error
+}
+
+async function applySetting(requestedName: SettingName, value: string): Promise<string> {
+    const name = photoVideoRequest(requestedName, value)
+    const control = changeableSetting(name)
+    const chosen = chosenValue(name, value, control)
     if (!cameraService.getState().controls?.[name] && name !== 'iso' && name !== 'shutterSpeed' && name !== 'aperture')
         throw new Error(`${CAMERA_CONTROL_LABELS[name]} can't be set on this camera`)
     await cameraService.setControl(name, chosen)
@@ -426,7 +461,8 @@ function writtenSetting(operation: string, input: Record<string, unknown>): Sett
 /**
  * Slate's generated camera tools (`camera_take_photo`, `camera_set_iso`, …), run on the Camera
  * Studio holds through Slate's runtime, the queue the window's requests use too. A setting value is matched loosely against the
- * choices the camera reports ("f8", "800"), and a changed setting can be undone.
+ * choices the camera reports ("f8", "800"), a refused one is worded as Studio's own tools word it, and a changed
+ * setting can be undone. A photo or download the camera sends is saved to the download folder (`savedTo`).
  */
 const CAMERA_TOOLS: StudioTool[] = cameraToolDefinitions({ cameraArgument: false })
     .filter(tool => !STUDIO_OWNED_OPERATIONS.has(tool.operation.name))
@@ -436,29 +472,37 @@ const CAMERA_TOOLS: StudioTool[] = cameraToolDefinitions({ cameraArgument: false
         description: tool.description,
         inputSchema: tool.inputSchema,
         changesSomething: !tool.operation.readOnly,
+        annotations: tool.annotations,
         run: async input => {
             requireConnected()
             const operation = tool.operation
             const setting = writtenSetting(operation.name, input)
             const control = setting && availableSettings()[setting]
-            const requested = typeof input.value === 'string' ? input.value : undefined
+            const requested = input.value === undefined ? undefined : String(input.value)
             const value =
                 setting && control?.options.length && requested ? (matchOption(setting, requested, control.options) ?? requested) : input.value
             const given = value === undefined ? input : { ...input, value }
             const accepted = readOperationInput(operation, given)
-            const reply = await cameraService.operation(operation.name, given)
-            if (setting && control && typeof accepted.value === 'string' && accepted.value !== control.value)
-                recordChange({ setting, from: control.value, to: accepted.value })
+            const reply = await cameraService.operation(operation.name, given).catch(async error => {
+                throw setting && requested ? await settingRefusal(setting, requested, error) : error
+            })
+            if (setting && control && String(accepted.value) !== control.value)
+                recordChange({ setting, from: control.value, to: String(accepted.value) })
             if (!operation.readOnly) cameraService.scheduleSettingsRefresh()
-            const image = reply.images?.[0]
+            const savedTo = reply.files.flatMap(file => file.path ?? [])
+            const [image, ...furtherImages] = (reply.images ?? []).map(
+                (picture): ToolImage => ({
+                    base64: picture.base64,
+                    mimeType: picture.mimeType === 'image/png' ? 'image/png' : 'image/jpeg',
+                })
+            )
             return {
-                data: reply.result,
-                ...(image && {
-                    image: {
-                        base64: image.base64,
-                        mimeType: image.mimeType === 'image/png' ? ('image/png' as const) : ('image/jpeg' as const),
-                    },
-                }),
+                data:
+                    savedTo.length && typeof reply.result === 'object' && reply.result
+                        ? { ...reply.result, savedTo }
+                        : reply.result,
+                ...(image && { image }),
+                ...(furtherImages.length && { furtherImages }),
             }
         },
     }))

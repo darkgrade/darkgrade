@@ -1,7 +1,7 @@
-import { CameraRefusedError } from '@camera/errors'
+import { CameraOutcomeUnknownError, CameraRefusedError } from '@camera/errors'
 import type { MediaItem } from '@camera/driver'
 import type { GenericCamera } from '@vendors/generic/generic-camera'
-import { PTPResponseError } from '@core/ptp-errors'
+import { PTPError, PTPResponseError } from '@core/ptp-errors'
 import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import { cardSlotNumbers } from '@vendors/generic/media-id'
 import { GetDeviceInfo, GetObjectHandles, GetObjectInfo, GetStorageIDs, GetThumb } from '@ptp/definitions/operation-definitions'
@@ -25,15 +25,17 @@ function refused(operation: string, action: string, code: number): CameraRefused
 }
 
 /**
- * Runs one media read, reporting the camera's refusal (a PTP response other than OK) as
- * CameraRefusedError. Transport failures, timeouts and disconnects pass through unchanged, so a
- * host still sees that the session needs a reconnect.
+ * Runs one read or write, reporting the camera's refusal (a PTP response other than OK) as
+ * CameraRefusedError and any other protocol failure (a timeout, a lost transport, an unreadable
+ * reply) as CameraOutcomeUnknownError. Each keeps the protocol error as `cause`, so a host still
+ * sees that the session needs a reconnect. Nothing is sent again.
  */
 export async function reportingRefusals<Result>(operation: string, work: () => Promise<Result>): Promise<Result> {
     try {
         return await work()
     } catch (error) {
-        if (error instanceof PTPResponseError) throw new CameraRefusedError(operation, error.message)
+        if (error instanceof PTPResponseError) throw new CameraRefusedError(operation, error.message, { cause: error })
+        if (error instanceof PTPError) throw new CameraOutcomeUnknownError(operation, error.message, { cause: error })
         throw error
     }
 }

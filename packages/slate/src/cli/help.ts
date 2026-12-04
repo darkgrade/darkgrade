@@ -1,4 +1,4 @@
-import { argumentUsage, commandLine, documentationUrl, globalFlags, issuesUrl, visibleFlags } from '@cli/commands'
+import { argumentUsage, commandLine, documentationUrl, globalFlags, issuesUrl, programName, visibleFlags } from '@cli/commands'
 import type { CommandDefinition, FlagDefinition } from '@cli/commands'
 import type { Paint } from '@cli/terminal'
 
@@ -40,13 +40,18 @@ function rows(entries: readonly (readonly [string, string])[], paint: Paint, col
     })
 }
 
-/** Leaf commands under a group are listed by their full path, so one screen shows the whole tree. */
+/** A group with more commands than this is one row in its parent's help; its own help lists them. */
+const longestListedGroup = 12
+
+/** Leaf commands under a group are listed by their full path; a long group is one row that points to its own help. */
 function listedCommands(command: CommandDefinition, prefix = ''): { label: string; command: CommandDefinition }[] {
-    return (command.commands ?? []).flatMap(child =>
-        child.commands && !prefix
-            ? listedCommands(child, `${child.name} `)
-            : [{ label: [prefix + child.name, ...(child.arguments ?? []).map(argumentUsage)].join(' '), command: child }]
-    )
+    return (command.commands ?? []).flatMap(child => {
+        if (!child.commands || prefix)
+            return [{ label: [prefix + child.name, ...(child.arguments ?? []).map(argumentUsage)].join(' '), command: child }]
+        if (child.commands.length <= longestListedGroup) return listedCommands(child, `${child.name} `)
+        const summary = `${child.summary}: ${child.commands.length} commands, listed by "${programName} help ${child.name}"`
+        return [{ label: `${child.name} <command>`, command: { ...child, summary } }]
+    })
 }
 
 export function renderHelp(path: readonly CommandDefinition[], paint: Paint, options: { version?: string; columns?: number } = {}): string {

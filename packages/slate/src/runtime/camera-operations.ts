@@ -224,8 +224,8 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "speed",
                 "type": "choice",
                 "choices": [
-                    "medium",
                     "slow",
+                    "medium",
                     "fast"
                 ],
                 "required": true,
@@ -368,7 +368,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
     },
     {
         "name": "getBattery",
-        "summary": "Level, minutes left, and whether the camera runs on battery, USB or DC power",
+        "summary": "Level, minutes left, and what powers the camera (battery, USB, DC or PoE)",
         "parameters": []
     },
     {
@@ -378,7 +378,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
             {
                 "name": "moment",
                 "type": "time",
-                "description": "ISO 8601 date and time; now when not given",
+                "description": "the date and time to set (ISO 8601); now when not given",
                 "argument": 0
             }
         ]

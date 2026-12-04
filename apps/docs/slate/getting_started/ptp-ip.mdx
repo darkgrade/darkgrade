@@ -288,18 +288,20 @@ PTP/IP is CIPA DC-005, "Picture Transfer Protocol over TCP/IP networks". It carr
 - **One camera per transport, one transaction at a time.** Slate queues your calls; don't share a transport between two `Camera` objects.
 - **[`Camera.discover()`](/slate/getting_started/camera#cameradiscover) lists USB cameras only.** Over a network you supply the address, or use Nikon discovery.
 - **A failed transaction closes the connection.** After a timeout or a malformed packet, Slate closes both PTP/IP channels so a late reply can't be read as the answer to a later command. Call `connect()` again.
-- **A network failure is a plain `Error`.** A timeout or a closed socket in `IPTransport` is not a [`PTPError`](/slate/reference/errors#ptperror). `connect()` rethrows it as it is; other methods rethrow it or carry it as the `cause` of a [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror). Either way the connection is closed.
+- **A network failure is a protocol error, as over USB.** In `IPTransport` a timeout is a [`PTPTimeoutError`](/slate/reference/errors#ptptimeouterror) and a closed socket a [`PTPDisconnectedError`](/slate/reference/errors#ptpdisconnectederror). `Camera` maps them to its public errors as it does over USB: `connect()` throws a [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) with the protocol error as its `cause`. Either way the connection is closed.
 - **A slow reply needs a longer `timeout`.** The limit covers each reply in full, including its data.
 - **[`recover()`](/slate/getting_started/camera#recover) can only try a fresh session.** Its USB resets don't apply over a network.
 
 ## Troubleshooting
+
+A timeout's own message is `no response phase completion within … ms` (`send` in place of `response` while connecting). The PTP/IP sentence in the first two rows is the `cause` of that [`PTPTimeoutError`](/slate/reference/errors#ptptimeouterror).
 
 | Message | Cause and fix |
 | --- | --- |
 | `Timed out connecting to PTP/IP endpoint …` | The camera isn't reachable at that address and port. Check both are on one network, the camera's network control mode is on, and `localAddress` belongs to the right adapter. |
 | `Timed out waiting … ms for a PTP/IP packet` | The camera took longer than `timeout` to answer, or to approve this computer. Raise `timeout`, then connect again. |
 | `… the camera is not connected` | An earlier failure closed the connection. Call `connect()` again. |
-| `PTP/IP connection closed` | The camera ended the connection, often because it left its network mode or went to sleep. |
+| `PTP/IP connection closed`<br/>`PTP/IP connection failed: …` | The camera ended the connection, often because it left its network mode or went to sleep. Call `connect()` again. |
 | Settings and live view are missing | `vendorId` was not passed, so Slate is using standard PTP only. |
 
 <CardGroup cols={2}>

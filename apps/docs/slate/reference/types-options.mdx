@@ -224,6 +224,7 @@ interface CameraOptions {
     keepAlive?: boolean
     vendorId?: number
     firstContact?: boolean
+    stopMacCameraDaemons?: boolean
 }
 ```
 
@@ -282,6 +283,12 @@ Which vendor's driver to use when the transport cannot tell, as over PTP/IP. On 
 <ResponseField name="firstContact?" type="boolean" default="true">
 
 On Node, a body outside Slate's validated list gets one read-only inventory per model+firmware per installation, shared as a `first-contact` profile unless telemetry is off.
+
+</ResponseField>
+
+<ResponseField name="stopMacCameraDaemons?" type="boolean" default="true">
+
+On macOS, connecting over this Camera's own USB transport stops the system camera service (`ptpcamerad`, `PTPCamera`, `mscamerad`), which otherwise holds the camera, and keeps it stopped about once a second until disconnect. Nothing is stopped on other systems, over Wi-Fi, or with a `transport` or `usb` of your own (stop it yourself there: `killMacCameraDaemons` in `/runtime`).
 
 </ResponseField>
 

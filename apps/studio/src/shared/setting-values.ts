@@ -13,6 +13,11 @@ const NUMERIC_READERS: Partial<Record<SettingName, (value: string) => number | n
     },
 }
 
+/** The settings Slate takes as a number on the camera's own scale (Kelvin, the audio level), not as one of its spellings. */
+export function isNumberSetting(name: SettingName): name is 'colorTemperature' | 'audioLevel' {
+    return name === 'colorTemperature' || name === 'audioLevel'
+}
+
 function simplified(value: string): string {
     return value
         .toLowerCase()

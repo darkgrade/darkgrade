@@ -93,7 +93,8 @@ function directCall(request: FoundRequest): { tool: string; input: Record<string
         case 'set_recording':
             return { tool: request.on ? 'camera_start_recording' : 'camera_stop_recording', input: {} }
         case 'take_photo':
-            return { tool: 'camera_take_photo', input: {} }
+            // As the window's Take photo: on the card, and a copy in the download folder.
+            return { tool: 'camera_take_photo', input: { destination: 'computer' } }
         case 'autofocus':
             return { tool: 'camera_autofocus', input: {} }
         case 'zoom':

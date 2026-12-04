@@ -75,7 +75,7 @@ The fields of `overlay`:
 
 - **`png`** · `Uint8Array`<br/>A PNG with transparency, the size of the camera's display.
 
-The pictures are never inside the JSON: `jpeg` and `png` become `{ file, bytes }`. MCP attaches the frame for Claude to look at, and your own server the overlay too. The CLI saves the frame as `get-live-view-frame-frame.jpg` and the overlay as `get-live-view-frame-overlay.png`; with `--output frame.jpg`, the overlay goes to `frame-overlay.png`.
+The pictures are never inside the JSON: `jpeg` and `png` become `{ file, bytes }`. MCP attaches the frame for Claude to look at, and the overlay too when you ask for it. The CLI saves the frame as `live-view-frame.jpg` and the overlay as `live-view-overlay.png`; with `--output frame.jpg`, the overlay goes to `frame-overlay.png`.
 
 </Accordion>
 

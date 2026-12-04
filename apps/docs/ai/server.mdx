@@ -101,7 +101,7 @@ In any other app that starts MCP servers as a command, the command is `npx` with
 </Steps>
 
 <Note>
-  On macOS, `connect()` fails with an access or busy error until you stop the system's own camera service. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) shows how. Studio does this for you.
+  On macOS, `connect()` over USB stops the system's own camera service, which otherwise holds the camera, and keeps it stopped while the camera is connected. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) has the detail.
 </Note>
 
 ## What differs from Studio
@@ -114,7 +114,7 @@ Your server offers every tool in the [tool reference](/ai/tools). Compared with 
 | `camera` argument | None | None | On every tool except `camera_discover`: the name your script knows the camera by |
 | [Studio's own tools](/ai/studio-tools) | Yes | No | No |
 | Setting values | Loose: `"daylight"` finds `"Daylight"` | Slate's spelling | Slate's spelling, as [the camera lists them](/functionality/connection#what-the-camera-can-do) |
-| Photos sent to the computer, and downloads | Not saved | Saved in `Pictures/Darkgrade`, or the `--output` folder | Saved by your [`saveFile`](#save-photos-and-downloads) |
+| Photos sent to the computer, and downloads | Saved in Studio's [download folder](/studio/card#choose-where-downloads-go) | Saved in `Pictures/Darkgrade`, or the `--output` folder | Saved by your [`saveFile`](#save-photos-and-downloads) |
 | `camera_run_benchmark` | Not offered | Offered; fails | Offered; fails unless your provider has `benchmark` |
 | Transport | HTTP on port 7461 | stdio | stdio or [HTTP](#serve-over-http) |
 | Server name | `darkgrade-studio` | `darkgrade` | `darkgrade` |
