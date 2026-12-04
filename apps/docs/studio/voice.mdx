@@ -4,13 +4,13 @@ seoTitle: "Voice control for your camera in Darkgrade Studio"
 description: "Talk to your camera in Darkgrade Studio: what you can say, from exact settings to “a bit brighter”, and what Studio does with it."
 ---
 
-Click the microphone under the picture in Darkgrade Studio and talk to your camera the way you would talk to an assistant standing behind it: *“set ISO to 800”*, *“a bit brighter”*, *“roll camera”*. Studio writes down what you say, carries out each request when you finish the sentence, and answers under your words.
+Click the microphone under the picture in Darkgrade Studio, or press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> from any app, and talk to your camera the way you would talk to an assistant standing behind it: *“set ISO to 800”*, *“a bit brighter”*, *“roll camera”*. Studio writes down what you say, carries out each request when you finish the sentence, and answers under your words.
 
 ## Set up voice
 
 <Steps>
   <Step title="Open the voice panel">
-    Click **Voice** (the microphone) in the toolbar under the picture. The panel opens below the picture.
+    Click **Voice** (the microphone) in the toolbar under the picture, or press <kbd>⌘</kbd> <kbd>L</kbd>. The panel opens below the picture.
   </Step>
   <Step title="Allow the microphone">
     If macOS asks whether Darkgrade Studio may use the microphone, allow it.
@@ -26,6 +26,12 @@ Click the microphone under the picture in Darkgrade Studio and talk to your came
 The **Assistant** step is the largest. Your words can appear before it finishes. Until it does, the panel says *Still downloading the assistant* with a percentage, and requests wait.
 
 The panel is the switch: while it is open, Studio listens. Click the microphone again to close the panel and stop listening.
+
+### Start voice from any app
+
+Once voice is set up, <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> starts listening while another app is in front, and Studio stays in the background. Press it again to stop; what you said is still carried out. Change the keys in [**Settings** › **Shortcuts**](/studio/settings#shortcuts).
+
+The first time, voice needs a click in Studio's window. If you press the shortcut before voice is set up, or before macOS has allowed the microphone, Studio comes to the front with the voice panel open and a notice that says what is needed: click **Set up voice**, or allow the microphone.
 
 ## How a request plays out
 
@@ -128,7 +134,7 @@ Undo covers settings changed by voice or by an [AI app](/studio/claude). It does
 
 ## Set anything by name
 
-Set any setting your camera offers by naming it and a value, including the ones that are not in the [sidebar](/studio/window#settings-that-are-not-in-the-sidebar): *“set drive mode to continuous”*. You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *f/8*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
+Set any setting your camera offers by naming it and a value: *“set drive mode to continuous”*. These are the settings the [sidebar](/studio/window#the-sidebar) lists. You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *f/8*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
 
 <Accordion title="Every setting you can name">
 
@@ -157,7 +163,6 @@ The words turn red and the reason appears under them. The next request still run
 | *… isn't available on this camera right now* | Your camera does not have that setting, or not in this mode. |
 | *Couldn't change exposure: …* | No exposure setting could move. The reason lists why for each: set to auto, locked, or at its limit. |
 | *Live view is off, so there is no picture to look at* | A question about the shot needs the live picture. Say *“live view on”* first. |
-| *No camera is connected* | [Connect a camera](/studio/connect). |
 | *That took too long, so I stopped* | The request ran for 30 seconds without finishing. Say it again. |
 
 ## What Studio ignores
@@ -173,12 +178,12 @@ Taking a photo, recording and zooming also need their own word in what you said 
 
 ## The voice panel
 
-| Control | Does |
+Two menus in the panel choose how Studio hears you, and Studio remembers both:
+
+| Menu | Chooses |
 | --- | --- |
-| Speech model menu | Chooses the model that turns speech into words: **Bark 3.0** (the smallest download), **Bark 3.0 Plus** (the one Studio starts with) or **Bark 3.0 Pro** (the largest). Studio remembers your choice. |
-| Microphone menu | Chooses the microphone: **System default**, or any microphone connected to your Mac. Studio remembers your choice. |
-| **Clear transcript** (bin) | Empties the transcript. |
-| **Latest** | Appears when you scroll back through the transcript; click it to jump to the newest words. |
+| Speech model | The model that turns speech into words: **Bark 3.0** (the smallest download), **Bark 3.0 Plus** (the one Studio starts with) or **Bark 3.0 Pro** (the largest). |
+| Microphone | **System default**, or any microphone connected to your Mac. |
 
 Drag the panel's top edge to make it taller or shorter.
 
@@ -189,8 +194,8 @@ Drag the panel's top edge to make it taller or shorter.
 | *Darkgrade Studio can't use the microphone…* | Click **Open Microphone Settings**, turn on Darkgrade Studio, then open the voice panel again. |
 | *Studio can't find a microphone…* | Plug in a USB microphone or headset, then click **Try again**. Some Macs, like the Mac mini, have none built in. |
 | *The microphone is busy or unavailable…* | Close other apps that use the microphone, then click **Try again**. |
+| The voice shortcut does nothing | Something else on your Mac may hold those keys. Open [**Settings** › **Shortcuts**](/studio/settings#shortcuts): Studio says so under the field. Record other keys. |
 | Words appear but nothing happens | The **Assistant** download is still running. The panel shows its progress; requests work once it finishes. |
-| A request turns red | Read the reason under it. [When Studio cannot do it](#when-studio-cannot-do-it) lists the common ones. |
 | Studio mishears a camera word, or misses a request | Say it again. A repeated request runs again. |
 
 ## Prefer typing?

@@ -1,5 +1,7 @@
+import { CameraUnsupportedError } from '@darkgrade/slate'
 import { CameraService } from '@main/camera-service'
 import { IPC_EVENTS } from '@shared/ipc'
+import { recordingStatus } from '@shared/recording-status'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -99,6 +101,124 @@ describe("Studio's camera runtime", () => {
         camera.startRecording.mockRejectedValueOnce(new Error('No card'))
         await expect(service.operation('startRecording', {})).rejects.toThrow('No card')
         expect(service.getState()).toMatchObject({ recording: false, recordingState: 'idle' })
+    })
+
+    it('shows a recording that began and ended on the camera itself, and sends it nothing', async () => {
+        const { service, camera, release } = fixture()
+        release()
+        camera.getRecordingState.mockResolvedValue('recording')
+        await service.refreshRecordingState()
+        expect(service.getState()).toMatchObject({ recording: true, recordingState: 'recording' })
+        expect(recordingStatus(service.getState())).toMatchObject({ confirmed: true, summary: 'Yes' })
+
+        // One read that says idle is asked again before REC is taken away; the second settles it.
+        camera.getRecordingState.mockResolvedValue('idle')
+        await service.refreshRecordingState()
+        expect(service.getState()).toMatchObject({ recording: true, recordingState: 'recording' })
+        await service.refreshRecordingState()
+        expect(service.getState()).toMatchObject({ recording: false, recordingState: 'idle' })
+        expect([camera.startRecording.mock.calls.length, camera.stopRecording.mock.calls.length]).toEqual([0, 0])
+    })
+
+    it('keeps Stop when a take Studio started ends on the camera, and sends Stop once', async () => {
+        const { service, camera, release } = fixture()
+        release()
+        await service.startRecording()
+        camera.getRecordingState.mockResolvedValue('idle')
+        await service.refreshRecordingState()
+        await service.refreshRecordingState()
+        // No REC, and no Stop sent on Studio's own: Slate still holds the take's setup, which Stop puts back.
+        expect(service.getState()).toMatchObject({ recording: true, recordingState: 'idle' })
+        expect(recordingStatus(service.getState())).toEqual({ confirmed: false, summary: 'Ended', attention: 'Ended: press Stop to finish' })
+        expect(camera.stopRecording).not.toHaveBeenCalled()
+        await service.stopRecording()
+        expect(service.getState()).toMatchObject({ recording: false, recordingState: 'idle' })
+        expect([camera.startRecording.mock.calls.length, camera.stopRecording.mock.calls.length]).toEqual([1, 1])
+    })
+
+    it('says unconfirmed when the camera cannot say, and stops asking a camera that has no recording state', async () => {
+        const { service, camera, release } = fixture()
+        release()
+        await service.startRecording()
+        camera.getRecordingState.mockResolvedValue('unknown')
+        await service.refreshRecordingState()
+        await service.refreshRecordingState()
+        expect(service.getState()).toMatchObject({ recording: true, recordingState: 'unknown' })
+        expect(recordingStatus(service.getState())).toMatchObject({ confirmed: false, summary: 'Unconfirmed', attention: 'Unconfirmed: use Stop' })
+        // The camera says it again: REC comes back without another Record.
+        camera.getRecordingState.mockResolvedValue('recording')
+        await service.refreshRecordingState()
+        expect(service.getState()).toMatchObject({ recording: true, recordingState: 'recording' })
+        await service.stopRecording()
+
+        camera.getRecordingState.mockRejectedValue(new CameraUnsupportedError('getRecordingState', 'Not supported by this camera'))
+        await expect(service.refreshRecordingState()).resolves.toBe(false)
+        expect(service.getState()).toMatchObject({ recording: false, recordingState: 'unknown' })
+        expect(recordingStatus(service.getState())).toEqual({ confirmed: false, summary: 'Not reported by this camera', attention: null })
+        expect(camera.startRecording).toHaveBeenCalledTimes(1)
+    })
+
+    it('never asks during a card read, and drops an answer a Stop has overtaken', async () => {
+        const { service, camera, release } = fixture()
+        release()
+        service.storageSessionActive = true
+        await expect(service.refreshRecordingState()).resolves.toBe(true)
+        expect(camera.getRecordingState).not.toHaveBeenCalled()
+        service.storageSessionActive = false
+
+        await service.startRecording()
+        let answer!: (state: string) => void
+        camera.getRecordingState.mockImplementationOnce(() => new Promise<string>(resolve => (answer = resolve)))
+        const asked = service.refreshRecordingState()
+        await vi.waitFor(() => expect(answer).toBeTypeOf('function'))
+        await service.operation('stopRecording', {})
+        answer('recording')
+        await asked
+        expect(service.getState()).toMatchObject({ recording: false, recordingState: 'idle' })
+    })
+
+    it('reads the recording state on connect, then at intervals and when the camera reports a change', async () => {
+        vi.useFakeTimers()
+        try {
+            const { service, camera, release } = fixture()
+            release()
+            const handlers: Record<string, () => void> = {}
+            Object.assign(camera, { on: (event: string, handler: () => void) => (handlers[event] = handler) })
+            camera.getRecordingState.mockResolvedValue('recording')
+            service.startRecordingWatch()
+            await vi.advanceTimersByTimeAsync(0)
+            // A camera already recording when Studio attaches shows REC at once.
+            expect(service.getState()).toMatchObject({ recording: true, recordingState: 'recording' })
+
+            // The take ends on the camera and a clip lands: asked again straight away, and once more to be sure.
+            camera.getRecordingState.mockResolvedValue('idle')
+            handlers.mediaAdded()
+            await vi.advanceTimersByTimeAsync(700)
+            expect(service.getState()).toMatchObject({ recording: false, recordingState: 'idle' })
+
+            // With no event at all, a take begun on the camera's own button is seen at the next turn.
+            camera.getRecordingState.mockResolvedValue('recording')
+            await vi.advanceTimersByTimeAsync(5000)
+            expect(service.getState()).toMatchObject({ recording: true, recordingState: 'recording' })
+
+            service.stopRecordingWatch()
+            const reads = camera.getRecordingState.mock.calls.length
+            await vi.advanceTimersByTimeAsync(20_000)
+            expect(camera.getRecordingState).toHaveBeenCalledTimes(reads)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('leaves a recording started on the camera running when Studio disconnects', async () => {
+        const { service, camera, release } = fixture()
+        release()
+        Object.assign(camera, { disconnect: vi.fn(async () => {}) })
+        camera.getRecordingState.mockResolvedValue('recording')
+        await service.refreshRecordingState()
+        await service.disconnect()
+        expect(camera.stopRecording).not.toHaveBeenCalled()
+        expect(service.getState()).toMatchObject({ connected: false, recording: false })
     })
 
     it('remembers the chosen download folder for the next launch', async () => {

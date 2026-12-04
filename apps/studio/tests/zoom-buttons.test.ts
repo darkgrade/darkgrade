@@ -21,8 +21,8 @@ function fixture() {
     }
     const service = new CameraService()
     Object.assign(service, { camera, connected: true })
-    vi.spyOn(service, 'scheduleSettingsRefresh').mockImplementation(() => undefined)
-    return { service, camera, calls }
+    const settingsRefresh = vi.spyOn(service, 'scheduleSettingsRefresh').mockImplementation(() => undefined)
+    return { service, camera, calls, settingsRefresh }
 }
 
 /** Holds Studio's queue (as a live-view frame waiting for the camera's next frame would) until released. */
@@ -50,6 +50,18 @@ describe('zoom buttons', () => {
         await service.zoomStart('wide')
         await service.zoomStop()
         expect(calls).toEqual(['start out', 'stop'])
+    })
+
+    it('passes a refused press on to the window instead of dropping it', async () => {
+        const { service, camera, settingsRefresh } = fixture()
+        const log = vi.spyOn(service, 'log')
+        camera.startZoom.mockRejectedValueOnce(new Error('The lens has no power zoom'))
+        await expect(service.zoomStart('tele')).rejects.toThrow('The lens has no power zoom')
+        expect(log).toHaveBeenCalledWith('system', expect.stringContaining('The lens has no power zoom'), 'error')
+        // The buttons then read what the camera says about zoom now.
+        expect(settingsRefresh).toHaveBeenCalled()
+        camera.stopZoom.mockRejectedValueOnce(new Error('Device busy'))
+        await expect(service.zoomStop()).rejects.toThrow('Device busy')
     })
 
     it('starts a new press after an earlier release', async () => {

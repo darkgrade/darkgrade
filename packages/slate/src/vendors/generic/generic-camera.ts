@@ -15,6 +15,7 @@ import type {
     CameraOperationName,
     CardStatus,
     ConfirmedPhotoFile,
+    MediaChunkHandler,
     MediaDownloadOptions,
     MediaItem,
     MediaPreviewSize,
@@ -61,7 +62,7 @@ import type { BodyMode } from '@vendors/generic/body-mode'
 import type { CameraPower } from '@workflows/camera-power'
 import { vendorEntry } from '@vendors/vendors'
 import type { MediaCapability } from '@vendors/generic/capability-groups'
-import { reportingRefusals } from '@vendors/generic/ptp-object-index'
+import { handedTo, reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 import { afterShutterRelease, cardObjectFile, classified, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { setStandardClock, standardClockUnavailable } from '@vendors/generic/standard-clock'
@@ -1253,7 +1254,8 @@ export class GenericCamera {
         objectHandle: number,
         objectSize: number,
         onProgress?: (receivedBytes: number, totalBytes: number) => void,
-        signal?: AbortSignal
+        signal?: AbortSignal,
+        onChunk?: MediaChunkHandler
     ): Promise<Uint8Array> {
         if (!Number.isSafeInteger(objectSize) || objectSize < 0)
             throw new Error('Object size must be a nonnegative safe integer')
@@ -1273,18 +1275,24 @@ export class GenericCamera {
                 return response.data
             },
             onProgress,
-            signal
+            signal,
+            onChunk
         )
     }
 
-    /** One transfer loop for all drivers; each driver retains its wire request and response validation. */
+    /**
+     * One transfer loop for all drivers; each driver retains its wire request and response validation.
+     * With `onChunk`, each chunk is handed over and awaited before the next is requested, none is kept,
+     * and the result is empty.
+     */
     protected async downloadObjectChunks(
         objectHandle: number,
         objectSize: number,
         operation: string,
         readChunk: (offset: number, bytes: number) => Promise<Uint8Array | undefined>,
         onProgress?: (receivedBytes: number, totalBytes: number) => void,
-        signal?: AbortSignal
+        signal?: AbortSignal,
+        onChunk?: MediaChunkHandler
     ): Promise<Uint8Array> {
         this.logger.startTransfer(objectHandle, this.sessionId!, 0, operation, objectSize)
         try {
@@ -1298,11 +1306,12 @@ export class GenericCamera {
                 if (!chunk?.length || chunk.length > bytes)
                     throw new Error(`${operation} returned an empty or oversized chunk`)
                 this.logger.updateTransferProgress(objectHandle, chunk.length, this.getCurrentTransactionId())
-                chunks.push(chunk)
+                if (onChunk) await handedTo(onChunk, chunk, offset)
+                else chunks.push(chunk)
                 offset += chunk.length
                 onProgress?.(offset, objectSize)
             }
-            const completeFile = new Uint8Array(offset)
+            const completeFile = new Uint8Array(onChunk ? 0 : offset)
             offset = 0
             for (const chunk of chunks) {
                 completeFile.set(chunk, offset)

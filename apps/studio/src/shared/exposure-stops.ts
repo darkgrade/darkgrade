@@ -38,6 +38,32 @@ export function advertisedExposureValues(
     })
 }
 
+/** What an exposure dial lists and whether it can be turned. */
+export interface ExposureDialChoices {
+    /** The camera's advertised values for this body, lens and mode, in dial order; empty when it lists none. */
+    values: string[]
+    /** The advertised value that is the current one, or null when the current value is not among them. */
+    selected: string | null
+    /** False when the camera has the setting off, or advertises nothing else to turn to: the dial then shows its value only. */
+    adjustable: boolean
+}
+
+/**
+ * An exposure dial from what the camera reports. It lists the advertised values and nothing else: a
+ * setting reported as a range, or with no choices at all, has an empty list and cannot be turned.
+ */
+export function exposureDialChoices(
+    control: { value: string | null; options: readonly string[]; enabled: boolean } | null | undefined,
+    current: string | null,
+    toNumber: (value: string) => number | null,
+    descending = false
+): ExposureDialChoices {
+    const values = advertisedExposureValues(control?.options, toNumber, descending)
+    const selected = current === null ? null : (values.find(value => value.toLowerCase() === current.toLowerCase()) ?? null)
+    const adjustable = control?.enabled === true && values.some(value => value !== selected)
+    return { values, selected, adjustable }
+}
+
 export function apertureToNumber(value: string): number | null {
     const parsed = parseFloat(value.toLowerCase().replace(/f\/?/, ''))
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null

@@ -13,6 +13,7 @@ import type {
     FocusResult,
     FocusStepSize,
     LiveViewFrame,
+    MediaChunkHandler,
     PhotoRequest,
     ZoomDirection,
     ZoomOptions,
@@ -835,7 +836,8 @@ export class NikonCamera extends GenericCamera {
         objectHandle: number,
         objectSize: number,
         onProgress?: (receivedBytes: number, totalBytes: number) => void,
-        signal?: AbortSignal
+        signal?: AbortSignal,
+        onChunk?: MediaChunkHandler
     ): Promise<Uint8Array> {
         if (!Number.isSafeInteger(objectSize) || objectSize < 0)
             throw new Error('Nikon object size must be a nonnegative safe integer')
@@ -852,7 +854,8 @@ export class NikonCamera extends GenericCamera {
                 return chunk.data
             },
             onProgress,
-            signal
+            signal,
+            onChunk
         )
     }
 

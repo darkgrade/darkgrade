@@ -1,6 +1,7 @@
 import type { FocusResult } from '@darkgrade/slate'
 import type { CameraService } from '@main/camera-service'
-import { FOCUS_NOT_ACQUIRED } from '@shared/ipc'
+import { errorMessage } from '@main/camera-service/shared'
+import { FOCUS_NOT_ACQUIRED, type FocusNudgeDirection, type FocusNudgeSize } from '@shared/ipc'
 
 /** The camera service's autofocus and click-to-focus. Installed on CameraService in camera-service.ts. */
 export interface FocusOperations {
@@ -13,6 +14,10 @@ export interface FocusOperations {
      * camera's focus result comes back: resolves like `focus()`, FOCUS_NOT_ACQUIRED when it did not lock.
      */
     focusAt(x: number, y: number): Promise<string>
+    /** One manual-focus step nearer or farther; `atLimit` when the lens reached the end of its travel that way. */
+    nudgeFocus(direction: FocusNudgeDirection, size: FocusNudgeSize): Promise<{ atLimit: boolean }>
+    /** The focus point back at the centre, with the focus area and subject detection a click changed put back. */
+    resetFocusPoint(): Promise<void>
 }
 
 function describeFocus(result: FocusResult): string {
@@ -48,5 +53,33 @@ export const focusOperations: FocusOperations & ThisType<CameraService> = {
             result === 'not-acquired' ? 'error' : 'info'
         )
         return description
+    },
+
+    async nudgeFocus(direction: FocusNudgeDirection, size: FocusNudgeSize): Promise<{ atLimit: boolean }> {
+        const camera = this.requireCameraForControl()
+        const way = direction === 'near' ? 'nearer' : 'farther'
+        try {
+            const { atLimit } = await this.enqueue(() => camera.nudgeFocus(direction, size))
+            this.log('system', atLimit ? `Focus is at its ${direction} limit` : `Focus moved ${way} (${size} step)`)
+            return { atLimit }
+        } catch (error) {
+            this.log('system', `Focus did not move ${way}: ${errorMessage(error)}`, 'error')
+            throw error
+        }
+    },
+
+    async resetFocusPoint(): Promise<void> {
+        const camera = this.requireCameraForControl()
+        try {
+            await this.enqueue(async () => {
+                await camera.resetFocusPoint()
+                // The reset puts back the focus area and subject detection a point changed: read them back.
+                await this.refreshSettingsRaw()
+            })
+            this.log('system', 'Focus point reset')
+        } catch (error) {
+            this.log('system', `Focus point did not reset: ${errorMessage(error)}`, 'error')
+            throw error
+        }
     },
 }

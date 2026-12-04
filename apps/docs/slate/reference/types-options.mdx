@@ -158,7 +158,7 @@ type ZoomSpeed = 'slow' | 'medium' | 'fast'
 
 ### MediaDownloadOptions
 
-Progress and cancel for [`downloadMedia`](/slate/getting_started/camera#downloadmedia).
+Progress, cancel and streaming for [`downloadMedia`](/slate/getting_started/camera#downloadmedia).
 
 ```typescript
 interface MediaDownloadOptions {
@@ -167,6 +167,7 @@ interface MediaDownloadOptions {
         totalBytes: number,
     ) => void
     signal?: AbortSignal
+    onChunk?: MediaChunkHandler
 }
 ```
 
@@ -181,6 +182,12 @@ Called after each chunk with the bytes received so far.
 <ResponseField name="signal?" type="AbortSignal">
 
 Cancels between chunks; the download rejects with the signal's reason.
+
+</ResponseField>
+
+<ResponseField name="onChunk?" type="MediaChunkHandler">
+
+Streams the file instead of returning it: called with each chunk in file order (about 10 MB each, `offsetBytes` being where it starts in the file) and awaited before the camera is asked for the next, so a slow writer slows the download and at most one chunk is held. [`downloadMedia`](/slate/getting_started/camera#downloadmedia) then resolves with an empty array once the last chunk has been handled. If it throws or rejects, the download stops between chunks and rejects with an Error whose `cause` is what it threw.
 
 </ResponseField>
 

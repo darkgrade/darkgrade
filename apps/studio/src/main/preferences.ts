@@ -1,4 +1,5 @@
 import type { Preferences } from '@shared/ipc'
+import { DEFAULT_SHORTCUTS, sanitizeShortcuts } from '@shared/shortcuts'
 import { DEFAULT_SPEECH_MODEL, speechModel } from '@shared/speech-models'
 import { DEFAULT_DEPTH_MODEL_SIZE, DEPTH_MODEL_SIZES, VISION_MODELS } from '@shared/vision-models'
 import { app } from 'electron'
@@ -17,6 +18,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
     windowMaterial: 'sidebar',
     dimWhenInactive: true,
     downloadDir: null,
+    shortcuts: DEFAULT_SHORTCUTS,
+    chosenCameraId: null,
 }
 
 /** Studio's settings, kept as JSON in Application Support and read once at launch. */
@@ -43,6 +46,8 @@ class PreferencesStore {
             )
             if (!DEPTH_MODEL_SIZES.some(size => size.id === depthModelSize))
                 this.current.depthModelSize = DEFAULT_DEPTH_MODEL_SIZE
+            this.current.shortcuts = sanitizeShortcuts(saved.shortcuts)
+            if (typeof this.current.chosenCameraId !== 'string') this.current.chosenCameraId = null
         } catch {
             this.current = { ...DEFAULT_PREFERENCES }
         }
@@ -51,6 +56,7 @@ class PreferencesStore {
 
     set(change: Partial<Preferences>): Preferences {
         this.current = { ...this.get(), ...change }
+        if (change.shortcuts) this.current.shortcuts = sanitizeShortcuts(change.shortcuts)
         writeFileSync(this.path, JSON.stringify(this.current, null, 4))
         this.listeners.forEach(listener => listener(this.current!))
         return this.current

@@ -499,6 +499,32 @@ describe('card and media on a simulated generic PTP body', () => {
         expect(state.downloads.at(-1)).toBe(0x42)
     })
 
+    it('streams a download to onChunk, returns nothing, and reports a failed handler with its cause', async () => {
+        const { camera, state } = genericCamera()
+        const [raw] = await camera.listMedia()
+        const received: number[] = []
+        const offsets: number[] = []
+        const progress: number[] = []
+        const result = await camera.downloadMedia(raw!.id, {
+            onProgress: bytes => progress.push(bytes),
+            onChunk: async (chunk, offsetBytes) => {
+                offsets.push(offsetBytes)
+                received.push(...chunk)
+            },
+        })
+        expect(result.byteLength).toBe(0)
+        expect(received).toEqual([1, 2, 3, 4, 5, 6, 7])
+        expect(offsets[0]).toBe(0)
+        expect(progress.at(-1)).toBe(7)
+        const downloads = state.downloads.length
+        const full = new Error('disk full')
+        const failure = await camera.downloadMedia(raw!.id, { onChunk: () => { throw full } }).catch((error: unknown) => error)
+        expect(failure).toMatchObject({ message: expect.stringContaining('disk full'), cause: full })
+        // An unstreamed download afterwards is whole, as before.
+        expect(await camera.downloadMedia(raw!.id)).toEqual(Uint8Array.of(1, 2, 3, 4, 5, 6, 7))
+        expect(state.downloads.length).toBeGreaterThan(downloads)
+    })
+
     it('refuses an unknown or vanished file and a camera refusal; reports what the camera cannot do', async () => {
         const { camera, files, state } = genericCamera({ thumbnails: false })
         const [raw] = await camera.listMedia()

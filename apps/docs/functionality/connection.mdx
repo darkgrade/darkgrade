@@ -28,7 +28,8 @@ Lists the cameras plugged in over USB, without opening any of them.
 
 <CodeGroup>
 ```text Studio
-The camera pill above the picture names the camera Studio found. Studio holds one camera at a time.
+The camera pill above the picture names the camera Studio controls. Studio controls one camera at a time.
+With several cameras plugged in, click the pill and choose one under Cameras.
 ```
 
 ```text MCP
@@ -154,8 +155,8 @@ Reads every setting's current value and the values it accepts, which operations 
 
 <CodeGroup>
 ```text Studio
-The sidebar shows the settings your camera reports, each with its current value. Open one to see the values it takes right now.
-A greyed-out setting cannot change in the current mode.
+The sidebar shows every setting your camera reports, each with its current value. Open one to see the values it takes right now.
+A greyed-out setting cannot change in the current mode. A greyed-out button says why when you hover over it.
 Or click the microphone and ask “What are my settings?”
 ```
 
@@ -203,7 +204,7 @@ Changes any setting by its id and answers with what the camera reports afterward
 <CodeGroup>
 ```text Studio
 Click the microphone and say “Set drive mode to single”.
-Any setting works by name, including those that are not in the sidebar.
+Any setting the sidebar lists works by name.
 ```
 
 ```text MCP
@@ -298,6 +299,7 @@ Brings back a camera that stopped answering, in software: it tries a fresh conne
 <CodeGroup>
 ```text Studio
 Studio reconnects on its own when the camera stops answering. Meanwhile the camera pill reads Reconnecting…
+A notice under the pill says how it ended.
 ```
 
 ```text MCP
@@ -357,6 +359,7 @@ Closes the camera and puts it back the way it was.
 ```text Studio
 Click the camera pill above the picture, then Disconnect.
 Quitting Studio or unplugging the camera closes it too.
+A recording started on the camera itself keeps running.
 ```
 
 ```text MCP

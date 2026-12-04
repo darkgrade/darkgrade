@@ -1,5 +1,5 @@
 import { CameraOutcomeUnknownError, CameraRefusedError } from '@camera/errors'
-import type { MediaItem } from '@camera/driver'
+import type { MediaChunkHandler, MediaDownloadOptions, MediaItem } from '@camera/driver'
 import type { GenericCamera } from '@vendors/generic/generic-camera'
 import { PTPError, PTPResponseError } from '@core/ptp-errors'
 import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
@@ -37,6 +37,24 @@ export async function reportingRefusals<Result>(operation: string, work: () => P
         if (error instanceof PTPResponseError) throw new CameraRefusedError(operation, error.message, { cause: error })
         if (error instanceof PTPError) throw new CameraOutcomeUnknownError(operation, error.message, { cause: error })
         throw error
+    }
+}
+
+/** The streaming argument of a driver's `getObject`, present only for a streamed download so every other call is sent as before. */
+export function streamedTo(options: MediaDownloadOptions): [MediaChunkHandler] | [] {
+    return options.onChunk ? [options.onChunk] : []
+}
+
+/**
+ * Hands one chunk of a streamed download to the caller and waits for it. A handler that fails stops
+ * the download between chunks, where no transaction is open, with what it threw as the `cause`.
+ */
+export async function handedTo(onChunk: MediaChunkHandler, chunk: Uint8Array, offsetBytes: number): Promise<void> {
+    try {
+        await onChunk(chunk, offsetBytes)
+    } catch (cause) {
+        const reason = cause instanceof Error ? cause.message : String(cause)
+        throw new Error(`The download stopped because its chunk handler failed: ${reason}`, { cause })
     }
 }
 

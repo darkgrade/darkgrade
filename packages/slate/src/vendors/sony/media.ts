@@ -5,7 +5,7 @@ import type { SonyCamera, SonyPropertyState } from '@vendors/sony/sony-camera'
 import { PTPResponseError } from '@core/ptp-errors'
 import type { SonyContent, SonyContentFile } from '@vendors/sony/content-info-list'
 import { encodeMediaId, decodeMediaId, mediaKind, newestFirst, type SonyContentMediaReference } from '@vendors/generic/media-id'
-import { PtpObjectIndex, reportingRefusals } from '@vendors/generic/ptp-object-index'
+import { PtpObjectIndex, reportingRefusals, streamedTo } from '@vendors/generic/ptp-object-index'
 import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 import { sonyPtpCardSlot, sonyPtpMovieMode } from '@vendors/sony/ptp-recording-card'
 
@@ -259,7 +259,7 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
                                 reference.sizeBytes >= OBJECT_SIZE_UNREPORTED))
                 )
                 if (!found) throw new CameraRefusedError('downloadMedia', `${reference.name} is no longer on the card`)
-                return driver.getObject(found.objectHandle, reference.sizeBytes, options.onProgress, options.signal)
+                return driver.getObject(found.objectHandle, reference.sizeBytes, options.onProgress, options.signal, ...streamedTo(options))
             })
         },
     }

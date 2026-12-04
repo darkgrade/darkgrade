@@ -6,17 +6,24 @@ import {
     EmptyHeader,
     EmptyMedia,
     EmptyTitle,
-    Kbd,
     Spinner,
 } from '@kevinschaich/components'
 import { HoverTip } from '@renderer/components/HoverTip'
 import { PreviewQuality, type PreviewQualityProps } from '@renderer/components/PreviewQuality'
+import { Keycaps, ShortcutKeys } from '@renderer/components/ShortcutKeys'
 import { useRecordingClock } from '@renderer/lib/recording-clock'
 import { VisionOverlayLayer } from '@renderer/components/VisionOverlays'
 import type { PreviewAssistSettings } from '@renderer/gpu/assists'
 import { LivePicture } from '@renderer/gpu/LivePicture'
 import { useFocusFrames, useHasLiveFrame } from '@renderer/lib/live-frame-store'
 import type { CameraState, FocusFrame } from '@shared/ipc'
+import {
+    shortcutAction,
+    toolbarButtonDisabled,
+    type ShortcutActionId,
+    type ShortcutStatus,
+    type ToolbarState,
+} from '@shared/shortcuts'
 import { Camera, Crosshair, Mic, VideoOff } from 'lucide-react'
 import { useRef, useState } from 'react'
 
@@ -45,6 +52,10 @@ interface LiveViewPanelProps {
     voiceOpen: boolean
     voiceListening: boolean
     onToggleVoice: () => void
+    /** What disables the toolbar's buttons now: the same state their keys and shortcuts go by. */
+    toolbar: ToolbarState
+    /** The system-wide shortcuts as they are claimed, for the buttons' tips; null until the main process answers. */
+    shortcuts: ShortcutStatus | null
     /** The live preview's quality switch and details, shown in the toolbar. */
     preview: PreviewQualityProps
 }
@@ -100,53 +111,113 @@ function ViewportPlaceholder(
     )
 }
 
-interface CameraControlsProps extends LiveViewPanelProps {
-    disabled: boolean
+/**
+ * A toolbar button's hover tip: its name, the keys that press it (the window's own key, the Camera menu's, and the
+ * system-wide one while it is claimed) and, while the button is off, why.
+ */
+function ToolbarTip(props: {
+    name: string
+    action: ShortcutActionId
+    shortcuts: ShortcutStatus | null
+    reason: string | null
+}): React.JSX.Element {
+    const { inApp, windowKey } = shortcutAction(props.action)
+    const systemWide = props.shortcuts?.[props.action]
+    const systemWideKeys = systemWide && !systemWide.problem ? systemWide.accelerator : null
+    return (
+        <span className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-2 whitespace-nowrap">
+                {props.name}
+                {windowKey && <Keycaps symbols={[windowKey]} />}
+                <ShortcutKeys accelerator={inApp} />
+            </span>
+            {systemWideKeys && (
+                <span className="flex items-center gap-2 whitespace-nowrap text-muted-foreground">
+                    <ShortcutKeys accelerator={systemWideKeys} /> from any app
+                </span>
+            )}
+            {props.reason && <span className="max-w-60 text-pretty text-muted-foreground">{props.reason}</span>}
+        </span>
+    )
+}
+
+interface ToolbarButtonProps {
+    action: ShortcutActionId
+    /** The button's accessible name. */
+    label: string
+    /** What its tip calls it, when that differs from the label. */
+    tipName?: string
+    toolbar: ToolbarState
+    shortcuts: ShortcutStatus | null
+    className: string
+    onClick: () => void
+    pressed?: boolean
+    controls?: string
+    children: React.ReactNode
+}
+
+/** One of the toolbar's buttons: off while `toolbarButtonDisabled` says so, with its keys and that reason on hover. */
+function ToolbarButton(props: ToolbarButtonProps): React.JSX.Element {
+    const reason = toolbarButtonDisabled(props.action, props.toolbar)
+    const tip = (
+        <ToolbarTip
+            name={props.tipName ?? props.label}
+            action={props.action}
+            shortcuts={props.shortcuts}
+            reason={reason}
+        />
+    )
+    const button = {
+        variant: 'ghost',
+        className: props.className,
+        disabled: reason !== null,
+        title: reason ?? undefined,
+        onClick: props.onClick,
+        'aria-label': props.label,
+        'aria-pressed': props.pressed,
+        'aria-controls': props.controls,
+    } as const
+    if (!reason)
+        return (
+            <HoverTip tip={tip} render={<Button {...button} />}>
+                {props.children}
+            </HoverTip>
+        )
+    // A disabled button takes no pointer events, so a tip of its own never opens: the element around it shows it.
+    return (
+        <HoverTip tip={tip} render={<span className="inline-flex" />}>
+            <Button {...button}>{props.children}</Button>
+        </HoverTip>
+    )
 }
 
 /**
  * Focus, shutter, record and voice as icons in a small floating toolbar under the picture, on white at 5% opacity, with no edge.
  */
-function CameraControls(props: CameraControlsProps): React.JSX.Element {
-    const { cameraState, disabled } = props
+function CameraControls(props: LiveViewPanelProps): React.JSX.Element {
+    const { cameraState, toolbar, shortcuts } = props
     const tool =
         'size-9 rounded-lg p-0 text-foreground/80 hover:bg-foreground/8 hover:text-foreground [&_svg]:size-[18px]'
     return (
         <div className="flex shrink-0 justify-center">
             <div className="flex items-center gap-1 rounded-xl bg-black/70 p-1">
-                <HoverTip
-                    tip={
-                        <>
-                            Autofocus <Kbd>F</Kbd>
-                        </>
-                    }
-                    render={
-                        <Button
-                            variant="ghost"
-                            className={tool}
-                            disabled={disabled}
-                            onClick={props.onFocus}
-                            aria-label="Autofocus"
-                        />
-                    }
+                <ToolbarButton
+                    action="autofocus"
+                    label="Autofocus"
+                    toolbar={toolbar}
+                    shortcuts={shortcuts}
+                    className={tool}
+                    onClick={props.onFocus}
                 >
                     <Crosshair aria-hidden />
-                </HoverTip>
-                <HoverTip
-                    tip={
-                        <>
-                            Take photo <Kbd>Return</Kbd>
-                        </>
-                    }
-                    render={
-                        <Button
-                            variant="ghost"
-                            className={tool}
-                            disabled={disabled}
-                            onClick={props.onCapture}
-                            aria-label="Take photo"
-                        />
-                    }
+                </ToolbarButton>
+                <ToolbarButton
+                    action="takePhoto"
+                    label="Take photo"
+                    toolbar={toolbar}
+                    shortcuts={shortcuts}
+                    className={tool}
+                    onClick={props.onCapture}
                 >
                     {props.capturing ? (
                         <Spinner />
@@ -158,52 +229,42 @@ function CameraControls(props: CameraControlsProps): React.JSX.Element {
                             <span className="size-[7px] rounded-full bg-current" />
                         </span>
                     )}
-                </HoverTip>
+                </ToolbarButton>
                 {cameraState.recording ? (
-                    <HoverTip
-                        tip="Stop recording"
-                        render={
-                            <Button
-                                variant="ghost"
-                                className={`${tool} text-rec hover:text-rec`}
-                                disabled={!cameraState.connected}
-                                onClick={props.onStopRecording}
-                                aria-label="Stop recording"
-                            />
-                        }
+                    <ToolbarButton
+                        action="record"
+                        label="Stop recording"
+                        toolbar={toolbar}
+                        shortcuts={shortcuts}
+                        className={`${tool} text-rec hover:text-rec`}
+                        onClick={props.onStopRecording}
                     >
                         <span className="size-[13px] rounded-[3px] bg-rec" aria-hidden />
-                    </HoverTip>
+                    </ToolbarButton>
                 ) : (
-                    <HoverTip
-                        tip="Record video"
-                        render={
-                            <Button
-                                variant="ghost"
-                                className={tool}
-                                disabled={disabled}
-                                onClick={props.onStartRecording}
-                                aria-label="Record video"
-                            />
-                        }
+                    <ToolbarButton
+                        action="record"
+                        label="Record video"
+                        toolbar={toolbar}
+                        shortcuts={shortcuts}
+                        className={tool}
+                        onClick={props.onStartRecording}
                     >
                         <span className="size-[15px] rounded-full bg-rec" aria-hidden />
-                    </HoverTip>
+                    </ToolbarButton>
                 )}
                 <span className="mx-1 h-5 w-px bg-foreground/10" aria-hidden />
                 {cameraState.connected && <PreviewQuality {...props.preview} className={tool} />}
-                <HoverTip
-                    tip={props.voiceOpen ? 'Stop voice' : 'Voice'}
-                    render={
-                        <Button
-                            variant="ghost"
-                            className={`${tool} ${props.voiceOpen ? 'bg-gold-dim text-gold hover:bg-gold-dim hover:text-gold' : ''}`}
-                            onClick={props.onToggleVoice}
-                            aria-pressed={props.voiceOpen}
-                            aria-controls="voice-panel"
-                            aria-label="Voice"
-                        />
-                    }
+                <ToolbarButton
+                    action="voice"
+                    label="Voice"
+                    tipName={props.voiceOpen ? 'Stop voice' : 'Voice'}
+                    toolbar={toolbar}
+                    shortcuts={shortcuts}
+                    className={`${tool} ${props.voiceOpen ? 'bg-gold-dim text-gold hover:bg-gold-dim hover:text-gold' : ''}`}
+                    onClick={props.onToggleVoice}
+                    pressed={props.voiceOpen}
+                    controls="voice-panel"
                 >
                     <span className="relative flex">
                         <Mic aria-hidden />
@@ -211,7 +272,7 @@ function CameraControls(props: CameraControlsProps): React.JSX.Element {
                             <span className="voice-live-dot absolute -top-0.5 -right-1 size-1.5!" aria-hidden />
                         )}
                     </span>
-                </HoverTip>
+                </ToolbarButton>
             </div>
         </div>
     )
@@ -399,7 +460,7 @@ export function LiveViewPanel(props: LiveViewPanelProps): React.JSX.Element {
                     className="absolute inset-x-0 bottom-3 flex justify-center"
                     onClick={event => event.stopPropagation()}
                 >
-                    <CameraControls {...props} disabled={disabled} />
+                    <CameraControls {...props} />
                 </div>
             </div>
         </div>

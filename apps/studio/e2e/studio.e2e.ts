@@ -17,7 +17,9 @@ test(`Studio feature walk (${camera})`, async () => {
     const executablePath = createRequire(join(studioDirectory, 'package.json'))('electron')
     if (typeof executablePath !== 'string') throw new Error('The electron package did not resolve to an executable path')
 
-    const application = await electron.launch({ executablePath, args: [main], cwd: studioDirectory, env: definedEnvironment() })
+    // In the background unless told otherwise, also when Playwright is run directly: see run-each-camera.ts.
+    const environment = { ...definedEnvironment(), STUDIO_E2E_BACKGROUND: process.env.STUDIO_E2E_BACKGROUND ?? '1' }
+    const application = await electron.launch({ executablePath, args: [main], cwd: studioDirectory, env: environment })
     try {
         const page = await application.firstWindow()
         await walkStudio({
@@ -26,6 +28,7 @@ test(`Studio feature walk (${camera})`, async () => {
             screenshotDirectory,
             connectTimeoutMilliseconds: 90000,
             includeVisionOverlays: process.env.DARKGRADE_E2E_VISION === '1',
+            background: environment.STUDIO_E2E_BACKGROUND === '1',
             application,
         })
     } finally {

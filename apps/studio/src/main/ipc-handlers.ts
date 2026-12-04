@@ -1,6 +1,7 @@
 import { assistantService } from '@main/assistant/assistant-service'
 import { cameraService } from '@main/camera-service'
 import { changeDiagnostics, diagnosticsContact, diagnosticsStatus } from '@main/diagnostics'
+import { studioShortcuts } from '@main/hotkeys'
 import { killMacCameraDaemons } from '@main/macos-camera-daemon'
 import { studioMcpServer } from '@main/mcp/mcp-server'
 import { sendDecodedSurface, sendLiveFrame } from '@main/metal-frames'
@@ -15,7 +16,10 @@ import { voiceService } from '@main/voice/voice-service'
 import type {
     CameraControlName,
     CaptureOptions,
+    ConnectRequest,
     DownloadRequest,
+    FocusNudgeDirection,
+    FocusNudgeSize,
     IpcResult,
     PerfReport,
     Preferences,
@@ -25,7 +29,6 @@ import type {
 import { INVOKE_CHANNELS, IPC_EVENTS, type InvokeData, type InvokeName, type StudioApi } from '@shared/ipc'
 import type { VisionModelId } from '@shared/vision-models'
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import { join } from 'node:path'
 import { errorMessage } from '@shared/format'
 
 
@@ -76,6 +79,8 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     handle('getPreferences', () => preferences.get())
     handle('setPreferences', (change: Partial<Preferences>) => preferences.set(change))
     handle('getMcpServerStatus', () => studioMcpServer.getStatus())
+    handle('getShortcutStatus', () => studioShortcuts.status())
+    handle('suspendShortcuts', (suspended: boolean) => studioShortcuts.suspend(suspended === true))
     handle('perfSampleProcesses', sampleProcesses)
     handle('perfOpen', openPerfWindow)
     handle('perfIsOpen', perfMonitorOpen)
@@ -103,8 +108,10 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     handle('voiceSaveSessionAudio', (pcm: Uint8Array) => voiceService.saveSessionAudio(pcm))
     handle('voiceDiagnostic', (message: string) => voiceService.writeEngineLog(`[studio] ${message}`))
 
-    handle('connect', () => cameraService.connect())
+    handle('connect', (request?: ConnectRequest) => cameraService.connect({ asked: request?.asked === true }))
     handle('disconnect', () => cameraService.disconnect())
+    handle('selectCamera', (id: string) => cameraService.selectCamera(String(id)))
+    handle('dismissNotice', (id: number) => cameraService.dismissNotice(id))
     handle('getState', () => cameraService.getState())
     handle('getSettings', () => cameraService.refreshSettings())
     handle('zoomStart', (direction: 'wide' | 'tele') => cameraService.zoomStart(direction))
@@ -112,6 +119,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     handle('setControl', (name: CameraControlName, value: string) => cameraService.setControl(name, value))
     handle('focus', () => cameraService.focus())
     handle('focusAt', (x: number, y: number) => cameraService.focusAt(x, y))
+    handle('nudgeFocus', (direction: FocusNudgeDirection, size: FocusNudgeSize) => cameraService.nudgeFocus(direction, size))
+    handle('resetFocusPoint', () => cameraService.resetFocusPoint())
+    handle('zoomTo', (focalLengthMillimetres: number) => cameraService.zoomTo(focalLengthMillimetres))
     handle('capture', (options?: CaptureOptions) => cameraService.capture(options))
     handle('liveViewStart', () => cameraService.startLiveView())
     handle('liveViewStop', () => cameraService.stopLiveView())
@@ -120,6 +130,8 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     handle('listFiles', () => cameraService.listFiles())
     handle('downloadFile', (entry: DownloadRequest) => cameraService.downloadFile(entry))
     handle('downloadAll', () => cameraService.downloadAll())
+    handle('downloadFiles', (entries: DownloadRequest[]) => cameraService.downloadFiles(entries))
+    handle('cancelDownload', () => cameraService.cancelDownload())
     handle('setOsdOverlay', (enabled: boolean) => cameraService.setOsdOverlay(enabled))
     handle('thumbnail', (entry: DownloadRequest) => cameraService.thumbnail(entry))
     handle('previewFile', (entry: DownloadRequest) => cameraService.previewFile(entry))

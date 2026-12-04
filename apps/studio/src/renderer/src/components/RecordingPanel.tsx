@@ -1,8 +1,11 @@
 import { ToggleGroup, ToggleGroupItem } from '@kevinschaich/components'
-import { ControlRow } from '@renderer/components/ControlRow'
+import { ControlRows } from '@renderer/components/ControlRow'
 import { InspectorSection } from '@renderer/components/InspectorSection'
+import { ReasonTip } from '@renderer/components/ReasonTip'
+import { inspectorRows } from '@shared/inspector-rows'
 import type { CameraControl, CameraControlName, CameraState } from '@shared/ipc'
 import { useRecordingClock } from '@renderer/lib/recording-clock'
+import { recordingStatus } from '@shared/recording-status'
 
 interface RecordingPanelProps {
     cameraState: CameraState
@@ -47,13 +50,15 @@ export function RecordingPanel({ cameraState, locked, onChange }: RecordingPanel
                     <span className="flex items-center gap-1.5 text-[12px] font-medium text-rec tabular-nums">
                         <span className="size-2 animate-pulse rounded-full bg-rec" aria-hidden /> {elapsed}
                     </span>
-                ) : cameraState.recording && cameraState.recordingState !== 'recording'
-                    ? <span className="text-xs text-muted-foreground">{cameraState.recordingState === 'idle'
-                        ? 'Recording stopped; finishing camera setup' : `Recording state ${cameraState.recordingState}`}</span>
-                    : undefined
+                ) : cameraState.recording && recordingStatus(cameraState).attention ? (
+                    <span className="text-xs text-muted-foreground">{recordingStatus(cameraState).attention}</span>
+                ) : undefined
             }
         >
-            {controls ? (
+            {controls &&
+            (shootingModeOf(controls.photoVideoMode?.value) ||
+                inspectorRows('photo', controls).length > 0 ||
+                inspectorRows('video', controls).length > 0) ? (
                 <div className="flex flex-col gap-6">
                     {shootingModeOf(controls.photoVideoMode?.value) && (
                         <ToggleGroup
@@ -70,78 +75,37 @@ export function RecordingPanel({ cameraState, locked, onChange }: RecordingPanel
                             disabled={disabled || !controls.photoVideoMode?.enabled}
                             aria-label="Photo or video"
                         >
-                            <ToggleGroupItem
-                                value="photo"
-                                className={SEGMENT_CLASS}
-                                disabled={!controls.photoVideoMode?.options.includes('photo')}
-                                title={unavailableModeTip(controls.photoVideoMode, 'photo')}
-                            >
-                                Photo
-                            </ToggleGroupItem>
-                            <ToggleGroupItem
-                                value="video"
-                                className={SEGMENT_CLASS}
-                                disabled={!controls.photoVideoMode?.options.includes('video')}
-                                title={unavailableModeTip(controls.photoVideoMode, 'video')}
-                            >
-                                Movie
-                            </ToggleGroupItem>
+                            {(['photo', 'video'] as const).map(mode => (
+                                <ReasonTip
+                                    key={mode}
+                                    reason={unavailableModeTip(controls.photoVideoMode, mode)}
+                                    className="flex flex-1"
+                                >
+                                    <ToggleGroupItem
+                                        value={mode}
+                                        className={SEGMENT_CLASS}
+                                        disabled={!controls.photoVideoMode?.options.includes(mode)}
+                                        title={unavailableModeTip(controls.photoVideoMode, mode)}
+                                    >
+                                        {mode === 'photo' ? 'Photo' : 'Movie'}
+                                    </ToggleGroupItem>
+                                </ReasonTip>
+                            ))}
                         </ToggleGroup>
                     )}
-                    <div className="flex flex-col gap-1.75">
-                        <span className="slate-label">Photo</span>
-                        <ControlRow
-                            label="Format"
-                            control={controls.photoFormat}
-                            disabled={photoDisabled}
-                            onChange={value => onChange('photoFormat', value)}
-                        />
-                        <ControlRow
-                            label="Size"
-                            control={controls.photoSize}
-                            disabled={photoDisabled}
-                            onChange={value => onChange('photoSize', value)}
-                        />
-                        <ControlRow
-                            label="Aspect"
-                            control={controls.aspectRatio}
-                            disabled={photoDisabled}
-                            onChange={value => onChange('aspectRatio', value)}
-                        />
-                        <ControlRow
-                            label="JPEG quality"
-                            control={controls.jpegQuality}
-                            disabled={photoDisabled}
-                            onChange={value => onChange('jpegQuality', value)}
-                        />
-                    </div>
-                    <div className="flex flex-col gap-1.75">
-                        <span className="slate-label">Video</span>
-                        <ControlRow
-                            label="Format"
-                            control={controls.videoFormat}
-                            disabled={disabled}
-                            onChange={value => onChange('videoFormat', value)}
-                        />
-                        <ControlRow
-                            label="Quality"
-                            control={controls.videoQuality}
-                            disabled={disabled}
-                            onChange={value => onChange('videoQuality', value)}
-                        />
-                        <ControlRow
-                            label="Frame rate"
-                            control={controls.frameRate}
-                            disabled={disabled}
-                            onChange={value => onChange('frameRate', value)}
-                        />
-                        <ControlRow
-                            label="Audio"
-                            control={controls.audioRecording}
-                            disabled={disabled}
-                            onChange={value => onChange('audioRecording', value)}
-                        />
-                    </div>
+                    {/* A group is listed only when the camera reports one of its settings. */}
+                    {inspectorRows('photo', controls).length > 0 && (
+                        <div className="flex flex-col gap-1.75">
+                            <span className="slate-label">Photo</span>
+                            <ControlRows group="photo" controls={controls} disabled={photoDisabled} onChange={onChange} />
+                        </div>
+                    )}
+                    {inspectorRows('video', controls).length > 0 && (
+                        <div className="flex flex-col gap-1.75">
+                            <span className="slate-label">Video</span>
+                            <ControlRows group="video" controls={controls} disabled={disabled} onChange={onChange} />
+                        </div>
+                    )}
                 </div>
             ) : (
                 <p className="text-muted-foreground">

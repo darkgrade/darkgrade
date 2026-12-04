@@ -3,6 +3,7 @@ import { Switch, Toaster, TooltipProvider } from '@kevinschaich/components'
 import '@renderer/components/AppearanceTuner'
 import { DiagnosticsSettings } from '@renderer/components/DiagnosticsSettings'
 import { CopyableValue, SettingRow, SettingsGroup } from '@renderer/components/SettingsRows'
+import { ShortcutsSettings } from '@renderer/components/ShortcutsSettings'
 import type { McpServerStatus, Preferences } from '@shared/ipc'
 import { useEffect, useState } from 'react'
 
@@ -93,6 +94,7 @@ export function PreferencesWindow(): React.JSX.Element | null {
                             status={status}
                             onChange={enabled => void api.setPreferences({ mcpServerEnabled: enabled })}
                         />
+                        <ShortcutsSettings shortcuts={preferences.shortcuts} />
                         <DiagnosticsSettings />
                     </main>
                 </div>

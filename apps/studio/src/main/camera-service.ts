@@ -1,4 +1,4 @@
-import { Camera, runBenchmark, type CameraInfo, type CameraRecordingState } from '@darkgrade/slate'
+import { Camera, runBenchmark, type CameraInfo, type CameraRecordingState, type DiscoveredCamera } from '@darkgrade/slate'
 import {
     CameraRuntime,
     surfaceOperation,
@@ -11,7 +11,7 @@ import { connectionOperations, type ConnectionOperations } from '@main/camera-se
 import { eventsOperations, type EventsOperations } from '@main/camera-service/events'
 import { focusOperations, type FocusOperations } from '@main/camera-service/focus'
 import { liveViewOperations, type LiveViewOperations } from '@main/camera-service/live-view'
-import { mediaOperations, type MediaOperations } from '@main/camera-service/media'
+import { mediaOperations, removeAbandonedPartialFiles, type MediaOperations } from '@main/camera-service/media'
 import { photoOperations, type PhotoOperations } from '@main/camera-service/photo'
 import { settingsOperations, type SettingsOperations } from '@main/camera-service/settings'
 import {
@@ -27,14 +27,15 @@ import { zoomOperations, type ZoomOperations } from '@main/camera-service/zoom'
 import { preferences } from '@main/preferences'
 import { onUsbTransportChanged, swiftLiveViewJpeg } from '@main/usb-experiments'
 import type {
+    CameraActions,
     CameraBattery,
     CameraCard,
     CameraClock,
-    CameraControlName,
     CameraControls,
     CameraLens,
     CameraSettings,
     CameraState,
+    ConnectionNotice,
     ConnectionPhase,
     FilePreview,
     LogEntry,
@@ -47,6 +48,7 @@ import { join } from 'node:path'
 /** Studio holds one camera; Slate's runtime queues its work under this identity. */
 export const STUDIO_CAMERA = 'studio'
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- each area's methods are installed on the prototype below, and the interface of the same name declares them
 export class CameraService {
     camera: Camera | null = null
     connected = false
@@ -68,6 +70,16 @@ export class CameraService {
     storageSessionActive = false
     recording = false
     recordingState: CameraRecordingState = 'idle'
+    /** The take shown was started by Studio or a camera tool, so Slate holds its setup until Stop; false for one started on the camera. */
+    takeStartedHere = false
+    /** Record and Stop commands sent so far; a recording-state read that one overlapped is discarded. */
+    recordingCommands = 0
+    recordingCommandRunning = false
+    recordingWatchTimer: ReturnType<typeof setTimeout> | null = null
+    /** When the next recording-state read is due; 0 with none scheduled or under way. */
+    recordingWatchDueAtMs = 0
+    /** A read that contradicted a confirmed recording, waiting for a second one to agree. */
+    recordingDoubt: CameraRecordingState | null = null
     liveViewRunning = false
     liveViewStopRequested = false
     settings: CameraSettings = { iso: null, shutterSpeed: null, aperture: null }
@@ -85,7 +97,10 @@ export class CameraService {
 
     constructor() {
         this.downloadDir = preferences.get().downloadDir ?? join(app.getPath('pictures'), 'Darkgrade Studio')
+        this.preferredCameraId = preferences.get().chosenCameraId
         this.runtime = new CameraRuntime(this.provider(), { surface: 'studio' })
+        // A download cut off by a crash leaves its hidden partial file behind.
+        void removeAbandonedPartialFiles(this.downloadDir)
     }
 
     /** Studio as Slate's camera host: the camera it holds, and when an operation may run on it. */
@@ -123,6 +138,9 @@ export class CameraService {
             phase: this.connected && this.phase === 'idle' ? 'connected' : this.phase,
             vendor: this.vendorName(),
             model: this.connected ? this.detectedModel : null,
+            serial: this.cameraSerial(),
+            cameras: this.attachedCameraList(),
+            notice: this.connectionNotice,
             battery: this.battery,
             card: this.card,
             lens: this.connected ? this.lens : null,
@@ -130,6 +148,7 @@ export class CameraService {
             controls: this.controls,
             osdOverlay: this.connected && this.overlaySupported ? this.osdOverlay : null,
             clickToFocus: this.connected && this.focusPointAvailable,
+            actions: this.connected ? this.actions : null,
             liveView: this.liveViewRunning,
             recording: this.recording,
             recordingState: this.recordingState,
@@ -151,6 +170,25 @@ export class CameraService {
     detectedModel: string | null = null
     /** Make, model and firmware as Slate reported them on connect. */
     cameraInfo: CameraInfo | null = null
+    /** Every attached body Studio could control, as Slate last listed them. */
+    attachedCameras: DiscoveredCamera[] = []
+    /** The attached body Studio holds; null with no camera, or one opened without discovery. */
+    connectedCamera: DiscoveredCamera | null = null
+    /** The body the connection under way is opening, for the notice when it fails. */
+    connectTarget: DiscoveredCamera | null = null
+    /**
+     * The body Studio held last or the person chose (connection.ts `cameraId`): the one a replug returns to. It
+     * starts as the body chosen in an earlier session (the `chosenCameraId` preference).
+     */
+    preferredCameraId: string | null = null
+    /** The body the last disconnect released, and its name: a recovery reopens that body and no other. */
+    lastCameraId: string | null = null
+    lastCameraName: string | null = null
+    /** What the main window says about the connection, under the camera pill. */
+    connectionNotice: ConnectionNotice | null = null
+    noticeCount = 0
+    /** The camera was recording when its session was lost. */
+    lostWhileRecording = false
 
     vendorName(): string | null {
         if (!this.connected) return null
@@ -236,7 +274,11 @@ export class CameraService {
         let reply!: OperationReply
         const mediaId = typeof input.id === 'string' ? input.id : undefined
         const run = async () =>
-            (reply = await this.toolMediaId.run(mediaId, () => this.runtime.operation(STUDIO_CAMERA, name, input)))
+            (reply =
+                // A download is written to disk as it arrives, never handed over whole.
+                name === 'downloadMedia' && mediaId !== undefined
+                    ? await this.toolDownload(mediaId)
+                    : await this.toolMediaId.run(mediaId, () => this.runtime.operation(STUDIO_CAMERA, name, input)))
         try {
             if (name === 'startRecording') await this.followRecordingStart(this.requireCameraForControl(), run)
             else if (name === 'stopRecording' && this.recording) {
@@ -261,6 +303,7 @@ export class CameraService {
         this.recoveryInProgress = true
         this.phase = 'recovering'
         this.log('system', `Camera session lost (${errorMessage(cause)}) — reconnecting…`, 'error')
+        this.recoveryStarted()
         this.broadcastState()
         this.reconnect('Recovery failed', 'Camera session recovered')
     }
@@ -276,8 +319,10 @@ export class CameraService {
                 await delay(RECOVERY_RECONNECT_DELAY_MS)
                 await this.connect()
                 if (recovered) this.log('system', recovered)
+                if (recovered) this.recoverySucceeded()
             } catch (error) {
                 this.log('system', `${failure}: ${errorMessage(error)} — replug the camera`, 'error')
+                this.recoveryFailed(error)
             } finally {
                 this.recoveryInProgress = false
                 if (!this.connected) this.phase = 'idle'
@@ -297,6 +342,8 @@ export class CameraService {
 
     /** Slate's last report of whether a focus point can be placed (getCapabilities().operations). */
     focusPointAvailable = false
+    /** Slate's last report of what each action button can do (getCapabilities().operations). */
+    actions: CameraActions | null = null
 
     /** Whether the camera's on-screen display is drawn over live view. */
     osdOverlay = false
@@ -330,6 +377,10 @@ export class CameraService {
     filesRefreshRunning = false
 
     thumbnailCache = new Map<string, Uint8Array>()
+    /** Thumbnail reads under way by media id, so a file asked for twice is read once. */
+    thumbnailReads = new Map<string, Promise<Uint8Array | null>>()
+    /** The download under way, aborted by Cancel. */
+    downloadAbort: AbortController | null = null
     /** Card file names by Slate media id, from the latest card list. */
     mediaNames = new Map<string, string>()
 
@@ -347,6 +398,7 @@ export class CameraService {
  * CameraService keeps the state and the shared helpers; each area's methods live in
  * `@main/camera-service/<area>` and are installed here, so work on one area edits one file.
  */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see the class: the loop below installs every method this declares
 export interface CameraService
     extends
         ConnectionOperations,

@@ -57,3 +57,9 @@ export function formatElapsed(totalSeconds: number): string {
     const pad = (value: number): string => String(value).padStart(2, '0')
     return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
 }
+
+/** A serial number as the window shows it: without its leading zeros, and only its last six characters when it is long. */
+export function shortSerial(serial: string): string {
+    const trimmed = serial.replace(/^0+(?=.)/, '')
+    return trimmed.length > 8 ? `…${trimmed.slice(-6)}` : trimmed
+}

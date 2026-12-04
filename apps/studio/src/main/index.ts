@@ -1,14 +1,16 @@
 import { assistantService } from '@main/assistant/assistant-service'
 import { cameraService } from '@main/camera-service'
 import { closeDiagnostics, initializeDiagnostics } from '@main/diagnostics'
+import { studioShortcuts } from '@main/hotkeys'
 import { registerIpcHandlers } from '@main/ipc-handlers'
 import { startCameraDaemonKillerLoop, stopCameraDaemonKillerLoop } from '@main/macos-camera-daemon'
 import { studioMcpServer } from '@main/mcp/mcp-server'
 import { installApplicationMenu } from '@main/preferences-window'
 import { protectRenderer, isTrustedRendererDocument } from '@main/renderer-security'
-import { createStudioWindow, mainDirectory, studioRendererUrl } from '@main/studio-window'
+import { createStudioWindow, mainDirectory, runsInBackground, stayInBackground, studioRendererUrl } from '@main/studio-window'
 import { visionService } from '@main/vision/vision-service'
 import { voiceService } from '@main/voice/voice-service'
+import { voiceSetupNeeded } from '@shared/shortcuts'
 import { app, BrowserWindow, nativeTheme, powerMonitor, session, shell, systemPreferences } from 'electron'
 import { join } from 'node:path'
 
@@ -44,6 +46,7 @@ function createWindow(): void {
 }
 
 app.setName('Darkgrade Studio')
+stayInBackground()
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 if (!hasSingleInstanceLock) {
@@ -78,15 +81,26 @@ if (!hasSingleInstanceLock) {
         cameraService.startAutoDetect()
 
         // Microphone permission for live transcription
-        if (process.platform === 'darwin') void systemPreferences.askForMediaAccess('microphone')
+        // A background launch (the e2e walk) raises no system prompt.
+        if (process.platform === 'darwin' && !runsInBackground) void systemPreferences.askForMediaAccess('microphone')
         session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
             callback((permission === 'media' || permission === 'clipboard-sanitized-write') && details.isMainFrame === true &&
-                Boolean(webContents) && isTrustedRendererDocument(webContents!.getURL(), studioRendererUrl))
+                Boolean(webContents) && isTrustedRendererDocument(webContents.getURL(), studioRendererUrl))
         })
 
         installApplicationMenu()
         registerIpcHandlers(() => mainWindow)
         createWindow()
+        // System-wide shortcuts (Settings › Shortcuts) press the main window's toolbar while another app is in front.
+        studioShortcuts.start(
+            () => mainWindow,
+            () =>
+                voiceSetupNeeded({
+                    enginePhase: voiceService.getStatus().phase,
+                    microphoneAccess:
+                        process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('microphone') : 'granted',
+                })
+        )
         // Developer Mode's vision models that were on stay loaded from launch, beside voice and the assistant.
         visionService.apply()
 
@@ -101,6 +115,9 @@ if (!hasSingleInstanceLock) {
 app.on('window-all-closed', () => {
     app.quit()
 })
+
+// The system gets Studio's shortcuts back as it quits.
+app.on('will-quit', () => studioShortcuts.stop())
 
 /**
  * Longest a quit waits for the camera to finish its transfer and close the session, including a connection

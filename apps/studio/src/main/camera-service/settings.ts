@@ -3,12 +3,14 @@ import { VendorIDs } from '@darkgrade/slate/protocol'
 import type { CameraService } from '@main/camera-service'
 import {
     errorMessage,
-    kelvinSteps,
+    KELVIN_MENU_STEP,
+    operationAvailability,
+    rangeChoices,
     REFOCUS_CONTROLS,
     requiresReconnect,
 } from '@main/camera-service/shared'
-import type { CameraControl, CameraControlName, CameraControls, CameraSettings } from '@shared/ipc'
-import { CAMERA_CONTROL_LABELS, CAMERA_CONTROL_NAMES } from '@shared/ipc'
+import type { CameraActions, CameraControl, CameraControlName, CameraControls, CameraSettings } from '@shared/ipc'
+import { CAMERA_ACTION_NAMES, CAMERA_CONTROL_LABELS, CAMERA_CONTROL_NAMES } from '@shared/ipc'
 import { isNumberSetting } from '@shared/setting-values'
 
 /** The camera service's settings refresh and control writes. Installed on CameraService in camera-service.ts. */
@@ -21,6 +23,8 @@ export interface SettingsOperations {
     /** All vendors share Slate's control vocabulary; only observed controls reach the sidebar. */
     readControls(camera: Camera, capabilities: CameraCapabilities): Promise<CameraControls>
     observedControl(name: CameraControlName, state: CameraControlState): CameraControl
+    /** What each action button can do now, from Slate's report of its operations. */
+    observedActions(capabilities: CameraCapabilities): CameraActions
     setControl(name: CameraControlName, value: string): Promise<CameraControls | null>
 }
 
@@ -33,7 +37,8 @@ export const settingsOperations: SettingsOperations & ThisType<CameraService> = 
         try {
             const capabilities = await camera.getCapabilities()
             this.controls = await this.readControls(camera, capabilities)
-            this.focusPointAvailable = capabilities.operations?.setFocusPoint?.supported === true
+            this.actions = this.observedActions(capabilities)
+            this.focusPointAvailable = this.actions.setFocusPoint.supported
             this.updateLensFromCapabilities(capabilities)
             this.overlaySupported =
                 capabilities.operations?.getLiveViewFrame?.options?.overlay?.supported === true
@@ -78,13 +83,22 @@ export const settingsOperations: SettingsOperations & ThisType<CameraService> = 
 
     observedControl(name: CameraControlName, state: CameraControlState): CameraControl {
         const listed = (state.allowedValues ?? []).map(String)
+        // Only a setting written as a number can be chosen from a range; a named one (ISO, aperture) has no
+        // spelling for a value the camera did not list, so it shows its value alone.
         const options =
-            name === 'colorTemperature' && listed.length < 2 && state.range
-                ? kelvinSteps().filter(
-                      value => Number(value) >= state.range!.minimum && Number(value) <= state.range!.maximum
-                  )
+            isNumberSetting(name) && listed.length < 2 && state.range
+                ? rangeChoices(state.range, state.value, name === 'colorTemperature' ? KELVIN_MENU_STEP : 0)
                 : listed
         return { value: state.value ?? null, options, enabled: state.enabled && state.writable }
+    },
+
+    observedActions(capabilities: CameraCapabilities): CameraActions {
+        // Without a report, the shutter, autofocus and record stay on and a refusal shows as a notice; the
+        // rest need hardware or a mode the camera has to vouch for.
+        const assumed = new Set<string>(['autofocus', 'takePhoto', 'startRecording'])
+        return Object.fromEntries(
+            CAMERA_ACTION_NAMES.map(name => [name, operationAvailability(capabilities, name, assumed.has(name))])
+        ) as CameraActions
     },
 
     async setControl(name: CameraControlName, value: string): Promise<CameraControls | null> {
