@@ -40,8 +40,7 @@ npx darkgrade camera get-capabilities    # every setting and what it can be set 
 npx darkgrade camera take-photo
 ```
 
-> **Alpha.** The API may still change. `@darkgrade/slate` is not on npm yet: see
-> [Use it today](#use-it-today). The `darkgrade` command is published.
+> **Alpha.** The API may still change between releases. Install it with `npm install @darkgrade/slate`.
 
 ## Will it work on my camera?
 
@@ -93,18 +92,16 @@ console.log(photos.map((photo) => photo.name))
 await Promise.all(cameras.map((each) => each.disconnect()))
 ```
 
-## Use it today
+## Install
 
-Slate needs **Node.js 22.18** or later. Until the package is on npm, build it from this repository
-and install the tarball:
+Slate needs **Node.js 22.18** or later:
 
 ```sh
-git clone https://github.com/darkgrade/darkgrade.git && cd darkgrade
-bun install --frozen-lockfile --ignore-scripts
-bun run --cwd packages/slate build
-cd packages/slate && npm pack        # writes darkgrade-slate-0.1.0.tgz
-cd ~/your-project && npm install /path/to/darkgrade/packages/slate/darkgrade-slate-0.1.0.tgz
+npm install @darkgrade/slate
 ```
+
+Every change to Slate on `main` publishes a new build, and both the `latest` and `alpha` tags
+point at it.
 
 Put the camera in its USB remote-control mode (**PC Remote** on Sony) and close other apps that
 use it. The [quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) walks through

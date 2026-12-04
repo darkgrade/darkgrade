@@ -30,7 +30,7 @@ the actual frame-rate context.
 | Automatic vendor selection | One uniquely matched USB body is selected. Multiple matches require filtering; recognition does not enable unsupported features. |
 | Recording and live view | Implementations cover supported Sony/Nikon/Canon bodies. Examples and capability tables now retain body/mode/media and physical-evidence limits. |
 | Inert library construction | Existing packed Node checks retain the host console and fatal-error behavior by default. Terminal rendering is explicit. |
-| Installation and size/dependencies | Registry check on this date returned 404 for `@darkgrade/slate`; publishing is pending. The `darkgrade` executable is published separately. Manifest dependencies replace fixed-size/single-dependency claims. |
+| Installation and size/dependencies | Registry check on this date returned 404 for `@darkgrade/slate`. Since 2026-12-04 `.github/workflows/publish-slate.yml` publishes it from `main` on `alpha` and `latest`, the same way `publish-cli.yml` publishes the `darkgrade` executable. Manifest dependencies replace fixed-size/single-dependency claims. |
 | Hardware stability | The separate `9026c1c` qualification passed 33 checks across the three darkgrade01 bodies, with independently decoded media. This documentation/type check does not extend that evidence to other bodies, transports, the desktop GUI or >99% reliability. |
 
 The root README, package README, installation, quickstart, PTP introduction and

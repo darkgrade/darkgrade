@@ -9,7 +9,7 @@ executable smoke checks. Do not add command parsing, camera workflows or prefere
 logic here. Keep command behavior tests with Slate.
 
 Build Slate before this wrapper. The npm executable bundles the Slate runner, so installing
-`darkgrade` does not require an unpublished `@darkgrade/slate` npm dependency. Preserve
+`darkgrade` does not depend on `@darkgrade/slate` from npm. Preserve
 the existing command syntax, exit codes, lazy camera loading and native dependencies.
 
 The command tree is one table, `packages/slate/src/cli/commands.ts`. Help, the manual page,

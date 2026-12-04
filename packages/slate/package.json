@@ -100,6 +100,7 @@
             "default": "./dist/telemetry/server/postgres.js"
         }
     },
+    "publishConfig": { "tag": "alpha", "access": "public" },
     "files": [
         "dist",
         "tsconfig.base.json",
@@ -121,6 +122,7 @@
         "bench:ptpip": "bun run tests/bench-ptpip.ts",
         "lint": "eslint . --ext .ts,.tsx",
         "format": "prettier --write .",
+        "prepublishOnly": "npm run typecheck && npm run test:package",
         "test:package": "bun run build && bun run scripts/check-package-exports.ts && bun run scripts/check-guards.ts",
         "check:guards": "bun run scripts/check-guards.ts",
         "test:runtime": "bun run build && bun test ./tests/runtime",

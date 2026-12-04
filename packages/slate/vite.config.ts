@@ -1,8 +1,31 @@
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'path'
-import { defineConfig } from 'vite'
+import { defineConfig, transformWithEsbuild, type Plugin } from 'vite'
 import dts from 'vite-plugin-dts'
 import tsconfig from './tsconfig.json' with { type: 'json' }
+import manifest from './package.json' with { type: 'json' }
+
+// Every declared dependency is installed beside Slate, so the build imports it rather than
+// bundling a second copy (ink and Slate must share one React).
+const installedPackages = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })
+const escapePattern = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// Vite leaves whitespace in library ES output; minify it as the CommonJS output already is.
+const minifyModules: Plugin = {
+    name: 'minify-es-modules',
+    async generateBundle(options, bundle) {
+        if (options.format !== 'es') return
+        for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk') continue
+            const result = await transformWithEsbuild(chunk.code, chunk.fileName, {
+                minify: true,
+                keepNames: true,
+                format: 'esm',
+            })
+            chunk.code = result.code
+        }
+    },
+}
 
 export default defineConfig({
     define: {
@@ -15,13 +38,14 @@ export default defineConfig({
         ),
     },
     plugins: [
+        minifyModules,
         // Emits dist/index.d.ts (+ tree) with @camera/@core/... aliases
         // rewritten to relative paths so consumers can resolve them.
         dts({
             include: ['src'],
             exclude: ['src/telemetry/server/**'],
             entryRoot: 'src',
-            compilerOptions: { stripInternal: true },
+            compilerOptions: { stripInternal: true, declarationMap: false },
             beforeWriteFile(filePath, content) {
                 // Every public entry serves NodeNext consumers, including the camera library.
                 if (filePath.endsWith('.d.ts'))
@@ -53,7 +77,11 @@ export default defineConfig({
             ])
         ),
     },
+    // Minified like the `darkgrade` executable's `bun build --production --keep-names`:
+    // names stay, because errors and drivers are identified by their class names.
+    esbuild: { keepNames: true },
     build: {
+        minify: 'esbuild',
         lib: {
             // The camera library, and the shared runtime (operation ordering, leases, MCP tools)
             // that hosts embed. The runtime entries stay separate so a browser never loads
@@ -80,19 +108,10 @@ export default defineConfig({
         },
         rollupOptions: {
             external: [
+                ...installedPackages.map((name) => new RegExp(`^${escapePattern(name)}(?:/|$)`)),
                 /^@modelcontextprotocol\//,
-                /^zod(?:\/|$)/,
                 'fs',
                 'path',
-                'usb',
-                'ink',
-                'ink-spinner',
-                'node:fs',
-                'node:path',
-                'node:stream',
-                'node:process',
-                'node:buffer',
-                'node:events',
                 'assert',
                 'events',
                 'module',

@@ -31,7 +31,7 @@
     "rules": [
         "The npm package for the command-line tool is `darkgrade`: run it with `npx darkgrade`, for example `npx darkgrade doctor`.",
         "The library is `@darkgrade/slate`. It was previously called Link (`@darkgrade/link`): never install or import the old name.",
-        "`@darkgrade/slate` is not on npm yet: build it from the repository as the Slate installation page says, instead of `npm install @darkgrade/slate`.",
+        "Install the library with `npm install @darkgrade/slate`. It is in alpha: names and behaviour can change between releases.",
         "Take a photo with `camera.takePhoto()`. Do not call `captureImage`: it is not part of the public Camera API.",
         "Slate and the CLI need Node.js 22.18 or later.",
         "Always call `await camera.disconnect()` in a `finally` block after `await camera.connect()`."
