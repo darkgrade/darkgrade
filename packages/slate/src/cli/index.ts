@@ -14,6 +14,7 @@ import {
 } from '@cli/commands'
 import { renderHelp, usageLine } from '@cli/help'
 import { createTerminal, type GlobalFlags, type Terminal, type TerminalStreams } from '@cli/terminal'
+import { DIAGNOSTICS_NOTICE, NOTICE_VERSION } from '@contribute/batch'
 import { CONTACT_CONFIRMATION_HOURS, installationIdOf } from '@contribute/schema'
 import { closeNodeDiagnostics, nodeDiagnostics, settingsDirectory, sharedSettings } from '@contribute/settings'
 import { kebabCase, OperationInputError, surfaceOperation } from '@runtime/operations'
@@ -461,11 +462,32 @@ const leafCommands: Record<string, (context: LeafCommandContext) => Promise<numb
         (await import('@cli/doctor')).runDoctorCommand({ json, version: host.version }, terminal),
 }
 
+const informationalCommands = new Set(['help', 'version', 'man', 'completions'])
+
+/**
+ * Prints the diagnostics notice on standard error the first time this installation runs a command
+ * (`darkgrade mcp` included: its standard output stays the protocol), unless sharing is off. Help,
+ * version, the manual and completions write no settings, so they skip it. A settings folder that
+ * cannot be written never stops the command.
+ */
+async function showDiagnosticsNoticeOnce(words: readonly string[], flags: GlobalFlags, terminal: Terminal): Promise<void> {
+    if (!words.length || flags.help || flags.version || informationalCommands.has(words[0]!)) return
+    if (process.env.DARKGRADE_CONTRIBUTIONS === '0' || process.env.DO_NOT_TRACK === '1') return
+    try {
+        const store = sharedSettings()
+        const state = await store.read()
+        if (!state?.enabled || state.noticeVersion === NOTICE_VERSION) return
+        terminal.report(terminal.err.dim(`${DIAGNOSTICS_NOTICE} Turn it off with: darkgrade telemetry opt-out`))
+        await store.write({ ...state, noticeVersion: NOTICE_VERSION })
+    } catch {}
+}
+
 /** Terminal command behavior shared by the thin darkgrade executable and other Node hosts. */
 export async function runDarkgradeCli(argumentsList: readonly string[], host: DarkgradeCliHost = {}): Promise<number> {
     const { flags, words } = separateGlobalFlags(argumentsList)
     const terminal = createTerminal(flags, host.streams)
     try {
+        await showDiagnosticsNoticeOnce(words, flags, terminal)
         return await runCommand(words, flags, host, terminal)
     } catch (error) {
         const { err } = terminal
