@@ -81,6 +81,15 @@ test('help, version, completions and the manual page answer in every standard fo
         const rootHelp = (await run()).stdout
         assert.match(rootHelp, /Usage\n {2}darkgrade <command> \[options\]/)
         assert.match(rootHelp, /telemetry benchmark +Run every check/)
+        // The camera group is one row; its own help lists every command, however it is asked for.
+        assert.match(rootHelp, /\n {2}camera <command> +Operate the attached camera: \d+ commands, listed by\s+"darkgrade help camera"\n/)
+        assert.ok(rootHelp.split('\n').length < 80 && !/\n {2}camera (take-photo|watch) /.test(rootHelp), 'root help fits a screen or two')
+        assert.match(rootHelp, /--no-input +Never ask a question; commands run as they do when piped\n/)
+        const cameraHelp = (await run('help', 'camera')).stdout
+        for (const name of ['connect', 'get-capabilities', 'set-iso', 'take-photo', 'start-recording', 'download-media', 'recover', 'watch'])
+            assert.match(cameraHelp, new RegExp(`\\n {2}${name}( |\\n)`), `darkgrade help camera lists ${name}`)
+        assert.equal((await run('camera', '--help')).stdout, cameraHelp)
+        assert.equal((await run('camera')).stdout, cameraHelp)
         assert.ok(!rootHelp.includes('\u001b['), 'piped help carries no escape codes')
         for (const form of [['--help'], ['-h'], ['help']]) assert.equal((await run(...form)).stdout, rootHelp)
 
@@ -112,8 +121,9 @@ test('help, version, completions and the manual page answer in every standard fo
 
         // A pipe still gets the JSON that scripts already parse; --json says so explicitly.
         assert.equal(typeof JSON.parse((await run('telemetry', 'status', '--json')).stdout).sharing, 'boolean')
-        // Without a terminal nothing can be asked, so delete runs as it always has.
+        // Without a terminal nothing can be asked, so delete runs as it always has; --no-input is the same.
         assert.match((await run('telemetry', 'delete')).stdout, /Sharing is off/)
+        assert.match((await run('telemetry', 'delete', '--no-input')).stdout, /Sharing is off/)
     } finally {
         await rm(directory, { recursive: true, force: true })
     }

@@ -1,7 +1,8 @@
 import type { Clip } from '@camera/driver'
 import type { Camera } from '@camera/index'
 import type { DiscoveredCamera } from '@camera/driver'
-import { cameraCommandDependencies, chooseCameraDevice, describeDevice } from '@cli/camera-selection'
+import { cameraCommandDependencies, chooseCameraDevice, describeDevice, namedCameraError } from '@cli/camera-selection'
+import type { Terminal } from '@cli/terminal'
 export { parseCameraId } from '@cli/camera-selection'
 
 export interface StartRecordingOptions {
@@ -34,8 +35,12 @@ export function parseRecordingDuration(text: string): number {
     return Math.round(milliseconds)
 }
 
-async function defaultDependencies(): Promise<StartRecordingDependencies> {
-    return { ...(await cameraCommandDependencies()), print: line => console.log(line), progress: line => console.error(line) }
+async function defaultDependencies(terminal?: Terminal): Promise<StartRecordingDependencies> {
+    return {
+        ...(await cameraCommandDependencies()),
+        print: line => (terminal ? terminal.print(line) : console.log(line)),
+        progress: line => (terminal ? terminal.report(line) : console.error(line)),
+    }
 }
 
 function describeClip(clip: Clip): string {
@@ -47,9 +52,11 @@ function describeClip(clip: Clip): string {
  * `darkgrade camera start-recording [--duration 10s]`: stays in the foreground holding the session,
  * and stops on Ctrl-C or after the duration. Stop is always sent once the camera may be recording;
  * when it cannot be confirmed, the session is left open rather than closed under a running take.
+ * `--quiet` leaves out the progress lines; warnings and the result are still written.
  */
-export async function runStartRecordingCommand(options: StartRecordingOptions, injected?: StartRecordingDependencies): Promise<number> {
-    const dependencies = injected ?? (await defaultDependencies())
+export async function runStartRecordingCommand(options: StartRecordingOptions, injected?: StartRecordingDependencies, terminal?: Terminal): Promise<number> {
+    const dependencies = injected ?? (await defaultDependencies(terminal))
+    const step = (line: string) => void (terminal?.quiet || dependencies.progress(line))
     const command = 'darkgrade camera start-recording'
     const device = await chooseCameraDevice(options.camera, () => dependencies.discover(), command, text => dependencies.progress(text))
     if (!device) return 1
@@ -65,12 +72,12 @@ export async function runStartRecordingCommand(options: StartRecordingOptions, i
     let keepSession = false
     let unconfirmedStart: string | undefined
     try {
-        await camera.connect()
+        await camera.connect().catch(error => namedCameraError(options.camera, error, dependencies.discover))
         if (stopAsked) {
             dependencies.progress('Cancelled before recording started.')
             return 1
         }
-        dependencies.progress(`Starting to record on ${describeDevice(device)}…`)
+        step(`Starting to record on ${describeDevice(device)}…`)
         try {
             await camera.startRecording()
         } catch (error) {
@@ -81,11 +88,11 @@ export async function runStartRecordingCommand(options: StartRecordingOptions, i
             requestStop()
         }
         if (unconfirmedStart === undefined && options.durationMilliseconds !== undefined) {
-            dependencies.progress(`Recording for ${options.durationMilliseconds / 1000}s. Ctrl-C stops sooner.`)
+            step(`Recording for ${options.durationMilliseconds / 1000}s. Ctrl-C stops sooner.`)
             timer = setTimeout(() => requestStop(), options.durationMilliseconds)
-        } else if (unconfirmedStart === undefined) dependencies.progress('Recording. Press Ctrl-C to stop.')
+        } else if (unconfirmedStart === undefined) step('Recording. Press Ctrl-C to stop.')
         await stopRequested
-        dependencies.progress('Stopping…')
+        step('Stopping…')
         try {
             const clip = await camera.stopRecording()
             if (unconfirmedStart === undefined) {

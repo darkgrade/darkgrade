@@ -232,6 +232,9 @@ export interface CaptureOptions {
     autofocus?: boolean
 }
 
+/** What `focus` and `focusAt` resolve to when the camera ran autofocus and did not lock. */
+export const FOCUS_NOT_ACQUIRED = 'The camera could not focus'
+
 export interface CaptureResult {
     filename: string
     savedPath: string
@@ -362,6 +365,8 @@ export interface Preferences {
     windowMaterial: WindowMaterial
     /** Let the material go flat while Studio is in the background, as Finder and Messages do; from the next launch. */
     dimWhenInactive: boolean
+    /** Where photos and downloads are saved; null until a folder is chosen (then Pictures/Darkgrade Studio). */
+    downloadDir: string | null
 }
 
 /** The macOS vibrancy materials worth offering, as Electron names them, in the order the menu lists them. */

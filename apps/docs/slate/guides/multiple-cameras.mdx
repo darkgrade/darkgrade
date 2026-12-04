@@ -100,4 +100,4 @@ Pass `ptpModel` (the `model` from `getInfo()`) to narrow an ambiguous match. Rec
 
 Only one program can hold a camera's USB session. To let an AI app, a script and your own UI use the same camera, hold it in one process and share that: see [Host cameras for other processes](/slate/guides/runtime).
 
-On macOS, the system's own camera service counts as one of those programs: it claims a camera as soon as it is plugged in. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) shows how to stop it with `killMacCameraDaemons()`.
+On macOS, the system's own camera service counts as one of those programs: it claims a camera as soon as it is plugged in. `connect()` over USB stops it for as long as the camera is connected: see [Prepare your computer](/slate/getting_started/installation#prepare-your-computer).

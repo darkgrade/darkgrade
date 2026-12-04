@@ -16,8 +16,9 @@ import type { CameraClient, CameraProvider } from '@darkgrade/slate/runtime'
 
 | Group | Types |
 | --- | --- |
-| [Workflows](#workflows) | [`BenchmarkCheck`](#benchmarkcheck) [`BenchmarkOptions`](#benchmarkoptions) [`QualificationCamera`](#qualificationcamera) [`QualificationSetting`](#qualificationsetting) [`VideoTakeState`](#videotakestate) [`TakeCamera`](#takecamera) [`TakeCameraState`](#takecamerastate) [`TakeMedia`](#takemedia) [`ShotAnalysis`](#shotanalysis) [`ShotMetrics`](#shotmetrics) [`ShotSetupReport`](#shotsetupreport) [`ShotProperty`](#shotproperty) [`CameraPower`](#camerapower) [`CameraPowerAssessment`](#camerapowerassessment) |
-| [Protocol and transport](#protocol-and-transport) | [`ObjectInfo`](#objectinfo) [`DeviceDescriptor`](#devicedescriptor) [`TransportInterface`](#transportinterface) [`OperationParams`](#operationparams) [`OperationResponse`](#operationresponse) [`EventParams`](#eventparams) [`TransactionPolicy`](#transactionpolicy) [`PTPProtocolViolation`](#ptpprotocolviolation) [`LoggerConfig`](#loggerconfig) |
+| [Workflows](#workflows) | [`BenchmarkCheck`](#benchmarkcheck) [`BenchmarkOptions`](#benchmarkoptions) [`QualificationCamera`](#qualificationcamera) [`QualificationControl`](#qualificationcontrol) [`QualificationSetting`](#qualificationsetting) [`QualificationValue`](#qualificationvalue) [`VideoTakeState`](#videotakestate) [`TakeCamera`](#takecamera) [`TakeCameraState`](#takecamerastate) [`TakeMedia`](#takemedia) [`ShotAnalysis`](#shotanalysis) [`ShotMetrics`](#shotmetrics) [`ShotSetupReport`](#shotsetupreport) [`ShotProperty`](#shotproperty) [`CameraPower`](#camerapower) [`CameraPowerAssessment`](#camerapowerassessment) |
+| [Protocol and transport](#protocol-and-transport) | [`ObjectInfo`](#objectinfo) [`DeviceDescriptor`](#devicedescriptor) [`PTPEvent`](#ptpevent) [`TransportInterface`](#transportinterface) [`OperationParams`](#operationparams) [`OperationResponse`](#operationresponse) [`EventParams`](#eventparams) [`TransactionPolicy`](#transactionpolicy) [`PTPProtocolViolation`](#ptpprotocolviolation) [`LoggerConfig`](#loggerconfig) |
+| [Other](#other) | [`CodecValue`](#codecvalue) [`NamedControlValue`](#namedcontrolvalue) |
 | [Runtime](#runtime) | [`CameraClient`](#cameraclient) [`CameraProvider`](#cameraprovider) [`OperationReply`](#operationreply) [`OperationFile`](#operationfile) [`OperationInput`](#operationinput) [`SurfaceOperation`](#surfaceoperation) [`OwnershipStore`](#ownershipstore) |
 
 ## Workflows
@@ -149,7 +150,7 @@ interface QualificationCamera {
     }>
     set: (
         setting: QualificationSetting,
-        value: Value,
+        value: QualificationValue,
     ) => Promise<unknown>
 }
 ```
@@ -160,7 +161,7 @@ interface QualificationCamera {
 
 Reads the current controls.
 
-See [`QualificationSetting`](/slate/reference/types-workflow#qualificationsetting).
+See [`QualificationSetting`](/slate/reference/types-workflow#qualificationsetting), [`QualificationControl`](/slate/reference/types-workflow#qualificationcontrol).
 
 </ResponseField>
 
@@ -168,7 +169,47 @@ See [`QualificationSetting`](/slate/reference/types-workflow#qualificationsettin
 
 Writes one setting.
 
-See [`QualificationSetting`](/slate/reference/types-workflow#qualificationsetting).
+See [`QualificationSetting`](/slate/reference/types-workflow#qualificationsetting), [`QualificationValue`](/slate/reference/types-workflow#qualificationvalue).
+
+</ResponseField>
+
+</Expandable>
+
+### QualificationControl
+
+```typescript
+interface QualificationControl {
+    value?: QualificationValue
+    writable?: boolean
+    enabled?: boolean
+    access?: string
+    allowedValues?: QualificationValue[]
+}
+```
+
+<Expandable title="QualificationControl fields">
+
+<ResponseField name="value?" type="QualificationValue">
+
+See [`QualificationValue`](/slate/reference/types-workflow#qualificationvalue).
+
+</ResponseField>
+
+<ResponseField name="writable?" type="boolean">
+
+</ResponseField>
+
+<ResponseField name="enabled?" type="boolean">
+
+</ResponseField>
+
+<ResponseField name="access?" type="string">
+
+</ResponseField>
+
+<ResponseField name="allowedValues?" type="QualificationValue[]">
+
+See [`QualificationValue`](/slate/reference/types-workflow#qualificationvalue).
 
 </ResponseField>
 
@@ -187,6 +228,14 @@ type QualificationSetting = typeof qualificationSettings[number]
 `shutterSpeed` `aperture` `iso` `whiteBalance`
 
 </Accordion>
+
+### QualificationValue
+
+A setting's value as qualification reads and writes it.
+
+```typescript
+type QualificationValue = string | number
+```
 
 ### VideoTakeState
 
@@ -211,6 +260,7 @@ interface VideoTakeState {
     startedAt?: string
     stoppedAt?: string
     startSkewMilliseconds?: number
+    safetyStopped?: boolean
     cameras: TakeCameraState[]
 }
 ```
@@ -274,6 +324,12 @@ When recording stopped, as an ISO 8601 time.
 <ResponseField name="startSkewMilliseconds?" type="number">
 
 The time between the first camera's start and the last one's.
+
+</ResponseField>
+
+<ResponseField name="safetyStopped?" type="boolean">
+
+True once the take ran for `maximumMinutes` and was stopped by its safety stop rather than by the caller.
 
 </ResponseField>
 
@@ -650,7 +706,7 @@ Red over blue across the near-grey pixels; about 1 is neutral.
 
 ### ShotSetupReport
 
-What `optimiseShot` changed, and whether the result was verified.
+What automatic shot setup did. `optimiseShot` reports `verified` or `attention`; `unavailable` is for a host to report when the setup could not run at all (no image, or optimiseShot threw), so one type serves both.
 
 ```typescript
 interface ShotSetupReport {
@@ -1131,6 +1187,32 @@ A camera on the network, for a PTP/IP transport.
 
 </Expandable>
 
+### PTPEvent
+
+```typescript
+interface PTPEvent {
+    code: number
+    transactionId: number
+    parameters: number[]
+}
+```
+
+<Expandable title="PTPEvent fields" defaultOpen>
+
+<ResponseField name="code" type="number">
+
+</ResponseField>
+
+<ResponseField name="transactionId" type="number">
+
+</ResponseField>
+
+<ResponseField name="parameters" type="number[]">
+
+</ResponseField>
+
+</Expandable>
+
 ### TransportInterface
 
 What a transport implements to carry PTP for a [`Camera`](/slate/getting_started/camera). USB is built in; `IPTransport` is [PTP/IP](/slate/getting_started/ptp-ip).
@@ -1228,11 +1310,15 @@ Get endianness for this transport PTP datasets and both USB and PTP/IP packet fi
 
 Calls `handler` with each PTP event the device sends.
 
+See [`PTPEvent`](/slate/reference/types-workflow#ptpevent).
+
 </ResponseField>
 
 <ResponseField name="off?" type="(handler: (event: PTPEvent) => void) => void">
 
 Stops `handler`.
+
+See [`PTPEvent`](/slate/reference/types-workflow#ptpevent).
 
 </ResponseField>
 
@@ -1390,6 +1476,34 @@ Transactions kept in memory; older ones are dropped, with any data they carried.
 </ResponseField>
 
 </Expandable>
+
+## Other
+
+### CodecValue
+
+The value a setting's vendor codecs decode, across every vendor: the union of `CodecType<property.codec>` for each property mapped to `Id`. An enumerated property contributes its literal names; a free-form codec contributes `string`, which a typed setting must replace with a canonical type (as [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) does) before it gets a typed accessor.
+
+```typescript
+type CodecValue<Id extends CameraControlId> =
+    PropertyFor<Id> extends infer Property
+        ? Property extends { codec: infer Codec }
+            ? CodecType<Codec>
+            : never
+        : never
+```
+
+### NamedControlValue
+
+The canonical values a name table gives one setting, across every vendor.
+
+```typescript
+type NamedControlValue<Id extends CameraControlId> =
+    (typeof controlValueNameTables)[ControlInventory] extends infer Table
+        ? Table extends { readonly [Key in Id]: infer Properties }
+            ? { [Property in keyof Properties]: Properties[Property][keyof Properties[Property]] }[keyof Properties]
+            : never
+        : never
+```
 
 ## Runtime
 

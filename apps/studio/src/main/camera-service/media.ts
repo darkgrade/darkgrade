@@ -20,7 +20,7 @@ import type {
 import { IPC_EVENTS } from '@shared/ipc'
 import { existsSync, mkdirSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, parse } from 'node:path'
 import { progressThrottle } from '@main/progress-throttle'
 
 /** The card the pill describes: the first slot with a readable card, else the first slot reported. */
@@ -48,7 +48,10 @@ export interface MediaOperations {
     downloadAll(): Promise<string[]>
     downloadAllInner(): Promise<string[]>
     finishDownloadProgress(count: number): void
+    /** Writes into the download folder and resolves to the path, numbered (`name (2).jpg`) rather than replacing a file. */
     saveToDownloadDir(filename: string, data: Uint8Array): Promise<string>
+    /** A card file's name by its media id; lists the card when the id is new. Call only from inside the queue. */
+    mediaName(id: string | undefined): Promise<string | undefined>
 }
 
 export const mediaOperations: MediaOperations & ThisType<CameraService> = {
@@ -107,6 +110,7 @@ export const mediaOperations: MediaOperations & ThisType<CameraService> = {
         const camera = this.requireCamera()
         return this.enqueue(async () => {
             const items = await camera.listMedia()
+            this.mediaNames = new Map(items.map(item => [item.id, item.name]))
             await this.readCardStatus(camera)
             return items.map(fileEntry)
         })
@@ -219,10 +223,25 @@ export const mediaOperations: MediaOperations & ThisType<CameraService> = {
         } satisfies DownloadProgress)
     },
 
+    async mediaName(id: string | undefined): Promise<string | undefined> {
+        if (id === undefined) return undefined
+        if (!this.mediaNames.has(id))
+            this.mediaNames = new Map((await this.requireCamera().listMedia()).map(item => [item.id, item.name]))
+        return this.mediaNames.get(id)
+    },
+
     async saveToDownloadDir(filename: string, data: Uint8Array): Promise<string> {
         if (!existsSync(this.downloadDir)) mkdirSync(this.downloadDir, { recursive: true })
-        const savedPath = join(this.downloadDir, filename)
-        await writeFile(savedPath, data)
-        return savedPath
+        const { name, ext } = parse(filename)
+        // Cameras reuse names after a counter reset or a new card: a file already here is kept, and this one numbered.
+        for (let copy = 1; ; copy++) {
+            const savedPath = join(this.downloadDir, copy === 1 ? filename : `${name} (${copy})${ext}`)
+            try {
+                await writeFile(savedPath, data, { flag: 'wx' })
+                return savedPath
+            } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+            }
+        }
     },
 }

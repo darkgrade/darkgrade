@@ -97,7 +97,7 @@ Studio is in alpha and its download is not public yet. Ask for a build on [Disco
 
 ## Why does my Mac say the camera is busy?
 
-macOS starts its own camera service when a camera is plugged in, and that service claims the camera before other programs can. Studio and `darkgrade mcp` stop it for you; with the CLI or Slate you stop it yourself. See [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device).
+macOS starts its own camera service when a camera is plugged in, and that service claims the camera before other programs can. Studio, the CLI and Slate stop it for as long as they hold a camera over USB, so a busy error on a Mac usually means another app has the camera. See [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device).
 
 ## What was Link?
 

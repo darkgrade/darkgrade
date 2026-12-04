@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 for(const format of ['esm','commonjs']){
     const load=(name:string)=>format==='esm'?`await import('${name}')`:`require('${name}')`
     const check=`const runtime=${load('@darkgrade/slate/runtime')},browser=${load('@darkgrade/slate/runtime/browser')},mcp=${load('@darkgrade/slate/runtime/mcp')},ownership=${load('@darkgrade/slate/runtime/ownership')};`+
-        "for(const [api,names] of [[runtime,['CameraRuntime','HttpCameraClient','HardwareCoordinator','HardwareBusyError']],[browser,['CameraRuntime','HttpCameraClient']],[mcp,['createCameraMcpServer','registerCameraTools']],[ownership,['HardwareCoordinator']]])for(const name of names)if(typeof api[name]!=='function')throw new Error(name+' is missing');"+
+        "for(const [api,names] of [[runtime,['CameraRuntime','HttpCameraClient','HardwareCoordinator','HardwareBusyError']],[browser,['CameraRuntime','HttpCameraClient']],[mcp,['createCameraMcpServer','registerCameraTools']],[ownership,['HardwareCoordinator','FileOwnershipStore']]])for(const name of names)if(typeof api[name]!=='function')throw new Error(name+' is missing');"+
         "if('HardwareCoordinator' in browser)throw new Error('The browser entry must not carry the Node lease coordinator');console.log('Built '+"+JSON.stringify(format)+"+' runtime exports passed')"
     execFileSync('node',[...(format==='esm'?['--input-type=module']:[]),'-e',check],{stdio:'inherit'})
 }
@@ -127,6 +127,19 @@ try {
         import { protocolSession as rootProtocolSession } from '@darkgrade/slate'
         import { exposureSeconds, resolveCameraControl } from '@darkgrade/slate/controls'
         import { CameraClipNotFoundError, type AudioRecording, type Clip, type FrameRate, type VideoFormat } from '@darkgrade/slate'
+        // The types public signatures are written with can be named: operations, transports, qualification and setting values.
+        import type { CameraOperationName, CodecValue, PTPEvent, QualificationControl, QualificationValue,
+            TransportInterface, TransportType as RootTransportType } from '@darkgrade/slate'
+        import type { DevicePropDesc, EventParams, FormatDefinition, OperationParams, OperationResponse } from '@darkgrade/slate/protocol'
+        import { FileOwnershipStore, HardwareCoordinator, type OwnershipStore } from '@darkgrade/slate/runtime/ownership'
+        const named: [keyof NonNullable<CameraCapabilities['operations']> extends CameraOperationName ? true : false,
+            ReturnType<TransportInterface['getType']> extends RootTransportType ? true : false,
+            CodecValue<'driveMode'> extends string ? true : false] = [true, true, true]
+        const leases = (store: FileOwnershipStore): OwnershipStore => store
+        const importable: [PTPEvent, QualificationControl, QualificationValue, DevicePropDesc, FormatDefinition,
+            OperationParams<typeof genericOperationRegistry.GetDeviceInfo>, OperationResponse<typeof genericOperationRegistry.GetDeviceInfo>,
+            EventParams<typeof genericEventRegistry.ObjectAdded>] | undefined = undefined
+        void [named, leases, HardwareCoordinator, importable]
         const camera = new Camera()
         configureSlateTelemetry(undefined)
         // @ts-expect-error Raw PTP events are subscribed through protocolSession(camera).on.

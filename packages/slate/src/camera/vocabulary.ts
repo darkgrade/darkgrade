@@ -100,7 +100,7 @@ const operationTerms = {
         protocol: { canon: ['CanonTouchFramePoint'], nikon: ['ChangeAfArea'] },
     },
     resetFocusPoint: { aliases: ['centre focus point', 'center focus point', 'clear focus point'] },
-    nudgeFocus: { aliases: ['manual focus', 'focus near', 'focus far', 'focus by step'], protocol: { canon: ['DriveLensEvf'], nikon: ['MfDrive'], sony: ['NearFar'] } },
+    nudgeFocus: { aliases: ['manual focus', 'focus near', 'focus far', 'focus by step'], protocol: { canon: ['CanonDriveLens'], nikon: ['MfDrive'], sony: ['SDIO_ControlDevice'] } },
     zoomTo: { aliases: ['go to focal length', 'set focal length', 'zoom position', 'set zoom'], protocol: { sony: ['ZoomPosition'] } },
     startZoom: { aliases: ['zoom in', 'zoom out', 'hold zoom rocker', 'power zoom'] },
     stopZoom: { aliases: ['zoom stop'] },
@@ -143,7 +143,7 @@ const operationTerms = {
         protocol: { ptp: ['GetObject', 'GetPartialObject'], nikon: ['GetPartialObjectEx'], sony: ['SDIO_GetPartialLargeObject'] },
     },
     getBattery: { aliases: ['battery level', 'power level', 'power source', 'charge'] },
-    setClock: { aliases: ['sync clock', 'set camera time'], protocol: { canon: ['UTCTime'], sony: ['DateTimeSetting'] } },
+    setClock: { aliases: ['sync clock', 'set camera time'], protocol: { canon: ['CanonUtcTime'], sony: ['DateTimeSetting'] } },
     on: { aliases: ['listen', 'add listener', 'events', 'event stream'], protocol: { nikon: ['GetEvent', 'GetEventEx'], canon: ['CanonGetEventData'] } },
     off: { aliases: ['unsubscribe', 'remove listener', 'stop listening'] },
 } as const satisfies Record<OperationTermName, TermEntry>

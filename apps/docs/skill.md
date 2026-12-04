@@ -244,7 +244,7 @@ Also: [introduction](https://darkgrade.com/docs/overview), [how it works](https:
 ## Common gotchas
 
 - **One program holds a camera's USB connection at a time.** Close the maker's utility (EOS Utility, Imaging Edge, NX Tether) and anything else using the camera. Studio, a `darkgrade` command and your own Slate process each open the camera themselves, so run one of them at a time on a given camera. An AI app that connects to Studio's MCP server shares Studio's connection; `darkgrade mcp` holds the camera itself, so it cannot share a camera with Studio or another `darkgrade` command.
-- **macOS claims a PTP camera when it is plugged in.** Studio handles this while it runs. In Slate, call `killMacCameraDaemons()` from `@darkgrade/slate/runtime` about once a second while you use the camera. `darkgrade doctor` says what is in the way.
+- **macOS claims a PTP camera when it is plugged in.** Studio, every `darkgrade camera` command and Slate's `connect()` over USB stop the system's camera service for as long as they hold the camera. With a `transport` or `usb` of your own in Slate, call `killMacCameraDaemons()` from `@darkgrade/slate/runtime` about once a second while you use the camera. `darkgrade doctor` says what is in the way.
 - **Sony needs USB Connection Mode set to PC Remote** (Remote Shooting on some bodies), not Mass Storage. Canon and Nikon usually need nothing.
 - **`autofocus()` can answer `'unknown'`** (Canon's timed hold, Sony in movie mode). Only `'acquired'` is confirmed focus.
 - **A photo is refused while the camera records.** Stop the recording first. `stopRecording` and `stopZoom` are always allowed.

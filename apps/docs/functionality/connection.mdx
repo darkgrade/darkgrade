@@ -103,7 +103,7 @@ await camera.connect()
 </Accordion>
 
 - If no camera is found, check the camera first: it must be on, connected with a USB cable that carries data, and set for remote control (Sony: PC Remote). See [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera).
-- On a Mac, if connecting fails with an access or busy error, the system has claimed the camera first. Studio handles this for you; for the CLI see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open), and for Slate [Prepare your computer](/slate/getting_started/installation#prepare-your-computer).
+- On a Mac, the system claims a camera as soon as it is plugged in. Studio, the CLI and Slate stop its camera service for as long as they hold the camera over USB. If connecting still fails with an access or busy error, another program has the camera: see [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device).
 - Over Wi-Fi or Ethernet, only Slate opens a camera: see [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
 
 Also called *open camera*, *start session*, *attach camera*. Slate reference: [`connect`](/slate/getting_started/camera#connect)

@@ -10,16 +10,20 @@ import {
 } from '@camera/vocabulary'
 import * as standard from '@ptp/definitions/property-definitions'
 import { cameraToolDefinitions } from '@runtime/mcp'
-import { surfaceOperation, surfaceOperations } from '@runtime/operations'
+import { Camera } from '@camera/index'
+import { protocolSession } from '@camera/protocol-session'
+import { runOperation, surfaceOperation, surfaceOperations } from '@runtime/operations'
+import { fakeTransport } from '@tests/fixtures/camera-fixtures'
 import { cameraOperationsPath, cameraOperationsSource } from '@scripts/generate-camera-operations'
 import { canonControlProperties } from '@vendors/canon/control-properties'
 import type { ControlPropertyMap } from '@vendors/control-properties'
 import { standardControlProperties } from '@vendors/generic/control-properties'
 import { nikonMovieControlProperties, nikonPhotoControlProperties } from '@vendors/nikon/control-properties'
 import { sonyControlProperties, sonyMovieControlProperties } from '@vendors/sony/control-properties'
+import type { SonyCamera } from '@vendors/sony/sony-camera'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 describe('generated camera operations', () => {
     it("reads inputs from Camera's signatures and summaries from its doc comments", () => {
@@ -36,6 +40,48 @@ describe('generated camera operations', () => {
         expect(surfaceOperation('setColorTemperature')?.parameters).toEqual([expect.objectContaining({ type: 'number', required: true })])
         expect(surfaceOperation('stopRecording')?.summary).toMatch(/^Stops, waits until a finished clip is on the card/)
         expect(surfaceOperation('getIso')?.summary).toBe('The current ISO')
+    })
+
+    it('lists choices in the order their type declares them, not default-first', () => {
+        // ZoomOptions.speed defaults to 'medium', which the type checker would otherwise list first.
+        expect(surfaceOperation('startZoom')?.parameters.find(parameter => parameter.name === 'speed')?.choices).toEqual(['slow', 'medium', 'fast'])
+        expect(surfaceOperation('nudgeFocus')?.parameters.find(parameter => parameter.name === 'size')?.choices).toEqual(['small', 'medium', 'large'])
+    })
+
+    it('says a time is ISO 8601 text on the surfaces, where the library takes a Date', () => {
+        expect(surfaceOperation('setClock')?.parameters).toEqual([
+            expect.objectContaining({ name: 'moment', type: 'time', description: 'the date and time to set (ISO 8601); now when not given' }),
+        ])
+        const cameraSource = readFileSync(join(import.meta.dirname, '../src/camera/index.ts'), 'utf8')
+        expect(cameraSource).toContain('@param moment the date and time to set; now when not given')
+        expect(surfaceOperation('getBattery')?.summary).toMatch(/battery, USB, DC or PoE/)
+    })
+})
+
+describe('files an operation returns', () => {
+    const jpeg = Uint8Array.of(0xff, 0xd8, 0xff, 0xd9)
+    const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47)
+    function sonyCamera() {
+        const camera = new Camera({ vendorId: 0x054c, transport: fakeTransport(), logger: { captureConsole: false, renderInTerminal: false }, firstContact: false })
+        return { camera, driver: protocolSession(camera).driver as SonyCamera }
+    }
+
+    it("saves a download under the file's own name on the card, and under its id when the card cannot be listed", async () => {
+        const { camera, driver } = sonyCamera()
+        vi.spyOn(driver, 'downloadMedia').mockResolvedValue(Uint8Array.of(1, 2, 3))
+        const listed = vi.spyOn(driver, 'listMedia').mockResolvedValue([{ id: 'clip-7', name: 'C0007.MP4', kind: 'clip', slot: 1, previews: [] }])
+        const named = await runOperation(camera, 'downloadMedia', { id: 'clip-7' })
+        expect(named.files).toEqual([expect.objectContaining({ role: 'download', name: 'C0007.MP4', mimeType: 'video/mp4' })])
+        expect(named.result).toEqual({ file: 'C0007.MP4', bytes: 3 })
+        listed.mockRejectedValue(new Error('the card could not be listed'))
+        expect((await runOperation(camera, 'downloadMedia', { id: 'clip-7' })).files[0]?.name).toBe('clip-7-download')
+    })
+
+    it('names a live-view frame and its overlay without repeating the operation', async () => {
+        const { camera, driver } = sonyCamera()
+        vi.spyOn(driver, 'getLiveViewFrame').mockResolvedValue({ jpeg, focusFrames: [], overlay: { png } })
+        const outcome = await runOperation(camera, 'getLiveViewFrame', { overlay: true })
+        expect(outcome.files.map(file => [file.role, file.name])).toEqual([['frame', 'live-view-frame.jpg'], ['overlay', 'live-view-overlay.png']])
     })
 })
 
@@ -169,6 +215,28 @@ describe('the vocabulary', () => {
         expect(meaning('exposureProgramMode')?.term.name).toBe('exposureMode')
         expect(meaning('MovieRecordingSetting')).toMatchObject({ match: 'protocol', term: { name: 'videoQuality' } })
         expect(vocabularyFailures([]).filter(failure => failure.startsWith('Vocabulary conflict'))).toEqual([])
+    })
+
+    it("names each operation's protocol words as that brand's definitions do", () => {
+        const root = join(import.meta.dirname, '../src')
+        const folders: Record<keyof ProtocolTerms, string> = { ptp: 'ptp/definitions', canon: 'vendors/canon', nikon: 'vendors/nikon', sony: 'vendors/sony' }
+        const sources = Object.fromEntries(
+            Object.entries(folders).map(([brand, folder]) => [
+                brand,
+                readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' })
+                    .filter(name => name.endsWith('-definitions.ts'))
+                    .map(name => readFileSync(join(root, folder, name), 'utf8'))
+                    .join('\n'),
+            ])
+        )
+        const unnamed: string[] = []
+        for (const term of cameraVocabulary().filter(term => term.kind === 'operation'))
+            for (const [brand, words] of Object.entries(term.protocol))
+                for (const word of words) {
+                    const defined = new RegExp(`export const ${word}\\b|name: '${word}'|'${word}',`)
+                    if (!defined.test(`${sources[brand]}\n${brand === 'ptp' ? '' : sources.ptp}`)) unnamed.push(`${term.name}: ${brand} ${word}`)
+                }
+        expect(unnamed).toEqual([])
     })
 
     it("finds each brand's word for a setting", () => {

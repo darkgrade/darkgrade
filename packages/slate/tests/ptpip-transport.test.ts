@@ -1,4 +1,7 @@
+import { CameraOutcomeUnknownError } from '@camera/errors'
+import { Camera } from '@camera/index'
 import { Logger } from '@core/logger'
+import { PTPDisconnectedError, PTPTimeoutError } from '@core/ptp-errors'
 import { IPTransport, PTPIPTransactionCancelledError } from '@transport/ip/ip-transport'
 import {
     buildDataPacket,
@@ -296,11 +299,43 @@ describe('PTP/IP transport', () => {
             await transport.connect()
             await transport.send(buildContainer(ContainerType.COMMAND, 0x9003, 1), 1, 1)
             const started = Date.now()
-            await expect(transport.receive(512, 1, 1)).rejects.toThrow(/time|Timed/)
+            await expect(transport.receive(512, 1, 1)).rejects.toBeInstanceOf(PTPTimeoutError)
             expect(Date.now() - started).toBeLessThan(500)
             expect(transport.isConnected()).toBe(false)
         } finally {
             await transport.disconnect()
+        }
+    })
+
+    it('reports a socket the camera closed, and a command sent after it, as a lost connection', async () => {
+        const mock = await startMockCamera((_operation, _transactionId, socket) => {
+            socket.destroy()
+            return true
+        })
+        servers.push(mock.server)
+        const transport = testTransport({ address: mock.address, port: mock.port, timeout: 500 })
+        try {
+            await transport.connect()
+            await transport.send(buildContainer(ContainerType.COMMAND, 0x9003, 1), 1, 1)
+            await expect(transport.receive(512, 1, 1)).rejects.toBeInstanceOf(PTPDisconnectedError)
+            expect(transport.isConnected()).toBe(false)
+            await expect(transport.send(buildContainer(ContainerType.COMMAND, 0x9003, 2), 1, 2)).rejects.toBeInstanceOf(PTPDisconnectedError)
+        } finally {
+            await transport.disconnect()
+        }
+    })
+
+    it('a camera that never answers over PTP/IP is an unknown outcome to Camera, as over USB', async () => {
+        const mock = await startMockCamera(() => true)
+        servers.push(mock.server)
+        const transport = testTransport({ address: mock.address, port: mock.port, timeout: 50 })
+        const camera = new Camera({ transport, logger: { captureConsole: false, renderInTerminal: false }, firstContact: false })
+        try {
+            const failure = await camera.connect().catch((error: unknown) => error)
+            expect(failure).toBeInstanceOf(CameraOutcomeUnknownError)
+            expect(failure).toMatchObject({ cause: expect.any(PTPTimeoutError) })
+        } finally {
+            await camera.disconnect().catch(() => undefined)
         }
     })
 })

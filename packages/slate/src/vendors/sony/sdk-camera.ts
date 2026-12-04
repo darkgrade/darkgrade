@@ -146,6 +146,15 @@ function numericValue(value: unknown): string {
     return result
 }
 
+/** The advertised shutter speed an input names; an input that cannot be compared (an angle without the frame rate) is refused, nothing sent. */
+function matchSdkExposureTime(input: ExposureTimeInput, choices: readonly string[], context?: ExposureContext): string | undefined {
+    try {
+        return matchExposureTime(input, choices, context)
+    } catch (error) {
+        throw new CameraRefusedError('shutterSpeed', `${JSON.stringify(input)} cannot be set as a shutter speed: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+    }
+}
+
 function validateSonyBluetoothDirectAuthentication(authentication: SonyBluetoothDirectAuthentication): void {
     const fields = ['host', 'mac', 'model', 'bluetoothAddress']
     const missing = 'Sony Bluetooth Direct requires the camera IP, MAC, model, and Bluetooth address'
@@ -192,7 +201,7 @@ export class SonyWifiCamera implements Partial<Omit<CameraSession, 'stopRecordin
         if (id !== 'shutterSpeed' && (id === 'colorTemperature' ? kelvin === undefined : typeof value !== 'string'))
             throw new CameraRefusedError(id, `Invalid ${id} value`)
         const requested = id === 'shutterSpeed'
-            ? matchExposureTime(value as ExposureTimeInput, control.allowedValues ?? [], context)
+            ? matchSdkExposureTime(value as ExposureTimeInput, control.allowedValues ?? [], context)
             : kelvin !== undefined ? String(kelvin) : canonicalControlInput(id, String(value))
         if (!requested || !control.allowedValues?.includes(requested)) throw new CameraRefusedError(id, 'Requested SDK control value is not advertised')
         const wire = sonySdkControlWireValue(properties, id, requested)

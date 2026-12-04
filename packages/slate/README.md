@@ -107,8 +107,19 @@ cd ~/your-project && npm install /path/to/darkgrade/packages/slate/darkgrade-sla
 ```
 
 Put the camera in its USB remote-control mode (**PC Remote** on Sony) and close other apps that
-use it; on Linux, let your user open the USB device. The
-[quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) walks through the rest.
+use it. The [quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) walks through
+the rest.
+
+On each system:
+
+- **macOS** hands a plugged-in camera to its own camera service (`ptpcamerad`; `PTPCamera` on older
+  versions; `mscamerad` for a camera in mass-storage mode). `camera.connect()` over USB stops that
+  service and keeps it stopped until `disconnect()`, so nothing needs doing by hand. Pass
+  `new Camera({ stopMacCameraDaemons: false })` to leave it running; a Camera given its own
+  `transport` or `usb` never stops it.
+- **Linux**: your user needs permission to open the camera's USB device (a udev rule for the
+  camera maker's USB vendor ID, or membership of the group that owns the device).
+- **Windows** has not been tested.
 
 ## The API
 

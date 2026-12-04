@@ -83,3 +83,12 @@ it('bounds ISO using dim midtones even when the broad histogram calls them balan
  const report=await optimiseShot({image:new Uint8Array(),controls,publish:()=>{},analyse:async()=>{const sample=samples[controls.iso.value];if(!sample)throw new Error('Unexpected ISO probe '+controls.iso.value);return sample},apply:async(action,value)=>{expect(action).toBe('set-iso');writes.push(value);controls.iso.value=value;return controls},recapture:async()=>new Uint8Array()})
  expect(report.error).toBeUndefined(); expect(report.exposureVerified).toBe(true);expect(report.imageVerified).toBe(true);expect(Number(controls.iso.value)).toBeGreaterThan(400);expect(Number(controls.iso.value)).toBeLessThan(1600);expect(writes.length).toBeLessThanOrEqual(4);expect(controls.whiteBalance.value).toBe('Daylight')
 })
+
+it('skips a read-only setting, still adjusts the ones after it, and names what it skipped',async()=>{
+ const controls={iso:{value:'Auto',allowedValues:['Auto','100','400','1600'],writable:true},shutterSpeed:{value:'1/1000',allowedValues:['1/50','1/100','1/1000'],writable:false}}
+ const writes:string[]=[]
+ const result=await optimiseShot({image:new Uint8Array(),controls,frameRate:25,publish:()=>{},analyse:async()=>balanced,apply:async(action,value)=>{writes.push(action);if(action==='set-iso')controls.iso.value=value;return controls},recapture:async()=>new Uint8Array()})
+ expect(writes).toEqual(['set-iso']);expect(controls.iso.value).toBe('400');expect(controls.shutterSpeed.value).toBe('1/1000')
+ expect(result.status).toBe('attention');expect(result.error).toBe('shutterSpeed cannot be adjusted in the camera’s current mode');expect(result.summary).toContain('shutterSpeed cannot be adjusted')
+ expect(result.changes).toEqual([{setting:'iso',before:'Auto',after:'400',verified:true}])
+})

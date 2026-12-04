@@ -1,6 +1,6 @@
 import type { Camera } from '@camera/index'
 import type { DiscoveredCamera } from '@camera/driver'
-import { cameraCommandDependencies, chooseCameraDevice, describeDevice } from '@cli/camera-selection'
+import { cameraCommandDependencies, chooseCameraDevice, describeDevice, namedCameraError } from '@cli/camera-selection'
 import type { Terminal } from '@cli/terminal'
 import { readOperationInput, runOperation, type OperationFile, type SurfaceOperation } from '@runtime/operations'
 
@@ -58,7 +58,7 @@ export async function runWatchCommand(
     if (!device) return 1
     const camera = await dependencies.createCamera(device)
     try {
-        await camera.connect({ observeOnly: true })
+        await camera.connect({ observeOnly: true }).catch(error => namedCameraError(options.camera, error, dependencies.discover))
         if (!terminal.quiet && !options.json) terminal.report(`Watching ${describeDevice(device)}. Press Ctrl-C to stop.`)
         for (const event of ['settingsChanged', 'mediaAdded'] as const)
             camera.on(event, () => terminal.print(options.json ? JSON.stringify({ event, at: new Date().toISOString() }) : event))
@@ -90,7 +90,8 @@ export async function runCameraOperationCommand(options: CameraOperationOptions,
     const camera = await dependencies.createCamera(device)
     let keepSession = false
     try {
-        if (!withoutConnect.has(options.operation.name)) await camera.connect()
+        if (!withoutConnect.has(options.operation.name))
+            await camera.connect().catch(error => namedCameraError(options.camera, error, dependencies.discover))
         if (!terminal.quiet && !options.json) terminal.report(`${options.operation.summary}: ${describeDevice(device)}`)
         // Closing the session under a take that may still be running can end it in another mode.
         const keepIfRecording = async (error: unknown): Promise<never> => {

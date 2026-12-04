@@ -115,7 +115,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 
 </Accordion>
 
-<Accordion title="Types (105)">
+<Accordion title="Types (109)">
 
 | Export | What it is |
 | --- | --- |
@@ -136,6 +136,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`CameraIdentityCandidate`](/slate/reference/types-capabilities#cameraidentitycandidate) | A camera line and model aliases that a cited source associates with one USB vendor/product ID. |
 | [`CameraInfo`](/slate/reference/types-results#camerainfo) | What the body reports about itself. |
 | [`CameraLens`](/slate/reference/types-capabilities#cameralens) | The attached lens as the camera reports it. |
+| [`CameraOperationName`](/slate/reference/types-results#cameraoperationname) | A public Camera method, by name. |
 | [`CameraOptions`](/slate/reference/types-options#cameraoptions) | What `new Camera()` takes. |
 | [`CameraPower`](/slate/reference/types-workflow#camerapower) | A camera's battery and power reading, as `readCameraPower` returns it. |
 | [`CameraPowerAssessment`](/slate/reference/types-workflow#camerapowerassessment) | What `assessCameraPower` concludes for a planned recording. |
@@ -146,6 +147,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`CardPhoto`](/slate/reference/types-results#cardphoto) | A photo confirmed on the card. |
 | [`CardStatus`](/slate/reference/types-results#cardstatus) | One card slot as the camera reports it now. |
 | [`Clip`](/slate/reference/types-results#clip) | A finished movie file the camera wrote to its card during one recording. |
+| [`CodecValue`](/slate/reference/types-workflow#codecvalue) | The value a setting's vendor codecs decode, across every vendor: the union of `CodecType<property.codec>` for each property mapped to `Id`. |
 | [`ColorTemperature`](/slate/reference/types-setting-values#colortemperature) | A colour temperature in kelvin. |
 | [`ComputerPhoto`](/slate/reference/types-results#computerphoto) | A photo whose bytes reached this computer. |
 | [`ConnectOptions`](/slate/reference/types-options#connectoptions) | How [`Camera.connect`](/slate/getting_started/camera#connect) opens the camera. |
@@ -183,6 +185,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`MediaItem`](/slate/reference/types-results#mediaitem) | One file on the card, as [`listMedia`](/slate/getting_started/camera#listmedia) lists it. |
 | [`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize) | The sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) returns: `thumbnail` is the small one, `preview` a larger one. |
 | [`MeteringMode`](/slate/reference/types-setting-values#meteringmode) | Which part of the frame the camera measures light from. |
+| [`NamedControlValue`](/slate/reference/types-workflow#namedcontrolvalue) | The canonical values a name table gives one setting, across every vendor. |
 | [`ObjectInfo`](/slate/reference/types-workflow#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo) dataset, as the camera sent it. |
 | [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability) | One operation's availability now: an unsupported one says why, in words a user can act on. |
 | [`OperationParams`](/slate/reference/types-workflow#operationparams) | The parameters of a raw operation, by name, as `protocolSession(camera).send` takes them. |
@@ -197,6 +200,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`PTPProtocolViolation`](/slate/reference/types-workflow#ptpprotocolviolation) | How a reply broke PTP container framing, on [`PTPProtocolError.violation`](/slate/reference/errors#ptpprotocolerror). |
 | [`QualificationCamera`](/slate/reference/types-workflow#qualificationcamera) | The camera `qualifyCameraSetting` drives: one read of its controls and one write of a setting. |
 | [`QualificationSetting`](/slate/reference/types-workflow#qualificationsetting) | The settings `qualifyCameraSetting` can exercise. |
+| [`QualificationValue`](/slate/reference/types-workflow#qualificationvalue) | A setting's value as qualification reads and writes it. |
 | [`RawCompression`](/slate/reference/types-setting-values#rawcompression) | A NEF compression the body names; a raw number it reports without a name is not a value to write. |
 | [`RecoveryReport`](/slate/reference/types-results#recoveryreport) | What [`Camera.recover()`](/slate/getting_started/camera#recover) did: each software step, whether the camera answered GetDeviceInfo afterwards, and whether only power or hub cycling is left. |
 | [`SettingInput`](/slate/reference/types-setting-values#settinginput) | What the typed setter of a setting accepts. |
@@ -204,7 +208,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis) | What `analyseShot` measured in a picture, and how it reads the exposure, focus and colour. |
 | [`ShotMetrics`](/slate/reference/types-workflow#shotmetrics) | The numbers `measureShot` takes from the middle of a picture, leaving a 15% border out. |
 | [`ShotProperty`](/slate/reference/types-workflow#shotproperty) | A setting as `optimiseShot` reads it: the fields of a [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) it needs. |
-| [`ShotSetupReport`](/slate/reference/types-workflow#shotsetupreport) | What `optimiseShot` changed, and whether the result was verified. |
+| [`ShotSetupReport`](/slate/reference/types-workflow#shotsetupreport) | What automatic shot setup did. |
 | [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
 | [`SubjectDetection`](/slate/reference/types-setting-values#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
 | [`TakeCamera`](/slate/reference/types-workflow#takecamera) | What `VideoTake` needs from each camera: the five steps of a take, which you implement over a [`Camera`](/slate/getting_started/camera). |
@@ -224,6 +228,12 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`ZoomDirection`](/slate/reference/types-options#zoomdirection) | Which way [`startZoom`](/slate/getting_started/camera#startzoom) zooms: `in` towards the long end of the lens, `out` towards the wide end. |
 | [`ZoomOptions`](/slate/reference/types-options#zoomoptions) | What [`startZoom`](/slate/getting_started/camera#startzoom) takes. |
 | [`ZoomSpeed`](/slate/reference/types-options#zoomspeed) | How fast [`startZoom`](/slate/getting_started/camera#startzoom) moves the lens. |
+
+</Accordion>
+
+<Accordion title="Also exported (3)">
+
+[`PTPEvent`](/slate/reference/types-workflow#ptpevent) [`QualificationControl`](/slate/reference/types-workflow#qualificationcontrol) `TransportType`
 
 </Accordion>
 
@@ -385,7 +395,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 
 </Accordion>
 
-<Accordion title="Functions (21)">
+<Accordion title="Functions (23)">
 
 | Export | What it is |
 | --- | --- |
@@ -405,11 +415,13 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 | `protocolSession()` | The protocol session of a Camera, the same object on every call. |
 | `readNikonRecordingStatus()` | Fresh read on an owned Nikon session, including bodies omitting this descriptor from DeviceInfo. |
 | `readNikonWirelessStatus()` | Read-only Nikon WTU capabilities; a USB profile bank is not proof of an active Wi-Fi connection. |
+| `recognizedDescriptorValues()` | Application view of a descriptor: recognized choices only, and the raw values Slate could not name. |
 | `recordFullTransport()` | Wrap before constructing the camera. |
 | `requestNikonWifi()` | Authenticate an existing smart-device registration and request its private WPA network. |
 | `sonyMovieSlots()` | Read the movie destination without changing the camera's recording-media selection. |
 | `sonyWifiKeyboardCharacter()` | Plan printable ASCII input without including input values in error messages. |
 | `typeSonyWifiKeyboard()` | Enter text in an empty Sony Wi-Fi SSID/password keyboard, then select OK. |
+| `unrecognizedValueLabel()` | Hexadecimal for integers (`0x1234`), verbatim for text. |
 
 </Accordion>
 
@@ -426,14 +438,17 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 
 </Accordion>
 
-<Accordion title="Types (12)">
+<Accordion title="Types (15)">
 
 | Export | What it is |
 | --- | --- |
 | `EventData` | An event emitter for Node.js and browsers. |
+| [`EventParams`](/slate/reference/types-workflow#eventparams) | The parameters of a raw event, by name. |
 | `NikonQueuedEvent` | Nikon GetEventEx records carry a count for each event's UINT32 parameter words. |
 | `NikonWifiAdvertisement` | Nikon Royalmile advertises PTP endpoints through Bonjour. |
 | [`ObjectInfo`](/slate/reference/types-workflow#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo) dataset, as the camera sent it. |
+| [`OperationParams`](/slate/reference/types-workflow#operationparams) | The parameters of a raw operation, by name, as `protocolSession(camera).send` takes them. |
+| [`OperationResponse`](/slate/reference/types-workflow#operationresponse) | What a raw operation resolves to: the response code and parameters, with `data` when the operation returns any. |
 | `ProtocolSession` | Raw protocol access to one Camera, for bench diagnostics. |
 | `SonyContentFile` | Sony's ContentInfoList (Camera Control PTP 3 reference, "ContentInfoList"): the card's contents as the camera indexes them in Remote Control with Transfer Mode. |
 | `SonyFrameKind` | Sony's FocalFrameInfo (Camera Control PTP 3 reference, "FocalFrameInfo"): the frames the camera draws over live view (its focus area, detected faces and tracked subjects), carried in every live-view dataset. |
@@ -445,9 +460,9 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 
 </Accordion>
 
-<Accordion title="Also exported (124)">
+<Accordion title="Also exported (128)">
 
-[`ArrayCodec`](/slate/ptp-reference/types/codec#arraycodec) [`BaseCodecRegistry`](/slate/ptp-reference/types/codec#basecodecregistry) `baseCodecs` [`BaseCodecType`](/slate/ptp-reference/types/codec#basecodectype) [`BitfieldCodec`](/slate/ptp-reference/types/codec#bitfieldcodec) [`BitfieldFlag`](/slate/ptp-reference/types/codec#bitfieldflag) `CameraDriverInstance` `CanonExtendedDeviceInfo` `CanonLiveViewFrame` `CanonLiveViewMagnification` `CanonNetworkState` `CanonPropertyState` `CanonRawEvent` `CanonUnknownPropertyState` [`CodecBuilder`](/slate/ptp-reference/types/codec#codecbuilder) [`CodecDefinition`](/slate/ptp-reference/types/codec#codecdefinition) [`CodecInstance`](/slate/ptp-reference/types/codec#codecinstance) [`CodecType`](/slate/ptp-reference/types/codec#codectype) [`createBaseCodecs()`](/slate/ptp-reference/types/codec#createbasecodecs) [`CustomCodec`](/slate/ptp-reference/types/codec#customcodec) [`CustomCodecType`](/slate/ptp-reference/types/codec#customcodectype) [`DataDirection`](/slate/ptp-reference/types/operation#datadirection) [`DatatypeCode`](/slate/ptp-reference/types/datatype#datatypecode) [`DatatypeDefinition`](/slate/ptp-reference/types/datatype#datatypedefinition) `DeviceInfo` `DeviceInfoCodec` [`DevicePropCode`](/slate/ptp-reference/types/property#devicepropcode) [`EnumCodec`](/slate/ptp-reference/types/codec#enumcodec) [`EnumValue`](/slate/ptp-reference/types/codec#enumvalue) [`EventCode`](/slate/ptp-reference/types/event#eventcode) [`EventDefinition`](/slate/ptp-reference/types/event#eventdefinition) [`EventEmitter`](/slate/ptp-reference/types/event#eventemitter) [`EventParameter`](/slate/ptp-reference/types/event#eventparameter) `formatRegistry` `GenericCamera` `genericEventRegistry` `genericOperationRegistry` `genericPropertyRegistry` `getDatatypeByCode()` [`Int16Codec`](/slate/ptp-reference/types/codec#int16codec) [`Int32Codec`](/slate/ptp-reference/types/codec#int32codec) [`Int64Codec`](/slate/ptp-reference/types/codec#int64codec) [`Int8Codec`](/slate/ptp-reference/types/codec#int8codec) `IPTransport` `IPTransportOptions` `LiveViewPanDirection` `MovieShutterAngle` `NIKON_BLUETOOTH_REMOTE_COMMAND` `NIKON_BLUETOOTH_REMOTE_SERVICE` `NikonAccessoryInfo` `NikonAccessoryKey` `NikonAccessorySoftwareConfirmationOptions` `NikonAccessoryState` `NikonBluetoothChannel` `NikonBluetoothKey` `NikonBluetoothRemote` `NikonCamera` `NikonFocusPointResult` `NikonFocusResult` `NikonLiveViewMetadata` `NikonMenuKey` `NikonMenuRunOptions` `NikonSmartDeviceChannel` `NikonWifiConnectionOptions` `NikonWifiPairingOptions` `ObjectInfoCodec` [`OperationCode`](/slate/ptp-reference/types/operation#operationcode) [`OperationDefinition`](/slate/ptp-reference/types/operation#operationdefinition) [`ParameterDefinition`](/slate/ptp-reference/types/parameter#parameterdefinition) `parseSonyContentInfoList()` `parseSonyFocalFrameInfo()` [`PropertyAccess`](/slate/ptp-reference/types/property#propertyaccess) [`PropertyDefinition`](/slate/ptp-reference/types/property#propertydefinition) [`PTPRegistry`](/slate/ptp-reference/types/codec#ptpregistry) [`RangeCodec`](/slate/ptp-reference/types/codec#rangecodec) [`RangeSpec`](/slate/ptp-reference/types/codec#rangespec) [`ResponseCode`](/slate/ptp-reference/types/response#responsecode) [`ResponseDefinition`](/slate/ptp-reference/types/response#responsedefinition) `responseRegistry` `SONY_BLUETOOTH_REMOTE_COMMAND` `SONY_BLUETOOTH_REMOTE_NOTIFICATION` `SONY_SDK_PROPERTY_CODES` `SonyBluetoothChannel` `SonyBluetoothDirectAuthentication` `SonyBluetoothDirection` `SonyCamera` `SonyCameraButton` `SonyContent` `SonyContentInfoList` `sonyEventRegistry` `SonyFocalFrame` `SonyFocalFrameInfo` `sonyFormatRegistry` `sonyModelContracts` `SonyMonitoringFormat` `sonyMovieCard()` `sonyOperationRegistry` `SonyOsdImage` `sonyPreviewCapabilities()` `sonyPropertyRegistry` `SonyPropertyState` `sonyPtpMovieCard()` `SonyRemoteSdkChannelFactory` `SonyRemoteSdkConnectionOptions` `sonyResponseRegistry` `SonySdkBridge` `SonySdkBridgeOptions` `SonySdkProperty` `SonyWifiAuthentication` `StandardPropertyState` `StorageInfo` `StorageInfoCodec` [`StringCodec`](/slate/ptp-reference/types/codec#stringcodec) `TransportFactory` `TransportRecordingEntry` `TransportRecordingOptions` `TransportType` [`Uint16Codec`](/slate/ptp-reference/types/codec#uint16codec) [`Uint32Codec`](/slate/ptp-reference/types/codec#uint32codec) [`Uint64Codec`](/slate/ptp-reference/types/codec#uint64codec) [`Uint8Codec`](/slate/ptp-reference/types/codec#uint8codec) `USBTransport` `validateSonyWifiAuthentication()` `VendorIDs`
+[`ArrayCodec`](/slate/ptp-reference/types/codec#arraycodec) [`BaseCodecRegistry`](/slate/ptp-reference/types/codec#basecodecregistry) `baseCodecs` [`BaseCodecType`](/slate/ptp-reference/types/codec#basecodectype) [`BitfieldCodec`](/slate/ptp-reference/types/codec#bitfieldcodec) [`BitfieldFlag`](/slate/ptp-reference/types/codec#bitfieldflag) `CameraDriverInstance` `CanonExtendedDeviceInfo` `CanonLiveViewFrame` `CanonLiveViewMagnification` `CanonNetworkState` `CanonPropertyState` `CanonRawEvent` `CanonUnknownPropertyState` [`CodecBuilder`](/slate/ptp-reference/types/codec#codecbuilder) [`CodecDefinition`](/slate/ptp-reference/types/codec#codecdefinition) [`CodecInstance`](/slate/ptp-reference/types/codec#codecinstance) [`CodecType`](/slate/ptp-reference/types/codec#codectype) [`createBaseCodecs()`](/slate/ptp-reference/types/codec#createbasecodecs) [`CustomCodec`](/slate/ptp-reference/types/codec#customcodec) [`CustomCodecType`](/slate/ptp-reference/types/codec#customcodectype) [`DataDirection`](/slate/ptp-reference/types/operation#datadirection) [`DatatypeCode`](/slate/ptp-reference/types/datatype#datatypecode) [`DatatypeDefinition`](/slate/ptp-reference/types/datatype#datatypedefinition) `DeviceInfo` `DeviceInfoCodec` [`DevicePropCode`](/slate/ptp-reference/types/property#devicepropcode) `DevicePropDesc` `DevicePropDescCodec` [`EnumCodec`](/slate/ptp-reference/types/codec#enumcodec) [`EnumValue`](/slate/ptp-reference/types/codec#enumvalue) [`EventCode`](/slate/ptp-reference/types/event#eventcode) [`EventDefinition`](/slate/ptp-reference/types/event#eventdefinition) [`EventEmitter`](/slate/ptp-reference/types/event#eventemitter) [`EventNames`](/slate/ptp-reference/types/type-helpers#eventnames) [`EventParameter`](/slate/ptp-reference/types/event#eventparameter) [`FormatDefinition`](/slate/ptp-reference/types/format#formatdefinition) `formatRegistry` `GenericCamera` `genericEventRegistry` `genericOperationRegistry` `genericPropertyRegistry` `getDatatypeByCode()` [`Int16Codec`](/slate/ptp-reference/types/codec#int16codec) [`Int32Codec`](/slate/ptp-reference/types/codec#int32codec) [`Int64Codec`](/slate/ptp-reference/types/codec#int64codec) [`Int8Codec`](/slate/ptp-reference/types/codec#int8codec) `IPTransport` `IPTransportOptions` `LiveViewPanDirection` `MovieShutterAngle` `NIKON_BLUETOOTH_REMOTE_COMMAND` `NIKON_BLUETOOTH_REMOTE_SERVICE` `NikonAccessoryInfo` `NikonAccessoryKey` `NikonAccessorySoftwareConfirmationOptions` `NikonAccessoryState` `NikonBluetoothChannel` `NikonBluetoothKey` `NikonBluetoothRemote` `NikonCamera` `NikonFocusPointResult` `NikonFocusResult` `NikonLiveViewMetadata` `NikonMenuKey` `NikonMenuRunOptions` `NikonSmartDeviceChannel` `NikonWifiConnectionOptions` `NikonWifiPairingOptions` `ObjectInfoCodec` [`OperationCode`](/slate/ptp-reference/types/operation#operationcode) [`OperationDefinition`](/slate/ptp-reference/types/operation#operationdefinition) [`ParameterDefinition`](/slate/ptp-reference/types/parameter#parameterdefinition) `parseSonyContentInfoList()` `parseSonyFocalFrameInfo()` [`PropertyAccess`](/slate/ptp-reference/types/property#propertyaccess) [`PropertyDefinition`](/slate/ptp-reference/types/property#propertydefinition) [`PTPRegistry`](/slate/ptp-reference/types/codec#ptpregistry) [`RangeCodec`](/slate/ptp-reference/types/codec#rangecodec) [`RangeSpec`](/slate/ptp-reference/types/codec#rangespec) [`ResponseCode`](/slate/ptp-reference/types/response#responsecode) [`ResponseDefinition`](/slate/ptp-reference/types/response#responsedefinition) `responseRegistry` `SONY_BLUETOOTH_REMOTE_COMMAND` `SONY_BLUETOOTH_REMOTE_NOTIFICATION` `SONY_SDK_PROPERTY_CODES` `SonyBluetoothChannel` `SonyBluetoothDirectAuthentication` `SonyBluetoothDirection` `SonyCamera` `SonyCameraButton` `SonyContent` `SonyContentInfoList` `sonyEventRegistry` `SonyFocalFrame` `SonyFocalFrameInfo` `sonyFormatRegistry` `sonyModelContracts` `SonyMonitoringFormat` `sonyMovieCard()` `sonyOperationRegistry` `SonyOsdImage` `sonyPreviewCapabilities()` `sonyPropertyRegistry` `SonyPropertyState` `sonyPtpMovieCard()` `SonyRemoteSdkChannelFactory` `SonyRemoteSdkConnectionOptions` `sonyResponseRegistry` `SonySdkBridge` `SonySdkBridgeOptions` `SonySdkProperty` `SonyWifiAuthentication` `StandardPropertyState` `StorageInfo` `StorageInfoCodec` [`StringCodec`](/slate/ptp-reference/types/codec#stringcodec) `TransportFactory` `TransportRecordingEntry` `TransportRecordingOptions` `TransportType` [`Uint16Codec`](/slate/ptp-reference/types/codec#uint16codec) [`Uint32Codec`](/slate/ptp-reference/types/codec#uint32codec) [`Uint64Codec`](/slate/ptp-reference/types/codec#uint64codec) [`Uint8Codec`](/slate/ptp-reference/types/codec#uint8codec) `USBTransport` `validateSonyWifiAuthentication()` `VendorIDs`
 
 </Accordion>
 
@@ -601,12 +616,14 @@ import { HardwareCoordinator } from '@darkgrade/slate/runtime/ownership'
 
 | Export | What it is |
 | --- | --- |
+| `FileOwnershipStore` | A file-backed [OwnershipStore](/slate/reference/types-workflow#ownershipstore) for HardwareCoordinator, shared by every process on this computer. |
 | `HardwareCoordinator` | Cross-process camera ownership, with reentrant nested calls on the same operation. |
 
 **Constants**
 
 | Export | What it is |
 | --- | --- |
+| `defaultLeaseDirectory` | Where separate checkouts and worktrees on one computer share camera leases. |
 | `OWNERSHIP_LEASE_MILLISECONDS` | How long a claim lasts without a heartbeat, how often a held claim is renewed, and how often a waiting call retries. |
 
 **Types**
@@ -615,7 +632,7 @@ import { HardwareCoordinator } from '@darkgrade/slate/runtime/ownership'
 | --- | --- |
 | [`OwnershipStore`](/slate/reference/types-workflow#ownershipstore) | The store a `HardwareCoordinator` keeps its leases in, shared by every process that might open the same camera. |
 
-Also exported: `OWNERSHIP_HEARTBEAT_MILLISECONDS`
+Also exported: `HardwareClaim` `OWNERSHIP_HEARTBEAT_MILLISECONDS`
 
 ## @darkgrade/slate/telemetry
 

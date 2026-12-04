@@ -7,6 +7,7 @@ import {
     cameraForDevice,
     camerasInOtherModes,
     describeDevice,
+    namedCameraError,
     onProcessStopRequest,
     parseCameraId,
     selectBenchmarkCamera,
@@ -196,7 +197,7 @@ export async function runBenchmarkCommand(
         return upload
     }
     try {
-        await camera.connect()
+        await camera.connect().catch(error => namedCameraError(requested, error, dependencies.discover))
         const result = await dependencies.runBenchmark(camera, {
             photo: options.photo,
             liveView: options.liveView,

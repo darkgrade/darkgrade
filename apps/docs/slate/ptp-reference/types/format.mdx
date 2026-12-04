@@ -6,7 +6,11 @@ description: "The TypeScript shape of a PTP object format definition in Slate: a
 eyebrow: "For developers"
 ---
 
-These are the TypeScript types in `ptp/types/format.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them. `@darkgrade/slate/protocol` does not export them.
+These are the TypeScript types in `ptp/types/format.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
+
+```typescript
+import type { FormatDefinition } from '@darkgrade/slate/protocol'
+```
 
 Every entry on a format page of this reference is one `FormatDefinition`. A camera reports format codes in two places: as the `objectFormat` of an [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset), and in the capture and image formats of its [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset). `category` sorts every code into `'image'`, `'video'`, `'audio'`, `'non-image'` or `'other'`, so code that lists a card can tell a photo from a clip without knowing each code. A `FormatDefinition` has no codec: on the wire a format code is a `uint16`, as `objectFormat` and `thumbFormat` are in an ObjectInfo, and Slate adds its name beside it as `objectFormatDecoded`.
 

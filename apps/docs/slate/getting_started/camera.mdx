@@ -113,6 +113,12 @@ On Node, a body outside Slate's validated list gets one read-only inventory per 
 
 </ParamField>
 
+<ParamField path="stopMacCameraDaemons" type="boolean" default="true">
+
+On macOS, connecting over this Camera's own USB transport stops the system camera service (`ptpcamerad`, `PTPCamera`, `mscamerad`), which otherwise holds the camera, and keeps it stopped about once a second until disconnect. Nothing is stopped on other systems, over Wi-Fi, or with a `transport` or `usb` of your own (stop it yourself there: `killMacCameraDaemons` in `/runtime`).
+
+</ParamField>
+
 </Expandable>
 
 Guides: [Choose a camera](/slate/guides/multiple-cameras) · [Timeouts and logging](/slate/guides/timeouts-and-logging)
@@ -473,7 +479,7 @@ See [`CameraLens`](/slate/reference/types-capabilities#cameralens).
 
 Whether each public operation is possible right now, with the reason when it is not. Camera fills this from its driver's capability groups; an operation absent here has no availability report yet, and a call still answers [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror) when it cannot run.
 
-See [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability).
+See [`CameraOperationName`](/slate/reference/types-results#cameraoperationname), [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability).
 
 </ResponseField>
 
@@ -835,7 +841,7 @@ The lens stopped at the end of its focus travel that way: it moved less than the
 
 <Accordion title="Protocol and other names">
 
-What Slate sends, by brand: **Canon** `DriveLensEvf` · **Nikon** [`MfDrive`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#mfdrive-0x9204) (`0x9204`) · **Sony** `NearFar`.
+What Slate sends, by brand: **Canon** [`CanonDriveLens`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canondrivelens-0x9155) (`0x9155`) · **Nikon** [`MfDrive`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#mfdrive-0x9204) (`0x9204`) · **Sony** [`SDIO_ControlDevice`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_controldevice-0x9207) (`0x9207`).
 
 Also called *manual focus*, *focus near*, *focus far*, *focus by step*.
 
@@ -1584,7 +1590,7 @@ MCP `camera_get_battery` · CLI `darkgrade camera get-battery` · [Battery and c
 getBattery(): Promise<Battery>
 ```
 
-Level, minutes left, and whether the camera runs on battery, USB or DC power.
+Level, minutes left, and what powers the camera (battery, USB, DC or PoE).
 
 **Returns** [`Promise<Battery>`](/slate/reference/types-results#battery)
 
@@ -1660,7 +1666,7 @@ Any other failure is one of the [public errors](#errors).
 
 <Accordion title="Protocol and other names">
 
-What Slate sends, by brand: **Canon** `UTCTime` · **Sony** [`DateTimeSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#datetimesetting-0xd223) (`0xd223`).
+What Slate sends, by brand: **Canon** [`CanonUtcTime`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonutctime-0xd17c) (`0xd17c`) · **Sony** [`DateTimeSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#datetimesetting-0xd223) (`0xd223`).
 
 Also called *sync clock*, *set camera time*.
 

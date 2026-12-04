@@ -188,15 +188,15 @@ function mimeTypeOf(data: Uint8Array, name?: string): string {
  * Moves every byte array out of a result into files, leaving `{ file, bytes }` in its place, so the
  * rest of the result is exactly what the library returned and stays JSON.
  */
-function separateFiles(operation: string, result: unknown, input: Record<string, unknown>): OperationOutcome {
+function separateFiles(operation: string, result: unknown, input: Record<string, unknown>, cardName?: string): OperationOutcome {
     const files: OperationFile[] = []
     const extract = (value: unknown, key: string, siblingName?: string): unknown => {
         if (value instanceof Uint8Array) {
             const role: OperationFile['role'] = key === 'overlay' || key === 'png' ? 'overlay' : (fileRoles[operation] ?? 'download')
-            const mimeType = mimeTypeOf(value, siblingName)
+            const mimeType = mimeTypeOf(value, siblingName ?? cardName)
             const extension = mimeType === 'image/jpeg' ? '.jpg' : mimeType === 'image/png' ? '.png' : ''
-            const fallback = `${typeof input.id === 'string' ? input.id : kebabCase(operation)}-${role}${extension}`
-            const name = (siblingName ?? fallback).replace(/[/\\]/g, '_')
+            const subject = typeof input.id === 'string' ? input.id : operation === 'getLiveViewFrame' ? 'live-view' : kebabCase(operation)
+            const name = (siblingName ?? cardName ?? `${subject}-${role}${extension}`).replace(/[/\\]/g, '_')
             files.push({ role, name, mimeType, data: value })
             return { file: name, bytes: value.byteLength }
         }
@@ -220,5 +220,14 @@ export async function runOperation(
     if (!operation || typeof method !== 'function') throw new Error(`${name} is not an operation these surfaces run`)
     const values = argumentsFor(operation, input)
     const result: unknown = await callFromSurface(method, camera, values, surface)
-    return separateFiles(name, result, input)
+    return separateFiles(name, result, input, name === 'downloadMedia' ? await cardFileName(camera, input.id) : undefined)
+}
+
+/** A download is saved under the file's own name on the card; when the card cannot be listed, under its id. */
+async function cardFileName(camera: Camera, id: unknown): Promise<string | undefined> {
+    try {
+        return (await camera.listMedia()).find(item => item.id === id)?.name
+    } catch {
+        return undefined
+    }
 }

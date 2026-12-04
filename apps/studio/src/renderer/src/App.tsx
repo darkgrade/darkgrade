@@ -19,7 +19,7 @@ import { appendLog, downloadProgress } from '@renderer/lib/activity-store'
 import { publishFocusFrames, publishLiveFrame } from '@renderer/lib/live-frame-store'
 import { useResizable } from '@renderer/lib/use-resizable'
 import { overlaysEnabled, useVisionOverlayLoops } from '@renderer/lib/vision-overlays'
-import type { CameraState, FileEntry, LogEntry } from '@shared/ipc'
+import { FOCUS_NOT_ACQUIRED, type CameraState, type FileEntry, type LogEntry } from '@shared/ipc'
 import { useLiveTranscription } from '@voice/use-live-transcription'
 import { Unplug } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -383,7 +383,10 @@ export function App(): React.JSX.Element {
                             onFocus={focus}
                             onFocusAt={
                                 cameraState.clickToFocus
-                                    ? async (x, y) => (await run(() => api.focusAt(x, y))) !== null
+                                    ? async (x, y) => {
+                                          const result = await run(() => api.focusAt(x, y))
+                                          return result !== null && result !== FOCUS_NOT_ACQUIRED
+                                      }
                                     : null
                             }
                             onCapture={() => void capture()}

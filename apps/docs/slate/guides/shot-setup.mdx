@@ -156,7 +156,7 @@ console.log(report.status, report.summary, report.changes)
   </Step>
 </Steps>
 
-It only ever writes values from a setting's `allowedValues`. If a setting it needs to change has `writable: false` or `enabled: false`, it stops there and reports `attention` with the reason in `error`.
+It only ever writes values from a setting's `allowedValues`. A setting it wants to change that has `writable: false` or `enabled: false`, or that doesn't offer the value, is skipped, and the rest still run. The report is then `attention`, and its `error` names each setting that was skipped.
 
 ### Options
 
@@ -184,14 +184,14 @@ The first five are required.
 
 | Field | Meaning |
 | ----- | ------- |
-| `status` | `'verified'`: exposure is balanced on a frame taken after the last change, every change read back, shutter and ISO are fixed values, and focus is verified if you asked for it. `'attention'`: anything less. The type also allows `'unavailable'`, which `optimiseShot` never returns. |
+| `status` | `'verified'`: exposure is balanced on a frame taken after the last change, every change read back, shutter and ISO are fixed values, and focus is verified if you asked for it. `'attention'`: anything less. `'unavailable'` is for your host to report when the setup could not run at all: there was no image, or `optimiseShot` threw. `optimiseShot` never returns it. |
 | `summary` | One sentence a person can act on, such as `Scene remains too dark at the automatic gain limit; add light or reframe`. |
 | `changes` | Each write: `setting`, `before`, `after`, `verified` (the camera read it back), and `reverted` with `attempted` for a white balance that was put back. |
 | `analysis`, `before` | The final and the first [`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis). |
 | `exposureVerified`, `focusVerified`, `imageVerified` | Which parts were confirmed on a frame taken after the last change. |
 | `budgetExceeded` | The time budget ran out before verification finished. |
 | `durationMilliseconds` | How long the setup took. |
-| `error` | Why it could not finish, when it could not. |
+| `error` | Why it could not finish, when it could not, or which settings it skipped. |
 
 <Warning>
 `optimiseShot` changes settings on the camera and does not put them back. Read the settings first if you need to restore them: `changes[].before` has the old value of each one it wrote.

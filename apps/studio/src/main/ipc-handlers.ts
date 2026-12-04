@@ -66,7 +66,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     }
     preferences.onChange(current => {
         broadcastToAll(IPC_EVENTS.Preferences, current)
-        void studioMcpServer.apply(current.mcpServerEnabled, current.mcpServerPort)
+        void studioMcpServer.apply(current)
     })
     studioMcpServer.onStatus(status => broadcastToAll(IPC_EVENTS.McpServerStatus, status))
     handle('getDiagnosticsStatus', diagnosticsStatus)
@@ -89,8 +89,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
     handle('assistantRelease', () => assistantService.release())
     handle('assistantPrepare', () => assistantService.prepare())
     handle('assistantWarmUp', (preview: { text: string; context: string }) => assistantService.warmUp(preview))
-    const startup = preferences.get()
-    void studioMcpServer.apply(startup.mcpServerEnabled, startup.mcpServerPort)
+    void studioMcpServer.apply(preferences.get())
     cameraService.setBroadcast(broadcast)
     voiceService.setBroadcast(broadcast)
     visionService.setBroadcast(broadcast)

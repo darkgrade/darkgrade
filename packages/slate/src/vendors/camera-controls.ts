@@ -221,11 +221,19 @@ export async function writeCameraControl<Id extends CameraControlId>(
         } catch {
             throw new CameraRefusedError(id, `${JSON.stringify(value)} is not a shutter speed; the camera offers ${choices.join(', ') || 'a range'}`)
         }
-        const matched = matchExposureTime(value as ExposureTimeInput, choices, context)
+        // Crossing between an angle and a duration needs the frame rate: without it nothing is sent.
+        const converted = <Result>(convert: () => Result): Result => {
+            try {
+                return convert()
+            } catch (error) {
+                throw new CameraRefusedError(id, `${JSON.stringify(value)} cannot be set as a shutter speed: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+            }
+        }
+        const matched = converted(() => matchExposureTime(value as ExposureTimeInput, choices, context))
         if (matched) requested = matched
         else if (state.range && ['ExposureTime', 'MovieShutterAngle'].includes(state.source.name)) {
             const exposure = parseExposureTime(value as ExposureTimeInput)
-            const numeric =
+            const numeric = converted(() =>
                 state.source.name === 'ExposureTime'
                     ? exposureSeconds(exposure, context)
                     : exposure.kind === 'angle'
@@ -233,6 +241,7 @@ export async function writeCameraControl<Id extends CameraControlId>(
                       : exposure.kind === 'duration'
                         ? (exposure.seconds * 360) / exposureSeconds('360°', context)!
                         : undefined
+            )
             if (numeric === undefined || outsideRange(numeric, state.range))
                 throw new CameraRefusedError(id, 'Requested exposure time is outside the camera range')
             requested = String(numeric) + (state.source.name === 'MovieShutterAngle' ? '°' : '')

@@ -88,14 +88,37 @@ function generate(): GeneratedOperation[] {
 
     const describe = (symbol: ts.Symbol): string => ts.displayPartsToString(symbol.getDocumentationComment(checker))
 
-    const classify = (type: ts.Type): Pick<GeneratedParameter, 'type' | 'choices'> | undefined => {
+    /** The string literals a type is written with, in the order its declaration lists them (through aliases). */
+    const declaredLiterals = (node: ts.TypeNode | undefined, seen = new Set<ts.Node>()): string[] => {
+        if (!node || seen.has(node)) return []
+        seen.add(node)
+        if (ts.isParenthesizedTypeNode(node)) return declaredLiterals(node.type, seen)
+        if (ts.isUnionTypeNode(node)) return node.types.flatMap(member => declaredLiterals(member, seen))
+        if (ts.isLiteralTypeNode(node) && ts.isStringLiteralLike(node.literal)) return [node.literal.text]
+        if (!ts.isTypeReferenceNode(node)) return []
+        const named = checker.getSymbolAtLocation(node.typeName)
+        const target = named && named.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(named) : named
+        return (target?.declarations ?? []).flatMap(declaration => (ts.isTypeAliasDeclaration(declaration) ? declaredLiterals(declaration.type, seen) : []))
+    }
+
+    /**
+     * The checker lists a union's members in the order it first met each literal, so a default
+     * (`speed = 'medium'`) comes first. Where the declaration spells the same choices out, its order is used.
+     */
+    const inDeclaredOrder = (choices: string[], declaration: ts.Declaration | undefined): string[] => {
+        const typed = declaration && (ts.isParameter(declaration) || ts.isPropertySignature(declaration)) ? declaration.type : undefined
+        const declared = [...new Set(declaredLiterals(typed))]
+        return declared.length === choices.length && choices.every(choice => declared.includes(choice)) ? declared : choices
+    }
+
+    const classify = (type: ts.Type, declaration?: ts.Declaration): Pick<GeneratedParameter, 'type' | 'choices'> | undefined => {
         const constrained = type.flags & ts.TypeFlags.Instantiable ? (checker.getBaseConstraintOfType(type) ?? type) : type
         const present = checker.getNonNullableType(constrained)
         const members = present.isUnion() ? present.types : [present]
         if (members.every(member => member.flags & ts.TypeFlags.BooleanLike)) return { type: 'switch' }
         if (members.every(member => member.flags & ts.TypeFlags.NumberLike)) return { type: 'number' }
         if (members.every(member => member.isStringLiteral()))
-            return { type: 'choice', choices: members.map(member => (member as ts.StringLiteralType).value) }
+            return { type: 'choice', choices: inDeclaredOrder(members.map(member => (member as ts.StringLiteralType).value), declaration) }
         if (members.length === 1 && present.getSymbol()?.name === 'Date') return { type: 'time' }
         // Text reaches what the library also accepts in other forms (a shutter duration object).
         if (members.some(member => member.flags & ts.TypeFlags.StringLike)) return { type: 'text' }
@@ -123,21 +146,24 @@ function generate(): GeneratedOperation[] {
             if (declaration && ts.isParameter(declaration) && declaration.dotDotDotToken) return
             const type = checker.getTypeOfSymbolAtLocation(parameter, location)
             const optional = !!(declaration && ts.isParameter(declaration) && (declaration.questionToken || declaration.initializer))
-            const scalar = classify(type)
+            const scalar = classify(type, declaration)
             if (scalar) {
                 const label = method.startsWith('set') && parameter.name === 'value' ? settingLabel(method) : undefined
+                // The library takes a Date; the tools and commands made from this list take it as text.
+                const documented = parameterDocs.get(parameter.name)
+                const described = scalar.type === 'time' ? documented?.replace(/^[^;,.]*/, clause => `${clause} (ISO 8601)`) : documented
                 parameters.push({
                     name: parameter.name,
                     ...scalar,
                     ...(!optional && { required: true as const }),
-                    description: parameterDocs.get(parameter.name) ?? (label ? `the new ${label}` : parameter.name),
+                    description: described ?? (label ? `the new ${label}` : parameter.name),
                     argument,
                 })
                 return
             }
             if (!isOptionsObject(type)) throw new Error(`${method}: cannot describe parameter ${parameter.name}`)
             for (const property of checker.getPropertiesOfType(checker.getNonNullableType(type))) {
-                const propertyScalar = classify(checker.getTypeOfSymbolAtLocation(property, location))
+                const propertyScalar = classify(checker.getTypeOfSymbolAtLocation(property, location), property.valueDeclaration)
                 if (!propertyScalar) continue
                 parameters.push({
                     name: property.name,

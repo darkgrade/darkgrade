@@ -214,6 +214,26 @@ describe('benchmark command', () => {
         expect(several.progress.join('\n')).toMatch(/Several cameras/)
         expect(several.progress.join('\n')).toMatch(/--camera 054c:0e78.*ILCE-7M5/)
         expect(several.progress.join('\n')).toMatch(/--camera 04cb:0305.*X100VI/)
+        // Two bodies of one model share a VID:PID, so each is offered with its serial number.
+        const alike = benchmarkHarness([{ ...sony, serialNumber: 'A1' }, { ...sony, serialNumber: 'B2' }])
+        expect(await runBenchmarkCommand([], alike.dependencies)).toBe(1)
+        expect(alike.progress.join('\n')).toMatch(/--camera 054c:0e78:A1 .*\n.*--camera 054c:0e78:B2 /)
+    })
+
+    it('opens the body --camera names by serial number, and gives the connection help when it is not in PTP mode', async () => {
+        const named = benchmarkHarness([{ ...sony, serialNumber: 'A1' }, { ...sony, serialNumber: 'B2' }])
+        expect(await runBenchmarkCommand(['--camera', '054c:0e78:B2'], named.dependencies)).toBe(0)
+        expect(named.created).toEqual([{ vendorId: 0x054c, productId: 0x0e78, serialNumber: 'B2' }])
+        const refusing = (devices: DiscoveredCamera[]) =>
+            benchmarkHarness(devices, {
+                createCamera: async () =>
+                    ({ connect: async () => Promise.reject(new Error('PTP interface not found')), disconnect: async () => undefined }) as unknown as Camera,
+            })
+        await expect(runBenchmarkCommand(['--camera', '054c:0e78:B2'], refusing([{ ...sony, serialNumber: 'A1' }]).dependencies)).rejects.toThrow(
+            /^Camera 054c:0e78:B2 is not attached in PTP mode \(PTP interface not found\)\.\nConnect the camera with a USB data cable[^]*PC Remote/
+        )
+        // A body that is in PTP mode failed for another reason: that reason is reported as it is.
+        await expect(runBenchmarkCommand(['--camera', '054c:0e78'], refusing([sony]).dependencies)).rejects.toThrow(/^PTP interface not found$/)
     })
 
     it('honours --camera over DARKGRADE_CAMERA, DARKGRADE_CAMERA alone, --no-photo and --json, and rejects an environment value that is not a USB id', async () => {

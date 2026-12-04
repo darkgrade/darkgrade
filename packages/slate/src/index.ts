@@ -7,7 +7,7 @@ export { configureSlateTelemetry } from '@core/telemetry'
 export { identifyCamera } from '@camera/identification/camera-identification'
 export { observeCameraEvents } from '@workflows/camera-event-observation'
 export { cameraControlContract, qualifyCameraSetting, qualificationSettings } from '@workflows/camera-qualification'
-export type { QualificationCamera, QualificationSetting } from '@workflows/camera-qualification'
+export type { QualificationCamera, QualificationControl, QualificationSetting, QualificationValue } from '@workflows/camera-qualification'
 export type { CameraIdentification, CameraIdentityCandidate } from '@camera/identification/camera-identification'
 
 // Main protocol implementation
@@ -62,6 +62,9 @@ export type { FocusFrame, LiveViewFrame, LiveViewFrameOptions, LiveViewOverlay }
 export type { ZoomDirection, ZoomOptions, ZoomSpeed } from '@camera/driver'
 export type { SettingInput, SettingValue, TypedSettingId, TypedSettingMethods } from '@camera/settings/typed-settings'
 export type { CameraRecordingState, OperationAvailability } from '@camera/controls'
+export type { CameraOperationName } from '@camera/driver'
+// The types the setting value types above are written with.
+export type { CodecValue, NamedControlValue } from '@vendors/control-properties'
 export type { CardStatus, MediaDownloadOptions, MediaItem, MediaPreviewSize } from '@camera/driver'
 export type { Battery } from '@camera/driver'
 export type { CameraEventHandler, CameraEventName } from '@camera/driver'
@@ -72,7 +75,8 @@ export type { ExposureTime, ExposureTimeInput, ExposureContext } from '@camera/e
 export type { CameraOptions } from '@camera/index'
 export type { CameraInfo, ConnectOptions, DiscoveredCamera, RecoveryReport } from '@camera/driver'
 export type { DeviceDescriptor } from '@transport/interfaces/device.interface'
-export type { TransportInterface } from '@transport/interfaces/transport.interface'
+export type { PTPEvent, TransportInterface } from '@transport/interfaces/transport.interface'
+export type { TransportType } from '@transport/interfaces/transport-types'
 export type { OperationParams, OperationResponse, EventParams } from '@ptp/types/type-helpers'
 export { DEFAULT_TRANSACTION_POLICY, type TransactionPolicy } from '@ptp/transaction-channel'
 export {

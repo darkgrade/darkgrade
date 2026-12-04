@@ -63,6 +63,11 @@ export const NikonMovieISO = scalarProperty(
     'NikonMovieISO', 0xd1aa, 'uint32', 'Movie ISO sensitivity in manual exposure mode; raw camera value'
 )
 export const NikonPhotoAutoISO = scalarProperty('NikonPhotoAutoISO', 0xd054, 'uint8', 'Photo Auto ISO: 0 off, 1 on')
+/** The same code as NikonPhotoAutoISO, with its two values named; no driver reads it and it is in no registry. */
+export const ISOAutoControl = enumProperty('ISOAutoControl', 0xd054, 'uint8', 'ISO sensitivity settings – Auto ISO sensitivity control', [
+    { value: 0, name: 'OFF', description: 'Auto ISO control disabled' },
+    { value: 1, name: 'ON', description: 'Auto ISO control enabled' },
+])
 /**
  * NEF compression, from the same specification. Other bodies use the code differently (a Z 6
  * reports a range 0–2 with value 2), so a value without a name here reads as its raw number and

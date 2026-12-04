@@ -19,7 +19,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { encodedDeviceInfo, fakeTransport } from '@tests/fixtures/camera-fixtures'
 import { canonEvents, canonValue } from '@tests/fixtures/canon-events'
 
-afterEach(() => vi.restoreAllMocks())
+// macOS's camera daemons are stopped with killall; here each call is recorded and finds nothing running.
+const killed = vi.hoisted(() => [] as string[])
+vi.mock('node:child_process', async () => {
+    const actual = await vi.importActual<typeof import('node:child_process')>('node:child_process')
+    const execFile = (_file: string, parameters: string[], done: (error: Error | null) => void) => {
+        killed.push(parameters.at(-1) ?? '')
+        done(new Error('No matching processes'))
+    }
+    return { ...actual, execFile }
+})
+
+const platform = process.platform
+afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+    Object.defineProperty(process, 'platform', { value: platform })
+    killed.length = 0
+})
 
 const logger = { captureConsole: false, renderInTerminal: false }
 
@@ -309,4 +326,75 @@ describe('connection failures', () => {
         expect(released).toHaveBeenCalledOnce()
     })
 
+})
+
+describe('the macOS camera service', () => {
+    const daemons = ['ptpcamerad', 'PTPCamera', 'mscamerad']
+    const onMac = (mac = true) => Object.defineProperty(process, 'platform', { value: mac ? 'darwin' : 'linux' })
+
+    /** A Sony body on the USB transport Camera makes itself, its USB device opened and closed in name only. */
+    function ownUsbBody(options: { stopMacCameraDaemons?: boolean } = {}) {
+        const camera = new Camera({ vendorId: 0x054c, logger, firstContact: false, ...options })
+        const driver = protocolSession(camera).driver as SonyCamera
+        let open = false
+        vi.spyOn(USBTransport.prototype, 'connect').mockImplementation(async () => void (open = true))
+        vi.spyOn(USBTransport.prototype, 'disconnect').mockImplementation(async () => void (open = false))
+        vi.spyOn(USBTransport.prototype, 'isConnected').mockImplementation(() => open)
+        vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) =>
+            operation.name === 'GetDeviceInfo' ? { code: 0x2001, data: deviceInfo(driver) } : { code: 0x2001 }) as never)
+        vi.spyOn(driver, 'refreshPropertyStates').mockResolvedValue([])
+        vi.spyOn(driver, 'set').mockResolvedValue(undefined)
+        return { camera, unplug: () => void (open = false) }
+    }
+
+    it('is stopped before the camera is claimed, kept stopped while it is open, and left alone after disconnect', async () => {
+        onMac()
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+        const { camera } = ownUsbBody()
+        const claimed = vi.mocked(USBTransport.prototype.connect).mockImplementation(async () => {
+            expect(killed).toEqual(daemons)
+            vi.mocked(USBTransport.prototype.isConnected).mockReturnValue(true)
+        })
+        await camera.connect()
+        expect(claimed).toHaveBeenCalledOnce()
+        await vi.advanceTimersByTimeAsync(2_000)
+        expect(killed).toEqual([...daemons, ...daemons, ...daemons])
+        vi.mocked(USBTransport.prototype.isConnected).mockReturnValue(false)
+        await camera.disconnect()
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(killed).toHaveLength(9)
+    })
+
+    it('stops being held once the camera is unplugged or the connection fails', async () => {
+        onMac()
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+        const { camera, unplug } = ownUsbBody()
+        await camera.connect()
+        unplug()
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(killed).toEqual(daemons)
+        expect(vi.getTimerCount()).toBe(0)
+
+        killed.length = 0
+        vi.mocked(USBTransport.prototype.connect).mockRejectedValue(new Error('No USB devices available'))
+        await expect(camera.connect()).rejects.toThrow('No USB devices available')
+        expect(killed).toEqual(daemons)
+        expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it.each([
+        ['on another system', () => (onMac(false), ownUsbBody().camera)],
+        ['when switched off', () => (onMac(), ownUsbBody({ stopMacCameraDaemons: false }).camera)],
+        ["with the caller's own transport", () => (onMac(), sonyBody().camera)],
+        ['over PTP/IP', () => (onMac(), new Camera({ transport: transport(TransportType.IP), logger, firstContact: false }))],
+    ])('is not touched %s', async (_case, make) => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+        const camera = make()
+        const driver = protocolSession(camera).driver
+        if (!vi.isMockFunction(driver.send)) vi.spyOn(driver, 'send').mockResolvedValue({ code: 0x2001 } as never)
+        await camera.connect()
+        await vi.advanceTimersByTimeAsync(2_000)
+        expect(killed).toEqual([])
+        expect(vi.getTimerCount()).toBe(0)
+    })
 })

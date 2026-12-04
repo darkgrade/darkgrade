@@ -56,7 +56,8 @@ One click adds the same server to an editor: [add to Cursor](https://cursor.com/
 ## Commands at a glance
 
 ```sh
-darkgrade                      # every command on one screen
+darkgrade                      # the commands on one screen
+darkgrade help camera          # every camera command
 darkgrade doctor               # is this computer and camera ready?
 darkgrade cameras              # what is attached
 darkgrade camera set-iso 'ISO 800'  # operate the attached camera
@@ -99,13 +100,14 @@ A command that was not understood exits 1 and prints nothing on standard output.
 | `-q`, `--quiet` | Results only, no progress |
 | `--no-color`, `NO_COLOR` | No colour. `FORCE_COLOR` keeps it when piped; `--no-color` wins over both |
 | `--no-progress`, `DARKGRADE_NO_SPINNER` | No spinner; one plain line for each step |
-| `--no-input` | Never ask; fail and name the missing argument |
+| `--no-input` | Never ask; commands run as they do when piped |
 | `CI`, `TERM=dumb` | No spinner and no questions |
-| `DARKGRADE_CAMERA=VID:PID` | The camera to use when several are attached; `--camera` wins |
+| `DARKGRADE_CAMERA=VID:PID` | The camera to use when several are attached (`VID:PID:SERIAL` names one of two alike); `--camera` wins |
 | `DARKGRADE_DEBUG` | Print the stack trace of a failure |
 
-Global flags may appear anywhere before `--`. Colour, the spinner and questions are used only
-on a terminal, so pipes and scripts get plain, stable output:
+Global flags may appear anywhere before `--`; every word after `--` is a value, so a value that
+starts with `-` can be passed (`darkgrade camera set-control <id> -- -value`). Colour, the
+spinner and questions are used only on a terminal, so pipes and scripts get plain, stable output:
 
 - The spinner shows what a slow step is doing: looking for cameras, connecting, each
   benchmark check with a running count and elapsed time, and network requests.
@@ -132,7 +134,7 @@ on a terminal, so pipes and scripts get plain, stable output:
 One command per public Camera operation, named after the library method in kebab-case
 (`takePhoto` is `take-photo`), with the same inputs as the library and the `camera_` MCP tools:
 required inputs are positional and the rest are flags. Each command opens the attached camera,
-does one thing and closes it again. All of them take `--camera VID:PID` and `--json`.
+does one thing and closes it again. All of them take `--camera VID:PID` (or `VID:PID:SERIAL`, to name one of two bodies of a model) and `--json`.
 
 ```sh
 darkgrade camera get-info

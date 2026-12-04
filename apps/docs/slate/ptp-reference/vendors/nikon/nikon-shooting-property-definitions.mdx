@@ -2,11 +2,11 @@
 title: "Nikon PTP shooting property codes"
 seoTitle: "Nikon PTP shooting property codes"
 sidebarTitle: "Nikon shooting"
-description: "The 26 Nikon PTP shooting property codes (0x5005–0x1d016), with datatype, access and values: WhiteBalance 0x5005, StillCaptureMode 0x5013 and 24 more."
+description: "The 27 Nikon PTP shooting property codes (0x5005–0x1d016), with datatype, access and values: WhiteBalance 0x5005, StillCaptureMode 0x5013 and 25 more."
 eyebrow: "For developers"
 ---
 
-26 more device properties Slate defines for Nikon cameras, beside the [main Nikon list](/slate/ptp-reference/vendors/nikon/nikon-property-definitions): Nikon's own codes, and 2 standard codes Nikon gives its own values. They cover exposure, white balance, focus mode, release mode and bracketing, Picture Control and the card slots, for photo and video. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
+27 more device properties Slate defines for Nikon cameras, beside the [main Nikon list](/slate/ptp-reference/vendors/nikon/nikon-property-definitions): Nikon's own codes, and 2 standard codes Nikon gives its own values. They cover exposure, white balance, focus mode, release mode and bracketing, Picture Control and the card slots, for photo and video. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
 
 Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
@@ -19,6 +19,7 @@ Slate's [settings](/slate/getting_started/controls) read and write these for you
 | [`NikonRawCompression`](#nikonrawcompression-0xd016) | `0xd016` NEF compression: 0 lossless, 3 high efficiency star, 4 high efficiency. |
 | [`NikonWhiteBalanceKelvin`](#nikonwhitebalancekelvin-0xd01e) | `0xd01e` Photo white balance temperature in kelvin. |
 | [`NikonPhotoAutoISO`](#nikonphotoautoiso-0xd054) | `0xd054` Photo Auto ISO: 0 off, 1 on. |
+| [`ISOAutoControl`](#isoautocontrol-0xd054) | `0xd054` ISO sensitivity settings – Auto ISO sensitivity control. |
 | [`NikonStillFocusMode`](#nikonstillfocusmode-0xd061) | `0xd061` Photo focus mode: 0 AF-S, 1 AF-C, 4 manual, 5 AF-A. |
 | [`NikonBracketingType`](#nikonbracketingtype-0xd078) | `0xd078` Auto bracketing set, §6.5.8.2. |
 | [`NikonMovieAutoISO`](#nikonmovieautoiso-0xd0ad) | `0xd0ad` Movie Auto ISO in manual exposure mode: 0 off, 1 on. |
@@ -120,9 +121,24 @@ Photo white balance temperature in kelvin.
 
 Photo Auto ISO: 0 off, 1 on.
 
-**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Also defined as** [ISOAutoControl](#isoautocontrol-0xd054) on this page
 
 **Also known as** [`PTP_DPC_NIKON_ISOAuto`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2397) in libgphoto2
+
+## ISOAutoControl (`0xd054`)
+
+ISO sensitivity settings – Auto ISO sensitivity control.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Also defined as** [NikonPhotoAutoISO](#nikonphotoautoiso-0xd054) on this page
+
+**Also known as** [`PTP_DPC_NIKON_ISOAuto`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2397) in libgphoto2
+
+**Values**
+
+| Value | Name |
+| --- | --- |
+| `0x00` | `OFF` Auto ISO control disabled. |
+| `0x01` | `ON` Auto ISO control enabled. |
 
 ## NikonStillFocusMode (`0xd061`)
 

@@ -1,6 +1,7 @@
 import type { Camera } from '@camera/index'
-import { runCameraOperationCommand } from '@cli/camera-operation'
+import { runCameraOperationCommand, runWatchCommand } from '@cli/camera-operation'
 import { cameraCommandOperations, resolveCommand } from '@cli/commands'
+import { renderHelp } from '@cli/help'
 import { runDarkgradeCli } from '@cli/index'
 import { createTerminal } from '@cli/terminal'
 import { surfaceOperation, surfaceOperations } from '@runtime/operations'
@@ -46,6 +47,11 @@ describe('darkgrade camera commands', () => {
         expect(resolveCommand(['camera', 'start-recording']).path.at(-1)?.flags?.map(flag => flag.name)).toEqual(['duration', 'camera', 'json'])
         expect(resolveCommand(['cameras']).path.at(-1)?.name).toBe('cameras')
         expect([...cameraCommandOperations.keys()].some(name => /sony|canon|nikon/.test(name))).toBe(false)
+        // The root help names the group in one row; the group's own help lists every command.
+        const paint = createTerminal(flags, streams().value).out
+        const cameraHelp = renderHelp(resolveCommand(['camera']).path, paint)
+        for (const name of [...cameraCommandOperations.keys(), 'watch']) expect(cameraHelp).toMatch(new RegExp(`\\n {2}${name}[ \\n]`))
+        expect(renderHelp(resolveCommand([]).path, paint)).not.toMatch(/\n {2}camera (take-photo|watch)[ \n]/)
     })
 
     it('name the existing command when given another word for it, before opening a camera', async () => {
@@ -81,6 +87,39 @@ describe('darkgrade camera commands', () => {
             expect(await runDarkgradeCli(words, { streams: value })).toBe(1)
             expect(written.error).toMatch(/Usage:/)
         }
+    })
+
+    it('read every word after -- as a value, and a command name on either side of it', async () => {
+        const run = async (...words: string[]) => {
+            const { value, written } = streams()
+            return { status: await runDarkgradeCli(words, { streams: value }), ...written }
+        }
+        expect((await run('camera', 'nudge-focus', '-near', 'small')).error).toContain('Unknown option "-near"')
+        // Past the option check: the word is refused as a value, before a camera is opened.
+        expect((await run('camera', 'nudge-focus', '--', '-near', 'small')).error).toContain('"-near" is not one of ')
+        expect((await run('camera', 'nudge-focus', 'near', '--', '--json')).error).toContain('"--json" is not one of ')
+        expect((await run('telemetry', 'login', '--', '-you')).error).toContain('"-you" is not an email address')
+        expect((await run('camera', '--', 'bogus')).error).toContain('Unknown command "bogus"')
+        expect(await run('--', 'version', '--json')).toMatchObject({ status: 1, error: expect.stringContaining('Unexpected "--json"') })
+        expect(await run('--', 'version')).toMatchObject({ status: 0, output: 'darkgrade development\n' })
+        expect((await run('help', '--', 'camera', 'watch')).output).toContain('darkgrade camera watch [options]')
+    })
+
+    it('give the connection help when the camera --camera names is not in PTP mode, and the failure itself when it is', async () => {
+        const named = { vendorId: 0x04a9, productId: 0x32f5 }
+        const { camera } = fakeCamera({ connect: async () => Promise.reject(new Error('PTP interface not found')) })
+        const dependencies = (attached: { vendorId: number; productId: number }[]) => ({
+            discover: async () => attached,
+            createCamera: async () => camera,
+            writeFile: async () => undefined,
+            onStopRequest: () => () => undefined,
+        })
+        const terminal = createTerminal(flags, streams().value)
+        const help = /^Camera 04a9:32f5 is not attached in PTP mode \(PTP interface not found\)\.\nConnect the camera with a USB data cable/
+        const operation = { operation: surfaceOperation('getIso')!, input: {}, camera: named, json: true }
+        await expect(runCameraOperationCommand(operation, terminal, dependencies([]))).rejects.toThrow(help)
+        await expect(runWatchCommand({ camera: named, json: true }, terminal, dependencies([]))).rejects.toThrow(help)
+        await expect(runCameraOperationCommand(operation, terminal, dependencies([named]))).rejects.toThrow(/^PTP interface not found$/)
     })
 
     it('pass take-photo options to the library as the flags read them', async () => {

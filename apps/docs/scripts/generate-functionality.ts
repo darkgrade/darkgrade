@@ -494,7 +494,7 @@ const operations: Record<string, Example> = {
         ],
         notes: [
             'If no camera is found, check the camera first: it must be on, connected with a USB cable that carries data, and set for remote control (Sony: PC Remote). See [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera).',
-            'On a Mac, if connecting fails with an access or busy error, the system has claimed the camera first. Studio handles this for you; for the CLI see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open), and for Slate [Prepare your computer](/slate/getting_started/installation#prepare-your-computer).',
+            'On a Mac, the system claims a camera as soon as it is plugged in. Studio, the CLI and Slate stop its camera service for as long as they hold the camera over USB. If connecting still fails with an access or busy error, another program has the camera: see [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device).',
             'Over Wi-Fi or Ethernet, only Slate opens a camera: see [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).',
         ],
     },
@@ -734,7 +734,7 @@ const operations: Record<string, Example> = {
         studio: {
             where: ['Click Take photo under the picture, or press Return. The photo is copied to your Mac too.'],
             say: ['Take a photo'],
-            after: ['A photo taken by voice stays on the card.'],
+            after: ['A photo taken by voice is copied to your Mac too.'],
         },
         ask: 'Take a photo',
         cli: ['npx darkgrade camera take-photo'],
@@ -749,7 +749,7 @@ const operations: Record<string, Example> = {
                 input: { destination: 'computer' },
                 mcpAfter: [
                     '',
-                    "Studio's server does not save the file; your own server saves it where its saveFile says.",
+                    "Studio's server saves the file in Studio's download folder; your own server saves it where its saveFile says.",
                 ],
                 cli: [
                     "# Saved in this folder under the camera's own file name.",
@@ -831,7 +831,7 @@ const operations: Record<string, Example> = {
         studio: {
             where: ['Click Record video under the picture.'],
             say: ['Start recording'],
-            after: ['A take started by voice shows no REC or Stop recording button in Studio. Say “cut” to end it.'],
+            after: ['A take started by voice shows REC and the Stop recording button too.'],
         },
         ask: 'Start recording',
         cli: [
@@ -853,7 +853,7 @@ const operations: Record<string, Example> = {
         studio: {
             where: ['Click Stop recording under the picture.'],
             say: ['Cut'],
-            after: ['The button shows only for a take started with Record video. End a take started by voice by saying “cut”.'],
+            after: ['Either one also ends a take started by voice or by an AI app.'],
         },
         ask: 'Stop recording',
         cli: [
@@ -932,7 +932,7 @@ const operations: Record<string, Example> = {
         mcpAfter: ['', "Claude gets the file's name and size, not the file."],
         cli: [
             listMediaId,
-            '# Pass --output: a download has no file name of its own.',
+            '# Without --output, it is saved under its name on the card.',
             'npx darkgrade camera download-media "$ID" --output clip.mp4',
         ],
         slate: [
@@ -965,9 +965,9 @@ const operations: Record<string, Example> = {
             { name: 'signal', type: 'AbortSignal', description: 'Cancels the download between parts.' },
         ],
         returns:
-            "The file's bytes in Slate. The CLI saves them as `<id>-download` (`<id>-download.jpg` for a JPEG) unless `--output` names a file, so pass `--output` for clips and RAW photos.",
+            "The file's bytes in Slate. The CLI saves them under the file's own name on the card, unless `--output` names a file. When the card cannot be listed, the name is `<id>-download` (`<id>-download.jpg` for a JPEG).",
         notes: [
-            "Over MCP the file is not sent to Claude, and Studio's server does not save it. To get a file onto disk, use Studio's Card section, the CLI or Slate, or give your own server a [`saveFile`](/ai/server#save-photos-and-downloads).",
+            "Over MCP the file is not sent to Claude. Studio's server saves it in Studio's download folder, `darkgrade mcp` in `Pictures/Darkgrade` in your home folder, and your own server where its [`saveFile`](/ai/server#save-photos-and-downloads) says. The reply names the path.",
         ],
     },
     getBattery: {
@@ -1767,7 +1767,7 @@ const bytesNotes: Record<string, string> = {
     takePhoto:
         "A photo sent to the computer is never inside the JSON: `data` becomes `{ file, bytes }`. The CLI saves the photo in the current folder under the camera's own file name, unless `--output` names a file. Over MCP the photo is not attached.",
     getLiveViewFrame:
-        'The pictures are never inside the JSON: `jpeg` and `png` become `{ file, bytes }`. MCP attaches the frame for Claude to look at, and your own server the overlay too. The CLI saves the frame as `get-live-view-frame-frame.jpg` and the overlay as `get-live-view-frame-overlay.png`; with `--output frame.jpg`, the overlay goes to `frame-overlay.png`.',
+        'The pictures are never inside the JSON: `jpeg` and `png` become `{ file, bytes }`. MCP attaches the frame for Claude to look at, and the overlay too when you ask for it. The CLI saves the frame as `live-view-frame.jpg` and the overlay as `live-view-overlay.png`; with `--output frame.jpg`, the overlay goes to `frame-overlay.png`.',
 }
 
 function returnsBlock(name: string, example: Example, found: Declared): string {
@@ -2119,7 +2119,7 @@ function commandReference(): string {
         '',
         'Run a camera command as `npx darkgrade camera <command>`: it opens the camera, does one thing and closes it. Run the commands from [This computer](#this-computer) on as `npx darkgrade <command>`. Required inputs come in order; the rest are flags.',
         '',
-        `Every camera command also takes \`--camera VID:PID\`, to choose between several cameras, and \`--json\`, written after the command, plus the [global flags](/cli#global-flags). \`--duration\` takes \`10s\`, \`2m\` or \`1h\`, from 1 second to 24 hours; a bare number is seconds. A value that starts with \`-\`, such as an exposure compensation of \`-1.0\`, is read as a flag and cannot be passed today. [Output and scripting](/cli/output) covers \`--json\`, \`--output\` and the commands that hold.`,
+        `Every camera command also takes \`--camera VID:PID\`, to choose between several cameras (\`VID:PID:SERIAL\` for two of the same model), and \`--json\`, written after the command, plus the [global flags](/cli#global-flags). \`--duration\` takes \`10s\`, \`2m\` or \`1h\`, from 1 second to 24 hours; a bare number is seconds. A negative number, such as an exposure compensation of \`-1.0\`, is read as a value. Every word after \`--\` is a value too, never a flag. [Output and scripting](/cli/output) covers \`--json\`, \`--output\` and the commands that hold.`,
         '',
         'On a Mac, if a command fails with an access or busy error, see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open).',
         '',

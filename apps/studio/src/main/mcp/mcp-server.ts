@@ -1,11 +1,11 @@
 import { measurePerf, tracePerf } from '@main/perf-monitor'
 import { preferences } from '@main/preferences'
-import { STUDIO_TOOLS, type ToolResult } from '@main/tools/studio-tools'
+import { STUDIO_TOOLS, type StudioTool, type ToolResult } from '@main/tools/studio-tools'
 import { VISION_TOOLS } from '@main/vision/vision-tools'
 import { localhostHostValidation, localhostOriginValidation, toNodeHandler } from '@modelcontextprotocol/node'
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { toolError } from '@darkgrade/slate/runtime/mcp'
-import type { McpServerStatus } from '@shared/ipc'
+import type { McpServerStatus, Preferences } from '@shared/ipc'
 import { SHOOTING_GUIDANCE } from '@shared/shooting-guidance'
 import { app } from 'electron'
 import { createServer, type Server } from 'node:http'
@@ -13,12 +13,25 @@ import * as z from 'zod/v4'
 
 const INSTRUCTIONS = `Darkgrade Studio controls the camera connected to this Mac. Tools adapt to whatever camera is plugged in: read camera_get_capabilities first to see what it offers.\n\n${SHOOTING_GUIDANCE}`
 
-function toContent(result: ToolResult) {
+export function toContent(result: ToolResult) {
     const content: ({ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string })[] = [
         { type: 'text', text: typeof result.data === 'string' ? result.data : JSON.stringify(result.data, null, 2) },
     ]
-    if (result.image) content.push({ type: 'image', data: result.image.base64, mimeType: result.image.mimeType })
+    for (const image of [...(result.image ? [result.image] : []), ...(result.furtherImages ?? [])])
+        content.push({ type: 'image', data: image.base64, mimeType: image.mimeType })
     return content
+}
+
+/** A camera tool keeps Slate's hints; Studio's own tools undo or repeat without harm to anything outside Studio. */
+export function toolAnnotations(tool: StudioTool) {
+    return {
+        title: tool.title,
+        readOnlyHint: !tool.changesSomething,
+        destructiveHint: false,
+        idempotentHint: !tool.changesSomething,
+        ...tool.annotations,
+        openWorldHint: false,
+    }
 }
 
 function buildServer(): McpServer {
@@ -35,7 +48,7 @@ function buildServer(): McpServer {
                 title: tool.title,
                 description: tool.description,
                 inputSchema: tool.inputSchema,
-                annotations: { title: tool.title, readOnlyHint: !tool.changesSomething, openWorldHint: false },
+                annotations: toolAnnotations(tool),
             },
             async (input: Record<string, unknown>) => {
                 try {
@@ -75,12 +88,15 @@ function buildServer(): McpServer {
     return server
 }
 
+type McpServerSettings = Pick<Preferences, 'mcpServerEnabled' | 'mcpServerPort' | 'developerMode'>
+
 /** Serves Studio's tools to MCP clients (Claude, editors, agents) on this Mac only, while enabled in Preferences. */
 class StudioMcpServer {
     private httpServer: Server | null = null
     private handler: ReturnType<typeof createMcpHandler> | null = null
     private status: McpServerStatus = { running: false, url: null, error: null }
     private listeners = new Set<(status: McpServerStatus) => void>()
+    private applied = ''
 
     getStatus(): McpServerStatus {
         return this.status
@@ -91,7 +107,14 @@ class StudioMcpServer {
         return () => this.listeners.delete(listener)
     }
 
-    async apply(enabled: boolean, port: number): Promise<void> {
+    /**
+     * Starts, stops or restarts the server for the settings it depends on. Any other preference change
+     * leaves a running server, and the clients connected to it, alone.
+     */
+    async apply({ mcpServerEnabled: enabled, mcpServerPort: port, developerMode }: McpServerSettings): Promise<void> {
+        const settings = JSON.stringify([enabled, port, developerMode])
+        if (settings === this.applied && this.status.running === enabled) return
+        this.applied = settings
         await this.stop()
         if (enabled) await this.start(port)
     }

@@ -25,7 +25,7 @@ device and you have read/write access to the device.
 
 On a Mac the program it names is `MacOS PTPCamera service`. With Darkgrade's CLI and Slate the same failure is an access or busy error from the USB library, which names `LIBUSB_ERROR_ACCESS` or `LIBUSB_ERROR_BUSY`. In Studio the camera pill stays at **No camera**.
 
-**The cause on a Mac.** macOS starts its own camera service the moment a camera is plugged in: `ptpcamerad` on current versions, `PTPCamera` on older ones, and `mscamerad` for a camera in mass-storage mode. The service claims the camera's USB interface before any other program can. Photos and Image Capture use that service, so either of them opening by itself when you plug in is the same cause. macOS restarts the service whenever it is stopped, so stopping it once is not enough for a program that keeps the camera.
+**The cause on a Mac.** macOS starts its own camera service the moment a camera is plugged in: `ptpcamerad` on current versions, `PTPCamera` on older ones, and `mscamerad` for a camera in mass-storage mode. The service claims the camera's USB interface before any other program can. Photos and Image Capture use that service, so either of them opening by itself when you plug in is the same cause. macOS restarts the service whenever it is stopped, so Darkgrade stops it again about once a second for as long as it holds the camera.
 
 **The cause on any computer.** A second program has the camera: the maker's own utility (Canon's EOS Utility, Nikon's NX Tether, Sony's Imaging Edge), another tethering app, a sync app that imports photos, or a second Darkgrade product. Quit it, then unplug the camera and plug it back in.
 
@@ -35,15 +35,8 @@ On a Mac the program it names is `MacOS PTPCamera service`. With Darkgrade's CLI
 | --- | --- |
 | Studio | Nothing. Studio stops the Mac's camera service for as long as it is open. If Photos or Image Capture opened, quit it and replug the camera. See [macOS takes the camera](/studio/troubleshooting#macos-takes-the-camera). |
 | MCP | Served by Studio or by `darkgrade mcp`: nothing, both stop the service while they hold the camera. Served by your own server: do as for Slate. |
-| CLI | The `darkgrade camera` commands do not stop the service. Stop it, then run your command straight away. See [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open). |
-| Slate | Stop the service from your code about once a second with `killMacCameraDaemons()` for as long as you use the camera. See [Prepare your computer](/slate/getting_started/installation#prepare-your-computer). |
-
-For the CLI or a one-off script on a Mac, this is the whole fix:
-
-```bash
-killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null
-npx darkgrade camera get-info
-```
+| CLI | Nothing. Every `darkgrade camera` command stops the service while it has the camera open. If the error stays, another program has the camera. See [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open). |
+| Slate | Nothing over USB: `connect()` stops the service and keeps it stopped until you disconnect. With a `transport` or `usb` of your own, stop it from your code with `killMacCameraDaemons()`. See [Prepare your computer](/slate/getting_started/installation#prepare-your-computer). |
 
 ### The cause on Linux
 

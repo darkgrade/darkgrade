@@ -121,14 +121,10 @@ Without `--output`, the file is saved in the current folder:
 | Command | Default file name |
 | --- | --- |
 | `take-photo` | The camera's own name for the photo, such as `DSC01234.JPG` |
-| `get-live-view-frame` | `get-live-view-frame-frame.jpg` |
-| `get-live-view-frame --overlay` | Also `get-live-view-frame-overlay.png`; with `--output frame.jpg`, `frame-overlay.png` |
+| `get-live-view-frame` | `live-view-frame.jpg` |
+| `get-live-view-frame --overlay` | Also `live-view-overlay.png`; with `--output frame.jpg`, `frame-overlay.png` |
 | `get-media-preview <id>` | `<id>-preview.jpg` |
-| `download-media <id>` | `<id>-download.jpg` for a JPEG; `<id>-download`, with no extension, for anything else |
-
-<Tip>
-  Give `download-media` an `--output` with the file's real name, which [`list-media`](/functionality/media#list-photos-and-clips) reports as `name`. The [card backup recipe](/cli/scripting#back-up-the-card) does this for every file.
-</Tip>
+| `download-media <id>` | The file's own name on the card, such as `C0001.MP4`: the `name` that [`list-media`](/functionality/media#list-photos-and-clips) reports. When the card cannot be listed, `<id>-download.jpg` for a JPEG and `<id>-download` for anything else |
 
 `--output` writes exactly the path you give. It does not convert formats: a RAW photo saved as `photo.jpg` is still a RAW file.
 
@@ -147,7 +143,7 @@ Run "darkgrade camera take-photo --help" for details.
 | --- | --- |
 | The arguments were not understood | The reason, the command's usage line and a pointer to its help. Inputs are checked before the camera is opened |
 | No camera is ready | `No camera found.` and the USB mode to set for each brand |
-| The `--camera` you named is not attached | `error: No USB devices available` |
+| The `--camera` you named is not attached | `error: Camera 054c:0f51 is not attached in PTP mode (No USB devices available).` and the USB mode to set for each brand |
 | Several cameras are attached | The list, with the exact `--camera` line for each |
 | The camera refused, or does not support the operation now | `error:` and the reason in plain words |
 | The camera did not confirm the result | `error:` and what could not be confirmed |
@@ -181,7 +177,7 @@ npx darkgrade camera start-recording --duration 30s --json
 
 If the camera does not confirm that recording stopped, the command prints `"stopped": false` with the camera's `state` and an `error`, exits 1, and leaves the camera's session open rather than closing it under a take that may still be running. Check the camera before unplugging it.
 
-`start-recording` prints its progress (`Recording for 30s. Ctrl-C stops sooner.`) on standard error even with `--quiet`.
+`start-recording` prints its progress (`Recording for 30s. Ctrl-C stops sooner.`) on standard error. `--quiet` leaves the progress out; warnings and the result are still printed.
 
 ### Watch for events
 
@@ -215,7 +211,7 @@ npx darkgrade cameras --json
   "model":"ILCE-7M5","state":"ready"}]}
 ```
 
-`state` is `ready`, or `other-mode` for a camera attached in card-reader or another USB mode. `cameras` exits 0 even when it finds none: test for a ready camera with `jq -e`:
+`state` is `ready`, or `other-mode` for a camera attached in card-reader or another USB mode. Two cameras of the same model share a `usbId`: `--camera` takes `VID:PID:SERIAL`, with the `serialNumber`, to name one. `cameras` exits 0 even when it finds none: test for a ready camera with `jq -e`:
 
 ```bash
 npx darkgrade cameras --json |
@@ -239,7 +235,7 @@ Each check has a `name` (`node`, `settings`, `usb-driver`, `camera`), an `outcom
 
 | Variable | Effect |
 | --- | --- |
-| `DARKGRADE_CAMERA` | The camera to use, as `VID:PID`, when several are attached. `--camera` wins |
+| `DARKGRADE_CAMERA` | The camera to use, as `VID:PID` or `VID:PID:SERIAL`, when several are attached. `--camera` wins |
 | `NO_COLOR` | Any value turns colour off |
 | `FORCE_COLOR` | Any value except `0` or `false` keeps colour when output is piped. `--no-color` wins over both |
 | `CI` | Any value turns the spinner and every question off. `TERM=dumb` does the same, and turns colour off |

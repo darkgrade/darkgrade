@@ -108,3 +108,40 @@ for (const individual of [false,true]) it(`retains the first stop request separa
   expect(f.take.state.cameras[0].stoppedAt).toBe('2026-11-13T18:00:45.000Z')
  }finally{vi.useRealTimers()}
 })
+
+describe('the safety stop',()=>{
+ it('stops a take that has recorded for its maximum minutes, as stop() does, and no earlier',async()=>{
+  vi.useFakeTimers()
+  try{
+   const f=fixture();await f.take.start()
+   await vi.advanceTimersByTimeAsync(59_000)
+   expect(f.take.state.stage).toBe('recording');expect(f.calls.filter(call=>call.startsWith('stop:'))).toEqual([])
+   await vi.advanceTimersByTimeAsync(1_000)
+   expect(f.calls.filter(call=>call.startsWith('stop:'))).toEqual(['stop:one','stop:two'])
+   expect(f.take.state).toMatchObject({stage:'review',safetyStopped:true});expect(f.take.hasUnstoppedCameras()).toBe(false)
+  }finally{vi.useRealTimers()}
+ })
+ it('runs no timer once the caller has stopped every camera',async()=>{
+  vi.useFakeTimers()
+  try{
+   const f=fixture();await f.take.start();await f.take.stopCamera('one');expect(vi.getTimerCount()).toBe(1)
+   await f.take.stop();expect(vi.getTimerCount()).toBe(0)
+   await vi.advanceTimersByTimeAsync(120_000)
+   expect(f.calls.filter(call=>call.startsWith('stop:'))).toEqual(['stop:one','stop:two']);expect(f.take.state.safetyStopped).toBeUndefined()
+  }finally{vi.useRealTimers()}
+ })
+})
+
+describe('cameras with nothing to collect',()=>{
+ it('completes when a camera that never started has no clips',async()=>{
+  const f=fixture();f.devices.get('two')!.start=async()=>{throw new Error('Record was refused')};f.devices.get('two')!.stop=async()=>({stopped:true,media:[]})
+  await f.take.start();expect(f.take.state.stage).toBe('attention')
+  await f.take.collect()
+  expect(f.take.state.cameras.map(camera=>camera.state)).toEqual(['collected','stopped']);expect(f.take.state.stage).toBe('complete')
+ })
+ it('keeps a take in attention, saying why, when a camera recorded but reported no clip',async()=>{
+  const f=fixture();f.devices.get('two')!.stop=async()=>({stopped:true,media:[]})
+  await f.take.start();await f.take.stop();await f.take.collect()
+  expect(f.take.state.stage).toBe('attention');expect(f.take.state.cameras[1]).toMatchObject({state:'stopped',error:'The camera recorded but reported no clip to collect'})
+ })
+})

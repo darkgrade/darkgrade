@@ -3328,7 +3328,8 @@
       "manufacturer": "Canon",
       "line": "EOS R (mirrorless, RF mount)",
       "models": [
-        "Canon EOS 5Rm2"
+        "Canon EOS R5m2",
+        "Canon EOS R5 Mark II"
       ],
       "sources": [
         "https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/library.c#L2598"

@@ -37,7 +37,7 @@ class UsageError extends Error {
     }
 }
 
-/** Global flags are taken from anywhere before `--`; everything else is left in order for the command. */
+/** Global flags are taken from anywhere before `--`; everything else, the `--` included, is left in order for the command. */
 function separateGlobalFlags(argumentsList: readonly string[]): { flags: GlobalFlags; words: string[] } {
     const flags: GlobalFlags = {
         help: false,
@@ -62,12 +62,23 @@ function separateGlobalFlags(argumentsList: readonly string[]): { flags: GlobalF
         if (flag) flags[keys[flag.name]] = true
         else words.push(word)
     }
-    return { flags, words: terminator < 0 ? words : [...words, ...argumentsList.slice(terminator + 1)] }
+    return { flags, words: terminator < 0 ? words : [...words, ...argumentsList.slice(terminator)] }
+}
+
+/** `resolveCommand`, reading command names on either side of `--`; the `--` stays in front of the words it makes values. */
+function resolveWords(words: readonly string[]): { path: CommandDefinition[]; remaining: string[] } {
+    const terminator = words.indexOf('--')
+    if (terminator < 0) return resolveCommand(words)
+    const named = words.filter((_, index) => index !== terminator)
+    const { path } = resolveCommand(named)
+    const values = Math.max(path.length - 1, terminator)
+    return { path, remaining: [...named.slice(path.length - 1, values), '--', ...named.slice(values)] }
 }
 
 /**
  * Checks a leaf command's words against its definition: known flags, their values, and one optional
- * argument. A deprecated flag still works; with a terminal, a note names the flag that replaced it.
+ * argument. Every word after `--` is a value. A deprecated flag still works; with a terminal, a note
+ * names the flag that replaced it.
  */
 function parseCommandArguments(path: readonly CommandDefinition[], words: readonly string[], terminal?: Terminal) {
     const command = path[path.length - 1]
@@ -75,6 +86,10 @@ function parseCommandArguments(path: readonly CommandDefinition[], words: readon
     const positionals: string[] = []
     for (let index = 0; index < words.length; index++) {
         const word = words[index]
+        if (word === '--') {
+            positionals.push(...words.slice(index + 1))
+            break
+        }
         // A negative number (`-1.0`) is a value, never a flag: no flag starts with a digit.
         if (!word.startsWith('-') || word === '-' || /^-\.?\d/.test(word)) {
             positionals.push(word)
@@ -146,7 +161,7 @@ async function runTelemetryCommand(
     if (action === 'benchmark') {
         parseCommandArguments(path, words, terminal)
         const { runBenchmarkCommand } = await import('@cli/benchmark')
-        return runBenchmarkCommand(words, undefined, terminal)
+        return runBenchmarkCommand(words.filter(word => word !== '--'), undefined, terminal)
     }
     const { flags, argument } = parseCommandArguments(path, words)
     let email = argument
@@ -328,7 +343,7 @@ async function runCameraCommand(
         return runWatchCommand({ camera, durationMilliseconds, json: flags.has('json') }, terminal)
     }
     if (operation.name === 'startRecording')
-        return recording.runStartRecordingCommand({ camera, durationMilliseconds, json: flags.has('json') })
+        return recording.runStartRecordingCommand({ camera, durationMilliseconds, json: flags.has('json') }, undefined, terminal)
     // Required inputs are positional, in the library's order; the rest are flags.
     const input: Record<string, string | boolean> = {}
     const required = operation.parameters.filter(parameter => parameter.required)
@@ -377,15 +392,16 @@ async function runCommand(
         terminal.print(versionLine)
         return 0
     }
-    const { path, remaining } = resolveCommand(words)
+    const { path, remaining } = resolveWords(words)
     const command = path[path.length - 1]
     if (command.commands) {
-        if (remaining.length && !remaining[0].startsWith('-')) throw unknownCommand(path, remaining[0])
+        const first = remaining[0] === '--' ? remaining[1] : remaining[0]
+        if (first && !first.startsWith('-')) throw unknownCommand(path, first)
         if (remaining.length) parseCommandArguments(path, remaining)
         return help(path)
     }
     if (command.name === 'help') {
-        const topic = resolveCommand(remaining)
+        const topic = resolveCommand(remaining.filter(word => word !== '--'))
         if (topic.remaining.length) throw unknownCommand(topic.path, topic.remaining[0])
         return help(topic.path)
     }

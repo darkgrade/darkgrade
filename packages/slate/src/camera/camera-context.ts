@@ -29,6 +29,10 @@ export interface CameraContext {
     readonly namedSubscriptions: { event: CameraEventName; handler: CameraEventHandler; stop: () => void }[]
     /** Serializes control writes and recording transitions on this camera. */
     readonly controlsQueue: CameraOperationQueue
+    /** Ends this Camera's hold on the macOS camera daemons (see CameraOptions.stopMacCameraDaemons). */
+    releaseMacCameraDaemons?: () => void
+    /** True while connect() is opening the transport, when the hold is needed though nothing is connected yet. */
+    openingTransport?: boolean
 }
 
 const contexts = new WeakMap<object, CameraContext>()
