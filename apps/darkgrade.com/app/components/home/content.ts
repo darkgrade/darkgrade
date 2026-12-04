@@ -62,9 +62,6 @@ export const CAMERAS = {
     byMaker: ['30 Sony cameras', '52 Canon cameras', '15 Nikon cameras'],
 } as const
 
-/** The link to the film, in words that say what it shows. */
-export const DEMO = { label: 'Watch the demo: Darkgrade running a camera', href: LINKS.youtube } as const
-
 /** What people ask first, each answered in a sentence or two that stands alone. The answers are the documentation's. */
 export const QUESTIONS: readonly { ask: string; answer: string; link?: { label: string; href: string } }[] = [
     {
