@@ -4,7 +4,6 @@ import {
     type InstallationState,
     type InstallationStore,
 } from '@contribute/application'
-import { NOTICE_VERSION } from '@contribute/batch'
 import { installationKey, type CameraContext, type DiagnosticEntry } from '@contribute/schema'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import {
@@ -107,7 +106,7 @@ export function sharedSettings(directory = settingsDirectory()): InstallationSto
                     previous = {
                         enabled: true,
                         withdrawalPending: false,
-                        noticeVersion: NOTICE_VERSION,
+                        noticeVersion: '',
                         installationId,
                         enrollmentKey: installationKey(installationId, randomBytes(32).toString('base64url')),
                     }

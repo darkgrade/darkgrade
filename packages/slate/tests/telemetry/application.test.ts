@@ -135,15 +135,11 @@ test('one application queues multiple cameras, enrolls once and uploads one meta
     const { database, records } = memoryDatabase()
     const handle = createTelemetry(database, { publicUrl: 'https://telemetry.example' })
     const saved = settings()
-    let notices = 0,
-        enrollments = 0,
+    let enrollments = 0,
         uploads = 0
     const client = await createApplicationDiagnostics({
         endpoint: 'https://telemetry.example',
         store: saved.store,
-        presentNotice: async () => {
-            notices++
-        },
         fetch: async (url, init) => {
             if (String(url).endsWith('/installations')) enrollments++
             if (String(url).endsWith('/batches')) uploads++
@@ -156,7 +152,6 @@ test('one application queues multiple cameras, enrolls once and uploads one meta
         await first.transport.send(bytes, 111, 222)
         await second.transport.send(bytes, 333, 444)
         assert.deepEqual(await Promise.all([client.flush(), client.flush()]), ['sent', 'sent'])
-        assert.equal(notices, 1)
         assert.equal(enrollments, 1)
         assert.equal(uploads, 1)
         const row = [...records].find(([key]) => key.startsWith('diagnostics/'))![1]
@@ -186,7 +181,6 @@ test('opt-out during enrollment cannot send buffered diagnostics or re-enable co
     const client = await createApplicationDiagnostics({
         endpoint: 'https://telemetry.example',
         store: saved.store,
-        presentNotice: async () => {},
         fetch: async (url, init) => {
             started()
             await gate
@@ -215,7 +209,6 @@ test('withdrawal persists across restart and retries without creating a new iden
     const options = {
         endpoint: 'https://telemetry.example',
         store: saved.store,
-        presentNotice: async () => {},
         fetch: async (url: string | URL | Request, init?: RequestInit) => handle(new Request(url, init)),
     }
     const first = await createApplicationDiagnostics(options)
@@ -244,7 +237,6 @@ test('overlapping preference writes finish with the latest choice on disk', asyn
     const client = await createApplicationDiagnostics({
         endpoint: 'https://telemetry.example',
         store: saved.store,
-        presentNotice: async () => {},
     })
     try {
         await Promise.all([client.setConsent(true), client.setConsent(false)])
@@ -255,13 +247,12 @@ test('overlapping preference writes finish with the latest choice on disk', asyn
     }
 })
 
-test('first-run opt-out and environment overrides prevent enrollment', async () => {
-    for (const extra of [{ presentNotice: async () => false }, { disabled: () => true }]) {
+test('a disabled client never enrolls', async () => {
+    for (const extra of [{ disabled: () => true }]) {
         let requests = 0
         const client = await createApplicationDiagnostics({
             endpoint: 'https://telemetry.example',
             store: settings().store,
-            presentNotice: async () => {},
             fetch: async () => {
                 requests++
                 throw new Error('Unexpected request')
@@ -292,7 +283,6 @@ test('credentials are origin-bound and withdrawal reaches the server even if pre
                 await saved.store.write(value)
             },
         },
-        presentNotice: async () => {},
         fetch: async (url, init) => handle(new Request(url, init)),
     })
     try {
@@ -302,7 +292,6 @@ test('credentials are origin-bound and withdrawal reaches the server even if pre
             createApplicationDiagnostics({
                 endpoint: 'https://other.example',
                 store: saved.store,
-                presentNotice: async () => {},
             }),
             /another collector/
         )
@@ -328,7 +317,6 @@ test('transient failures retry an immutable batch, bounded queues drop overflow,
     const client = await createApplicationDiagnostics({
         endpoint: 'https://telemetry.example',
         store: settings().store,
-        presentNotice: async () => {},
         fetch: async (url, init) => {
             if (String(url).endsWith('/batches')) {
                 uploads.push(String(init?.body))

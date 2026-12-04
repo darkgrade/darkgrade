@@ -1,6 +1,5 @@
 import {
     BATCH_SCHEMA,
-    DIAGNOSTICS_NOTICE,
     MAXIMUM_BATCH_CAMERAS,
     NOTICE_VERSION,
     validateBatch,
@@ -44,8 +43,6 @@ export interface InstallationStore {
 export interface ApplicationDiagnosticsOptions {
     endpoint: string
     store: InstallationStore
-    /** Optional embedding-product hook. Slate, CLI and Studio do not require a first-run prompt. */
-    presentNotice?(notice: { text: string; version: string }): Promise<void | boolean>
     localRecord?(camera: CameraContext, entry: DiagnosticEntry): void
     disabled?: () => boolean
     fetch?: typeof fetch
@@ -185,12 +182,6 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
     if ((state.installKey || state.registrationPending) && state.collectorOrigin !== url.origin)
         throw new Error('Installation credential belongs to another collector')
     state.collectorOrigin = url.origin
-    if (state.noticeVersion !== NOTICE_VERSION) {
-        const choice = await options.presentNotice?.({ text: DIAGNOSTICS_NOTICE, version: NOTICE_VERSION })
-        if (choice === false) state.enabled = false
-        state.noticeVersion = NOTICE_VERSION
-        await options.store.write(structuredClone(state))
-    }
     let closed = false,
         epoch = 0,
         count = 0,

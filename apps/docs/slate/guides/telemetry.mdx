@@ -155,7 +155,6 @@ configureSlateTelemetry(diagnostics)
 | `endpoint` | The collector's HTTPS origin: no path, query or credentials. |
 | `store` | Reads and writes the `InstallationState`: the preference and this installation's credential. |
 | `disabled` | A function; return `true` to pause sharing, for example behind your own setting. |
-| `presentNotice` | Called once per notice version with `{ text, version }`. Return `false` to start with sharing off. |
 | `localRecord` | Receives every entry, for your own log. |
 | `flushIntervalMilliseconds` | Default 30000. From 1000 to 3600000. |
 | `requestTimeoutMilliseconds` | Default 10000. At most 60000. |
