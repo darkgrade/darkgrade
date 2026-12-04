@@ -62,7 +62,7 @@ describe('files an operation returns', () => {
     const jpeg = Uint8Array.of(0xff, 0xd8, 0xff, 0xd9)
     const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47)
     function sonyCamera() {
-        const camera = new Camera({ vendorId: 0x054c, transport: fakeTransport(), logger: { captureConsole: false, renderInTerminal: false }, firstContact: false })
+        const camera = new Camera({ vendorId: 0x054c, transport: fakeTransport(), firstContact: false })
         return { camera, driver: protocolSession(camera).driver as SonyCamera }
     }
 

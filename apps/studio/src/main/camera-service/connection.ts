@@ -289,7 +289,6 @@ export const connectionOperations: ConnectionOperations & ThisType<CameraService
         const device: DeviceDescriptor = filter ? { usb: { filters: [filter] } } : undefined
 
         const camera = new Camera({
-            logger: { expanded: false, renderInTerminal: false, captureConsole: false },
             device,
             transactionPolicy: TRANSACTION_POLICY,
             // EXPERIMENT(usb-transport): the chosen transport's options; none by default.

@@ -13,7 +13,7 @@ import { readCameraCapabilities } from '@vendors/camera-controls'
 import { describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
 
-const logger = () => new Logger({ expanded: false, captureConsole: false, renderInTerminal: false })
+const logger = () => new Logger()
 
 function join(...chunks: Uint8Array[]): Uint8Array {
     const result = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0))

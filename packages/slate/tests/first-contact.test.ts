@@ -46,7 +46,6 @@ function fixture(identity: DeviceInfo = fujifilm) {
     )
     return { transport, commands }
 }
-const quiet = { renderInTerminal: false, captureConsole: false }
 function dependencies(overrides: Partial<FirstContactDependencies> = {}) {
     const seen = new Set<string>(),
         saved: unknown[] = []
@@ -63,7 +62,7 @@ function dependencies(overrides: Partial<FirstContactDependencies> = {}) {
 describe('unknown-vendor benchmark inventory', () => {
     it('reads every advertised vendor code but not known private properties', async () => {
         const source = fixture()
-        const camera = new Camera({ transport: source.transport, vendorId: 0x04cb, logger: quiet })
+        const camera = new Camera({ transport: source.transport, vendorId: 0x04cb })
         await camera.connect()
         try {
             const result = await runBenchmark(camera)
@@ -85,7 +84,7 @@ describe('unknown-vendor benchmark inventory', () => {
 describe('first contact', () => {
     it('inventories an unvalidated body once, read-only, as a first-contact profile', async () => {
         const source = fixture()
-        const camera = new Camera({ transport: source.transport, vendorId: 0x04cb, logger: quiet })
+        const camera = new Camera({ transport: source.transport, vendorId: 0x04cb })
         await camera.connect()
         try {
             const { value, saved } = dependencies()
@@ -110,14 +109,14 @@ describe('first contact', () => {
 
     it('skips validated bodies, opted-out installations and never throws', async () => {
         const validated = fixture({ ...fujifilm, manufacturer: 'Sony Corporation', model: 'ILCE-6700' })
-        const camera = new Camera({ transport: validated.transport, logger: quiet })
+        const camera = new Camera({ transport: validated.transport })
         await camera.connect()
         const { value, saved } = dependencies()
         expect(await recordFirstContact(camera, value)).toBe(false)
         await camera.disconnect()
 
         const optedOut = fixture()
-        const other = new Camera({ transport: optedOut.transport, vendorId: 0x04cb, logger: quiet })
+        const other = new Camera({ transport: optedOut.transport, vendorId: 0x04cb })
         await other.connect()
         const start = optedOut.commands.length
         expect(await recordFirstContact(other, dependencies({ sharingEnabled: async () => false }).value)).toBe(false)
@@ -138,7 +137,7 @@ describe('first contact', () => {
 
     it('does not run on its own under tests or for simulated transports', async () => {
         const source = fixture()
-        const camera = new Camera({ transport: source.transport, vendorId: 0x04cb, logger: quiet })
+        const camera = new Camera({ transport: source.transport, vendorId: 0x04cb })
         await camera.connect()
         expect(source.commands.filter(command => command.code === 0x1014)).toHaveLength(0)
         await camera.disconnect()

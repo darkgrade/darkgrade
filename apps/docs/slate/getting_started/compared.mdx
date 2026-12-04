@@ -14,7 +14,7 @@ What this page says about the other products was checked against each maker's ow
 
 | | Language | What you install | Runs on |
 | --- | --- | --- | --- |
-| **Slate** | TypeScript, for Node.js | One package, `@darkgrade/slate`. Not on npm yet: you [build it from source](/slate/getting_started/installation). Nothing from a camera maker. | macOS and Linux with Node.js 22.18 or later. Not tested on Windows. |
+| **Slate** | TypeScript, for Node.js | One package, `@darkgrade/slate`, from [npm](/slate/getting_started/installation). Nothing from a camera maker. | macOS and Linux with Node.js 22.18 or later. Not tested on Windows. |
 | **[gphoto2 and libgphoto2](https://github.com/gphoto/libgphoto2)** | A C library, with the `gphoto2` command-line tool. Its README lists bindings for Java, Python, C#, Go, Rust, Node.js, Ruby and Crystal. | The library and its tools, from your system's packages or built from source. | “Most Unix-like platforms”: [Linux, FreeBSD, NetBSD and macOS](http://www.gphoto.org/). Its README says Microsoft's operating systems are not supported. |
 | **[Sony Camera Remote SDK](https://support.d-imaging.sony.co.jp/app/sdk/en/index.html)** | A native library with an API reference and C++ sample code. | The SDK, which you apply to Sony for by region. Version 2.02.00 was released on 10 June 2026. | macOS, Windows 11 on Intel or AMD processors, and Linux on 64-bit x86, ARMv8 and 32-bit ARMv7. |
 | **[Canon EDSDK](https://www.canon-europe.com/business/imaging-solutions/sdk/)** | A C-based library, used from C++ or C#. | The SDK, after you register with Canon's developer programme. | Windows, Mac and Linux. |
@@ -110,7 +110,7 @@ Four gphoto2 features have no single Darkgrade equivalent:
 ## What Slate does not do
 
 - **Windows.** Slate has not been tested on Windows.
-- **A published package.** Slate is not on npm yet, and it is in alpha: names and behaviour can change between releases.
+- **A stable API.** Slate is in alpha: names and behaviour can change between releases.
 - **Other makers in full.** Fujifilm, Panasonic, OM System, Leica and Sigma cameras get the standard basics only, with no live view, video, autofocus or zoom.
 - **Wi-Fi in full.** USB is the complete path. Studio, MCP and the CLI connect over USB only.
 

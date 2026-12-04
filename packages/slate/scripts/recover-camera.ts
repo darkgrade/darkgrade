@@ -19,7 +19,6 @@ const serialNumber = argument('--serial')
 const waitForDeviceMilliseconds = Number(argument('--wait-ms') || 20_000)
 const camera = new Camera({
     vendorId,
-    logger: { expanded: false, captureConsole: false, renderInTerminal: false },
     device: { usb: { filters: [{ vendorId, productId, classCode: 0x06, subclassCode: 0x01, ...(serialNumber && { serialNumber }) }] } },
 })
 // Bounded by the steps' own timeouts; the watchdog only guards against a native call that never returns.

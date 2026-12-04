@@ -82,11 +82,11 @@ What a camera offers depends on its brand, model, mode and lens. [What each bran
 | **Runtime** | Node.js 22.18 or later, on macOS or Linux. Slate has not been tested on Windows. |
 | **USB** | The complete path, on every supported camera. |
 | **Wi-Fi and Ethernet** | Partial. Canon and Nikon over [PTP/IP](/slate/getting_started/ptp-ip); a Sony through a bridge to Sony's own SDK, which you install yourself. |
-| **Modules** | ES modules and CommonJS, both with types. |
+| **Modules** | ES modules with types. CommonJS loads them with `require()`. |
 
 ## Install status
 
-Slate is in alpha, and it is not on npm yet: `npm install @darkgrade/slate` does not work today. You build the package from the [repository](https://github.com/darkgrade/darkgrade) and install the tarball, which takes a few minutes. [Install Slate](/slate/getting_started/installation) has the commands. Names and behaviour can change between releases.
+Slate is in alpha and on npm: `npm install @darkgrade/slate`. [Install Slate](/slate/getting_started/installation) has the camera and computer setup. Names and behaviour can change between releases.
 
 No code yet? The `darkgrade` command is on npm. With a camera plugged in, `npx darkgrade camera take-photo` takes a picture from your terminal: see the [CLI quickstart](/cli).
 

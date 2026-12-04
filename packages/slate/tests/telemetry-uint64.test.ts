@@ -43,7 +43,7 @@ it('carries 64-bit values exactly through capture, JSON and batch validation onc
             : []
         return [...data, ptpContainer(3, 0x2001, command.transactionId)]
     }, { connected: false })
-    const camera = new NikonCamera(transport, new Logger({ captureConsole: false, renderInTerminal: false }))
+    const camera = new NikonCamera(transport, new Logger())
     try {
         await camera.connectTransport()
         await camera.send(camera.registry.operations.GetDevicePropDesc, { DevicePropCode: 0xd0a0 })

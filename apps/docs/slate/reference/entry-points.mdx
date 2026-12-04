@@ -108,7 +108,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | --- | --- |
 | `cameraControlDefinitions` | Canonical application vocabulary: ids, labels and search aliases (a vendor's own word is only an alias). |
 | `DEFAULT_TRANSACTION_POLICY` | The [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy) a camera uses unless told otherwise: 30 s per phase, up to 6 DeviceBusy retries within 2 s. |
-| `defaultLoggerConfig` | Inert by default: a logger takes over the console or draws in the terminal only when asked. |
+| `defaultLoggerConfig` | The logger's defaults: the last 1000 transactions are kept in memory. |
 | `qualificationSettings` | Portable, deliberately small control contracts. |
 | `validatedCameraModels` | The single source of truth for which bodies Darkgrade has run on its physical test benches, keyed by the exact DeviceInfo model string. |
 | `verifiedFeatureModels` | Vendor features physically confirmed on specific bodies; anywhere else they are attempted, unverified. |

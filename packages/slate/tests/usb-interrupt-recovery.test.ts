@@ -4,7 +4,7 @@ import {PTPDisconnectedError} from '@core/ptp-errors'
 import {USBTransport} from '@transport/usb/usb-transport'
 import {describe,it,expect,vi,afterEach} from 'vitest'
 function fixture(){
- const transport:any=new USBTransport(new Logger({captureConsole:false,renderInTerminal:false}))
+ const transport:any=new USBTransport(new Logger())
  const endpoint:any=new EventEmitter();endpoint.startPoll=vi.fn()
  transport.connected=true
  vi.spyOn(transport,'findPollableInterruptEndpoint').mockReturnValue(endpoint)
@@ -49,7 +49,7 @@ describe('USB event polling recovery',()=>{
 
 describe('USB halt recovery errors', () => {
  it.each(['bulkIn', 'bulkOut', 'interrupt'])('retains a disconnect failure for %s', async type => {
-  const transport:any = new USBTransport(new Logger({captureConsole:false,renderInTerminal:false}))
+  const transport:any = new USBTransport(new Logger())
   const failure = new Error('LIBUSB_TRANSFER_NO_DEVICE')
   transport.device = {clearHalt:vi.fn().mockRejectedValue(failure)}
   transport.endpoints = {bulkIn:{endpointNumber:1},bulkOut:{endpointNumber:2},interrupt:{endpointNumber:3}}
@@ -57,13 +57,13 @@ describe('USB halt recovery errors', () => {
   expect(transport.device.clearHalt).toHaveBeenCalledWith(type === 'bulkOut' ? 'out' : 'in', type === 'interrupt' ? 3 : type === 'bulkOut' ? 2 : 1)
  })
  it('treats a cancelled clear as the endpoint\'s own teardown', async () => {
-  const transport:any = new USBTransport(new Logger({captureConsole:false,renderInTerminal:false}))
+  const transport:any = new USBTransport(new Logger())
   transport.device = {clearHalt:vi.fn().mockRejectedValue(new Error('LIBUSB_TRANSFER_CANCELLED'))}
   transport.endpoints = {interrupt:{endpointNumber:3}}
   await expect(transport.clearHalt('interrupt')).resolves.toBeUndefined()
  })
  it('reports a clear that failed: the halt is still there', async () => {
-  const transport:any = new USBTransport(new Logger({captureConsole:false,renderInTerminal:false}))
+  const transport:any = new USBTransport(new Logger())
   const failure = new Error('LIBUSB_TRANSFER_ERROR')
   transport.device = {clearHalt:vi.fn().mockRejectedValue(failure)}
   transport.endpoints = {interrupt:{endpointNumber:3}}
@@ -105,7 +105,7 @@ describe('USB device removal cleanup', () => {
   expect(transport.device).toBeNull();expect(transport.endpoints).toBeNull()
  })
  it('ends fallback interrupt reads after a missing device instead of spinning', async () => {
-  const transport:any=new USBTransport(new Logger({captureConsole:false,renderInTerminal:false}))
+  const transport:any=new USBTransport(new Logger())
   transport.connected=true;transport.endpoints={interrupt:{endpointNumber:3}}
   const read=vi.fn().mockRejectedValueOnce(new Error('LIBUSB_TRANSFER_NO_DEVICE')).mockImplementationOnce(async()=>{transport.connected=false;throw new Error('unexpected retry')})
   transport.device={transferIn:read}
@@ -116,7 +116,7 @@ describe('USB device removal cleanup', () => {
 
 describe('USB device removal', () => {
  function attached(transferIn: () => Promise<unknown>) {
-  const transport:any = new USBTransport(new Logger({captureConsole:false,renderInTerminal:false}))
+  const transport:any = new USBTransport(new Logger())
   transport.connected = true
   transport.device = {transferIn:vi.fn(transferIn),transferOut:vi.fn(transferIn),close:vi.fn().mockResolvedValue(undefined)}
   transport.endpoints = {bulkIn:{endpointNumber:1},bulkOut:{endpointNumber:2},interrupt:{endpointNumber:3}}

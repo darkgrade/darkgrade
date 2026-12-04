@@ -6,8 +6,7 @@ import { captureDriverImage } from '@vendors/generic/capture-driver-image'
 import { sonyPropertyInventory } from '@tests/fixtures/camera-fixtures'
 
 function fixture() {
-    const facade = new Camera({ vendorId: 0x054c, transport: { isLittleEndian: () => true } as any,
-        logger: { captureConsole: false, renderInTerminal: false } })
+    const facade = new Camera({ vendorId: 0x054c, transport: { isLittleEndian: () => true } as any })
     const camera = protocolSession(facade).driver as SonyCamera
     vi.spyOn(protocolSession(facade), 'getSonyPropertyStates').mockResolvedValue([])
     Object.assign(camera, { liveViewPostViewEnabled: true })

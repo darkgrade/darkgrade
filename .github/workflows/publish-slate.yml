@@ -1,0 +1,77 @@
+name: Publish Slate
+# Publishes packages/slate as `@darkgrade/slate` from every push to main that changes it, and
+# points both the `alpha` and `latest` dist-tags at that build, the same way publish-cli.yml
+# publishes `darkgrade`. Uses npm trusted publishing (OIDC), so each release carries provenance
+# from this repository instead of a personal token. Moving `latest` needs "Allow npm dist-tag"
+# on the trusted publisher.
+#
+# The version is package.json's release with a prerelease number that only grows:
+# 0.1.0 at commit 812 of main publishes 0.1.0-alpha.812.
+on:
+    push:
+        branches: [main]
+        paths:
+            - 'packages/slate/**'
+            - 'package.json'
+            - 'bun.lock'
+            - '.github/workflows/publish-slate.yml'
+    workflow_dispatch:
+concurrency:
+    group: publish-slate
+    cancel-in-progress: false
+permissions:
+    contents: read
+    id-token: write
+jobs:
+    publish:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: '1.4.3'
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  registry-url: 'https://registry.npmjs.org'
+            - name: npm with trusted publishing and dist-tag support
+              run: npm install -g npm@latest
+            - name: Version from main
+              id: version
+              working-directory: packages/slate
+              run: |
+                  release=$(node -p "require('./package.json').version.split('-')[0]")
+                  version="$release-alpha.$(git rev-list --count HEAD)"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  if npm view "@darkgrade/slate@$version" version >/dev/null 2>&1; then
+                      echo "published=true" >> "$GITHUB_OUTPUT"
+                      echo "@darkgrade/slate@$version is already published"
+                  fi
+            - if: steps.version.outputs.published != 'true'
+              run: bun install --frozen-lockfile --ignore-scripts
+            - name: Publish
+              if: steps.version.outputs.published != 'true'
+              working-directory: packages/slate
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  npm pkg set "version=$VERSION"
+                  npm publish --provenance --access public --tag alpha
+                  npm dist-tag add "@darkgrade/slate@$VERSION" latest
+            # A re-run whose publish already happened (say, `latest` failed the first time) moves
+            # latest only if this is still the newest build, so an older commit never takes it back.
+            - name: Point latest at it on a re-run
+              if: steps.version.outputs.published == 'true'
+              working-directory: packages/slate
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  alpha=$(npm view @darkgrade/slate dist-tags.alpha)
+                  if [ "$alpha" != "$VERSION" ]; then
+                      echo "alpha is $alpha, newer than $VERSION; leaving latest alone"
+                      exit 0
+                  fi
+                  npm dist-tag add "@darkgrade/slate@$VERSION" latest

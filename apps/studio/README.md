@@ -41,3 +41,24 @@ bun run studio
 Needs an Apple silicon Mac. Voice downloads its
 speech model, Underdog Bark 3.0 Plus (CC BY-NC 4.0), on first use. `bun run studio:bundle` builds the
 Mac app.
+
+## End-to-end walk
+
+`bun run --cwd apps/studio e2e` launches the built Studio (`bun run --cwd apps/studio build` first)
+with Playwright's Electron support, once per attached camera inside the camera lease, and walks the
+feature list. That covers readouts, every setting row (changed, read back from the camera,
+restored), focus, photo, recording, the card browser, the sidebar switches, the Camera menu and
+Settings › Shortcuts. Each step checks the UI and the value the camera reports through
+`window.studio`, fails on camera errors in Studio's log, and saves a screenshot to
+`e2e/results/<VID-PID>/`.
+
+- **What it leaves:** two photos and two short clips stay on the card. It never deletes or formats,
+  and it removes only the download copy it made itself.
+- **Options:** `DARKGRADE_CAMERA=054c:0e78` walks one body. `DARKGRADE_E2E_VISION=1` also flips
+  Depth Pro and SAM 3 (which may download models). `bun run --cwd apps/studio typecheck:e2e`
+  type-checks the walk.
+- **Background:** it runs in the background by default (`STUDIO_E2E_BACKGROUND=1`: no Dock icon,
+  windows never shown or focused) and skips the one step that needs the window in front, Camera ›
+  Voice. `STUDIO_E2E_BACKGROUND=0` runs it in front.
+- **Before you start:** quit Studio first, since the lease refuses to start while it runs. Each
+  camera needs PC Remote mode and a card with room for a photo and a clip.

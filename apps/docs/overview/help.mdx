@@ -82,15 +82,7 @@ npx darkgrade telemetry benchmark --no-photo --no-live-view
 - The error's class, its `operation` and its message. [Errors and recovery](/slate/guides/errors) says what each class means.
 - What [`getInfo()`](/slate/getting_started/camera#getinfo) returns, and a few lines of code that reproduce the problem.
 
-To see what Slate sent the camera, turn on the [logger](/slate/guides/timeouts-and-logging#logging) and include what it shows for the failing call:
-
-```typescript
-import { Camera } from '@darkgrade/slate'
-
-const camera = new Camera({
-    logger: { renderInTerminal: true },
-})
-```
+To show what Slate sent the camera, include the `callId` that [telemetry](/slate/guides/telemetry) attaches to the failing call and the commands behind it.
 
 </Tab>
 </Tabs>

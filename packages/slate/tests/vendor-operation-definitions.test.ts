@@ -30,7 +30,7 @@ function recordingTransport(dataReplies: Map<number, Uint8Array> = new Map()) {
 
 function cameraFor(vendorId: number) {
     const recorded = recordingTransport()
-    const camera = new Camera({ transport: recorded.transport, vendorId, logger: { renderInTerminal: false, captureConsole: false } })
+    const camera = new Camera({ transport: recorded.transport, vendorId })
     return { ...recorded, camera, registry: protocolSession(camera).driver.registry }
 }
 
@@ -41,7 +41,7 @@ describe('Canon EOS definitions', () => {
     it('reads the captured R6 III folder record without inventing a decoder or additional selectors', async () => {
         const bytes = Uint8Array.from(Buffer.from('14000000000020a33130304d5344434600000000', 'hex'))
         const recorded = recordingTransport(new Map([[0x9195, bytes]]))
-        const camera = new Camera({ transport: recorded.transport, vendorId: VendorIDs.CANON, logger: { renderInTerminal: false, captureConsole: false } })
+        const camera = new Camera({ transport: recorded.transport, vendorId: VendorIDs.CANON })
         const response = await protocolSession(camera).send(registry.operations.CanonGetFolderRecord, { Selector: 'OBSERVED_FOLDER' })
         expect(recorded.commands).toEqual([[0x9195, 1]])
         expect(response.code).toBe(0x2001)
@@ -163,7 +163,7 @@ describe('MTP requests observed in Fujifilm recordings', () => {
     it('preserves all five list selectors and raw response bytes', async () => {
         const bytes = Uint8Array.of(0, 0, 0, 0)
         const recorded = recordingTransport(new Map([[0x9805, bytes]]))
-        const camera = new Camera({transport: recorded.transport, vendorId: 0x04cb, logger: {renderInTerminal: false, captureConsole: false}})
+        const camera = new Camera({transport: recorded.transport, vendorId: 0x04cb})
         const response = await protocolSession(camera).send(protocolSession(camera).driver.registry.operations.MtpGetObjectPropList, {
             ObjectHandle: 2, ObjectFormatCode: 0, ObjectPropertyCode: 0xffffffff, GroupCode: 0, Depth: 0,
         })

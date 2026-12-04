@@ -581,16 +581,16 @@ try {
             `.catch(error=>{console.error(error);process.exitCode=1})`],
             { cwd: isolated, stdio: 'inherit' })
         for (const trigger of [
-            "throw new Error('packed-logger-fatal')",
-            "Promise.reject(new Error('packed-logger-fatal'))",
+            "throw new Error('packed-camera-fatal')",
+            "Promise.reject(new Error('packed-camera-fatal'))",
         ]) {
             const result = spawnSync('node', [
                 '--unhandled-rejections=strict', ...(format === 'esm' ? ['--input-type=module'] : []), '-e',
-                `const api=${load};new api.Camera({logger:{renderInTerminal:true,captureConsole:false}});` +
+                `const api=${load};new api.Camera();` +
                 `setTimeout(()=>{${trigger}},50)`,
             ], { cwd: isolated, encoding: 'utf8', timeout: 10_000 })
-            if (result.error || result.status !== 1 || !result.stderr.includes('packed-logger-fatal'))
-                throw new Error('Terminal logging must preserve fatal process exits: ' + format, { cause: result.error })
+            if (result.error || result.status !== 1 || !result.stderr.includes('packed-camera-fatal'))
+                throw new Error('Camera construction must preserve fatal process exits: ' + format, { cause: result.error })
         }
     }
     console.log('Packed camera runtime imports passed using only declared runtime dependencies')

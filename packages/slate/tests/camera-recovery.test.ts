@@ -97,7 +97,7 @@ function wedgedCamera(wedge: Wedge, options: { absentConnects?: number; deniedRe
     return { transport, calls }
 }
 
-const camera = (transport: object) => new GenericCamera(transport as any, new Logger({ captureConsole: false, renderInTerminal: false } as any))
+const camera = (transport: object) => new GenericCamera(transport as any, new Logger())
 const fast = { stepTimeoutMilliseconds: 150, waitForDeviceMilliseconds: 3_000 }
 
 /** Lets the recovery's timeouts and device waits elapse on the fake clock. */
@@ -112,7 +112,7 @@ afterEach(() => vi.useRealTimers())
 describe('software camera recovery', () => {
     it('Nikon identity alone does not claim recovery while advertised controls remain denied', async () => {
         const { transport, calls } = wedgedCamera('none', { deniedReady: true })
-        const instance = new NikonCamera(transport as any, new Logger({ captureConsole: false, renderInTerminal: false }))
+        const instance = new NikonCamera(transport as any, new Logger())
         const report = await elapsed(instance.recover(undefined, { ...fast, allowPortReset: false }))
         expect(report.steps.map(step => [step.step, step.ok])).toEqual([['session', false], ['device-reset', true]])
         expect(report.recovered).toBe(true)
@@ -122,7 +122,7 @@ describe('software camera recovery', () => {
 
     it('Nikon readiness that stays denied remains a failure without a forbidden port reset', async () => {
         const { transport, calls } = wedgedCamera('none', { deniedReady: true, neverReady: true })
-        const instance = new NikonCamera(transport as any, new Logger({ captureConsole: false, renderInTerminal: false }))
+        const instance = new NikonCamera(transport as any, new Logger())
         const report = await elapsed(instance.recover(undefined, { ...fast, allowPortReset: false }))
         expect(report.recovered).toBe(false)
         expect(report.steps.every(step => !step.ok)).toBe(true)
@@ -132,14 +132,14 @@ describe('software camera recovery', () => {
 
     it('Nikon recovery does not assume an unadvertised readiness operation exists', async () => {
         const { transport, calls } = wedgedCamera('none')
-        const instance = new NikonCamera(transport as any, new Logger({ captureConsole: false, renderInTerminal: false }))
+        const instance = new NikonCamera(transport as any, new Logger())
         expect((await elapsed(instance.recover(undefined, fast))).recovered).toBe(true)
         expect(calls.operations).not.toContain(0x90c8)
     })
 
     it('a Nikon offering only file transfer does not claim camera controls were recovered', async () => {
         const { transport, calls } = wedgedCamera('none', { transferOnly: true })
-        const instance = new NikonCamera(transport as any, new Logger({ captureConsole: false, renderInTerminal: false }))
+        const instance = new NikonCamera(transport as any, new Logger())
         const report = await elapsed(instance.recover(undefined, { ...fast, allowPortReset: false }))
         expect(report.recovered).toBe(false)
         expect(report.steps.every(step => step.detail?.includes('file transfer'))).toBe(true)

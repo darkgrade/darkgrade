@@ -150,7 +150,6 @@ export class NikonCamera extends GenericCamera {
     constructor(transport: TransportInterface, logger: Logger) {
         super(transport, logger)
         this.registry = createNikonRegistry(transport.isLittleEndian())
-        logger.setRegistry(this.registry)
     }
 
     /** HardwareError says to inspect WarningStatus: record its bits so the error says which warning it was. */

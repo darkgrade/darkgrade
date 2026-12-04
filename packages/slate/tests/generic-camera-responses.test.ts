@@ -8,7 +8,7 @@ import { answeringTransport, ptpContainer } from '@tests/fixtures/ptp-wire'
 
 const container = (type: number, code: number, payload?: Uint8Array) => ptpContainer(type, code, 1, payload)
 
-const logger = () => new Logger({ captureConsole: false, renderInTerminal: false })
+const logger = () => new Logger()
 
 function parameterBytes(parameters: number[]): Uint8Array {
     const bytes = new Uint8Array(parameters.length * 4)

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 function cameraFixture() {
     const transport = { isLittleEndian: () => true, isConnected: () => true } as unknown as TransportInterface
-    const camera = new SonyCamera(transport, new Logger({ captureConsole: false, renderInTerminal: false }))
+    const camera = new SonyCamera(transport, new Logger())
     const sent: string[] = []
     const replies: Array<{ code: number; data?: unknown }> = []
     camera.send = (async operation => {
@@ -37,7 +37,7 @@ describe('Sony incremental property boundaries', () => {
     it.each(['final-step', 'disabled', 'range-changed'] as const)('%s uses each fresh descriptor', async scenario => {
         const camera = new SonyCamera(
             { isLittleEndian: () => true } as unknown as TransportInterface,
-            new Logger({ captureConsole: false, renderInTerminal: false })
+            new Logger()
         )
         let raw = 0,
             writes = 0

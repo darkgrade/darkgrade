@@ -113,7 +113,7 @@ class ScriptedTransport implements TransportInterface {
     }
 }
 
-const quietLogger = () => new Logger({ renderInTerminal: false, captureConsole: false })
+const quietLogger = () => new Logger()
 
 function cameraOn(reply: Reply, policy = { timeoutMilliseconds: 50, deviceBusyBackoffMilliseconds: 1 }) {
     const transport = new ScriptedTransport(reply)
@@ -707,7 +707,6 @@ describe('session and responses', () => {
         const transport = new ScriptedTransport(() => 'stall')
         const camera = new Camera({
             transport,
-            logger: { renderInTerminal: false, captureConsole: false },
             transactionPolicy: { timeoutMilliseconds: 20 },
         })
         await expect(protocolSession(camera).send(protocolSession(camera).driver.registry.operations.GetDeviceInfo, {})).rejects.toBeInstanceOf(

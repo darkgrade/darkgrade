@@ -519,7 +519,7 @@ describe('complete transaction observation', () => {
 
 it('deep benchmark exports a sanitized profile on the owned session and preserves partial/cancelled outcomes',async()=>{
     const source=fixture(false,undefined,{...identity,operationsSupportedRaw:[...identity.operationsSupportedRaw,0x9fff]})
-    const camera=new Camera({transport:source.transport,logger:{renderInTerminal:false,captureConsole:false}})
+    const camera=new Camera({transport:source.transport})
     await camera.connect()
     let flushes=0
     const result=await runBenchmark(camera,{flushEvidence:async()=>{flushes++;if(flushes===2)throw new Error('Collector offline')}})
@@ -535,13 +535,13 @@ it('deep benchmark exports a sanitized profile on the owned session and preserve
     const cancel=new AbortController();cancel.abort()
     expect((await runBenchmark(camera,{signal:cancel.signal})).profile.status).toBe('cancelled')
     await camera.disconnect()
-    const failed=fixture(true),other=new Camera({transport:failed.transport,logger:{renderInTerminal:false,captureConsole:false}})
+    const failed=fixture(true),other=new Camera({transport:failed.transport})
     await other.connect();const partial=await runBenchmark(other)
     expect(partial.profile.status).toBe('partial');expect(partial.checks.some(check=>!check.passed)).toBe(true)
     await other.disconnect()
 })
 it('repeated protocol refreshes retain changed values and each new benchmark has its own inventory',async()=>{
-    const source=fixture(),camera=new Camera({transport:source.transport,logger:{renderInTerminal:false,captureConsole:false}})
+    const source=fixture(),camera=new Camera({transport:source.transport})
     await camera.connect()
     const instance=protocolSession(camera).driver,seen:any[]=[]
     const detach=instance.observeProfile(crypto.randomUUID(),value=>seen.push(value))
@@ -568,7 +568,7 @@ it('snapshot age is explicit, excludes future/stale cache entries and preserves 
 })
 
 it('benchmark includes preexisting observations with age and never substitutes an acknowledged write',async()=>{
- const source=fixture(),camera=new Camera({transport:source.transport,logger:{renderInTerminal:false,captureConsole:false}})
+ const source=fixture(),camera=new Camera({transport:source.transport})
  await camera.connect()
  try {
   const instance=protocolSession(camera).driver
@@ -593,7 +593,7 @@ it('initial benchmark settings share the discovered camera identity without addi
   localRecord:(context,entry)=>{retained.push({context,entry})},
  })
  configureSlateTelemetry(client)
- const source=fixture(),camera=new Camera({transport:source.transport,logger:{renderInTerminal:false,captureConsole:false}})
+ const source=fixture(),camera=new Camera({transport:source.transport})
  try{
   await camera.connect()
   const start=source.commands.length

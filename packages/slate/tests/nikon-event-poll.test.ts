@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 describe('Nikon event polling', () => {
     it('delivers movie, SDRAM and extended property notifications without losing unknown records', async () => {
-        const wrapper = new Camera({ vendorId: 0x04b0, transport: fakeTransport(), logger: { captureConsole: false, renderInTerminal: false } })
+        const wrapper = new Camera({ vendorId: 0x04b0, transport: fakeTransport() })
         const camera = protocolSession(wrapper).driver as NikonCamera
         const codec = new NikonEventDataCodec(camera.registry)
         const recorded = [

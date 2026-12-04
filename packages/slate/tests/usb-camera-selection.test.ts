@@ -14,7 +14,7 @@ describe('physical USB camera selection', () => {
         vi.spyOn(console, 'log').mockImplementation(() => {})
         const close = vi.fn().mockResolvedValue(undefined)
         const device = { ...camera, open: vi.fn().mockResolvedValue(undefined), configurations: [], close }
-        const transport = new USBTransport(new Logger({ captureConsole: false, renderInTerminal: false }))
+        const transport = new USBTransport(new Logger())
         Object.assign(transport, { getUSB: async () => ({}) })
         vi.spyOn(transport, 'discover').mockResolvedValue([
             { ...camera, device } as unknown as Awaited<ReturnType<USBTransport['discover']>>[number],
@@ -43,7 +43,7 @@ describe('physical USB camera selection', () => {
             [{ filters: [{ vendorId: 0x04a9, serialNumber: 'absent' }] }, 'No USB devices available'],
         ]
         for (const [usb, expected] of cases) {
-            const transport = new USBTransport(new Logger({ captureConsole: false, renderInTerminal: false }))
+            const transport = new USBTransport(new Logger())
             Object.assign(transport, { getUSB: async () => ({ getDevices: async () => bodies }) })
             await expect(transport.connect({ usb })).rejects.toThrow(expected)
         }

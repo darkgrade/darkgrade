@@ -21,7 +21,7 @@ function fixture() {
     const transport = { isLittleEndian: () => true, isConnected: () => true,
         connect: vi.fn(), disconnect: vi.fn(), send: vi.fn(), receive: vi.fn(),
         classRequestReset: vi.fn(), getType: () => 'USB', on: vi.fn() }
-    const camera = new NikonCamera(transport as any, new Logger({ captureConsole: false, renderInTerminal: false }))
+    const camera = new NikonCamera(transport as any, new Logger())
     let frame = metadata()
     let supported = [0x90c1, 0x9204, 0x9205, 0x9206, 0x9428, 0x90c8, 0x9201]
     const calls: { name: string; params: any }[] = []

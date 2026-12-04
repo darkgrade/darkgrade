@@ -2,11 +2,11 @@
 title: "Install Slate"
 seoTitle: "Install Slate (@darkgrade/slate)"
 sidebarTitle: "Install Slate"
-description: "Install Slate (@darkgrade/slate) in a Node.js project: build it from source until it is on npm, then prepare your camera and computer for USB control."
+description: "Install Slate (@darkgrade/slate) from npm in a Node.js project, then prepare your camera and computer for USB control."
 eyebrow: "For developers"
 ---
 
-Slate (`@darkgrade/slate`) is not on npm yet, so `npm install @darkgrade/slate` does not work today. Until it is, you build the package from the repository and install the tarball, which takes a few minutes: the commands are under [Install](#install). Then check that your computer sees the camera and take your first photo in the [quickstart](/slate/getting_started/quickstart).
+Install Slate (`@darkgrade/slate`) from npm, as under [Install](#install). Then check that your computer sees the camera and take your first photo in the [quickstart](/slate/getting_started/quickstart).
 
 <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
   Darkgrade works with Sony, Canon and Nikon cameras. Find yours.
@@ -18,31 +18,18 @@ Slate (`@darkgrade/slate`) is not on npm yet, so `npm install @darkgrade/slate` 
 | -------- | ------ |
 | **Node.js 22.18 or later** | Slate runs in Node.js. TypeScript is optional: Slate ships its own types. |
 | **A camera and a USB data cable** | A Sony, Canon or Nikon. Canon and Nikon can also connect over [Wi-Fi](/slate/getting_started/ptp-ip). |
-| **Git and Bun** | Only to build the package from source, until it is on npm. |
 
 ## Install
 
 <Steps>
-  <Step title="Build the package">
-    Clone the repository, install its dependencies and build Slate. `npm pack` writes the tarball.
-
-    ```bash
-    git clone https://github.com/darkgrade/darkgrade.git
-    cd darkgrade
-    bun install --frozen-lockfile --ignore-scripts
-    bun run --cwd packages/slate build
-    cd packages/slate
-    npm pack   # writes darkgrade-slate-0.1.0.tgz
-    ```
-  </Step>
   <Step title="Add it to your project">
-    Install the tarball by its path. npm also installs Slate's dependencies, including the `usb` package it uses to reach the camera.
+    Install it from npm. npm also installs Slate's dependencies, including the `usb` package it uses to reach the camera.
 
     ```bash
-    cd ~/your-project
-    npm install \
-      /path/to/darkgrade/packages/slate/darkgrade-slate-0.1.0.tgz
+    npm install @darkgrade/slate
     ```
+
+    Slate is in alpha: every change on `main` publishes a new build, on both the `latest` and `alpha` tags, and names and behaviour can change between releases.
   </Step>
   <Step title="Check that your computer sees the camera">
     Plug the camera in, switch it on and run the [`darkgrade` command](/cli)'s doctor. The command is on npm, so `npx` runs it without an install.
@@ -55,7 +42,7 @@ Slate (`@darkgrade/slate`) is not on npm yet, so `npm install @darkgrade/slate` 
   </Step>
 </Steps>
 
-Now import it. Slate ships as ES modules and CommonJS, both with types.
+Now import it. Slate ships as ES modules with types, and a CommonJS project loads the same files with `require()`.
 
 <CodeGroup>
 ```typescript ESM

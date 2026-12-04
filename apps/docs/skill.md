@@ -138,7 +138,7 @@ Pages: [quickstart](https://darkgrade.com/docs/cli), [install and setup](https:/
 
 ## Darkgrade Slate (for developers)
 
-`@darkgrade/slate` runs in Node.js 22.18 or later. It is not on npm yet: build the package from the repository and install the tarball, as [Install Slate](https://darkgrade.com/docs/slate/getting_started/installation) shows.
+`@darkgrade/slate` runs in Node.js 22.18 or later. Install it with `npm install @darkgrade/slate`; [Install Slate](https://darkgrade.com/docs/slate/getting_started/installation) has the camera and computer setup.
 
 ```typescript
 import { Camera, CameraRefusedError } from '@darkgrade/slate'

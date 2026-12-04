@@ -17,7 +17,7 @@ import { createServer, Server, Socket } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 
 function testTransport(options: ConstructorParameters<typeof IPTransport>[0]): IPTransport {
-    return new IPTransport(options, new Logger({ captureConsole: false, renderInTerminal: false }))
+    return new IPTransport(options, new Logger())
 }
 
 function concatenate(parts: Uint8Array<ArrayBufferLike>[]) {
@@ -329,7 +329,7 @@ describe('PTP/IP transport', () => {
         const mock = await startMockCamera(() => true)
         servers.push(mock.server)
         const transport = testTransport({ address: mock.address, port: mock.port, timeout: 50 })
-        const camera = new Camera({ transport, logger: { captureConsole: false, renderInTerminal: false }, firstContact: false })
+        const camera = new Camera({ transport, firstContact: false })
         try {
             const failure = await camera.connect().catch((error: unknown) => error)
             expect(failure).toBeInstanceOf(CameraOutcomeUnknownError)

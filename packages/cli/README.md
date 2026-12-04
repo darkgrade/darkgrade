@@ -214,7 +214,6 @@ The explicit capture/live CLI options remain camera operations, not background t
 Submitting a different address is allowed immediately (up to five confirmations a day).
 Verifying the latest address reassigns the installation's entire retained history; previous
 links cannot undo it. Private support lookup is in Outpost **Telemetry → Contributors**.
-See `packages/slate/docs/telemetry-email-enrollment.md` in the source repository for a test walkthrough.
 
 ## Development
 

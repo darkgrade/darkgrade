@@ -1442,32 +1442,11 @@ What the `logger` option of `new Camera()` takes. See [Timeouts and logging](/sl
 
 ```typescript
 type LoggerConfig = {
-    expanded?: boolean
-    captureConsole?: boolean
-    renderInTerminal?: boolean
     maxTransactions?: number
 }
 ```
 
-<Expandable title="LoggerConfig fields">
-
-<ResponseField name="expanded?" type="boolean" default="true">
-
-Shows each entry's detail in the terminal view; `false` shows one line per entry.
-
-</ResponseField>
-
-<ResponseField name="captureConsole?" type="boolean" default="false">
-
-Routes `console.log`, `console.info`, `console.warn` and `console.error` into the logger's view. Node only.
-
-</ResponseField>
-
-<ResponseField name="renderInTerminal?" type="boolean" default="false">
-
-Draws a live view of every transaction in the terminal. Node only.
-
-</ResponseField>
+<Expandable title="LoggerConfig fields" defaultOpen>
 
 <ResponseField name="maxTransactions?" type="number" default="1000">
 

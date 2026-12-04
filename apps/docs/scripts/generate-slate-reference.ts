@@ -79,7 +79,7 @@ for (const [path, target] of Object.entries(manifest.exports as Record<string, a
         entries.push({
             paths: [path],
             file,
-            ...(target.browser && { browser: String(target.browser.import).replace(/^\.\/dist\//, '') }),
+            ...(target.browser && { browser: String(target.browser.import ?? target.browser).replace(/^\.\/dist\//, '') }),
         })
 }
 const cameraFile = join(source, 'camera/index.ts')
@@ -897,9 +897,6 @@ const notes: Record<string, string> = {
     'TransportInterface.getType': 'Which kind of transport this is.',
     'TransportInterface.on': 'Calls `handler` with each PTP event the device sends.',
     'TransportInterface.off': 'Stops `handler`.',
-    'LoggerConfig.expanded': "Shows each entry's detail in the terminal view; `false` shows one line per entry.",
-    'LoggerConfig.captureConsole': "Routes `console.log`, `console.info`, `console.warn` and `console.error` into the logger's view. Node only.",
-    'LoggerConfig.renderInTerminal': 'Draws a live view of every transaction in the terminal. Node only.',
 }
 /** Documentation that replaces a doc comment written for another surface, or for two fields at once. */
 const overrides: Record<string, string> = {
@@ -980,9 +977,6 @@ const defaults: Record<string, string> = {
     'TakePhotoOptions.includeInfo': 'false',
     'BenchmarkOptions.timeoutMilliseconds': '180000',
     'BenchmarkOptions.maximumProperties': '128',
-    'LoggerConfig.expanded': 'true',
-    'LoggerConfig.captureConsole': 'false',
-    'LoggerConfig.renderInTerminal': 'false',
     'LoggerConfig.maxTransactions': '1000',
 }
 // A transaction policy's defaults are Slate's own constant, read here so they never drift.

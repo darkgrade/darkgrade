@@ -14,7 +14,7 @@ function container(length: number, type = 2, code = 0x1001): Uint8Array {
 
 function transportWithPackets(packets: Uint8Array[], maxBulkReadBytes?: number) {
     const reads: number[] = []
-    const transport = new USBTransport(new Logger({ captureConsole: false, renderInTerminal: false }), {
+    const transport = new USBTransport(new Logger(), {
         maxBulkReadBytes,
     })
     Object.assign(transport, {

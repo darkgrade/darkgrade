@@ -22,7 +22,6 @@ describe('property descriptor integrity', () => {
             const camera = protocolSession(new Camera({
                 vendorId: 0x04b0,
                 transport: { isLittleEndian: () => true, on: () => undefined } as unknown as TransportInterface,
-                logger: { captureConsole: false, renderInTerminal: false },
             })).driver
             const send = vi.spyOn(camera, 'send')
             await expect(camera.set(camera.registry.properties.ExposureTime, value)).rejects.toThrow('exposure time')

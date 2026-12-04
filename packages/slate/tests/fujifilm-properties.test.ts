@@ -10,7 +10,7 @@ const registry = createFujifilmRegistry(true)
 
 function fujifilmCamera(reply: Parameters<typeof answeringTransport>[0]) {
     const { transport, sent } = answeringTransport(reply)
-    return { sent, camera: new Camera({ vendorId: VendorIDs.FUJIFILM, transport, logger: { renderInTerminal: false, captureConsole: false } }) }
+    return { sent, camera: new Camera({ vendorId: VendorIDs.FUJIFILM, transport }) }
 }
 
 function valueReadCamera(payload: string | undefined, responseCode = 0x2001) {

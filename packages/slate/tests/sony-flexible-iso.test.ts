@@ -24,8 +24,7 @@ function fixture(initialMode = 2) {
         descriptor(0xd21e, iso, mode === 1 ? [] : manualChoices, mode === 2),
     ]
     const owner = new Camera({ vendorId: 0x054c,
-        transport: { isLittleEndian: () => true, isConnected: () => false, disconnect: async () => {} } as TransportInterface,
-        logger: { captureConsole: false, renderInTerminal: false } })
+        transport: { isLittleEndian: () => true, isConnected: () => false, disconnect: async () => {} } as TransportInterface })
     const camera = protocolSession(owner).driver as SonyCamera
     camera.send = (async (operation, parameters: any, payload?: Uint8Array) => {
         if (operation.name === 'GetDeviceInfo') {
