@@ -1,11 +1,15 @@
 ---
 title: "Sony live view dataset"
 sidebarTitle: "Sony LiveViewDataset"
-description: "Sony live view data. Fields and types as Slate decodes them."
+description: "One Sony live view frame: its JPEG picture and, when the camera sends it, the focus-frame data that goes with it."
 eyebrow: "For developers"
 ---
 
+Sony serves live view as an object: [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009) on the fixed [ObjectHandle](/slate/ptp-reference#objecthandle) `0xffffc002` returns this dataset. It starts with two pairs of `uint32` (an offset from the start of the dataset, then a size): the first pair finds the JPEG, the second the focus-frame data.
+
 Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `LiveViewDataset` object below.
+
+**Used by** [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009)
 
 ## LiveViewDataset
 

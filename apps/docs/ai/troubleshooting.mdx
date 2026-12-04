@@ -83,20 +83,41 @@ http://127.0.0.1:7461/mcp
 
 ## A tool fails
 
-Claude shows you the error's sentence. Match it here. `…` stands for the name of a setting or operation.
+Claude shows you the error's sentence. Match it here. `…` stands for the name of a setting or operation. An entry with two sentences lists both wordings of the same failure.
 
-| Error | Meaning and fix |
-| --- | --- |
-| `No camera is connected` | Studio has no camera open. Plug the camera in over USB, switch it on, and wait for it to appear in Studio. |
-| `… isn't available on this camera right now` | The camera doesn't report that setting in its current mode. Ask “what can this camera do right now?” Often the fix is the photo / video switch or the exposure mode. |
-| `… can't be changed in the camera's current mode` | The camera is controlling the setting (shutter speed in aperture priority, for example). Change the [exposure mode](/functionality/exposure#exposure-mode) first. |
-| `… has no value "…". Choices: …` | The value isn't one the camera offers now. Pick from the choices in the message. |
-| `… is not supported by this camera` | The camera can't do that operation. Ask what [the camera can do](/functionality/connection#what-the-camera-can-do). |
-| `Couldn't change exposure: …` | `adjust_exposure` found no setting it could move, and lists why for each. Switch to manual exposure, or name the setting to move. |
-| `Live view is off, so there is no picture to look at` | `get_frame` and `analyze_frame` read Studio's live view. Ask Claude to turn it on. |
-| `The camera is reading its card` | Studio is transferring files, and a change now would break the transfer. Try again when it finishes. |
-| `Nothing to undo` | No setting change is left for [`undo_last_change`](/ai/studio-tools#undo_last_change) to put back. |
-| The outcome could not be confirmed | The command was sent once and the camera didn't confirm it. It is not sent again. Look at the camera or Studio before you retry. |
+- `No camera is connected`
+
+  Studio has no camera open. Plug the camera in over USB, switch it on, and wait for it to appear in Studio.
+- `… is not available on this camera in its current mode`<br/>`… isn't available on this camera right now`
+
+  The camera doesn't report that setting in its current mode. Ask “what can this camera do right now?” Often the fix is the photo / video switch or the exposure mode.
+- `… is not writable in the current camera mode`<br/>`… can't be changed in the camera's current mode`
+
+  The camera is controlling the setting (shutter speed in aperture priority, for example). Change the [exposure mode](/functionality/exposure#exposure-mode) first.
+- `Requested … value is not advertised by the camera`<br/>`… has no value "…". Choices: …`
+
+  The value isn't one the camera offers now. Ask Claude for the setting's choices and pick one.
+- `The camera refused …`
+
+  The camera said no, and nothing changed. The rest of the sentence is the camera's reason.
+- `… is not supported by this camera`
+
+  The camera can't do that operation. Ask what [the camera can do](/functionality/connection#what-the-camera-can-do).
+- `Couldn't change exposure: …`
+
+  `adjust_exposure` found no setting it could move, and lists why for each. Switch to manual exposure, or name the setting to move.
+- `Live view is off, so there is no picture to look at`
+
+  `get_frame` and `analyze_frame` read Studio's live view. Ask Claude to turn it on.
+- `The camera is reading its card`
+
+  Studio is transferring files, and a change now would break the transfer. Try again when it finishes.
+- `Nothing to undo`
+
+  No setting change is left for [`undo_last_change`](/ai/studio-tools#undo_last_change) to put back.
+- `… camera did not confirm …`<br/>`The camera acknowledged … but a later step failed`
+
+  The outcome is unknown: the command was sent once and the camera didn't confirm it. It is not sent again. Look at the camera or Studio before you retry.
 
 [Results and safety](/ai/results#when-a-tool-fails) explains the kinds of failure.
 

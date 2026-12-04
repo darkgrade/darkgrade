@@ -200,6 +200,8 @@ const KINDS: Record<Kind, { plural: string; one: string }> = {
 }
 const BRAND_ORDER = ['ptp', 'canon', 'sony', 'nikon', 'fujifilm', 'panasonic', 'olympus', 'leica', 'sigma']
 const brandName = (brand: string) => (brand === 'ptp' ? 'Standard PTP' : capital(brand))
+/** Names as a sentence writes them: `Canon, Sony and Nikon`. */
+const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? ''))
 
 interface DefinitionPage {
     kind: Kind
@@ -296,12 +298,14 @@ async function definitionsOf(source: string, kind: Kind): Promise<{ definitions:
 // Source text: interfaces, classes and their doc comments
 // ---------------------------------------------------------------------------------------------------------
 
-function docComment(node: ts.Node, file: ts.SourceFile): string | undefined {
+function docComment(node: ts.Node, file: ts.SourceFile, detached = false): string | undefined {
     const ranges = ts.getLeadingCommentRanges(file.text, node.getFullStart()) ?? []
     const last = ranges[ranges.length - 1]
     if (!last) return undefined
     const raw = file.text.slice(last.pos, last.end)
     if (!raw.startsWith('/**')) return undefined
+    // A comment a blank line away describes what follows in general, not this declaration: see `detachedDoc`.
+    if (!detached && /\n\s*\n/.test(file.text.slice(last.end, node.getStart(file)))) return undefined
     return raw
         .replace(/^\/\*\*|\*\/$/g, '')
         .split('\n')
@@ -328,7 +332,13 @@ function declarations(path: string): Declared {
     const text = readFileSync(path, 'utf-8')
     const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
     const out: Declared = { interfaces: [], aliases: [], classes: [], functions: [], text }
+    // A doc comment set apart by a blank line, with only type aliases before the next class, describes
+    // that class (event.ts: "An event emitter…" above EventData, EventListener and EventEmitter).
+    let carried: string | undefined
     for (const node of file.statements) {
+        const apart = docComment(node, file) ? undefined : docComment(node, file, true)
+        if (apart) carried = apart
+        else if (!ts.isTypeAliasDeclaration(node) && !ts.isClassDeclaration(node)) carried = undefined
         if (!exported(node)) continue
         if (ts.isInterfaceDeclaration(node)) {
             const fields: Field[] = []
@@ -351,11 +361,12 @@ function declarations(path: string): Declared {
                 .map(member => member.getText(file).slice(0, member.body ? member.body.getStart(file) - member.getStart(file) : undefined).trim())
             out.classes.push({
                 name: node.name.text,
-                doc: docComment(node, file),
+                doc: docComment(node, file) ?? carried,
                 heritage: heritage?.getText(file),
                 value: heritage?.typeArguments?.[0]?.getText(file),
                 methods,
             })
+            carried = undefined
         } else if (ts.isFunctionDeclaration(node) && node.name) {
             const signature = node.getText(file).slice(0, node.body ? node.body.getStart(file) - node.getStart(file) : undefined)
             out.functions.push({ name: node.name.text, doc: docComment(node, file), signature: signature.replace(/^export\s+/, '').trim() })
@@ -439,6 +450,7 @@ async function main() {
     const protocolExports = new Set(
         [...readFileSync(join(SLATE, 'protocol.ts'), 'utf-8').matchAll(/export \{([^}]+)\}/g)].flatMap(match => match[1]!.split(',').map(name => name.trim()))
     )
+    const starExports = new Set([...readFileSync(join(SLATE, 'protocol.ts'), 'utf-8').matchAll(/export \* from '([^']+)'/g)].map(match => match[1]!))
     /** A brand with a driver of its own; the others run on the standard driver, which sends none of their codes. */
     const dedicated = new Set<string>()
     for (const brand of BRAND_ORDER.slice(1)) {
@@ -485,6 +497,9 @@ async function main() {
             const id = slug(heading)
             page.entries.push({ def, kind: shapeKind(def) ?? page.kind, brand: page.brand, page, heading, id, href: `${page.href}#${id}` })
         }
+        // A property with the placeholder code 0x0 is one no camera reports: it goes last, under the same heading and id.
+        const placeholder = (entry: Entry) => entry.kind === 'property' && entry.def.code === 0
+        page.entries.sort((a, b) => Number(placeholder(a)) - Number(placeholder(b)))
     }
     const allEntries = pages.flatMap(page => page.entries)
     const standard = (kind: Kind, match: (def: any) => boolean) => allEntries.find(entry => entry.kind === kind && entry.brand === 'ptp' && match(entry.def))
@@ -783,7 +798,7 @@ async function main() {
         const kindLink = `[${KINDS[page.kind].one}](${REF}#${page.kind === 'response' ? 'responses' : KINDS[page.kind].plural})`
         const lines: string[] = []
         const unused = vendor && !dedicated.has(page.brand)
-            ? `Slate has no ${brand} driver: a ${brand} camera runs on the standard driver, which never sends these. They are defined so that you can use them through ${protocol} and so that logs show their names. None has been checked on a camera.`
+            ? `Slate has no ${brand} driver: ${/^[AEIOU]/.test(brand) ? 'an' : 'a'} ${brand} camera runs on the standard driver, which never sends these. They are defined so that you can use them through ${protocol} and so that logs show their names. None has been checked on a camera. What ${/^[AEIOU]/.test(brand) ? 'an' : 'a'} ${brand} camera can do is under [Other brands](/slate/getting_started/camera-compatibility#other-brands).`
             : undefined
         switch (page.kind) {
             case 'property':
@@ -847,7 +862,7 @@ async function main() {
         return out
     }
     const DESCRIPTIONS: Record<Kind, (brand: string, part?: string) => string> = {
-        property: (brand, part) => `${part ? `More ${brand} device properties Slate defines, for ${part === 'format' ? 'video format, subject detection and live view' : 'exposure, white balance, focus, drive and card slots'}` : `Every ${brand} device property Slate defines`}: code, datatype, access, values and the Camera setting that uses it.`,
+        property: (brand, part) => `${part ? `More ${brand} device properties Slate defines, for ${part === 'format' ? 'video format, subject detection and live view' : 'exposure, white balance, focus, drive and card slots'}: code, datatype, access, values and its Camera setting.` : `Every ${brand} device property Slate defines: code, datatype, access, values and the Camera setting that uses it.`}`,
         operation: brand => `Every ${brand} operation Slate defines: code, parameters, data direction, response parameters and the Camera method that sends it.`,
         event: brand => `Every ${brand} event Slate defines: code, meaning and parameters.`,
         response: brand => `Every ${brand} response code Slate defines, and what each one means.`,
@@ -978,7 +993,26 @@ async function main() {
             summary: 'A value whose layout depends on a datatype code, as the default, current and allowed values of a DevicePropDesc are.',
             body: 'Slate keeps the decoded value and the exact bytes it came from.',
         },
+        'sony-live-view-dataset': {
+            summary: 'One Sony live view frame: its JPEG picture and, when the camera sends it, the focus-frame data that goes with it.',
+            body: 'Sony serves live view as an object: [GetObject](' + REF + '/operation-definitions#getobject-0x1009) on the fixed [ObjectHandle](' + REF + '#objecthandle) `0xffffc002` returns this dataset. It starts with two pairs of `uint32` (an offset from the start of the dataset, then a size): the first pair finds the JPEG, the second the focus-frame data.',
+        },
+        'sony-osd-image-dataset': {
+            summary: 'The Sony on-screen display as a picture, and where it sits over the live view frame.',
+            body: 'The camera returns it once [OsdImageMode](' + REF + '/vendors/sony/sony-property-definitions#osdimagemode-0xd207) is on. It starts with two pairs of `uint32` (an offset from the start of the dataset, then a size): the first pair finds the PNG, the second its placement.',
+        },
     }
+    // These two are read by a function, not by an operation's data codec, so no definition names them: said here.
+    const READ_BY: Record<string, [brand: string, kind: Kind, name: string][]> = {
+        'sony-live-view-dataset': [['ptp', 'operation', 'GetObject']],
+        'sony-osd-image-dataset': [['sony', 'operation', 'SDIO_GetOsdImage']],
+    }
+    for (const dataset of datasets)
+        for (const [brand, kind, name] of READ_BY[datasetName(dataset.file)] ?? []) {
+            const entry = allEntries.find(candidate => candidate.brand === brand && candidate.kind === kind && candidate.def.name === name)
+            if (!entry) throw new Error(`${datasetName(dataset.file)}: no ${brand} ${kind} ${name}`)
+            dataset.usedBy.add(link(entry))
+        }
     for (const dataset of datasets) {
         const note = DATASET_NOTES[datasetName(dataset.file)]
         const brand = dataset.brand === 'ptp' ? '' : `${capital(dataset.brand)} `
@@ -1014,7 +1048,7 @@ async function main() {
                 const linked = [...field.type.matchAll(/\b[A-Z]\w+\b/g)].map(match => match[0]).find(name => datasetOfInterface.has(name) && name !== declared.name)
                 const linkedPage = linked ? datasetOfInterface.get(linked)! : undefined
                 const see = linkedPage ? ` See [${linked}](${linkedPage === dataset ? `#${linked!.toLowerCase()}` : `${linkedPage.href}#${linked!.toLowerCase()}`}).` : ''
-                const onWire = declared.name !== main ? '' : wire.has(field.name) ? ` On the wire: \`${wire.get(field.name)}\`.` : /Decoded$/.test(field.name) ? ' Added by Slate.' : ''
+                const onWire = declared.name !== main ? '' : wire.has(field.name) ? ` On the wire: ${wire.get(field.name)!.replace(/\w+$/, baseLabel)}.` : /Decoded$/.test(field.name) ? ' Added by Slate.' : ''
                 const notes = `${field.doc ? ` ${sentence(cell(field.doc))}` : ''}${onWire}${see}`.trim()
                 return [
                     (target ? `[\`${field.name}\`](${target})` : `\`${field.name}\``) + (field.optional ? '<br />optional' : ''),
@@ -1025,7 +1059,7 @@ async function main() {
         }
         const codecs = dataset.declared.classes.filter(declared => declared.heritage)
         if (codecs.length)
-            out += `## Codec\n\n${codecs.map(declared => `\`${declared.name}\` decodes ${declared.value ? code(declared.value, false) : 'this dataset'}${declared.doc ? `. ${sentence(prose(declared.doc))}` : '.'}`).join('\n\n')}\n\n`
+            out += `## Codec\n\n${codecs.map(declared => `\`${declared.name}\` decodes ${declared.value ? code(declared.value, false) : 'this dataset'}${declared.doc && !note ? `. ${sentence(prose(declared.doc.split(/(?<=[.!?])\s+/).filter(part => !/\b[\w-]+\.ts\b/.test(part)).join(' ')))}` : '.'}`).join('\n\n')}\n\n`
         write(dataset.page, out)
         console.log(`${dataset.page}: ${dataset.declared.interfaces.length} structures`)
     }
@@ -1049,7 +1083,17 @@ async function main() {
         if (!declared.interfaces.length && !declared.aliases.length && !declared.classes.length) continue
         const note = TYPE_NOTES[name] ?? { title: `${capital(name.replace(/-/g, ' '))} types`, summary: `The ${name} types Slate's PTP definitions are written in.` }
         let out = frontmatter({ title: note.title, sidebarTitle: capital(name.replace(/-/g, ' ')), description: note.summary, eyebrow: 'For developers' })
-        out += `These are the TypeScript types in \`ptp/types/${name}.ts\` of Slate's source. Every definition in the [PTP reference](${REF}) is written with them.\n\n`
+        // What `@darkgrade/slate/protocol` re-exports whole can be imported; the rest is only in the source.
+        const firstName = (declared.interfaces[0] ?? declared.aliases[0] ?? declared.classes[0])!.name
+        const importable = starExports.has(`@ptp/types/${name}`)
+        out +=
+            `These are the TypeScript types in \`ptp/types/${name}.ts\` of Slate's source. ` +
+            (name === 'type-helpers'
+                ? `[\`protocolSession(camera)\`](${CAMERA}#protocol-access) uses them to type what \`send\` takes and returns and what an event handler receives.`
+                : `Every definition in the [PTP reference](${REF}) is written with them.`) +
+            (importable ? '' : ` \`@darkgrade/slate/protocol\` does not export them.`) +
+            `\n\n`
+        if (importable) out += `\`\`\`typescript\nimport type { ${firstName} } from '@darkgrade/slate/protocol'\n\`\`\`\n\n`
         for (const item of declared.interfaces) {
             out += `## ${item.name}\n\n`
             if (item.doc) out += `${sentence(prose(item.doc))}\n\n`
@@ -1138,6 +1182,7 @@ async function main() {
             `You do not need this reference to use Slate: \`Camera\` covers every supported operation by name. Use it when you read a protocol trace, see a raw code in an error, or send commands yourself. New to the protocol? Start with [What is PTP?](/slate/getting_started/what-is-ptp).\n\n` +
             `## Find a code\n\n` +
             table(['Maker', 'Definitions'], map) +
+            `Slate has drivers for ${list(['sony', 'canon', 'nikon'].filter(brand => dedicated.has(brand)).map(brandName))}. For ${list(brandsShown.filter(brand => brand !== 'ptp' && !dedicated.has(brand)).map(brandName))}, these are the codes Slate knows by name: a camera from any other brand opens with the standard PTP driver, which sends none of them. See [Other brands](/slate/getting_started/camera-compatibility#other-brands).\n\n` +
             `Also: [Datatypes](${REF}/datatype-definitions) · [Vendor IDs](${REF}/vendor-ids) · [Datasets](#datasets) · [Types](#types)\n\n` +
             `Each kind of code has its own range, so a code's first digit usually says what it is:\n\n` +
             table(

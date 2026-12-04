@@ -88,7 +88,7 @@ A WebUSB implementation for the built-in USB transport to use under Node.
 
 <ParamField path="transactionPolicy" type="Partial<TransactionPolicy>" default="DEFAULT_TRANSACTION_POLICY">
 
-Timeouts and DeviceBusy retries for every transaction (see DEFAULT_TRANSACTION_POLICY).
+Timeouts and DeviceBusy retries for every transaction. A field you leave out keeps its default.
 
 See [`TransactionPolicy`](/slate/reference/types#transactionpolicy).
 
@@ -448,7 +448,7 @@ When the camera was read, in milliseconds since the Unix epoch (`Date.now()`).
 
 <ResponseField name="controls" type="Partial<Record<CameraControlId, CameraControlState>>">
 
-Current descriptor/event observations, not a permanent model-level support guarantee.
+Every setting the camera has now, by id. It is what the camera reports at this moment, not a promise for the model: a mode, lens or card change can add or remove one.
 
 See [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControlState`](/slate/reference/types#cameracontrolstate).
 
@@ -456,7 +456,7 @@ See [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControl
 
 <ResponseField name="advertisedOperations" type="number[] | null">
 
-Raw standard DeviceInfo inventory, or null where unavailable; never workflow qualification.
+The PTP operation codes the camera lists in its DeviceInfo, or `null` when it gives none. A listed code does not prove the operation works: `operations` says what does.
 
 </ResponseField>
 
@@ -564,7 +564,7 @@ Other words for it, for search.
 
 <ResponseField name="source" type="{ name: string; code: number; protocol: 'ptp' | 'sony-sdk' }">
 
-Exact active property, retained for diagnostics. Applications route writes by id.
+The protocol property behind this setting on the connected camera, kept for diagnostics. Write by `id`, never by this.
 
 </ResponseField>
 
@@ -623,6 +623,8 @@ See [`UnrecognizedValues`](/slate/reference/types#unrecognizedvalues).
 | [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | The connected camera has no such setting in its current mode. Nothing was sent. |
 | [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | The value is not one the camera offers now, or the camera refused the write. Nothing changed. |
 | [`CameraConfirmationError`](/slate/reference/errors#cameraconfirmationerror) | The camera acknowledged the write, but the value did not read back in time. |
+
+Any other failure is one of the [public errors](#errors).
 
 <Accordion title="Protocol and other names">
 
@@ -695,17 +697,11 @@ MCP `camera_autofocus` · CLI `darkgrade camera autofocus` · [Focus: Autofocus]
 autofocus(): Promise<FocusResult>
 ```
 
-Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode). Errors: [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror), [CameraRefusedError](/slate/reference/errors#camerarefusederror), [CameraOutcomeUnknownError](/slate/reference/errors#cameraoutcomeunknownerror).
+Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode).
 
 **Returns** [`Promise<FocusResult>`](/slate/reference/types#focusresult)
 
-**Throws**
-
-| Error | When |
-| --- | --- |
-| [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. |
-| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | The camera said no, or the value is not one it offers now. |
-| [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) | The command was sent but its result could not be confirmed. |
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
 
 <Accordion title="Protocol and other names">
 
@@ -874,6 +870,8 @@ The focal length to go to, such as 35.
 | --- | --- |
 | [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) | The command was sent but its result could not be confirmed. |
 
+Any other failure is one of the [public errors](#errors).
+
 <Accordion title="Protocol and other names">
 
 What Slate sends, by brand: **Sony** [`ZoomPosition`](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomposition-0xd214) (`0xd214`).
@@ -952,6 +950,8 @@ Stops zooming. Always allowed: it never waits behind another operation. It resol
 | Error | When |
 | --- | --- |
 | [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. |
+
+Any other failure is one of the [public errors](#errors).
 
 <Accordion title="Protocol and other names">
 
@@ -1277,6 +1277,8 @@ Bytes on the card; absent when the camera reports a size it cannot state (over 4
 | --- | --- |
 | [`CameraClipNotFoundError`](/slate/reference/errors#cameraclipnotfounderror) | The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. |
 
+Any other failure is one of the [public errors](#errors).
+
 <Accordion title="Protocol and other names">
 
 What Slate sends, by brand: **Nikon** [`EndMovieRecord`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#endmovierecord-0x920b) (`0x920b`) · **Sony** [`MovieRecButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecbutton-0xd2c8) (`0xd2c8`).
@@ -1500,6 +1502,8 @@ See [`MediaPreviewSize`](/slate/reference/types#mediapreviewsize).
 | --- | --- |
 | [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | `size` is not `thumbnail` or `preview`. |
 
+Any other failure is one of the [public errors](#errors).
+
 <Accordion title="Protocol and other names">
 
 What Slate sends, by brand: **PTP** [`GetThumb`](/slate/ptp-reference/operation-definitions#getthumb-0x100a) (`0x100a`) · **Sony** [`SDIO_GetContentCompressedData`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontentcompresseddata-0x923e) (`0x923e`).
@@ -1650,6 +1654,8 @@ The date and time to set. Now when not given.
 | Error | When |
 | --- | --- |
 | [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | `moment` is not a valid `Date`. |
+
+Any other failure is one of the [public errors](#errors).
 
 <Accordion title="Protocol and other names">
 

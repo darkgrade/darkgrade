@@ -28,7 +28,7 @@ await camera.connect()
 
 ## Open one camera
 
-A [`DeviceDescriptor`](/slate/reference/types#devicedescriptor) says which device a `Camera` opens. Pass it to the constructor as `device`, or to `connect({ device })` to override it for one connection.
+A [`DeviceDescriptor`](/slate/reference/types#devicedescriptor) says which device a `Camera` opens. Pass it to the constructor as `device`, or to [`connect({ device })`](/slate/getting_started/camera#connect) to override it for one connection.
 
 | `usb.filters[]` field | Matches |
 | --------------------- | ------- |
@@ -75,7 +75,7 @@ To start and stop video on several cameras as one take, use [`VideoTake`](/slate
 
 Once a camera is open, [`getInfo()`](/slate/getting_started/camera#getinfo) reads what the body says about itself: `manufacturer`, `model`, `firmware`, and `serialNumber` when the body reports one.
 
-To name a device before you open it, `identifyCamera` looks up its USB ids:
+To name a device before you open it, `identifyCamera` looks up its USB ids and returns a [`CameraIdentification`](/slate/reference/types#cameraidentification):
 
 ```typescript
 import { Camera, identifyCamera } from '@darkgrade/slate'

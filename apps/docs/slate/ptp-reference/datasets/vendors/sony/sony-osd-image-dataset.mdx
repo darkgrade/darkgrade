@@ -1,11 +1,15 @@
 ---
 title: "Sony on-screen display image dataset"
 sidebarTitle: "Sony OsdImageDataset"
-description: "Sony on-screen display image data. Fields and types as Slate decodes them."
+description: "The Sony on-screen display as a picture, and where it sits over the live view frame. Fields and types as Slate decodes them."
 eyebrow: "For developers"
 ---
 
+The camera returns it once [OsdImageMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#osdimagemode-0xd207) is on. It starts with two pairs of `uint32` (an offset from the start of the dataset, then a size): the first pair finds the PNG, the second its placement.
+
 Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `OsdImageDataset` object below.
+
+**Used by** [SDIO_GetOsdImage](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getosdimage-0x9238)
 
 ## OsdImageDataset
 

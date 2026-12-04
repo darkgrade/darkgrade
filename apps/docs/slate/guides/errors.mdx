@@ -39,7 +39,7 @@ try {
 ## The three errors
 
 - [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror): this camera can't do it right now. Nothing was sent.<br/>**Retry?** Not as it stands. Read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do): `operations` gives the reason for a method, `controls` shows whether a setting is there and writable. Change the mode or lens, then call again.
-- [`CameraRefusedError`](/slate/reference/errors#camerarefusederror): the camera said no, or the value isn't one it offers now. Nothing changed.<br/>**Retry?** Yes, with a value from the setting's `allowedValues`, or once the camera is no longer busy.
+- [`CameraRefusedError`](/slate/reference/errors#camerarefusederror): the camera said no, or the value isn't one it offers now. Nothing changed.<br/>**Retry?** Yes, with a value from the setting's [`allowedValues`](/slate/reference/types#cameracontrolstate), or once the camera is no longer busy.
 - [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror): the command was sent but its result could not be confirmed. Slate never resends it.<br/>**Retry?** Only after you read the camera's state. A second shutter or a second Stop is yours to decide.
 
 Each error has `operation`: the method name (`'takePhoto'`) or the setting id (`'iso'`) that failed, so you can report it without parsing `message`. When a transport or protocol failure is behind it, that error is [`cause`](#read-the-cause).

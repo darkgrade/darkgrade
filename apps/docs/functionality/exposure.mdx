@@ -88,7 +88,7 @@ const shutterSpeed = await camera.getShutterSpeed() // '1/250'
 ```
 </CodeGroup>
 
-**Values** `1/250` `30"` `180°` `Bulb` and more. `1/250` is a fraction of a second, `30"` is seconds, and `180°` is a shutter angle in video.
+**Values** `1/250` `30"` `180°` `Bulb` and more. `1/250` is a fraction of a second, `30"` is seconds, and `180°` is a [shutter angle](/overview/glossary#shutter-angle) in video.
 
 <Accordion title="All values (4, plus patterns)">
 
@@ -97,6 +97,8 @@ Written as `<number>/<number>` `<number>"` `<number>°`, or one of:
 `Bulb` `Time` `Flash sync` `Auto`
 
 </Accordion>
+
+- In a shell, quote a value in seconds: `npx darkgrade camera set-shutter-speed '30"'`.
 
 Also called *shutter angle*, *exposure time*. Slate reference: [Shutter speed](/slate/reference/settings#shutter-speed)
 
@@ -212,7 +214,7 @@ const exposureCompensation = await camera.getExposureCompensation()
 ```
 </CodeGroup>
 
-**Values** `+0.7` `0.0` `-1.0` and more. A signed number of stops with one decimal.
+**Values** `+0.7` `0.0` `-1.0` and more. A signed number of [stops](/overview/glossary#stop) with one decimal.
 
 <Accordion title="All values (1, plus patterns)">
 

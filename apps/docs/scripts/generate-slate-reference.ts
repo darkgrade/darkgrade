@@ -113,7 +113,14 @@ const publicDoc = (text: string) =>
         .replace(/\s*\([^()]*(?:libgphoto2|gphoto|camlibs)[^()]*\)/gi, '')
         .replace(/\blicensed SDK\b/g, 'vendor SDK')
         .replace(/:?\s*https?:\/\/\S+/g, '.')
-        .replace(/\.\.$/, '.')
+        .replace(/(?<!\.)\.\.$/, '.')
+        // The Throws table under a method lists its errors; a bare list of them in the prose repeats it.
+        .replace(/\s*Errors: (?:Camera\w+Error[,.]\s*)+/g, ' ')
+        .replace(/\bdarkgrade waits\b/g, 'Slate waits')
+        // Pointers into Slate's own source tree mean nothing to someone who imports the package.
+        .replace(/\s*\(see `@[\w/-]+`\)/g, '')
+        .replace(/\s*\(`@[\w/-]+`\)/g, '')
+        .replace(/\s+From the codecs\.$/, '')
         .replace(/\s*\(see (?:USBTransportOptions\.usb|ConnectOptions)\)/g, '')
         .replace(/ Values are the canonical names of `@camera\/settings\/values`\./g, '')
         // Slate is the library, and products are listed Studio, MCP, CLI, Slate.
@@ -185,6 +192,15 @@ const settingAnchor = (id: string) => slugOf(definitions[id]!.label)
 const links = new Map<string, string>()
 for (const { name } of mainTypes) links.set(name, `${PAGE.types}#${name.toLowerCase()}`)
 for (const { name } of mainErrors) links.set(name, `${PAGE.errors}#${name.toLowerCase()}`)
+/** The types a host is written against, exported by `@darkgrade/slate/runtime` and documented with the main entry's. */
+const runtimeFile = entries.find(e => e.paths.includes('./runtime'))!.file
+const runtimeTypes = ['CameraClient', 'CameraProvider', 'OperationReply', 'OperationFile', 'OperationInput', 'SurfaceOperation', 'OwnershipStore'].map(name => {
+    const symbol = exportsOf(runtimeFile).find(s => s.name === name)
+    if (!symbol) throw new Error(`@darkgrade/slate/runtime does not export ${name}`)
+    if (links.has(name)) throw new Error(`${name} is already documented`)
+    return { name, symbol: resolved(symbol) }
+})
+for (const { name } of runtimeTypes) links.set(name, `${PAGE.types}#${name.toLowerCase()}`)
 for (const id of settingIds)
     for (const verb of ['get', 'set']) links.set(`${verb}${pascal(id)}`, `${PAGE.settings}#${settingAnchor(id)}`)
 
@@ -693,9 +709,15 @@ const overrides: Record<string, string> = {
     'setClock.moment': 'The date and time to set. Now when not given.',
     'DiscoveredCamera.manufacturer': 'The USB manufacturer string, as the device reports it.',
     'FocusFrame.centerX': "The centre's horizontal position, 0 (left) to 1 (right).",
+    'CameraOptions.transactionPolicy': 'Timeouts and DeviceBusy retries for every transaction. A field you leave out keeps its default.',
+    'CameraCapabilities.controls': 'Every setting the camera has now, by id. It is what the camera reports at this moment, not a promise for the model: a mode, lens or card change can add or remove one.',
+    'CameraCapabilities.advertisedOperations': 'The PTP operation codes the camera lists in its DeviceInfo, or `null` when it gives none. A listed code does not prove the operation works: `operations` says what does.',
+    'CameraControlState.source': 'The protocol property behind this setting on the connected camera, kept for diagnostics. Write by `id`, never by this.',
 }
 /** What a type is, where its declaration has no doc comment. */
 const typeNotes: Record<string, string> = {
+    SurfaceOperation: 'One public `Camera` operation with its MCP tool and CLI command names, as `surfaceOperations()` lists it.',
+    OwnershipStore: 'The store a `HardwareCoordinator` keeps its leases in, shared by every process that might open the same camera. You implement it.',
     CameraOptions: 'What `new Camera()` takes. Every field is optional.',
     FocusDirection: 'Which way `nudgeFocus` moves focus: `near` towards the camera, `far` away from it.',
     Photo: 'What `takePhoto` resolves to: a `CardPhoto` for the destination `card`, a `ComputerPhoto` for `computer` and `computerOnly`.',
@@ -766,6 +788,10 @@ const defaults: Record<string, string> = {
     'LoggerConfig.renderInTerminal': 'false',
     'LoggerConfig.maxTransactions': '1000',
 }
+// A transaction policy's defaults are Slate's own constant, read here so they never drift.
+const { DEFAULT_TRANSACTION_POLICY } = await load('ptp/transaction-channel.ts')
+for (const [field, value] of Object.entries(DEFAULT_TRANSACTION_POLICY as Record<string, unknown>))
+    if (typeof value === 'number' || typeof value === 'boolean') defaults[`TransactionPolicy.${field}`] = String(value)
 const defaultOf = (key: string, field: Field) => defaults[key] ?? field.default
 /** A doc comment without the default it states, once the default is shown beside the field's name. */
 const withoutDefault = (doc: string) => {
@@ -1071,7 +1097,12 @@ function throwsBlock(found: Method): string {
         const href = links.get(name)
         return `| ${href ? `[\`${name}\`](${href})` : code(name)} | ${cell(inline(why, undefined, new Set([href ?? ''])))} |`
     })
-    return ['**Throws**', '', '| Error | When |', '| --- | --- |', ...rows].join('\n')
+    const table = ['**Throws**', '', '| Error | When |', '| --- | --- |', ...rows].join('\n')
+    // `on` is synchronous and sends nothing; `connect` maps every failure to the rows shown.
+    const covered = (kind: string) => names.includes(kind)
+    const complete = ['CameraUnsupportedError', 'CameraRefusedError', 'CameraOutcomeUnknownError'].every(covered)
+    if (complete || found.name === 'on' || found.name === 'connect') return table
+    return `${table}\n\nAny other failure is one of the [public errors](#errors).`
 }
 
 function surfaceLine(name: string): string {
@@ -1158,6 +1189,19 @@ const typedSettings = (() => {
     return found
 })()
 
+/**
+ * Patterns that are every combination of a few parts (`a · MOV · x`, `a · MP4 · x`, ...) as one pattern
+ * with the choices of each part side by side.
+ */
+function combined(patterns: string[]): string[] {
+    const parts = patterns.map(p => p.split(' · '))
+    const width = parts[0]?.length ?? 0
+    if (patterns.length < 2 || width < 2 || parts.some(p => p.length !== width)) return patterns
+    const choices = Array.from({ length: width }, (_, i) => [...new Set(parts.map(p => p[i]!))])
+    if (choices.reduce((n, c) => n * c.length, 1) !== patterns.length) return patterns
+    return [choices.map(c => (c.length === 1 ? c[0]! : `<${c.join(' / ')}>`)).join(' · ')]
+}
+
 function setting(id: string): Setting {
     const typed = typedSettings.get(id)
     if (!typed) throw new Error(`${id} has no typed getter and setter`)
@@ -1166,9 +1210,11 @@ function setting(id: string): Setting {
     const type = checker.getTypeOfSymbolAtLocation(signature.parameters[0]!, cameraClass!)
     const members = type.isUnion() ? type.types : [type]
     const named = members.filter(m => m.isStringLiteral()).map(m => (m as ts.StringLiteralType).value)
-    const patterns = members
-        .filter(m => !m.isStringLiteral() && !(m.flags & ts.TypeFlags.Object))
-        .map(m => unescaped(checker.typeToString(m)).replace(/^`|`$/g, '').replace(/\$\{number\}/g, '<number>'))
+    const patterns = combined(
+        members
+            .filter(m => !m.isStringLiteral() && !(m.flags & ts.TypeFlags.Object))
+            .map(m => unescaped(checker.typeToString(m)).replace(/^`|`$/g, '').replace(/\$\{number\}/g, '<number>').replace(/\$\{string\}/g, '<text>'))
+    )
     const definition = checker.getTypeAtLocation(
         fileOf(join(source, 'camera/controls.ts')).statements.flatMap(s =>
             ts.isVariableStatement(s) ? s.declarationList.declarations.filter(d => d.name.getText() === 'cameraControlDefinitions') : []
@@ -1257,7 +1303,7 @@ function settingSection(s: Setting): string {
         numeric
             ? `**Values** A number on the camera's own scale. \`getCapabilities().controls.${s.id}\` gives its \`range\` or \`allowedValues\` now.`
             : [
-                  `**Values** ${s.patterns.length ? `Patterns ${chips(s.patterns)}` : ''}${s.patterns.length && count ? ', and ' : ''}${count ? `${count} named value${count === 1 ? '' : 's'}` : ''}. A camera offers only some of them: \`getCapabilities().controls.${s.id}.allowedValues\` lists which, right now.`,
+                  `**Values** ${s.patterns.length ? `Pattern${s.patterns.length === 1 ? '' : 's'} ${chips(s.patterns)}` : ''}${s.patterns.length && count ? ', and ' : ''}${count ? `${count} named value${count === 1 ? '' : 's'}` : ''}. A camera offers only some of them: \`getCapabilities().controls.${s.id}.allowedValues\` lists which, right now.`,
                   ...(count ? [count > 12 ? [`<Accordion title="Every named value (${count})">`, chips(s.named), '</Accordion>'].join('\n\n') : chips(s.named)] : []),
               ].join('\n\n'),
         tables ? ['<Accordion title="How the names are chosen">', tables, '</Accordion>'].join('\n\n') : '',
@@ -1367,13 +1413,14 @@ function settingsPage(): string {
         return `| ${page ? `[${area}](${page})` : area} | ${inArea.map(s => `[${s.label}](#${settingAnchor(s.id)})`).join(' · ')} |`
     })
     return [
-        front('Settings reference', 'Every Slate setting id with its getter and setter, value type, every value it can take, other names, and the vendor properties behind it on Canon, Nikon and Sony.', 'Settings'),
+        front('Settings reference', 'Every Slate setting id with its getter and setter, value type, each value it takes, other names, and the vendor properties behind it on Canon, Nikon and Sony.', 'Settings'),
         `Every setting a camera can have, under one id and one spelling of its values on every brand. Read and write one with its typed getter and setter (\`get\` or \`set\` and the id: \`getIso\`, \`setIso\`), or with [\`setControl\`](${links.get('setControl')}) by id.`,
         "```typescript\n// Typed: only an Iso compiles.\nawait camera.setIso('ISO 800')\n// By id: for a UI that lists every setting.\nawait camera.setControl('iso', 'ISO 800')\n\nconst { controls } = await camera.getCapabilities()\nconsole.log(controls.iso?.value, controls.iso?.allowedValues)\n```",
         `A camera has only some of these settings, and offers only some values of each: \`getCapabilities().controls\` is what the connected camera has now, as a [\`CameraControlState\`](${links.get('CameraControlState')}) per id. A setter refuses a value the camera does not offer with [\`CameraRefusedError\`](${links.get('CameraRefusedError')}) before sending anything; a getter throws [\`CameraUnsupportedError\`](${links.get('CameraUnsupportedError')}) when the setting is absent or does not apply in the current mode.`,
         guideLine([['Settings and values', '/slate/getting_started/controls']]),
         ['| Area | Settings |', '| --- | --- |', ...rows].join('\n'),
-        ...settings.map(settingSection),
+        // Sections follow the table above, so the page's contents read area by area.
+        ...areas.flatMap(area => settings.filter(s => (functionality.get(s.id)?.category ?? 'Other') === area)).map(settingSection),
         '## Related',
         referenceCards(PAGE.settings),
         '',
@@ -1457,10 +1504,19 @@ function resolvedValues(symbol: ts.Symbol, declared: string): string {
     return [`<Accordion title="Every value (${literals.length}${patterns.length ? ', plus patterns' : ''})">`, ...(patterns.length ? [`Patterns: ${chips(patterns)}`] : []), chips(literals), '</Accordion>'].join('\n\n')
 }
 
+/** What a type is, said before a doc comment that opens with a caveat. */
+const typeLeads: Record<string, string> = {
+    TakeCameraState: "One camera's part in a take: its state, when it started and stopped, and its clips.",
+    CameraPower: "A camera's battery and power reading, as `readCameraPower` returns it.",
+    ExposureTime: 'A shutter speed as a duration in seconds, an angle in degrees, or a named mode.',
+    FocusResult: 'Whether `autofocus` confirmed focus.',
+}
+
 /** What a type is: its doc comment, else the setting it is the value of, else this file's note. */
 function typeDoc(name: string, symbol: ts.Symbol): string {
     const ofSetting = valueTypeSetting.get(name)
-    return docOf(symbol) || typeNotes[name] || (ofSetting && functionality.get(ofSetting.id)?.what) || ''
+    const doc = docOf(symbol) || typeNotes[name] || (ofSetting && functionality.get(ofSetting.id)?.what) || ''
+    return typeLeads[name] ? `${typeLeads[name]}${doc.startsWith('- ') ? '\n\n' : ' '}${doc}` : doc
 }
 
 function typeSection(name: string, symbol: ts.Symbol): string {
@@ -1508,8 +1564,14 @@ function typesPage(): string {
     const grouped = typeGroups.map(([title, pattern, intro]) => ({ title, pattern, intro, types: [] as typeof mainTypes }))
     for (const entry of mainTypes) grouped.find(g => g.pattern.test(pathOf(entry.symbol)))!.types.push(entry)
     const used = grouped.filter(g => g.types.length)
+    used.push({
+        title: 'Runtime',
+        pattern: /^runtime\//,
+        intro: 'What a host that shares cameras is written against. These are imported from `@darkgrade/slate/runtime`, not the main entry. [Host cameras for other processes](/slate/guides/runtime) shows them at work.',
+        types: runtimeTypes,
+    })
     const index = used.map(g => `| [${g.title}](#${slugOf(g.title)}) | ${g.types.map(t => `[\`${t.name}\`](#${t.name.toLowerCase()})`).join(' ')} |`)
-    for (const g of used) if (mainTypes.some(t => t.name.toLowerCase() === slugOf(g.title))) throw new Error(`The group ${g.title} would take a type's anchor`)
+    for (const g of used) if ([...mainTypes, ...runtimeTypes].some(t => t.name.toLowerCase() === slugOf(g.title))) throw new Error(`The group ${g.title} would take a type's anchor`)
     return [
         front('Types reference', 'Every type exported by @darkgrade/slate with its fields, their types and documentation: options, results, capabilities, setting values and workflow types.', 'Types'),
         `Every type you can import from \`@darkgrade/slate\`, as its source declares it. A field ending in \`?\` may be absent: Slate leaves out what a camera does not report, and never guesses it.`,
@@ -1568,6 +1630,8 @@ const fieldNotes: Record<string, string> = {
     code: 'The PTP response code the camera answered with.',
 }
 
+const publicErrorNames = ['CameraUnsupportedError', 'CameraRefusedError', 'CameraOutcomeUnknownError']
+
 function errorSection(name: string, symbol: ts.Symbol): string {
     const self = links.get(name)!
     const chain: { name: string; symbol?: ts.Symbol }[] = []
@@ -1589,7 +1653,7 @@ function errorSection(name: string, symbol: ts.Symbol): string {
     return [
         `## ${name}`,
         `<span className="label-meta">extends ${chain.map(c => c.name).join(' › ')}</span>`,
-        prose(docOf(symbol), self),
+        note && !publicErrorNames.includes(name) ? '' : prose(docOf(symbol), self),
         ...(note ? [`**When** ${inline(note.when, self)}`, `**What to do** ${inline(note.handle, self)}`] : []),
         ...fields,
         fieldBlock('ResponseField', { name: 'message', type: 'string', optional: false, doc: 'What happened, in words you can show a person.' }),
@@ -1671,13 +1735,60 @@ function errorsPage(): string {
 
 // -------------------------------------------------------------------------------- entry points
 
-/** One line about an export: its doc comment's first sentence, else what its declaration says. */
-function summaryOf(symbol: ts.Symbol): string {
+/**
+ * One line about an export whose doc comment is missing, or states a caveat before saying what the export is.
+ * Each line is what the source does, read from its body.
+ */
+const policy = DEFAULT_TRANSACTION_POLICY as Record<string, number>
+const exportNotes: Record<string, string> = {
+    analyseShot: "Measures a picture's exposure, focus detail and colour, optionally with a vision-model review of the subject, as a `ShotAnalysis`.",
+    describeShot: 'Reads `ShotMetrics` as words: exposure `balanced`, `bright` or `dark`; focus `detail-visible` or `soft`; colour `neutral`, `cast` or `unknown`.',
+    measureShot: 'Measures RGB pixels (three bytes each, `width` by `height`) into `ShotMetrics`.',
+    optimiseShot: 'Sets a shot up from a picture within a time budget: chooses among the values the camera offers, applies them through your callback and reports each change as a `ShotSetupReport`.',
+    chooseIso: 'The ISO among the values the camera offers that best corrects the analysed exposure; `undefined` when none applies or it is already set.',
+    subjectFocusVerified: 'Whether focus on the subject is verified: the camera confirmed focus, or a confident scene review saw the subject sharp. Edge contrast alone never counts.',
+    assessCameraPower: "Whether the battery lasts a planned recording with a reserve (5 minutes unless given), from the camera's own runtime estimate, never from the percentage.",
+    cameraControlContract: 'Each qualification setting from one read of the controls: whether it is present and writable, its value and its choices.',
+    qualifyCameraSetting: 'Writes one setting to a value the camera offers, reads it back and restores the original, also after a failed or ambiguous write. The caller owns the camera throughout.',
+    runBenchmark: "Reads a connected, idle camera's full advertised inventory and a bounded number of numeric property descriptors, and reports each check.",
+    configureSlateTelemetry: 'Sets the diagnostics client Slate reports to, or clears it with `undefined`. A browser application supplies its own persistent store this way.',
+    observeCameraEvents: 'Counts the events a protocol session delivers during an operation, by code and name.',
+    exposureSeconds: 'An exposure time in seconds. An angle needs `context.framesPerSecond`; a named value such as Bulb gives `undefined`.',
+    parseExposureTime: 'Reads text such as `1/250`, `0.5"`, `180°` or `bulb`, or an `ExposureTime` object, into an `ExposureTime`. Throws on input it cannot read.',
+    resolveCameraControl: 'The setting id for a name or alias, ignoring case, spaces, hyphens and underscores; `undefined` when none matches.',
+    isValidatedModel: 'Whether a model name is in `validatedCameraModels`, ignoring case and extra spaces.',
+    isVerifiedFeature: 'Whether a vendor feature is confirmed on that model in `verifiedFeatureModels`.',
+    DEFAULT_TRANSACTION_POLICY: `The \`TransactionPolicy\` a camera uses unless told otherwise: ${policy.timeoutMilliseconds! / 1000} s per phase, up to ${policy.deviceBusyRetries} DeviceBusy retries within ${policy.deviceBusyBudgetMilliseconds! / 1000} s.`,
+    FocusResult: 'Whether `autofocus` confirmed focus: `acquired`, `not-acquired` or `unknown`.',
+    CameraEventName: 'The events `on` delivers: `settingsChanged` and `mediaAdded`.',
+    CameraPower: "A camera's battery and power reading, as `readCameraPower` returns it.",
+    TakeCameraState: "One camera's part in a take: its state, when it started and stopped, and its clips.",
+    ExposureTime: 'A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`).',
+    HardwareBusyError: 'Another operation or process holds the camera. Carries `status` (409), `code` (`HARDWARE_BUSY`) and `retryAfterMilliseconds`.',
+    TelemetryError: 'The collector refuses a request: `status` is the HTTP status to answer with, `retryAfterSeconds` when to try again.',
+    InvalidMatrixCursor: 'A page of the Matrix export was asked for with a cursor the collector cannot read.',
+    MatrixExportChanged: 'The Matrix export changed or expired between pages: restart the synchronisation from its first page.',
+}
+
+/** What is written about an export: this file's note, else its doc comment's first sentence. Empty when nothing is. */
+function describedOf(symbol: ts.Symbol): string {
+    if (exportNotes[symbol.name]) return exportNotes[symbol.name]!
+    // A setting's value type without a doc comment is described by its setting, as on the types page.
+    const ofSetting = !docOf(symbol) && valueTypeSetting.get(symbol.name)
+    const what = ofSetting && mainTypes.some(e => e.symbol === symbol) ? functionality.get(ofSetting.id)?.what : undefined
+    if (what) return sentence(what)
     const doc = sentence(docOf(symbol))
     // What an export does to data is the privacy policy's to say, not a table cell's: such a line gives way to the signature.
     if (doc && !/sanitiz|never retain|\blocal\b|credential|encrypt/i.test(doc)) return doc
     if (errorNotes[symbol.name]) return sentence(errorNotes[symbol.name]!.when)
-    if (typeNotes[symbol.name] && mainTypes.some(e => e.symbol === symbol)) return sentence(typeNotes[symbol.name]!.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
+    if (typeNotes[symbol.name] && [...mainTypes, ...runtimeTypes].some(e => e.symbol === symbol)) return sentence(typeNotes[symbol.name]!.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
+    return ''
+}
+
+/** One line about an export: what is written about it, else what its declaration says. */
+function summaryOf(symbol: ts.Symbol): string {
+    const described = describedOf(symbol)
+    if (described) return described
     const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0]
     if (!declaration) return ''
     /** The first few keys of an object, when its type is too long to show whole. */
@@ -1731,6 +1842,17 @@ function summaryOf(symbol: ts.Symbol): string {
     }
     if (ts.isEnumDeclaration(declaration)) return `An enum: ${declaration.members.slice(0, 4).map(m => `\`${m.name.getText()}\``).join(', ')}${declaration.members.length > 4 ? ', …' : ''}.`
     return ''
+}
+
+/** The type pages of the PTP reference, by the name each heading documents. */
+const protocolTypes = new Map<string, string>()
+for (const page of ['codec', 'datatype', 'event', 'format', 'operation', 'parameter', 'property', 'response', 'type-helpers']) {
+    const path = join(docs, 'slate/ptp-reference/types', `${page}.mdx`)
+    if (!existsSync(path)) continue
+    for (const line of readFileSync(path, 'utf8').split('\n')) {
+        const name = /^## (\w+)$/.exec(line)?.[1]
+        if (name && !protocolTypes.has(name)) protocolTypes.set(name, `/slate/ptp-reference/types/${page}#${name.toLowerCase()}`)
+    }
 }
 
 /** The guide that shows an entry point at work. */
@@ -1800,19 +1922,28 @@ function entrySection(entry: Entry): string {
         ['Constants', ['const', 'enum', 'namespace']],
         ['Types', ['interface', 'type', 'unknown']],
     ]
-    const row = (e: { name: string; symbol: ts.Symbol }) => {
-        const href = main.some(m => m.name === e.name && m.symbol === e.symbol) || path === '.' ? links.get(e.name) : undefined
+    const named = (e: { name: string; symbol: ts.Symbol }, withProtocol = false) => {
+        const documented = [...main, ...runtimeTypes].some(m => m.name === e.name && m.symbol === e.symbol) || path === '.'
+        const href = (documented ? links.get(e.name) : undefined) ?? (withProtocol && /^ptp\//.test(pathOf(e.symbol)) ? protocolTypes.get(e.name) : undefined)
         const variable = e.symbol.valueDeclaration
         const arrow = kindOf(e.symbol) === 'const' && variable && ts.isVariableDeclaration(variable) && variable.initializer && ts.isArrowFunction(variable.initializer)
         const label = `${e.name}${kindOf(e.symbol) === 'function' || arrow ? '()' : ''}`
-        return `| ${href ? `[\`${label}\`](${href})` : code(label)} | ${cell(inline(summaryOf(e.symbol)))} |`
+        return href ? `[\`${label}\`](${href})` : code(label)
     }
+    const row = (e: { name: string; symbol: ts.Symbol }) => `| ${named(e)} | ${cell(inline(describedOf(e.symbol)))} |`
+    // The tables hold the exports something is written about; the rest are named in one line under them.
+    const bare = exported.filter(e => !describedOf(e.symbol))
+    const folded = exported.length > 30
     const tables = kinds.flatMap(([title, list]) => {
-        const rows = exported.filter(e => list.includes(kindOf(e.symbol)))
+        const rows = exported.filter(e => list.includes(kindOf(e.symbol)) && !bare.includes(e))
         if (!rows.length) return []
         const table = ['| Export | What it is |', '| --- | --- |', ...rows.map(row)].join('\n')
-        return [rows.length > 12 || exported.length > 30 ? [`<Accordion title="${title} (${rows.length})">`, table, '</Accordion>'].join('\n\n') : [`**${title}**`, table].join('\n\n')]
+        return [rows.length > 12 || folded ? [`<Accordion title="${title} (${rows.length})">`, table, '</Accordion>'].join('\n\n') : [`**${title}**`, table].join('\n\n')]
     })
+    if (bare.length) {
+        const names = bare.map(e => named(e, true)).join(' ')
+        tables.push(bare.length > 12 || folded ? [`<Accordion title="Also exported (${bare.length})">`, names, '</Accordion>'].join('\n\n') : `Also exported: ${names}`)
+    }
     const first = exported.find(e => ['class', 'function'].includes(kindOf(e.symbol)))?.name ?? exported[0]?.name
     const example = entryExamples[path!] ?? (first ? `import { ${first} } from '${name}'` : '')
     for (const imported of /\{ ([^}]+) \} from '([^']+)'/.exec(example.split('\n').find(l => l.includes(`'${name}'`)) ?? '')?.[1]?.split(', ') ?? [])

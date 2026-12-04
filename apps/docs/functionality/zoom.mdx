@@ -6,7 +6,7 @@ description: "Zoom a power-zoom lens to a focal length or like a zoom rocker, di
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Zoom a power-zoom lens to a focal length or like a zoom rocker, and set digital zoom and stabilisation. Zooming needs a power-zoom lens: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for whether zoom is available.
+Zooming needs a [power-zoom lens](/overview/glossary#power-zoom): see [what the camera can do](/functionality/connection#what-the-camera-can-do) for whether zoom is available. Digital zoom and stabilisation are settings, set like any other.
 
 Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
 
@@ -95,7 +95,7 @@ await camera.stopZoom()
 <Accordion title="Inputs">
 
 - **`direction`** · `in` `out` · required<br/>`in` zooms towards telephoto, `out` towards wide.
-- **`speed`** · `medium` `slow` `fast` · required<br/>How fast to zoom.
+- **`speed`** · `slow` `medium` `fast` · required<br/>How fast to zoom.
 
 </Accordion>
 

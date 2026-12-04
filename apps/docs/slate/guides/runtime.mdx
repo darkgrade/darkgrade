@@ -33,12 +33,12 @@ console.log(reply.result)
 | Piece | Job |
 | ----- | --- |
 | `CameraRuntime` | Runs operations by name on the cameras your provider holds, one at a time per camera. |
-| `CameraProvider` | The object you write: it hands the runtime a `Camera` for an identity, and decides what is allowed. |
-| `createCameraMcpServer` | Serves a runtime, or any `CameraClient`, as the [`camera_` MCP tools](/ai/tools). |
+| [`CameraProvider`](/slate/reference/types#cameraprovider) | The object you write: it hands the runtime a `Camera` for an identity, and decides what is allowed. |
+| `createCameraMcpServer` | Serves a runtime, or any [`CameraClient`](/slate/reference/types#cameraclient), as the [`camera_` MCP tools](/ai/tools). |
 | `HttpCameraClient` | A `CameraClient` that calls a runtime in another process over HTTP. |
 | `HardwareCoordinator` | Leases, so separate processes on one computer don't open the same camera. |
 
-`createCameraMcpServer` comes from `@darkgrade/slate/runtime/mcp` and `HardwareCoordinator` from `@darkgrade/slate/runtime/ownership`. The rest come from `@darkgrade/slate/runtime`.
+`createCameraMcpServer` comes from [`@darkgrade/slate/runtime/mcp`](/slate/reference/entry-points#darkgradeslateruntimemcp) and `HardwareCoordinator` from [`@darkgrade/slate/runtime/ownership`](/slate/reference/entry-points#darkgradeslateruntimeownership). The rest come from [`@darkgrade/slate/runtime`](/slate/reference/entry-points#darkgradeslateruntime).
 
 `CameraRuntime` and `HttpCameraClient` both implement `CameraClient`, so code written against that interface doesn't care whether the camera is in this process or another:
 
@@ -63,7 +63,7 @@ The provider is the only part that knows where cameras come from. The runtime ca
 | `discover()` | The attached cameras. Usually [`Camera.discover()`](/slate/getting_started/camera#cameradiscover). |
 | `camera(identity)` | The `Camera` you hold for this identity, connected or ready for `connect()`. Called when the call's turn comes up, so you can have replaced the camera meanwhile. |
 | `assertAllowed(identity, operation)` | Throw to refuse an operation right now, for example [`HardwareBusyError`](#a-busy-camera) during a recording. Return to allow it. |
-| `saveFile(identity, file)` | Optional. Keep a returned file (a photo, a download) and return its path, which the reply then carries. |
+| `saveFile(identity, file)` | Optional. Keep a returned [`OperationFile`](/slate/reference/types#operationfile) (a photo, a download) and return its path, which the reply then carries. |
 | `benchmark(identity)` | Optional. Run [`runBenchmark`](/slate/guides/telemetry#benchmark-a-camera), for hosts that offer it. |
 
 The *identity* is any non-empty string you choose: `'main'`, a serial number, a rig position. Callers pass it as the first argument of every call.
@@ -109,7 +109,7 @@ runtime.operation(
 ): Promise<OperationReply>
 ```
 
-`name` is a [`Camera`](/slate/getting_started/camera) method name (`'takePhoto'`, `'setIso'`, `'getCapabilities'`), and `input` holds its arguments by name. Both are checked when you call, before the call queues, so a bad call never reaches the camera:
+`name` is a [`Camera`](/slate/getting_started/camera) method name (`'takePhoto'`, `'setIso'`, `'getCapabilities'`), and `input`, an [`OperationInput`](/slate/reference/types#operationinput), holds its arguments by name. Both are checked when you call, before the call queues, so a bad call never reaches the camera:
 
 - An unknown operation rejects with `Unknown camera operation <name>`.
 - An unknown input, a missing required input or a wrong type rejects with `OperationInputError`.
@@ -120,7 +120,7 @@ await runtime.operation('main', 'zoomTo', { focalLengthMillimetres: 50 })
 const { result } = await runtime.operation('main', 'getCapabilities')
 ```
 
-`surfaceOperations()` lists every operation with its inputs, so you can build a UI or validate a request without hard-coding the list:
+`surfaceOperations()` lists every operation as a [`SurfaceOperation`](/slate/reference/types#surfaceoperation) with its inputs, so you can build a UI or validate a request without hard-coding the list:
 
 ```typescript
 import { surfaceOperations } from '@darkgrade/slate/runtime'
@@ -150,7 +150,7 @@ await runtime.runExclusive('main', async () => {
 
 ### Replies and files
 
-An `OperationReply` is JSON. Any bytes the method returned (a photo, a live-view frame, a preview, a download) are moved out into `files`, and `{ file, bytes }` is left in their place in `result`.
+An [`OperationReply`](/slate/reference/types#operationreply) is JSON. Any bytes the method returned (a photo, a live-view frame, a preview, a download) are moved out into `files`, and `{ file, bytes }` is left in their place in `result`.
 
 | Field | Contents |
 | ----- | -------- |
@@ -261,7 +261,7 @@ await coordinator.run('camera:main', 'Nightly timelapse', async () => {
 
 A lease lasts 45 seconds and is renewed every 10 while it is held, so a process that dies stops renewing and its lease lapses.
 
-You supply the store by implementing four methods:
+You supply the store by implementing the four methods of [`OwnershipStore`](/slate/reference/types#ownershipstore):
 
 ```typescript
 interface OwnershipStore {
@@ -284,7 +284,7 @@ interface OwnershipStore {
 
 ## In a browser
 
-`@darkgrade/slate/runtime/browser` has `CameraRuntime`, `HttpCameraClient`, `HardwareBusyError` and `surfaceOperations` without any Node.js imports, so a web page can call a host with `HttpCameraClient`. Bundlers that honour the `browser` condition pick it automatically for `@darkgrade/slate/runtime`. `HardwareCoordinator` needs Node.js and is not in the browser entry.
+[`@darkgrade/slate/runtime/browser`](/slate/reference/entry-points#darkgradeslateruntimebrowser) has `CameraRuntime`, `HttpCameraClient`, `HardwareBusyError` and `surfaceOperations` without any Node.js imports, so a web page can call a host with `HttpCameraClient`. Bundlers that honour the `browser` condition pick it automatically for `@darkgrade/slate/runtime`. `HardwareCoordinator` needs Node.js and is not in the browser entry.
 
 <CardGroup cols={2}>
   <Card title="Serve the tools yourself" icon="sparkles" href="/ai/server">

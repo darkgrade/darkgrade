@@ -31,7 +31,7 @@ Terms are in alphabetical order. Each entry ends with the page that covers it.
 | <b id="diagnostic-id">Diagnostic ID</b> | A random ID for Darkgrade on your computer. Quote it when you report a problem. See [Get help](/overview/help#what-to-include). |
 | <b id="digital-zoom">Digital zoom</b> | Zooming past the lens by enlarging the picture inside the camera. See [Digital zoom](/functionality/zoom#digital-zoom). |
 | <b id="drive-mode">Drive mode</b> | What one press of the shutter does: one photo, a [burst](#burst), a self-timer or a [bracket](#bracket). See [Drive mode](/functionality/photos#drive-mode). |
-| <b id="driver">Driver</b> | The part of [Slate](#slate) that speaks one brand's commands. Slate has one each for Sony, Canon and Nikon, and picks it when it connects. See [How it works](/overview/how-it-works#your-camera-speaks-ptp). |
+| <b id="driver">Driver</b> | The part of [Slate](#slate) that speaks one brand's commands. Slate has one each for Sony, Canon and Nikon and a standard one for other brands, and picks it when it connects. See [How it works](/overview/how-it-works#your-camera-speaks-ptp). |
 | <b id="event">Event</b> | The camera telling the computer that something changed: a setting moved, or a new file is on the card. See [Events](/functionality/connection#events). |
 | <b id="expected-to-work">Expected to work</b> | A Sony, Canon or Nikon camera that uses the same [driver](#driver) as the [verified cameras](#verified-camera), but that Darkgrade has not tested. See [Expected to work](/slate/getting_started/camera-compatibility#expected-to-work). |
 | <b id="exposure">Exposure</b> | How bright the picture is. [Shutter speed](#shutter-speed), [aperture](#aperture) and [ISO](#iso) set it together. See [Exposure](/functionality/exposure). |
@@ -41,6 +41,7 @@ Terms are in alphabetical order. Each entry ends with the page that covers it.
 | <b id="focal-length">Focal length</b> | How far a lens is zoomed, in millimetres: 24 mm is wide, 200 mm is long. See [Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length). |
 | <b id="focus-area">Focus area</b> | Where in the frame autofocus looks: the whole frame, a zone or a spot. See [Focus area](/functionality/focus#focus-area). |
 | <b id="focus-frame">Focus frame</b> | A box the camera draws where it is focusing or where it found a face or subject. Live view returns them with the picture. See [Read a live-view frame](/functionality/live-view#read-a-live-view-frame). |
+| <b id="focus-mode">Focus mode</b> | How the camera focuses: once and lock (AF-S), keep following the subject (AF-C), or by hand (MF). See [Focus mode](/functionality/focus#focus-mode). |
 | <b id="focus-peaking">Focus peaking</b> | Outlines drawn over the sharpest edges of the live picture, to show what is in focus. In Studio. See [Zebras and focus peaking](/studio/live-view#zebras-and-focus-peaking). |
 | <b id="focus-point">Focus point</b> | The place in the picture you ask the camera to focus on, given as x and y from 0 to 1, measured from the top-left corner. See [Focus on a point](/functionality/focus#focus-on-a-point). |
 | <b id="frame-rate">Frame rate</b> | How many frames of video the camera records each second, such as `24p` or `60p`. See [Frame rate](/functionality/video#frame-rate). |
@@ -85,7 +86,7 @@ Terms are in alphabetical order. Each entry ends with the page that covers it.
 | <b id="scope">Scope</b> | A graph that measures the live picture: a [histogram](#histogram), a [waveform](#waveform) or a [vectorscope](#vectorscope). In Studio. See [Scopes](/studio/live-view#scopes). |
 | <b id="session">Session</b> | An open connection between one program and one camera. Over USB only one program can hold a camera at a time. See [Sessions](/slate/getting_started/what-is-ptp#sessions). |
 | <b id="setting">Setting</b> | One thing you can set on the camera, such as ISO or white balance. Each has one name and one spelling per value on every brand. See [Set any setting](/functionality/connection#set-any-setting). |
-| <b id="shutter-angle">Shutter angle</b> | Shutter speed written in degrees, as cinema cameras do: `180°` exposes each frame for half the time between frames. See [Shutter speed and shutter angle](/slate/getting_started/controls#shutter-speed-and-shutter-angle). |
+| <b id="shutter-angle">Shutter angle</b> | Shutter speed written in degrees, as cinema cameras do: `180°` exposes each frame for half the time between frames. See [Shutter speed](/functionality/exposure#shutter-speed). |
 | <b id="shutter-speed">Shutter speed</b> | How long the sensor is exposed for each photo or frame, such as `1/250` of a second. Shorter freezes motion and darkens the picture. See [Shutter speed](/functionality/exposure#shutter-speed). |
 | <b id="slate">Slate</b> | The TypeScript library that talks to the camera, for developers. Studio, MCP and the CLI are built on it. See [Slate quickstart](/slate/getting_started/quickstart). |
 | <b id="stabilisation">Stabilisation</b> | Steadies the picture against camera shake, in the lens, in the body or both. See [Image stabilisation](/functionality/zoom#image-stabilisation). |
@@ -98,10 +99,13 @@ Terms are in alphabetical order. Each entry ends with the page that covers it.
 
 | Term | Meaning |
 | --- | --- |
-| <b id="take">Take</b> | One video recording, from start to stop. A take leaves a [clip](#clip) on the card of each camera that recorded it. See [Record video](/functionality/video#start-recording). |
+| <b id="take">Take</b> | One video recording, from start to stop. A take leaves a [clip](#clip) on the card of each camera that recorded it. See [Start recording](/functionality/video#start-recording). |
+| <b id="telemetry">Telemetry</b> | The name of the CLI commands and the Slate module for the camera benchmark and diagnostics sharing. The benchmark writes a [camera profile](#camera-profile). See [Benchmark and diagnostics sharing](/cli/telemetry). |
 | <b id="tethering">Tethering</b> | Shooting with the camera connected to a computer, which controls it and receives each photo as it is taken. See [Take a photo](/functionality/photos#take-a-photo). |
 | <b id="tool">Tool</b> | One action an [AI app](#ai-app) can call over [MCP](#mcp). Darkgrade has a tool for every camera operation, such as `camera_take_photo`. See [Tool reference](/ai/tools). |
-| <b id="unconfirmed">Unconfirmed</b> | A command was sent but the camera did not confirm the result. Darkgrade never sends it again by itself, so a photo is never taken twice by accident. Check the camera before you retry. See [Results and safety](/ai/results#when-a-tool-fails). |
+| <b id="transaction">Transaction</b> | In [PTP](#ptp), one [operation](#operation) and everything that answers it: the command, optional data, and the camera's response. See [Transactions](/slate/getting_started/what-is-ptp#transactions). |
+| <b id="transport">Transport</b> | The link [Slate](#slate) reaches a camera over: USB, or a network with [PTP/IP](#ptp-ip). See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip). |
+| <b id="unconfirmed">Unconfirmed</b> | A command was sent but the camera did not confirm the result. Darkgrade never sends it again by itself, so a photo is never taken twice by accident. Check the camera before you retry. See [When a tool fails](/ai/results#when-a-tool-fails). |
 | <b id="vectorscope">Vectorscope</b> | A graph of the picture's colours and how strong they are. It shows a colour cast. One of Studio's [scopes](#scope). See [Scopes](/studio/live-view#scopes). |
 | <b id="vendor-extension">Vendor extension</b> | The operations, properties and events a camera maker adds to standard [PTP](#ptp) for live view, focus, video and most settings. They differ on every brand. See [Vendor extensions](/slate/getting_started/what-is-ptp#vendor-extensions). |
 | <b id="verified-camera">Verified camera</b> | One of the six cameras Darkgrade runs on its own test benches. See [Verified cameras](/slate/getting_started/camera-compatibility#verified-cameras). |

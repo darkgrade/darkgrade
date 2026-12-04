@@ -48,17 +48,17 @@ Studio holds the camera itself, so its server leaves out `camera_discover`, `cam
 | `camera_nudge_focus` | [Nudge manual focus](/functionality/focus#nudge-manual-focus). Step focus nearer or farther.<br/>Takes `direction: "near" \| "far"`, `size: "small" \| "medium" \| "large"` |
 | `camera_get_focus_mode`<br/>`camera_set_focus_mode` | Read or set [Focus mode](/functionality/focus#focus-mode).<br/>Set takes `value: string` |
 | `camera_get_focus_area`<br/>`camera_set_focus_area` | Read or set [Focus area](/functionality/focus#focus-area).<br/>Set takes `value: string` |
-| `camera_get_subject_detection`<br/>`camera_set_subject_detection` | Read or set [Subject detection](/functionality/focus#subject-detection).<br/>Set takes `value: "Off" \| "On"` |
+| `camera_get_subject_detection`<br/>`camera_set_subject_detection` | Read or set [Subject detection](/functionality/focus#subject-detection).<br/>Set takes `value: "On" \| "Off"` |
 | `camera_get_detection_subject`<br/>`camera_set_detection_subject` | Read or set [Detection subject](/functionality/focus#detection-subject).<br/>Set takes `value: string` |
 | `camera_get_eye_selection`<br/>`camera_set_eye_selection` | Read or set [Eye selection](/functionality/focus#eye-selection).<br/>Set takes `value: "Auto" \| "Off" \| "Right" \| "Left"` |
-| `camera_get_continuous_autofocus`<br/>`camera_set_continuous_autofocus` | Read or set [Continuous AF](/functionality/focus#continuous-af).<br/>Set takes `value: "Off" \| "On"` |
+| `camera_get_continuous_autofocus`<br/>`camera_set_continuous_autofocus` | Read or set [Continuous AF](/functionality/focus#continuous-af).<br/>Set takes `value: "On" \| "Off"` |
 
 ## Zoom and stabilisation
 
 | Tool | Does |
 | --- | --- |
 | `camera_zoom_to` | [Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length). Go to 35 mm, for example.<br/>Takes `focalLengthMillimetres: number` |
-| `camera_start_zoom` | [Start zooming](/functionality/zoom#start-zooming). Zoom in or out until stopped.<br/>Takes `direction: "in" \| "out"`, `speed: "medium" \| "slow" \| "fast"` |
+| `camera_start_zoom` | [Start zooming](/functionality/zoom#start-zooming). Zoom in or out until stopped.<br/>Takes `direction: "in" \| "out"`, `speed: "slow" \| "medium" \| "fast"` |
 | `camera_stop_zoom` | [Stop zooming](/functionality/zoom#stop-zooming). Stop the zoom. |
 | `camera_get_digital_zoom`<br/>`camera_set_digital_zoom` | Read or set [Digital zoom](/functionality/zoom#digital-zoom).<br/>Set takes `value: string` |
 | `camera_get_image_stabilization`<br/>`camera_set_image_stabilization` | Read or set [Image stabilisation](/functionality/zoom#image-stabilisation).<br/>Set takes `value: string` |
@@ -82,7 +82,7 @@ Studio holds the camera itself, so its server leaves out `camera_discover`, `cam
 | Tool | Does |
 | --- | --- |
 | `camera_get_live_view_frame` | [Read a live-view frame](/functionality/live-view#read-a-live-view-frame). The current picture, as a JPEG.<br/>Takes `overlay?: boolean` |
-| `camera_get_live_view_quality`<br/>`camera_set_live_view_quality` | Read or set [Live-view quality](/functionality/live-view#live-view-quality).<br/>Set takes `value: "Medium" \| "Low" \| "High"` |
+| `camera_get_live_view_quality`<br/>`camera_set_live_view_quality` | Read or set [Live-view quality](/functionality/live-view#live-view-quality).<br/>Set takes `value: "Low" \| "Medium" \| "High"` |
 
 ## Video
 
@@ -95,7 +95,7 @@ Studio holds the camera itself, so its server leaves out `camera_discover`, `cam
 | `camera_get_video_format`<br/>`camera_set_video_format` | Read or set [Video format](/functionality/video#video-format).<br/>Set takes `value: string` |
 | `camera_get_video_quality`<br/>`camera_set_video_quality` | Read or set [Video quality](/functionality/video#video-quality).<br/>Set takes `value: string` |
 | `camera_get_frame_rate`<br/>`camera_set_frame_rate` | Read or set [Frame rate](/functionality/video#frame-rate).<br/>Set takes `value: string` |
-| `camera_get_audio_recording`<br/>`camera_set_audio_recording` | Read or set [Audio recording](/functionality/video#audio-recording).<br/>Set takes `value: "Off" \| "On" \| "On (manual level)"` |
+| `camera_get_audio_recording`<br/>`camera_set_audio_recording` | Read or set [Audio recording](/functionality/video#audio-recording).<br/>Set takes `value: "On" \| "Off" \| "On (manual level)"` |
 | `camera_get_audio_level`<br/>`camera_set_audio_level` | Read or set [Audio level](/functionality/video#audio-level).<br/>Set takes `value: number` |
 
 ## Colour and look

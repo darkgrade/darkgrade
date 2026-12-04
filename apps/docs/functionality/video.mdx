@@ -90,7 +90,7 @@ const clip = await camera.stopRecording()
 
 Slate returns a [`Clip`](/slate/reference/types#clip). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
-- **`mediaId`** · `string`<br/>The clip's id on the card, the same one the file list gives it.
+- **`mediaId`** · `string`<br/>The clip's id on the card, the same one [the file list](/functionality/media#list-photos-and-clips) gives it.
 - **`name`** · `string`<br/>The file name on the card, such as `C0001.MP4`.
 - **`sizeBytes`** · `number` · optional<br/>The size of the clip, in bytes; left out when the camera cannot state it (over 4 GiB).
 

@@ -244,11 +244,11 @@ All five fields are required; the user name, password and fingerprint must be pr
 ## Limits
 
 - **One camera per transport, one transaction at a time.** Slate queues your calls; don't share a transport between two `Camera` objects.
-- **`Camera.discover()` lists USB cameras only.** Over a network you supply the address, or use Nikon discovery.
+- **[`Camera.discover()`](/slate/getting_started/camera#cameradiscover) lists USB cameras only.** Over a network you supply the address, or use Nikon discovery.
 - **A failed transaction closes the connection.** After a timeout or a malformed packet, Slate closes both PTP/IP channels so a late reply can't be read as the answer to a later command. Call `connect()` again.
-- **A network failure is a plain `Error`.** A timeout or a closed socket in `IPTransport` is not a [`PTPError`](/slate/reference/errors#ptperror). `connect()` rethrows it as it is; other methods rethrow it or carry it as the `cause` of a `CameraOutcomeUnknownError`. Either way the connection is closed.
+- **A network failure is a plain `Error`.** A timeout or a closed socket in `IPTransport` is not a [`PTPError`](/slate/reference/errors#ptperror). `connect()` rethrows it as it is; other methods rethrow it or carry it as the `cause` of a [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror). Either way the connection is closed.
 - **A slow reply needs a longer `timeout`.** The limit covers each reply in full, including its data.
-- **`recover()` can only try a fresh session.** Its USB resets don't apply over a network.
+- **[`recover()`](/slate/getting_started/camera#recover) can only try a fresh session.** Its USB resets don't apply over a network.
 
 ## Troubleshooting
 

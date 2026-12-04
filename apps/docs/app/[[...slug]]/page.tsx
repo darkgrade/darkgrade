@@ -173,7 +173,7 @@ export default async function DocPage({ params }: Params) {
                             generated={generatedFrom(page.path)}
                         />
                         {(prev || next) && (
-                            <div id="pagination" className="grid grid-cols-2 gap-4">
+                            <div id="pagination" className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
                                 <Neighbour path={prev} label="Previous" />
                                 <Neighbour path={next} label="Next" />
                             </div>

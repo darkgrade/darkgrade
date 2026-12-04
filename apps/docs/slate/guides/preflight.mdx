@@ -17,7 +17,7 @@ Before a long take or an unattended job, find out what would stop it: a battery 
 
 ## Battery
 
-`assessCameraPower` turns a battery reading and a planned recording length into `pass`, `warn` or `fail`, with a sentence that says why.
+`assessCameraPower` turns a battery reading (a [`CameraPower`](/slate/reference/types#camerapower)) and a planned recording length into `pass`, `warn` or `fail`, with a sentence that says why.
 
 ```typescript
 import {
@@ -57,13 +57,13 @@ assessCameraPower(
 ): CameraPowerAssessment
 ```
 
-The result has `status`, `summary`, `reserveMinutes`, and `runtimeVerified`: `true` only when the camera's own minutes-remaining estimate covers the plan and the reserve.
+The result, a [`CameraPowerAssessment`](/slate/reference/types#camerapowerassessment), has `status`, `summary`, `reserveMinutes`, and `runtimeVerified`: `true` only when the camera's own minutes-remaining estimate covers the plan and the reserve.
 
 | Status | When |
 | ------ | ---- |
 | `pass` | The camera estimates at least `plannedMinutes + reserveMinutes` remaining, and the battery is not low. |
-| `warn` | The estimate covers the plan but not the reserve. Or the camera reports no estimate: a percentage or a level alone never passes. Or the reading is missing, has `lastRefreshError`, or is more than two minutes old. Or the camera is on DC or PoE power with a backup battery that is absent or at 25% or below. |
-| `fail` | The estimate is shorter than the plan, the battery is at 10% or below, or the camera reports it low or empty. A low battery fails even when the estimate covers the plan. |
+| `warn` | The estimate covers the plan but not the reserve. Or the camera reports no estimate: a percentage or a level alone never passes. Or the reading is missing, has `lastRefreshError`, or is more than two minutes old. Or the camera is on DC or PoE power with a backup battery that is absent, low, or at 25% or below. |
+| `fail` | The estimate is shorter than the plan, the battery is at 10% or below, or the camera reports it low or empty. A low battery fails even when the estimate covers the plan, except on DC or PoE power, where it warns. |
 
 <Note>
 Runtime is never worked out from the percentage. Only a minutes-remaining figure from the camera counts, and [`getBattery()`](/slate/getting_started/camera#getbattery) returns one only on cameras that report it.

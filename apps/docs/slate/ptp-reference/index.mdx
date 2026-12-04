@@ -23,6 +23,8 @@ You do not need this reference to use Slate: `Camera` covers every supported ope
 | **Leica** | [2 operations](/slate/ptp-reference/vendors/leica/leica-operation-definitions) |
 | **Sigma** | [5 operations](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions) |
 
+Slate has drivers for Sony, Canon and Nikon. For Fujifilm, Panasonic, Olympus, Leica and Sigma, these are the codes Slate knows by name: a camera from any other brand opens with the standard PTP driver, which sends none of them. See [Other brands](/slate/getting_started/camera-compatibility#other-brands).
+
 Also: [Datatypes](/slate/ptp-reference/datatype-definitions) · [Vendor IDs](/slate/ptp-reference/vendor-ids) · [Datasets](#datasets) · [Types](#types)
 
 Each kind of code has its own range, so a code's first digit usually says what it is:
@@ -106,8 +108,8 @@ A dataset is a structured block of bytes in an operation's data phase. Slate dec
 | [`CanonMovieRecordValue`](/slate/ptp-reference/datasets/vendors/canon/canon-movie-record-dataset) | [`CanonMovieRecord`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e) |
 | [`SonyExtendedDeviceInfo`](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset) | [`SDIO_GetExtDeviceInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202) |
 | [`SonyDevicePropDesc`](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) | [`SDIO_GetAllExtDevicePropInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [`SDIO_GetExtDevicePropValue`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251) |
-| [`Sony LiveViewDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset) |  |
-| [`Sony OsdImageDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset) |  |
+| [`Sony LiveViewDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset) | [`GetObject`](/slate/ptp-reference/operation-definitions#getobject-0x1009) |
+| [`Sony OsdImageDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset) | [`SDIO_GetOsdImage`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getosdimage-0x9238) |
 | [`NikonQueuedEvent`](/slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset) | [`GetEvent`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7) |
 | [`NikonLiveViewDataset`](/slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset) | [`GetLiveViewImageEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428) |
 

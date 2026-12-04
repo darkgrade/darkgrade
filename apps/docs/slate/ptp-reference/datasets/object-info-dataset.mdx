@@ -15,27 +15,27 @@ Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `ObjectInfo
 
 | Field | Type |
 | --- | --- |
-| [`storageID`](/slate/ptp-reference#storageid) | `number`<br />On the wire: `uint32`. |
-| [`objectFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: `uint16`. |
+| [`storageID`](/slate/ptp-reference#storageid) | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| [`objectFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `objectFormatDecoded` | `string`<br />Added by Slate. |
-| `protectionStatus` | `number`<br />On the wire: `uint16`. |
-| `objectCompressedSize` | `number`<br />On the wire: `uint32`. |
-| [`thumbFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: `uint16`. |
+| `protectionStatus` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `objectCompressedSize` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| [`thumbFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `thumbFormatDecoded` | `string`<br />Added by Slate. |
-| `thumbCompressedSize` | `number`<br />On the wire: `uint32`. |
-| `thumbPixWidth` | `number`<br />On the wire: `uint32`. |
-| `thumbPixHeight` | `number`<br />On the wire: `uint32`. |
-| `imagePixWidth` | `number`<br />On the wire: `uint32`. |
-| `imagePixHeight` | `number`<br />On the wire: `uint32`. |
-| `imageBitDepth` | `number`<br />On the wire: `uint32`. |
-| [`parentObject`](/slate/ptp-reference#objecthandle) | `number`<br />On the wire: `uint32`. |
-| `associationType` | `number`<br />On the wire: `uint16`. |
-| `associationDesc` | `number`<br />On the wire: `uint32`. |
-| `sequenceNumber` | `number`<br />On the wire: `uint32`. |
-| `filename` | `string`<br />On the wire: `string`. |
-| `captureDate` | `string`<br />On the wire: `string`. |
-| `modificationDate` | `string`<br />On the wire: `string`. |
-| `keywords` | `string`<br />On the wire: `string`. |
+| `thumbCompressedSize` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `thumbPixWidth` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `thumbPixHeight` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `imagePixWidth` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `imagePixHeight` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `imageBitDepth` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| [`parentObject`](/slate/ptp-reference#objecthandle) | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `associationType` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `associationDesc` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `sequenceNumber` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `filename` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `captureDate` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `modificationDate` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `keywords` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
 
 ## Codec
 

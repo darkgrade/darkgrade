@@ -101,6 +101,29 @@ function breakCode(node: ReactNode): ReactNode {
     })
 }
 
+/** A short name in a sentence (`--scope user`, `get-info`) stays on one line: a break after its hyphen reads as two things. */
+function wholeCode(node: ReactNode): ReactNode {
+    return Children.map(node, child => {
+        if (!isValidElement(child)) return child
+        const el = child as ReactElement<{ children?: ReactNode; 'data-whole'?: boolean }>
+        if (el.type === 'code')
+            return typeof el.props.children === 'string' && el.props.children.length <= 24
+                ? cloneElement(el, { 'data-whole': true })
+                : el
+        return typeof el.type === 'string' && el.props.children
+            ? cloneElement(el, { children: wholeCode(el.props.children) })
+            : el
+    })
+}
+
+function P({ children, ...props }: ComponentProps<'p'>) {
+    return <p {...props}>{wholeCode(children)}</p>
+}
+
+function Li({ children, ...props }: ComponentProps<'li'>) {
+    return <li {...props}>{wholeCode(children)}</li>
+}
+
 /** A table cell on a phone is narrow: the names in it (camera_get_capabilities, exposureMode) break at their joints. */
 function Td({ children, ...props }: ComponentProps<'td'>) {
     return <td {...props}>{breakCode(children)}</td>
@@ -468,6 +491,8 @@ export const mdxComponents = {
     img: Img,
     table: Table,
     td: Td,
+    p: P,
+    li: Li,
     pre: CodeBlock,
     Note: callout('Note'),
     Info: callout('Info'),

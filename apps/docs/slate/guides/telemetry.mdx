@@ -42,7 +42,7 @@ Slate never shares under a test runner: with `NODE_ENV=test`, the automatic clie
 - **One entry per call.** Each public `Camera` call is recorded as a `call` entry with a `callId`, its outcome (`ok`, `unsupported`, `refused`, `outcome-unknown`, `invalid-input` or `error`) and the surface that made it. The protocol commands sent during the call carry the same `callId`.
 - **Settings on disk.** The sharing preference and a random installation id are kept in `~/.darkgrade/settings.json`, which Studio and the CLI share.
 - **A log on disk.** Diagnostics are also written to `~/.darkgrade/diagnostics/<process id>.jsonl`, for debugging. Each file rotates at 2 MiB and keeps one previous file. This continues when sharing is off.
-- **Three more files.** In the same folder Slate keeps `reported-facts.json` (hashes of what it already shared, so each connection doesn't upload the same inventory again), `known-cameras.json` (the make and model each USB device last reported) and `profiles/` (saved camera profiles).
+- **Three more files.** In `~/.darkgrade` Slate also keeps `reported-facts.json` (hashes of what it already shared, so each connection doesn't upload the same inventory again), `known-cameras.json` (the make and model each USB device last reported) and `profiles/` (saved camera profiles).
 
 ### Environment variables
 
@@ -103,7 +103,7 @@ The camera must be connected, idle and yours for the duration: don't run other o
 | `timeoutMilliseconds` | The whole benchmark's deadline. Default 180000, at most 300000. A check that would start after it is recorded as `'deadline'`. |
 | `maximumProperties` | How many property descriptors to read. Default 128, at most 512. |
 | `signal` | An `AbortSignal`. Cancellation takes effect between checks. |
-| `onProgress` | Called with each `BenchmarkCheck` as it finishes. |
+| `onProgress` | Called with each [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck) as it finishes. |
 | `flushEvidence` | Called between phases, for hosts that manage their own upload queue. |
 | `purpose` | `'first-contact'` runs the read-only inventory above: no photo, no live view. Default `'benchmark'`. |
 
@@ -111,7 +111,7 @@ The result:
 
 | Field | Meaning |
 | ----- | ------- |
-| `checks` | One `BenchmarkCheck` per step: `name`, `passed`, `durationMilliseconds`, and `error` (`'operation-failed'`, `'deadline'` or `'cancelled'`) when it did not pass. |
+| `checks` | One [`BenchmarkCheck`](/slate/reference/types#benchmarkcheck) per step: `name`, `passed`, `durationMilliseconds`, and `error` (`'operation-failed'`, `'deadline'` or `'cancelled'`) when it did not pass. |
 | `passed` | Every check passed, nothing was cut short. |
 | `profile` | A `darkgrade.camera-profile/v1` document: the camera's `identity`, `vendorId`, `transport`, `status` (`'complete'`, `'partial'` or `'cancelled'`), and the datasets that were read. |
 | `mediaDecoded` | Always `false`: a returned photo proves the transfer, not that the image decodes. |
@@ -160,7 +160,7 @@ configureSlateTelemetry(diagnostics)
 | `requestTimeoutMilliseconds` | Default 10000. At most 60000. |
 | `fetch` | A `fetch` to use for requests. |
 
-The client has `status()`, `setConsent(value)`, `withdraw()`, `flush()` and `close()`. Create it once per process and reuse it for every camera. `configureSlateTelemetry(undefined)` puts back Slate's default.
+The client has `status()`, `setConsent(value)`, `withdraw()`, `flush()` and `close()`. Create it once per process and reuse it for every camera. `configureSlateTelemetry(undefined)` puts back Slate's default. Everything else the two entries export is listed under [`@darkgrade/slate/telemetry`](/slate/reference/entry-points#darkgradeslatetelemetry) and [`@darkgrade/slate/telemetry/settings`](/slate/reference/entry-points#darkgradeslatetelemetrysettings).
 
 <CardGroup cols={2}>
   <Card title="Privacy policy" icon="shield" href="https://darkgrade.com/privacy">

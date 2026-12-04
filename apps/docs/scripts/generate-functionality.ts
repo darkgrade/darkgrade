@@ -83,7 +83,8 @@ const settings: Record<ControlId, SettingExample> = {
         say: 'Shutter to 1/250',
         ask: 'What shutter speed am I at?',
         common: ['1/250', '30"', '180°', 'Bulb'],
-        explain: '`1/250` is a fraction of a second, `30"` is seconds, and `180°` is a shutter angle in video',
+        explain: '`1/250` is a fraction of a second, `30"` is seconds, and `180°` is a [shutter angle](/overview/glossary#shutter-angle) in video',
+        notes: ["In a shell, quote a value in seconds: `npx darkgrade camera set-shutter-speed '30\"'`."],
     },
     aperture: {
         what: 'How wide the lens opens. A lower f-number lets in more light and blurs the background more.',
@@ -122,7 +123,7 @@ const settings: Record<ControlId, SettingExample> = {
         say: 'Compensation to plus two thirds',
         ask: "What's exposure compensation at?",
         common: ['+0.7', '0.0', '-1.0'],
-        explain: 'A signed number of stops with one decimal',
+        explain: 'A signed number of [stops](/overview/glossary#stop) with one decimal',
         notes: [
             'The CLI reads a value that starts with `-` as a flag, so a negative value cannot be set from the CLI today. Use MCP or Slate for those.',
         ],
@@ -495,7 +496,9 @@ const operations: Record<string, Example> = {
             },
         ],
         notes: [
+            'If no camera is found, check the camera first: it must be on, connected with a USB cable that carries data, and set for remote control (Sony: PC Remote). See [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera).',
             'On a Mac, if connecting fails with an access or busy error, the system has claimed the camera first. Studio handles this for you; for the CLI see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open), and for Slate [Prepare your computer](/slate/getting_started/installation#prepare-your-computer).',
+            'Over Wi-Fi or Ethernet, only Slate opens a camera: see [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).',
         ],
     },
     getInfo: {
@@ -601,7 +604,7 @@ const operations: Record<string, Example> = {
     autofocus: {
         title: 'Autofocus',
         short: 'Focus once and say whether it locked.',
-        what: "Focuses once, using the camera's current focus area, and tells you whether focus locked.",
+        what: "Focuses once, using the camera's current [focus area](#focus-area), and tells you whether focus locked.",
         studio: { where: ['Click Autofocus under the picture, or press F.'], say: ['Focus'] },
         ask: 'Focus',
         cli: ['npx darkgrade camera autofocus'],
@@ -633,7 +636,7 @@ const operations: Record<string, Example> = {
             autofocus: 'Default true: focus once at the point. False only moves the point.',
         },
         notes: [
-            'Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony subject detection is paused so it does not pull focus back to a face.',
+            'Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony [subject detection](#subject-detection) is paused so it does not pull focus back to a face.',
             '[Reset the focus point](#reset-the-focus-point), or disconnecting, puts both back.',
         ],
     },
@@ -740,12 +743,11 @@ const operations: Record<string, Example> = {
                 text: 'Ask for the photo to come to the computer too. It is still saved on the card, unless you choose `computerOnly`.',
                 studio: [
                     'The Take photo button does this every time: the photo is also copied to Darkgrade Studio in your Pictures folder.',
-                    'A photo taken by voice stays on the card.',
                 ],
                 input: { destination: 'computer' },
                 mcpAfter: [
                     '',
-                    "Claude gets the photo's name and size, not the picture. Studio's server does not save the file; your own server saves it where its saveFile says.",
+                    "Studio's server does not save the file; your own server saves it where its saveFile says.",
                 ],
                 cli: [
                     "# Saved in this folder under the camera's own file name.",
@@ -766,7 +768,8 @@ const operations: Record<string, Example> = {
                 'Default `card`. `computer` saves the photo to the card and also returns its bytes. `computerOnly` sends it to the computer without saving it to the card.',
             download:
                 'Default true. False keeps every byte of the photo on the camera. Only with destination `card`.',
-            rawCompression: 'RAW compression for this photo only, put back afterwards, such as `Lossless`.',
+            rawCompression:
+                '[RAW compression](/functionality/photos#raw-compression) for this photo only, put back afterwards, such as `Lossless`.',
             includeInfo:
                 "Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset)), as `info`.",
         },
@@ -1084,7 +1087,7 @@ const categories: Category[] = [
         sidebar: 'Zoom and stabilisation',
         description:
             'Zoom a power-zoom lens to a focal length or like a zoom rocker, digital zoom, and lens and in-body stabilisation.',
-        intro: `Zoom a power-zoom lens to a focal length or like a zoom rocker, and set digital zoom and stabilisation. Zooming needs a power-zoom lens: see ${capabilitiesLink} for whether zoom is available.`,
+        intro: `Zooming needs a [power-zoom lens](/overview/glossary#power-zoom): see ${capabilitiesLink} for whether zoom is available. Digital zoom and stabilisation are settings, set like any other.`,
         operations: ['zoomTo', 'startZoom', 'stopZoom'],
         settings: ['digitalZoom', 'imageStabilization'],
     },
@@ -1197,7 +1200,7 @@ const fieldDocs: Record<string, string> = {
     'CameraRecoveryStep.detail': 'Why the step failed, when it did.',
     destination: 'Where the photo went.',
     'Photo.mediaId':
-        "The photo's id on the card, the same one the file list gives it. Left out for `computerOnly`, and on a camera that cannot list its card.",
+        "The photo's id on the card, the same one [the file list](/functionality/media#list-photos-and-clips) gives it. Left out for `computerOnly`, and on a camera that cannot list its card.",
     'Photo.sizeBytes': 'The size of the file, in bytes.',
     'Photo.info':
         "With `includeInfo`: the camera's own description of the photo, a PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset).",
@@ -1208,7 +1211,8 @@ const fieldDocs: Record<string, string> = {
     centerY: 'The centre of the box, from 0 (top) to 1 (bottom).',
     'FocusFrame.width': 'The width of the box, as a fraction of the picture.',
     'FocusFrame.height': 'The height of the box, as a fraction of the picture.',
-    'Clip.mediaId': "The clip's id on the card, the same one the file list gives it.",
+    'Clip.mediaId':
+        "The clip's id on the card, the same one [the file list](/functionality/media#list-photos-and-clips) gives it.",
     'Clip.sizeBytes': 'The size of the clip, in bytes; left out when the camera cannot state it (over 4 GiB).',
     'CardStatus.slot': 'The card slot: 1 for the first.',
     capacityBytes: 'The size of the card, in bytes.',
@@ -1642,6 +1646,18 @@ function checkTool(name: string, input: Input = {}): void {
 
 // ---------------------------------------------------------------------------------------- inputs and results
 
+/** Low, medium, high: the ladders people say in order, which the operation table lists default first. */
+const ladders: readonly (readonly string[])[] = [
+    ['slow', 'medium', 'fast'],
+    ...Object.values(settings).flatMap(setting => (setting.common ? [setting.common] : [])),
+]
+
+/** A choice list in the order a person would say it, when it is one of the ladders; else as the source lists it. */
+function inOrder(choices: readonly string[]): readonly string[] {
+    const ladder = ladders.find(ladder => ladder.length === choices.length && choices.every(choice => ladder.includes(choice)))
+    return ladder ?? choices
+}
+
 const cliSpelling = (parameter: OperationParameter) =>
     parameter.required
         ? kebabCase(parameter.name) === parameter.name
@@ -1653,7 +1669,7 @@ const cliSpelling = (parameter: OperationParameter) =>
 
 function typeOf(parameter: OperationParameter, name: string): string {
     if (name === 'setControl' && parameter.name === 'id') return 'a setting id'
-    if (parameter.choices) return parameter.choices.length > 8 ? 'one of the values the setting lists' : chips(parameter.choices)
+    if (parameter.choices) return parameter.choices.length > 8 ? 'one of the values the setting lists' : chips([...inOrder(parameter.choices)])
     if (parameter.type === 'switch') return 'true or false'
     if (parameter.type === 'time') return 'a date and time'
     if (parameter.type === 'number') return 'a number'
@@ -1945,7 +1961,7 @@ function flagList(command: CommandDefinition, skip: readonly string[] = ['camera
         .map(flag => {
             const name = names.has(`no-${flag.name}`) ? `--[no-]${flag.name}` : `--${flag.name}`
             if (!flag.value) return `${flag.short ? `\`-${flag.short}\`, ` : ''}\`${name}\``
-            const choices = flag.value.split('|')
+            const choices = inOrder(flag.value.split('|'))
             if (choices.length > 1 && choices.length <= 4) return `\`${name}\` (${choices.map(choice => `\`${choice}\``).join(', ')})`
             return `\`${name} <${choices.length > 1 ? 'value' : flag.value}>\``
         })
@@ -1954,7 +1970,9 @@ function flagList(command: CommandDefinition, skip: readonly string[] = ['camera
 
 /** An argument as the CLI's help writes it; a choice list with a space in it (`3:2 (APS-C crop)`) reads as `<value>`. */
 const argumentPart = (argument: NonNullable<CommandDefinition['arguments']>[number]) =>
-    argument.choices?.some(choice => choice.includes(' ')) ? `<${argument.name}>` : argumentUsage(argument)
+    argument.choices?.some(choice => choice.includes(' '))
+        ? `<${argument.name}>`
+        : argumentUsage(argument.choices ? { ...argument, choices: [...inOrder(argument.choices)] } : argument)
 
 const usage = (command: CommandDefinition, prefix = '') =>
     [`${prefix}${command.name}`, ...(command.arguments ?? []).map(argumentPart)].map(part => `\`${cell(part)}\``).join(' ')
@@ -2066,7 +2084,7 @@ function argumentType(parameter: OperationParameter): string {
     const optional = parameter.required ? '' : '?'
     const type = parameter.choices
         ? parameter.choices.length <= 4
-            ? parameter.choices.map(choice => `"${choice}"`).join(' | ')
+            ? inOrder(parameter.choices).map(choice => `"${choice}"`).join(' | ')
             : 'string'
         : parameter.type === 'switch'
           ? 'boolean'

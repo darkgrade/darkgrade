@@ -15,24 +15,24 @@ Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `DeviceInfo
 
 | Field | Type |
 | --- | --- |
-| `standardVersion` | `number`<br />On the wire: `uint16`. |
-| `vendorExtensionID` | `number`<br />On the wire: `uint32`. |
-| `vendorExtensionVersion` | `number`<br />On the wire: `uint16`. |
-| `vendorExtensionDesc` | `string`<br />On the wire: `string`. |
-| `functionalMode` | `number`<br />On the wire: `uint16`. |
-| [`operationsSupportedRaw`](/slate/ptp-reference/operation-definitions) | `number[]`<br />On the wire: `array of uint16`. |
+| `standardVersion` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `vendorExtensionID` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `vendorExtensionVersion` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `vendorExtensionDesc` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `functionalMode` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| [`operationsSupportedRaw`](/slate/ptp-reference/operation-definitions) | `number[]`<br />On the wire: array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `operationsSupportedDecoded` | `string[]`<br />Added by Slate. |
-| [`eventsSupportedRaw`](/slate/ptp-reference/event-definitions) | `number[]`<br />On the wire: `array of uint16`. |
+| [`eventsSupportedRaw`](/slate/ptp-reference/event-definitions) | `number[]`<br />On the wire: array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `eventsSupportedDecoded` | `string[]`<br />Added by Slate. |
-| [`devicePropertiesSupported`](/slate/ptp-reference/property-definitions) | `number[]`<br />On the wire: `array of uint16`. |
+| [`devicePropertiesSupported`](/slate/ptp-reference/property-definitions) | `number[]`<br />On the wire: array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `devicePropertiesSupportedDecoded` | `string[]`<br />Added by Slate. |
-| [`captureFormats`](/slate/ptp-reference/format-definitions) | `number[]`<br />On the wire: `array of uint16`. |
-| [`imageFormatsRaw`](/slate/ptp-reference/format-definitions) | `number[]`<br />On the wire: `array of uint16`. |
+| [`captureFormats`](/slate/ptp-reference/format-definitions) | `number[]`<br />On the wire: array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| [`imageFormatsRaw`](/slate/ptp-reference/format-definitions) | `number[]`<br />On the wire: array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `imageFormatsDecoded` | `string[]`<br />Added by Slate. |
-| `manufacturer` | `string`<br />On the wire: `string`. |
-| `model` | `string`<br />On the wire: `string`. |
-| `deviceVersion` | `string`<br />On the wire: `string`. |
-| `serialNumber` | `string`<br />On the wire: `string`. |
+| `manufacturer` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `model` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `deviceVersion` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `serialNumber` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
 
 ## Codec
 

@@ -241,6 +241,10 @@ body {
         color: var(--g200);
         background: rgb(234 230 220 / 0.06);
     }
+    /* A short name in a sentence stays whole (the page marks it): "--scope user" never breaks after a hyphen. */
+    .typeset :where(:not(pre) > code[data-whole]) {
+        white-space: nowrap;
+    }
     .typeset :where(table) {
         font-size: 0.875rem;
         line-height: 1.25rem;
@@ -444,6 +448,8 @@ body {
         overflow: visible;
         text-overflow: clip;
         white-space: normal;
+        overflow-wrap: anywhere;
+        min-width: 0;
     }
 }
 
@@ -705,5 +711,14 @@ kbd {
         #content.typeset {
             font-size: 1rem;
         }
+    }
+}
+
+/* A phone shows about a third more of each code line at this size before it scrolls. */
+@media (max-width: 479px) {
+    .code-block pre {
+        font-size: 0.8125rem;
+        line-height: 1.375rem;
+        padding-inline: 0.875rem;
     }
 }

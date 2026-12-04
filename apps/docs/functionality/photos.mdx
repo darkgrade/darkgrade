@@ -54,13 +54,12 @@ const photo = await camera.takePhoto()
 <CodeGroup>
 ```text Studio
 The Take photo button does this every time: the photo is also copied to Darkgrade Studio in your Pictures folder.
-A photo taken by voice stays on the card.
 ```
 
 ```text MCP
 → camera_take_photo {"destination": "computer"}
 
-Claude gets the photo's name and size, not the picture. Studio's server does not save the file; your own server saves it where its saveFile says.
+Studio's server does not save the file; your own server saves it where its saveFile says.
 ```
 
 ```bash CLI
@@ -82,7 +81,7 @@ await writeFile(photo.name, photo.data) // photo.data: the bytes
 - **`autofocus`** · true or false · CLI `--[no-]autofocus`<br/>Default true: focus before the shutter. False takes the photo without waiting for focus.
 - **`destination`** · `card` `computer` `computerOnly` · CLI `--destination`<br/>Default `card`. `computer` saves the photo to the card and also returns its bytes. `computerOnly` sends it to the computer without saving it to the card.
 - **`download`** · true or false · CLI `--[no-]download`<br/>Default true. False keeps every byte of the photo on the camera. Only with destination `card`.
-- **`rawCompression`** · `Compressed` `Lossless` `High efficiency★` `High efficiency` · CLI `--raw-compression`<br/>RAW compression for this photo only, put back afterwards, such as `Lossless`.
+- **`rawCompression`** · `Compressed` `Lossless` `High efficiency★` `High efficiency` · CLI `--raw-compression`<br/>[RAW compression](/functionality/photos#raw-compression) for this photo only, put back afterwards, such as `Lossless`.
 - **`includeInfo`** · true or false · CLI `--[no-]include-info`<br/>Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset)), as `info`.
 
 </Accordion>
@@ -92,7 +91,7 @@ await writeFile(photo.name, photo.data) // photo.data: the bytes
 Slate returns a [`Photo`](/slate/reference/types#photo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
 - **`destination`** · `"card"` `"computer"` `"computerOnly"`<br/>Where the photo went.
-- **`mediaId`** · `string` · optional<br/>The photo's id on the card, the same one the file list gives it. Left out for `computerOnly`, and on a camera that cannot list its card.
+- **`mediaId`** · `string` · optional<br/>The photo's id on the card, the same one [the file list](/functionality/media#list-photos-and-clips) gives it. Left out for `computerOnly`, and on a camera that cannot list its card.
 - **`name`** · `string`<br/>The file name the camera gave the photo, such as `DSC01234.JPG`.
 - **`sizeBytes`** · `number`<br/>The size of the file, in bytes.
 - **`info`** · `ObjectInfo` · optional<br/>With `includeInfo`: the camera's own description of the photo, a PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset).

@@ -26,7 +26,7 @@ Each example has a tab per product. Pick yours once and every example follows. I
 
 ## Autofocus
 
-Focuses once, using the camera's current focus area, and tells you whether focus locked.
+Focuses once, using the camera's current [focus area](#focus-area), and tells you whether focus locked.
 
 <CodeGroup>
 ```text Studio
@@ -96,7 +96,7 @@ await camera.setFocusPoint(0.3, 0.6, { autofocus: false })
 
 </Accordion>
 
-- Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony subject detection is paused so it does not pull focus back to a face.
+- Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony [subject detection](#subject-detection) is paused so it does not pull focus back to a face.
 - [Reset the focus point](#reset-the-focus-point), or disconnecting, puts both back.
 
 Also called *focus position*, *tap to focus*, *touch focus*, *touch AF*, *move focus point*. Slate reference: [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint)

@@ -97,7 +97,7 @@ Only one program can hold a camera's USB connection. Before you connect, close o
     node first-photo.mts
     ```
 
-    macOS starts the service again, so a program that keeps or reopens a camera stops it from code. `killMacCameraDaemons()` stops the ones that are running and returns their names. Repeat it about once a second for as long as you use the camera:
+    macOS starts the service again, so a program that keeps or reopens a camera stops it from code. [`killMacCameraDaemons()`](/slate/reference/entry-points#darkgradeslateruntime) stops the ones that are running and returns their names. Repeat it about once a second for as long as you use the camera:
 
     ```typescript
     import { Camera } from '@darkgrade/slate'
@@ -124,7 +124,17 @@ Only one program can hold a camera's USB connection. Before you connect, close o
     [Studio](/studio) does this for you while it runs.
   </Accordion>
   <Accordion title="Linux: USB permission">
-    Your user needs permission to open the camera's USB device. Grant it with a udev rule for your camera maker's USB vendor ID (Sony `054c`, Canon `04a9`, Nikon `04b0`), then replug the camera.
+    Your user needs permission to open the camera's USB device. Grant it with a udev rule for your camera maker's USB vendor ID (Sony `054c`, Canon `04a9`, Nikon `04b0`). Save this as `/etc/udev/rules.d/70-camera.rules`:
+
+    ```text
+    SUBSYSTEM=="usb", ATTR{idVendor}=="054c", TAG+="uaccess"
+    ```
+
+    `uaccess` lets the person logged in at the computer open the camera. For a service or an SSH session, write `MODE="0660", GROUP="plugdev"` in its place, with a group your user belongs to. Then load the rule and replug the camera:
+
+    ```bash
+    sudo udevadm control --reload-rules
+    ```
   </Accordion>
 </AccordionGroup>
 

@@ -19,4 +19,4 @@ Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `SonyExtend
 
 ## Codec
 
-`SonyExtendedDeviceInfoCodec` decodes `SonyExtendedDeviceInfo`. Sony 0x9202: a UINT16 protocol version followed by counted UINT16 property codes and control codes. Either array may be absent (older bodies end after the property codes); a partly present array is truncated and rejected. Same layout `profile-capture.ts` checks for 0x9202.
+`SonyExtendedDeviceInfoCodec` decodes `SonyExtendedDeviceInfo`. Sony 0x9202: a UINT16 protocol version followed by counted UINT16 property codes and control codes. Either array may be absent (older bodies end after the property codes); a partly present array is truncated and rejected.

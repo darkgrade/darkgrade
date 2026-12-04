@@ -32,7 +32,7 @@ The panel is the switch: while it is open, Studio listens. Click the microphone 
 1. Your words appear as you speak, grey while Studio is still hearing them.
 2. When you finish a sentence, Studio looks for requests in it. One sentence can hold up to three: *“back to photo mode and turn off the zebras”*.
 3. The words that made a request turn blue, and **Working…** appears under them.
-4. They turn green when it is done, with a short answer such as *Recording* or *ISO: 800*. They turn red, with the reason, when Studio [could not do it](#when-studio-cannot-do-it).
+4. They turn green when it is done, with a short answer such as *Recording* or *ISO: ISO 800*. They turn red, with the reason, when Studio [could not do it](#when-studio-cannot-do-it).
 
 Requests run one at a time, in the order you said them.
 
@@ -128,7 +128,7 @@ Undo covers settings changed by voice or by an [AI app](/studio/claude). It does
 
 ## Set anything by name
 
-Set any setting your camera offers by naming it and a value, including the ones that are not in the [sidebar](/studio/window#settings-that-are-not-in-the-sidebar): *“set drive mode to continuous”*. You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *F8.0*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
+Set any setting your camera offers by naming it and a value, including the ones that are not in the [sidebar](/studio/window#settings-that-are-not-in-the-sidebar): *“set drive mode to continuous”*. You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *f/8*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
 
 <Accordion title="Every setting you can name">
 
@@ -152,9 +152,9 @@ The words turn red and the reason appears under them. The next request still run
 
 | The reason says | Means |
 | --- | --- |
-| *… has no value "…". Choices: …* | The camera does not offer that value right now. Pick one of the choices listed. |
-| *… can't be changed in the camera's current mode* | The camera has locked that setting. Change the exposure mode, or switch between photo and movie, first. |
-| *… isn't available on this camera right now* | Your camera does not have that setting, or not in this mode. |
+| *Requested … is not advertised by the camera*<br/>*… has no value "…". Choices: …* | The camera does not offer that value right now. Say one it offers. A setting's menu in the [sidebar](/studio/window#the-sidebar) lists its values. |
+| *… is not writable in the current camera mode*<br/>*… can't be changed in the camera's current mode* | The camera has locked that setting. Change the exposure mode, or switch between photo and movie, first. |
+| *… is not available on this camera in its current mode*<br/>*… isn't available on this camera right now* | Your camera does not have that setting, or not in this mode. |
 | *Couldn't change exposure: …* | No exposure setting could move. The reason lists why for each: set to auto, locked, or at its limit. |
 | *Live view is off, so there is no picture to look at* | A question about the shot needs the live picture. Say *“live view on”* first. |
 | *No camera is connected* | [Connect a camera](/studio/connect). |
@@ -176,7 +176,7 @@ Taking a photo, recording and zooming also need their own word in what you said 
 | Control | Does |
 | --- | --- |
 | Speech model menu | Chooses the model that turns speech into words: **Bark 3.0** (the smallest download), **Bark 3.0 Plus** (the one Studio starts with) or **Bark 3.0 Pro** (the largest). Studio remembers your choice. |
-| Microphone menu | Chooses the microphone: **System default**, or any microphone connected to your Mac. |
+| Microphone menu | Chooses the microphone: **System default**, or any microphone connected to your Mac. Studio remembers your choice. |
 | **Clear transcript** (bin) | Empties the transcript. |
 | **Latest** | Appears when you scroll back through the transcript; click it to jump to the newest words. |
 

@@ -240,7 +240,8 @@ fi
 - **Unstick a camera.** [`recover`](/functionality/connection#recover-a-stuck-camera) tries a fresh session, then a device reset, then a USB port reset. It exits 0 whether or not the camera came back, so test the result:
 
   ```bash
-  if ! darkgrade camera recover --json | jq -e '.recovered' > /dev/null; then
+  if ! darkgrade camera recover --json |
+      jq -e '.recovered' > /dev/null; then
     echo "Switch the camera off and on, or replug it" >&2
   fi
   ```

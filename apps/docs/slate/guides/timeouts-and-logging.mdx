@@ -33,7 +33,7 @@ Large transfers get extra time at this rate (2 MiB/s) on top of the timeout, so 
 </ParamField>
 
 <ParamField path="deviceBusyRetries" type="number" default="6">
-How many times a standard PTP operation answered DeviceBusy is tried again. `0` turns retries off; the most is `32`.
+How many times a standard PTP operation answered [DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019) is tried again. `0` turns retries off; the most is `32`.
 </ParamField>
 
 <ParamField path="deviceBusyBackoffMilliseconds" type="number" default="50">
@@ -52,7 +52,7 @@ After a timeout or a malformed reply on USB, Slate resets the connection and reo
 Your own recovery, run in place of the automatic USB reset. See [Your own recovery](#your-own-recovery).
 </ParamField>
 
-The defaults are exported as `DEFAULT_TRANSACTION_POLICY`:
+The defaults are exported as `DEFAULT_TRANSACTION_POLICY`, with the type [`TransactionPolicy`](/slate/reference/types#transactionpolicy):
 
 ```typescript
 import { Camera, DEFAULT_TRANSACTION_POLICY } from '@darkgrade/slate'

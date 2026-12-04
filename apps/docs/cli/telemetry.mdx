@@ -29,8 +29,8 @@ npx darkgrade telemetry benchmark
 ```
 
 ```text
-Benchmark complete: Sony ILCE-7M5, firmware 1.00
-  Properties read: 212/214
+Benchmark complete: Sony Corporation ILCE-7M5, firmware 1.00
+  Properties read: 0/0
   Photo:           ok
   Live view:       ok
   Profile saved:   /Users/you/.darkgrade/profiles/….json
@@ -47,6 +47,8 @@ Benchmark complete: Sony ILCE-7M5, firmware 1.00
 | `--no-live-view` | Skip the live-view frame |
 | `--camera VID:PID` | Use this camera; `DARKGRADE_CAMERA` does the same |
 | `--json` | Print the full result: every check, the profile, where it was saved and the upload's outcome |
+
+**Properties read** counts the properties read one at a time. A Sony reports all of its properties in a single read, so its line says `0/0`. When a check fails, the first line reads `Benchmark partial` and a **Failed checks** line names what failed.
 
 The profile is saved under `~/.darkgrade/profiles/` whether sharing is on or off. The last line says whether it was uploaded: `uploaded`, `not uploaded (sharing is off)`, `queued; will retry` or `not uploaded`.
 
@@ -80,8 +82,10 @@ Piped or with `--json`, it prints one JSON document:
 
 | Field | Means |
 | --- | --- |
+| `installationId` | Your [diagnostic ID](#your-diagnostic-id) |
 | `sharing` | The saved preference |
 | `effectiveSharing` | Whether anything is shared right now: false when the preference is off, a deletion is pending, or an [environment variable](#stop-sharing-from-the-environment) stops it |
+| `configured` | Always `true` |
 | `deletionPending` | A deletion was requested and has not finished |
 | `settings` | The settings folder |
 | `contact` | With `--email` only: the linked address, or `null` |
@@ -115,11 +119,9 @@ npx darkgrade telemetry delete
 
 On a terminal it asks for confirmation; `--yes` (or `-y`) skips the question. In a script, or with `--no-input`, it does not ask and deletes straight away. It prints one of:
 
-| Output | Means |
-| --- | --- |
-| `Sharing is off. Cloud data deleted.` | Done |
-| `Sharing is off. Deletion is pending.` | The deletion could not finish. Run `delete` again to retry |
-| `Sharing is off. No cloud enrollment exists.` | Nothing had been shared |
+- `Sharing is off. Cloud data deleted.` Done.
+- `Sharing is off. Deletion is pending.` The deletion could not finish. Run `delete` again to retry.
+- `Sharing is off. No cloud enrollment exists.` Nothing had been shared.
 
 ## Your diagnostic ID
 

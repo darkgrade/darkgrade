@@ -154,8 +154,6 @@ The transport or protocol error behind it, when one caused it.
 
 <span className="label-meta">extends CameraOutcomeUnknownError › Error</span>
 
-An acknowledged request whose fresh camera observation did not confirm the requested state.
-
 **When** The camera acknowledged a setting write, or a recording start or stop, but a fresh read did not show the requested state in time. `operation` is the setting's id, or `record_start` or `record_stop`.
 
 **What to do** Compare `expected` with `observed`, read [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) again, and only then write again.
@@ -193,8 +191,6 @@ The transport or protocol error behind it, when one caused it.
 ## CameraClipNotFoundError
 
 <span className="label-meta">extends CameraOutcomeUnknownError › Error</span>
-
-The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. Stop is not resent; any footage stays on the card, where listing the card finds it later.
 
 **When** [`stopRecording()`](/slate/getting_started/camera#stoprecording) saw the camera stop, but no new finished clip appeared on the card in time.
 
@@ -254,8 +250,6 @@ The lower-level error behind it, when there is one.
 
 <span className="label-meta">extends PTPError › Error</span>
 
-A dataset arrived intact at the container level but could not be decoded.
-
 **When** A dataset arrived whole but could not be decoded.
 
 **What to do** The session is still usable. The camera sent a shape Slate does not know; report the model and firmware.
@@ -288,8 +282,6 @@ The lower-level error behind it, when there is one.
 
 <span className="label-meta">extends PTPError › Error</span>
 
-The transport is gone (cable pulled, camera powered off, socket closed). Reconnect to continue.
-
 **When** The transport is gone: the cable was pulled, the camera powered off, or the socket closed.
 
 **What to do** Call [`connect()`](/slate/getting_started/camera#connect) again once the camera is back.
@@ -321,8 +313,6 @@ The lower-level error behind it, when there is one.
 ## PTPProtocolError
 
 <span className="label-meta">extends PTPError › Error</span>
-
-The camera answered with bytes that break ISO 15740 container framing for this transaction.
 
 **When** The camera answered with bytes that break PTP container framing. `violation` names how.
 
@@ -364,8 +354,6 @@ The lower-level error behind it, when there is one.
 
 <span className="label-meta">extends PTPError › Error</span>
 
-The pipe may still contain an abandoned transaction and the automatic USB reset failed, or the transport has none (PTP/IP). Commands stay blocked until a disconnect/connect or caller-owned recovery.
-
 **When** An abandoned transaction may still be in the pipe and the automatic USB reset failed, or the transport has none (PTP/IP). Every command fails with it until the session is replaced.
 
 **What to do** Call [`disconnect()`](/slate/getting_started/camera#disconnect) then [`connect()`](/slate/getting_started/camera#connect), or [`recover()`](/slate/getting_started/camera#recover).
@@ -397,8 +385,6 @@ The lower-level error behind it, when there is one.
 ## PTPResponseError
 
 <span className="label-meta">extends PTPError › Error</span>
-
-The camera answered a transaction with a response code the caller cannot continue from.
 
 **When** The camera answered with a response code the caller cannot continue from. `code` is the PTP response code.
 
@@ -437,8 +423,6 @@ The lower-level error behind it, when there is one.
 ## PTPTimeoutError
 
 <span className="label-meta">extends PTPError › Error</span>
-
-A transport phase did not complete in time. The camera may still be busy with the transaction.
 
 **When** A send, data or response phase did not complete within the transaction policy. `phase` says which.
 
@@ -487,11 +471,11 @@ Thrown by code outside `Camera`, and exported from the [entry point](/slate/refe
 | Error | Import from, and meaning |
 | --- | --- |
 | `PTPIPTransactionCancelledError` | `@darkgrade/slate/protocol` A wire Cancel is a cancelled transaction, never an invented PTP response code. |
-| `HardwareBusyError` | `@darkgrade/slate/runtime` An error with `status`, `code`, `retryAfterMilliseconds`. |
+| `HardwareBusyError` | `@darkgrade/slate/runtime` Another operation or process holds the camera. Carries `status` (409), `code` (`HARDWARE_BUSY`) and `retryAfterMilliseconds`. |
 | `OperationInputError` | `@darkgrade/slate/runtime` A call's inputs do not match the operation's parameters; nothing was sent to a camera. |
-| `TelemetryError` | `@darkgrade/slate/telemetry/server` An error with `status`, `retryAfterSeconds`. |
-| `InvalidMatrixCursor` | `@darkgrade/slate/telemetry/server` An error. |
-| `MatrixExportChanged` | `@darkgrade/slate/telemetry/server` An error. |
+| `TelemetryError` | `@darkgrade/slate/telemetry/server` The collector refuses a request: `status` is the HTTP status to answer with, `retryAfterSeconds` when to try again. |
+| `InvalidMatrixCursor` | `@darkgrade/slate/telemetry/server` A page of the Matrix export was asked for with a cursor the collector cannot read. |
+| `MatrixExportChanged` | `@darkgrade/slate/telemetry/server` The Matrix export changed or expired between pages: restart the synchronisation from its first page. |
 
 ## Related
 

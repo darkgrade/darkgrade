@@ -24,6 +24,7 @@ import type { CameraCapabilities, Photo } from '@darkgrade/slate'
 | [Identification](#identification) | [`VerifiedFeature`](#verifiedfeature) [`CameraIdentification`](#cameraidentification) [`CameraIdentityCandidate`](#cameraidentitycandidate) |
 | [Workflows](#workflows) | [`BenchmarkCheck`](#benchmarkcheck) [`BenchmarkOptions`](#benchmarkoptions) [`QualificationCamera`](#qualificationcamera) [`QualificationSetting`](#qualificationsetting) [`VideoTakeState`](#videotakestate) [`TakeCamera`](#takecamera) [`TakeCameraState`](#takecamerastate) [`TakeMedia`](#takemedia) [`ShotAnalysis`](#shotanalysis) [`ShotMetrics`](#shotmetrics) [`ShotSetupReport`](#shotsetupreport) [`ShotProperty`](#shotproperty) [`CameraPower`](#camerapower) [`CameraPowerAssessment`](#camerapowerassessment) |
 | [Protocol and transport](#protocol-and-transport) | [`ObjectInfo`](#objectinfo) [`DeviceDescriptor`](#devicedescriptor) [`TransportInterface`](#transportinterface) [`OperationParams`](#operationparams) [`OperationResponse`](#operationresponse) [`EventParams`](#eventparams) [`TransactionPolicy`](#transactionpolicy) [`PTPProtocolViolation`](#ptpprotocolviolation) [`LoggerConfig`](#loggerconfig) |
+| [Runtime](#runtime) | [`CameraClient`](#cameraclient) [`CameraProvider`](#cameraprovider) [`OperationReply`](#operationreply) [`OperationFile`](#operationfile) [`OperationInput`](#operationinput) [`SurfaceOperation`](#surfaceoperation) [`OwnershipStore`](#ownershipstore) |
 
 ## Options and results
 
@@ -58,6 +59,8 @@ The lens stopped at the end of its focus travel that way: it moved less than the
 </Expandable>
 
 ### FocusResult
+
+Whether [`autofocus`](/slate/getting_started/camera#autofocus) confirmed focus.
 
 - `acquired`: the camera reported focus.
 - `not-acquired`: the camera reported it could not focus (low contrast, too dark, too close).
@@ -754,7 +757,7 @@ A WebUSB implementation for the built-in USB transport to use under Node.
 
 <ResponseField name="transactionPolicy?" type="Partial<TransactionPolicy>" default="DEFAULT_TRANSACTION_POLICY">
 
-Timeouts and DeviceBusy retries for every transaction (see DEFAULT_TRANSACTION_POLICY).
+Timeouts and DeviceBusy retries for every transaction. A field you leave out keeps its default.
 
 See [`TransactionPolicy`](/slate/reference/types#transactionpolicy).
 
@@ -997,7 +1000,7 @@ When the camera was read, in milliseconds since the Unix epoch (`Date.now()`).
 
 <ResponseField name="controls" type="Partial<Record<CameraControlId, CameraControlState>>">
 
-Current descriptor/event observations, not a permanent model-level support guarantee.
+Every setting the camera has now, by id. It is what the camera reports at this moment, not a promise for the model: a mode, lens or card change can add or remove one.
 
 See [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControlState`](/slate/reference/types#cameracontrolstate).
 
@@ -1005,7 +1008,7 @@ See [`CameraControlId`](/slate/reference/types#cameracontrolid), [`CameraControl
 
 <ResponseField name="advertisedOperations" type="number[] | null">
 
-Raw standard DeviceInfo inventory, or null where unavailable; never workflow qualification.
+The PTP operation codes the camera lists in its DeviceInfo, or `null` when it gives none. A listed code does not prove the operation works: `operations` says what does.
 
 </ResponseField>
 
@@ -1109,7 +1112,7 @@ Other words for it, for search.
 
 <ResponseField name="source" type="{ name: string; code: number; protocol: 'ptp' | 'sony-sdk' }">
 
-Exact active property, retained for diagnostics. Applications route writes by id.
+The protocol property behind this setting on the connected camera, kept for diagnostics. Write by `id`, never by this.
 
 </ResponseField>
 
@@ -1310,7 +1313,7 @@ The value of the [Colour temperature](/slate/reference/settings#colour-temperatu
 
 ### DetectionSubject
 
-What subject detection looks for: People, Animals, Birds, ..
+What subject detection looks for: People, Animals, Birds, ...
 
 ```typescript
 type DetectionSubject = NamedControlValue<'detectionSubject'>
@@ -1326,7 +1329,7 @@ The value of the [Detection subject](/slate/reference/settings#detection-subject
 
 ### DigitalZoom
 
-How far zoom reaches past the optics: Off is optical only. From the codecs.
+How far zoom reaches past the optics: Off is optical only.
 
 ```typescript
 type DigitalZoom = NameValues<typeof videoValueNames>
@@ -1509,7 +1512,7 @@ The value of the [JPEG quality](/slate/reference/settings#jpeg-quality) setting.
 
 ### LiveViewQuality
 
-The live-view picture's quality: High is sharper, Low lighter on the connection. From the codecs.
+The live-view picture's quality: High is sharper, Low lighter on the connection.
 
 ```typescript
 type LiveViewQuality = NameValues<typeof liveViewValueNames>
@@ -1580,7 +1583,7 @@ The value of the [Photo size](/slate/reference/settings#photo-size) setting.
 
 ### PhotoVideoMode
 
-Whether the camera is set up to take photos or record video. One view of each vendor's own switch (see `@vendors/photo-video-mode`): Canon's movie select switch, Nikon's LiveViewSelector, and on Sony the photo and movie halves of the exposure program (Manual and Movie Manual).
+Whether the camera is set up to take photos or record video. One view of each vendor's own switch: Canon's movie select switch, Nikon's LiveViewSelector, and on Sony the photo and movie halves of the exposure program (Manual and Movie Manual).
 
 ```typescript
 type PhotoVideoMode = 'photo' | 'video'
@@ -1728,7 +1731,7 @@ The value of the [Video quality](/slate/reference/settings#video-quality) settin
 
 ### WhiteBalance
 
-A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. The names come from the vendor codecs (`@ptp/definitions`), one table per vendor and mode.
+A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. The names come from the vendor codecs, one table per vendor and mode.
 
 ```typescript
 type WhiteBalance = CodecValue<'whiteBalance'>
@@ -1804,7 +1807,7 @@ A shutter speed as a duration or an angle, whatever its spelling.
 
 ### ExposureTime
 
-Exposure duration is independent of the vendor's wire encoding or display spelling.
+A shutter speed as a duration in seconds, an angle in degrees, or a named mode. Exposure duration is independent of the vendor's wire encoding or display spelling.
 
 ```typescript
 type ExposureTime =
@@ -2406,7 +2409,7 @@ Releases the camera.
 
 ### TakeCameraState
 
-stopRequestedAt precedes the first adapter stop attempt; stoppedAt includes card finalization/media discovery.
+One camera's part in a take: its state, when it started and stopped, and its clips. stopRequestedAt precedes the first adapter stop attempt; stoppedAt includes card finalization/media discovery.
 
 ```typescript
 interface TakeCameraState {
@@ -2847,7 +2850,7 @@ Whether the setting applies in the camera's current mode.
 
 ### CameraPower
 
-Camera telemetry only. A configured outlet or USB cable is not power-source evidence.
+A camera's battery and power reading, as `readCameraPower` returns it. Camera telemetry only. A configured outlet or USB cable is not power-source evidence.
 
 ```typescript
 interface CameraPower {
@@ -3332,7 +3335,7 @@ type EventParams<E extends { parameters: readonly unknown[] }> =
 
 ### TransactionPolicy
 
-How long and how often darkgrade waits for a camera before giving up on a transaction.
+How long and how often Slate waits for a camera before giving up on a transaction.
 
 ```typescript
 interface TransactionPolicy {
@@ -3348,37 +3351,37 @@ interface TransactionPolicy {
 
 <Expandable title="TransactionPolicy fields">
 
-<ResponseField name="timeoutMilliseconds" type="number">
+<ResponseField name="timeoutMilliseconds" type="number" default="30000">
 
 Base time a single send or receive phase may take.
 
 </ResponseField>
 
-<ResponseField name="minimumThroughputBytesPerSecond" type="number">
+<ResponseField name="minimumThroughputBytesPerSecond" type="number" default="2097152">
 
 Large data phases get extra time at this rate on top of the base timeout.
 
 </ResponseField>
 
-<ResponseField name="deviceBusyRetries" type="number">
+<ResponseField name="deviceBusyRetries" type="number" default="6">
 
 Standard (0x1xxx) operations answered DeviceBusy are retried at most this many times.
 
 </ResponseField>
 
-<ResponseField name="deviceBusyBackoffMilliseconds" type="number">
+<ResponseField name="deviceBusyBackoffMilliseconds" type="number" default="50">
 
 First retry delay; each further retry doubles it.
 
 </ResponseField>
 
-<ResponseField name="deviceBusyBudgetMilliseconds" type="number">
+<ResponseField name="deviceBusyBudgetMilliseconds" type="number" default="2000">
 
 Retries stop once this much time has passed since the first attempt; the last delay is shortened to fit.
 
 </ResponseField>
 
-<ResponseField name="automaticUSBReset" type="boolean">
+<ResponseField name="automaticUSBReset" type="boolean" default="true">
 
 After a timeout or framing violation on a USB transport, automatically send the still-image class Device Reset Request, wait for the abandoned I/O to settle and reopen the session before the next command. On by default. If the automatic reset fails, later commands fail with PTPRecoveryRequiredError until a disconnect/connect. Transports without a class reset (PTP/IP) always latch instead.
 
@@ -3441,6 +3444,301 @@ Draws a live view of every transaction in the terminal. Node only.
 <ResponseField name="maxTransactions?" type="number" default="1000">
 
 Transactions kept in memory; older ones are dropped, with any data they carried.
+
+</ResponseField>
+
+</Expandable>
+
+## Runtime
+
+What a host that shares cameras is written against. These are imported from `@darkgrade/slate/runtime`, not the main entry. [Host cameras for other processes](/slate/guides/runtime) shows them at work.
+
+### CameraClient
+
+What MCP and other remote frontends call: the public operations, by their library name.
+
+```typescript
+interface CameraClient {
+    discover: () => Promise<DiscoveredCamera[]>
+    operation: (
+        camera: string,
+        name: string,
+        input?: OperationInput,
+    ) => Promise<OperationReply>
+    benchmark?: (camera: string) => Promise<unknown>
+}
+```
+
+<Expandable title="CameraClient fields" defaultOpen>
+
+<ResponseField name="discover" type="() => Promise<DiscoveredCamera[]>">
+
+[`Camera.discover()`](/slate/getting_started/camera#cameradiscover): the attached cameras, without opening one.
+
+See [`DiscoveredCamera`](/slate/reference/types#discoveredcamera).
+
+</ResponseField>
+
+<ResponseField name="operation" type="function">
+
+Runs one public Camera operation on the host's camera with this identity.
+
+See [`OperationInput`](/slate/reference/types#operationinput), [`OperationReply`](/slate/reference/types#operationreply).
+
+</ResponseField>
+
+<ResponseField name="benchmark?" type="(camera: string) => Promise<unknown>">
+
+The deep benchmark workflow, `runBenchmark`, where the host offers it.
+
+</ResponseField>
+
+</Expandable>
+
+### CameraProvider
+
+Platform hosts supply the connected Camera and physical services, never a second MCP-owned session. The runtime runs every operation through Camera itself, so hosts keep no vendor tables.
+
+```typescript
+interface CameraProvider {
+    discover: () => Promise<DiscoveredCamera[]>
+    camera: (camera: string) => Camera | Promise<Camera>
+    assertAllowed: (
+        camera: string,
+        operation: string,
+    ) => void | Promise<void>
+    saveFile?: (
+        camera: string,
+        file: OperationFile,
+    ) => Promise<string>
+    benchmark?: (camera: string) => Promise<unknown>
+}
+```
+
+<Expandable title="CameraProvider fields">
+
+<ResponseField name="discover" type="() => Promise<DiscoveredCamera[]>">
+
+See [`DiscoveredCamera`](/slate/reference/types#discoveredcamera).
+
+</ResponseField>
+
+<ResponseField name="camera" type="(camera: string) => Camera | Promise<Camera>">
+
+The Camera the host holds for this identity, already connected or ready for [`connect`](/slate/getting_started/camera#connect).
+
+See [`Camera`](/slate/getting_started/camera).
+
+</ResponseField>
+
+<ResponseField name="assertAllowed" type="(camera: string, operation: string) => void | Promise<void>">
+
+Throws (for example HardwareBusyError) when this operation may not run now.
+
+</ResponseField>
+
+<ResponseField name="saveFile?" type="(camera: string, file: OperationFile) => Promise<string>">
+
+Keeps a returned file where the client can read it; the path is returned in the reply.
+
+See [`OperationFile`](/slate/reference/types#operationfile).
+
+</ResponseField>
+
+<ResponseField name="benchmark?" type="(camera: string) => Promise<unknown>">
+
+</ResponseField>
+
+</Expandable>
+
+### OperationReply
+
+An operation's result as it crosses a process: JSON, with any bytes the host saved by path.
+
+```typescript
+interface OperationReply {
+    result: unknown
+    files: {
+        role: OperationFile['role']
+        name: string
+        mimeType: string
+        bytes: number
+        path?: string
+    }[]
+    images?: { mimeType: string; base64: string }[]
+}
+```
+
+<Expandable title="OperationReply fields" defaultOpen>
+
+<ResponseField name="result" type="unknown">
+
+</ResponseField>
+
+<ResponseField name="files" type="object">
+
+The files the operation returned, without their bytes; `path` where the host saved one.
+
+See [`OperationFile`](/slate/reference/types#operationfile).
+
+</ResponseField>
+
+<ResponseField name="images?" type="{ mimeType: string; base64: string }[]">
+
+Image files inline (live-view frames and previews), for clients that show pictures.
+
+</ResponseField>
+
+</Expandable>
+
+### OperationFile
+
+A file an operation returned: a live-view frame, a preview, a photo's or a download's bytes.
+
+```typescript
+interface OperationFile {
+  role: 'photo'
+    | 'frame'
+    | 'overlay'
+    | 'preview'
+    | 'download'
+    name: string
+    mimeType: string
+    data: Uint8Array
+}
+```
+
+<Expandable title="OperationFile fields">
+
+<ResponseField name="role" type="'photo' | 'frame' | 'overlay' | 'preview' | 'download'">
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+A name to save it under.
+
+</ResponseField>
+
+<ResponseField name="mimeType" type="string">
+
+</ResponseField>
+
+<ResponseField name="data" type="Uint8Array">
+
+</ResponseField>
+
+</Expandable>
+
+### OperationInput
+
+One call's inputs by parameter name, as an MCP client or the command line gave them.
+
+```typescript
+type OperationInput = Readonly<Record<string, unknown>>
+```
+
+### SurfaceOperation
+
+One public [`Camera`](/slate/getting_started/camera) operation with its MCP tool and CLI command names, as `surfaceOperations()` lists it.
+
+```typescript
+interface SurfaceOperation extends CameraOperationDescription {
+    mcpTool: string
+    cliCommand: string
+    immediate: boolean
+    readOnly: boolean
+    name: string
+    static?: boolean
+    summary: string
+    parameters: readonly OperationParameter[]
+}
+```
+
+<Expandable title="SurfaceOperation fields">
+
+<ResponseField name="mcpTool" type="string">
+
+`camera_take_photo`.
+
+</ResponseField>
+
+<ResponseField name="cliCommand" type="string">
+
+`darkgrade camera take-photo` (`darkgrade cameras` for discover).
+
+</ResponseField>
+
+<ResponseField name="immediate" type="boolean">
+
+Stopping never waits behind other camera work, so these run as soon as they are asked for.
+
+</ResponseField>
+
+<ResponseField name="readOnly" type="boolean">
+
+Reads without changing the camera.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The library's method name ([`takePhoto`](/slate/getting_started/camera#takephoto)); [`discover`](/slate/getting_started/camera#cameradiscover) is the static `Camera.discover`.
+
+</ResponseField>
+
+<ResponseField name="static?" type="boolean">
+
+</ResponseField>
+
+<ResponseField name="summary" type="string">
+
+The first sentence of the method's doc comment.
+
+</ResponseField>
+
+<ResponseField name="parameters" type="readonly OperationParameter[]">
+
+</ResponseField>
+
+</Expandable>
+
+### OwnershipStore
+
+The store a `HardwareCoordinator` keeps its leases in, shared by every process that might open the same camera. You implement it.
+
+```typescript
+interface OwnershipStore {
+    claimHardwareResource: (
+        resource: string,
+        owner: string,
+        purpose: string,
+        lifetimeMilliseconds: number,
+    ) => boolean
+    heartbeatHardwareOwner: (
+        owner: string,
+        lifetimeMilliseconds: number,
+    ) => unknown
+    releaseHardwareOwner: (owner: string) => unknown
+    hardwareOwners: () => unknown[]
+}
+```
+
+<Expandable title="OwnershipStore fields">
+
+<ResponseField name="claimHardwareResource" type="function">
+
+</ResponseField>
+
+<ResponseField name="heartbeatHardwareOwner" type="(owner: string, lifetimeMilliseconds: number) => unknown">
+
+</ResponseField>
+
+<ResponseField name="releaseHardwareOwner" type="(owner: string) => unknown">
+
+</ResponseField>
+
+<ResponseField name="hardwareOwners" type="() => unknown[]">
 
 </ResponseField>
 

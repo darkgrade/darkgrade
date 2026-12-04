@@ -54,7 +54,7 @@ session.send(operation, params, data?, maxDataLength?)
 ```typescript
 const storage = await session.send(operations.GetStorageIDs, {})
 if (storage.code !== 0x2001) {
-    throw new Error(`Camera answered ${storage.code}`)
+    throw new Error(`Camera answered 0x${storage.code.toString(16)}`)
 }
 console.log(storage.data)
 ```
@@ -111,7 +111,7 @@ Handlers receive the event's decoded parameters. A handler added before `connect
 
 ## Vendor diagnostics
 
-These read a vendor's own state. Each throws `CameraUnsupportedError` on another vendor's camera.
+These read a vendor's own state. Each throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) on another vendor's camera.
 
 | Vendor | Methods |
 | ------ | ------- |
@@ -127,7 +127,7 @@ These read a vendor's own state. Each throws `CameraUnsupportedError` on another
 | ----- | ------------ |
 | Registries | The tables behind the [PTP reference](/slate/ptp-reference): `genericOperationRegistry`, `genericPropertyRegistry`, `genericEventRegistry`, `responseRegistry`, `formatRegistry`, the Sony registries (`sonyOperationRegistry`, `sonyPropertyRegistry`, `sonyEventRegistry`, `sonyResponseRegistry`, `sonyFormatRegistry`), `nikonOperationRegistry`, `VendorIDs` and `getDatatypeByCode`. Canon's tables are not exported: read them from `session.registry`. |
 | Transports | `IPTransport`, `USBTransport`, `TransportFactory` and `TransportType`. `IPTransport` is how you connect over [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip). |
-| Types | The operation, property, event, response, codec, datatype and parameter types, and the DeviceInfo, ObjectInfo and StorageInfo datasets, for typing what `send` and `get` return. See [Types](/slate/ptp-reference/types/operation). |
+| Types | The operation, property, event, response, codec, datatype and parameter types, and the [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset), [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset) and [StorageInfo](/slate/ptp-reference/datasets/storage-info-dataset) datasets, for typing what `send` and `get` return. See [Types](/slate/ptp-reference/types/operation). |
 | Drivers | `GenericCamera`, `CanonCamera`, `NikonCamera`, `SonyCamera` and `VendorExtensionCamera`: the internal classes behind `Camera`. Use `Camera`. |
 | Vendor helpers | Sony and Nikon recording, card, menu and accessory helpers that `Camera`'s own operations are absorbing. Expect them to go. |
 | Wireless pairing | Sony Wi-Fi and its SDK bridge, Nikon Wi-Fi pairing and discovery, and the Sony and Nikon Bluetooth remotes, kept here until they become `Camera.connect` options. Expect them to move. |

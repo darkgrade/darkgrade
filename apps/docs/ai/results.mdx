@@ -45,10 +45,10 @@ Each tool tells your AI app whether it only reads. Apps use this to decide when 
 
 | Kind | Tools |
 | --- | --- |
-| **Only read** | Every `camera_get_…` tool, `camera_list_media`, `camera_download_media`, and Studio's `analyze_frame`, `get_frame` and `get_shooting_guidance` |
-| **Change the camera** | Every `camera_set_…` tool, `camera_take_photo`, `camera_start_recording`, `camera_stop_recording`, `camera_autofocus`, `camera_reset_focus_point`, `camera_nudge_focus`, `camera_zoom_to`, `camera_start_zoom`, `camera_stop_zoom` |
-| **Change the camera** (Studio's own) | `adjust_exposure`, `adjust_color_temperature`, `undo_last_change`, `set_live_view`, `set_camera_display_overlay` |
-| **Change Studio's display only** | `set_studio_view` |
+| **Only read** | Every `camera_get_…` tool, [`camera_list_media`](/functionality/media#list-photos-and-clips), [`camera_download_media`](/functionality/media#download-a-file), and Studio's [`analyze_frame`](/ai/studio-tools#analyze_frame), `get_frame` and [`get_shooting_guidance`](/ai/studio-tools#get_shooting_guidance) |
+| **Change the camera** | Every `camera_set_…` tool, [`camera_take_photo`](/functionality/photos#take-a-photo), [`camera_start_recording`](/functionality/video#start-recording), [`camera_stop_recording`](/functionality/video#stop-recording), [`camera_autofocus`](/functionality/focus#autofocus), [`camera_reset_focus_point`](/functionality/focus#reset-the-focus-point), [`camera_nudge_focus`](/functionality/focus#nudge-manual-focus), [`camera_zoom_to`](/functionality/zoom#zoom-to-a-focal-length), [`camera_start_zoom`](/functionality/zoom#start-zooming), [`camera_stop_zoom`](/functionality/zoom#stop-zooming) |
+| **Change the camera** (Studio's own) | [`adjust_exposure`](/ai/studio-tools#adjust_exposure), [`adjust_color_temperature`](/ai/studio-tools#adjust_color_temperature), [`undo_last_change`](/ai/studio-tools#undo_last_change), [`set_live_view`](/ai/studio-tools#set_live_view), [`set_camera_display_overlay`](/ai/studio-tools#set_camera_display_overlay) |
+| **Change Studio's display only** | [`set_studio_view`](/ai/studio-tools#set_studio_view) |
 
 No tool deletes files from the card or formats it.
 
@@ -62,7 +62,7 @@ MCP tools carry hints, called annotations, that an app can read.
 
 An app that follows the MCP specification treats a tool with no `destructiveHint` as possibly destructive, so through Studio every tool that changes something may prompt, `set_studio_view` included.
 
-Studio's Developer Mode tools (`estimate_depth`, `segment_objects`) and its performance tools (`get_performance`, `trace_performance`) only read. On your own process, `camera_discover` only reads, and `camera_connect`, `camera_disconnect`, `camera_recover` and `camera_run_benchmark` count as changes.
+Studio's Developer Mode tools (`estimate_depth`, `segment_objects`) and its [performance tools](/ai/studio-tools#performance-tools) (`get_performance`, `trace_performance`) only read. On your own process, `camera_discover` only reads, and `camera_connect`, `camera_disconnect`, `camera_recover` and `camera_run_benchmark` count as changes.
 
 </Accordion>
 
@@ -78,7 +78,7 @@ Studio's Developer Mode tools (`estimate_depth`, `segment_objects`) and its perf
 
 - **Once.** A command that changes the camera is sent one time. If the camera doesn't confirm it, the tool reports that the outcome is unknown and does not send it again, so a retry can't take a second photo by accident. Ask Claude to read the camera before trying again.
 - **In turn.** Calls to one camera take turns, including the ones you make in Studio's window. `camera_stop_recording` and `camera_stop_zoom` skip the queue, so stopping never waits.
-- **Checked first.** A setting accepts only a value the camera offers now. Through Studio, a loose value such as `"800"` or `"f8"` is matched to the camera's own spelling (`"ISO 800"`, `"f/8"`).
+- **Checked first.** A setting accepts only a value the camera offers now. Through Studio, a loose value such as `"daylight"` or `"manual"` is matched to the camera's own spelling (`"Daylight"`, `"MF"`).
 
 ## When a tool fails
 

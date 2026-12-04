@@ -21,7 +21,6 @@ sonyPropertyRegistry.CompressionSetting.code // 0x5004
 
 | Property | Description |
 | --- | --- |
-| [`Exposure`](#exposure-0x0) | `0x0` Exposure (either metered or manually set). |
 | [`CompressionSetting`](#compressionsetting-0x5004) | `0x5004` Sony still-image recording format and JPEG/HEIF quality. |
 | [`WhiteBalance`](#whitebalance-0x5005) | `0x5005` Sony white-balance mode. |
 | [`Aperture`](#aperture-0x5007) | `0x5007` Get/Set the aperture value. |
@@ -85,16 +84,9 @@ sonyPropertyRegistry.CompressionSetting.code // 0x5004
 | [`SetLiveViewEnable`](#setliveviewenable-0xd313) | `0xd313` Set live view enable. When using Live View while connected in "Remote Control with Transfer Mode," it is necessary to enable the feature using this Control Code. |
 | [`FocusPositionCurrentValue`](#focuspositioncurrentvalue-0xe043) | `0xe043` Sony current focus position (0 to 0xFFFF). |
 | [`AudioInputMasterLevel`](#audioinputmasterlevel-0xe050) | `0xe050` Sony audio recording level. |
+| [`Exposure`](#exposure-0x0) | `0x0` Exposure (either metered or manually set). |
 
 </Accordion>
-
-## Exposure (`0x0`)
-
-Exposure (either metered or manually set).
-
-**Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read only
-
-Slate defines this name with the placeholder code `0x0`. No camera reports a property with that code, and nothing in Slate reads or writes it.
 
 ## CompressionSetting (`0x5004`)
 
@@ -1318,6 +1310,14 @@ Sony audio recording level.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
 **Camera API** [`audioLevel`](/slate/reference/settings#audio-level) setting ([Audio level](/functionality/video#audio-level))
+
+## Exposure (`0x0`)
+
+Exposure (either metered or manually set).
+
+**Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read only
+
+Slate defines this name with the placeholder code `0x0`. No camera reports a property with that code, and nothing in Slate reads or writes it.
 
 ## Codes Slate names but does not decode
 

@@ -334,7 +334,6 @@ export function vocabularyPageSource(): string {
         '---',
         'title: "Vocabulary"',
         'description: "Find the MCP tool, CLI command and Slate method for any camera word, including each brand\'s own."',
-        'eyebrow: "For developers"',
         '---',
         '',
         "{/* Generated from packages/slate/src/camera/vocabulary.ts by `bun run --cwd packages/slate generate:operations`. Do not edit. */}",
@@ -353,7 +352,7 @@ export function vocabularyPageSource(): string {
         ...(['MCP', 'CLI', 'Slate'] as const).map((product, index) =>
             row([
                 link(product, ['/ai/tools', '/cli/commands', cameraPage][index]),
-                `${operationNames![index]}<br/>${getterNames![index]}, ${setterNames![index]}`,
+                `${operationNames![index]}<br/>${getterNames![index]}<br/>${setterNames![index]}`,
             ])
         ),
         '',

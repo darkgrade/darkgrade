@@ -39,7 +39,7 @@ export function ThemeToggle() {
         <div
             role="radiogroup"
             aria-label="Theme"
-            className="flex items-center gap-0.5 rounded-full border border-hair p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-full border border-hair p-0.5"
         >
             {CHOICES.map(({ value, label, Icon }) => (
                 <button

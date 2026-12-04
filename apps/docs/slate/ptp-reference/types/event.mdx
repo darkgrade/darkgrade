@@ -7,6 +7,10 @@ eyebrow: "For developers"
 
 These are the TypeScript types in `ptp/types/event.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
+```typescript
+import type { EventParameter } from '@darkgrade/slate/protocol'
+```
+
 ## EventParameter
 
 ```typescript
@@ -38,13 +42,13 @@ type EventCode = number
 
 ## EventData
 
-An event emitter for Node.js and browsers.
-
 ```typescript
 type EventData = number | string | object | number[] | Record<string, any>
 ```
 
 ## EventEmitter
+
+An event emitter for Node.js and browsers.
 
 ```typescript
 on<T = EventData>(event: string, listener: EventListener<T>): this

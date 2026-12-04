@@ -156,3 +156,18 @@ describe('generated reference', () => {
         expect(run.exitCode).toBe(0)
     }, 30000)
 })
+
+describe('pages', () => {
+    test('no link sits inside a card that is itself a link', async () => {
+        const { Glob } = await import('bun')
+        const nested: string[] = []
+        for await (const file of new Glob('{overview,studio,ai,cli,functionality,slate}/**/*.mdx').scan(
+            `${import.meta.dir}/..`
+        )) {
+            const text = await Bun.file(`${import.meta.dir}/../${file}`).text()
+            for (const card of text.matchAll(/<(?:Card|Persona)\b[^>]*\bhref=[^>]*>([\s\S]*?)<\/(?:Card|Persona)>/g))
+                if (/\]\([^)]+\)/.test(card[1] ?? '')) nested.push(file)
+        }
+        expect(nested).toEqual([])
+    })
+})
