@@ -11,7 +11,7 @@ const LLMS = `# Darkgrade
 
 > Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos, live view, video and the files on the card.
 
-Darkgrade works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nikon) and comes as four products: Studio for creatives, MCP for AI directors, the CLI for hackers and Slate for developers. Studio, MCP and the CLI are built on Slate, which speaks the camera's own protocol, PTP.
+Darkgrade works with Sony, Canon and Nikon cameras and comes as four products: Studio for creatives, MCP for AI directors, the CLI for hackers and Slate for developers. Studio, MCP and the CLI are built on Slate, which speaks the camera's own protocol, PTP.
 
 ## Products
 
@@ -25,7 +25,7 @@ Darkgrade works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nik
 - [Documentation index](${DOCS}/llms.txt): Every documentation page with a one-line summary; each page is also served as markdown.
 - [Full documentation](${DOCS}/llms-full.txt): The documentation as one text file.
 - [Documentation MCP server](${DOCS}/ai/docs): Search and read the documentation from an AI coding agent. The MCP endpoint is \`${DOCS}/mcp\`.
-- [Camera compatibility](${DOCS}/slate/getting_started/camera-compatibility): The 97 cameras by brand, what each brand supports, and how to check your own camera.
+- [Camera compatibility](${DOCS}/slate/getting_started/camera-compatibility): Every supported camera by brand, what each brand supports, and how to check your own camera.
 - [How it works](${DOCS}/overview/how-it-works): How a request travels from Studio, MCP, the CLI or your own code through Slate to the camera.
 - [Connect your AI app](${DOCS}/ai/clients): Setup for Claude Code, Claude Desktop, Cursor, VS Code or any MCP app.
 - [Serve the camera tools yourself](${DOCS}/ai/server): The camera MCP tools without Studio: one CLI command, or a Node.js server written with Slate.

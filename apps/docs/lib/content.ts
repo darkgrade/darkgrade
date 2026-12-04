@@ -461,7 +461,7 @@ const PRODUCTS: { name: string; folder: string; line: string }[] = [
     },
 ]
 
-const CAMERAS = `It works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nikon): ${ORIGIN}/slate/getting_started/camera-compatibility`
+const CAMERAS = `It works with Sony, Canon and Nikon cameras: ${ORIGIN}/slate/getting_started/camera-compatibility`
 
 const isTable = (path: string) => path.includes('/ptp-reference/') && !path.endsWith('/ptp-reference/index')
 /** Reference: every method, setting, type and word, and the PTP background. Long, and read one entry at a time. */

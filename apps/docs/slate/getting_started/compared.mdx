@@ -23,7 +23,7 @@ What this page says about the other products was checked against each maker's ow
 
 | | Brands in one API | USB and Wi-Fi | Names and values | Command line and MCP |
 | --- | --- | --- | --- | --- |
-| **Slate** | Sony, Canon and Nikon: [97 cameras](/slate/getting_started/camera-compatibility). Other PTP cameras get [the standard basics](/slate/getting_started/camera-compatibility#other-brands). | USB is the complete path. [Wi-Fi is partial](/slate/getting_started/ptp-ip#what-works-on-each-brand): Canon and Nikon over PTP/IP, a Sony through Sony's SDK. | One name and one spelling on every brand (`setIso('ISO 800')`), typed in TypeScript, and each setter resolves to the value the camera read back. | Both: every operation is also a [`darkgrade` command](/cli) and an [MCP tool](/ai). |
+| **Slate** | Sony, Canon and Nikon: [see the list](/slate/getting_started/camera-compatibility). Other PTP cameras get [the standard basics](/slate/getting_started/camera-compatibility#other-brands). | USB is the complete path. [Wi-Fi is partial](/slate/getting_started/ptp-ip#what-works-on-each-brand): Canon and Nikon over PTP/IP, a Sony through Sony's SDK. | One name and one spelling on every brand (`setIso('ISO 800')`), typed in TypeScript, and each setter resolves to the value the camera read back. | Both: every operation is also a [`darkgrade` command](/cli) and an [MCP tool](/ai). |
 | **gphoto2 and libgphoto2** | Many makers: [3,013 cameras and media players](http://www.gphoto.org/proj/libgphoto2/support.php) in libgphoto2 2.5.34, where supported means able to download images. [Remote control](http://www.gphoto.org/doc/remote/) is listed separately, by camera. | USB, PTP/IP and serial ports. | Configuration entries you list with `--list-config`. Their names differ by brand: the remote-control page gives entries that exist only on Canon, or only on Canon and some Nikon cameras. | A command line, `gphoto2`. No MCP server in the project. |
 | **Sony Camera Remote SDK** | Sony only. | USB, wired LAN and Wi-Fi, depending on the camera. | Sony's own. | The kit is a library, a reference and sample code. |
 | **Canon EDSDK** | Canon only. | USB. | Canon's own. | The package is libraries, documents, headers and sample applications. |
@@ -34,7 +34,7 @@ What this page says about the other products was checked against each maker's ow
 
 ### gphoto2 and libgphoto2
 
-Choose gphoto2 when your camera is not a Sony, Canon or Nikon, when it is an older or less common model, or when you need the widest reach: its list has thousands of models from many makers, against Slate's 97 from three. Choose it when you work in C, Python, Go or Rust, when you want a package your Linux distribution already ships, or when you build for a BSD system. It has also been in use for many years, and Slate is in alpha. Choose Slate when you write TypeScript, when you want one typed name for a setting on all three brands, or when you want the same operations as MCP tools for an AI app.
+Choose gphoto2 when your camera is not a Sony, Canon or Nikon, when it is an older or less common model, or when you need the widest reach: its list has thousands of models from many makers, against Slate's three brands. Choose it when you work in C, Python, Go or Rust, when you want a package your Linux distribution already ships, or when you build for a BSD system. It has also been in use for many years, and Slate is in alpha. Choose Slate when you write TypeScript, when you want one typed name for a setting on all three brands, or when you want the same operations as MCP tools for an AI app.
 
 ### Sony Camera Remote SDK
 
@@ -125,7 +125,7 @@ Four gphoto2 features have no single Darkgrade equivalent:
 
 <CardGroup cols={2}>
   <Card title="Slate quickstart" icon="rocket" href="/slate/getting_started/quickstart">Take your first photo from TypeScript.</Card>
-  <Card title="Camera compatibility" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility">97 Sony, Canon and Nikon cameras. Find yours.</Card>
+  <Card title="Camera compatibility" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility">Sony, Canon and Nikon cameras. Find yours.</Card>
   <Card title="What is PTP?" icon="graduation-cap" href="/slate/getting_started/what-is-ptp">The protocol that Slate and gphoto2 both speak.</Card>
   <Card title="How Studio compares" icon="laptop" href="/studio/compared">Studio beside Imaging Edge, EOS Utility and NX Tether.</Card>
 </CardGroup>

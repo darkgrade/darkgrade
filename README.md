@@ -1,16 +1,14 @@
 # <a href="https://darkgrade.com" target="_blank"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/darkgrade.com/public/darkgrade_combo_dark.svg"><img alt="Darkgrade" height="30" style="height:30px;" src="apps/darkgrade.com/public/darkgrade_combo_light.svg"></picture></a>
 
 **Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos,
-live view, video and the files on the card.** It works with
-[97 Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
-(30 Sony, 52 Canon, 15 Nikon) and comes as four products:
+live view, video and the files on the card.** It comes as four products:
 
-| Product | For | What it is |
-| --- | --- | --- |
-| [**Darkgrade Studio**](https://darkgrade.com/docs/studio) | Creatives | A Mac app: live view, every setting, photos, video and the card on one screen, by mouse, keyboard or voice. |
-| [**Darkgrade MCP**](https://darkgrade.com/docs/ai) | AI directors | Camera tools for Claude, Cursor and any MCP app: ask in your own words and it sets the camera, focuses and shoots. |
-| [**Darkgrade CLI**](https://darkgrade.com/docs/cli) | Hackers | The `darkgrade` command: every camera operation in one line, with `--json` for scripts and cron. |
-| [**Darkgrade Slate**](https://darkgrade.com/docs/slate) | Developers | The TypeScript library, `@darkgrade/slate`, that the other three are built on. |
+| Product | For | What it is | Start here |
+| --- | --- | --- | --- |
+| **Studio** | Creatives | A Mac app: live view, every setting, photos, video and the card on one screen, by mouse, keyboard or voice. No code. | [Studio quickstart](https://darkgrade.com/docs/studio) |
+| **MCP** | AI directors | A tool for every camera operation, so Claude, Cursor or any MCP app can set the camera, focus and shoot when you ask. | [MCP quickstart](https://darkgrade.com/docs/ai) |
+| **CLI** | Hackers | The `darkgrade` command: one command per camera operation, with `--json` for scripts and cron. | [CLI quickstart](https://darkgrade.com/docs/cli) |
+| **Slate** | Developers | The TypeScript library, `@darkgrade/slate`, that the other three are built on. | [Slate quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) |
 
 **Status: alpha.** [darkgrade.com](https://darkgrade.com) · [Docs](https://darkgrade.com/docs/overview) ·
 [Is my camera supported?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility) ·

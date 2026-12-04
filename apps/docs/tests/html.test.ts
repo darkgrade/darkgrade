@@ -179,7 +179,10 @@ describe.skipIf(!available)('the HTML a crawler reads', () => {
         expect(page).not.toBeNull()
         const served = markup(page!)
         expect(served).toContain('ILCE-7M4')
-        const total = Number(/<CameraFilter\s+total=\{(\d+)\}/.exec(loadPage(path)!.body)?.[1])
+        // The list is the page's own: every model named in a <CameraSeries> is a chip in the HTML.
+        const total = [...loadPage(path)!.body.matchAll(/<CameraSeries[^>]*\smodels="([^"]*)"/g)]
+            .flatMap(([, models]) => models.split('|'))
+            .filter(model => model.trim()).length
         expect(total).toBeGreaterThan(0)
         expect(served.match(/data-camera="/g)?.length).toBe(total)
     }, 120_000)

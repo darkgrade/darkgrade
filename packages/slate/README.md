@@ -5,7 +5,7 @@ cameras over PTP, on USB or PTP/IP, with no manufacturer SDK to install.**
 
 Plug in a camera and change its settings, focus, take photos, read live view, record video and pull
 files off the card, with the same code for every brand. Slate works with
-[97 Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
+[Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
 and is the library the other three Darkgrade products are built on:
 [Studio](https://darkgrade.com/docs/studio) (a Mac app, for creatives),
 [MCP](https://darkgrade.com/docs/ai) (camera tools for Claude and Cursor, for AI directors) and the
@@ -46,8 +46,7 @@ npx darkgrade camera take-photo
 ## Will it work on my camera?
 
 Search the [camera compatibility page](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
-for your model. Slate works with **97 Sony, Canon and Nikon cameras** (30 Sony, 52 Canon, 15 Nikon),
-and the page shows what each brand supports side by side.
+for your model. The page also shows what each brand supports, side by side.
 
 A camera that isn't listed may still work: a Sony, Canon or Nikon gets its brand's driver, every other
 camera that speaks PTP over USB opens with the standard driver for the basics, and

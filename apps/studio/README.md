@@ -3,7 +3,7 @@
 **Darkgrade Studio is a Mac app for tethered shooting: it controls a Sony, Canon or Nikon camera over
 USB, with live view, every setting, photos, video and the card on one screen, by mouse, keyboard or
 voice.** It works with
-[97 Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility).
+[Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility).
 
 [Studio docs](https://darkgrade.com/docs/studio) · [Discord](https://discord.gg/fbDbdJv9dX)
 

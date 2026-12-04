@@ -139,9 +139,9 @@ describe('pages for LLMs', () => {
         expect(lines.length).toBe(orderedPages().length)
         expect(lines.length).toBeGreaterThanOrEqual(navPages.length)
         expect(new Set(lines).size).toBe(lines.length)
-        expect(lines[0]).toStartWith('- [Darkgrade documentation](https://darkgrade.com/docs/overview.md)')
+        expect(lines[0]).toStartWith('- [Darkgrade](https://darkgrade.com/docs/overview.md)')
         expect(text).not.toContain('/index.md')
-        expect(text).toContain('97 Sony, Canon and Nikon cameras')
+        expect(text).toContain('Sony, Canon and Nikon cameras')
         expect(text).toContain('npx -y darkgrade mcp')
         // The true state: Studio's download is not public, and nothing here is said to be unreleased.
         expect(text.split('not public').length).toBe(2)

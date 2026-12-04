@@ -12,9 +12,7 @@ const DOCS = '/docs'
 
 /** The docs page that lists every camera Darkgrade works with. */
 export const CAMERAS = {
-    count: 97,
     brands: 'Sony, Canon and Nikon',
-    byBrand: '30 Sony, 52 Canon, 15 Nikon',
     href: `${DOCS}/slate/getting_started/camera-compatibility`,
 } as const
 
@@ -25,7 +23,7 @@ export const DEFINITION = 'Darkgrade makes software that runs Sony, Canon and Ni
 
 /** Darkgrade in one paragraph. */
 export const DESCRIPTION =
-    'Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos, live view, video and the files on the card. It comes as four products: Darkgrade Studio, a Mac app; Darkgrade MCP, camera tools for Claude, Cursor and other AI apps; Darkgrade CLI, the darkgrade command; and Darkgrade Slate, a TypeScript library. It works with 97 Sony, Canon and Nikon cameras and is in alpha. Darkgrade, Inc. is based in Denver, Colorado, and went through Y Combinator’s F24 batch.'
+    'Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos, live view, video and the files on the card. It comes as four products: Darkgrade Studio, a Mac app; Darkgrade MCP, camera tools for Claude, Cursor and other AI apps; Darkgrade CLI, the darkgrade command; and Darkgrade Slate, a TypeScript library. It is in alpha. Darkgrade, Inc. is based in Denver, Colorado, and went through Y Combinator’s F24 batch.'
 
 export const RENAME = 'Slate was previously called Link (@darkgrade/link).'
 
@@ -104,7 +102,7 @@ export const FACT_SHEET = [
     { name: 'Headquarters', value: 'Denver, Colorado' },
     { name: 'Accelerator', value: 'Y Combinator, F24 batch' },
     ...TEAM.map(person => ({ name: person.role, value: person.name })),
-    { name: 'Cameras', value: `${CAMERAS.count} ${CAMERAS.brands} cameras (${CAMERAS.byBrand})` },
+    { name: 'Cameras', value: `${CAMERAS.brands} cameras` },
     { name: 'Status', value: 'In alpha' },
 ] as const
 
