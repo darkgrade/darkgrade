@@ -1,18 +1,16 @@
 ---
 title: "Telemetry and diagnostics in Slate"
 seoTitle: "Slate camera telemetry and diagnostics"
-description: "Control Slate's diagnostics sharing in your application: the defaults, the off switches, first contact with a new model, and runBenchmark."
+description: "Control Slate's diagnostics sharing in your application: the off switches, first contact with a new model, and runBenchmark."
 sidebarTitle: "Telemetry"
 eyebrow: "For developers"
 ---
 
-Darkgrade Slate records diagnostics about the camera exchanges it makes, and on Node.js it shares them with Darkgrade unless you turn that off. This page shows how to control that from an application you ship: the switches, what Slate does on its own, and the benchmark you can run yourself.
-
-This page covers behaviour and controls only. What is collected and why is in the [privacy policy](https://darkgrade.com/privacy). The same defaults apply to any product built on Slate, so read it before you ship.
+This page shows how to control Slate's diagnostics sharing from an application you ship: the switches, what Slate does on its own, and the benchmark you can run yourself.
 
 ## Turn sharing off
 
-Sharing is on by default. Any one of these turns it off:
+Any one of these turns sharing off:
 
 | How | Lasts |
 | --- | ----- |
@@ -163,11 +161,6 @@ configureSlateTelemetry(diagnostics)
 
 The client has `status()`, `setConsent(value)`, `withdraw()`, `flush()` and `close()`. Create it once per process and reuse it for every camera. `configureSlateTelemetry(undefined)` puts back Slate's default. Everything else the two entries export is listed under [`@darkgrade/slate/telemetry`](/slate/reference/entry-points#darkgradeslatetelemetry) and [`@darkgrade/slate/telemetry/settings`](/slate/reference/entry-points#darkgradeslatetelemetrysettings).
 
-<CardGroup cols={2}>
-  <Card title="Privacy policy" icon="shield" href="https://darkgrade.com/privacy">
-    What Darkgrade collects and the choices people have.
-  </Card>
-  <Card title="Telemetry commands" icon="terminal" href="/cli/telemetry">
-    Benchmark, status, opt-out and delete from the command line.
-  </Card>
-</CardGroup>
+<Card title="Telemetry commands" icon="terminal" href="/cli/telemetry" horizontal>
+  Benchmark, status, opt-out and delete from the command line.
+</Card>
