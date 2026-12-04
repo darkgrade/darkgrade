@@ -13,7 +13,7 @@ Each frame is a JPEG of what the camera sees now, with its focus frames, for a m
 | [Live-view quality](#live-view-quality) | `getLiveViewQuality` / `setLiveViewQuality` |
 
 <Tip>
-  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
 </Tip>
 
 ## getLiveViewFrame
@@ -23,28 +23,23 @@ Each frame is a JPEG of what the camera sees now, with its focus frames, for a m
 The current picture as a JPEG, with the camera's focus frames (0–1 from the top-left) and, with `overlay`, the camera's on-screen info as a PNG to lay over it. Waits for the camera's next frame first, so calling it in a loop never asks faster than the camera makes frames.
 
 <CodeGroup>
-```typescript TypeScript
-// { jpeg, focusFrames, … }
-const result = await camera.getLiveViewFrame()
-```
-
-```text Voice
+```text Studio
 “What does the camera see?”
 ```
 
-```json MCP
-{
-  "name": "camera_get_live_view_frame",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “What does the camera see?”
 
-```text Text
-What does the camera see?
+→ camera_get_live_view_frame {}
 ```
 
 ```bash CLI
 npx darkgrade camera get-live-view-frame --output frame.jpg
+```
+
+```typescript Slate
+// { jpeg, focusFrames, overlay? }
+const result = await camera.getLiveViewFrame()
 ```
 </CodeGroup>
 
@@ -73,33 +68,26 @@ Also called *live view*, *live preview*, *get frame*, *preview frame*, *monitor 
 The size and quality of live-view frames: sharper, or faster.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const liveViewQuality = await camera.setLiveViewQuality('High')
-console.log(await camera.getLiveViewQuality())
-```
-
-```text Voice
+```text Studio
 “High quality live view”
 “What's the live-view quality?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_live_view_quality",
-  "arguments": {
-    "value": "High"
-  }
-}
-```
+```text MCP
+Ask Claude: “High quality live view.”
 
-```text Text
-High quality live view.
+→ camera_set_live_view_quality {"value": "High"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-live-view-quality High
 npx darkgrade camera get-live-view-quality
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const liveViewQuality = await camera.setLiveViewQuality('High')
+console.log(await camera.getLiveViewQuality())
 ```
 </CodeGroup>
 

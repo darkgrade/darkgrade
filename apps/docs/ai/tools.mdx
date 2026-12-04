@@ -1,0 +1,151 @@
+---
+title: "Tool reference"
+sidebarTitle: "Tools"
+description: "Every camera_ MCP tool with its arguments, grouped like the Functionality pages."
+eyebrow: "For AI directors"
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+Every tool is a Slate operation in snake_case, with the same arguments. Served by Studio, tools act on the camera Studio has open; served from your own process, every tool but `camera_discover` also takes `camera`, the camera's identity. Each links to its section in Functionality, with what it does and what it returns.
+
+## Connection
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_discover`](/functionality/connection#cameradiscover) |  | Enumerate USB PTP devices without opening a camera session |
+| [`camera_connect`](/functionality/connection#connect) | `observeOnly`? | Opens the camera: selects the attached body, its vendor driver and a session |
+| [`camera_get_info`](/functionality/connection#getinfo) |  | What the body reports about itself: make, model, firmware and the connection type |
+| [`camera_get_capabilities`](/functionality/connection#getcapabilities) |  | Every setting's current value and choices, which operations this camera supports right now (with the reason when not), and the lens and its focal length |
+| [`camera_set_control`](/functionality/connection#setcontrol) | `id` `value` `framesPerSecond`? | Sets any setting by id, after a fresh read of what the camera offers, and resolves to the value read back |
+| [`camera_recover`](/functionality/connection#recover) | `stepTimeoutMilliseconds`? `waitForDeviceMilliseconds`? `allowPortReset`? | Software-only recovery for a camera that stopped answering: a fresh session, then a PTP Device Reset, then a USB port reset, each proven by GetDeviceInfo |
+| [`camera_disconnect`](/functionality/connection#disconnect) |  | Closes the camera and puts it back the way it was |
+
+## Exposure
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_set_exposure_mode`](/functionality/exposure#exposure-mode) | `value` | Sets the exposure mode and returns the value read back |
+| [`camera_get_exposure_mode`](/functionality/exposure#exposure-mode) |  | The current exposure mode |
+| [`camera_set_shutter_speed`](/functionality/exposure#shutter-speed) | `value` | Sets the shutter speed and returns the value read back |
+| [`camera_get_shutter_speed`](/functionality/exposure#shutter-speed) |  | The current shutter speed |
+| [`camera_set_aperture`](/functionality/exposure#aperture) | `value` | Sets the aperture and returns the value read back |
+| [`camera_get_aperture`](/functionality/exposure#aperture) |  | The current aperture |
+| [`camera_set_iso`](/functionality/exposure#iso) | `value` | Sets the ISO and returns the value read back |
+| [`camera_get_iso`](/functionality/exposure#iso) |  | The current ISO |
+| [`camera_set_exposure_compensation`](/functionality/exposure#exposure-compensation) | `value` | Sets the exposure compensation and returns the value read back |
+| [`camera_get_exposure_compensation`](/functionality/exposure#exposure-compensation) |  | The current exposure compensation |
+| [`camera_set_metering_mode`](/functionality/exposure#metering) | `value` | Sets the metering and returns the value read back |
+| [`camera_get_metering_mode`](/functionality/exposure#metering) |  | The current metering |
+
+## Focus
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_autofocus`](/functionality/focus#autofocus) |  | Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode) |
+| [`camera_set_focus_point`](/functionality/focus#setfocuspoint) | `x` `y` `autofocus`? | Focuses on a point in the picture, 0–1 from the top-left |
+| [`camera_reset_focus_point`](/functionality/focus#resetfocuspoint) |  | Back to the centre and the focus area and subject detection from before |
+| [`camera_nudge_focus`](/functionality/focus#nudgefocus) | `direction` `size` | Moves manual focus a small, medium or large step nearer or farther |
+| [`camera_set_focus_mode`](/functionality/focus#focus-mode) | `value` | Sets the focus mode and returns the value read back |
+| [`camera_get_focus_mode`](/functionality/focus#focus-mode) |  | The current focus mode |
+| [`camera_set_focus_area`](/functionality/focus#focus-area) | `value` | Sets the focus area and returns the value read back |
+| [`camera_get_focus_area`](/functionality/focus#focus-area) |  | The current focus area |
+| [`camera_set_subject_detection`](/functionality/focus#subject-detection) | `value` | Sets the subject detection and returns the value read back |
+| [`camera_get_subject_detection`](/functionality/focus#subject-detection) |  | The current subject detection |
+| [`camera_set_detection_subject`](/functionality/focus#detection-subject) | `value` | Sets the detection subject and returns the value read back |
+| [`camera_get_detection_subject`](/functionality/focus#detection-subject) |  | The current detection subject |
+| [`camera_set_eye_selection`](/functionality/focus#eye-selection) | `value` | Sets the eye selection and returns the value read back |
+| [`camera_get_eye_selection`](/functionality/focus#eye-selection) |  | The current eye selection |
+| [`camera_set_continuous_autofocus`](/functionality/focus#continuous-af) | `value` | Sets the continuous AF and returns the value read back |
+| [`camera_get_continuous_autofocus`](/functionality/focus#continuous-af) |  | The current continuous AF |
+
+## Zoom and stabilisation
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_zoom_to`](/functionality/zoom#zoomto) | `focalLengthMillimetres` | Zooms to a focal length ("go to 35") and resolves to the focal length, in millimetres, where the lens landed, read back from the camera |
+| [`camera_start_zoom`](/functionality/zoom#startzoom) | `direction` `speed` | Zooms until stopZoom, like holding a zoom rocker, and returns once the camera accepted the command |
+| [`camera_stop_zoom`](/functionality/zoom#stopzoom) |  | Stops zooming |
+| [`camera_set_digital_zoom`](/functionality/zoom#digital-zoom) | `value` | Sets the digital zoom and returns the value read back |
+| [`camera_get_digital_zoom`](/functionality/zoom#digital-zoom) |  | The current digital zoom |
+| [`camera_set_image_stabilization`](/functionality/zoom#image-stabilisation) | `value` | Sets the image stabilisation and returns the value read back |
+| [`camera_get_image_stabilization`](/functionality/zoom#image-stabilisation) |  | The current image stabilisation |
+
+## Photos
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_take_photo`](/functionality/photos#takephoto) | `autofocus`? `destination`? `download`? `rawCompression`? `includeInfo`? | Takes one photo and resolves only once the camera shows the new file: its media id, name and size, and for `destination: 'computer'` its bytes |
+| [`camera_set_drive_mode`](/functionality/photos#drive-mode) | `value` | Sets the drive mode and returns the value read back |
+| [`camera_get_drive_mode`](/functionality/photos#drive-mode) |  | The current drive mode |
+| [`camera_set_shutter_type`](/functionality/photos#shutter-type) | `value` | Sets the shutter type and returns the value read back |
+| [`camera_get_shutter_type`](/functionality/photos#shutter-type) |  | The current shutter type |
+| [`camera_set_flash_mode`](/functionality/photos#flash) | `value` | Sets the flash and returns the value read back |
+| [`camera_get_flash_mode`](/functionality/photos#flash) |  | The current flash |
+| [`camera_set_photo_format`](/functionality/photos#photo-format) | `value` | Sets the photo format and returns the value read back |
+| [`camera_get_photo_format`](/functionality/photos#photo-format) |  | The current photo format |
+| [`camera_set_photo_size`](/functionality/photos#photo-size) | `value` | Sets the photo size and returns the value read back |
+| [`camera_get_photo_size`](/functionality/photos#photo-size) |  | The current photo size |
+| [`camera_set_aspect_ratio`](/functionality/photos#aspect-ratio) | `value` | Sets the aspect ratio and returns the value read back |
+| [`camera_get_aspect_ratio`](/functionality/photos#aspect-ratio) |  | The current aspect ratio |
+| [`camera_set_jpeg_quality`](/functionality/photos#jpeg-quality) | `value` | Sets the JPEG quality and returns the value read back |
+| [`camera_get_jpeg_quality`](/functionality/photos#jpeg-quality) |  | The current JPEG quality |
+| [`camera_set_raw_compression`](/functionality/photos#raw-compression) | `value` | Sets the RAW compression and returns the value read back |
+| [`camera_get_raw_compression`](/functionality/photos#raw-compression) |  | The current RAW compression |
+
+## Live view
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_get_live_view_frame`](/functionality/live-view#getliveviewframe) | `overlay`? | The current picture as a JPEG, with the camera's focus frames (0–1 from the top-left) and, with `overlay`, the camera's on-screen info as a PNG to lay over it |
+| [`camera_set_live_view_quality`](/functionality/live-view#live-view-quality) | `value` | Sets the live-view quality and returns the value read back |
+| [`camera_get_live_view_quality`](/functionality/live-view#live-view-quality) |  | The current live-view quality |
+
+## Video
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_start_recording`](/functionality/video#startrecording) |  | Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording |
+| [`camera_stop_recording`](/functionality/video#stoprecording) |  | Stops, waits until a finished clip is on the card, puts the camera back, and resolves to the clip |
+| [`camera_get_recording_state`](/functionality/video#getrecordingstate) |  | What the camera reports now: `idle`, `starting`, `recording`, `stopping` or `unknown` |
+| [`camera_set_photo_video_mode`](/functionality/video#photo-video) | `value` | Sets the photo / video and returns the value read back |
+| [`camera_get_photo_video_mode`](/functionality/video#photo-video) |  | The current photo / video |
+| [`camera_set_video_format`](/functionality/video#video-format) | `value` | Sets the video format and returns the value read back |
+| [`camera_get_video_format`](/functionality/video#video-format) |  | The current video format |
+| [`camera_set_video_quality`](/functionality/video#video-quality) | `value` | Sets the video quality and returns the value read back |
+| [`camera_get_video_quality`](/functionality/video#video-quality) |  | The current video quality |
+| [`camera_set_frame_rate`](/functionality/video#frame-rate) | `value` | Sets the frame rate and returns the value read back |
+| [`camera_get_frame_rate`](/functionality/video#frame-rate) |  | The current frame rate |
+| [`camera_set_audio_recording`](/functionality/video#audio-recording) | `value` | Sets the audio recording and returns the value read back |
+| [`camera_get_audio_recording`](/functionality/video#audio-recording) |  | The current audio recording |
+| [`camera_set_audio_level`](/functionality/video#audio-level) | `value` | Sets the audio level and returns the value read back |
+| [`camera_get_audio_level`](/functionality/video#audio-level) |  | The current audio level |
+
+## Colour and look
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_set_white_balance`](/functionality/color#white-balance) | `value` | Sets the white balance and returns the value read back |
+| [`camera_get_white_balance`](/functionality/color#white-balance) |  | The current white balance |
+| [`camera_set_color_temperature`](/functionality/color#colour-temperature) | `value` | Sets the colour temperature and returns the value read back |
+| [`camera_get_color_temperature`](/functionality/color#colour-temperature) |  | The current colour temperature |
+| [`camera_set_picture_style`](/functionality/color#look) | `value` | Sets the look and returns the value read back |
+| [`camera_get_picture_style`](/functionality/color#look) |  | The current look |
+| [`camera_set_picture_profile`](/functionality/color#picture-profile) | `value` | Sets the picture profile and returns the value read back |
+| [`camera_get_picture_profile`](/functionality/color#picture-profile) |  | The current picture profile |
+
+## Card and files
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_get_card_status`](/functionality/media#getcardstatus) |  | Per card slot: free space, photos left and recording time left, as the camera reports them now |
+| [`camera_list_media`](/functionality/media#listmedia) |  | Photos and clips on the card, newest first, with ids that survive a reconnect |
+| [`camera_get_media_preview`](/functionality/media#getmediapreview) | `id` `size`? | A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers for it |
+| [`camera_download_media`](/functionality/media#downloadmedia) | `id` | Copies a file off the card, with progress and cancel |
+
+## Battery and clock
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| [`camera_get_battery`](/functionality/power#getbattery) |  | Level, minutes left, and whether the camera runs on battery, USB or DC power |
+| [`camera_set_clock`](/functionality/power#setclock) | `moment`? | Sets the camera's date and time (default: now) and resolves once the camera confirms it |

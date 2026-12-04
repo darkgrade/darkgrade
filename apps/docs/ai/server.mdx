@@ -1,0 +1,28 @@
+---
+title: "Serve the tools yourself"
+description: "Serve Darkgrade's camera_ MCP tools from your own process with createCameraMcpServer and a CameraRuntime, without Studio."
+eyebrow: "For AI directors and developers"
+---
+
+Studio is the easy way to give Claude a camera. To run the tools without Studio (on a headless machine, beside your own app, in a rig), serve them from a process that holds the camera, with [Slate](/slate/getting_started/quickstart).
+
+`createCameraMcpServer` from `@darkgrade/slate/runtime/mcp` serves the tools for a `CameraRuntime`, which runs each call through `Camera` and queues them, so Claude and your own code can share one camera.
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import { CameraRuntime } from '@darkgrade/slate/runtime'
+import { createCameraMcpServer } from '@darkgrade/slate/runtime/mcp'
+import { serveStdio } from '@modelcontextprotocol/server/stdio'
+
+const camera = new Camera()
+await camera.connect()
+
+const runtime = new CameraRuntime({
+    discover: () => Camera.discover(),
+    camera: () => camera,
+    assertAllowed: () => {},
+})
+await serveStdio(() => createCameraMcpServer(runtime))
+```
+
+Served this way, every tool except `camera_discover` also takes `camera`: the identity your provider gives the camera (any string here, since it holds one). The [tool reference](/ai/tools) lists the rest of each tool's arguments.

@@ -42,6 +42,18 @@
         {
             "source": "/slate",
             "destination": "/overview"
+        },
+        {
+            "source": "/overview/choosing",
+            "destination": "/overview"
+        },
+        {
+            "source": "/overview/cli",
+            "destination": "/cli"
+        },
+        {
+            "source": "/overview/mcp",
+            "destination": "/ai"
         }
     ],
     "logo": {
@@ -104,12 +116,13 @@
         "products": [
             {
                 "product": "Docs",
+                "icon": "book-open",
+                "description": "Start here: what Darkgrade is, and which product fits you",
                 "groups": [
                     {
                         "group": "Get started",
                         "pages": [
                             "overview/index",
-                            "overview/choosing",
                             "overview/how-it-works",
                             "slate/getting_started/camera-compatibility",
                             "overview/use-cases"
@@ -117,13 +130,7 @@
                     },
                     {
                         "group": "Quickstarts",
-                        "pages": [
-                            "studio/index",
-                            "slate/getting_started/installation",
-                            "slate/getting_started/quickstart",
-                            "overview/cli",
-                            "overview/mcp"
-                        ]
+                        "pages": ["studio/index", "ai/index", "cli/index", "slate/getting_started/quickstart"]
                     },
                     {
                         "group": "Functionality",
@@ -139,22 +146,73 @@
                             "functionality/media",
                             "functionality/power"
                         ]
-                    },
-                    {
-                        "group": "Concepts",
-                        "pages": [
-                            "slate/getting_started/controls",
-                            "slate/getting_started/what-is-ptp",
-                            "slate/getting_started/ptp-ip"
-                        ]
                     }
                 ]
             },
             {
-                "product": "API reference",
+                "product": "Studio",
+                "icon": "laptop",
+                "description": "For creatives: the all-in-one desktop app",
                 "groups": [
                     {
-                        "group": "Slate library",
+                        "group": "Studio",
+                        "pages": ["studio/index", "studio/voice", "studio/claude"]
+                    }
+                ]
+            },
+            {
+                "product": "MCP",
+                "icon": "sparkles",
+                "description": "For AI directors: let Claude run your camera",
+                "groups": [
+                    {
+                        "group": "Get started",
+                        "pages": ["ai/index"]
+                    },
+                    {
+                        "group": "Guides",
+                        "pages": ["ai/server", "ai/docs"]
+                    },
+                    {
+                        "group": "Reference",
+                        "pages": ["ai/tools"]
+                    }
+                ]
+            },
+            {
+                "product": "CLI",
+                "icon": "terminal",
+                "description": "For hackers: your camera in scripts and automations",
+                "groups": [
+                    {
+                        "group": "Get started",
+                        "pages": ["cli/index", "cli/scripting"]
+                    },
+                    {
+                        "group": "Reference",
+                        "pages": ["cli/commands"]
+                    }
+                ]
+            },
+            {
+                "product": "Slate",
+                "icon": "code",
+                "description": "For developers: every control in code, and the API reference",
+                "groups": [
+                    {
+                        "group": "Get started",
+                        "pages": ["slate/getting_started/installation", "slate/getting_started/quickstart"]
+                    },
+                    {
+                        "group": "Guides",
+                        "pages": [
+                            "slate/getting_started/controls",
+                            "slate/getting_started/ptp-ip",
+                            "slate/getting_started/what-is-ptp"
+                        ]
+                    },
+                    {
+                        "group": "API reference",
                         "pages": ["slate/getting_started/camera", "slate/getting_started/vocabulary"]
                     },
                     {

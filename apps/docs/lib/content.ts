@@ -89,6 +89,8 @@ export function slugger() {
 
 // Components that are blocks even when written on consecutive lines, which MDX reads as one paragraph of inline elements.
 const BLOCKS = new Set([
+    'Persona',
+    'Personas',
     'Card',
     'CardGroup',
     'Columns',
@@ -225,21 +227,56 @@ function lower(nodes: RootContent[]): RootContent[] {
             const title = [attr(node, 'title'), attr(node, 'accent')].filter(Boolean).join(' ')
             out.push({ type: 'heading', depth: 2, children: [{ type: 'text', value: title }] } as Heading, ...kids)
         } else if (name === 'Section') {
-            out.push({ type: 'heading', depth: 2, children: [{ type: 'text', value: attr(node, 'title') ?? '' }] } as Heading, ...kids)
+            out.push(
+                {
+                    type: 'heading',
+                    depth: 2,
+                    children: [{ type: 'text', value: attr(node, 'title') ?? '' }],
+                } as Heading,
+                ...kids
+            )
+        } else if (name === 'Persona') {
+            const href = attr(node, 'href')
+            out.push(
+                {
+                    type: 'heading',
+                    depth: 3,
+                    children: [
+                        { type: 'text', value: `For ${attr(node, 'who') ?? ''}: ${attr(node, 'product') ?? ''}` },
+                    ],
+                } as Heading,
+                ...kids,
+                ...(href
+                    ? [para(attr(node, 'cta') ?? `${attr(node, 'product') ?? ''} quickstart`, absolute(href))]
+                    : [])
+            )
         } else if (name === 'Product') {
             const href = attr(node, 'href')
             out.push(
-                { type: 'heading', depth: 3, children: [{ type: 'text', value: `${attr(node, 'name') ?? ''}: ${attr(node, 'tagline') ?? ''}` }] } as Heading,
+                {
+                    type: 'heading',
+                    depth: 3,
+                    children: [{ type: 'text', value: `${attr(node, 'name') ?? ''}: ${attr(node, 'tagline') ?? ''}` }],
+                } as Heading,
                 para(attr(node, 'kind') ?? ''),
                 ...kids,
                 ...(href ? [para(`Read the ${attr(node, 'name') ?? ''} docs`, absolute(href))] : [])
             )
         } else if (name === 'SpecItem') {
-            out.push({ type: 'html', value: `\n- ${attr(node, 'label') ?? ''}: ${kids.map(k => toString(k)).join(' ')}` } as Html)
+            out.push({
+                type: 'html',
+                value: `\n- ${attr(node, 'label') ?? ''}: ${kids.map(k => toString(k)).join(' ')}`,
+            } as Html)
         } else if (name === 'Feature') {
-            out.push({ type: 'html', value: `\n- ${node.attributes?.some(a => 'name' in a && a.name === 'next') ? 'Next' : 'Today'}: ${kids.map(k => toString(k)).join(' ')}` } as Html)
+            out.push({
+                type: 'html',
+                value: `\n- ${node.attributes?.some(a => 'name' in a && a.name === 'next') ? 'Next' : 'Today'}: ${kids.map(k => toString(k)).join(' ')}`,
+            } as Html)
         } else if (name === 'FlowStep') {
-            out.push({ type: 'html', value: `\n- **${attr(node, 'title') ?? ''}:** ${kids.map(k => toString(k)).join(' ')}` } as Html)
+            out.push({
+                type: 'html',
+                value: `\n- **${attr(node, 'title') ?? ''}:** ${kids.map(k => toString(k)).join(' ')}`,
+            } as Html)
         } else if (['Tab', 'Accordion', 'Step', 'Expandable'].includes(name)) {
             const title = attr(node, 'title')
             out.push(

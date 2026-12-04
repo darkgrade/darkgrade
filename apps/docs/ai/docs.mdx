@@ -1,0 +1,23 @@
+---
+title: "Docs for coding agents"
+description: "Give Claude, Cursor or any coding agent these docs while it writes Slate code: the docs' MCP server, llms.txt, and every page as markdown."
+eyebrow: "For AI directors and developers"
+---
+
+For an agent writing [Slate](/slate/getting_started/quickstart) code rather than running a camera, give it these docs:
+
+- Add the docs' MCP server, `https://darkgrade.com/docs/mcp`, to search and read every page.
+- Or point it at [llms.txt](/llms.txt), every page as markdown. Any page is markdown too with `.md` at the end of its address.
+
+```bash
+claude mcp add --transport http darkgrade-docs https://darkgrade.com/docs/mcp
+```
+
+Then ask for what you want:
+
+```text
+Add camera control to this project with Darkgrade Slate (@darkgrade/slate).
+Read https://darkgrade.com/docs/llms.txt and the Slate quickstart first.
+Write a script that connects to the camera over USB, prints its capabilities,
+sets ISO to a value the camera offers, takes a photo to the computer and saves it.
+```

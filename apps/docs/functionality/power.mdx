@@ -13,7 +13,7 @@ What powers the camera and how long it will last, and the camera's clock, so fil
 | [`setClock`](#setclock) | Sets the camera's date and time (default: now) and resolves once the camera confirms it |
 
 <Tip>
-  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
 </Tip>
 
 ## getBattery
@@ -23,28 +23,23 @@ What powers the camera and how long it will last, and the camera's clock, so fil
 Level, minutes left, and whether the camera runs on battery, USB or DC power.
 
 <CodeGroup>
-```typescript TypeScript
-// { percent, minutesLeft, source }
-const result = await camera.getBattery()
-```
-
-```text Voice
+```text Studio
 “How's the battery?”
 ```
 
-```json MCP
-{
-  "name": "camera_get_battery",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “How's the battery?”
 
-```text Text
-How's the battery?
+→ camera_get_battery {}
 ```
 
 ```bash CLI
 npx darkgrade camera get-battery
+```
+
+```typescript Slate
+// { percent, level, minutesRemaining, powerSource }
+const result = await camera.getBattery()
 ```
 </CodeGroup>
 
@@ -69,27 +64,22 @@ Also called *battery level*, *power level*, *power source*, *charge*.
 Sets the camera's date and time (default: now) and resolves once the camera confirms it.
 
 <CodeGroup>
-```typescript TypeScript
-await camera.setClock()
-```
-
-```text Voice
+```text Studio
 “Set the camera's clock”
 ```
 
-```json MCP
-{
-  "name": "camera_set_clock",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “Set the camera's clock.”
 
-```text Text
-Set the camera's clock.
+→ camera_set_clock {}
 ```
 
 ```bash CLI
 npx darkgrade camera set-clock
+```
+
+```typescript Slate
+await camera.setClock()
 ```
 </CodeGroup>
 

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { Children, cloneElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
-import { Feature, Flow, FlowStep, Hero, Product, Products, Section, Spec, SpecItem } from './brand'
+import { Feature, Flow, FlowStep, Hero, Persona, Personas, Product, Products, Section, Spec, SpecItem } from './brand'
 import { CodeBlock } from './code-block'
 import { Mermaid } from './mermaid'
 import { CodeGroup, Tab, Tabs } from './tabs'
@@ -281,10 +281,7 @@ export function Expandable({
     children?: ReactNode
 }) {
     return (
-        <details
-            className="group/exp mt-4 rounded-xl border border-hair"
-            open={defaultOpen}
-        >
+        <details className="group/exp mt-4 rounded-xl border border-hair" open={defaultOpen}>
             <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="size-3.5 transition-transform group-open/exp:rotate-90" />
                 <span className="group-open/exp:hidden">Show {title}</span>
@@ -448,6 +445,8 @@ export const mdxComponents = {
     Icon: InlineIcon,
     Mermaid,
     Hero,
+    Persona,
+    Personas,
     Spec,
     SpecItem,
     Section,

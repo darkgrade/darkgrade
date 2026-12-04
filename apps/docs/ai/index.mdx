@@ -1,0 +1,54 @@
+---
+title: "MCP quickstart"
+sidebarTitle: "Quickstart"
+description: "For AI directors: let Claude direct your shoot. Connect Claude to Darkgrade's camera tools through Studio, then ask in your own words."
+eyebrow: "For AI directors"
+---
+
+Direct your shoot by asking. Darkgrade gives AI apps a tool for every camera operation (`camera_set_iso`, `camera_take_photo`, …) over MCP, the Model Context Protocol, so Claude can set, focus and shoot while you describe what you want.
+
+<Steps>
+  <Step title="Run Studio with your camera">
+    Follow the [Studio quickstart](/studio): run Studio and plug in your camera.
+  </Step>
+  <Step title="Let AI apps in">
+    In Studio's Preferences, turn on **Let AI apps control the camera**. Studio serves the tools at `http://127.0.0.1:7461/mcp`, to apps on your Mac only.
+  </Step>
+  <Step title="Add Darkgrade to Claude">
+    Add the server to Claude Code, Claude Desktop, Cursor or any MCP app:
+
+    ```json
+    {
+      "mcpServers": {
+        "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
+      }
+    }
+    ```
+
+    In Claude Code, `claude mcp add --transport http darkgrade-studio http://127.0.0.1:7461/mcp` does the same.
+  </Step>
+  <Step title="Ask">
+    *“Set ISO to 800 and take a photo.”* Claude calls `camera_set_iso`, then `camera_take_photo`, and tells you what the camera read back.
+  </Step>
+</Steps>
+
+## What to ask
+
+Every setting and operation on the [Functionality](/functionality/connection) pages has what to ask under its **MCP** tab, with the tool Claude calls. A few to try:
+
+- *“What can this camera do right now?”* reads every setting and its choices.
+- *“Switch to manual, 1/250, f/2.8, ISO 400.”*
+- *“Focus on the middle of the frame, then take a photo.”*
+- *“Record ten seconds of video.”*
+- *“What's on the card? Download the last clip.”*
+
+Through Studio, Claude also has Studio's own tools: brighter or darker by stops, warmer or cooler, undo, and a look at the live picture before it changes anything.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Tool reference" icon="list" href="/ai/tools">Every tool and its arguments.</Card>
+  <Card title="Serve the tools yourself" icon="server" href="/ai/server">Run the tools from your own process, without Studio.</Card>
+  <Card title="Docs for coding agents" icon="book-open" href="/ai/docs">Give Claude these docs while it writes Slate code.</Card>
+  <Card title="Functionality" icon="sliders" href="/functionality/exposure">Every operation, with what to ask.</Card>
+</CardGroup>

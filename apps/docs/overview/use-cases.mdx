@@ -1,15 +1,33 @@
 ---
 title: "What you can build"
-description: "Tethered shooting, timelapses, multi-camera rigs, live-view apps, AI agents that drive a camera, and shooting by voice, with code to start from."
+description: "Ideas for each way in: shooting by voice in Studio, Claude directing a shoot over MCP, timelapses and automations with the CLI, and tethering, rigs and live-view apps with Slate."
 ---
 
-## Shoot by voice, from one screen
+## For creatives, with Studio
 
-[Studio](/studio) sets the camera for you and takes orders by voice. Say *"set ISO to 800"*, *"take a photo"* or *"start recording"*, and it does. No code at all.
+**Shoot alone, by voice.** Set the camera on a tripod, step in front of it, and say *“a bit brighter”*, *“focus”*, *“start recording”*, *“cut”*. Studio sets the camera and keeps the take on the card. [Studio quickstart](/studio)
 
-## Tethered shooting
+**Set up in one tap.** Studio's controls, live view and file browser are on one screen, so a shoot is set up and checked before you've touched the camera's menus.
 
-Shoot from a laptop, get each photo the moment it's taken, and set exposure from your own UI instead of the camera's menus.
+## For AI directors, with MCP
+
+**Let Claude direct the shoot.** *“Make it moodier, then take three photos with the focus a little nearer each time.”* Claude reads what the camera offers, sets it, focuses and shoots, through the tools Studio serves. [MCP quickstart](/ai)
+
+**Review and organise.** *“What's on the card from today? Download the clips longer than a minute.”*
+
+## For hackers, with the CLI
+
+**A timelapse from cron.** One line in your crontab takes a frame a minute.
+
+```bash
+* * * * * npx darkgrade camera take-photo --destination computer --no-autofocus --output "$HOME/timelapse/$(date +\%H\%M).jpg" --quiet
+```
+
+**Home automations.** A doorbell, a motion sensor or a button that runs a command can take a photo or start a recording. [Scripts and automations](/cli/scripting)
+
+## For developers, with Slate
+
+**Tethered shooting.** Shoot from your own app, get each photo the moment it's taken, and set exposure from your UI instead of the camera's menus.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -22,21 +40,7 @@ console.log(photo.name, photo.data.byteLength)
 await camera.disconnect()
 ```
 
-## Timelapse and automation
-
-A loop that takes a frame every ten seconds, brackets exposure, or raises ISO as the light falls.
-
-```typescript
-for (let frame = 0; frame < 360; frame++) {
-    const photo = await camera.takePhoto({ destination: 'computer', autofocus: false })
-    fs.writeFileSync(`timelapse-${String(frame).padStart(4, '0')}-${photo.name}`, photo.data)
-    await new Promise((resolve) => setTimeout(resolve, 10_000))
-}
-```
-
-## Multi-camera rigs
-
-Open every attached camera at once and fire them together, for photogrammetry, product turntables or multi-angle video. A rig is one `Camera` per body:
+**Multi-camera rigs.** Open every attached camera and fire them together, for photogrammetry, product turntables or multi-angle video.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -51,21 +55,7 @@ console.log(photos.map((photo) => photo.name))
 await Promise.all(cameras.map((each) => each.disconnect()))
 ```
 
-## Live-view apps
-
-Read frames as JPEGs for a monitor, a focus aid, or a vision model watching the scene. The [Camera API](/slate/getting_started/camera) covers live view, focus points and video.
-
-## AI agents that drive a camera
-
-Every operation is also an MCP tool, so an agent can set, focus and shoot with the same calls your code makes. Turn on **Let AI apps control the camera** in Studio, or serve the tools from your own process. [Which part do I need?](/overview/choosing#mcp-tools) shows both.
-
-## From the terminal
-
-No code yet? With a camera plugged in, one command takes a picture:
-
-```bash
-npx darkgrade camera take-photo
-```
+**Live-view apps.** Read frames as JPEGs for a monitor, a focus aid or a vision model watching the scene. [Live view](/functionality/live-view)
 
 <Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
   100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.

@@ -125,9 +125,11 @@ export default async function DocPage({ params }: Params) {
             <div className="relative min-w-0 flex-1">
                 <div className={`@container mx-auto ${wide ? 'max-w-none' : 'max-w-[692px]'}`}>
                     <header id="header" className="relative pt-0.5">
-                        {nav?.groups.length ? (
+                        {typeof page.frontmatter.eyebrow === 'string' || nav?.groups.length ? (
                             <div className="eyebrow label mb-3 text-primary dark:glow-sm">
-                                {nav.groups.at(-1)}
+                                {typeof page.frontmatter.eyebrow === 'string'
+                                    ? page.frontmatter.eyebrow
+                                    : nav?.groups.at(-1)}
                             </div>
                         ) : null}
                         <div className="flex flex-col gap-4 @min-[560px]:flex-row @min-[560px]:items-start @min-[560px]:justify-between">

@@ -1,0 +1,20 @@
+---
+title: "Let Claude direct Studio"
+sidebarTitle: "Let Claude direct Studio"
+description: "Turn on Let AI apps control the camera in Studio, and Claude, Cursor or any MCP app can run the camera Studio has open."
+eyebrow: "For creatives and AI directors"
+---
+
+Studio can hand its camera to an AI app. Turn on **Let AI apps control the camera** in Preferences, and Claude, Cursor or any app that speaks MCP can set, focus and shoot with the camera Studio has open, while you watch it in Studio.
+
+Only apps on your Mac can connect, at `http://127.0.0.1:7461/mcp` unless you change the port in Preferences. Add it to your app:
+
+```json
+{
+  "mcpServers": {
+    "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
+  }
+}
+```
+
+Then ask: *“Set ISO to 800 and take a photo.”* The [MCP quickstart](/ai) has the setup for Claude step by step, and what to ask.

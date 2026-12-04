@@ -1,4 +1,4 @@
-import { hrefOf, productNav, type NavGroup } from './config'
+import { hrefOf, navFor, productNav, type NavGroup } from './config'
 import { loadPage } from './content'
 
 export interface NavItem {
@@ -18,6 +18,7 @@ export interface NavSection {
 export interface ProductTree {
     name: string
     icon?: string
+    description?: string
     href: string
     /** The first segment every page of the product shares (`slate`), used to tell which product a path is in. */
     prefix: string
@@ -25,24 +26,27 @@ export interface ProductTree {
     groups: NavSection[]
 }
 
-function item(path: string): NavItem {
+/** A page in a product's sidebar; one that belongs to another product (a quickstart under Docs) shows as that product. */
+function item(path: string, product: string): NavItem {
     const page = loadPage(path)
     const icon = page?.frontmatter.icon
+    const owner = navFor(path)?.product
+    const elsewhere = owner && owner !== product ? productNav.find(p => p.name === owner) : undefined
     return {
         kind: 'page',
         href: hrefOf(path),
-        title: page?.sidebarTitle ?? page?.title ?? path,
+        title: elsewhere?.name ?? page?.sidebarTitle ?? page?.title ?? path,
         page: page?.title,
-        icon: typeof icon === 'string' ? icon : undefined,
+        icon: elsewhere?.icon ?? (typeof icon === 'string' ? icon : undefined),
     }
 }
 
-function section(g: NavGroup): NavSection {
+function section(g: NavGroup, product: string): NavSection {
     return {
         kind: 'group',
         title: g.group,
         icon: g.icon,
-        items: g.pages.map(e => (typeof e === 'string' ? item(e) : section(e))),
+        items: g.pages.map(e => (typeof e === 'string' ? item(e, product) : section(e, product))),
     }
 }
 
@@ -50,9 +54,10 @@ export function navTree(): ProductTree[] {
     return productNav.map(p => ({
         name: p.name,
         icon: p.icon,
+        description: p.description,
         href: hrefOf(p.first),
         prefix: p.first.split('/')[0],
-        pages: p.pages.map(item),
-        groups: p.groups.map(section),
+        pages: p.pages.map(path => item(path, p.name)),
+        groups: p.groups.map(g => section(g, p.name)),
     }))
 }

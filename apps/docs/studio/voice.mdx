@@ -1,0 +1,36 @@
+---
+title: "Voice control"
+description: "Run your camera by voice in Studio: press Voice, say what you want, and Studio carries out each request once you finish the sentence."
+eyebrow: "For creatives"
+---
+
+Press **Voice** and talk to your camera the way you'd talk to an assistant behind it: *“set ISO to 800”*, *“take a photo”*, *“start recording”*. Studio follows along as you speak, carries out each request once you finish the sentence, and highlights the words that made it.
+
+Voice needs Python 3.11 (`brew install python@3.11`) and downloads its speech model the first time you use it.
+
+## What you can say
+
+Anything a camera does in Darkgrade, you can ask for. Every setting and operation on the [Functionality](/functionality/connection) pages has the words to say under its **Studio** tab, for example:
+
+| Say | Studio |
+| --- | --- |
+| *“Set ISO to 800”* | sets ISO 800 and reads it back |
+| *“Shutter to 1/250”* | sets the shutter speed |
+| *“White balance to daylight”* | sets the white balance |
+| *“Focus”* | focuses once |
+| *“Take a photo”* | takes a photo |
+| *“Start recording”*, *“Cut”* | records, then waits for the clip on the card |
+| *“How's the battery?”* | reads the battery level |
+
+## Beyond single settings
+
+Studio also understands requests no one setting covers:
+
+- *“A bit brighter”* or *“two stops darker”*: Studio picks what to move (ISO first, then shutter or aperture; in video the shutter stays at 180°).
+- *“Warmer”*: moves the colour temperature.
+- *“Undo that”*: puts back the last change.
+- *“It looks too dark”*: Studio looks at the live picture before choosing what to change.
+
+## Prefer typing?
+
+Ask Claude instead: [Let Claude direct Studio](/studio/claude) gives it the same camera, by text.

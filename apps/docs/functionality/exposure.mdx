@@ -17,7 +17,7 @@ The exposure triangle and the modes around it. Each setter accepts one spelling 
 | [Metering](#metering) | `getMeteringMode` / `setMeteringMode` |
 
 <Tip>
-  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
 </Tip>
 
 ## Exposure mode
@@ -27,33 +27,26 @@ The exposure triangle and the modes around it. Each setter accepts one spelling 
 Who picks the exposure: you (Manual), the camera, or the two of you (aperture or shutter priority).
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const exposureMode = await camera.setExposureMode('Manual')
-console.log(await camera.getExposureMode())
-```
-
-```text Voice
+```text Studio
 “Switch to manual”
 “What exposure mode is it in?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_exposure_mode",
-  "arguments": {
-    "value": "Manual"
-  }
-}
-```
+```text MCP
+Ask Claude: “Switch to manual.”
 
-```text Text
-Switch to manual.
+→ camera_set_exposure_mode {"value": "Manual"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-exposure-mode Manual
 npx darkgrade camera get-exposure-mode
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const exposureMode = await camera.setExposureMode('Manual')
+console.log(await camera.getExposureMode())
 ```
 </CodeGroup>
 
@@ -70,33 +63,26 @@ Also called *exposure mode*, *exposure program*, *shooting mode*, *PASM*, *mode 
 How long the shutter stays open, as a duration, or as an angle in video.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const shutterSpeed = await camera.setShutterSpeed('1/250')
-console.log(await camera.getShutterSpeed())
-```
-
-```text Voice
+```text Studio
 “Shutter to 1/250”
 “What shutter speed am I at?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_shutter_speed",
-  "arguments": {
-    "value": "1/250"
-  }
-}
-```
+```text MCP
+Ask Claude: “Shutter to 1/250.”
 
-```text Text
-Shutter to 1/250.
+→ camera_set_shutter_speed {"value": "1/250"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-shutter-speed 1/250
 npx darkgrade camera get-shutter-speed
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const shutterSpeed = await camera.setShutterSpeed('1/250')
+console.log(await camera.getShutterSpeed())
 ```
 </CodeGroup>
 
@@ -113,33 +99,26 @@ Also called *shutter speed*, *shutter angle*, *shutterAngle*, *exposureTime*, *e
 How wide the lens opens: depth of field, and how much light gets in.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const aperture = await camera.setAperture('f/2.8')
-console.log(await camera.getAperture())
-```
-
-```text Voice
+```text Studio
 “Aperture to f/2.8”
 “What's the aperture?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_aperture",
-  "arguments": {
-    "value": "f/2.8"
-  }
-}
-```
+```text MCP
+Ask Claude: “Aperture to f/2.8.”
 
-```text Text
-Aperture to f/2.8.
+→ camera_set_aperture {"value": "f/2.8"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-aperture f/2.8
 npx darkgrade camera get-aperture
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const aperture = await camera.setAperture('f/2.8')
+console.log(await camera.getAperture())
 ```
 </CodeGroup>
 
@@ -156,33 +135,26 @@ Also called *f number*, *f-stop*, *iris*, *T-stop*.
 The sensor's sensitivity: brighter in low light, at the cost of noise.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const iso = await camera.setIso('ISO 800')
-console.log(await camera.getIso())
-```
-
-```text Voice
+```text Studio
 “Set ISO to 800”
 “What's my ISO?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_iso",
-  "arguments": {
-    "value": "ISO 800"
-  }
-}
-```
+```text MCP
+Ask Claude: “Set ISO to 800.”
 
-```text Text
-Set ISO to 800.
+→ camera_set_iso {"value": "ISO 800"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-iso 'ISO 800'
 npx darkgrade camera get-iso
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const iso = await camera.setIso('ISO 800')
+console.log(await camera.getIso())
 ```
 </CodeGroup>
 
@@ -199,33 +171,26 @@ Also called *sensitivity*, *exposure index*, *gain*, *EI*.
 Brighter or darker than the camera's meter would choose, in stops, outside Manual.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const exposureCompensation = await camera.setExposureCompensation('+0.7')
-console.log(await camera.getExposureCompensation())
-```
-
-```text Voice
+```text Studio
 “Exposure compensation plus two thirds”
 “What's the exposure compensation?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_exposure_compensation",
-  "arguments": {
-    "value": "+0.7"
-  }
-}
-```
+```text MCP
+Ask Claude: “Exposure compensation plus two thirds.”
 
-```text Text
-Exposure compensation plus two thirds.
+→ camera_set_exposure_compensation {"value": "+0.7"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-exposure-compensation +0.7
 npx darkgrade camera get-exposure-compensation
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const exposureCompensation = await camera.setExposureCompensation('+0.7')
+console.log(await camera.getExposureCompensation())
 ```
 </CodeGroup>
 
@@ -242,33 +207,26 @@ Also called *exposure compensation*, *EV*, *exposure comp*, *exposure bias*.
 Which part of the frame the camera measures light from.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const meteringMode = await camera.setMeteringMode('Spot')
-console.log(await camera.getMeteringMode())
-```
-
-```text Voice
+```text Studio
 “Spot metering”
 “How is it metering?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_metering_mode",
-  "arguments": {
-    "value": "Spot"
-  }
-}
-```
+```text MCP
+Ask Claude: “Spot metering.”
 
-```text Text
-Spot metering.
+→ camera_set_metering_mode {"value": "Spot"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-metering-mode Spot
 npx darkgrade camera get-metering-mode
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const meteringMode = await camera.setMeteringMode('Spot')
+console.log(await camera.getMeteringMode())
 ```
 </CodeGroup>
 

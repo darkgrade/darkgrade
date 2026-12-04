@@ -15,7 +15,7 @@ Media ids survive a reconnect, and nothing on the card is ever deleted or change
 | [`downloadMedia`](#downloadmedia) | Copies a file off the card, with progress and cancel |
 
 <Tip>
-  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
 </Tip>
 
 ## getCardStatus
@@ -25,28 +25,23 @@ Media ids survive a reconnect, and nothing on the card is ever deleted or change
 Per card slot: free space, photos left and recording time left, as the camera reports them now.
 
 <CodeGroup>
-```typescript TypeScript
-// one entry per slot
-const result = await camera.getCardStatus()
-```
-
-```text Voice
+```text Studio
 “How much space is left on the card?”
 ```
 
-```json MCP
-{
-  "name": "camera_get_card_status",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “How much space is left on the card?”
 
-```text Text
-How much space is left on the card?
+→ camera_get_card_status {}
 ```
 
 ```bash CLI
 npx darkgrade camera get-card-status
+```
+
+```typescript Slate
+// one entry per slot
+const result = await camera.getCardStatus()
 ```
 </CodeGroup>
 
@@ -73,28 +68,23 @@ Also called *card info*, *free space*, *photos remaining*, *recording time left*
 Photos and clips on the card, newest first, with ids that survive a reconnect.
 
 <CodeGroup>
-```typescript TypeScript
-// newest first
-const result = await camera.listMedia()
-```
-
-```text Voice
+```text Studio
 “What's on the card?”
 ```
 
-```json MCP
-{
-  "name": "camera_list_media",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “What's on the card?”
 
-```text Text
-What's on the card?
+→ camera_list_media {}
 ```
 
 ```bash CLI
 npx darkgrade camera list-media
+```
+
+```typescript Slate
+// newest first
+const result = await camera.listMedia()
 ```
 </CodeGroup>
 
@@ -123,31 +113,23 @@ Also called *list photos*, *list clips*, *gallery*, *card index*, *browse card*.
 A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers for it.
 
 <CodeGroup>
-```typescript TypeScript
-// JPEG bytes
-const result = await camera.getMediaPreview(item.id, 'thumbnail')
-```
-
-```text Voice
+```text Studio
 “Show me the last photo”
 ```
 
-```json MCP
-{
-  "name": "camera_get_media_preview",
-  "arguments": {
-    "id": "<id>",
-    "size": "thumbnail"
-  }
-}
-```
+```text MCP
+Ask Claude: “Show me the last photo.”
 
-```text Text
-Show me the last photo.
+→ camera_get_media_preview {"id": "<id>", "size": "thumbnail"}
 ```
 
 ```bash CLI
 npx darkgrade camera get-media-preview <id> --size thumbnail
+```
+
+```typescript Slate
+// JPEG bytes
+const result = await camera.getMediaPreview(item.id, 'thumbnail')
 ```
 </CodeGroup>
 
@@ -171,30 +153,23 @@ Also called *thumbnail*, *get thumbnail*, *media thumbnail*, *preview photo*.
 Copies a file off the card, with progress and cancel. Never deletes or changes the card.
 
 <CodeGroup>
-```typescript TypeScript
-// the file's bytes
-const result = await camera.downloadMedia(item.id)
-```
-
-```text Voice
+```text Studio
 “Download the last clip”
 ```
 
-```json MCP
-{
-  "name": "camera_download_media",
-  "arguments": {
-    "id": "<id>"
-  }
-}
-```
+```text MCP
+Ask Claude: “Download the last clip.”
 
-```text Text
-Download the last clip.
+→ camera_download_media {"id": "<id>"}
 ```
 
 ```bash CLI
 npx darkgrade camera download-media <id> --output clip.mp4
+```
+
+```typescript Slate
+// the file's bytes
+const result = await camera.downloadMedia(item.id)
 ```
 </CodeGroup>
 

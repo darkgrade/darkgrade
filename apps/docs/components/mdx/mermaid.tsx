@@ -25,8 +25,28 @@ export function Mermaid({ chart }: { chart: string }) {
                 theme: 'base',
                 fontFamily: 'var(--font-sans)',
                 themeVariables: dark
-                    ? { background: '#101012', primaryColor: '#16161a', primaryTextColor: '#eae6dc', primaryBorderColor: 'rgba(234,230,220,0.28)', lineColor: 'rgba(245,205,138,0.7)', secondaryColor: '#16161a', tertiaryColor: '#101012', edgeLabelBackground: '#101012', fontSize: '14px' }
-                    : { background: '#fcfcfb', primaryColor: '#ffffff', primaryTextColor: '#0b0b0c', primaryBorderColor: 'rgba(11,11,12,0.22)', lineColor: 'rgba(11,11,12,0.45)', secondaryColor: '#f6f6f5', tertiaryColor: '#fcfcfb', edgeLabelBackground: '#fcfcfb', fontSize: '14px' },
+                    ? {
+                          background: '#101012',
+                          primaryColor: '#16161a',
+                          primaryTextColor: '#eae6dc',
+                          primaryBorderColor: 'rgba(234,230,220,0.28)',
+                          lineColor: 'rgba(245,205,138,0.7)',
+                          secondaryColor: '#16161a',
+                          tertiaryColor: '#101012',
+                          edgeLabelBackground: '#101012',
+                          fontSize: '14px',
+                      }
+                    : {
+                          background: '#fcfcfb',
+                          primaryColor: '#ffffff',
+                          primaryTextColor: '#0b0b0c',
+                          primaryBorderColor: 'rgba(11,11,12,0.22)',
+                          lineColor: 'rgba(11,11,12,0.45)',
+                          secondaryColor: '#f6f6f5',
+                          tertiaryColor: '#fcfcfb',
+                          edgeLabelBackground: '#fcfcfb',
+                          fontSize: '14px',
+                      },
                 securityLevel: 'strict',
             })
             const { svg } = await mermaid.render(`${id}-${dark ? 'd' : 'l'}`, chart)

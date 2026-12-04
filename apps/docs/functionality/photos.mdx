@@ -20,7 +20,7 @@ description: "Take a photo to the card or the computer, and the drive mode, shut
 | [RAW compression](#raw-compression) | `getRawCompression` / `setRawCompression` |
 
 <Tip>
-  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
 </Tip>
 
 ## takePhoto
@@ -30,30 +30,23 @@ description: "Take a photo to the card or the computer, and the drive mode, shut
 Takes one photo and resolves only once the camera shows the new file: its media id, name and size, and for `destination: 'computer'` its bytes. Photo or video mode preparation happens inside and is undone afterwards, as is a `rawCompression` set for this photo. The shutter command is never resent: an unconfirmed release is CameraOutcomeUnknownError, a release the camera refuses is CameraRefusedError, and a camera that cannot take one now, or cannot do an option asked for (`getCapabilities().operations.takePhoto.options` says which), is CameraUnsupportedError with nothing sent. It is refused while the camera reports a recording, so Stop never waits behind a photo's confirmation.
 
 <CodeGroup>
-```typescript TypeScript
-// { mediaId, name, sizeBytes, data }
-const result = await camera.takePhoto({ destination: 'computer' })
-```
-
-```text Voice
+```text Studio
 “Take a photo”
 ```
 
-```json MCP
-{
-  "name": "camera_take_photo",
-  "arguments": {
-    "destination": "computer"
-  }
-}
-```
+```text MCP
+Ask Claude: “Take a photo.”
 
-```text Text
-Take a photo.
+→ camera_take_photo {"destination": "computer"}
 ```
 
 ```bash CLI
 npx darkgrade camera take-photo --destination computer --output photo.jpg
+```
+
+```typescript Slate
+// { mediaId, name, sizeBytes, data }
+const result = await camera.takePhoto({ destination: 'computer' })
 ```
 </CodeGroup>
 
@@ -89,33 +82,26 @@ Also called *capture*, *capture photo*, *shoot*, *snap*, *release shutter*, *shu
 One photo per press, a burst, a self-timer, or an exposure bracket.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const driveMode = await camera.setDriveMode('Continuous high')
-console.log(await camera.getDriveMode())
-```
-
-```text Voice
+```text Studio
 “Continuous high drive”
 “What's the drive mode?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_drive_mode",
-  "arguments": {
-    "value": "Continuous high"
-  }
-}
-```
+```text MCP
+Ask Claude: “Continuous high drive.”
 
-```text Text
-Continuous high drive.
+→ camera_set_drive_mode {"value": "Continuous high"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-drive-mode 'Continuous high'
 npx darkgrade camera get-drive-mode
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const driveMode = await camera.setDriveMode('Continuous high')
+console.log(await camera.getDriveMode())
 ```
 </CodeGroup>
 
@@ -132,33 +118,26 @@ Also called *drive*, *release mode*, *burst*, *continuous shooting*, *still capt
 Mechanical, electronic or electronic first curtain: silent shooting, and how fast motion is drawn.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const shutterType = await camera.setShutterType('Electronic')
-console.log(await camera.getShutterType())
-```
-
-```text Voice
+```text Studio
 “Use the electronic shutter”
 “Which shutter is it using?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_shutter_type",
-  "arguments": {
-    "value": "Electronic"
-  }
-}
-```
+```text MCP
+Ask Claude: “Use the electronic shutter.”
 
-```text Text
-Use the electronic shutter.
+→ camera_set_shutter_type {"value": "Electronic"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-shutter-type Electronic
 npx darkgrade camera get-shutter-type
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const shutterType = await camera.setShutterType('Electronic')
+console.log(await camera.getShutterType())
 ```
 </CodeGroup>
 
@@ -175,33 +154,26 @@ Also called *shutter type*, *electronic shutter*, *silent shutter*, *electronic 
 Whether and how the flash fires.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const flashMode = await camera.setFlashMode('Off')
-console.log(await camera.getFlashMode())
-```
-
-```text Voice
+```text Studio
 “Turn the flash off”
 “What's the flash set to?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_flash_mode",
-  "arguments": {
-    "value": "Off"
-  }
-}
-```
+```text MCP
+Ask Claude: “Turn the flash off.”
 
-```text Text
-Turn the flash off.
+→ camera_set_flash_mode {"value": "Off"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-flash-mode Off
 npx darkgrade camera get-flash-mode
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const flashMode = await camera.setFlashMode('Off')
+console.log(await camera.getFlashMode())
 ```
 </CodeGroup>
 
@@ -218,33 +190,26 @@ Also called *flash mode*, *flash*.
 What a photo is saved as: RAW, JPEG, HEIF, or RAW with a JPEG beside it.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const photoFormat = await camera.setPhotoFormat('RAW+JPEG')
-console.log(await camera.getPhotoFormat())
-```
-
-```text Voice
+```text Studio
 “Shoot RAW plus JPEG”
 “What format are photos saved in?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_photo_format",
-  "arguments": {
-    "value": "RAW+JPEG"
-  }
-}
-```
+```text MCP
+Ask Claude: “Shoot RAW plus JPEG.”
 
-```text Text
-Shoot RAW plus JPEG.
+→ camera_set_photo_format {"value": "RAW+JPEG"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-photo-format RAW+JPEG
 npx darkgrade camera get-photo-format
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const photoFormat = await camera.setPhotoFormat('RAW+JPEG')
+console.log(await camera.getPhotoFormat())
 ```
 </CodeGroup>
 
@@ -261,33 +226,26 @@ Also called *still format*, *stillFormat*, *image format*, *imageFormat*, *file 
 The pixel size of JPEG and HEIF photos.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const photoSize = await camera.setPhotoSize('Large')
-console.log(await camera.getPhotoSize())
-```
-
-```text Voice
+```text Studio
 “Large photos”
 “What size are the photos?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_photo_size",
-  "arguments": {
-    "value": "Large"
-  }
-}
-```
+```text MCP
+Ask Claude: “Large photos.”
 
-```text Text
-Large photos.
+→ camera_set_photo_size {"value": "Large"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-photo-size Large
 npx darkgrade camera get-photo-size
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const photoSize = await camera.setPhotoSize('Large')
+console.log(await camera.getPhotoSize())
 ```
 </CodeGroup>
 
@@ -304,33 +262,26 @@ Also called *image size*, *imageSize*, *jpeg size*.
 The shape of the photo, or a crop of the sensor.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const aspectRatio = await camera.setAspectRatio('16:9')
-console.log(await camera.getAspectRatio())
-```
-
-```text Voice
+```text Studio
 “Aspect ratio sixteen by nine”
 “What's the aspect ratio?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_aspect_ratio",
-  "arguments": {
-    "value": "16:9"
-  }
-}
-```
+```text MCP
+Ask Claude: “Aspect ratio sixteen by nine.”
 
-```text Text
-Aspect ratio sixteen by nine.
+→ camera_set_aspect_ratio {"value": "16:9"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-aspect-ratio 16:9
 npx darkgrade camera get-aspect-ratio
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const aspectRatio = await camera.setAspectRatio('16:9')
+console.log(await camera.getAspectRatio())
 ```
 </CodeGroup>
 
@@ -347,33 +298,26 @@ Also called *aspect ratio*, *image area*, *cropping*.
 How much a JPEG is compressed.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const jpegQuality = await camera.setJpegQuality('Fine')
-console.log(await camera.getJpegQuality())
-```
-
-```text Voice
+```text Studio
 “Fine JPEG quality”
 “What's the JPEG quality?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_jpeg_quality",
-  "arguments": {
-    "value": "Fine"
-  }
-}
-```
+```text MCP
+Ask Claude: “Fine JPEG quality.”
 
-```text Text
-Fine JPEG quality.
+→ camera_set_jpeg_quality {"value": "Fine"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-jpeg-quality Fine
 npx darkgrade camera get-jpeg-quality
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const jpegQuality = await camera.setJpegQuality('Fine')
+console.log(await camera.getJpegQuality())
 ```
 </CodeGroup>
 
@@ -390,33 +334,26 @@ Also called *jpeg quality*, *jpeg compression*.
 How RAW files are compressed: lossless, compressed, or high efficiency.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const rawCompression = await camera.setRawCompression('Lossless')
-console.log(await camera.getRawCompression())
-```
-
-```text Voice
+```text Studio
 “Lossless RAW”
 “How are RAW files compressed?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_raw_compression",
-  "arguments": {
-    "value": "Lossless"
-  }
-}
-```
+```text MCP
+Ask Claude: “Lossless RAW.”
 
-```text Text
-Lossless RAW.
+→ camera_set_raw_compression {"value": "Lossless"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-raw-compression Lossless
 npx darkgrade camera get-raw-compression
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const rawCompression = await camera.setRawCompression('Lossless')
+console.log(await camera.getRawCompression())
 ```
 </CodeGroup>
 

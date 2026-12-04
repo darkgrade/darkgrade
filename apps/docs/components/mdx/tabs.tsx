@@ -15,10 +15,7 @@ export function Tab({ children }: TabProps) {
 
 function TabBar({ titles, active, onSelect }: { titles: string[]; active: number; onSelect: (i: number) => void }) {
     return (
-        <div
-            role="tablist"
-            className="flex gap-6 overflow-x-auto border-b border-hair text-sm font-semibold"
-        >
+        <div role="tablist" className="flex gap-6 overflow-x-auto border-b border-hair text-sm font-semibold">
             {titles.map((title, i) => (
                 <button
                     key={`${title}-${i}`}
@@ -92,7 +89,10 @@ export function CodeGroup({ children }: { children: ReactNode }) {
     const current = blocks[active]
     return (
         <div data-slot="code-group" className="mt-5 mb-8 overflow-hidden rounded-2xl border border-hair">
-            <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hair px-2 pt-1 text-xs font-medium">
+            <div
+                role="tablist"
+                className="flex gap-1 overflow-x-auto border-b border-hair px-2 pt-1 text-xs font-medium"
+            >
                 {titles.map((title, i) => (
                     <button
                         key={`${title}-${i}`}
@@ -102,7 +102,9 @@ export function CodeGroup({ children }: { children: ReactNode }) {
                         className={`relative shrink-0 px-2 pt-2 pb-2.5 ${i === active ? 'text-gray-900 dark:text-primary-light' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
                     >
                         {title}
-                        {i === active && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-gray-900 dark:bg-primary-light" />}
+                        {i === active && (
+                            <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-gray-900 dark:bg-primary-light" />
+                        )}
                     </button>
                 ))}
             </div>

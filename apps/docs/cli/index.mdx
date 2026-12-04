@@ -1,29 +1,45 @@
 ---
-title: "The darkgrade CLI"
-sidebarTitle: "CLI"
-description: "Run any camera operation from a terminal with npx darkgrade: check your setup, list cameras, change settings, take photos, record, and get JSON out for scripts."
+title: "CLI quickstart"
+sidebarTitle: "Quickstart"
+description: "For hackers: every camera operation as an npx darkgrade command, for scripts, cron jobs and home automations, with JSON out and nothing to install."
+eyebrow: "For hackers"
 ---
 
-`darkgrade` has every camera operation as a command, for checking a setup, scripting a shoot, or trying a camera before writing code. It runs with `npx`, with nothing to install.
+Your camera, in your scripts. `darkgrade` has every camera operation as a command, for shell scripts, cron jobs and home automations. It runs with `npx`, with nothing to install, and every command can print JSON.
 
-```bash
-npx darkgrade doctor       # is this computer and camera ready?
-npx darkgrade cameras      # what is attached
-npx darkgrade camera take-photo
-```
+<Steps>
+  <Step title="Plug in your camera">
+    Connect a Sony, Nikon or Canon camera over USB, switch it on, and check everything is ready:
 
-## Commands are the library's methods
+    ```bash
+    npx darkgrade doctor
+    ```
+  </Step>
+  <Step title="Find it">
+    ```bash
+    npx darkgrade cameras
+    ```
+  </Step>
+  <Step title="Shoot">
+    ```bash
+    npx darkgrade camera set-iso 'ISO 800'
+    npx darkgrade camera take-photo --destination computer --output photo.jpg
+    ```
+  </Step>
+</Steps>
 
-Each command is a `Camera` method in kebab-case, with the same inputs: required ones in order, the rest as flags.
+## Commands are Slate's operations
 
-| Library | Command |
+Each command is a [Slate](/slate/getting_started/quickstart) operation in kebab-case, with the same inputs: required ones in order, the rest as flags.
+
+| Slate | CLI |
 | --- | --- |
 | `camera.setIso('ISO 800')` | `darkgrade camera set-iso 'ISO 800'` |
 | `camera.setFocusPoint(0.5, 0.4)` | `darkgrade camera set-focus-point 0.5 0.4` |
 | `camera.takePhoto({ destination: 'computer' })` | `darkgrade camera take-photo --destination computer` |
 | `camera.takePhoto({ autofocus: false })` | `darkgrade camera take-photo --no-autofocus` |
 
-Every operation's command is on its [Functionality](/functionality/connection) page, under the **CLI** tab, and `npx darkgrade camera --help` lists them all.
+The [command reference](/cli/commands) lists every command, and each operation in [Functionality](/functionality/connection) shows its command under the **CLI** tab.
 
 ## Files, JSON and held commands
 
@@ -32,7 +48,6 @@ Every operation's command is on its [Functionality](/functionality/connection) p
 - **`--duration <time>`** stops a held command (`start-recording`, `start-zoom`) after that long; otherwise it holds until <kbd>Ctrl</kbd>+<kbd>C</kbd>, then stops cleanly.
 
 ```bash
-npx darkgrade camera take-photo --destination computer --output photo.jpg
 npx darkgrade camera get-capabilities --json | jq '.controls.iso.allowedValues'
 npx darkgrade camera start-recording --duration 10s
 npx darkgrade camera watch    # stream the camera's events
@@ -43,7 +58,6 @@ npx darkgrade camera watch    # stream the camera's events
 With more than one camera attached, `--camera VID:PID` picks one, or set `DARKGRADE_CAMERA` for a whole shell:
 
 ```bash
-npx darkgrade cameras
 npx darkgrade camera take-photo --camera 054c:0e78
 export DARKGRADE_CAMERA=054c:0e78
 ```

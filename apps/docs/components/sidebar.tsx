@@ -14,7 +14,9 @@ const pagesOf = (items: (NavItem | NavSection)[]): NavItem[] =>
 
 export function currentProduct(tree: ProductTree[], pathname: string) {
     const holds = (p: ProductTree) => [...p.pages, ...pagesOf(p.groups)].some(i => i.href === pathname)
-    return tree.find(holds) ?? tree.find(p => pathname.split('/')[1] === p.prefix) ?? tree[0]
+    const holding = tree.filter(holds)
+    const prefixed = (p: ProductTree) => pathname.split('/')[1] === p.prefix
+    return holding.find(prefixed) ?? holding[0] ?? tree.find(prefixed) ?? tree[0]
 }
 
 function Item({ item, depth, onNavigate }: { item: NavItem; depth: number; onNavigate?: () => void }) {

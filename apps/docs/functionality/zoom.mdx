@@ -17,7 +17,7 @@ description: "Zoom a power-zoom lens to a focal length or like a zoom rocker, di
 | [Image stabilisation](#image-stabilisation) | `getImageStabilization` / `setImageStabilization` |
 
 <Tip>
-  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
 </Tip>
 
 ## zoomTo
@@ -27,30 +27,23 @@ description: "Zoom a power-zoom lens to a focal length or like a zoom rocker, di
 Zooms to a focal length ("go to 35") and resolves to the focal length, in millimetres, where the lens landed, read back from the camera. Needs a power-zoom lens that reports its focal length. Asked for a focal length beyond the lens's range, it stops at the end; one the lens cannot be brought within a millimetre of fails with CameraOutcomeUnknownError naming where it is.
 
 <CodeGroup>
-```typescript TypeScript
-// where the lens landed, in millimetres
-const result = await camera.zoomTo(35)
-```
-
-```text Voice
+```text Studio
 “Zoom to 35”
 ```
 
-```json MCP
-{
-  "name": "camera_zoom_to",
-  "arguments": {
-    "focalLengthMillimetres": 35
-  }
-}
-```
+```text MCP
+Ask Claude: “Zoom to 35.”
 
-```text Text
-Zoom to 35.
+→ camera_zoom_to {"focalLengthMillimetres": 35}
 ```
 
 ```bash CLI
 npx darkgrade camera zoom-to 35
+```
+
+```typescript Slate
+// where the lens landed, in millimetres
+const result = await camera.zoomTo(35)
 ```
 </CodeGroup>
 
@@ -73,30 +66,22 @@ Also called *go to focal length*, *set focal length*, *zoom position*, *set zoom
 Zooms until stopZoom, like holding a zoom rocker, and returns once the camera accepted the command. Slate stops the zoom by itself after 10 seconds.
 
 <CodeGroup>
-```typescript TypeScript
-await camera.startZoom('in', { speed: 'slow' })
-```
-
-```text Voice
+```text Studio
 “Zoom in slowly”
 ```
 
-```json MCP
-{
-  "name": "camera_start_zoom",
-  "arguments": {
-    "direction": "in",
-    "speed": "slow"
-  }
-}
-```
+```text MCP
+Ask Claude: “Zoom in slowly.”
 
-```text Text
-Zoom in slowly.
+→ camera_start_zoom {"direction": "in", "speed": "slow"}
 ```
 
 ```bash CLI
 npx darkgrade camera start-zoom in slow --duration 2s
+```
+
+```typescript Slate
+await camera.startZoom('in', { speed: 'slow' })
 ```
 </CodeGroup>
 
@@ -116,27 +101,22 @@ Also called *zoom in*, *zoom out*, *hold zoom rocker*, *power zoom*.
 Stops zooming. Always allowed: it never waits behind another operation. It resolves once the lens has come to rest where the camera reads its focal length (Sony: up to 2.5 s, as the lens coasts on and its reading trails it), so the next getCapabilities or zoomTo starts from where it is. On a camera without zoom it is CameraUnsupportedError, as getCapabilities says, and sends nothing.
 
 <CodeGroup>
-```typescript TypeScript
-await camera.stopZoom()
-```
-
-```text Voice
+```text Studio
 “Stop zooming”
 ```
 
-```json MCP
-{
-  "name": "camera_stop_zoom",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “Stop zooming.”
 
-```text Text
-Stop zooming.
+→ camera_stop_zoom {}
 ```
 
 ```bash CLI
 npx darkgrade camera stop-zoom
+```
+
+```typescript Slate
+await camera.stopZoom()
 ```
 </CodeGroup>
 
@@ -149,33 +129,26 @@ Also called *zoom stop*.
 Zooming past the lens in the camera: Clear Image Zoom, Hi-Res Zoom, digital teleconverters.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const digitalZoom = await camera.setDigitalZoom('Off')
-console.log(await camera.getDigitalZoom())
-```
-
-```text Voice
+```text Studio
 “Turn off digital zoom”
 “Is digital zoom on?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_digital_zoom",
-  "arguments": {
-    "value": "Off"
-  }
-}
-```
+```text MCP
+Ask Claude: “Turn off digital zoom.”
 
-```text Text
-Turn off digital zoom.
+→ camera_set_digital_zoom {"value": "Off"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-digital-zoom Off
 npx darkgrade camera get-digital-zoom
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const digitalZoom = await camera.setDigitalZoom('Off')
+console.log(await camera.getDigitalZoom())
 ```
 </CodeGroup>
 
@@ -192,33 +165,26 @@ Also called *zoom setting*, *zoomSetting*, *zoom mode*, *zoomMode*, *zoom range*
 Lens and in-body stabilisation together, as the camera's menu offers it.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const imageStabilization = await camera.setImageStabilization('On')
-console.log(await camera.getImageStabilization())
-```
-
-```text Voice
+```text Studio
 “Turn on stabilisation”
 “Is stabilisation on?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_image_stabilization",
-  "arguments": {
-    "value": "On"
-  }
-}
-```
+```text MCP
+Ask Claude: “Turn on stabilisation.”
 
-```text Text
-Turn on stabilisation.
+→ camera_set_image_stabilization {"value": "On"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-image-stabilization On
 npx darkgrade camera get-image-stabilization
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const imageStabilization = await camera.setImageStabilization('On')
+console.log(await camera.getImageStabilization())
 ```
 </CodeGroup>
 

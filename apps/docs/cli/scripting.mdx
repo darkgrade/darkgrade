@@ -1,0 +1,59 @@
+---
+title: "Scripts and automations"
+description: "Timelapses with cron, a doorbell that takes a photo, a shoot that sets itself up, and battery checks: the darkgrade CLI in shell scripts and home automations."
+eyebrow: "For hackers"
+---
+
+Every command exits non-zero when it fails and prints JSON with `--json`, so the CLI drops into a shell script, a cron job or a home-automation hook. These are starting points.
+
+## A timelapse from cron
+
+A frame every minute, saved with the time in its name:
+
+```bash
+# crontab -e
+* * * * * npx darkgrade camera take-photo --destination computer --no-autofocus --output "$HOME/timelapse/$(date +\%Y\%m\%d-\%H\%M).jpg" --quiet
+```
+
+## Take a photo when something happens
+
+Call it from a doorbell, a motion sensor or any automation that can run a command:
+
+```bash
+#!/bin/sh
+# on-doorbell.sh
+npx darkgrade camera take-photo --destination computer --output "/srv/doorbell/$(date +%s).jpg" --quiet
+```
+
+## Set up a shoot in one go
+
+Put the camera in a known state before you start:
+
+```bash
+#!/bin/sh
+set -e
+npx darkgrade camera set-exposure-mode Manual
+npx darkgrade camera set-shutter-speed 1/250
+npx darkgrade camera set-aperture f/4
+npx darkgrade camera set-iso 'ISO 400'
+npx darkgrade camera set-white-balance Daylight
+```
+
+`set -e` stops at the first setting the camera refuses, and the error says why. `npx darkgrade camera get-capabilities --json` lists what the camera offers right now.
+
+## Check the battery and the card
+
+```bash
+npx darkgrade camera get-battery --json | jq '.percent'
+npx darkgrade camera get-card-status --json
+```
+
+## React to the camera
+
+`watch` streams the camera's events (a new file, a changed setting), one line each:
+
+```bash
+npx darkgrade camera watch
+```
+
+The [command reference](/cli/commands) has every command, and [Functionality](/functionality/connection) what each one does.

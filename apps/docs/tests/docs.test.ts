@@ -36,15 +36,13 @@ describe('MCP server', () => {
         expect(await call('search_darkgrade', { query: 'shutter speed' })).toContain('ShutterSpeed')
         expect(
             await call('query_docs_filesystem_darkgrade', { command: 'head -3 /slate/getting_started/quickstart.mdx' })
-        ).toBe(
-            '---\ntitle: "Quickstart"\ndescription: "Connect a camera, change a setting and take a photo in a few lines."'
-        )
+        ).toBe('---\ntitle: "Slate quickstart"\nsidebarTitle: "Quickstart"')
         expect(
             await call('query_docs_filesystem_darkgrade', {
                 command: 'rg -l "0x5005" /slate/ptp-reference/vendors/sony',
             })
         ).toBe('/slate/ptp-reference/vendors/sony/sony-property-definitions.mdx')
-        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('4')
+        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('6')
         expect(await call('query_docs_filesystem_darkgrade', { command: 'curl https://example.com' })).toContain(
             'command not supported'
         )
@@ -60,13 +58,17 @@ describe('MCP server', () => {
         expect(note.status).toBe(202)
         const info = mcpGet()
         expect(info.status).toBe(200)
-        expect(((await info.json()) as { tools: { name: string }[] }).tools.map(t => t.name)).toContain('search_darkgrade')
+        expect(((await info.json()) as { tools: { name: string }[] }).tools.map(t => t.name)).toContain(
+            'search_darkgrade'
+        )
     })
 })
 
 describe('pages for LLMs', () => {
     test('a page as markdown: components as blockquotes, links absolute and to .md', async () => {
-        const res = await markdown(new Request('http://x'), { params: Promise.resolve({ slug: ['slate', 'getting_started', 'installation'] }) })
+        const res = await markdown(new Request('http://x'), {
+            params: Promise.resolve({ slug: ['slate', 'getting_started', 'installation'] }),
+        })
         const text = await res.text()
         expect(res.headers.get('content-type')).toContain('text/markdown')
         expect(text).toStartWith('> ## Documentation Index')
@@ -136,7 +138,9 @@ describe('public endpoints stay bounded', () => {
 
 describe('generated pages', () => {
     test('the Functionality pages match Slate’s Camera', () => {
-        const run = Bun.spawnSync(['bun', 'scripts/generate-functionality.ts', '--check'], { cwd: `${import.meta.dir}/..` })
+        const run = Bun.spawnSync(['bun', 'scripts/generate-functionality.ts', '--check'], {
+            cwd: `${import.meta.dir}/..`,
+        })
         expect(run.stderr.toString()).toBe('')
         expect(run.exitCode).toBe(0)
     }, 20000)

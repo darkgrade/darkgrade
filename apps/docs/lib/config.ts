@@ -14,6 +14,7 @@ export interface NavGroup {
 interface Product {
     product: string
     icon?: string
+    description?: string
     groups?: NavGroup[]
     pages?: NavEntry[]
 }
@@ -47,6 +48,7 @@ export interface NavPage {
 export interface ProductNav {
     name: string
     icon?: string
+    description?: string
     groups: NavGroup[]
     /** Pages listed straight under a product, outside any group. */
     pages: string[]
@@ -64,18 +66,31 @@ function flatten(entries: NavEntry[], product: string, trail: string[], out: Nav
     }
 }
 
-export const navPages: NavPage[] = []
+const listed: NavPage[] = []
 export const productNav: ProductNav[] = products.map(p => {
-    const before = navPages.length
-    flatten(p.pages ?? [], p.product, [], navPages)
-    for (const g of p.groups ?? []) flatten(g.pages, p.product, [g.group], navPages)
+    const before = listed.length
+    flatten(p.pages ?? [], p.product, [], listed)
+    for (const g of p.groups ?? []) flatten(g.pages, p.product, [g.group], listed)
+    const navPages = listed
     return {
         name: p.product,
         icon: p.icon,
+        description: p.description,
         groups: p.groups ?? [],
         pages: (p.pages ?? []).filter((e): e is string => typeof e === 'string'),
         first: navPages[before]?.path ?? '',
     }
+})
+
+/**
+ * Every page once, in navigation order. A page listed by two products (a product's quickstart, also under the
+ * Docs' Quickstarts) belongs to the one whose folder it is in (`studio/index` to Studio), else to the first.
+ */
+const home = (path: string) => productNav.find(p => p.first.split('/')[0] === path.split('/')[0])?.name
+export const navPages: NavPage[] = listed.filter((entry, i) => {
+    const all = listed.filter(e => e.path === entry.path)
+    const owner = all.find(e => e.product === home(entry.path)) ?? all[0] ?? entry
+    return listed.indexOf(owner) === i
 })
 
 /** `slate/index` is served at `/slate`, as Mintlify does; every other page at its file path. */

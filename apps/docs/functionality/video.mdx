@@ -20,7 +20,7 @@ description: "Start and stop recording with the finished clip confirmed on the c
 | [Audio level](#audio-level) | `getAudioLevel` / `setAudioLevel` |
 
 <Tip>
-  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
 </Tip>
 
 ## startRecording
@@ -30,27 +30,22 @@ description: "Start and stop recording with the finished clip confirmed on the c
 Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording. Record is sent once and never repeated. Audio is recorded as `setAudioRecording` (or the camera's own menu) left it; startRecording never changes it.
 
 <CodeGroup>
-```typescript TypeScript
-await camera.startRecording()
-```
-
-```text Voice
+```text Studio
 “Start recording”
 ```
 
-```json MCP
-{
-  "name": "camera_start_recording",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “Start recording.”
 
-```text Text
-Start recording.
+→ camera_start_recording {}
 ```
 
 ```bash CLI
 npx darkgrade camera start-recording --duration 2s
+```
+
+```typescript Slate
+await camera.startRecording()
 ```
 </CodeGroup>
 
@@ -63,28 +58,23 @@ Also called *record*, *start video*, *start movie*, *roll*.
 Stops, waits until a finished clip is on the card, puts the camera back, and resolves to the clip. Always allowed. Throws CameraClipNotFoundError when the camera stopped but no new clip appeared; called again after a failed restore, it retries only the restore.
 
 <CodeGroup>
-```typescript TypeScript
-// the finished clip on the card
-const result = await camera.stopRecording()
-```
-
-```text Voice
+```text Studio
 “Cut”
 ```
 
-```json MCP
-{
-  "name": "camera_stop_recording",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “Cut.”
 
-```text Text
-Cut.
+→ camera_stop_recording {}
 ```
 
 ```bash CLI
 npx darkgrade camera stop-recording
+```
+
+```typescript Slate
+// the finished clip on the card
+const result = await camera.stopRecording()
 ```
 </CodeGroup>
 
@@ -107,28 +97,23 @@ Also called *stop video*, *stop movie*, *cut*.
 What the camera reports now: `idle`, `starting`, `recording`, `stopping` or `unknown`. Unknown never counts as idle.
 
 <CodeGroup>
-```typescript TypeScript
-// 'idle', 'recording', …
-const result = await camera.getRecordingState()
-```
-
-```text Voice
+```text Studio
 “Are we recording?”
 ```
 
-```json MCP
-{
-  "name": "camera_get_recording_state",
-  "arguments": {}
-}
-```
+```text MCP
+Ask Claude: “Are we recording?”
 
-```text Text
-Are we recording?
+→ camera_get_recording_state {}
 ```
 
 ```bash CLI
 npx darkgrade camera get-recording-state
+```
+
+```typescript Slate
+// 'idle', 'recording', …
+const result = await camera.getRecordingState()
 ```
 </CodeGroup>
 
@@ -145,33 +130,26 @@ Also called *is recording*, *recording status*.
 Whether the camera is set up for photos or for video. Photos and recordings switch it for you and switch it back.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const photoVideoMode = await camera.setPhotoVideoMode('video')
-console.log(await camera.getPhotoVideoMode())
-```
-
-```text Voice
+```text Studio
 “Switch to video”
 “Is it in photo or video mode?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_photo_video_mode",
-  "arguments": {
-    "value": "video"
-  }
-}
-```
+```text MCP
+Ask Claude: “Switch to video.”
 
-```text Text
-Switch to video.
+→ camera_set_photo_video_mode {"value": "video"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-photo-video-mode video
 npx darkgrade camera get-photo-video-mode
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const photoVideoMode = await camera.setPhotoVideoMode('video')
+console.log(await camera.getPhotoVideoMode())
 ```
 </CodeGroup>
 
@@ -188,33 +166,26 @@ Also called *photo video*, *photo/video*, *still/movie*, *Still/Movie/S&Q*, *S&Q
 The codec and file type a recording is saved in.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const videoFormat = await camera.setVideoFormat('XAVC S')
-console.log(await camera.getVideoFormat())
-```
-
-```text Voice
+```text Studio
 “Record XAVC S”
 “What video format is it recording?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_video_format",
-  "arguments": {
-    "value": "XAVC S"
-  }
-}
-```
+```text MCP
+Ask Claude: “Record XAVC S.”
 
-```text Text
-Record XAVC S.
+→ camera_set_video_format {"value": "XAVC S"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-video-format 'XAVC S'
 npx darkgrade camera get-video-format
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const videoFormat = await camera.setVideoFormat('XAVC S')
+console.log(await camera.getVideoFormat())
 ```
 </CodeGroup>
 
@@ -231,33 +202,26 @@ Also called *codec*, *movie format*, *movieFormat*, *recording format*, *video f
 The frame size (Canon, Nikon) or the bit rate and sampling (Sony) of a recording.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const videoQuality = await camera.setVideoQuality('3840x2160')
-console.log(await camera.getVideoQuality())
-```
-
-```text Voice
+```text Studio
 “Record in 4K”
 “What's the video quality?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_video_quality",
-  "arguments": {
-    "value": "3840x2160"
-  }
-}
-```
+```text MCP
+Ask Claude: “Record in 4K.”
 
-```text Text
-Record in 4K.
+→ camera_set_video_quality {"value": "3840x2160"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-video-quality 3840x2160
 npx darkgrade camera get-video-quality
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const videoQuality = await camera.setVideoQuality('3840x2160')
+console.log(await camera.getVideoQuality())
 ```
 </CodeGroup>
 
@@ -274,33 +238,26 @@ Also called *resolution*, *bit rate*, *bitrate*, *record setting*, *movie settin
 Frames per second, spelled by real frequency: a menu's 30p is `29.97p`, its 24p `23.98p`.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const frameRate = await camera.setFrameRate('23.98p')
-console.log(await camera.getFrameRate())
-```
-
-```text Voice
+```text Studio
 “Frame rate to 24p”
 “What's the frame rate?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_frame_rate",
-  "arguments": {
-    "value": "23.98p"
-  }
-}
-```
+```text MCP
+Ask Claude: “Frame rate to 24p.”
 
-```text Text
-Frame rate to 24p.
+→ camera_set_frame_rate {"value": "23.98p"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-frame-rate 23.98p
 npx darkgrade camera get-frame-rate
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const frameRate = await camera.setFrameRate('23.98p')
+console.log(await camera.getFrameRate())
 ```
 </CodeGroup>
 
@@ -317,33 +274,26 @@ Also called *fps*, *movie frame rate*, *movieFrameRate*, *recording frame rate*.
 Whether a recording has sound.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const audioRecording = await camera.setAudioRecording('On')
-console.log(await camera.getAudioRecording())
-```
-
-```text Voice
+```text Studio
 “Record sound”
 “Is it recording sound?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_audio_recording",
-  "arguments": {
-    "value": "On"
-  }
-}
-```
+```text MCP
+Ask Claude: “Record sound.”
 
-```text Text
-Record sound.
+→ camera_set_audio_recording {"value": "On"}
 ```
 
 ```bash CLI
 npx darkgrade camera set-audio-recording On
 npx darkgrade camera get-audio-recording
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const audioRecording = await camera.setAudioRecording('On')
+console.log(await camera.getAudioRecording())
 ```
 </CodeGroup>
 
@@ -360,33 +310,26 @@ Also called *sound*, *movie audio*, *movie sound*, *sound recording*.
 The level sound is recorded at, on the camera's own scale (Canon 0 to 63, Nikon 1 to 20, Sony its advertised range). Whether sound is recorded at all is Audio recording.
 
 <CodeGroup>
-```typescript TypeScript
-// resolves to the value the camera read back
-const audioLevel = await camera.setAudioLevel(15)
-console.log(await camera.getAudioLevel())
-```
-
-```text Voice
+```text Studio
 “Audio level to 15”
 “What's the audio level?”
 ```
 
-```json MCP
-{
-  "name": "camera_set_audio_level",
-  "arguments": {
-    "value": 15
-  }
-}
-```
+```text MCP
+Ask Claude: “Audio level to 15.”
 
-```text Text
-Audio level to 15.
+→ camera_set_audio_level {"value": 15}
 ```
 
 ```bash CLI
 npx darkgrade camera set-audio-level 15
 npx darkgrade camera get-audio-level
+```
+
+```typescript Slate
+// resolves to the value the camera read back
+const audioLevel = await camera.setAudioLevel(15)
+console.log(await camera.getAudioLevel())
 ```
 </CodeGroup>
 

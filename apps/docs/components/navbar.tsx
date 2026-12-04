@@ -1,5 +1,6 @@
 'use client'
 
+import { Icon } from '@/components/icon'
 import { AssistantButton, currentProduct, NavList, SearchButton } from '@/components/sidebar'
 import { useUI } from '@/components/state'
 import { ThemeToggle } from '@/components/theme'
@@ -11,7 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@kevinschaich/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTitle } from '@kevinschaich/components/ui/sheet'
-import { ChevronRight, EllipsisVertical, Menu, Search, Sparkles, Star } from 'lucide-react'
+import { ChevronDown, ChevronRight, EllipsisVertical, Menu, Search, Sparkles, Star } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -31,7 +32,11 @@ interface Props {
 
 function Logo({ logo }: { logo: Props['logo'] }) {
     return (
-        <Link href="/" aria-label={`${logo.alt} home page`} className="flex shrink-0 items-center lg:w-[244px] dark:mark-glow">
+        <Link
+            href="/"
+            aria-label={`${logo.alt} home page`}
+            className="flex shrink-0 items-center lg:w-[244px] dark:mark-glow"
+        >
             <img
                 src={logo.light}
                 alt={logo.alt}
@@ -46,34 +51,53 @@ function Logo({ logo }: { logo: Props['logo'] }) {
     )
 }
 
-/** The products as a segmented control: one press to go to the other. */
+/** The products as a chooser: the one you're in, and each of the others with who it's for. */
 function ProductSwitcher({ tree }: { tree: ProductTree[] }) {
     const pathname = usePathname()
     const current = currentProduct(tree, pathname)
     if (tree.length < 2) return null
     return (
-        <nav
-            aria-label="Products"
-            className="flex h-8 items-center gap-0.5 rounded-xl bg-gray-950/[0.04] p-0.5 dark:bg-white/[0.06]"
-        >
-            {tree.map(p => {
-                const on = p === current
-                return (
-                    <Link
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+                render={
+                    <button
+                        aria-label={`Product: ${current.name}`}
+                        className="group flex h-8 items-center gap-2 rounded-xl bg-gray-950/[0.04] px-3 text-sm font-medium text-gray-900 outline-none hover:bg-gray-950/[0.07] focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-gray-950/[0.07] dark:bg-white/[0.06] dark:text-gray-100 dark:hover:bg-white/[0.09] dark:aria-expanded:bg-white/[0.09]"
+                    />
+                }
+            >
+                {current.icon && <Icon icon={current.icon} size={16} className="text-gray-700 dark:text-gray-300" />}
+                {current.name}
+                <ChevronDown className="size-3.5 text-gray-500 transition-transform group-aria-expanded:rotate-180" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" sideOffset={8} className="w-[300px] rounded-2xl border-hair p-1.5">
+                {tree.map(p => (
+                    <DropdownMenuItem
                         key={p.name}
-                        href={p.href}
-                        aria-current={on ? 'page' : undefined}
-                        className={`flex h-7 items-center rounded-lg px-3 text-sm font-medium transition-colors ${
-                            on
-                                ? 'bg-background-light text-gray-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-hair dark:bg-white/[0.08] dark:text-gray-100 dark:shadow-none'
-                                : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
-                        }`}
+                        render={<Link href={p.href} aria-current={p === current ? 'page' : undefined} />}
+                        className={`flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 ${p === current ? 'bg-gray-950/[0.05] dark:bg-white/[0.06]' : ''}`}
                     >
-                        {p.name}
-                    </Link>
-                )
-            })}
-        </nav>
+                        {p.icon && (
+                            <Icon
+                                icon={p.icon}
+                                size={18}
+                                className="mt-0.5 shrink-0 text-gray-700 dark:text-gray-300"
+                            />
+                        )}
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                {p.name}
+                            </span>
+                            {p.description && (
+                                <span className="mt-0.5 block text-[13px] leading-snug text-gray-500 dark:text-gray-400">
+                                    {p.description}
+                                </span>
+                            )}
+                        </span>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 }
 
