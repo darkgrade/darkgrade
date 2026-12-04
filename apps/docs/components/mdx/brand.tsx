@@ -31,7 +31,7 @@ function Pill({ href, primary, children }: { href: string; primary?: boolean; ch
     )
 }
 
-/** The poster at the top of a front page: always the site's obsidian and dust, in either theme. */
+/** The poster at the top of a page: always the site's obsidian and dust, in either theme, one word lit. */
 export function Hero({
     eyebrow,
     title,
@@ -52,37 +52,34 @@ export function Hero({
     children?: ReactNode
 }) {
     return (
-        <section className="hero not-typeset relative isolate overflow-hidden bg-[#0a0a0b] px-6 pt-24 pb-20 text-[#eae6dc] sm:px-12 lg:px-16 lg:pt-32 lg:pb-24">
+        <section className="hero not-typeset relative isolate my-8 overflow-hidden rounded-2xl bg-[#0a0a0b] px-7 py-12 text-[#eae6dc] ring-1 ring-black/5 sm:px-10 sm:py-14 dark:ring-white/10">
             <div
                 aria-hidden
                 className="absolute inset-0 -z-10 bg-cover bg-center opacity-90"
                 style={{ backgroundImage: `url(${BASE_PATH}/assets/backdrop.jpg)` }}
             />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(120%_80%_at_20%_40%,transparent,rgb(10_10_11/0.75))]" />
-            <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-[#0a0a0b] dark:to-[var(--surface)]" />
-            <div className="mx-auto max-w-[1040px]">
-                {eyebrow && <div className="label mb-8 text-[rgb(234_230_220/0.52)]"><span className="mr-3 text-[#f5cd8a]">Docs</span>{eyebrow}</div>}
-                <h1 className="text-[clamp(3rem,8vw,6.5rem)] leading-[0.95] font-semibold tracking-[-0.05em]">
-                    {title}
-                    {accent && (
-                        <>
-                            <br />
-                            <em className="glow-hot pr-2 italic [--gI:1.1]">{accent}</em>
-                        </>
-                    )}
-                </h1>
-                {children && <div className="mt-8 max-w-[34rem] text-[17px] leading-7 text-[rgb(234_230_220/0.66)] [&_strong]:font-medium [&_strong]:text-[#eae6dc]">{children}</div>}
-                {(primary || secondary) && (
-                    <div className="mt-10 flex flex-wrap gap-3">
-                        {primary && primaryHref && (
-                            <Pill href={primaryHref} primary>
-                                {primary}
-                            </Pill>
-                        )}
-                        {secondary && secondaryHref && <Pill href={secondaryHref}>{secondary}</Pill>}
-                    </div>
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_15%_45%,transparent,rgb(10_10_11/0.8))]" />
+            {eyebrow && <div className="label mb-6 text-[rgb(234_230_220/0.52)]">{eyebrow}</div>}
+            <p className="text-[clamp(2.5rem,6vw,4.25rem)] leading-[0.95] font-semibold tracking-[-0.05em]">
+                {title}
+                {accent && (
+                    <>
+                        <br />
+                        <em className="glow-hot pr-2 italic [--gI:1.1]">{accent}</em>
+                    </>
                 )}
-            </div>
+            </p>
+            {children && <div className="mt-6 max-w-[30rem] text-[16px] leading-7 text-[rgb(234_230_220/0.7)] [&_strong]:font-medium [&_strong]:text-[#eae6dc]">{children}</div>}
+            {(primary || secondary) && (
+                <div className="mt-8 flex flex-wrap gap-3">
+                    {primary && primaryHref && (
+                        <Pill href={primaryHref} primary>
+                            {primary}
+                        </Pill>
+                    )}
+                    {secondary && secondaryHref && <Pill href={secondaryHref}>{secondary}</Pill>}
+                </div>
+            )}
         </section>
     )
 }
@@ -90,20 +87,18 @@ export function Hero({
 /** The spec strip from the site's hero: ruled cells of label and value, held in corner brackets. */
 export function Spec({ children }: { children?: ReactNode }) {
     return (
-        <div className="spec not-typeset mx-6 my-12 sm:mx-12 lg:mx-16">
-            <div className="relative mx-auto max-w-[1040px] p-2">
-                {['top-0 left-0 border-t border-l', 'top-0 right-0 border-t border-r', 'bottom-0 left-0 border-b border-l', 'bottom-0 right-0 border-b border-r'].map(c => (
-                    <span key={c} aria-hidden className={`absolute size-3 border-gray-400 dark:border-gray-500 ${c}`} />
-                ))}
-                <div className="grid grid-cols-2 border border-hair sm:grid-cols-4">{children}</div>
-            </div>
+        <div className="spec not-typeset relative my-8 p-2">
+            {['top-0 left-0 border-t border-l', 'top-0 right-0 border-t border-r', 'bottom-0 left-0 border-b border-l', 'bottom-0 right-0 border-b border-r'].map(c => (
+                <span key={c} aria-hidden className={`absolute size-3 border-gray-400 dark:border-gray-500 ${c}`} />
+            ))}
+            <div className="grid grid-cols-2 border border-hair">{children}</div>
         </div>
     )
 }
 
 export function SpecItem({ label, gold, children }: { label: string; gold?: boolean; children?: ReactNode }) {
     return (
-        <div className="border-hair px-5 py-4 [&:not(:last-child)]:border-r max-sm:[&:nth-child(2)]:border-r-0 max-sm:[&:nth-child(-n+2)]:border-b">
+        <div className="border-hair px-4 py-3.5 [&:not(:last-child)]:border-r [&:nth-child(2n)]:border-r-0 [&:nth-child(-n+2)]:border-b">
             <div className="label-meta text-gray-500">{label}</div>
             <div className={`label-meta mt-1.5 ${gold ? 'text-primary dark:glow-sm' : 'text-gray-900 dark:text-gray-200'}`}>{children}</div>
         </div>
@@ -129,7 +124,7 @@ export function Section({ index, label, title, children }: { index?: string; lab
 }
 
 export function Products({ children }: { children?: ReactNode }) {
-    return <div className="products not-typeset grid gap-5 md:grid-cols-2">{children}</div>
+    return <div className="products not-typeset my-6 grid gap-5">{children}</div>
 }
 
 /** A product's feature, marked as here today or next. */
@@ -166,19 +161,17 @@ export function Product({
     return (
         <article
             className={`product group relative flex flex-col overflow-hidden rounded-2xl border bg-background-light p-7 transition-[border-color,box-shadow] dark:bg-[rgb(16_16_18/0.82)] ${
-                lit ? 'border-primary/40 dark:border-primary-light/30 dark:shadow-[0_0_60px_-24px_rgb(245_205_138/0.45)]' : 'border-hair'
-            } hover:border-primary/60 dark:hover:border-primary-light/50`}
+                lit ? 'border-hair-strong dark:border-primary-light/30 dark:shadow-[0_0_60px_-24px_rgb(245_205_138/0.45)]' : 'border-hair'
+            } hover:border-gray-400 dark:hover:border-primary-light/50`}
         >
-            <div className="label-meta text-gray-500">{kind}</div>
-            <h3 className="mt-3 text-[34px] leading-none font-semibold tracking-[-0.04em] text-gray-900 dark:text-gray-200">{name}</h3>
-            <p className={`mt-3 text-[19px] leading-snug font-medium tracking-[-0.02em] ${lit ? 'text-primary dark:glow-sm' : 'text-gray-700 dark:text-gray-300'}`}>{tagline}</p>
-            {/* Prose first, then (aligned across the row by the spacer) what it has, then its first command. */}
-            <div className="typeset mdx-body mt-4 flex flex-1 flex-col text-[15px] leading-6 text-gray-600 dark:text-gray-400 [&>.code-block]:order-3 [&>.code-block]:mt-6 [&>.code-block]:mb-0 md:[&>.code-block_pre]:pr-20">
-                {rest}
-                <div aria-hidden className="order-1 flex-1" />
-                {features.length > 0 && <ul className="not-typeset order-2 mt-5 border-b border-hair">{features}</ul>}
+            <div className="flex min-w-0 flex-col">
+                <div className="label-meta text-gray-500">{kind}</div>
+                <h3 className="mt-3 text-[32px] leading-none font-semibold tracking-[-0.04em] text-gray-900 dark:text-gray-200">{name}</h3>
+                <p className={`mt-3 text-[18px] leading-snug font-medium tracking-[-0.02em] ${lit ? 'text-primary dark:glow-sm' : 'text-gray-700 dark:text-gray-300'}`}>{tagline}</p>
+                <div className="typeset mdx-body mt-3 flex-1 text-[15px] leading-6 text-gray-600 dark:text-gray-400 [&>.code-block]:mt-5 [&>.code-block]:mb-0">{rest}</div>
             </div>
-            <Link href={href} className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-gray-900 no-underline hover:text-primary dark:text-gray-200 dark:hover:text-primary-light">
+            {features.length > 0 && <ul className="mt-6 border-b border-hair">{features}</ul>}
+            <Link href={href} className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-gray-900 no-underline dark:text-gray-200 dark:hover:text-primary-light">
                 {cta ?? `Read the ${name} docs`}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
@@ -190,7 +183,7 @@ export function Product({
 export function Flow({ children }: { children?: ReactNode }) {
     const steps = Children.toArray(children)
     return (
-        <ol className="flow not-typeset grid gap-px overflow-hidden rounded-2xl border border-hair bg-[var(--hair)] md:grid-flow-col md:auto-cols-fr">
+        <ol className="flow not-typeset my-6 grid gap-px overflow-hidden rounded-2xl border border-hair bg-[var(--hair)] sm:grid-cols-2">
             {steps.map((step, i) => (
                 <li key={i} className="relative bg-background-light p-5 dark:bg-[#101012]">
                     <div className="label-meta text-primary dark:glow-sm">{String(i + 1).padStart(2, '0')}</div>

@@ -54,22 +54,22 @@ function Table(props: ComponentProps<'table'>) {
     )
 }
 
-// Callouts, in Mintlify's colours: a tinted box, an icon, then the words.
+// Callouts in the site's palette: a hairline box with a gold mark for notes and tips; amber and red keep their warnings.
 const CALLOUT = {
     Note: {
         Icon: CircleAlert,
-        box: 'border-sky-500/20 bg-sky-50/50 dark:border-sky-500/30 dark:bg-sky-500/10',
-        icon: 'text-sky-500',
+        box: 'border-hair bg-gray-950/[0.02] dark:bg-white/[0.03]',
+        icon: 'text-primary dark:text-primary-light',
     },
     Info: {
         Icon: Info,
-        box: 'border-zinc-500/20 bg-zinc-50/50 dark:border-zinc-500/30 dark:bg-zinc-500/10',
-        icon: 'text-zinc-500 dark:text-zinc-400',
+        box: 'border-hair bg-gray-950/[0.02] dark:bg-white/[0.03]',
+        icon: 'text-primary dark:text-primary-light',
     },
     Tip: {
         Icon: Lightbulb,
-        box: 'border-emerald-500/20 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
-        icon: 'text-emerald-600 dark:text-emerald-400',
+        box: 'border-hair bg-gray-950/[0.02] dark:bg-white/[0.03]',
+        icon: 'text-primary dark:text-primary-light',
     },
     Warning: {
         Icon: TriangleAlert,
@@ -78,8 +78,8 @@ const CALLOUT = {
     },
     Check: {
         Icon: CircleCheck,
-        box: 'border-emerald-500/20 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
-        icon: 'text-emerald-600 dark:text-emerald-400',
+        box: 'border-hair bg-gray-950/[0.02] dark:bg-white/[0.03]',
+        icon: 'text-primary dark:text-primary-light',
     },
     Danger: {
         Icon: OctagonAlert,
@@ -143,7 +143,7 @@ export function Card({ title, icon, href, horizontal, img, cta, arrow, color, ch
                     {title && (
                         <div
                             data-component-part="card-title"
-                            className="text-base font-semibold text-gray-800 dark:text-white"
+                            className="text-base font-semibold tracking-[-0.015em] text-gray-900 dark:text-gray-100"
                         >
                             {title}
                         </div>
@@ -163,20 +163,20 @@ export function Card({ title, icon, href, horizontal, img, cta, arrow, color, ch
                     )}
                 </div>
                 {href && (arrow ?? external) && (
-                    <ArrowUpRight className="absolute top-5 right-5 size-4 text-gray-400 group-hover:text-primary dark:text-gray-500 dark:group-hover:text-primary-light" />
+                    <ArrowUpRight className="absolute top-5 right-5 size-4 text-gray-400 group-hover:text-gray-900 dark:text-gray-500 dark:group-hover:text-primary-light" />
                 )}
             </div>
         </>
     )
     const cls =
-        'card group relative block w-full overflow-hidden rounded-2xl border border-hair bg-background-light font-normal dark:bg-background-dark'
+        'card group relative block w-full overflow-hidden rounded-2xl border border-hair bg-background-light font-normal dark:bg-[rgb(16_16_18/0.82)]'
     if (!href)
         return (
             <div data-component-part="card" className={cls}>
                 {body}
             </div>
         )
-    const linked = `${cls} cursor-pointer transition-[border-color,box-shadow] hover:!border-primary dark:hover:!border-primary-light/60 dark:hover:shadow-[0_0_32px_-8px_rgb(245_205_138/0.35)]`
+    const linked = `${cls} cursor-pointer transition-[border-color,box-shadow] hover:!border-gray-400 dark:hover:!border-primary-light/60 dark:hover:shadow-[0_0_32px_-8px_rgb(245_205_138/0.35)]`
     return local(href) ? (
         <Link data-component-part="card" href={route(href)} className={linked}>
             {body}

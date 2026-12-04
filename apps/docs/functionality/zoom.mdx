@@ -1,0 +1,229 @@
+---
+title: "Zoom and stabilisation"
+sidebarTitle: "Zoom and stabilisation"
+description: "Zoom a power-zoom lens to a focal length or like a zoom rocker, digital zoom, and lens and in-body stabilisation."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+`zoomTo`, `startZoom` and `stopZoom` need a power-zoom lens; `getCapabilities()` says whether the lens on the camera has one.
+
+| | |
+| --- | --- |
+| [`zoomTo`](#zoomto) | Zooms to a focal length ("go to 35") and resolves to the focal length, in millimetres, where the lens landed, read back from the camera |
+| [`startZoom`](#startzoom) | Zooms until stopZoom, like holding a zoom rocker, and returns once the camera accepted the command |
+| [`stopZoom`](#stopzoom) | Stops zooming |
+| [Digital zoom](#digital-zoom) | `getDigitalZoom` / `setDigitalZoom` |
+| [Image stabilisation](#image-stabilisation) | `getImageStabilization` / `setImageStabilization` |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## zoomTo
+
+<span className="label-meta">camera_zoom_to · darkgrade camera zoom-to</span>
+
+Zooms to a focal length ("go to 35") and resolves to the focal length, in millimetres, where the lens landed, read back from the camera. Needs a power-zoom lens that reports its focal length. Asked for a focal length beyond the lens's range, it stops at the end; one the lens cannot be brought within a millimetre of fails with CameraOutcomeUnknownError naming where it is.
+
+<CodeGroup>
+```typescript TypeScript
+// where the lens landed, in millimetres
+const result = await camera.zoomTo(35)
+```
+
+```text Voice
+“Zoom to 35”
+```
+
+```json MCP
+{
+  "name": "camera_zoom_to",
+  "arguments": {
+    "focalLengthMillimetres": 35
+  }
+}
+```
+
+```text Text
+Zoom to 35.
+```
+
+```bash CLI
+npx darkgrade camera zoom-to 35
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `focalLengthMillimetres` *required*<br/>`number` | the focal length to go to, such as 35 |
+
+#### Returns
+
+`number`
+
+Also called *go to focal length*, *set focal length*, *zoom position*, *set zoom*.
+
+## startZoom
+
+<span className="label-meta">camera_start_zoom · darkgrade camera start-zoom</span>
+
+Zooms until stopZoom, like holding a zoom rocker, and returns once the camera accepted the command. Slate stops the zoom by itself after 10 seconds.
+
+<CodeGroup>
+```typescript TypeScript
+await camera.startZoom('in', { speed: 'slow' })
+```
+
+```text Voice
+“Zoom in slowly”
+```
+
+```json MCP
+{
+  "name": "camera_start_zoom",
+  "arguments": {
+    "direction": "in",
+    "speed": "slow"
+  }
+}
+```
+
+```text Text
+Zoom in slowly.
+```
+
+```bash CLI
+npx darkgrade camera start-zoom in slow --duration 2s
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `direction` *required*<br/>`in` `out` | direction |
+| `speed` *required*<br/>`medium` `slow` `fast` | speed |
+
+Also called *zoom in*, *zoom out*, *hold zoom rocker*, *power zoom*.
+
+## stopZoom
+
+<span className="label-meta">camera_stop_zoom · darkgrade camera stop-zoom</span>
+
+Stops zooming. Always allowed: it never waits behind another operation. It resolves once the lens has come to rest where the camera reads its focal length (Sony: up to 2.5 s, as the lens coasts on and its reading trails it), so the next getCapabilities or zoomTo starts from where it is. On a camera without zoom it is CameraUnsupportedError, as getCapabilities says, and sends nothing.
+
+<CodeGroup>
+```typescript TypeScript
+await camera.stopZoom()
+```
+
+```text Voice
+“Stop zooming”
+```
+
+```json MCP
+{
+  "name": "camera_stop_zoom",
+  "arguments": {}
+}
+```
+
+```text Text
+Stop zooming.
+```
+
+```bash CLI
+npx darkgrade camera stop-zoom
+```
+</CodeGroup>
+
+Also called *zoom stop*.
+
+## Digital zoom
+
+<span className="label-meta">digitalZoom · camera_set_digital_zoom · darkgrade camera set-digital-zoom</span>
+
+Zooming past the lens in the camera: Clear Image Zoom, Hi-Res Zoom, digital teleconverters.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const digitalZoom = await camera.setDigitalZoom('Off')
+console.log(await camera.getDigitalZoom())
+```
+
+```text Voice
+“Turn off digital zoom”
+“Is digital zoom on?”
+```
+
+```json MCP
+{
+  "name": "camera_set_digital_zoom",
+  "arguments": {
+    "value": "Off"
+  }
+}
+```
+
+```text Text
+Turn off digital zoom.
+```
+
+```bash CLI
+npx darkgrade camera set-digital-zoom Off
+npx darkgrade camera get-digital-zoom
+```
+</CodeGroup>
+
+**Values:** `'Off'` `'Clear Image Zoom'`. `getCapabilities().controls.digitalZoom.allowedValues` lists what this camera offers now.
+
+**Returns:** `DigitalZoom`.
+
+Also called *zoom setting*, *zoomSetting*, *zoom mode*, *zoomMode*, *zoom range*, *Hi-Res Zoom*, *digital teleconverter*, *clear image zoom*.
+
+## Image stabilisation
+
+<span className="label-meta">imageStabilization · camera_set_image_stabilization · darkgrade camera set-image-stabilization</span>
+
+Lens and in-body stabilisation together, as the camera's menu offers it.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const imageStabilization = await camera.setImageStabilization('On')
+console.log(await camera.getImageStabilization())
+```
+
+```text Voice
+“Turn on stabilisation”
+“Is stabilisation on?”
+```
+
+```json MCP
+{
+  "name": "camera_set_image_stabilization",
+  "arguments": {
+    "value": "On"
+  }
+}
+```
+
+```text Text
+Turn on stabilisation.
+```
+
+```bash CLI
+npx darkgrade camera set-image-stabilization On
+npx darkgrade camera get-image-stabilization
+```
+</CodeGroup>
+
+**Values:** `'On'` `'Off'`, and a brand's own modes. `getCapabilities().controls.imageStabilization.allowedValues` lists what this camera offers now.
+
+**Returns:** `ImageStabilization`.
+
+Also called *image stabilisation*, *image stabilization*, *stabilization*, *stabilisation*, *IBIS*, *SteadyShot*, *steady shot*, *vibration reduction*.

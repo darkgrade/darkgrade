@@ -1,0 +1,191 @@
+---
+title: "Colour and look"
+description: "White balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profiles."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all one setting, the look. Picture profiles carry gamma and log modes.
+
+| | |
+| --- | --- |
+| [White balance](#white-balance) | `getWhiteBalance` / `setWhiteBalance` |
+| [Colour temperature](#colour-temperature) | `getColorTemperature` / `setColorTemperature` |
+| [Look](#look) | `getPictureStyle` / `setPictureStyle` |
+| [Picture profile](#picture-profile) | `getPictureProfile` / `setPictureProfile` |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## White balance
+
+<span className="label-meta">whiteBalance · camera_set_white_balance · darkgrade camera set-white-balance</span>
+
+Which light the camera corrects colour for: a preset, auto, or a Kelvin temperature.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const whiteBalance = await camera.setWhiteBalance('Daylight')
+console.log(await camera.getWhiteBalance())
+```
+
+```text Voice
+“White balance to daylight”
+“What's the white balance?”
+```
+
+```json MCP
+{
+  "name": "camera_set_white_balance",
+  "arguments": {
+    "value": "Daylight"
+  }
+}
+```
+
+```text Text
+White balance to daylight.
+```
+
+```bash CLI
+npx darkgrade camera set-white-balance Daylight
+npx darkgrade camera get-white-balance
+```
+</CodeGroup>
+
+**Values:** `'Daylight'` `'Shade'` `'Tungsten'`. `getCapabilities().controls.whiteBalance.allowedValues` lists what this camera offers now.
+
+**Returns:** the value read back, one of the camera's `allowedValues`.
+
+Also called *white balance*, *wb*.
+
+## Colour temperature
+
+<span className="label-meta">colorTemperature · camera_set_color_temperature · darkgrade camera set-color-temperature</span>
+
+White balance as a colour temperature in Kelvin, where the camera offers it.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const colorTemperature = await camera.setColorTemperature(5600)
+console.log(await camera.getColorTemperature())
+```
+
+```text Voice
+“Set the white balance to 5600 Kelvin”
+“What's the colour temperature?”
+```
+
+```json MCP
+{
+  "name": "camera_set_color_temperature",
+  "arguments": {
+    "value": 5600
+  }
+}
+```
+
+```text Text
+Set the white balance to 5600 Kelvin.
+```
+
+```bash CLI
+npx darkgrade camera set-color-temperature 5600
+npx darkgrade camera get-color-temperature
+```
+</CodeGroup>
+
+**Values:** `5600` (Kelvin, a number). `getCapabilities().controls.colorTemperature.allowedValues` lists what this camera offers now.
+
+**Returns:** `number`.
+
+Also called *colour temperature*, *color temperature*, *kelvin*.
+
+## Look
+
+<span className="label-meta">pictureStyle · camera_set_picture_style · darkgrade camera set-picture-style</span>
+
+The camera's colour and contrast look: a Sony Creative Look, a Canon Picture Style, a Nikon Picture Control.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const pictureStyle = await camera.setPictureStyle('Portrait')
+console.log(await camera.getPictureStyle())
+```
+
+```text Voice
+“Use the portrait look”
+“Which look is it using?”
+```
+
+```json MCP
+{
+  "name": "camera_set_picture_style",
+  "arguments": {
+    "value": "Portrait"
+  }
+}
+```
+
+```text Text
+Use the portrait look.
+```
+
+```bash CLI
+npx darkgrade camera set-picture-style Portrait
+npx darkgrade camera get-picture-style
+```
+</CodeGroup>
+
+**Values:** `'Standard'` `'Portrait'`. `getCapabilities().controls.pictureStyle.allowedValues` lists what this camera offers now.
+
+**Returns:** the value read back, one of the camera's `allowedValues`.
+
+Also called *look*, *picture style*, *picture control*, *creative look*, *creative style*, *film simulation*.
+
+## Picture profile
+
+<span className="label-meta">pictureProfile · camera_set_picture_profile · darkgrade camera set-picture-profile</span>
+
+Gamma and log modes for video grading: Sony picture profiles, Nikon tone modes.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const pictureProfile = await camera.setPictureProfile('PP8')
+console.log(await camera.getPictureProfile())
+```
+
+```text Voice
+“Picture profile 8”
+“Which picture profile is on?”
+```
+
+```json MCP
+{
+  "name": "camera_set_picture_profile",
+  "arguments": {
+    "value": "PP8"
+  }
+}
+```
+
+```text Text
+Picture profile 8.
+```
+
+```bash CLI
+npx darkgrade camera set-picture-profile PP8
+npx darkgrade camera get-picture-profile
+```
+</CodeGroup>
+
+**Values:** `'PP8'` `'N-Log'` `'HLG'` `'Off'`. `getCapabilities().controls.pictureProfile.allowedValues` lists what this camera offers now.
+
+**Returns:** the value read back, one of the camera's `allowedValues`.
+
+Also called *picture profile*, *gamma*, *log*, *tone mode*, *N-Log*, *HLG*.

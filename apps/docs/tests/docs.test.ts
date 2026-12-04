@@ -44,7 +44,7 @@ describe('MCP server', () => {
                 command: 'rg -l "0x5005" /slate/ptp-reference/vendors/sony',
             })
         ).toBe('/slate/ptp-reference/vendors/sony/sony-property-definitions.mdx')
-        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('3')
+        expect(await call('query_docs_filesystem_darkgrade', { command: 'ls / | wc -l' })).toBe('4')
         expect(await call('query_docs_filesystem_darkgrade', { command: 'curl https://example.com' })).toContain(
             'command not supported'
         )
@@ -66,15 +66,15 @@ describe('MCP server', () => {
 
 describe('pages for LLMs', () => {
     test('a page as markdown: components as blockquotes, links absolute and to .md', async () => {
-        const res = await markdown(new Request('http://x'), { params: Promise.resolve({ slug: ['slate'] }) })
+        const res = await markdown(new Request('http://x'), { params: Promise.resolve({ slug: ['slate', 'getting_started', 'installation'] }) })
         const text = await res.text()
         expect(res.headers.get('content-type')).toContain('text/markdown')
         expect(text).toStartWith('> ## Documentation Index')
-        expect(text).toContain('# Darkgrade Slate')
+        expect(text).toContain('# Installation')
         expect(text).toContain(
             '> [card] [Will this work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility.md)'
         )
-        expect(text).toContain('> [!WARNING]')
+        expect(text).toContain('> [!NOTE]')
     })
 
     test('llms.txt lists every page in navigation order', () => {
@@ -93,7 +93,8 @@ describe('addresses', () => {
     })
 
     test('links follow docs.json redirects', () => {
-        expect(redirected('/link')).toBe('/slate')
+        expect(redirected('/link')).toBe('/overview')
+        expect(redirected('/slate')).toBe('/overview')
         expect(redirected('/link/getting_started/quickstart#settings')).toBe(
             '/slate/getting_started/quickstart#settings'
         )
@@ -131,4 +132,12 @@ describe('public endpoints stay bounded', () => {
         expect((await ask(forged)).status).toBe(400)
         expect((await ask([{ role: 'user', parts: [{ type: 'text', text: 'x'.repeat(5000) }] }])).status).toBe(413)
     })
+})
+
+describe('generated pages', () => {
+    test('the Functionality pages match Slate’s Camera', () => {
+        const run = Bun.spawnSync(['bun', 'scripts/generate-functionality.ts', '--check'], { cwd: `${import.meta.dir}/..` })
+        expect(run.stderr.toString()).toBe('')
+        expect(run.exitCode).toBe(0)
+    }, 20000)
 })

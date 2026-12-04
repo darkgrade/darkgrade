@@ -59,7 +59,7 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
                                 }}
                                 className={`block border-l py-1 break-words transition-colors ${item.depth === 3 ? 'pl-7' : 'pl-4'} ${
                                     on
-                                        ? 'border-primary text-primary [text-shadow:-0.15px_0_0_currentColor,0.15px_0_0_currentColor] dark:border-primary-light dark:text-primary-light'
+                                        ? 'border-gray-900 text-gray-900 [text-shadow:-0.15px_0_0_currentColor,0.15px_0_0_currentColor] dark:border-primary-light dark:text-primary-light'
                                         : `border-hair ${item.depth === 3 ? 'text-gray-500' : 'text-gray-600'} hover:border-hair-strong hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-300`
                                 }`}
                             >

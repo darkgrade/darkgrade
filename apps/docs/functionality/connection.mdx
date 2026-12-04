@@ -1,0 +1,351 @@
+---
+title: "Connect and read capabilities"
+sidebarTitle: "Connection"
+description: "Find attached cameras, open one, ask what it can do right now, set any setting by id, and recover a camera that stopped answering."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+Every session starts here: find the camera, open it, and ask what it offers. `getCapabilities()` is the source of truth for everything else on these pages, since what a camera can do depends on its model, its mode and the lens on it.
+
+| | |
+| --- | --- |
+| [`Camera.discover`](#cameradiscover) | Enumerate USB PTP devices without opening a camera session |
+| [`connect`](#connect) | Opens the camera: selects the attached body, its vendor driver and a session |
+| [`getInfo`](#getinfo) | What the body reports about itself: make, model, firmware and the connection type |
+| [`getCapabilities`](#getcapabilities) | Every setting's current value and choices, which operations this camera supports right now (with the reason when not), and the lens and its focal length |
+| [`setControl`](#setcontrol) | Sets any setting by id, after a fresh read of what the camera offers, and resolves to the value read back |
+| [`recover`](#recover) | Software-only recovery for a camera that stopped answering: a fresh session, then a PTP Device Reset, then a USB port reset, each proven by GetDeviceInfo |
+| [`disconnect`](#disconnect) | Closes the camera and puts it back the way it was |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## Camera.discover
+
+<span className="label-meta">camera_discover · darkgrade camera discover</span>
+
+Enumerate USB PTP devices without opening a camera session.
+
+<CodeGroup>
+```typescript TypeScript
+// the attached cameras, without opening them
+const result = await Camera.discover()
+```
+
+```text Voice
+“Which cameras are plugged in?”
+```
+
+```json MCP
+{
+  "name": "camera_discover",
+  "arguments": {}
+}
+```
+
+```text Text
+Which cameras are plugged in?
+```
+
+```bash CLI
+npx darkgrade cameras
+```
+</CodeGroup>
+
+#### Returns
+
+`DiscoveredCamera[]`
+
+| Field | Description |
+| --- | --- |
+| `vendorId`<br/>`number` |  |
+| `productId`<br/>`number` |  |
+| `serialNumber` *optional*<br/>`string` |  |
+| `manufacturer` *optional*<br/>`string` | The USB manufacturer and product strings, as the device reports them. |
+| `model` *optional*<br/>`string` |  |
+
+Also called *list cameras*, *find cameras*, *scan for cameras*, *detect cameras*, *enumerate devices*.
+
+## connect
+
+<span className="label-meta">camera_connect · darkgrade camera connect</span>
+
+Opens the camera: selects the attached body, its vendor driver and a session. With `observeOnly`, reads work but no setting is changed (see ConnectOptions).
+
+<CodeGroup>
+```typescript TypeScript
+await camera.connect()
+```
+
+```text Voice
+Studio connects to the camera as soon as it is plugged in.
+```
+
+```json MCP
+{
+  "name": "camera_connect",
+  "arguments": {}
+}
+```
+
+```text Text
+Studio connects to the camera as soon as it is plugged in.
+```
+
+```bash CLI
+npx darkgrade camera connect
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `observeOnly`<br/>`boolean` | Read without changing any setting. Slate still opens the vendor's control session (Canon's remote and event modes, Sony's authenticated remote session) because nothing can be read without it, but it writes no host preference: Sony keeps its dial priority and saved image destination. Default false. |
+
+Also called *open camera*, *start session*, *attach camera*.
+
+## getInfo
+
+<span className="label-meta">camera_get_info · darkgrade camera get-info</span>
+
+What the body reports about itself: make, model, firmware and the connection type.
+
+<CodeGroup>
+```typescript TypeScript
+// { manufacturer, model, firmware, … }
+const result = await camera.getInfo()
+```
+
+```text Voice
+“Which camera is this?”
+```
+
+```json MCP
+{
+  "name": "camera_get_info",
+  "arguments": {}
+}
+```
+
+```text Text
+Which camera is this?
+```
+
+```bash CLI
+npx darkgrade camera get-info
+```
+</CodeGroup>
+
+#### Returns
+
+`CameraInfo`
+
+| Field | Description |
+| --- | --- |
+| `manufacturer`<br/>`string` | The make, such as `Sony`. |
+| `model`<br/>`string` | As the camera names itself, such as `ILCE-7M5`. |
+| `firmware`<br/>`string` |  |
+| `serialNumber` *optional*<br/>`string` | The body's serial number, when it reports one. |
+| `lensMount` *optional*<br/>`string` | Present only for model families whose mount follows from the name (E, A, Z, F, RF). |
+| `connection`<br/>`"usb" \| "wifi" \| "ip"` | `ip` is PTP/IP, over Wi-Fi or Ethernet; `wifi` is a vendor's own Wi-Fi session. |
+
+Also called *device info*, *identify*, *model name*, *firmware version*.
+
+## getCapabilities
+
+<span className="label-meta">camera_get_capabilities · darkgrade camera get-capabilities</span>
+
+Every setting's current value and choices, which operations this camera supports right now (with the reason when not), and the lens and its focal length.
+
+<CodeGroup>
+```typescript TypeScript
+// { controls, operations, lens }
+const result = await camera.getCapabilities()
+```
+
+```text Voice
+“What are my settings?”
+```
+
+```json MCP
+{
+  "name": "camera_get_capabilities",
+  "arguments": {}
+}
+```
+
+```text Text
+What are my settings?
+```
+
+```bash CLI
+npx darkgrade camera get-capabilities
+```
+</CodeGroup>
+
+#### Returns
+
+`CameraCapabilities`
+
+| Field | Description |
+| --- | --- |
+| `observedAt`<br/>`number` |  |
+| `controls`<br/>`Partial<Record<"shutterSpeed" \| "aperture" \| "iso" \| "exposureMode" \| …` | Current descriptor/event observations, not a permanent model-level support guarantee. |
+| `advertisedOperations`<br/>`number[] \| null` | Raw standard DeviceInfo inventory, or null where unavailable; never workflow qualification. |
+| `lens` *optional*<br/>`CameraLens` | The attached lens, from the same observation as `controls`; absent when the camera reports neither field. |
+| `operations` *optional*<br/>`Partial<Record<CameraOperationName, OperationAvailability>>` | Whether each public operation is possible right now, with the reason when it is not. Camera fills this from its driver's capability groups; an operation absent here has no availability report yet, and a call still answers CameraUnsupportedError when it cannot run. |
+
+Also called *get settings*, *list settings*, *get controls*, *list controls*, *list properties*, *supported operations*, *controls*.
+
+## setControl
+
+<span className="label-meta">camera_set_control · darkgrade camera set-control</span>
+
+Sets any setting by id, after a fresh read of what the camera offers, and resolves to the value read back. Shutter speed also accepts a duration or angle; cross-unit conversion requires the frame rate in `context`.
+
+<CodeGroup>
+```typescript TypeScript
+// the value read back
+const result = await camera.setControl('iso', 'ISO 800')
+```
+
+```text Voice
+“Set ISO to 800”
+```
+
+```json MCP
+{
+  "name": "camera_set_control",
+  "arguments": {
+    "id": "iso",
+    "value": "ISO 800"
+  }
+}
+```
+
+```text Text
+Set ISO to 800.
+```
+
+```bash CLI
+npx darkgrade camera set-control iso 'ISO 800'
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `id` *required*<br/>`shutterSpeed` `aperture` `iso` `exposureMode` `exposureCompensation` `meteringMode` `photoVideoMode` `driveMode` `whiteBalance` `colorTemperature` `pictureStyle` `pictureProfile` `focusMode` `focusArea` `subjectDetection` `continuousAutofocus` `imageStabilization` `audioLevel` `shutterType` `detectionSubject` `eyeSelection` `photoFormat` `photoSize` `aspectRatio` `jpegQuality` `rawCompression` `flashMode` `videoFormat` `videoQuality` `frameRate` `audioRecording` `digitalZoom` `liveViewQuality` | a setting id, as getCapabilities lists them |
+| `value` *required*<br/>`string` | one of the setting's allowed values |
+| `framesPerSecond`<br/>`number` | Actual capture rate, including fractional rates such as 24000/1001. Never inferred from a label. |
+
+#### Returns
+
+`CameraControlState`
+
+| Field | Description |
+| --- | --- |
+| `id`<br/>`"shutterSpeed" \| "aperture" \| "iso" \| "exposureMode" \| …` |  |
+| `label`<br/>`string` |  |
+| `aliases`<br/>`readonly string[]` |  |
+| `source`<br/>`{ name: string; code: number; protocol: "ptp" \| "sony-sdk"; }` | Exact active property, retained for diagnostics. Applications route writes by id. |
+| `value` *optional*<br/>`string` | The current value in Slate's spelling. Absent when the control does not apply now (`enabled: false`, no choices, the raw reading in `unrecognized.value`): colour temperature under a white balance preset, Sony drive mode in movie mode. |
+| `allowedValues` *optional*<br/>`string[]` |  |
+| `writable`<br/>`boolean` |  |
+| `enabled`<br/>`boolean` |  |
+| `range` *optional*<br/>`{ minimum: number; maximum: number; step: number; }` |  |
+| `exposureTime` *optional*<br/>`ExposureTime` |  |
+| `unrecognized` *optional*<br/>`UnrecognizedValues` |  |
+
+Also called *set setting*, *set property*, *set value*.
+
+## recover
+
+<span className="label-meta">camera_recover · darkgrade camera recover</span>
+
+Software-only recovery for a camera that stopped answering: a fresh session, then a PTP Device Reset, then a USB port reset, each proven by GetDeviceInfo. The transport is closed afterwards; call connect() to use the camera. See GenericCamera.recover.
+
+<CodeGroup>
+```typescript TypeScript
+// then connect() again
+const result = await camera.recover()
+```
+
+```text Voice
+“Fix the camera”
+```
+
+```json MCP
+{
+  "name": "camera_recover",
+  "arguments": {}
+}
+```
+
+```text Text
+Fix the camera.
+```
+
+```bash CLI
+npx darkgrade camera recover
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `stepTimeoutMilliseconds`<br/>`number` | Upper bound for each transaction and reset during recovery. Default 8 s. |
+| `waitForDeviceMilliseconds`<br/>`number` | How long to wait for the camera to (re)appear on USB. Default 20 s. |
+| `allowPortReset`<br/>`boolean` | Default true. Disable when recovery must preserve USB enumeration and other consumers. |
+
+#### Returns
+
+`CameraRecoveryReport`
+
+| Field | Description |
+| --- | --- |
+| `recovered`<br/>`boolean` | The camera answered GetDeviceInfo after one of the steps. |
+| `needsPhysicalAction`<br/>`boolean` | Software recovery could not bring the camera back: only now are power or hub cycling warranted. |
+| `steps`<br/>`CameraRecoveryStep[]` |  |
+| `durationMilliseconds`<br/>`number` |  |
+| `identity` *optional*<br/>`{ manufacturer: string; model: string; firmware: string; }` |  |
+
+Also called *reset camera*, *unstick*, *reconnect*, *repair connection*.
+
+## disconnect
+
+<span className="label-meta">camera_disconnect · darkgrade camera disconnect</span>
+
+Closes the camera and puts it back the way it was.
+
+<CodeGroup>
+```typescript TypeScript
+await camera.disconnect()
+```
+
+```text Voice
+Studio closes the camera when you quit or unplug it.
+```
+
+```json MCP
+{
+  "name": "camera_disconnect",
+  "arguments": {}
+}
+```
+
+```text Text
+Studio closes the camera when you quit or unplug it.
+```
+
+```bash CLI
+npx darkgrade camera disconnect
+```
+</CodeGroup>
+
+Also called *close camera*, *end session*.

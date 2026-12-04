@@ -5,7 +5,7 @@
     "redirects": [
         {
             "source": "/link",
-            "destination": "/slate"
+            "destination": "/overview"
         },
         {
             "source": "/link/:slug*",
@@ -38,6 +38,10 @@
         {
             "source": "/slate/ptp-reference/vendors/nikon/nikon-device-properties",
             "destination": "/slate/ptp-reference/vendors/nikon/nikon-property-definitions"
+        },
+        {
+            "source": "/slate",
+            "destination": "/overview"
         }
     ],
     "logo": {
@@ -99,39 +103,59 @@
     "navigation": {
         "products": [
             {
-                "product": "Overview",
+                "product": "Docs",
                 "groups": [
                     {
-                        "group": "Darkgrade",
+                        "group": "Get started",
                         "pages": [
                             "overview/index",
                             "overview/choosing",
                             "overview/how-it-works",
-                            "overview/use-cases",
-                            "slate/getting_started/camera-compatibility"
+                            "slate/getting_started/camera-compatibility",
+                            "overview/use-cases"
+                        ]
+                    },
+                    {
+                        "group": "Quickstarts",
+                        "pages": [
+                            "studio/index",
+                            "slate/getting_started/installation",
+                            "slate/getting_started/quickstart",
+                            "overview/cli",
+                            "overview/mcp"
+                        ]
+                    },
+                    {
+                        "group": "Functionality",
+                        "pages": [
+                            "functionality/connection",
+                            "functionality/exposure",
+                            "functionality/focus",
+                            "functionality/zoom",
+                            "functionality/photos",
+                            "functionality/live-view",
+                            "functionality/video",
+                            "functionality/color",
+                            "functionality/media",
+                            "functionality/power"
+                        ]
+                    },
+                    {
+                        "group": "Concepts",
+                        "pages": [
+                            "slate/getting_started/controls",
+                            "slate/getting_started/what-is-ptp",
+                            "slate/getting_started/ptp-ip"
                         ]
                     }
                 ]
             },
             {
-                "product": "Studio",
-                "pages": ["studio/index"]
-            },
-            {
-                "product": "Slate",
+                "product": "API reference",
                 "groups": [
                     {
-                        "group": "Getting Started",
-                        "pages": [
-                            "slate/index",
-                            "slate/getting_started/installation",
-                            "slate/getting_started/quickstart",
-                            "slate/getting_started/camera",
-                            "slate/getting_started/controls",
-                            "slate/getting_started/vocabulary",
-                            "slate/getting_started/ptp-ip",
-                            "slate/getting_started/what-is-ptp"
-                        ]
+                        "group": "Slate library",
+                        "pages": ["slate/getting_started/camera", "slate/getting_started/vocabulary"]
                     },
                     {
                         "group": "Properties",

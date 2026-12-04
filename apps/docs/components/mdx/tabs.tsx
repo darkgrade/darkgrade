@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, isValidElement, useState, type ReactElement, type ReactNode } from 'react'
+import { Children, isValidElement, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { CodeBlock, metaTitle } from './code-block'
 
 interface TabProps {
@@ -27,7 +27,7 @@ function TabBar({ titles, active, onSelect }: { titles: string[]; active: number
                     onClick={() => onSelect(i)}
                     className={`-mb-px shrink-0 border-b-2 pt-3 pb-2.5 transition-colors ${
                         i === active
-                            ? 'border-primary text-primary dark:border-primary-light dark:text-primary-light'
+                            ? 'border-gray-900 text-gray-900 dark:border-primary-light dark:text-primary-light'
                             : 'border-transparent text-gray-900 hover:border-hair-strong dark:text-gray-200'
                     }`}
                 >
@@ -51,28 +51,58 @@ export function Tabs({ children }: { children: ReactNode }) {
 
 type Pre = ReactElement<{ 'data-meta'?: string; 'data-language'?: string; children?: ReactNode }>
 
-/** Several fences as one block with a tab per fence, each titled by its meta (or its language). */
+const CHOSEN = 'docs:code-tab'
+const CHOSEN_EVENT = 'docs:code-tab'
+
+/** The tab a reader last picked in any code group (TypeScript, CLI, MCP…), kept across pages. */
+function useChosenTab(titles: string[]): [number, (i: number) => void] {
+    const [active, setActive] = useState(0)
+    useEffect(() => {
+        const follow = (title: string | null) => {
+            const i = title ? titles.indexOf(title) : -1
+            if (i >= 0) setActive(i)
+        }
+        try {
+            follow(localStorage.getItem(CHOSEN))
+        } catch {}
+        const listener = (event: Event) => follow((event as CustomEvent<string>).detail)
+        window.addEventListener(CHOSEN_EVENT, listener)
+        return () => window.removeEventListener(CHOSEN_EVENT, listener)
+    }, [titles.join('|')])
+    const choose = (i: number) => {
+        setActive(i)
+        const title = titles[i]
+        if (!title) return
+        try {
+            localStorage.setItem(CHOSEN, title)
+        } catch {}
+        window.dispatchEvent(new CustomEvent(CHOSEN_EVENT, { detail: title }))
+    }
+    return [active, choose]
+}
+
+/**
+ * Several fences as one block with a tab per fence, each titled by its meta (or its language). Choosing a tab
+ * chooses it in every group on the page that has one by that name, and on later pages too.
+ */
 export function CodeGroup({ children }: { children: ReactNode }) {
     const blocks = Children.toArray(children).filter(isValidElement) as Pre[]
-    const [active, setActive] = useState(0)
     const titles = blocks.map(b => metaTitle(b.props['data-meta']) ?? b.props['data-language'] ?? 'Code')
+    const [active, setActive] = useChosenTab(titles)
     const current = blocks[active]
     return (
-        <div
-            data-slot="code-group"
-            className="mt-5 mb-8 overflow-hidden rounded-2xl border border-hair"
-        >
-            <div className="flex gap-1 border-b border-hair px-2 pt-1 text-xs font-medium">
+        <div data-slot="code-group" className="mt-5 mb-8 overflow-hidden rounded-2xl border border-hair">
+            <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-hair px-2 pt-1 text-xs font-medium">
                 {titles.map((title, i) => (
                     <button
                         key={`${title}-${i}`}
+                        role="tab"
+                        aria-selected={i === active}
                         onClick={() => setActive(i)}
-                        className={`relative px-2 pt-2 pb-2.5 ${i === active ? 'text-primary dark:text-primary-light' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
+                        className={`relative shrink-0 px-2 pt-2 pb-2.5 ${i === active ? 'text-gray-900 dark:text-primary-light' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
                     >
                         {title}
-                        {i === active && (
-                            <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary dark:bg-primary-light" />
-                        )}
+                        {i === active && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-gray-900 dark:bg-primary-light" />}
                     </button>
                 ))}
             </div>

@@ -7,13 +7,13 @@ Darkgrade has one engine, **Slate**, and everything else is built on it: the `da
 
 ```mermaid
 flowchart LR
-  camera["Your camera"] -- "PTP over USB or Wi-Fi" --> slate["Slate · one Camera, a driver per brand"]
-  slate --> library["Library · camera.takePhoto()"]
-  slate --> cli["CLI · darkgrade camera take-photo"]
-  slate --> mcp["MCP · camera_take_photo"]
-  library --> app["Your app or script"]
+  camera["Your camera"] -- "PTP" --> slate["Slate"]
+  slate --> library["Library"]
+  slate --> cli["CLI"]
+  slate --> mcp["MCP tools"]
+  slate --> studio["Studio"]
+  library --> app["Your app"]
   mcp --> agent["AI agents"]
-  slate --> studio["Studio · one screen and your voice"]
 ```
 
 ## The camera already speaks a protocol

@@ -1,0 +1,279 @@
+---
+title: "Exposure"
+description: "Shutter speed, aperture, ISO, exposure mode, exposure compensation and metering, read and set the same way on every brand."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+The exposure triangle and the modes around it. Each setter accepts one spelling on every brand (`'1/250'`, `'f/2.8'`, `'ISO 800'`), refuses a value the camera doesn't offer before sending anything, and resolves to the value the camera read back.
+
+| | |
+| --- | --- |
+| [Exposure mode](#exposure-mode) | `getExposureMode` / `setExposureMode` |
+| [Shutter speed](#shutter-speed) | `getShutterSpeed` / `setShutterSpeed` |
+| [Aperture](#aperture) | `getAperture` / `setAperture` |
+| [ISO](#iso) | `getIso` / `setIso` |
+| [Exposure compensation](#exposure-compensation) | `getExposureCompensation` / `setExposureCompensation` |
+| [Metering](#metering) | `getMeteringMode` / `setMeteringMode` |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## Exposure mode
+
+<span className="label-meta">exposureMode · camera_set_exposure_mode · darkgrade camera set-exposure-mode</span>
+
+Who picks the exposure: you (Manual), the camera, or the two of you (aperture or shutter priority).
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const exposureMode = await camera.setExposureMode('Manual')
+console.log(await camera.getExposureMode())
+```
+
+```text Voice
+“Switch to manual”
+“What exposure mode is it in?”
+```
+
+```json MCP
+{
+  "name": "camera_set_exposure_mode",
+  "arguments": {
+    "value": "Manual"
+  }
+}
+```
+
+```text Text
+Switch to manual.
+```
+
+```bash CLI
+npx darkgrade camera set-exposure-mode Manual
+npx darkgrade camera get-exposure-mode
+```
+</CodeGroup>
+
+**Values:** `'Manual'` `'Aperture priority'`; `M` `A` `S` `P` `Av` `Tv` are accepted. `getCapabilities().controls.exposureMode.allowedValues` lists what this camera offers now.
+
+**Returns:** the value read back, one of the camera's `allowedValues`.
+
+Also called *exposure mode*, *exposure program*, *shooting mode*, *PASM*, *mode dial*.
+
+## Shutter speed
+
+<span className="label-meta">shutterSpeed · camera_set_shutter_speed · darkgrade camera set-shutter-speed</span>
+
+How long the shutter stays open, as a duration, or as an angle in video.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const shutterSpeed = await camera.setShutterSpeed('1/250')
+console.log(await camera.getShutterSpeed())
+```
+
+```text Voice
+“Shutter to 1/250”
+“What shutter speed am I at?”
+```
+
+```json MCP
+{
+  "name": "camera_set_shutter_speed",
+  "arguments": {
+    "value": "1/250"
+  }
+}
+```
+
+```text Text
+Shutter to 1/250.
+```
+
+```bash CLI
+npx darkgrade camera set-shutter-speed 1/250
+npx darkgrade camera get-shutter-speed
+```
+</CodeGroup>
+
+**Values:** `'1/250'` `'30"'` `'180°'` `'Bulb'`. `getCapabilities().controls.shutterSpeed.allowedValues` lists what this camera offers now.
+
+**Returns:** `ShutterSpeed`.
+
+Also called *shutter speed*, *shutter angle*, *shutterAngle*, *exposureTime*, *exposure time*.
+
+## Aperture
+
+<span className="label-meta">aperture · camera_set_aperture · darkgrade camera set-aperture</span>
+
+How wide the lens opens: depth of field, and how much light gets in.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const aperture = await camera.setAperture('f/2.8')
+console.log(await camera.getAperture())
+```
+
+```text Voice
+“Aperture to f/2.8”
+“What's the aperture?”
+```
+
+```json MCP
+{
+  "name": "camera_set_aperture",
+  "arguments": {
+    "value": "f/2.8"
+  }
+}
+```
+
+```text Text
+Aperture to f/2.8.
+```
+
+```bash CLI
+npx darkgrade camera set-aperture f/2.8
+npx darkgrade camera get-aperture
+```
+</CodeGroup>
+
+**Values:** `'f/2.8'` `'Auto'`. `getCapabilities().controls.aperture.allowedValues` lists what this camera offers now.
+
+**Returns:** `Aperture`.
+
+Also called *f number*, *f-stop*, *iris*, *T-stop*.
+
+## ISO
+
+<span className="label-meta">iso · camera_set_iso · darkgrade camera set-iso</span>
+
+The sensor's sensitivity: brighter in low light, at the cost of noise.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const iso = await camera.setIso('ISO 800')
+console.log(await camera.getIso())
+```
+
+```text Voice
+“Set ISO to 800”
+“What's my ISO?”
+```
+
+```json MCP
+{
+  "name": "camera_set_iso",
+  "arguments": {
+    "value": "ISO 800"
+  }
+}
+```
+
+```text Text
+Set ISO to 800.
+```
+
+```bash CLI
+npx darkgrade camera set-iso 'ISO 800'
+npx darkgrade camera get-iso
+```
+</CodeGroup>
+
+**Values:** `'ISO 800'` `'Auto'`. `getCapabilities().controls.iso.allowedValues` lists what this camera offers now.
+
+**Returns:** `Iso`.
+
+Also called *sensitivity*, *exposure index*, *gain*, *EI*.
+
+## Exposure compensation
+
+<span className="label-meta">exposureCompensation · camera_set_exposure_compensation · darkgrade camera set-exposure-compensation</span>
+
+Brighter or darker than the camera's meter would choose, in stops, outside Manual.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const exposureCompensation = await camera.setExposureCompensation('+0.7')
+console.log(await camera.getExposureCompensation())
+```
+
+```text Voice
+“Exposure compensation plus two thirds”
+“What's the exposure compensation?”
+```
+
+```json MCP
+{
+  "name": "camera_set_exposure_compensation",
+  "arguments": {
+    "value": "+0.7"
+  }
+}
+```
+
+```text Text
+Exposure compensation plus two thirds.
+```
+
+```bash CLI
+npx darkgrade camera set-exposure-compensation +0.7
+npx darkgrade camera get-exposure-compensation
+```
+</CodeGroup>
+
+**Values:** `'+0.7'` `'-1.0'` `'0.0'`. `getCapabilities().controls.exposureCompensation.allowedValues` lists what this camera offers now.
+
+**Returns:** `ExposureCompensation`.
+
+Also called *exposure compensation*, *EV*, *exposure comp*, *exposure bias*.
+
+## Metering
+
+<span className="label-meta">meteringMode · camera_set_metering_mode · darkgrade camera set-metering-mode</span>
+
+Which part of the frame the camera measures light from.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const meteringMode = await camera.setMeteringMode('Spot')
+console.log(await camera.getMeteringMode())
+```
+
+```text Voice
+“Spot metering”
+“How is it metering?”
+```
+
+```json MCP
+{
+  "name": "camera_set_metering_mode",
+  "arguments": {
+    "value": "Spot"
+  }
+}
+```
+
+```text Text
+Spot metering.
+```
+
+```bash CLI
+npx darkgrade camera set-metering-mode Spot
+npx darkgrade camera get-metering-mode
+```
+</CodeGroup>
+
+**Values:** `'Multi'` `'Spot'`. `getCapabilities().controls.meteringMode.allowedValues` lists what this camera offers now.
+
+**Returns:** `"Multi" | "Center-weighted" | "Spot" | "Large spot" | "Partial" | "Average" | "Highlight"`.
+
+Also called *metering mode*, *metering*.

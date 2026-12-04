@@ -21,8 +21,12 @@ export function Mermaid({ chart }: { chart: string }) {
         void import('mermaid').then(async ({ default: mermaid }) => {
             mermaid.initialize({
                 startOnLoad: false,
-                theme: dark ? 'dark' : 'default',
+                // The site's palette: bone on obsidian, or ink on paper, with hairline edges and a gold line.
+                theme: 'base',
                 fontFamily: 'var(--font-sans)',
+                themeVariables: dark
+                    ? { background: '#101012', primaryColor: '#16161a', primaryTextColor: '#eae6dc', primaryBorderColor: 'rgba(234,230,220,0.28)', lineColor: 'rgba(245,205,138,0.7)', secondaryColor: '#16161a', tertiaryColor: '#101012', edgeLabelBackground: '#101012', fontSize: '14px' }
+                    : { background: '#fcfcfb', primaryColor: '#ffffff', primaryTextColor: '#0b0b0c', primaryBorderColor: 'rgba(11,11,12,0.22)', lineColor: 'rgba(11,11,12,0.45)', secondaryColor: '#f6f6f5', tertiaryColor: '#fcfcfb', edgeLabelBackground: '#fcfcfb', fontSize: '14px' },
                 securityLevel: 'strict',
             })
             const { svg } = await mermaid.render(`${id}-${dark ? 'd' : 'l'}`, chart)
@@ -36,7 +40,7 @@ export function Mermaid({ chart }: { chart: string }) {
     return (
         <div
             data-slot="mermaid"
-            className="not-typeset mt-5 mb-8 flex justify-center overflow-x-auto [&_svg]:max-w-full"
+            className="not-typeset mt-5 mb-8 flex justify-center overflow-x-auto rounded-2xl border border-hair p-6 [&_.label]:font-sans [&_.label]:tracking-normal [&_.label]:normal-case [&_svg]:max-w-full"
             dangerouslySetInnerHTML={{ __html: svg }}
         />
     )

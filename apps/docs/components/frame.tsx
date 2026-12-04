@@ -55,7 +55,7 @@ export function AskBar() {
     return (
         <div className="pointer-events-none sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--surface)_40px,transparent)] pt-10 pb-4 lg:pb-6">
             <form
-                className="pointer-events-auto relative rounded-2xl border border-hair bg-background-light focus-within:border-primary dark:bg-background-dark dark:focus-within:border-primary-light"
+                className="pointer-events-auto relative rounded-2xl border border-hair bg-background-light focus-within:border-gray-400 dark:bg-background-dark dark:focus-within:border-primary-light"
                 onSubmit={e => {
                     e.preventDefault()
                     const input = e.currentTarget.elements.namedItem('q') as HTMLTextAreaElement
@@ -81,7 +81,7 @@ export function AskBar() {
                     <button
                         type="submit"
                         aria-label="Send"
-                        className="flex size-6 items-center justify-center rounded-full bg-primary/30 text-white hover:bg-primary dark:bg-primary-light/30 dark:text-gray-950 dark:hover:bg-primary-light"
+                        className="flex size-6 items-center justify-center rounded-full bg-gray-900/25 text-white hover:bg-gray-900 dark:bg-primary-light/30 dark:text-gray-950 dark:hover:bg-primary-light"
                     >
                         <svg
                             viewBox="0 0 16 16"

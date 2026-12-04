@@ -8,10 +8,10 @@ Darkgrade is one camera engine, Slate, with several ways in. Pick by what you wa
 | You want to… | Use | First step |
 | --- | --- | --- |
 | Shoot, with the camera set for you and voice control | [Studio](/studio) | `bun run studio` |
-| Check a camera or run one command | [The CLI](#the-cli) | `npx darkgrade doctor` |
+| Check a camera or run one command | [The CLI](/overview/cli) | `npx darkgrade doctor` |
 | Put camera control in your own app or script | [The Slate library](#the-slate-library) | [Quickstart](/slate/getting_started/quickstart) |
-| Let an AI agent run the camera | [MCP tools](#mcp-tools) | Turn it on in Studio |
-| Have an AI coding agent write Slate code | [Docs for agents](#docs-for-ai-agents) | Add the docs' MCP server |
+| Let an AI agent run the camera | [MCP tools](/overview/mcp) | Turn it on in Studio |
+| Have an AI coding agent write Slate code | [Docs for agents](/overview/mcp#docs-for-coding-agents) | Add the docs' MCP server |
 
 ## Studio
 
@@ -30,7 +30,7 @@ npx darkgrade camera set-iso 'ISO 800'
 npx darkgrade camera take-photo
 ```
 
-Each command is a `Camera` method in kebab-case (`takePhoto` is `take-photo`), with the same inputs as the library.
+Each command is a `Camera` method in kebab-case (`takePhoto` is `take-photo`), with the same inputs as the library. [The CLI](/overview/cli) covers files, JSON and several cameras.
 
 ## The Slate library
 
@@ -53,6 +53,8 @@ Every operation is also an MCP tool with the same name in snake_case (`camera_ta
 
 - **Studio:** turn on **Let AI apps control the camera** in Preferences, and an assistant like Claude can run the camera Studio has open.
 - **Your own process:** `createCameraMcpServer` from `@darkgrade/slate/runtime/mcp` serves the tools from a `CameraRuntime`. Studio's assistant uses the same tools.
+
+[MCP and AI agents](/overview/mcp) sets up both.
 
 ## Docs for AI agents
 

@@ -1,0 +1,427 @@
+---
+title: "Photos"
+description: "Take a photo to the card or the computer, and the drive mode, shutter type, flash, format, size, aspect ratio and quality settings."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+`takePhoto` resolves only once the camera shows the new file, and the shutter command is never sent twice. The settings below decide what that file is.
+
+| | |
+| --- | --- |
+| [`takePhoto`](#takephoto) | Takes one photo and resolves only once the camera shows the new file: its media id, name and size, and for `destination: 'computer'` its bytes |
+| [Drive mode](#drive-mode) | `getDriveMode` / `setDriveMode` |
+| [Shutter type](#shutter-type) | `getShutterType` / `setShutterType` |
+| [Flash](#flash) | `getFlashMode` / `setFlashMode` |
+| [Photo format](#photo-format) | `getPhotoFormat` / `setPhotoFormat` |
+| [Photo size](#photo-size) | `getPhotoSize` / `setPhotoSize` |
+| [Aspect ratio](#aspect-ratio) | `getAspectRatio` / `setAspectRatio` |
+| [JPEG quality](#jpeg-quality) | `getJpegQuality` / `setJpegQuality` |
+| [RAW compression](#raw-compression) | `getRawCompression` / `setRawCompression` |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## takePhoto
+
+<span className="label-meta">camera_take_photo · darkgrade camera take-photo</span>
+
+Takes one photo and resolves only once the camera shows the new file: its media id, name and size, and for `destination: 'computer'` its bytes. Photo or video mode preparation happens inside and is undone afterwards, as is a `rawCompression` set for this photo. The shutter command is never resent: an unconfirmed release is CameraOutcomeUnknownError, a release the camera refuses is CameraRefusedError, and a camera that cannot take one now, or cannot do an option asked for (`getCapabilities().operations.takePhoto.options` says which), is CameraUnsupportedError with nothing sent. It is refused while the camera reports a recording, so Stop never waits behind a photo's confirmation.
+
+<CodeGroup>
+```typescript TypeScript
+// { mediaId, name, sizeBytes, data }
+const result = await camera.takePhoto({ destination: 'computer' })
+```
+
+```text Voice
+“Take a photo”
+```
+
+```json MCP
+{
+  "name": "camera_take_photo",
+  "arguments": {
+    "destination": "computer"
+  }
+}
+```
+
+```text Text
+Take a photo.
+```
+
+```bash CLI
+npx darkgrade camera take-photo --destination computer --output photo.jpg
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `autofocus`<br/>`boolean` | Default true: focus before the shutter. False releases without waiting for focus. |
+| `destination`<br/>`card` `computer` `computerOnly` | Default 'card'. With 'computer' the photo is still saved to the card, and its bytes are returned. With 'computerOnly' the camera sends it to the computer and does not save it to the card, so it has no media id. |
+| `download`<br/>`boolean` | Default true. False keeps every byte of the photo on the camera, even the copy some cameras send the computer to name a new file (Sony); the card's own listing confirms it. Only with destination 'card'. |
+| `rawCompression`<br/>`Compressed` `Lossless` `High efficiency★` `High efficiency` | RAW compression for this photo only, put back afterwards, such as 'Lossless'. |
+| `includeInfo`<br/>`boolean` | Also return the camera's own description of the photo (its PTP ObjectInfo) as `info`. |
+
+#### Returns
+
+`CardPhoto | ComputerPhoto | Photo`
+
+| Field | Description |
+| --- | --- |
+| `destination`<br/>`"card" \| "computer" \| "computerOnly"` |  |
+| `mediaId` *optional*<br/>`string` | The card file's media id, the same id `listMedia()` gives it, for `getMediaPreview()` and `downloadMedia()`. Absent only when the camera offers no card listing over this connection (`listMedia` is unsupported), so no id can name the file. |
+| `name`<br/>`string` | The file name the camera gave the photo, such as `DSC01234.JPG`. |
+| `sizeBytes`<br/>`number` | The size of the card file, as `listMedia()` reports it. |
+| `info` *optional*<br/>`ObjectInfo` | With `includeInfo`: the ObjectInfo the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`. |
+| `data` *optional*<br/>`Uint8Array` |  |
+
+Also called *capture*, *capture photo*, *shoot*, *snap*, *release shutter*, *shutter*, *press shutter*, *S2*.
+
+## Drive mode
+
+<span className="label-meta">driveMode · camera_set_drive_mode · darkgrade camera set-drive-mode</span>
+
+One photo per press, a burst, a self-timer, or an exposure bracket.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const driveMode = await camera.setDriveMode('Continuous high')
+console.log(await camera.getDriveMode())
+```
+
+```text Voice
+“Continuous high drive”
+“What's the drive mode?”
+```
+
+```json MCP
+{
+  "name": "camera_set_drive_mode",
+  "arguments": {
+    "value": "Continuous high"
+  }
+}
+```
+
+```text Text
+Continuous high drive.
+```
+
+```bash CLI
+npx darkgrade camera set-drive-mode 'Continuous high'
+npx darkgrade camera get-drive-mode
+```
+</CodeGroup>
+
+**Values:** `'Single'` `'Continuous high'` `'Single bracket 1.0 EV 3 frames'`. `getCapabilities().controls.driveMode.allowedValues` lists what this camera offers now.
+
+**Returns:** the value read back, one of the camera's `allowedValues`.
+
+Also called *drive*, *release mode*, *burst*, *continuous shooting*, *still capture mode*.
+
+## Shutter type
+
+<span className="label-meta">shutterType · camera_set_shutter_type · darkgrade camera set-shutter-type</span>
+
+Mechanical, electronic or electronic first curtain: silent shooting, and how fast motion is drawn.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const shutterType = await camera.setShutterType('Electronic')
+console.log(await camera.getShutterType())
+```
+
+```text Voice
+“Use the electronic shutter”
+“Which shutter is it using?”
+```
+
+```json MCP
+{
+  "name": "camera_set_shutter_type",
+  "arguments": {
+    "value": "Electronic"
+  }
+}
+```
+
+```text Text
+Use the electronic shutter.
+```
+
+```bash CLI
+npx darkgrade camera set-shutter-type Electronic
+npx darkgrade camera get-shutter-type
+```
+</CodeGroup>
+
+**Values:** `'Mechanical'` `'Electronic'` `'Electronic front curtain'`. `getCapabilities().controls.shutterType.allowedValues` lists what this camera offers now.
+
+**Returns:** `ShutterType`.
+
+Also called *shutter type*, *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS*.
+
+## Flash
+
+<span className="label-meta">flashMode · camera_set_flash_mode · darkgrade camera set-flash-mode</span>
+
+Whether and how the flash fires.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const flashMode = await camera.setFlashMode('Off')
+console.log(await camera.getFlashMode())
+```
+
+```text Voice
+“Turn the flash off”
+“What's the flash set to?”
+```
+
+```json MCP
+{
+  "name": "camera_set_flash_mode",
+  "arguments": {
+    "value": "Off"
+  }
+}
+```
+
+```text Text
+Turn the flash off.
+```
+
+```bash CLI
+npx darkgrade camera set-flash-mode Off
+npx darkgrade camera get-flash-mode
+```
+</CodeGroup>
+
+**Values:** `'Off'` `'Fill'`. `getCapabilities().controls.flashMode.allowedValues` lists what this camera offers now.
+
+**Returns:** the value read back, one of the camera's `allowedValues`.
+
+Also called *flash mode*, *flash*.
+
+## Photo format
+
+<span className="label-meta">photoFormat · camera_set_photo_format · darkgrade camera set-photo-format</span>
+
+What a photo is saved as: RAW, JPEG, HEIF, or RAW with a JPEG beside it.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const photoFormat = await camera.setPhotoFormat('RAW+JPEG')
+console.log(await camera.getPhotoFormat())
+```
+
+```text Voice
+“Shoot RAW plus JPEG”
+“What format are photos saved in?”
+```
+
+```json MCP
+{
+  "name": "camera_set_photo_format",
+  "arguments": {
+    "value": "RAW+JPEG"
+  }
+}
+```
+
+```text Text
+Shoot RAW plus JPEG.
+```
+
+```bash CLI
+npx darkgrade camera set-photo-format RAW+JPEG
+npx darkgrade camera get-photo-format
+```
+</CodeGroup>
+
+**Values:** `'RAW'` `'RAW+JPEG'` `'JPEG'` `'HEIF'`. `getCapabilities().controls.photoFormat.allowedValues` lists what this camera offers now.
+
+**Returns:** `PhotoFormat`.
+
+Also called *still format*, *stillFormat*, *image format*, *imageFormat*, *file format*, *file type*, *image quality*.
+
+## Photo size
+
+<span className="label-meta">photoSize · camera_set_photo_size · darkgrade camera set-photo-size</span>
+
+The pixel size of JPEG and HEIF photos.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const photoSize = await camera.setPhotoSize('Large')
+console.log(await camera.getPhotoSize())
+```
+
+```text Voice
+“Large photos”
+“What size are the photos?”
+```
+
+```json MCP
+{
+  "name": "camera_set_photo_size",
+  "arguments": {
+    "value": "Large"
+  }
+}
+```
+
+```text Text
+Large photos.
+```
+
+```bash CLI
+npx darkgrade camera set-photo-size Large
+npx darkgrade camera get-photo-size
+```
+</CodeGroup>
+
+**Values:** `'Large'` `'Medium'` `'Small'`. `getCapabilities().controls.photoSize.allowedValues` lists what this camera offers now.
+
+**Returns:** `PhotoSize`.
+
+Also called *image size*, *imageSize*, *jpeg size*.
+
+## Aspect ratio
+
+<span className="label-meta">aspectRatio · camera_set_aspect_ratio · darkgrade camera set-aspect-ratio</span>
+
+The shape of the photo, or a crop of the sensor.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const aspectRatio = await camera.setAspectRatio('16:9')
+console.log(await camera.getAspectRatio())
+```
+
+```text Voice
+“Aspect ratio sixteen by nine”
+“What's the aspect ratio?”
+```
+
+```json MCP
+{
+  "name": "camera_set_aspect_ratio",
+  "arguments": {
+    "value": "16:9"
+  }
+}
+```
+
+```text Text
+Aspect ratio sixteen by nine.
+```
+
+```bash CLI
+npx darkgrade camera set-aspect-ratio 16:9
+npx darkgrade camera get-aspect-ratio
+```
+</CodeGroup>
+
+**Values:** `'3:2'` `'16:9'` `'1:1'`. `getCapabilities().controls.aspectRatio.allowedValues` lists what this camera offers now.
+
+**Returns:** `"3:2" | "16:9" | "4:3" | "1:1" | "3:2 (APS-C crop)"`.
+
+Also called *aspect ratio*, *image area*, *cropping*.
+
+## JPEG quality
+
+<span className="label-meta">jpegQuality · camera_set_jpeg_quality · darkgrade camera set-jpeg-quality</span>
+
+How much a JPEG is compressed.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const jpegQuality = await camera.setJpegQuality('Fine')
+console.log(await camera.getJpegQuality())
+```
+
+```text Voice
+“Fine JPEG quality”
+“What's the JPEG quality?”
+```
+
+```json MCP
+{
+  "name": "camera_set_jpeg_quality",
+  "arguments": {
+    "value": "Fine"
+  }
+}
+```
+
+```text Text
+Fine JPEG quality.
+```
+
+```bash CLI
+npx darkgrade camera set-jpeg-quality Fine
+npx darkgrade camera get-jpeg-quality
+```
+</CodeGroup>
+
+**Values:** `'Fine'` `'Normal'`. `getCapabilities().controls.jpegQuality.allowedValues` lists what this camera offers now.
+
+**Returns:** the value read back, one of the camera's `allowedValues`.
+
+Also called *jpeg quality*, *jpeg compression*.
+
+## RAW compression
+
+<span className="label-meta">rawCompression · camera_set_raw_compression · darkgrade camera set-raw-compression</span>
+
+How RAW files are compressed: lossless, compressed, or high efficiency.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const rawCompression = await camera.setRawCompression('Lossless')
+console.log(await camera.getRawCompression())
+```
+
+```text Voice
+“Lossless RAW”
+“How are RAW files compressed?”
+```
+
+```json MCP
+{
+  "name": "camera_set_raw_compression",
+  "arguments": {
+    "value": "Lossless"
+  }
+}
+```
+
+```text Text
+Lossless RAW.
+```
+
+```bash CLI
+npx darkgrade camera set-raw-compression Lossless
+npx darkgrade camera get-raw-compression
+```
+</CodeGroup>
+
+**Values:** `'Lossless'` `'Compressed'` `'High efficiency'`. `getCapabilities().controls.rawCompression.allowedValues` lists what this camera offers now.
+
+**Returns:** `RawCompression`.
+
+Also called *raw compression*, *NEF compression*, *raw file type*, *ARW compression*.

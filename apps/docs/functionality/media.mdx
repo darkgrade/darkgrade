@@ -1,0 +1,213 @@
+---
+title: "Card and files"
+description: "Free space per card slot, the photos and clips on the card, previews, and downloads with progress. Nothing on the card is changed."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+Media ids survive a reconnect, and nothing on the card is ever deleted or changed.
+
+| | |
+| --- | --- |
+| [`getCardStatus`](#getcardstatus) | Per card slot: free space, photos left and recording time left, as the camera reports them now |
+| [`listMedia`](#listmedia) | Photos and clips on the card, newest first, with ids that survive a reconnect |
+| [`getMediaPreview`](#getmediapreview) | A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers for it |
+| [`downloadMedia`](#downloadmedia) | Copies a file off the card, with progress and cancel |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## getCardStatus
+
+<span className="label-meta">camera_get_card_status · darkgrade camera get-card-status</span>
+
+Per card slot: free space, photos left and recording time left, as the camera reports them now.
+
+<CodeGroup>
+```typescript TypeScript
+// one entry per slot
+const result = await camera.getCardStatus()
+```
+
+```text Voice
+“How much space is left on the card?”
+```
+
+```json MCP
+{
+  "name": "camera_get_card_status",
+  "arguments": {}
+}
+```
+
+```text Text
+How much space is left on the card?
+```
+
+```bash CLI
+npx darkgrade camera get-card-status
+```
+</CodeGroup>
+
+#### Returns
+
+`CardStatus[]`
+
+| Field | Description |
+| --- | --- |
+| `slot`<br/>`number` | 1 for the first slot. |
+| `state`<br/>`"unknown" \| "ready" \| "absent" \| "error"` | `ready`: a card is in and readable. `unknown`: the camera did not say. |
+| `writable` *optional*<br/>`boolean` | Whether the camera says it can record to this card; absent when it does not say. |
+| `capacityBytes` *optional*<br/>`number` |  |
+| `freeBytes` *optional*<br/>`number` |  |
+| `photosRemaining` *optional*<br/>`number` |  |
+| `recordingSecondsRemaining` *optional*<br/>`number` |  |
+
+Also called *card info*, *free space*, *photos remaining*, *recording time left*, *storage info*.
+
+## listMedia
+
+<span className="label-meta">camera_list_media · darkgrade camera list-media</span>
+
+Photos and clips on the card, newest first, with ids that survive a reconnect.
+
+<CodeGroup>
+```typescript TypeScript
+// newest first
+const result = await camera.listMedia()
+```
+
+```text Voice
+“What's on the card?”
+```
+
+```json MCP
+{
+  "name": "camera_list_media",
+  "arguments": {}
+}
+```
+
+```text Text
+What's on the card?
+```
+
+```bash CLI
+npx darkgrade camera list-media
+```
+</CodeGroup>
+
+#### Returns
+
+`MediaItem[]`
+
+| Field | Description |
+| --- | --- |
+| `id`<br/>`string` | Opaque; survives a reconnect while the file stays on the card. |
+| `name`<br/>`string` | The file name on the card, such as `DSC01234.ARW`. |
+| `kind`<br/>`"photo" \| "clip" \| "other"` |  |
+| `slot`<br/>`number` |  |
+| `sizeBytes` *optional*<br/>`number` |  |
+| `capturedAt` *optional*<br/>`string` | The camera's local wall time, ISO 8601 without an offset (`2026-11-24T14:05:09`). |
+| `widthPixels` *optional*<br/>`number` |  |
+| `heightPixels` *optional*<br/>`number` |  |
+| `previews`<br/>`readonly MediaPreviewSize[]` | The preview sizes `getMediaPreview` can return for this file. |
+
+Also called *list photos*, *list clips*, *gallery*, *card index*, *browse card*.
+
+## getMediaPreview
+
+<span className="label-meta">camera_get_media_preview · darkgrade camera get-media-preview</span>
+
+A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers for it.
+
+<CodeGroup>
+```typescript TypeScript
+// JPEG bytes
+const result = await camera.getMediaPreview(item.id, 'thumbnail')
+```
+
+```text Voice
+“Show me the last photo”
+```
+
+```json MCP
+{
+  "name": "camera_get_media_preview",
+  "arguments": {
+    "id": "<id>",
+    "size": "thumbnail"
+  }
+}
+```
+
+```text Text
+Show me the last photo.
+```
+
+```bash CLI
+npx darkgrade camera get-media-preview <id> --size thumbnail
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `id` *required*<br/>`string` | a media id from listMedia |
+| `size`<br/>`thumbnail` `preview` | size |
+
+#### Returns
+
+`Uint8Array`
+
+Also called *thumbnail*, *get thumbnail*, *media thumbnail*, *preview photo*.
+
+## downloadMedia
+
+<span className="label-meta">camera_download_media · darkgrade camera download-media</span>
+
+Copies a file off the card, with progress and cancel. Never deletes or changes the card.
+
+<CodeGroup>
+```typescript TypeScript
+// the file's bytes
+const result = await camera.downloadMedia(item.id)
+```
+
+```text Voice
+“Download the last clip”
+```
+
+```json MCP
+{
+  "name": "camera_download_media",
+  "arguments": {
+    "id": "<id>"
+  }
+}
+```
+
+```text Text
+Download the last clip.
+```
+
+```bash CLI
+npx darkgrade camera download-media <id> --output clip.mp4
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `id` *required*<br/>`string` | a media id from listMedia |
+
+#### Returns
+
+`Uint8Array`
+
+Also called *download*, *get media*, *save to computer*.
+
+The first `listMedia()` on a full card can be slow: some cameras describe each file separately. Nikon bodies don't offer a bulk file list in PTP mode, and a Z6 III answers in about 45 ms per file, so 945 files take about 42 seconds. A second `listMedia()` in the same connection takes no time.

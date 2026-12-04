@@ -1,0 +1,60 @@
+---
+title: "The darkgrade CLI"
+sidebarTitle: "CLI"
+description: "Run any camera operation from a terminal with npx darkgrade: check your setup, list cameras, change settings, take photos, record, and get JSON out for scripts."
+---
+
+`darkgrade` has every camera operation as a command, for checking a setup, scripting a shoot, or trying a camera before writing code. It runs with `npx`, with nothing to install.
+
+```bash
+npx darkgrade doctor       # is this computer and camera ready?
+npx darkgrade cameras      # what is attached
+npx darkgrade camera take-photo
+```
+
+## Commands are the library's methods
+
+Each command is a `Camera` method in kebab-case, with the same inputs: required ones in order, the rest as flags.
+
+| Library | Command |
+| --- | --- |
+| `camera.setIso('ISO 800')` | `darkgrade camera set-iso 'ISO 800'` |
+| `camera.setFocusPoint(0.5, 0.4)` | `darkgrade camera set-focus-point 0.5 0.4` |
+| `camera.takePhoto({ destination: 'computer' })` | `darkgrade camera take-photo --destination computer` |
+| `camera.takePhoto({ autofocus: false })` | `darkgrade camera take-photo --no-autofocus` |
+
+Every operation's command is on its [Functionality](/functionality/connection) page, under the **CLI** tab, and `npx darkgrade camera --help` lists them all.
+
+## Files, JSON and held commands
+
+- **`--output <path>`** writes the file a command returns (a photo, a live-view frame, a download). By default it's saved under its own name in the current folder.
+- **`--json`** prints the result as one JSON document, for scripts and `jq`.
+- **`--duration <time>`** stops a held command (`start-recording`, `start-zoom`) after that long; otherwise it holds until <kbd>Ctrl</kbd>+<kbd>C</kbd>, then stops cleanly.
+
+```bash
+npx darkgrade camera take-photo --destination computer --output photo.jpg
+npx darkgrade camera get-capabilities --json | jq '.controls.iso.allowedValues'
+npx darkgrade camera start-recording --duration 10s
+npx darkgrade camera watch    # stream the camera's events
+```
+
+## Several cameras
+
+With more than one camera attached, `--camera VID:PID` picks one, or set `DARKGRADE_CAMERA` for a whole shell:
+
+```bash
+npx darkgrade cameras
+npx darkgrade camera take-photo --camera 054c:0e78
+export DARKGRADE_CAMERA=054c:0e78
+```
+
+## Every command
+
+| Flag | Does |
+| --- | --- |
+| `-h`, `--help` | Help for the command |
+| `-V`, `--version` | Print the version |
+| `-q`, `--quiet` | Print results only, no progress |
+| `--no-color` | Plain text; `NO_COLOR` does the same |
+| `--no-input` | Never ask a question; fail and name the missing flag instead |
+| `--no-progress` | No spinner; one plain line for each step |

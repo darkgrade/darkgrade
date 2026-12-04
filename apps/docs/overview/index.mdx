@@ -1,115 +1,113 @@
 ---
 title: "Darkgrade documentation"
-sidebarTitle: "Welcome"
+sidebarTitle: "Introduction"
 description: "Darkgrade Studio runs your camera from one screen and by voice; Darkgrade Slate lets your code and AI agents run it. What each one is, which one you need, and a first command for each."
-mode: "custom"
 ---
 
 <Hero
-  eyebrow="Studio · Slate · CLI · MCP"
   title="Shoot more."
   accent="Edit less."
-  primary="Start with Slate"
+  primary="Quickstart"
   primaryHref="/slate/getting_started/quickstart"
   secondary="Meet Studio"
   secondaryHref="/studio"
 >
-Darkgrade dials in your camera, captures the shot, and, soon, hands you a first cut. **Studio** is the app you shoot with. **Slate** is the library your own code and AI agents run the camera with. These docs cover both.
+Darkgrade dials in your camera, captures the shot, and, soon, hands you a first cut.
 </Hero>
 
 <Spec>
   <SpecItem label="Status">Alpha</SpecItem>
   <SpecItem label="Cameras" gold>100+ bodies</SpecItem>
   <SpecItem label="Brands">Sony · Canon · Nikon</SpecItem>
-  <SpecItem label="Connects over">USB · Wi-Fi (PTP/IP)</SpecItem>
+  <SpecItem label="Connects over">USB · Wi-Fi</SpecItem>
 </Spec>
 
-<Section index="01" label="The products" title="Two products, one camera.">
+Darkgrade is two products on one camera engine. **Studio** is the Mac app you shoot with. **Slate** is the library your own code and AI agents run the camera with, and the CLI and MCP tools come with it. These docs cover both, from a first photo to the protocol underneath.
+
+## The products
 
 <Products>
 
-<Product name="Studio" kind="Mac app" tagline="One tap & we’re rolling." href="/studio" cta="Read the Studio docs">
+<Product name="Studio" kind="Mac app" tagline="One tap & we’re rolling." href="/studio" cta="Studio quickstart">
 
-A Mac app (Apple silicon) that sets your camera, takes orders by voice and, soon, hands you a first cut.
-
-<Feature>Your camera, set in one tap</Feature>
-<Feature>Works with the Sony, Nikon and Canon cameras you already own</Feature>
-<Feature>Voice control for your camera</Feature>
-<Feature next>A first cut soon after you stop recording</Feature>
+Sets your camera, takes orders by voice and, soon, hands you a first cut. Needs an Apple silicon Mac.
 
 ```bash
-git clone https://github.com/darkgrade/darkgrade
-cd darkgrade && bun install && bun run studio
+bun install && bun run studio
 ```
+
+<Feature>Your camera, set in one tap</Feature>
+<Feature>Sony, Nikon and Canon cameras you already own</Feature>
+<Feature>Voice control for your camera</Feature>
+<Feature>AI apps control the camera over MCP</Feature>
+<Feature next>A first cut soon after you stop recording</Feature>
 
 </Product>
 
-<Product name="Slate" kind="TypeScript library" tagline="Your camera takes requests now." href="/slate" cta="Read the Slate docs" lit>
+<Product name="Slate" kind="TypeScript library · CLI · MCP" tagline="Your camera takes requests now." href="/slate/getting_started/quickstart" cta="Slate quickstart" lit>
 
-A library that lets your app, script or AI agent run your camera: settings, photos, live view, video and files, with one API for every brand.
-
-<Feature>Control your camera from your own app</Feature>
-<Feature>Sony, Nikon and Canon through one API</Feature>
-<Feature>AI agents drive it over MCP</Feature>
-<Feature next>More camera brands</Feature>
+Lets your app, script or AI agent run the camera: settings, photos, live view, video and files, with one API for every brand.
 
 ```bash
-npx darkgrade doctor
 npx darkgrade camera take-photo
 ```
+
+<Feature>Control your camera from your own code</Feature>
+<Feature>Sony, Nikon and Canon through one API</Feature>
+<Feature>Every operation as a command and an MCP tool</Feature>
+<Feature next>More camera brands</Feature>
 
 </Product>
 
 </Products>
 
-</Section>
-
-<Section index="02" label="How it fits" title="Every camera speaks PTP. Slate speaks it for you.">
+## How it fits together
 
 <Flow>
   <FlowStep title="Your camera">A Sony, Canon or Nikon body on a USB cable, or on Wi-Fi with PTP/IP where the camera offers it.</FlowStep>
-  <FlowStep title="Slate">Talks the camera's own protocol, PTP, with a driver for each brand, behind one `Camera`.</FlowStep>
-  <FlowStep title="Three ways in">The same operations as a TypeScript library, `darkgrade` terminal commands and MCP tools.</FlowStep>
+  <FlowStep title="Slate">Speaks the camera's own protocol, PTP, with a driver per brand behind one `Camera`.</FlowStep>
+  <FlowStep title="Five ways in">The library, the CLI, MCP tools, and Studio's voice and text control.</FlowStep>
   <FlowStep title="What runs it">Studio, your app or script, or an AI agent calling the tools.</FlowStep>
 </Flow>
 
-`camera.setIso('ISO 800')`, `darkgrade camera set-iso 'ISO 800'` and the `camera_set_iso` tool are one operation with one name. Learn the API once and it works in code, in the terminal and in an agent. [How it works](/overview/how-it-works) goes layer by layer.
+`camera.setIso('ISO 800')`, `darkgrade camera set-iso 'ISO 800'`, the `camera_set_iso` tool and *“set ISO to 800”* are one operation. Learn it once and it works everywhere. [How it works](/overview/how-it-works) goes layer by layer.
 
-</Section>
-
-<Section index="03" label="Where to start" title="Pick the part that fits what you do.">
+## Start with the part that fits
 
 <CardGroup cols={2}>
   <Card title="You shoot" icon="camera" href="/studio">
-    **Studio.** Set exposure, focus and white balance, watch live view, take photos and record from one screen, or by voice.
-  </Card>
-  <Card title="You want one command" icon="terminal" href="/slate/getting_started/installation">
-    **The CLI.** `npx darkgrade doctor` checks your computer and camera; `npx darkgrade camera take-photo` shoots.
+    **Studio.** Exposure, focus, white balance, live view, photos and recording from one screen, or by voice.
   </Card>
   <Card title="You build an app" icon="code" href="/slate/getting_started/quickstart">
     **The Slate library.** One `Camera` class for every brand: connect, set, shoot, stream, record, download.
   </Card>
-  <Card title="Your AI agent runs the camera" icon="sparkles" href="/overview/choosing#mcp-tools">
-    **MCP tools.** Every operation is a tool, served by Studio or by your own process holding the camera.
+  <Card title="You live in a terminal" icon="terminal" href="/overview/cli">
+    **The CLI.** `npx darkgrade doctor` checks your setup; every operation is a command.
+  </Card>
+  <Card title="Your AI agent runs the camera" icon="sparkles" href="/overview/mcp">
+    **MCP tools.** Every operation is a tool, served by Studio or by your own process.
   </Card>
 </CardGroup>
 
-Building with an AI coding agent? Point it at [llms.txt](/llms.txt) or add the docs' MCP server, `https://darkgrade.com/docs/mcp`, so it reads these pages while it writes your code. [Which part do I need?](/overview/choosing) compares them side by side.
+Not sure? [Which part do I need?](/overview/choosing) puts them side by side.
 
-</Section>
+## Everything a camera can do
 
-<Section index="04" label="Read on" title="From a first photo to the protocol underneath.">
+The [Functionality](/functionality/connection) pages cover every setting and operation, grouped the way you shoot, each with the same call in all five forms: TypeScript, voice, MCP, text and the CLI.
 
 <CardGroup cols={3}>
-  <Card title="What you can build" icon="layer-group" href="/overview/use-cases">
-    Tethered shooting, timelapses, multi-camera rigs, live-view apps and agents.
-  </Card>
-  <Card title="Camera compatibility" icon="list-check" href="/slate/getting_started/camera-compatibility">
-    Find your camera and what it supports, brand by brand.
-  </Card>
-  <Card title="Quickstart" icon="rocket" href="/slate/getting_started/quickstart">
-    Connect a camera, change a setting and take a photo in a few lines.
-  </Card>
+  <Card title="Exposure" icon="aperture" href="/functionality/exposure">Shutter, aperture, ISO, modes and metering.</Card>
+  <Card title="Focus" icon="crosshair" href="/functionality/focus">Autofocus, focus points, manual focus, subject detection.</Card>
+  <Card title="Photos" icon="image" href="/functionality/photos">Take a photo to the card or the computer.</Card>
+  <Card title="Video" icon="video" href="/functionality/video">Record, with the clip confirmed on the card.</Card>
+  <Card title="Live view" icon="monitor" href="/functionality/live-view">JPEG frames with the camera's focus frames.</Card>
+  <Card title="Card and files" icon="folder" href="/functionality/media">List, preview and download what's on the card.</Card>
 </CardGroup>
 
-</Section>
+## Read on
+
+<CardGroup cols={3}>
+  <Card title="Camera compatibility" icon="list-check" href="/slate/getting_started/camera-compatibility">Find your camera and what it supports.</Card>
+  <Card title="What you can build" icon="layer-group" href="/overview/use-cases">Tethering, timelapses, rigs, live view, agents.</Card>
+  <Card title="API reference" icon="book" href="/slate/getting_started/camera">The Camera class, and every PTP code Slate knows.</Card>
+</CardGroup>

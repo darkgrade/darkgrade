@@ -2,7 +2,7 @@ export const LINKS = {
     github: 'https://github.com/darkgrade/darkgrade',
     discord: 'https://discord.gg/fbDbdJv9dX',
     youtube: 'https://www.youtube.com/watch?v=tsNWxj-pmU4',
-    docs: 'https://darkgrade.com/docs/slate',
+    docs: 'https://darkgrade.com/docs',
     commits: 'https://github.com/darkgrade/darkgrade/commits/main',
     x: 'https://x.com/darkgradehq',
     linkedin: 'https://www.linkedin.com/company/darkgrade',

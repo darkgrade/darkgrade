@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
             './slate/**/*',
             './studio/**/*',
             './overview/**/*',
+            './functionality/**/*',
             './*.mdx',
             './docs.json',
             './skill.md',

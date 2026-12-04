@@ -165,12 +165,12 @@ function Actions({ message, onRegenerate }: { message: UIMessage; onRegenerate?:
         <div className="flex items-center gap-1">
             <button className={btn} aria-label="Helpful" onClick={() => rate(true)}>
                 <ThumbsUp
-                    className={`size-4 ${vote === true ? 'fill-current text-primary dark:text-primary-light' : ''}`}
+                    className={`size-4 ${vote === true ? 'fill-current text-gray-900 dark:text-primary-light' : ''}`}
                 />
             </button>
             <button className={btn} aria-label="Not helpful" onClick={() => rate(false)}>
                 <ThumbsDown
-                    className={`size-4 ${vote === false ? 'fill-current text-primary dark:text-primary-light' : ''}`}
+                    className={`size-4 ${vote === false ? 'fill-current text-gray-900 dark:text-primary-light' : ''}`}
                 />
             </button>
             <button
@@ -422,7 +422,7 @@ export function Assistant() {
                             setText('')
                         }
                     }}
-                    inputGroupClassName="relative rounded-2xl border-hair-strong bg-transparent shadow-none focus-within:border-primary has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-transparent dark:focus-within:border-primary-light dark:has-[[data-slot=input-group-control]:focus-visible]:border-primary-light"
+                    inputGroupClassName="relative rounded-2xl border-hair-strong bg-transparent shadow-none focus-within:border-gray-400 has-[[data-slot=input-group-control]:focus-visible]:border-primary has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-transparent dark:focus-within:border-primary-light dark:has-[[data-slot=input-group-control]:focus-visible]:border-primary-light"
                 >
                     <PromptInputTextarea
                         id="chat-assistant-textarea"
@@ -435,7 +435,7 @@ export function Assistant() {
                     <PromptInputSubmit
                         status={busy ? 'streaming' : undefined}
                         disabled={!busy && !text.trim()}
-                        className="absolute right-2.5 bottom-2.5 size-7 rounded-full bg-primary text-white hover:bg-primary/90 disabled:bg-primary/30 dark:bg-primary-light dark:text-gray-950"
+                        className="absolute right-2.5 bottom-2.5 size-7 rounded-full bg-gray-900 text-white hover:bg-gray-700 disabled:bg-gray-900/25 dark:bg-primary-light dark:text-gray-950"
                     />
                 </PromptInput>
             </div>

@@ -44,19 +44,19 @@
 :root {
     /* light: obsidian ink on bone paper, the gold one step deeper so it reads on paper */
     --brand: #7a5c1e;
-    --ground: #f2f0ea;
-    --surface: #fbfaf6;
-    --hair: rgb(11 11 12 / 0.1);
-    --hair-strong: rgb(11 11 12 / 0.24);
-    --g50: #f6f4ef;
-    --g100: #eeebe3;
-    --g200: #e2ded4;
-    --g300: #ccc8be;
-    --g400: #a09d96;
-    --g500: #75736e;
-    --g600: #57554f;
-    --g700: #3f3d39;
-    --g800: #24231f;
+    --ground: #f4f4f2;
+    --surface: #fcfcfb;
+    --hair: rgb(11 11 12 / 0.09);
+    --hair-strong: rgb(11 11 12 / 0.22);
+    --g50: #f6f6f5;
+    --g100: #efefed;
+    --g200: #e3e3e0;
+    --g300: #cdcdca;
+    --g400: #a2a29f;
+    --g500: #737370;
+    --g600: #555552;
+    --g700: #3d3d3b;
+    --g800: #232322;
     --g900: #0b0b0c;
     --g950: #050506;
 
@@ -82,7 +82,7 @@
     --accent-foreground: var(--g900);
     --border: var(--hair);
     --input: var(--hair);
-    --ring: var(--brand);
+    --ring: var(--g900);
     --radius: 0.75rem;
     --font-mono: var(--font-site-mono), ui-monospace, monospace;
     color-scheme: light;
@@ -214,11 +214,15 @@ body {
     .typeset :where(a:not(.card, [data-slot] *)) {
         color: var(--g900);
         font-weight: 600;
-        text-decoration-color: var(--brand);
+        text-decoration-color: var(--hair-strong);
         text-underline-offset: 3px;
+    }
+    .typeset :where(a:not(.card, [data-slot] *)):hover {
+        text-decoration-color: currentColor;
     }
     .dark .typeset :where(a:not(.card, [data-slot] *)) {
         color: var(--g200);
+        text-decoration-color: rgb(245 205 138 / 0.5);
     }
     .typeset :where(a.card) {
         text-decoration-line: none;
@@ -258,6 +262,50 @@ body {
     }
     .typeset :where(h1, h2, h3, h4) {
         scroll-margin-top: 6rem;
+    }
+    /* The site's type: headings set tight, a ruled break before each section, micro-labels in Fragment Mono. */
+    #content.typeset > :where(h2) {
+        font-size: 1.625em;
+        line-height: 1.2;
+        letter-spacing: -0.035em;
+        padding-top: calc(var(--typeset-flow) * 1.2);
+        border-top: 1px solid var(--hair);
+        margin-top: calc(var(--typeset-flow) * 1.6);
+    }
+    #content.typeset > :where(h2:first-child) {
+        border-top: 0;
+        padding-top: 0;
+    }
+    .typeset :where(h3) {
+        font-size: 1.1875em;
+        letter-spacing: -0.02em;
+    }
+    .typeset :where(h4) {
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        line-height: 1rem;
+        font-weight: 400;
+        letter-spacing: var(--tracking-meta);
+        text-transform: uppercase;
+        color: var(--g500);
+    }
+    .typeset :where(h4) + :where(*) {
+        margin-top: 0.75rem;
+    }
+    .typeset :where(thead th) {
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        line-height: 1rem;
+        font-weight: 400;
+        letter-spacing: var(--tracking-meta);
+        text-transform: uppercase;
+        color: var(--g500) !important;
+    }
+    .typeset :where(td, th) {
+        border-color: var(--hair);
+    }
+    .typeset .label-meta {
+        color: var(--g500);
     }
     /* A component's body starts at its top, like any other flow does. */
     .typeset .mdx-body > :first-child,

@@ -1,42 +1,74 @@
 ---
 title: "Darkgrade Studio"
-description: "Desktop camera control with local AI voice"
+sidebarTitle: "Studio"
+description: "The Mac app that sets your camera and takes orders by voice: run it, connect a Sony, Nikon or Canon camera over USB, and let AI apps control the camera."
 ---
 
-Darkgrade Studio is a desktop app (Electron + React) that puts everything in [Darkgrade Slate](/slate) behind a UI and a fully local voice assistant.
+One tap & we’re rolling. Studio sets your camera, takes orders by voice and, soon, hands you a first cut. It's built on [Slate](/slate/getting_started/quickstart), so it works with the cameras Slate does.
 
 ## Run it
 
+Studio needs an Apple silicon Mac and [Bun](https://bun.sh).
+
 ```bash
+git clone https://github.com/darkgrade/darkgrade && cd darkgrade
 bun install
 bun run studio
 ```
 
-Plug in a PTP camera over USB — Studio auto-connects on launch.
+`bun run studio:bundle` builds the Mac app.
 
-<Warning>
-    **macOS** spawns `ptpcamerad` (older versions: `PTPCamera`; mass-storage mode: `mscamerad`) the moment a camera
-    enumerates, and it claims the PTP interface before anything else can. A single kill is not enough — launchd
-    respawns the daemon and macOS clobbers camera access again. Studio kills these daemons **every second for the
-    entire app lifetime**, plus immediately before each connection attempt (with one retry). If a connection still
-    fails with an access or busy error, use the **Free camera** button — or say *"fix the camera"*.
-</Warning>
+## Connect a camera
 
-## Features
+Plug in a Sony, Nikon or Canon camera over USB and Studio connects to it. From one screen you set exposure, focus and white balance, watch live view, take a photo or record, and download what's on the card.
 
-- Connect / disconnect, with vendor auto-detection (Sony ⍺, Nikon Z, Canon EOS R, generic PTP)
-- ISO, shutter speed, and aperture — read and set
-- Image capture with instant preview, saved to a folder you choose
-- Live view streaming
-- Video recording
-- Camera storage browser with per-file and bulk download
-- Live PTP event log
+| Key | Does |
+| --- | --- |
+| <kbd>Return</kbd> | Takes a photo |
+| <kbd>F</kbd> | Focuses |
+
+With several cameras attached, `DARKGRADE_CAMERA=VID:PID` picks the one Studio connects to, as it does for the CLI:
+
+```bash
+DARKGRADE_CAMERA=054c:0e78 bun run studio
+```
+
+<Note>
+  macOS starts its own camera service (`ptpcamerad`) whenever a camera is plugged in, and it claims the camera before other apps can. Studio stops it while it runs, so you don't have to.
+</Note>
 
 ## Voice control
 
-Speech recognition (Whisper via transformers.js), intent parsing, and spoken replies all run **on-device**. The model (~80 MB) downloads once on first launch and is cached offline afterwards.
+Press **Voice** and say what you want: *“set ISO to 800”*, *“take a photo”*, *“start recording”*. Studio follows along as you speak, carries out each request once you finish the sentence, and highlights the words that made it.
 
-- **Push-to-talk:** hold <kbd>Space</kbd>, speak, release
-- **Always listening:** toggle on and prefix commands with the wake word — *"hey darkgrade, take a photo"*
+Voice needs Python 3.11 (`brew install python@3.11`) and downloads its speech model on first use.
 
-Example commands: *"set ISO to 800"*, *"ISO sixty four hundred"*, *"shutter to 1/250"*, *"shutter to two seconds"*, *"aperture to f/2.8"*, *"take a photo"*, *"start live view"*, *"start recording"*, *"cut"*, *"list files"*, *"download everything"*, *"what are my settings"*.
+Everything Studio can do by voice is on the [Functionality](/functionality/connection) pages under the **Voice** tab. It also understands requests no single setting covers:
+
+- *“A bit brighter”* or *“two stops darker”*: Studio picks the setting to move (ISO first, then shutter or aperture; in video, the shutter stays at 180°).
+- *“Warmer”*: moves the colour temperature.
+- *“Undo that”*: puts back the last change.
+- *“It looks too dark”*: looks at the live picture before choosing what to change.
+
+## Let AI apps control the camera
+
+Turn on **Let AI apps control the camera** in Preferences, and an assistant like Claude or Cursor can run the camera Studio has open. Only apps on your Mac can connect, at `http://127.0.0.1:7461/mcp` unless you change the port there.
+
+```json
+{
+  "mcpServers": {
+    "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
+  }
+}
+```
+
+The tools are Slate's (`camera_take_photo`, `camera_set_iso`, …) plus Studio's own for brighter or darker, undo and reading the live picture. [MCP and AI agents](/overview/mcp) has the rest.
+
+<CardGroup cols={2}>
+  <Card title="Functionality" icon="sliders" href="/functionality/exposure">
+    Every setting and operation, with the words to say for each.
+  </Card>
+  <Card title="Camera compatibility" icon="camera" href="/slate/getting_started/camera-compatibility">
+    Which cameras work, and what each brand supports.
+  </Card>
+</CardGroup>

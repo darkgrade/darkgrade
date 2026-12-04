@@ -1,0 +1,450 @@
+---
+title: "Focus"
+description: "Autofocus once, focus on a point in the frame, nudge manual focus, and the focus mode, area and subject detection settings."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+Focus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.
+
+| | |
+| --- | --- |
+| [`autofocus`](#autofocus) | Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode) |
+| [`setFocusPoint`](#setfocuspoint) | Focuses on a point in the picture, 0–1 from the top-left |
+| [`resetFocusPoint`](#resetfocuspoint) | Back to the centre and the focus area and subject detection from before |
+| [`nudgeFocus`](#nudgefocus) | Moves manual focus a small, medium or large step nearer or farther |
+| [Focus mode](#focus-mode) | `getFocusMode` / `setFocusMode` |
+| [Focus area](#focus-area) | `getFocusArea` / `setFocusArea` |
+| [Subject detection](#subject-detection) | `getSubjectDetection` / `setSubjectDetection` |
+| [Detection subject](#detection-subject) | `getDetectionSubject` / `setDetectionSubject` |
+| [Eye selection](#eye-selection) | `getEyeSelection` / `setEyeSelection` |
+| [Continuous AF](#continuous-af) | `getContinuousAutofocus` / `setContinuousAutofocus` |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## autofocus
+
+<span className="label-meta">camera_autofocus · darkgrade camera autofocus</span>
+
+Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode). Errors: CameraUnsupportedError, CameraRefusedError, CameraOutcomeUnknownError.
+
+<CodeGroup>
+```typescript TypeScript
+// 'acquired', 'not-acquired' or 'unknown'
+const result = await camera.autofocus()
+```
+
+```text Voice
+“Focus”
+```
+
+```json MCP
+{
+  "name": "camera_autofocus",
+  "arguments": {}
+}
+```
+
+```text Text
+Focus.
+```
+
+```bash CLI
+npx darkgrade camera autofocus
+```
+</CodeGroup>
+
+#### Returns
+
+`FocusResult`
+
+Also called *focus*, *focus once*, *half press*, *half-press shutter*, *AF on*, *S1*.
+
+## setFocusPoint
+
+<span className="label-meta">camera_set_focus_point · darkgrade camera set-focus-point</span>
+
+Focuses on a point in the picture, 0–1 from the top-left. Where the focus area has no position (Sony Wide, Zone, Center, Canon Wide, Nikon Auto Area), Slate switches to a spot or single point; on Sony it also pauses subject detection so eye tracking does not pull focus back to a face. `resetFocusPoint` and `disconnect` put both back, also from a later Camera on the same body. An area chosen with a setter or on the camera since the point stays. `autofocus: false` only moves the point.
+
+<CodeGroup>
+```typescript TypeScript
+await camera.setFocusPoint(0.5, 0.4)
+```
+
+```text Voice
+“Focus on the middle of the frame”
+```
+
+```json MCP
+{
+  "name": "camera_set_focus_point",
+  "arguments": {
+    "x": 0.5,
+    "y": 0.4
+  }
+}
+```
+
+```text Text
+Focus on the middle of the frame.
+```
+
+```bash CLI
+npx darkgrade camera set-focus-point 0.5 0.4
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `x` *required*<br/>`number` | 0 (left) to 1 (right) |
+| `y` *required*<br/>`number` | 0 (top) to 1 (bottom) |
+| `autofocus`<br/>`boolean` | autofocus |
+
+Also called *focus position*, *tap to focus*, *touch focus*, *touch AF*, *move focus point*.
+
+## resetFocusPoint
+
+<span className="label-meta">camera_reset_focus_point · darkgrade camera reset-focus-point</span>
+
+Back to the centre and the focus area and subject detection from before. Never refused because of state.
+
+<CodeGroup>
+```typescript TypeScript
+await camera.resetFocusPoint()
+```
+
+```text Voice
+“Put the focus point back in the centre”
+```
+
+```json MCP
+{
+  "name": "camera_reset_focus_point",
+  "arguments": {}
+}
+```
+
+```text Text
+Put the focus point back in the centre.
+```
+
+```bash CLI
+npx darkgrade camera reset-focus-point
+```
+</CodeGroup>
+
+Also called *centre focus point*, *center focus point*, *clear focus point*.
+
+## nudgeFocus
+
+<span className="label-meta">camera_nudge_focus · darkgrade camera nudge-focus</span>
+
+Moves manual focus a small, medium or large step nearer or farther. Resolves with `atLimit` true when the lens reached the end of its travel that way (a completed nudge, not an error).
+
+<CodeGroup>
+```typescript TypeScript
+// { atLimit }
+const result = await camera.nudgeFocus('near', 'small')
+```
+
+```text Voice
+“Focus a little closer”
+```
+
+```json MCP
+{
+  "name": "camera_nudge_focus",
+  "arguments": {
+    "direction": "near",
+    "size": "small"
+  }
+}
+```
+
+```text Text
+Focus a little closer.
+```
+
+```bash CLI
+npx darkgrade camera nudge-focus near small
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `direction` *required*<br/>`near` `far` | direction |
+| `size` *required*<br/>`small` `medium` `large` | size |
+
+#### Returns
+
+`FocusNudge`
+
+| Field | Description |
+| --- | --- |
+| `atLimit`<br/>`boolean` | The lens stopped at the end of its focus travel that way: it moved less than the step, or not at all when it was already there. Another nudge the same way will not move it. |
+
+Also called *manual focus*, *focus near*, *focus far*, *focus by step*.
+
+## Focus mode
+
+<span className="label-meta">focusMode · camera_set_focus_mode · darkgrade camera set-focus-mode</span>
+
+Focus once and lock (AF-S), keep following (AF-C), or focus by hand (MF).
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const focusMode = await camera.setFocusMode('AF-C')
+console.log(await camera.getFocusMode())
+```
+
+```text Voice
+“Continuous autofocus”
+“What's the focus mode?”
+```
+
+```json MCP
+{
+  "name": "camera_set_focus_mode",
+  "arguments": {
+    "value": "AF-C"
+  }
+}
+```
+
+```text Text
+Continuous autofocus.
+```
+
+```bash CLI
+npx darkgrade camera set-focus-mode AF-C
+npx darkgrade camera get-focus-mode
+```
+</CodeGroup>
+
+**Values:** `'AF-S'` `'AF-C'` `'MF'`. `getCapabilities().controls.focusMode.allowedValues` lists what this camera offers now.
+
+**Returns:** `FocusMode`.
+
+Also called *focus mode*, *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*.
+
+## Focus area
+
+<span className="label-meta">focusArea · camera_set_focus_area · darkgrade camera set-focus-area</span>
+
+Where in the frame autofocus looks: the whole frame, a zone, or a spot.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const focusArea = await camera.setFocusArea('Zone')
+console.log(await camera.getFocusArea())
+```
+
+```text Voice
+“Zone focus area”
+“Which focus area is it using?”
+```
+
+```json MCP
+{
+  "name": "camera_set_focus_area",
+  "arguments": {
+    "value": "Zone"
+  }
+}
+```
+
+```text Text
+Zone focus area.
+```
+
+```bash CLI
+npx darkgrade camera set-focus-area Zone
+npx darkgrade camera get-focus-area
+```
+</CodeGroup>
+
+**Values:** `'Wide'` `'Zone'` `'Spot M'`. `getCapabilities().controls.focusArea.allowedValues` lists what this camera offers now.
+
+**Returns:** `FocusArea`.
+
+Also called *focus area*, *AF area*, *AF method*, *AF-area mode*.
+
+## Subject detection
+
+<span className="label-meta">subjectDetection · camera_set_subject_detection · darkgrade camera set-subject-detection</span>
+
+Whether autofocus finds and tracks a subject on its own.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const subjectDetection = await camera.setSubjectDetection('On')
+console.log(await camera.getSubjectDetection())
+```
+
+```text Voice
+“Turn on subject detection”
+“Is subject detection on?”
+```
+
+```json MCP
+{
+  "name": "camera_set_subject_detection",
+  "arguments": {
+    "value": "On"
+  }
+}
+```
+
+```text Text
+Turn on subject detection.
+```
+
+```bash CLI
+npx darkgrade camera set-subject-detection On
+npx darkgrade camera get-subject-detection
+```
+</CodeGroup>
+
+**Values:** `'On'` `'Off'`. `getCapabilities().controls.subjectDetection.allowedValues` lists what this camera offers now.
+
+**Returns:** `SubjectDetection`.
+
+Also called *subject recognition*, *subjectRecognition*, *eye tracking*, *eye AF*, *face detection*, *subject detection*, *face and eye detection*.
+
+## Detection subject
+
+<span className="label-meta">detectionSubject · camera_set_detection_subject · darkgrade camera set-detection-subject</span>
+
+What subject detection looks for: people, animals, vehicles.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const detectionSubject = await camera.setDetectionSubject('Animals')
+console.log(await camera.getDetectionSubject())
+```
+
+```text Voice
+“Detect animals”
+“What is it detecting?”
+```
+
+```json MCP
+{
+  "name": "camera_set_detection_subject",
+  "arguments": {
+    "value": "Animals"
+  }
+}
+```
+
+```text Text
+Detect animals.
+```
+
+```bash CLI
+npx darkgrade camera set-detection-subject Animals
+npx darkgrade camera get-detection-subject
+```
+</CodeGroup>
+
+**Values:** `'People'` `'Animals'` `'Vehicles'`. `getCapabilities().controls.detectionSubject.allowedValues` lists what this camera offers now.
+
+**Returns:** `DetectionSubject`.
+
+Also called *recognition target*, *recognitionTarget*, *subject to detect*, *detection subject*, *tracking object*.
+
+## Eye selection
+
+<span className="label-meta">eyeSelection · camera_set_eye_selection · darkgrade camera set-eye-selection</span>
+
+Which eye eye-detection focuses on.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const eyeSelection = await camera.setEyeSelection('Left')
+console.log(await camera.getEyeSelection())
+```
+
+```text Voice
+“Focus on the left eye”
+“Which eye is it using?”
+```
+
+```json MCP
+{
+  "name": "camera_set_eye_selection",
+  "arguments": {
+    "value": "Left"
+  }
+}
+```
+
+```text Text
+Focus on the left eye.
+```
+
+```bash CLI
+npx darkgrade camera set-eye-selection Left
+npx darkgrade camera get-eye-selection
+```
+</CodeGroup>
+
+**Values:** `'Auto'` `'Left'` `'Right'`. `getCapabilities().controls.eyeSelection.allowedValues` lists what this camera offers now.
+
+**Returns:** `EyeSelection`.
+
+Also called *eye select*, *eyeSelect*, *eye selection*, *eye detection*.
+
+## Continuous AF
+
+<span className="label-meta">continuousAutofocus · camera_set_continuous_autofocus · darkgrade camera set-continuous-autofocus</span>
+
+Canon's Continuous AF: keeps the lens roughly focused before the press, then locks like One-Shot. Present only where the camera offers it.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const continuousAutofocus = await camera.setContinuousAutofocus('On')
+console.log(await camera.getContinuousAutofocus())
+```
+
+```text Voice
+“Turn on continuous AF”
+“Is continuous AF on?”
+```
+
+```json MCP
+{
+  "name": "camera_set_continuous_autofocus",
+  "arguments": {
+    "value": "On"
+  }
+}
+```
+
+```text Text
+Turn on continuous AF.
+```
+
+```bash CLI
+npx darkgrade camera set-continuous-autofocus On
+npx darkgrade camera get-continuous-autofocus
+```
+</CodeGroup>
+
+**Values:** `'On'` `'Off'`. `getCapabilities().controls.continuousAutofocus.allowedValues` lists what this camera offers now.
+
+**Returns:** `ContinuousAutofocus`.
+
+Also called *continuous AF*, *continuous autofocus*, *Pre-AF*, *pre AF*.

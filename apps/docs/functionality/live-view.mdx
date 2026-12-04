@@ -1,0 +1,110 @@
+---
+title: "Live view"
+description: "Read the camera's live picture as JPEG frames with its focus frames and on-screen display, and set live-view quality."
+---
+
+{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+Each frame is a JPEG of what the camera sees now, with its focus frames, for a monitor, a focus aid or a vision model.
+
+| | |
+| --- | --- |
+| [`getLiveViewFrame`](#getliveviewframe) | The current picture as a JPEG, with the camera's focus frames (0–1 from the top-left) and, with `overlay`, the camera's on-screen info as a PNG to lay over it |
+| [Live-view quality](#live-view-quality) | `getLiveViewQuality` / `setLiveViewQuality` |
+
+<Tip>
+  Every example comes in five forms: the **TypeScript** library, **Voice** (press Voice in Studio and say it), an **MCP** tool call, **Text** (type it to Claude, Cursor or any agent with the camera tools), and the **CLI**. Pick one and every example on these pages follows it.
+</Tip>
+
+## getLiveViewFrame
+
+<span className="label-meta">camera_get_live_view_frame · darkgrade camera get-live-view-frame</span>
+
+The current picture as a JPEG, with the camera's focus frames (0–1 from the top-left) and, with `overlay`, the camera's on-screen info as a PNG to lay over it. Waits for the camera's next frame first, so calling it in a loop never asks faster than the camera makes frames.
+
+<CodeGroup>
+```typescript TypeScript
+// { jpeg, focusFrames, … }
+const result = await camera.getLiveViewFrame()
+```
+
+```text Voice
+“What does the camera see?”
+```
+
+```json MCP
+{
+  "name": "camera_get_live_view_frame",
+  "arguments": {}
+}
+```
+
+```text Text
+What does the camera see?
+```
+
+```bash CLI
+npx darkgrade camera get-live-view-frame --output frame.jpg
+```
+</CodeGroup>
+
+#### Parameters
+
+| Name | Description |
+| --- | --- |
+| `overlay`<br/>`boolean` | Also read the camera's on-screen info. |
+
+#### Returns
+
+`LiveViewFrame`
+
+| Field | Description |
+| --- | --- |
+| `jpeg`<br/>`Uint8Array` | The current picture as a JPEG. |
+| `focusFrames`<br/>`FocusFrame[]` |  |
+| `overlay` *optional*<br/>`LiveViewOverlay` | Present when the overlay was requested. |
+
+Also called *live view*, *live preview*, *get frame*, *preview frame*, *monitor feed*, *on-screen display*, *OSD*.
+
+## Live-view quality
+
+<span className="label-meta">liveViewQuality · camera_set_live_view_quality · darkgrade camera set-live-view-quality</span>
+
+The size and quality of live-view frames: sharper, or faster.
+
+<CodeGroup>
+```typescript TypeScript
+// resolves to the value the camera read back
+const liveViewQuality = await camera.setLiveViewQuality('High')
+console.log(await camera.getLiveViewQuality())
+```
+
+```text Voice
+“High quality live view”
+“What's the live-view quality?”
+```
+
+```json MCP
+{
+  "name": "camera_set_live_view_quality",
+  "arguments": {
+    "value": "High"
+  }
+}
+```
+
+```text Text
+High quality live view.
+```
+
+```bash CLI
+npx darkgrade camera set-live-view-quality High
+npx darkgrade camera get-live-view-quality
+```
+</CodeGroup>
+
+**Values:** `'High'` `'Low'`. `getCapabilities().controls.liveViewQuality.allowedValues` lists what this camera offers now.
+
+**Returns:** `LiveViewQuality`.
+
+Also called *live view quality*, *preview quality*, *live view image quality*, *live view image size*, *live view size*, *live view resolution*.

@@ -29,7 +29,7 @@ function Item({ item, depth, onNavigate }: { item: NavItem; depth: number; onNav
                 data-active={active || undefined}
                 className={`flex items-center gap-x-3 rounded-xl py-1.5 pr-3 text-sm transition-colors ${
                     active
-                        ? 'bg-primary/10 text-primary [text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor] dark:bg-primary-light/10 dark:text-primary-light dark:[text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor,0_0_14px_rgb(245_205_138/0.35)]'
+                        ? 'bg-gray-950/[0.05] text-gray-900 [text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor] dark:bg-primary-light/10 dark:text-primary-light dark:[text-shadow:-0.2px_0_0_currentColor,0.2px_0_0_currentColor,0_0_14px_rgb(245_205_138/0.35)]'
                         : 'text-gray-700 hover:bg-gray-600/5 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-200/5 dark:hover:text-gray-300'
                 }`}
                 style={{ paddingLeft: 16 + depth * 12 }}
@@ -134,7 +134,7 @@ export function AssistantButton({ id = 'assistant-entry' }: { id?: string }) {
             aria-label="Toggle assistant panel"
             aria-pressed={assistantOpen}
             onClick={() => setAssistantOpen(!assistantOpen)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-hair bg-background-light text-gray-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-hair-strong aria-pressed:text-primary dark:bg-background-dark dark:text-gray-400 dark:aria-pressed:text-primary-light"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-hair bg-background-light text-gray-700 shadow-[0_1px_2px_0_rgba(0,0,0,0.03)] hover:border-hair-strong aria-pressed:text-gray-900 dark:bg-background-dark dark:text-gray-400 dark:aria-pressed:text-primary-light"
         >
             <Sparkles className="size-4" />
         </button>
