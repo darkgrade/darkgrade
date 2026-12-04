@@ -19,7 +19,7 @@ const PLACES = [
     { label: 'MCP', detail: 'For AI directors: Claude and Cursor direct the camera', href: '/docs/ai' },
     { label: 'CLI', detail: 'For hackers: the darkgrade command', href: '/docs/cli' },
     { label: 'Slate', detail: 'For developers: the TypeScript library', href: '/docs/slate' },
-    { label: 'Supported cameras', detail: '97 Sony, Canon and Nikon cameras', href: DOCS.cameras },
+    { label: 'Supported cameras', detail: 'Sony, Canon and Nikon cameras, by model', href: DOCS.cameras },
     { label: 'FAQ', detail: 'Questions, answered', href: '/docs/overview/faq' },
     { label: 'GitHub', detail: 'The source', href: LINKS.github },
     { label: 'Discord', detail: 'Ask us', href: LINKS.discord },

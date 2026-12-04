@@ -100,7 +100,7 @@ export function About() {
                         })),
                         {
                             name: 'Supported cameras',
-                            detail: `All four work with ${CAMERAS.count} ${CAMERAS.brands} cameras (${CAMERAS.byBrand}).`,
+                            detail: `All four work with ${CAMERAS.brands} cameras.`,
                             href: CAMERAS.href,
                         },
                     ]}

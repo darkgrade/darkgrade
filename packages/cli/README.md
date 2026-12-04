@@ -13,8 +13,8 @@ npx darkgrade camera set-iso 'ISO 800'   # prints the value the camera read back
 npx darkgrade camera take-photo --destination computer --output photo.jpg
 ```
 
-It works with [97 Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
-(30 Sony, 52 Canon, 15 Nikon). A Sony needs its USB mode set to **PC Remote**.
+It works with [Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility).
+A Sony needs its USB mode set to **PC Remote**.
 
 [CLI docs](https://darkgrade.com/docs/cli) ·
 [Command reference](https://darkgrade.com/docs/cli/commands) ·

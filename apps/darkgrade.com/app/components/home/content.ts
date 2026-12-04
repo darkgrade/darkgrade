@@ -51,15 +51,11 @@ export const DREAM = {
     action: 'Help shape our future',
 } as const
 
-/** How many cameras Darkgrade works with, by maker: the list is the documentation's camera compatibility page. */
+/** The cameras Darkgrade works with: the list is the documentation's camera compatibility page, and no count is kept here. */
 export const CAMERAS = {
-    total: 97,
-    line: 'Works with 97 Sony, Canon and Nikon cameras.',
-    /** The words that link to the list. */
-    ask: 'Is my camera supported?',
     href: DOCS.cameras,
     /** What the title block rolls through. */
-    byMaker: ['30 Sony cameras', '52 Canon cameras', '15 Nikon cameras'],
+    byMaker: ['Sony cameras', 'Canon cameras', 'Nikon cameras'],
 } as const
 
 /** What people ask first, each answered in a sentence or two that stands alone. The answers are the documentation's. */
@@ -70,8 +66,8 @@ export const QUESTIONS: readonly { ask: string; answer: string; link?: { label: 
     },
     {
         ask: 'Which cameras work with Darkgrade?',
-        answer: 'Darkgrade works with 97 Sony, Canon and Nikon cameras: 30 Sony, 52 Canon and 15 Nikon. What a camera offers also depends on its firmware, mode and lens.',
-        link: { label: 'See all 97 supported cameras', href: DOCS.cameras },
+        answer: 'Darkgrade works with Sony, Canon and Nikon cameras over USB. What a camera offers also depends on its firmware, mode and lens.',
+        link: { label: 'See every supported camera', href: DOCS.cameras },
     },
     {
         ask: 'Do I need the manufacturer’s SDK?',
