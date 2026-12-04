@@ -1,0 +1,130 @@
+---
+title: "Results and safety"
+sidebarTitle: "Results and safety"
+description: "What Darkgrade's MCP tools return (JSON, pictures, errors), which tools change the camera, how your AI app knows to ask first, and how to undo a change."
+eyebrow: "For AI directors"
+---
+
+Every tool answers with what the camera actually did, read back from the camera. This page covers what comes back, which tools change something, and how to keep Claude from acting before you want it to.
+
+## What a tool returns
+
+A tool result is text, sometimes with a picture.
+
+| Part | What it is |
+| --- | --- |
+| **Text** | The operation's result as JSON: the value read back after a change, the list of files, the battery level. It is the same result [Slate](/slate/getting_started/camera) and the [CLI](/cli/commands)'s `--json` return, described under **What you get back** on each [Functionality](/functionality/connection) page. |
+| **Picture** | Tools that produce an image attach it, so a model that can see looks at it directly. |
+
+These tools return pictures:
+
+| Tool | Picture |
+| --- | --- |
+| [`camera_get_live_view_frame`](/functionality/live-view#read-a-live-view-frame) | The current live-view picture, a JPEG |
+| [`camera_get_media_preview`](/functionality/media#preview-a-file) | A JPEG preview of a photo or clip on the card |
+| `get_frame` ([Studio](/ai/studio-tools)) | The live picture, scaled to 768 pixels wide |
+| `estimate_depth`, `segment_objects` ([Studio, Developer Mode](/ai/studio-tools#developer-mode-tools)) | A depth map, or the picture with the found objects outlined |
+
+A setting change answers with the value the camera read back, so Claude reports what the camera is set to, not what it asked for.
+
+<Accordion title="Files: photos and downloads">
+
+File bytes never travel inside the JSON. Where a result holds a file, the JSON has its name and size instead:
+
+```json
+{ "file": "DSC01234.JPG", "bytes": 8123456 }
+```
+
+What happens to the file itself depends on what serves the tools:
+
+| Served by | Photos sent to the computer, and downloads |
+| --- | --- |
+| **Studio** | Not saved. The result names the file and its size. A photo is still on the card unless you asked for `destination: "computerOnly"`. |
+| **Your own process** | Saved wherever your [`saveFile`](/ai/server#save-photos-and-downloads) puts them, with the path in the result's `files` list. Without `saveFile`, not saved. |
+
+Served from your own process, the text is `{ "result": …, "files": [ … ] }`: the result, and one entry per file with its `role` (`photo`, `frame`, `overlay`, `preview` or `download`), `name`, `mimeType`, `bytes` and, when saved, `path`.
+
+</Accordion>
+
+## Which tools change the camera
+
+Each tool tells your AI app whether it only reads. Apps use this to decide when to ask you before running a tool: Claude Code and Claude Desktop ask for permission the first time a tool runs, and let you allow it for the session or always.
+
+| Only read | Change the camera, or Studio |
+| --- | --- |
+| Every `camera_get_…` tool | Every `camera_set_…` tool |
+| `camera_list_media` | `camera_take_photo` |
+| `camera_download_media` | `camera_start_recording`, `camera_stop_recording` |
+| `camera_discover` | `camera_autofocus`, `camera_set_focus_point`, `camera_reset_focus_point`, `camera_nudge_focus` |
+| `analyze_frame`, `get_frame`, `get_shooting_guidance` | `camera_zoom_to`, `camera_start_zoom`, `camera_stop_zoom` |
+| `get_performance`, `trace_performance` | `camera_connect`, `camera_disconnect`, `camera_recover` |
+| `estimate_depth`, `segment_objects` | `adjust_exposure`, `adjust_color_temperature`, `undo_last_change` |
+| | `set_live_view`, `set_studio_view`, `set_camera_display_overlay` |
+
+<Accordion title="The exact annotations">
+
+MCP tools carry hints, called annotations, that an app can read.
+
+| Annotation | Served by Studio | Served by your own process |
+| --- | --- | --- |
+| `readOnlyHint` | `true` for the left column above | The same |
+| `destructiveHint` | Not set | `true` for `camera_take_photo` and `camera_start_recording`, `false` for the rest |
+| `idempotentHint` | Not set | `true` for tools that only read |
+| `openWorldHint` | `false` for every tool | `false` for every tool |
+
+An app that follows the MCP specification treats a tool with no `destructiveHint` as possibly destructive, so through Studio every tool that changes something may prompt.
+
+</Accordion>
+
+No tool deletes files from the card or formats it.
+
+## Keep control of the shoot
+
+- **Approve as you go.** Leave your app's permission prompts on for the tools in the right column until you trust the session. In Claude Code, allow the read-only tools permanently and keep prompts for the rest.
+- **Say what is off limits.** “Don't take a photo or record until I say” at the start of a conversation holds for the conversation. Studio's instructions to the model already say to shoot, record or download only when you asked.
+- **Watch Studio.** Every change shows in Studio's window as it happens, and you can change a setting there yourself at any time. Tell Claude when you do, so it reads the camera again.
+- **Undo.** Through Studio, ask Claude to “undo that”. `undo_last_change` puts back the most recent setting change, and asking again steps further back, up to the last 50 changes. It undoes settings, not photos or recordings.
+- **Turn it off.** Switch **Let AI apps control the camera** off in Studio's Settings and every tool stops answering.
+
+## How commands are sent
+
+- **Once.** A command that changes the camera is sent one time. If the camera doesn't confirm it, the tool reports that the outcome is unknown and does not send it again, so a retry can't take a second photo by accident. Ask Claude to read the camera before trying again.
+- **In turn.** Calls to one camera take turns, including the ones you make in Studio's window. `camera_stop_recording` and `camera_stop_zoom` skip the queue, so stopping never waits.
+- **Checked first.** A setting accepts only a value the camera offers now. Through Studio, a loose value such as `"800"` or `"f8"` is matched to the camera's own spelling (`"ISO 800"`, `"f/8"`).
+
+## When a tool fails
+
+A failed tool returns an error with a sentence saying why. Claude reads it and usually explains it to you or corrects itself.
+
+| Failure | What happened | What to do |
+| --- | --- | --- |
+| The camera can't do it right now | Nothing was sent. The operation isn't available on this camera or in its current mode. | Ask Claude what [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) reports for that operation; it gives the reason. |
+| The camera refused, or the value isn't offered | Nothing changed. | Ask for the setting's choices and pick one. |
+| The outcome is unknown | The command was sent, not confirmed, and not resent. | Check the camera or Studio, then decide whether to retry. |
+| `No camera is connected` | Studio has no camera open. | Plug the camera in and wait for it to show in Studio. |
+| `The camera is reading its card` | Studio is transferring files. | Try again when the transfer finishes. |
+| `Live view is off, so there is no picture` | `get_frame` and `analyze_frame` need Studio's live view. | Ask Claude to turn on live view (`set_live_view`). |
+
+<Accordion title="Busy cameras, for app builders">
+
+When the process that holds the camera reports it busy, the error result also carries structured content an app can act on:
+
+```json
+{
+  "error": "Camera is busy",
+  "code": "HARDWARE_BUSY",
+  "busy": true,
+  "retryAfterMilliseconds": 1000
+}
+```
+
+A busy camera is a reason to wait and try again, not to reset USB or power.
+
+</Accordion>
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts by task, and what Claude does for each.</Card>
+  <Card title="Troubleshooting" icon="life-buoy" href="/ai/troubleshooting">The app can't connect, or a tool keeps failing.</Card>
+</CardGroup>

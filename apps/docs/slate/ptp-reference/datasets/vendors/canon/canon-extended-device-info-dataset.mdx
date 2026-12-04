@@ -1,23 +1,24 @@
 ---
-title: "Canon Canon Extended Device Info Dataset"
-description: "PTP Canon Canon Extended Device Info Dataset dataset structures"
+title: "CanonExtendedDeviceInfo dataset"
+sidebarTitle: "CanonExtendedDeviceInfo"
+description: "Canon extended device info data, decoded by Slate into CanonExtendedDeviceInfo. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Extended Device Info Dataset
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonExtendedDeviceInfo object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [CanonGetExtendedDeviceInfo](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108)
 
 ## CanonExtendedDeviceInfo
 
-### Properties
+| Field | Type | Present | Description |
+| --- | --- | --- | --- |
+| **headerWord** | `number` | Always |  |
+| **eventCodes** | `number[]` | Always |  |
+| **propertyCodes** | `number[]` | Always |  |
+| **remoteModes** | `number[]` | Always | Supported DS_REMOTE_MODE_T numbers; modes 4 and 8 are preserved without unverified labels. |
+| **trailingByteCount** | `number` | Always |  |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **headerWord** | `number` | ✓ |
-| **eventCodes** | `number[]` | ✓ |
-| **propertyCodes** | `number[]` | ✓ |
-| **remoteModes** | `number[]` | ✓ |
-| **trailingByteCount** | `number` | ✓ |
+## Codec
 
----
-
+`CanonExtendedDeviceInfoDatasetCodec` decodes `CanonExtendedDeviceInfo`. Canon 0x9108: a preserved header word followed by three counted uint32 arrays.

@@ -1,22 +1,350 @@
 ---
-title: "Nikon Shooting Properties"
+title: "Nikon shooting properties"
+sidebarTitle: "Nikon shooting"
+description: "Every Nikon shooting device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+eyebrow: "For developers"
 ---
+
+The 26 shooting device properties Slate defines for Nikon cameras: Nikon's own codes, and 2 standard codes Nikon gives its own values. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
+
+Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
+
+**Other properties** [Standard PTP](/slate/ptp-reference/property-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [Nikon format](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions)
+
+| Property | Code | Access | Description |
+| --- | --- | --- | --- |
+| [WhiteBalance](#whitebalance-0x5005) | `0x5005` | Read, write | Photo white balance (Nikon values) |
+| [StillCaptureMode](#stillcapturemode-0x5013) | `0x5013` | Read, write | Release mode (Nikon values) |
+| [NikonRawCompression](#nikonrawcompression-0xd016) | `0xd016` | Read, write | NEF compression: 0 lossless, 3 high efficiency star, 4 high efficiency |
+| [NikonWhiteBalanceKelvin](#nikonwhitebalancekelvin-0xd01e) | `0xd01e` | Read, write | Photo white balance temperature in kelvin |
+| [NikonPhotoAutoISO](#nikonphotoautoiso-0xd054) | `0xd054` | Read, write | Photo Auto ISO: 0 off, 1 on |
+| [NikonStillFocusMode](#nikonstillfocusmode-0xd061) | `0xd061` | Read, write | Photo focus mode: 0 AF-S, 1 AF-C, 4 manual, 5 AF-A |
+| [NikonBracketingType](#nikonbracketingtype-0xd078) | `0xd078` | Read, write | Auto bracketing set, §6.5.8.2 |
+| [NikonMovieAutoISO](#nikonmovieautoiso-0xd0ad) | `0xd0ad` | Read, write | Movie Auto ISO in manual exposure mode: 0 off, 1 on |
+| [NikonEnableBracketing](#nikonenablebracketing-0xd0c0) | `0xd0c0` | Read, write | Auto bracketing on (1) or off (0), §6.5.8.1 |
+| [NikonAEBracketingStep](#nikonaebracketingstep-0xd0c1) | `0xd0c1` | Read, write | AE bracketing step, §6.5.8.4 |
+| [NikonAEBracketingPattern](#nikonaebracketingpattern-0xd0c2) | `0xd0c2` | Read, write | AE bracketing number of shots, §6.5.8.3 |
+| [NikonPhotoShutterSpeed](#nikonphotoshutterspeed-0xd100) | `0xd100` | Read, write | Exact photo shutter: upper 16 bits numerator, lower 16 bits denominator; 0xffffffff Bulb, 0xfffffffd Time. Choices depend on camera mode and shutter type. |
+| [NikonSecondarySlotMode](#nikonsecondaryslotmode-0xd148) | `0xd148` | Read, write | Secondary card use: 0 overflow, 1 backup, 2 RAW/JPEG split; other choices are model-specific |
+| [NikonPrimarySlot](#nikonprimaryslot-0xd156) | `0xd156` | Read, write | Primary memory card slot |
+| [NikonMovieShutterSpeed](#nikonmovieshutterspeed-0xd1a8) | `0xd1a8` | Read, write | Movie exposure time: upper 16 bits numerator, lower 16 bits denominator |
+| [NikonMovieFNumber](#nikonmoviefnumber-0xd1a9) | `0xd1a9` | Read, write | Movie aperture in hundredths of an f-number |
+| [NikonMovieISO](#nikonmovieiso-0xd1aa) | `0xd1aa` | Read, write | Movie ISO sensitivity in manual exposure mode; raw camera value |
+| [NikonExposureRemaining](#nikonexposureremaining-0xd1f1) | `0xd1f1` | Read | Remaining still exposures |
+| [NikonActiveSlot](#nikonactiveslot-0xd1f2) | `0xd1f2` | Read | Active memory card slot: 0 none |
+| [NikonMovieFocusMode](#nikonmoviefocusmode-0xd1fa) | `0xd1fa` | Read, write | Movie focus mode: 0 AF-S, 1 AF-C, 2 AF-F, 4 manual |
+| [NikonPictureControl](#nikonpicturecontrol-0xd200) | `0xd200` | Read, write | Photo Picture Control |
+| [NikonMovieWhiteBalanceKelvin](#nikonmoviewhitebalancekelvin-0xd21a) | `0xd21a` | Read, write | Movie white balance temperature in kelvin |
+| [NikonMoviePictureControl](#nikonmoviepicturecontrol-0xd237) | `0xd237` | Read, write | Movie Picture Control |
+| [NikonMovieWhiteBalance](#nikonmoviewhitebalance-0xd23a) | `0xd23a` | Read, write | Movie white balance selection |
+| [NikonFocusPointLock](#nikonfocuspointlock-0x1d015) | `0x1d015` | Read, write | Photo focus-point lock: 0 off, 1 on |
+| [NikonMovieFocusPointLock](#nikonmoviefocuspointlock-0x1d016) | `0x1d016` | Read, write | Movie focus-point lock: 0 off, 1 on |
+
+## WhiteBalance (`0x5005`)
+
+Photo white balance (Nikon values).
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`whiteBalance`](/functionality/color#white-balance) setting · **Overrides** standard [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005)
+
+<Accordion title="Values (10)">
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0002` | Auto | Auto |
+| `0x0004` | Daylight | Sunny |
+| `0x0005` | Fluorescent | Fluorescent |
+| `0x0006` | Tungsten | Incandescent |
+| `0x0007` | Flash | Flash (photo only) |
+| `0x8010` | Cloudy | Cloudy |
+| `0x8011` | Shade | Shade |
+| `0x8012` | Color Temperature | Choose color temperature |
+| `0x8013` | Custom | Preset manual |
+| `0x8016` | Natural Light Auto | Natural light auto |
+
+</Accordion>
+
+## StillCaptureMode (`0x5013`)
+
+Release mode (Nikon values).
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`driveMode`](/functionality/photos#drive-mode) setting · **Overrides** standard [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0001` | Single | Single-frame shooting |
+| `0x0002` | Continuous high | Continuous high-speed shooting |
+| `0x8010` | Continuous low | Continuous low-speed shooting |
+| `0x8011` | Self-timer | Self-timer |
+| `0x8100` | Quick setting | Release-mode dial at the quick setting position |
 
 ## NikonRawCompression (`0xd016`)
 
-NEF compression: 0 lossless, 3 high efficiency star, 4 high efficiency
+NEF compression: 0 lossless, 3 high efficiency star, 4 high efficiency.
 
-**Access:** GetSet
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** open enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`rawCompression`](/functionality/photos#raw-compression) setting
 
-**Codec Type:** Enum Codec
+**Values**
 
-### Valid Values
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | Lossless | Lossless compressed |
+| `0x03` | High efficiency★ | High efficiency star |
+| `0x04` | High efficiency | High efficiency |
 
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | Lossless | Lossless compressed |
-| `0x3` | High efficiency★ | High efficiency star |
-| `0x4` | High efficiency | High efficiency |
+## NikonWhiteBalanceKelvin (`0xd01e`)
 
----
+Photo white balance temperature in kelvin.
 
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`colorTemperature`](/functionality/color#colour-temperature) setting
+
+## NikonPhotoAutoISO (`0xd054`)
+
+Photo Auto ISO: 0 off, 1 on.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+## NikonStillFocusMode (`0xd061`)
+
+Photo focus mode: 0 AF-S, 1 AF-C, 4 manual, 5 AF-A.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Camera API** [`focusMode`](/functionality/focus#focus-mode) setting
+
+## NikonBracketingType (`0xd078`)
+
+Auto bracketing set, §6.5.8.2.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | AE & flash | AE and flash bracketing |
+| `0x01` | AE only | AE bracketing |
+| `0x02` | Flash only | Flash bracketing |
+| `0x03` | WB bracketing | White balance bracketing |
+| `0x04` | ADL bracketing | Active D-Lighting bracketing |
+
+## NikonMovieAutoISO (`0xd0ad`)
+
+Movie Auto ISO in manual exposure mode: 0 off, 1 on.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+## NikonEnableBracketing (`0xd0c0`)
+
+Auto bracketing on (1) or off (0), §6.5.8.1.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+## NikonAEBracketingStep (`0xd0c1`)
+
+AE bracketing step, §6.5.8.4.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+## NikonAEBracketingPattern (`0xd0c2`)
+
+AE bracketing number of shots, §6.5.8.3.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## NikonPhotoShutterSpeed (`0xd100`)
+
+Exact photo shutter: upper 16 bits numerator, lower 16 bits denominator; 0xffffffff Bulb, 0xfffffffd Time. Choices depend on camera mode and shutter type.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Camera API** [`shutterSpeed`](/functionality/exposure#shutter-speed) setting
+
+## NikonSecondarySlotMode (`0xd148`)
+
+Secondary card use: 0 overflow, 1 backup, 2 RAW/JPEG split; other choices are model-specific.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+## NikonPrimarySlot (`0xd156`)
+
+Primary memory card slot.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+## NikonMovieShutterSpeed (`0xd1a8`)
+
+Movie exposure time: upper 16 bits numerator, lower 16 bits denominator.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Camera API** [`shutterSpeed`](/functionality/exposure#shutter-speed) setting
+
+## NikonMovieFNumber (`0xd1a9`)
+
+Movie aperture in hundredths of an f-number.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`aperture`](/functionality/exposure#aperture) setting
+
+## NikonMovieISO (`0xd1aa`)
+
+Movie ISO sensitivity in manual exposure mode; raw camera value.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Camera API** [`iso`](/functionality/exposure#iso) setting
+
+## NikonExposureRemaining (`0xd1f1`)
+
+Remaining still exposures.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+## NikonActiveSlot (`0xd1f2`)
+
+Active memory card slot: 0 none.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only
+
+## NikonMovieFocusMode (`0xd1fa`)
+
+Movie focus mode: 0 AF-S, 1 AF-C, 2 AF-F, 4 manual.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Camera API** [`focusMode`](/functionality/focus#focus-mode) setting
+
+## NikonPictureControl (`0xd200`)
+
+Photo Picture Control.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`pictureStyle`](/functionality/color#look) setting
+
+<Accordion title="Values (38)">
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0001` | Standard | Standard |
+| `0x0002` | Neutral | Neutral |
+| `0x0003` | Vivid | Vivid |
+| `0x0004` | Monochrome | Monochrome |
+| `0x0005` | Portrait | Portrait |
+| `0x0006` | Landscape | Landscape |
+| `0x0007` | Flat | Flat |
+| `0x0008` | Auto | Auto |
+| `0x000b` | Rich tone portrait | Rich Tone Portrait |
+| `0x0065` | Dream | Creative Picture Control |
+| `0x0066` | Morning | Creative Picture Control |
+| `0x0067` | Pop | Creative Picture Control |
+| `0x0068` | Sunday | Creative Picture Control |
+| `0x0069` | Somber | Creative Picture Control |
+| `0x006a` | Drama | Creative Picture Control |
+| `0x006b` | Silence | Creative Picture Control |
+| `0x006c` | Bleach | Creative Picture Control |
+| `0x006d` | Melancholic | Creative Picture Control |
+| `0x006e` | Pure | Creative Picture Control |
+| `0x006f` | Denim | Creative Picture Control |
+| `0x0070` | Toy | Creative Picture Control |
+| `0x0071` | Sepia | Creative Picture Control |
+| `0x0072` | Blue | Creative Picture Control |
+| `0x0073` | Red | Creative Picture Control |
+| `0x0074` | Pink | Creative Picture Control |
+| `0x0075` | Charcoal | Creative Picture Control |
+| `0x0076` | Graphite | Creative Picture Control |
+| `0x0077` | Binary | Creative Picture Control |
+| `0x0078` | Carbon | Creative Picture Control |
+| `0x00c9` | Custom 1 | Custom Picture Control 1 |
+| `0x00ca` | Custom 2 | Custom Picture Control 2 |
+| `0x00cb` | Custom 3 | Custom Picture Control 3 |
+| `0x00cc` | Custom 4 | Custom Picture Control 4 |
+| `0x00cd` | Custom 5 | Custom Picture Control 5 |
+| `0x00ce` | Custom 6 | Custom Picture Control 6 |
+| `0x00cf` | Custom 7 | Custom Picture Control 7 |
+| `0x00d0` | Custom 8 | Custom Picture Control 8 |
+| `0x00d1` | Custom 9 | Custom Picture Control 9 |
+
+</Accordion>
+
+## NikonMovieWhiteBalanceKelvin (`0xd21a`)
+
+Movie white balance temperature in kelvin.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`colorTemperature`](/functionality/color#colour-temperature) setting
+
+## NikonMoviePictureControl (`0xd237`)
+
+Movie Picture Control.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`pictureStyle`](/functionality/color#look) setting
+
+<Accordion title="Values (39)">
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0001` | Standard | Standard |
+| `0x0002` | Neutral | Neutral |
+| `0x0003` | Vivid | Vivid |
+| `0x0004` | Monochrome | Monochrome |
+| `0x0005` | Portrait | Portrait |
+| `0x0006` | Landscape | Landscape |
+| `0x0007` | Flat | Flat |
+| `0x0008` | Auto | Auto |
+| `0x000b` | Rich tone portrait | Rich Tone Portrait |
+| `0x0064` | Same as photo | Movie only: same as photo settings |
+| `0x0065` | Dream | Creative Picture Control |
+| `0x0066` | Morning | Creative Picture Control |
+| `0x0067` | Pop | Creative Picture Control |
+| `0x0068` | Sunday | Creative Picture Control |
+| `0x0069` | Somber | Creative Picture Control |
+| `0x006a` | Drama | Creative Picture Control |
+| `0x006b` | Silence | Creative Picture Control |
+| `0x006c` | Bleach | Creative Picture Control |
+| `0x006d` | Melancholic | Creative Picture Control |
+| `0x006e` | Pure | Creative Picture Control |
+| `0x006f` | Denim | Creative Picture Control |
+| `0x0070` | Toy | Creative Picture Control |
+| `0x0071` | Sepia | Creative Picture Control |
+| `0x0072` | Blue | Creative Picture Control |
+| `0x0073` | Red | Creative Picture Control |
+| `0x0074` | Pink | Creative Picture Control |
+| `0x0075` | Charcoal | Creative Picture Control |
+| `0x0076` | Graphite | Creative Picture Control |
+| `0x0077` | Binary | Creative Picture Control |
+| `0x0078` | Carbon | Creative Picture Control |
+| `0x00c9` | Custom 1 | Custom Picture Control 1 |
+| `0x00ca` | Custom 2 | Custom Picture Control 2 |
+| `0x00cb` | Custom 3 | Custom Picture Control 3 |
+| `0x00cc` | Custom 4 | Custom Picture Control 4 |
+| `0x00cd` | Custom 5 | Custom Picture Control 5 |
+| `0x00ce` | Custom 6 | Custom Picture Control 6 |
+| `0x00cf` | Custom 7 | Custom Picture Control 7 |
+| `0x00d0` | Custom 8 | Custom Picture Control 8 |
+| `0x00d1` | Custom 9 | Custom Picture Control 9 |
+
+</Accordion>
+
+## NikonMovieWhiteBalance (`0xd23a`)
+
+Movie white balance selection.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`whiteBalance`](/functionality/color#white-balance) setting
+
+<Accordion title="Values (10)">
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0002` | Auto | Auto |
+| `0x0004` | Daylight | Sunny |
+| `0x0005` | Fluorescent | Fluorescent |
+| `0x0006` | Tungsten | Incandescent |
+| `0x8010` | Cloudy | Cloudy |
+| `0x8011` | Shade | Shade |
+| `0x8012` | Color Temperature | Choose color temperature |
+| `0x8013` | Custom | Preset manual |
+| `0x8015` | Same as photo | Movie only: same as photo settings |
+| `0x8016` | Natural Light Auto | Natural light auto |
+
+</Accordion>
+
+## NikonFocusPointLock (`0x1d015`)
+
+Photo focus-point lock: 0 off, 1 on.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+## NikonMovieFocusPointLock (`0x1d016`)
+
+Movie focus-point lock: 0 off, 1 on.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write

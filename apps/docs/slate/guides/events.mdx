@@ -1,0 +1,74 @@
+---
+title: "Camera events"
+description: "React when a setting changes on the camera or a new photo or clip lands on the card, with Camera.on and Camera.off."
+sidebarTitle: "Events"
+eyebrow: "For developers"
+---
+
+Keep your UI in step with the camera without polling: Slate calls you when someone turns a dial on the body, or when a new photo or clip lands on the card.
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+
+camera.on('settingsChanged', async () => {
+    const { controls } = await camera.getCapabilities()
+    console.log(controls.iso?.value, controls.shutterSpeed?.value)
+})
+
+camera.on('mediaAdded', async () => {
+    const [newest] = await camera.listMedia() // newest first
+    console.log('New file', newest?.name)
+})
+```
+
+## The two events
+
+| Event | Fires when | Then read |
+| ----- | ---------- | --------- |
+| `settingsChanged` | A setting changed on the camera, from the body or from any program. | [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) |
+| `mediaAdded` | A new photo or clip is on the card. | [`listMedia()`](/functionality/media#list-photos-and-clips) |
+
+Handlers take no arguments. An event says that something changed, not what: read the camera for the new state. The handler runs once for each event the camera sends, so debounce a handler that redraws a whole UI.
+
+## Subscribe and unsubscribe
+
+```typescript
+const refresh = () => console.log('settings changed')
+
+camera.on('settingsChanged', refresh)
+camera.off('settingsChanged', refresh) // stop this handler
+camera.off('settingsChanged') // stop every handler of the event
+```
+
+- You can subscribe before `connect()`. Handlers move to the right driver when the camera connects.
+- `disconnect()` drops every handler. Subscribe again after you reconnect.
+- `on` throws [`CameraUnsupportedError`](/slate/guides/errors) on a connection that cannot deliver events.
+
+<Note>
+From a shell, `darkgrade camera watch` streams the same two events: see [Watch for events](/cli/output#watch-for-events).
+</Note>
+
+## The camera's own events
+
+`settingsChanged` and `mediaAdded` are the two events that mean the same thing on every brand. Each camera also sends its own PTP events (capture complete, storage changes, vendor events). To receive one with its decoded parameters, subscribe on the protocol session:
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import {
+    genericEventRegistry,
+    protocolSession,
+} from '@darkgrade/slate/protocol'
+
+const camera = new Camera()
+await camera.connect()
+
+const session = protocolSession(camera)
+session.on(genericEventRegistry.ObjectAdded, params => {
+    console.log(params)
+})
+```
+
+The event tables are in the [PTP reference](/slate/ptp-reference/event-definitions). This entry is unsupported: see [Raw protocol access](/slate/guides/protocol).

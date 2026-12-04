@@ -1,0 +1,116 @@
+---
+title: "Troubleshooting"
+sidebarTitle: "Troubleshooting"
+description: "Fix an AI app that can't connect to Darkgrade Studio's MCP server, tools that don't appear, and camera tools that fail or refuse a value."
+eyebrow: "For AI directors"
+---
+
+Most problems are one of three things: the app can't reach Studio, the tools don't show up in the app, or a tool runs and fails. Find your symptom below.
+
+## Check the server first
+
+Two checks tell you which side the problem is on.
+
+<Steps>
+  <Step title="Look at Studio">
+    Open **Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>). **Let AI apps control the camera** should be on, with a green dot and **Running** beside the switch. A red line under it is the reason it could not start.
+  </Step>
+  <Step title="Ask the address">
+    In a terminal:
+
+    ```bash
+    curl -i http://127.0.0.1:7461/mcp
+    ```
+
+    Any HTTP response, even an error status, means Studio's server is up and the problem is in your AI app's setup. `Connection refused` means the server is not running.
+  </Step>
+</Steps>
+
+## The app can't connect
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Connection refused, or the server shows as failed | Studio is closed, or the setting is off. It is off until you turn it on. | Open Studio and turn on **Let AI apps control the camera**. |
+| Studio shows **Port 7461 is already in use** | Another program, or a second copy of Studio, has the port. | Quit the other program, then switch the setting off and on. |
+| It worked, then stopped | Studio was quit or restarted, or the setting was switched off. | Reopen Studio, then reconnect in your app (in Claude Code: `/mcp`). |
+| Connecting from another computer fails | Studio listens on `127.0.0.1` and answers only requests addressed to `127.0.0.1` or `localhost`. | Run the AI app on the same Mac as Studio, or [serve the tools yourself](/ai/server) on the machine that has the camera. |
+| A web page can't call the server | Studio rejects requests from web pages on other sites. | Use a desktop AI app. |
+| 404 Not Found | The address is missing `/mcp`. | Use `http://127.0.0.1:7461/mcp` exactly. |
+
+## The tools don't appear
+
+<AccordionGroup>
+  <Accordion title="Claude Desktop">
+    - Quit Claude completely (<kbd>⌘</kbd> <kbd>Q</kbd>) and reopen it after editing `claude_desktop_config.json`. Closing the window is not enough.
+    - Check the file is valid JSON: one missing comma hides every server.
+    - `mcp-remote` needs [Node.js](https://nodejs.org). If Claude reports that it can't find `npx`, give the full path, which `which npx` prints in a terminal:
+
+      ```json
+      {
+        "mcpServers": {
+          "darkgrade-studio": {
+            "command": "/opt/homebrew/bin/npx",
+            "args": [
+              "-y",
+              "mcp-remote",
+              "http://127.0.0.1:7461/mcp"
+            ]
+          }
+        }
+      }
+      ```
+    - Studio has to be running with the setting on before Claude starts, or the relay has nothing to connect to. Open Studio, then restart Claude.
+  </Accordion>
+  <Accordion title="Claude Code">
+    - Run `claude mcp list`. `darkgrade-studio` should be listed as connected.
+    - The server was added to one project. Run Claude Code in that project's folder, or add it again with `--scope user`.
+    - Inside Claude Code, `/mcp` shows each server's status and reconnects one that dropped.
+  </Accordion>
+  <Accordion title="Cursor and VS Code">
+    - Cursor: open **Cursor Settings › MCP** and check `darkgrade-studio` is switched on. Switch it off and on to reconnect.
+    - VS Code: the tools are offered in Copilot Chat's agent mode. Start the server from the `mcp.json` file's **Start** action if it is stopped.
+  </Accordion>
+  <Accordion title="The vision tools are missing">
+    `estimate_depth` and `segment_objects` are served only while **Developer Mode** is ticked in Studio's app menu. Reconnect your app after ticking it. See [Developer Mode tools](/ai/studio-tools#developer-mode-tools).
+  </Accordion>
+</AccordionGroup>
+
+## A tool fails
+
+Claude shows you the error's sentence. Match it here.
+
+| Error | Meaning | Fix |
+| --- | --- | --- |
+| `No camera is connected` | Studio has no camera open. | Plug the camera in over USB, switch it on, and wait for it to appear in Studio. |
+| A setting `isn't available on this camera right now` | The camera doesn't report that setting in its current mode. | Ask “what can this camera do right now?” Often the fix is the photo / video switch or the exposure mode. |
+| A setting `can't be changed in the camera's current mode` | The camera is controlling it (shutter speed in aperture priority, ISO on auto). | Change the [exposure mode](/functionality/exposure#exposure-mode) first, or take the setting off auto. |
+| A setting `has no value …`, followed by the choices | The value isn't one the camera offers now. | Pick from the choices in the message. |
+| `Couldn't change exposure: …` | `adjust_exposure` found no setting it could move, and lists why for each. | Switch to manual exposure, or name the setting to move. |
+| `Live view is off, so there is no picture` | `get_frame` and `analyze_frame` read Studio's live view. | Ask Claude to turn on live view. |
+| `The camera is reading its card` | Studio is transferring files. | Try again when the transfer finishes. |
+| `Nothing to undo` | No setting has been changed through Studio's tools yet. | Nothing to do. |
+| The outcome could not be confirmed | The command was sent once and the camera didn't confirm it. It is not sent again. | Look at the camera or Studio to see what happened before you retry. |
+
+[Results and safety](/ai/results#when-a-tool-fails) explains the kinds of failure.
+
+## Claude does the wrong thing
+
+| Symptom | Fix |
+| --- | --- |
+| Claude says it has no camera tools | The server isn't connected in this conversation. Check the tools list in your app, then see [The tools don't appear](#the-tools-dont-appear). |
+| Claude keeps asking permission | That is your app's setting for tools that change something. Allow the read-only tools permanently and keep prompts for the rest. See [Which tools change the camera](/ai/results#which-tools-change-the-camera). |
+| Claude sets a value the camera refuses | Ask it to read the camera's choices first: “check what ISO values this camera offers, then set the closest to 640.” |
+| Claude took a photo you didn't ask for | Say so at the start: “don't shoot or record until I say.” Keep the permission prompt on for `camera_take_photo` and `camera_start_recording`. |
+| Claude says a download worked but there is no file | Through Studio, `camera_download_media` doesn't save the file. Download in Studio's window. |
+| “Record ten seconds” ran long or short | Claude has no stopwatch. Say “roll” and “cut” yourself. |
+
+## The camera itself
+
+If Studio doesn't show the camera, no AI app will see it either. Check the cable, that the camera is on and awake, and that your model is on the [camera compatibility](/slate/getting_started/camera-compatibility) list. Only one program can hold a camera over USB at a time, so quit other tethering apps, and don't run the [CLI](/cli) or your own server against the same camera while Studio has it.
+
+## Still stuck
+
+<CardGroup cols={2}>
+  <Card title="Ask on Discord" icon="discord" href="https://discord.gg/fbDbdJv9dX">Say which camera and AI app you use, and paste the error.</Card>
+  <Card title="Open an issue" icon="github" href="https://github.com/darkgrade/darkgrade/issues">Report a tool that fails on your camera.</Card>
+</CardGroup>

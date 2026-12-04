@@ -30,6 +30,8 @@ const site = process.env.NEXT_PUBLIC_DOCS_SITE_URL ?? 'https://darkgrade.com'
 
 const nextConfig: NextConfig = {
     basePath: '/docs',
+    // A second output folder lets a dev server run beside a production build (DOCS_DIST=.next-dev next dev).
+    distDir: process.env.DOCS_DIST ?? '.next',
     // Server functions (the MCP server, the assistant, .md pages) read the pages and docs.json at run time.
     outputFileTracingIncludes: {
         '/**': [

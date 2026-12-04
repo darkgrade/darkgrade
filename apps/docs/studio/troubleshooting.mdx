@@ -1,0 +1,98 @@
+---
+title: "Troubleshooting Studio"
+sidebarTitle: "Troubleshooting"
+description: "Fix the common problems in Darkgrade Studio: the camera is not found, macOS or another app holds the camera, live view pauses, a setting is greyed out, or a shot is unconfirmed."
+eyebrow: "For creatives"
+---
+
+Most problems come down to one of three things: the camera's USB mode, something else holding the camera, or a setting the camera does not allow in its current mode. Find what you see below.
+
+## Camera not found
+
+Studio does not find the camera: the picture area says **Plug in a camera** and the camera pill says **No camera**.
+
+<Steps>
+  <Step title="Check the camera">
+    Make sure it is switched on and awake. On a Sony camera, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models).
+  </Step>
+  <Step title="Check the cable">
+    Use a USB cable that carries data, not a charge-only cable, and plug it straight into the Mac where you can.
+  </Step>
+  <Step title="Quit other camera apps">
+    Only one app can control a camera over USB at a time. Quit anything else that talks to cameras, such as your camera maker's remote app or a tethering app.
+  </Step>
+  <Step title="Connect again">
+    Unplug the camera and plug it back in. Or click the camera pill and choose **Connect**.
+  </Step>
+  <Step title="Check that your camera is supported">
+    [Camera compatibility](/slate/getting_started/camera-compatibility) lists the Sony, Canon and Nikon models that work.
+  </Step>
+</Steps>
+
+## macOS takes the camera
+
+macOS starts its own camera service whenever a camera is plugged in, and that service claims the camera before other apps can. Studio stops it for as long as Studio is open, so you do not have to do anything.
+
+If Photos or Image Capture opens when you plug the camera in, quit it. Studio connects once the camera is free.
+
+## The camera pill says Reconnecting…
+
+Studio lost touch with the camera and is opening it again. This happens by itself. If the pill goes back to **No camera**, unplug the camera and plug it back in.
+
+## A notice says The camera didn't respond
+
+The camera refused or missed a request, and the notice gives the reason. Common ones:
+
+| Reason | Fix |
+| --- | --- |
+| The camera does not offer that value in its current mode | Change the mode first (the **Mode** menu under **Exposure**, or **Photo** / **Movie** under **Recording**). |
+| The camera is busy | Wait a moment and try again. |
+| The camera could not focus | Give it something with contrast to focus on, or switch **Focus → Mode** to manual focus. |
+
+## A setting is greyed out or missing
+
+Studio shows what the camera reports, moment by moment.
+
+| You see | Why |
+| --- | --- |
+| A greyed-out setting | The camera does not let it change in its current mode. For example, a camera in an automatic mode chooses the shutter speed itself. |
+| A setting with only one value | The camera offers nothing else right now. |
+| A setting that is not listed | Your camera does not have it, or does not report it over USB. [Settings by brand](/slate/getting_started/camera-compatibility#settings-by-brand) shows what each brand supports. |
+| **This camera doesn’t report its focus settings yet.** | Studio connected, but the camera gave it no focus settings to show. |
+| Everything greyed out, with **Live view paused while the card is read** | Studio is reading the card. The controls come back when it is done. |
+
+## Photo or Movie is greyed out
+
+The camera offers no switch from the mode it is in. Hover over the button for what to do: choose M, A, S or P on the camera, or switch between photo and movie on the camera itself.
+
+## Live view is paused
+
+| You see | Do this |
+| --- | --- |
+| **Live view paused** | Click **Resume live view**. Taking photos still works without it. |
+| **Live view paused while the card is read** | Wait. It resumes when the preview or download is done. |
+
+## The zoom buttons are greyed out
+
+The camera cannot drive the zoom on this lens, or not in this mode. Hover over the buttons for the camera's reason. Zooming from Studio needs a lens with power zoom, or a camera with digital zoom.
+
+## A photo could not be confirmed
+
+The shutter may have fired without the camera confirming it. Open the [Card](/studio/card) section and look for the photo before taking it again.
+
+## Recording unconfirmed
+
+The picture says **Recording unconfirmed — use Stop** when the camera did not confirm a start or a stop. Click **Stop recording**, then check the camera's own screen. If the picture says **Recording stopped — retry Stop to restore setup**, click **Stop recording** once more to put the camera back in the mode it was in.
+
+## The clock row says Not set
+
+Click the camera pill: the **Clock** row gives the reason. Studio tries again within the hour, and whenever the camera reconnects. Until then, set the clock on the camera.
+
+## Voice or Claude does not work
+
+- Voice problems: [If voice does not work](/studio/voice#if-voice-does-not-work).
+- AI app problems: [If your AI app cannot connect](/studio/claude#if-your-ai-app-cannot-connect).
+
+## Still stuck?
+
+Open [Settings](/studio/settings#diagnostics), copy your **Diagnostic ID**, and export a **Camera profile** with the camera connected. Then ask on [Discord](https://discord.gg/fbDbdJv9dX) or open an issue on [GitHub](https://github.com/darkgrade/darkgrade/issues), and include both.

@@ -3,35 +3,36 @@ title: "Focus"
 description: "Autofocus once, focus on a point in the frame, nudge manual focus, and the focus mode, area and subject detection settings."
 ---
 
-{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+{/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
 Focus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.
 
-| | |
+Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+
+| What | Does |
 | --- | --- |
-| [`autofocus`](#autofocus) | Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode) |
-| [`setFocusPoint`](#setfocuspoint) | Focuses on a point in the picture, 0–1 from the top-left |
-| [`resetFocusPoint`](#resetfocuspoint) | Back to the centre and the focus area and subject detection from before |
-| [`nudgeFocus`](#nudgefocus) | Moves manual focus a small, medium or large step nearer or farther |
-| [Focus mode](#focus-mode) | `getFocusMode` / `setFocusMode` |
-| [Focus area](#focus-area) | `getFocusArea` / `setFocusArea` |
-| [Subject detection](#subject-detection) | `getSubjectDetection` / `setSubjectDetection` |
-| [Detection subject](#detection-subject) | `getDetectionSubject` / `setDetectionSubject` |
-| [Eye selection](#eye-selection) | `getEyeSelection` / `setEyeSelection` |
-| [Continuous AF](#continuous-af) | `getContinuousAutofocus` / `setContinuousAutofocus` |
+| [Autofocus](#autofocus) | Focus once and say whether it locked. |
+| [Focus on a point](#focus-on-a-point) | Focus on a spot in the frame. |
+| [Reset the focus point](#reset-the-focus-point) | Put the focus point back in the centre. |
+| [Nudge manual focus](#nudge-manual-focus) | Step focus nearer or farther. |
+| [Focus mode](#focus-mode) | Single, continuous or manual focus. |
+| [Focus area](#focus-area) | Where in the frame autofocus looks. |
+| [Subject detection](#subject-detection) | Whether autofocus finds a subject itself. |
+| [Detection subject](#detection-subject) | What subject detection looks for. |
+| [Eye selection](#eye-selection) | Which eye to focus on. |
+| [Continuous AF](#continuous-af) | Canon: keep roughly in focus before the press. |
 
-<Tip>
-  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
-</Tip>
+Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
 
-## autofocus
+## Autofocus
 
-<span className="label-meta">camera_autofocus · darkgrade camera autofocus</span>
-
-Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode). Errors: CameraUnsupportedError, CameraRefusedError, CameraOutcomeUnknownError.
+Focuses once, using the camera's current focus area, and tells you whether focus locked.
 
 <CodeGroup>
 ```text Studio
+Click Autofocus under the picture,
+or press F.
+Or click the microphone and say:
 “Focus”
 ```
 
@@ -46,62 +47,78 @@ npx darkgrade camera autofocus
 ```
 
 ```typescript Slate
-// 'acquired', 'not-acquired' or 'unknown'
 const result = await camera.autofocus()
+// 'acquired', 'not-acquired' or 'unknown'
 ```
 </CodeGroup>
 
-#### Returns
+<Accordion title="What you get back">
 
-`FocusResult`
+One of `acquired` `not-acquired` `unknown`. `acquired`: the camera reported focus. `not-acquired`: it could not focus (low contrast, too dark, too close). `unknown`: the camera focused for a while but reports nothing either way, as Canon does, and Sony in movie mode.
+
+The CLI's `--json` and the MCP tools return the same value as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+
+</Accordion>
 
 Also called *focus*, *focus once*, *half press*, *half-press shutter*, *AF on*, *S1*.
 
-## setFocusPoint
+Slate reference: [`autofocus`](/slate/getting_started/camera#autofocus)
 
-<span className="label-meta">camera_set_focus_point · darkgrade camera set-focus-point</span>
+## Focus on a point
 
-Focuses on a point in the picture, 0–1 from the top-left. Where the focus area has no position (Sony Wide, Zone, Center, Canon Wide, Nikon Auto Area), Slate switches to a spot or single point; on Sony it also pauses subject detection so eye tracking does not pull focus back to a face. `resetFocusPoint` and `disconnect` put both back, also from a later Camera on the same body. An area chosen with a setter or on the camera since the point stays. `autofocus: false` only moves the point.
+Moves the focus point to a spot in the picture and focuses there. The spot is two numbers from 0 to 1: `0, 0` is the top-left corner and `1, 1` the bottom-right.
 
 <CodeGroup>
 ```text Studio
-“Focus on the middle of the frame”
+Click the picture where you
+want focus.
+Or click the microphone and say:
+“Focus on the background”
 ```
 
 ```text MCP
 Ask Claude: “Focus on the middle of the frame.”
 
-→ camera_set_focus_point {"x": 0.5, "y": 0.4}
+→ camera_set_focus_point {"x": 0.5, "y": 0.5}
 ```
 
 ```bash CLI
-npx darkgrade camera set-focus-point 0.5 0.4
+# Focuses there. The focus point and area go back
+# when the command ends.
+npx darkgrade camera set-focus-point 0.5 0.5
 ```
 
 ```typescript Slate
-await camera.setFocusPoint(0.5, 0.4)
+await camera.setFocusPoint(0.5, 0.5)
+
+// move the point without focusing
+await camera.setFocusPoint(0.3, 0.6, { autofocus: false })
 ```
 </CodeGroup>
 
-#### Parameters
+<Accordion title="Inputs">
 
-| Name | Description |
-| --- | --- |
-| `x` *required*<br/>`number` | 0 (left) to 1 (right) |
-| `y` *required*<br/>`number` | 0 (top) to 1 (bottom) |
-| `autofocus`<br/>`boolean` | autofocus |
+- **`x`** · a number · required<br/>From 0 (left) to 1 (right).
+- **`y`** · a number · required<br/>From 0 (top) to 1 (bottom).
+- **`autofocus`** · true or false · CLI `--[no-]autofocus`<br/>Default true: focus once at the point. False only moves the point.
+
+</Accordion>
+
+- Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony subject detection is paused so it does not pull focus back to a face.
+- [Reset the focus point](#reset-the-focus-point), or disconnecting, puts both back.
 
 Also called *focus position*, *tap to focus*, *touch focus*, *touch AF*, *move focus point*.
 
-## resetFocusPoint
+Slate reference: [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint)
 
-<span className="label-meta">camera_reset_focus_point · darkgrade camera reset-focus-point</span>
+## Reset the focus point
 
-Back to the centre and the focus area and subject detection from before. Never refused because of state.
+Puts the focus point back in the centre, and the focus area and subject detection back as they were before [Focus on a point](#focus-on-a-point) changed them.
 
 <CodeGroup>
 ```text Studio
-“Put the focus point back in the centre”
+Click the microphone and say:
+“Reset the focus point”
 ```
 
 ```text MCP
@@ -111,6 +128,8 @@ Ask Claude: “Put the focus point back in the centre.”
 ```
 
 ```bash CLI
+# Rarely needed here: set-focus-point puts the point back
+# when its command ends.
 npx darkgrade camera reset-focus-point
 ```
 
@@ -121,14 +140,15 @@ await camera.resetFocusPoint()
 
 Also called *centre focus point*, *center focus point*, *clear focus point*.
 
-## nudgeFocus
+Slate reference: [`resetFocusPoint`](/slate/getting_started/camera#resetfocuspoint)
 
-<span className="label-meta">camera_nudge_focus · darkgrade camera nudge-focus</span>
+## Nudge manual focus
 
-Moves manual focus a small, medium or large step nearer or farther. Resolves with `atLimit` true when the lens reached the end of its travel that way (a completed nudge, not an error).
+Moves manual focus one small, medium or large step nearer or farther.
 
 <CodeGroup>
 ```text Studio
+Click the microphone and say:
 “Focus a little closer”
 ```
 
@@ -143,44 +163,51 @@ npx darkgrade camera nudge-focus near small
 ```
 
 ```typescript Slate
-// { atLimit }
-const result = await camera.nudgeFocus('near', 'small')
+const nudge = await camera.nudgeFocus('near', 'small')
+// { atLimit: false }
 ```
 </CodeGroup>
 
-#### Parameters
+<Accordion title="Inputs">
 
-| Name | Description |
-| --- | --- |
-| `direction` *required*<br/>`near` `far` | direction |
-| `size` *required*<br/>`small` `medium` `large` | size |
+- **`direction`** · `near` `far` · required<br/>`near` moves focus towards the camera, `far` away from it.
+- **`size`** · `small` `medium` `large` · required<br/>How far to move.
 
-#### Returns
+</Accordion>
 
-`FocusNudge`
+<Accordion title="What you get back">
 
-| Field | Description |
-| --- | --- |
-| `atLimit`<br/>`boolean` | The lens stopped at the end of its focus travel that way: it moved less than the step, or not at all when it was already there. Another nudge the same way will not move it. |
+`FocusNudge` in Slate. The CLI's `--json` and the MCP tools return the same fields as JSON. [What a tool returns](/ai/results#what-a-tool-returns) has the details.
+
+- **`atLimit`** · `boolean`<br/>The lens stopped at the end of its focus travel that way: it moved less than the step, or not at all when it was already there. Another nudge the same way will not move it.
+
+</Accordion>
+
+- `atLimit` is true when the lens reached the end of its travel. That is not an error.
 
 Also called *manual focus*, *focus near*, *focus far*, *focus by step*.
 
+Slate reference: [`nudgeFocus`](/slate/getting_started/camera#nudgefocus)
+
 ## Focus mode
 
-<span className="label-meta">focusMode · camera_set_focus_mode · darkgrade camera set-focus-mode</span>
-
-Focus once and lock (AF-S), keep following (AF-C), or focus by hand (MF).
+How the camera focuses: once and lock (AF-S), keep following the subject (AF-C), or by hand (MF).
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Focus › Mode
+Or click the microphone and say:
 “Continuous autofocus”
 “What's the focus mode?”
 ```
 
 ```text MCP
 Ask Claude: “Continuous autofocus.”
-
 → camera_set_focus_mode {"value": "AF-C"}
+
+Ask Claude: “What's the focus mode?”
+→ camera_get_focus_mode {}
 ```
 
 ```bash CLI
@@ -189,34 +216,42 @@ npx darkgrade camera get-focus-mode
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const focusMode = await camera.setFocusMode('AF-C')
-console.log(await camera.getFocusMode())
+await camera.setFocusMode('AF-C')
+const focusMode = await camera.getFocusMode() // 'AF-C'
 ```
 </CodeGroup>
 
-**Values:** `'AF-S'` `'AF-C'` `'MF'`. `getCapabilities().controls.focusMode.allowedValues` lists what this camera offers now.
+**Values** `AF-S` `AF-C` `MF` and more.
 
-**Returns:** `FocusMode`.
+<Accordion title="All values (11)">
 
-Also called *focus mode*, *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*.
+`AF-S` `AF-C` `MF` `AF-F` `DMF` `AF-A` `AF-D` `Preset focus` `MF reverse` `AF` `AF macro`
+
+</Accordion>
+
+Also called *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*, *movie servo autofocus*.
+
+Slate reference: [Focus mode](/slate/reference/settings#focus-mode)
 
 ## Focus area
-
-<span className="label-meta">focusArea · camera_set_focus_area · darkgrade camera set-focus-area</span>
 
 Where in the frame autofocus looks: the whole frame, a zone, or a spot.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Focus › Area
+Or click the microphone and say:
 “Zone focus area”
 “Which focus area is it using?”
 ```
 
 ```text MCP
 Ask Claude: “Zone focus area.”
-
 → camera_set_focus_area {"value": "Zone"}
+
+Ask Claude: “Which focus area is it using?”
+→ camera_get_focus_area {}
 ```
 
 ```bash CLI
@@ -225,34 +260,36 @@ npx darkgrade camera get-focus-area
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const focusArea = await camera.setFocusArea('Zone')
-console.log(await camera.getFocusArea())
+await camera.setFocusArea('Zone')
+const focusArea = await camera.getFocusArea() // 'Zone'
 ```
 </CodeGroup>
 
-**Values:** `'Wide'` `'Zone'` `'Spot M'`. `getCapabilities().controls.focusArea.allowedValues` lists what this camera offers now.
+**Values** `Wide` `Zone` `Center` `Spot M` `Tracking` and more. The [settings reference](/slate/reference/settings#focus-area) lists all 57.
 
-**Returns:** `FocusArea`.
+Also called *AF area*, *AF method*, *AF-area mode*.
 
-Also called *focus area*, *AF area*, *AF method*, *AF-area mode*.
+Slate reference: [Focus area](/slate/reference/settings#focus-area)
 
 ## Subject detection
 
-<span className="label-meta">subjectDetection · camera_set_subject_detection · darkgrade camera set-subject-detection</span>
-
-Whether autofocus finds and tracks a subject on its own.
+Whether autofocus finds and follows a subject, such as a face or an eye, on its own.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Focus › Eye tracking
+Or click the microphone and say:
 “Turn on subject detection”
 “Is subject detection on?”
 ```
 
 ```text MCP
 Ask Claude: “Turn on subject detection.”
-
 → camera_set_subject_detection {"value": "On"}
+
+Ask Claude: “Is subject detection on?”
+→ camera_get_subject_detection {}
 ```
 
 ```bash CLI
@@ -261,34 +298,37 @@ npx darkgrade camera get-subject-detection
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const subjectDetection = await camera.setSubjectDetection('On')
-console.log(await camera.getSubjectDetection())
+await camera.setSubjectDetection('On')
+const subjectDetection = await camera.getSubjectDetection() // 'On'
 ```
 </CodeGroup>
 
-**Values:** `'On'` `'Off'`. `getCapabilities().controls.subjectDetection.allowedValues` lists what this camera offers now.
+**Values** `On` `Off`.
 
-**Returns:** `SubjectDetection`.
+Also called *subject recognition*, *eye tracking*, *eye AF*, *face detection*, *face and eye detection*.
 
-Also called *subject recognition*, *subjectRecognition*, *eye tracking*, *eye AF*, *face detection*, *subject detection*, *face and eye detection*.
+Slate reference: [Subject detection](/slate/reference/settings#subject-detection)
 
 ## Detection subject
-
-<span className="label-meta">detectionSubject · camera_set_detection_subject · darkgrade camera set-detection-subject</span>
 
 What subject detection looks for: people, animals, vehicles.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Focus › Subject
+(shown while Eye tracking is on)
+Or click the microphone and say:
 “Detect animals”
 “What is it detecting?”
 ```
 
 ```text MCP
 Ask Claude: “Detect animals.”
-
 → camera_set_detection_subject {"value": "Animals"}
+
+Ask Claude: “What is it detecting?”
+→ camera_get_detection_subject {}
 ```
 
 ```bash CLI
@@ -297,34 +337,43 @@ npx darkgrade camera get-detection-subject
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const detectionSubject = await camera.setDetectionSubject('Animals')
-console.log(await camera.getDetectionSubject())
+await camera.setDetectionSubject('Animals')
+const detectionSubject = await camera.getDetectionSubject() // 'Animals'
 ```
 </CodeGroup>
 
-**Values:** `'People'` `'Animals'` `'Vehicles'`. `getCapabilities().controls.detectionSubject.allowedValues` lists what this camera offers now.
+**Values** `People` `Animals` `Birds` `Vehicles` and more.
 
-**Returns:** `DetectionSubject`.
+<Accordion title="All values (9)">
 
-Also called *recognition target*, *recognitionTarget*, *subject to detect*, *detection subject*, *tracking object*.
+`People` `Animals` `Birds` `Vehicles` `Auto` `Planes` `Animals and birds` `Insects` `Cars and trains`
+
+</Accordion>
+
+Also called *recognition target*, *subject to detect*, *tracking object*.
+
+Slate reference: [Detection subject](/slate/reference/settings#detection-subject)
 
 ## Eye selection
 
-<span className="label-meta">eyeSelection · camera_set_eye_selection · darkgrade camera set-eye-selection</span>
-
-Which eye eye-detection focuses on.
+Which eye the camera focuses on when it detects a face.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Focus › Eye
+(shown while Eye tracking is on)
+Or click the microphone and say:
 “Focus on the left eye”
 “Which eye is it using?”
 ```
 
 ```text MCP
 Ask Claude: “Focus on the left eye.”
-
 → camera_set_eye_selection {"value": "Left"}
+
+Ask Claude: “Which eye is it using?”
+→ camera_get_eye_selection {}
 ```
 
 ```bash CLI
@@ -333,34 +382,40 @@ npx darkgrade camera get-eye-selection
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const eyeSelection = await camera.setEyeSelection('Left')
-console.log(await camera.getEyeSelection())
+await camera.setEyeSelection('Left')
+const eyeSelection = await camera.getEyeSelection() // 'Left'
 ```
 </CodeGroup>
 
-**Values:** `'Auto'` `'Left'` `'Right'`. `getCapabilities().controls.eyeSelection.allowedValues` lists what this camera offers now.
+**Values** `Auto` `Left` `Right` and more.
 
-**Returns:** `EyeSelection`.
+<Accordion title="All values (4)">
 
-Also called *eye select*, *eyeSelect*, *eye selection*, *eye detection*.
+`Auto` `Left` `Right` `Off`
+
+</Accordion>
+
+Also called *eye select*, *eye detection*.
+
+Slate reference: [Eye selection](/slate/reference/settings#eye-selection)
 
 ## Continuous AF
 
-<span className="label-meta">continuousAutofocus · camera_set_continuous_autofocus · darkgrade camera set-continuous-autofocus</span>
-
-Canon's Continuous AF: keeps the lens roughly focused before the press, then locks like One-Shot. Present only where the camera offers it.
+Canon's Continuous AF: the camera keeps the lens roughly in focus before you press, then locks focus as usual. Only cameras that have it list it.
 
 <CodeGroup>
 ```text Studio
+Click the microphone and say:
 “Turn on continuous AF”
 “Is continuous AF on?”
 ```
 
 ```text MCP
 Ask Claude: “Turn on continuous AF.”
-
 → camera_set_continuous_autofocus {"value": "On"}
+
+Ask Claude: “Is continuous AF on?”
+→ camera_get_continuous_autofocus {}
 ```
 
 ```bash CLI
@@ -369,14 +424,13 @@ npx darkgrade camera get-continuous-autofocus
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const continuousAutofocus = await camera.setContinuousAutofocus('On')
-console.log(await camera.getContinuousAutofocus())
+await camera.setContinuousAutofocus('On')
+const continuousAutofocus = await camera.getContinuousAutofocus() // 'On'
 ```
 </CodeGroup>
 
-**Values:** `'On'` `'Off'`. `getCapabilities().controls.continuousAutofocus.allowedValues` lists what this camera offers now.
+**Values** `On` `Off`.
 
-**Returns:** `ContinuousAutofocus`.
+Also called *continuous autofocus*, *Pre-AF*, *pre AF*.
 
-Also called *continuous AF*, *continuous autofocus*, *Pre-AF*, *pre AF*.
+Slate reference: [Continuous AF](/slate/reference/settings#continuous-af)

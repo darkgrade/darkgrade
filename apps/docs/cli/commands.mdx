@@ -1,151 +1,162 @@
 ---
 title: "Command reference"
 sidebarTitle: "Commands"
-description: "Every darkgrade camera command with its arguments and flags, grouped like the Functionality pages."
+description: "Every darkgrade command with its arguments and flags. Camera commands are grouped like the Functionality pages."
 eyebrow: "For hackers"
 ---
 
-{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+{/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-Every command is `npx darkgrade camera <command>`, except `npx darkgrade cameras`. Required inputs come in order; the rest are flags. Each links to its section in Functionality, with what it does and what it returns. Every command also takes `--json`, `--camera VID:PID` and the [global flags](/cli#every-command).
+Camera commands are `npx darkgrade camera <command>`: each opens the camera, does one thing and closes it. The camera tables below leave out the `npx darkgrade camera` in front; the other commands, from [Events](#events) on, are written in full after `npx darkgrade`. Required inputs come in order; the rest are flags.
+
+Every camera command also takes `--camera VID:PID`, to choose between several cameras, and `--json`, plus the [global flags](/cli#global-flags). `--duration` takes `10s`, `2m` or `1h`, from 1 second to 24 hours; a bare number is seconds. [Output and scripting](/cli/output) covers `--json`, `--output` and the commands that hold.
+
+On a Mac, if a command fails with an access or busy error, see [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open).
 
 ## Connection
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`cameras`](/functionality/connection#cameradiscover) |  | Enumerate USB PTP devices without opening a camera session |
-| [`connect`](/functionality/connection#connect) | `--[no-]observe-only` | Opens the camera: selects the attached body, its vendor driver and a session |
-| [`get-info`](/functionality/connection#getinfo) |  | What the body reports about itself: make, model, firmware and the connection type |
-| [`get-capabilities`](/functionality/connection#getcapabilities) |  | Every setting's current value and choices, which operations this camera supports right now (with the reason when not), and the lens and its focal length |
-| [`set-control`](/functionality/connection#setcontrol) | `<id>` `<value>` `--frames-per-second` | Sets any setting by id, after a fresh read of what the camera offers, and resolves to the value read back |
-| [`recover`](/functionality/connection#recover) | `--step-timeout-milliseconds` `--wait-for-device-milliseconds` `--[no-]allow-port-reset` | Software-only recovery for a camera that stopped answering: a fresh session, then a PTP Device Reset, then a USB port reset, each proven by GetDeviceInfo |
-| [`disconnect`](/functionality/connection#disconnect) |  | Closes the camera and puts it back the way it was |
+| Command | Does |
+| --- | --- |
+| `connect` | [Connect](/functionality/connection#connect). Open the camera.<br/>Flags: `--[no-]observe-only` |
+| `get-info` | [Camera info](/functionality/connection#camera-info). Make, model, firmware and connection. |
+| `get-capabilities` | [What the camera can do](/functionality/connection#what-the-camera-can-do). Every setting, its choices, and what works right now. |
+| `set-control` `<id>` `<value>` | [Set any setting](/functionality/connection#set-any-setting). Change a setting by its id.<br/>Flags: `--frames-per-second <number>` |
+| `recover` | [Recover a stuck camera](/functionality/connection#recover-a-stuck-camera). Bring back a camera that stopped answering.<br/>Flags: `--step-timeout-milliseconds <number>`, `--wait-for-device-milliseconds <number>`, `--[no-]allow-port-reset` |
+| `disconnect` | [Disconnect](/functionality/connection#disconnect). Close the camera and put it back as it was. |
+
+`connect` and `disconnect` exist to match Slate: every other command connects and disconnects by itself. To list cameras without opening one, use [`cameras`](#this-computer).
 
 ## Exposure
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`set-exposure-mode`](/functionality/exposure#exposure-mode) | `<value>` | Sets the exposure mode and returns the value read back |
-| [`get-exposure-mode`](/functionality/exposure#exposure-mode) |  | The current exposure mode |
-| [`set-shutter-speed`](/functionality/exposure#shutter-speed) | `<value>` | Sets the shutter speed and returns the value read back |
-| [`get-shutter-speed`](/functionality/exposure#shutter-speed) |  | The current shutter speed |
-| [`set-aperture`](/functionality/exposure#aperture) | `<value>` | Sets the aperture and returns the value read back |
-| [`get-aperture`](/functionality/exposure#aperture) |  | The current aperture |
-| [`set-iso`](/functionality/exposure#iso) | `<value>` | Sets the ISO and returns the value read back |
-| [`get-iso`](/functionality/exposure#iso) |  | The current ISO |
-| [`set-exposure-compensation`](/functionality/exposure#exposure-compensation) | `<value>` | Sets the exposure compensation and returns the value read back |
-| [`get-exposure-compensation`](/functionality/exposure#exposure-compensation) |  | The current exposure compensation |
-| [`set-metering-mode`](/functionality/exposure#metering) | `<value>` | Sets the metering and returns the value read back |
-| [`get-metering-mode`](/functionality/exposure#metering) |  | The current metering |
+| Command | Does |
+| --- | --- |
+| `get-exposure-mode`<br/>`set-exposure-mode` `<value>` | Read or set [Exposure mode](/functionality/exposure#exposure-mode). |
+| `get-shutter-speed`<br/>`set-shutter-speed` `<value>` | Read or set [Shutter speed](/functionality/exposure#shutter-speed). |
+| `get-aperture`<br/>`set-aperture` `<value>` | Read or set [Aperture](/functionality/exposure#aperture). |
+| `get-iso`<br/>`set-iso` `<value>` | Read or set [ISO](/functionality/exposure#iso). |
+| `get-exposure-compensation`<br/>`set-exposure-compensation` `<value>` | Read or set [Exposure compensation](/functionality/exposure#exposure-compensation). |
+| `get-metering-mode`<br/>`set-metering-mode` `<value>` | Read or set [Metering](/functionality/exposure#metering). |
 
 ## Focus
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`autofocus`](/functionality/focus#autofocus) |  | Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode) |
-| [`set-focus-point`](/functionality/focus#setfocuspoint) | `<x>` `<y>` `--[no-]autofocus` | Focuses on a point in the picture, 0–1 from the top-left |
-| [`reset-focus-point`](/functionality/focus#resetfocuspoint) |  | Back to the centre and the focus area and subject detection from before |
-| [`nudge-focus`](/functionality/focus#nudgefocus) | `<direction>` `<size>` | Moves manual focus a small, medium or large step nearer or farther |
-| [`set-focus-mode`](/functionality/focus#focus-mode) | `<value>` | Sets the focus mode and returns the value read back |
-| [`get-focus-mode`](/functionality/focus#focus-mode) |  | The current focus mode |
-| [`set-focus-area`](/functionality/focus#focus-area) | `<value>` | Sets the focus area and returns the value read back |
-| [`get-focus-area`](/functionality/focus#focus-area) |  | The current focus area |
-| [`set-subject-detection`](/functionality/focus#subject-detection) | `<value>` | Sets the subject detection and returns the value read back |
-| [`get-subject-detection`](/functionality/focus#subject-detection) |  | The current subject detection |
-| [`set-detection-subject`](/functionality/focus#detection-subject) | `<value>` | Sets the detection subject and returns the value read back |
-| [`get-detection-subject`](/functionality/focus#detection-subject) |  | The current detection subject |
-| [`set-eye-selection`](/functionality/focus#eye-selection) | `<value>` | Sets the eye selection and returns the value read back |
-| [`get-eye-selection`](/functionality/focus#eye-selection) |  | The current eye selection |
-| [`set-continuous-autofocus`](/functionality/focus#continuous-af) | `<value>` | Sets the continuous AF and returns the value read back |
-| [`get-continuous-autofocus`](/functionality/focus#continuous-af) |  | The current continuous AF |
+| Command | Does |
+| --- | --- |
+| `autofocus` | [Autofocus](/functionality/focus#autofocus). Focus once and say whether it locked. |
+| `set-focus-point` `<x>` `<y>` | [Focus on a point](/functionality/focus#focus-on-a-point). Focus on a spot in the frame.<br/>Flags: `--[no-]autofocus` |
+| `reset-focus-point` | [Reset the focus point](/functionality/focus#reset-the-focus-point). Put the focus point back in the centre. |
+| `nudge-focus` `<near\|far>` `<small\|medium\|large>` | [Nudge manual focus](/functionality/focus#nudge-manual-focus). Step focus nearer or farther. |
+| `get-focus-mode`<br/>`set-focus-mode` `<value>` | Read or set [Focus mode](/functionality/focus#focus-mode). |
+| `get-focus-area`<br/>`set-focus-area` `<value>` | Read or set [Focus area](/functionality/focus#focus-area). |
+| `get-subject-detection`<br/>`set-subject-detection` `<Off\|On>` | Read or set [Subject detection](/functionality/focus#subject-detection). |
+| `get-detection-subject`<br/>`set-detection-subject` `<value>` | Read or set [Detection subject](/functionality/focus#detection-subject). |
+| `get-eye-selection`<br/>`set-eye-selection` `<Auto\|Off\|Right\|Left>` | Read or set [Eye selection](/functionality/focus#eye-selection). |
+| `get-continuous-autofocus`<br/>`set-continuous-autofocus` `<Off\|On>` | Read or set [Continuous AF](/functionality/focus#continuous-af). |
 
 ## Zoom and stabilisation
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`zoom-to`](/functionality/zoom#zoomto) | `<focal-length-millimetres>` | Zooms to a focal length ("go to 35") and resolves to the focal length, in millimetres, where the lens landed, read back from the camera |
-| [`start-zoom`](/functionality/zoom#startzoom) | `<direction>` `<speed>` | Zooms until stopZoom, like holding a zoom rocker, and returns once the camera accepted the command |
-| [`stop-zoom`](/functionality/zoom#stopzoom) |  | Stops zooming |
-| [`set-digital-zoom`](/functionality/zoom#digital-zoom) | `<value>` | Sets the digital zoom and returns the value read back |
-| [`get-digital-zoom`](/functionality/zoom#digital-zoom) |  | The current digital zoom |
-| [`set-image-stabilization`](/functionality/zoom#image-stabilisation) | `<value>` | Sets the image stabilisation and returns the value read back |
-| [`get-image-stabilization`](/functionality/zoom#image-stabilisation) |  | The current image stabilisation |
+| Command | Does |
+| --- | --- |
+| `zoom-to` `<focal-length-millimetres>` | [Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length). Go to 35 mm, for example. |
+| `start-zoom` `<in\|out>` `<medium\|slow\|fast>` | [Start zooming](/functionality/zoom#start-zooming). Zoom in or out until stopped.<br/>Flags: `--duration <duration>` |
+| `stop-zoom` | [Stop zooming](/functionality/zoom#stop-zooming). Stop the zoom. |
+| `get-digital-zoom`<br/>`set-digital-zoom` `<value>` | Read or set [Digital zoom](/functionality/zoom#digital-zoom). |
+| `get-image-stabilization`<br/>`set-image-stabilization` `<value>` | Read or set [Image stabilisation](/functionality/zoom#image-stabilisation). |
 
 ## Photos
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`take-photo`](/functionality/photos#takephoto) | `--[no-]autofocus` `--destination` `--[no-]download` `--raw-compression` `--[no-]include-info` | Takes one photo and resolves only once the camera shows the new file: its media id, name and size, and for `destination: 'computer'` its bytes |
-| [`set-drive-mode`](/functionality/photos#drive-mode) | `<value>` | Sets the drive mode and returns the value read back |
-| [`get-drive-mode`](/functionality/photos#drive-mode) |  | The current drive mode |
-| [`set-shutter-type`](/functionality/photos#shutter-type) | `<value>` | Sets the shutter type and returns the value read back |
-| [`get-shutter-type`](/functionality/photos#shutter-type) |  | The current shutter type |
-| [`set-flash-mode`](/functionality/photos#flash) | `<value>` | Sets the flash and returns the value read back |
-| [`get-flash-mode`](/functionality/photos#flash) |  | The current flash |
-| [`set-photo-format`](/functionality/photos#photo-format) | `<value>` | Sets the photo format and returns the value read back |
-| [`get-photo-format`](/functionality/photos#photo-format) |  | The current photo format |
-| [`set-photo-size`](/functionality/photos#photo-size) | `<value>` | Sets the photo size and returns the value read back |
-| [`get-photo-size`](/functionality/photos#photo-size) |  | The current photo size |
-| [`set-aspect-ratio`](/functionality/photos#aspect-ratio) | `<value>` | Sets the aspect ratio and returns the value read back |
-| [`get-aspect-ratio`](/functionality/photos#aspect-ratio) |  | The current aspect ratio |
-| [`set-jpeg-quality`](/functionality/photos#jpeg-quality) | `<value>` | Sets the JPEG quality and returns the value read back |
-| [`get-jpeg-quality`](/functionality/photos#jpeg-quality) |  | The current JPEG quality |
-| [`set-raw-compression`](/functionality/photos#raw-compression) | `<value>` | Sets the RAW compression and returns the value read back |
-| [`get-raw-compression`](/functionality/photos#raw-compression) |  | The current RAW compression |
+| Command | Does |
+| --- | --- |
+| `take-photo` | [Take a photo](/functionality/photos#take-a-photo). Take one photo and get its file name.<br/>Flags: `--[no-]autofocus`, `--destination` (`card`, `computer`, `computerOnly`), `--[no-]download`, `--raw-compression` (`Compressed`, `Lossless`, `High efficiency★`, `High efficiency`), `--[no-]include-info`, `--output <path>` |
+| `get-drive-mode`<br/>`set-drive-mode` `<value>` | Read or set [Drive mode](/functionality/photos#drive-mode). |
+| `get-shutter-type`<br/>`set-shutter-type` `<value>` | Read or set [Shutter type](/functionality/photos#shutter-type). |
+| `get-flash-mode`<br/>`set-flash-mode` `<value>` | Read or set [Flash](/functionality/photos#flash). |
+| `get-photo-format`<br/>`set-photo-format` `<value>` | Read or set [Photo format](/functionality/photos#photo-format). |
+| `get-photo-size`<br/>`set-photo-size` `<value>` | Read or set [Photo size](/functionality/photos#photo-size). |
+| `get-aspect-ratio`<br/>`set-aspect-ratio` `<3:2\|16:9\|4:3\|1:1\|3:2 (APS-C crop)>` | Read or set [Aspect ratio](/functionality/photos#aspect-ratio). |
+| `get-jpeg-quality`<br/>`set-jpeg-quality` `<value>` | Read or set [JPEG quality](/functionality/photos#jpeg-quality). |
+| `get-raw-compression`<br/>`set-raw-compression` `<value>` | Read or set [RAW compression](/functionality/photos#raw-compression). |
 
 ## Live view
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`get-live-view-frame`](/functionality/live-view#getliveviewframe) | `--[no-]overlay` | The current picture as a JPEG, with the camera's focus frames (0–1 from the top-left) and, with `overlay`, the camera's on-screen info as a PNG to lay over it |
-| [`set-live-view-quality`](/functionality/live-view#live-view-quality) | `<value>` | Sets the live-view quality and returns the value read back |
-| [`get-live-view-quality`](/functionality/live-view#live-view-quality) |  | The current live-view quality |
+| Command | Does |
+| --- | --- |
+| `get-live-view-frame` | [Read a live-view frame](/functionality/live-view#read-a-live-view-frame). The current picture, as a JPEG.<br/>Flags: `--[no-]overlay`, `--output <path>` |
+| `get-live-view-quality`<br/>`set-live-view-quality` `<Medium\|Low\|High>` | Read or set [Live-view quality](/functionality/live-view#live-view-quality). |
 
 ## Video
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`start-recording`](/functionality/video#startrecording) |  | Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording |
-| [`stop-recording`](/functionality/video#stoprecording) |  | Stops, waits until a finished clip is on the card, puts the camera back, and resolves to the clip |
-| [`get-recording-state`](/functionality/video#getrecordingstate) |  | What the camera reports now: `idle`, `starting`, `recording`, `stopping` or `unknown` |
-| [`set-photo-video-mode`](/functionality/video#photo-video) | `<value>` | Sets the photo / video and returns the value read back |
-| [`get-photo-video-mode`](/functionality/video#photo-video) |  | The current photo / video |
-| [`set-video-format`](/functionality/video#video-format) | `<value>` | Sets the video format and returns the value read back |
-| [`get-video-format`](/functionality/video#video-format) |  | The current video format |
-| [`set-video-quality`](/functionality/video#video-quality) | `<value>` | Sets the video quality and returns the value read back |
-| [`get-video-quality`](/functionality/video#video-quality) |  | The current video quality |
-| [`set-frame-rate`](/functionality/video#frame-rate) | `<value>` | Sets the frame rate and returns the value read back |
-| [`get-frame-rate`](/functionality/video#frame-rate) |  | The current frame rate |
-| [`set-audio-recording`](/functionality/video#audio-recording) | `<value>` | Sets the audio recording and returns the value read back |
-| [`get-audio-recording`](/functionality/video#audio-recording) |  | The current audio recording |
-| [`set-audio-level`](/functionality/video#audio-level) | `<value>` | Sets the audio level and returns the value read back |
-| [`get-audio-level`](/functionality/video#audio-level) |  | The current audio level |
+| Command | Does |
+| --- | --- |
+| `start-recording` | [Start recording](/functionality/video#start-recording). Start a video recording.<br/>Flags: `--duration <duration>` |
+| `stop-recording` | [Stop recording](/functionality/video#stop-recording). Stop and get the finished clip. |
+| `get-recording-state` | [Recording state](/functionality/video#recording-state). Whether the camera is recording. |
+| `get-photo-video-mode`<br/>`set-photo-video-mode` `<photo\|video>` | Read or set [Photo / video](/functionality/video#photo--video). |
+| `get-video-format`<br/>`set-video-format` `<value>` | Read or set [Video format](/functionality/video#video-format). |
+| `get-video-quality`<br/>`set-video-quality` `<value>` | Read or set [Video quality](/functionality/video#video-quality). |
+| `get-frame-rate`<br/>`set-frame-rate` `<value>` | Read or set [Frame rate](/functionality/video#frame-rate). |
+| `get-audio-recording`<br/>`set-audio-recording` `<Off\|On\|On (manual level)>` | Read or set [Audio recording](/functionality/video#audio-recording). |
+| `get-audio-level`<br/>`set-audio-level` `<value>` | Read or set [Audio level](/functionality/video#audio-level). |
 
 ## Colour and look
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`set-white-balance`](/functionality/color#white-balance) | `<value>` | Sets the white balance and returns the value read back |
-| [`get-white-balance`](/functionality/color#white-balance) |  | The current white balance |
-| [`set-color-temperature`](/functionality/color#colour-temperature) | `<value>` | Sets the colour temperature and returns the value read back |
-| [`get-color-temperature`](/functionality/color#colour-temperature) |  | The current colour temperature |
-| [`set-picture-style`](/functionality/color#look) | `<value>` | Sets the look and returns the value read back |
-| [`get-picture-style`](/functionality/color#look) |  | The current look |
-| [`set-picture-profile`](/functionality/color#picture-profile) | `<value>` | Sets the picture profile and returns the value read back |
-| [`get-picture-profile`](/functionality/color#picture-profile) |  | The current picture profile |
+| Command | Does |
+| --- | --- |
+| `get-white-balance`<br/>`set-white-balance` `<value>` | Read or set [White balance](/functionality/color#white-balance). |
+| `get-color-temperature`<br/>`set-color-temperature` `<value>` | Read or set [Colour temperature](/functionality/color#colour-temperature). |
+| `get-picture-style`<br/>`set-picture-style` `<value>` | Read or set [Look](/functionality/color#look). |
+| `get-picture-profile`<br/>`set-picture-profile` `<value>` | Read or set [Picture profile](/functionality/color#picture-profile). |
 
 ## Card and files
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`get-card-status`](/functionality/media#getcardstatus) |  | Per card slot: free space, photos left and recording time left, as the camera reports them now |
-| [`list-media`](/functionality/media#listmedia) |  | Photos and clips on the card, newest first, with ids that survive a reconnect |
-| [`get-media-preview`](/functionality/media#getmediapreview) | `<id>` `--size` | A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers for it |
-| [`download-media`](/functionality/media#downloadmedia) | `<id>` | Copies a file off the card, with progress and cancel |
+| Command | Does |
+| --- | --- |
+| `get-card-status` | [Card space](/functionality/media#card-space). Free space, photos and recording time left. |
+| `list-media` | [List photos and clips](/functionality/media#list-photos-and-clips). The photos and clips on the card, newest first. |
+| `get-media-preview` `<id>` | [Preview a file](/functionality/media#preview-a-file). A small JPEG of a photo or clip.<br/>Flags: `--size` (`thumbnail`, `preview`), `--output <path>` |
+| `download-media` `<id>` | [Download a file](/functionality/media#download-a-file). Copy a photo or clip off the card.<br/>Flags: `--output <path>` |
 
 ## Battery and clock
 
-| Command | Inputs | Does |
-| --- | --- | --- |
-| [`get-battery`](/functionality/power#getbattery) |  | Level, minutes left, and whether the camera runs on battery, USB or DC power |
-| [`set-clock`](/functionality/power#setclock) | `--moment` | Sets the camera's date and time (default: now) and resolves once the camera confirms it |
+| Command | Does |
+| --- | --- |
+| `get-battery` | [Battery](/functionality/power#battery). Charge, minutes left and power source. |
+| `set-clock` | [Set the clock](/functionality/power#set-the-clock). Set the camera's date and time.<br/>Flags: `--moment <ISO 8601>` |
+
+## Events
+
+`camera watch` is a camera command too: it takes `--camera` and `--json`. [Events](/functionality/connection#events) shows the same on every product.
+
+| Command | Does |
+| --- | --- |
+| `camera watch` | Print a line each time a setting changes on the camera or a new photo or clip lands, until Ctrl-C or `--duration`. With `--json`, each line is `{"event", "at"}`. [More](/cli/output#watch-for-events)<br/>Flags: `--duration <duration>` |
+
+## This computer
+
+| Command | Does |
+| --- | --- |
+| `cameras` | List the cameras attached over USB. [More](/cli/install#list-cameras)<br/>Flags: `--json` |
+| `doctor` | Check this computer and any attached camera. [More](/cli/install#check-your-setup)<br/>Flags: `--json` |
+
+## Diagnostics sharing
+
+[Benchmark and sharing](/cli/telemetry) explains each of these.
+
+| Command | Does |
+| --- | --- |
+| `telemetry benchmark` | Run every check on the attached camera. [More](/cli/telemetry#benchmark-your-camera)<br/>Flags: `--camera <VID:PID>`, `--no-photo`, `--no-live-view`, `--json` |
+| `telemetry status` | Show the sharing preference. [More](/cli/telemetry#see-the-sharing-preference)<br/>Flags: `--email`, `--json` |
+| `telemetry opt-in` | Share diagnostics. [More](/cli/telemetry#turn-sharing-off-or-on) |
+| `telemetry opt-out` | Stop sharing diagnostics. [More](/cli/telemetry#turn-sharing-off-or-on) |
+| `telemetry delete` | Turn sharing off and delete what was shared. [More](/cli/telemetry#delete-what-was-shared)<br/>Flags: `-y`, `--yes` |
+| `telemetry whoami` | Print your diagnostic ID. [More](/cli/telemetry#your-diagnostic-id) |
+| `telemetry login` `<email>` | Link an email to your contributions. [More](/cli/telemetry#link-an-email) |
+| `telemetry logout` | Remove the linked email. [More](/cli/telemetry#link-an-email) |
+
+## Shell
+
+| Command | Does |
+| --- | --- |
+| `completions` `<bash\|zsh\|fish>` | Print a shell completion script. [More](/cli/install#tab-completion) |
+| `man` | Open the manual page. [More](/cli/install#the-manual-page) |
+| `help` `[command]` | Show help for a command. [More](/cli/install#get-help-in-the-terminal) |
+| `version` | Print the version. [More](/cli/install#run-or-install)<br/>Flags: `--json` |

@@ -1,20 +1,17 @@
 ---
-title: "Format"
-description: "PTP Format type definitions"
+title: "Format types"
+sidebarTitle: "Format"
+description: "The shape of an object format definition: a code, a name and a category."
+eyebrow: "For developers"
 ---
 
-# Format
+These are the TypeScript types in `ptp/types/format.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## FormatDefinition
 
-### Properties
-
 | Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **category** | `"non-image" | "audio" | "video" | "image" | "other"` | ✓ |
-
----
-
+| --- | --- | --- |
+| **code** | `number` | Yes |
+| **name** | `string` | Yes |
+| **description** | `string` | Yes |
+| **category** | `'non-image' \| 'audio' \| 'video' \| 'image' \| 'other'` | Yes |

@@ -1,40 +1,51 @@
 ---
-title: "Sony Responses"
+title: "Sony responses"
+sidebarTitle: "Sony"
+description: "Every Sony response code Slate defines, and what each one means."
+eyebrow: "For developers"
 ---
+
+The 6 response codes Sony cameras add to the [standard ones](/slate/ptp-reference/response-definitions). A [response code](/slate/ptp-reference#responses) ends every operation and says how it went.
+
+[`Camera`](/slate/getting_started/camera#errors) methods read these for you and throw one of Slate's errors when the camera refuses. [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) returns the code as `reply.code`.
+
+```typescript
+import { sonyResponseRegistry } from '@darkgrade/slate/protocol'
+
+sonyResponseRegistry.AuthenticationFailed.code // 0xa101
+```
+
+**Other responses** [Standard PTP](/slate/ptp-reference/response-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-response-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-response-definitions)
+
+| Response | Code | Description |
+| --- | --- | --- |
+| [AuthenticationFailed](#authenticationfailed-0xa101) | `0xa101` | Indicates that the major version of the connected host is less than that of the camera. It also indicates that authentication fails due to some other factor. |
+| [PasswordLengthOverMax](#passwordlengthovermax-0xa102) | `0xa102` | Indicates that the password length is over max. |
+| [PasswordIncludesInvalidCharacter](#passwordincludesinvalidcharacter-0xa103) | `0xa103` | Indicates that the password includes invalid character. |
+| [FeatureVersionInvalidValue](#featureversioninvalidvalue-0xa104) | `0xa104` | Indicates that the feature version is invalid value. |
+| [TemporaryStorageFull](#temporarystoragefull-0xa105) | `0xa105` | Indicates that the temporary storage is full. |
+| [CameraStatusError](#camerastatuserror-0xa106) | `0xa106` | Indicates that a camera status error occurred. |
 
 ## AuthenticationFailed (`0xa101`)
 
 Indicates that the major version of the connected host is less than that of the camera. It also indicates that authentication fails due to some other factor.
 
----
-
 ## PasswordLengthOverMax (`0xa102`)
 
 Indicates that the password length is over max.
-
----
 
 ## PasswordIncludesInvalidCharacter (`0xa103`)
 
 Indicates that the password includes invalid character.
 
----
-
 ## FeatureVersionInvalidValue (`0xa104`)
 
 Indicates that the feature version is invalid value.
-
----
 
 ## TemporaryStorageFull (`0xa105`)
 
 Indicates that the temporary storage is full.
 
----
-
 ## CameraStatusError (`0xa106`)
 
 Indicates that a camera status error occurred.
-
----
-

@@ -1,0 +1,71 @@
+---
+title: "Connect a camera"
+sidebarTitle: "Connect a camera"
+description: "Plug a Sony, Canon or Nikon camera into Studio over USB, get each brand ready, read the camera's status, and disconnect cleanly."
+eyebrow: "For creatives"
+---
+
+Studio connects to your camera by itself. Plug the camera into your Mac with a USB cable, switch it on, and Studio opens it, starts live view and reads its settings. You never press a Connect button in normal use.
+
+<Steps>
+  <Step title="Get the camera ready">
+    | Brand | Before you plug in |
+    | --- | --- |
+    | Sony | In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. |
+    | Canon | Nothing to set. Quit Canon's EOS Utility if it is open. On bodies with a photo/movie lever, put the lever at Photo to take photos. |
+    | Nikon | Nothing to set. Quit Nikon's NX Tether if it is open. The photo/movie switch on the body decides which of the two Studio can fully control. |
+
+    [Camera compatibility](/slate/getting_started/camera-compatibility) lists the models that work and what each brand supports.
+  </Step>
+  <Step title="Plug it in and switch it on">
+    Use a USB cable that carries data, straight into the Mac where you can. Studio shows **Connecting to camera…**, then the live picture.
+  </Step>
+  <Step title="Check the camera pill">
+    The pill at the top of the picture shows the camera's name once it is connected, with the lens, the battery and the space left on the card.
+  </Step>
+</Steps>
+
+Studio connects over USB. If you unplug the camera, Studio lets go of it; plug it back in and Studio connects again.
+
+## The camera pill
+
+The pill at the top of the picture is the camera's status at a glance. Click it for the details.
+
+| In the pill | What it tells you |
+| --- | --- |
+| Name | The camera's make and model. **No camera** when nothing is connected, **Connecting…** or **Reconnecting…** while Studio opens it. The dot beside it pulses while the camera records. |
+| Lens | The lens's name and its current focal length, when the camera reports them. |
+| Battery | The charge as a percentage, or a level such as *Low* when the camera gives no number. A plug icon means the camera runs on external power. |
+| Card | Space left on the card: gigabytes when the camera reports them, otherwise the number of shots left, or the recording time left in movie mode. |
+
+Clicking the pill opens these details:
+
+| Row | Shows |
+| --- | --- |
+| **Connection** | How the camera is connected: USB. |
+| **Battery**, **Time left** | The charge, and the camera's own estimate of the time it has left, when it gives one. |
+| **Card space**, **Photos left**, **Video left** | What still fits on the card. |
+| **Clock** | When Studio last set the camera's clock, for example *Set from this Mac at 2:41 PM*. |
+| **Live view** | **On** or **Paused**. |
+| **Recording** | **Yes**, **No**, or **Unconfirmed** when the camera has not confirmed a start or stop. |
+| **Show camera display** | A switch that draws the camera's own on-screen display over the picture. It appears only on cameras that can send it. See [Live view](/studio/live-view#the-cameras-own-display). |
+
+At the bottom is **Disconnect**, or **Connect** when no camera is connected.
+
+## The camera's clock
+
+Studio sets the camera's clock from your Mac when it connects, once an hour after that, and when your Mac wakes from sleep. Your files carry the right capture time without you setting it on the camera. The **Clock** row says when it was last set, or why it could not be.
+
+## Disconnect
+
+Unplug the camera, or click the camera pill and choose **Disconnect**. To connect again without replugging, click the pill and choose **Connect**.
+
+Quitting Studio lets go of the camera too. Studio waits for a transfer in progress to finish before it quits, so give it a moment.
+
+<Note>
+  Studio works with one camera at a time. With several cameras plugged in, it picks one of them, a Sony, Canon or Nikon first. Leave only the camera you want plugged in.
+</Note>
+
+## Camera not found?
+
+[Troubleshooting](/studio/troubleshooting#camera-not-found) walks through the usual causes: the camera's USB mode, the cable, and other apps holding the camera.

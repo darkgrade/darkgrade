@@ -60,7 +60,7 @@ export function Mermaid({ chart }: { chart: string }) {
     return (
         <div
             data-slot="mermaid"
-            className="not-typeset mt-5 mb-8 flex justify-center overflow-x-auto rounded-2xl border border-hair p-6 [&_.label]:font-sans [&_.label]:tracking-normal [&_.label]:normal-case [&_svg]:max-w-full"
+            className="not-typeset mt-5 mb-8 overflow-x-auto rounded-2xl border border-hair p-6 text-center [&_svg]:inline-block [&_svg]:min-w-[520px] [&_.label]:font-sans [&_.label]:tracking-normal [&_.label]:normal-case [&_svg]:max-w-full"
             dangerouslySetInnerHTML={{ __html: svg }}
         />
     )

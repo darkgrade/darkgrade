@@ -1,36 +1,33 @@
 ---
-title: "Operation"
-description: "PTP Operation type definitions"
+title: "Operation types"
+sidebarTitle: "Operation"
+description: "The shape of an operation definition: its code, data direction, data codec, and up to five parameters each way."
+eyebrow: "For developers"
 ---
 
-# Operation
-
-## DataDirection
-
-**Type:** `"none" | "in" | "out"`
-
----
+These are the TypeScript types in `ptp/types/operation.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## OperationDefinition
 
-### Properties
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| **code** | `number` | Yes |  |
+| **name** | `string` | Yes |  |
+| **description** | `string` | Yes |  |
+| **dataDirection** | `DataDirection` | Yes |  |
+| **dataOperationCode** | `number` | No | An additional data-container opcode used by this operation; transaction IDs still must match. |
+| **dataCodec** | `CodecDefinition<T>` | No |  |
+| **operationParameters** | `[ ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ]` | Yes |  |
+| **responseParameters** | `[ ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ]` | Yes |  |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **dataDirection** | `DataDirection` | ✓ |
-| **dataOperationCode** | `number` |  |
-| **dataCodec** | `CodecDefinition&lt;T&gt;` |  |
-| **operationParameters** | `[ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?]` | ✓ |
-| **responseParameters** | `[ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?, ParameterDefinition?]` | ✓ |
+## DataDirection
 
----
+```typescript
+type DataDirection = 'none' | 'in' | 'out'
+```
 
 ## OperationCode
 
-**Type:** `number`
-
----
-
+```typescript
+type OperationCode = number
+```

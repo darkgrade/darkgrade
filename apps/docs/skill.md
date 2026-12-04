@@ -1,264 +1,265 @@
 ---
 name: Darkgrade
-description: "Use when building TypeScript applications that control digital
-  cameras over USB or Wi-Fi: setting exposure, taking photos, recording video,
-  reading live view, managing files, or automating multi-camera rigs. Use when
-  an agent needs to operate a camera as an MCP tool or CLI command."
+description: "Use when someone wants to run a Sony, Canon or Nikon camera
+  from a computer over USB or Wi-Fi: change settings, focus, take photos, read
+  live view, record video or copy files off the card. Covers all four Darkgrade
+  products: Studio (Mac desktop app), the camera_ MCP tools for Claude and other
+  AI apps, the darkgrade CLI for scripts, and Slate (@darkgrade/slate), the
+  TypeScript library."
 metadata:
-  version: "1.0"
+  version: "2.0"
 ---
 
-# Darkgrade Slate
+# Darkgrade
 
-## Product summary
+Darkgrade runs real cameras from a computer: Sony, Canon and Nikon bodies over USB, or over Wi-Fi with PTP/IP on Canon and Nikon. It reads and changes settings, focuses, takes photos, reads live view, records video, and lists and copies the files on the card. It never deletes or modifies a file on the card.
 
-Darkgrade Slate is a TypeScript library for controlling digital cameras (Sony, Canon, Nikon, and other PTP-compatible models) over USB or PTP/IP Wi-Fi. It provides one unified API across all brands—`takePhoto()`, `setIso()`, `getLiveViewFrame()`, `startRecording()`, `listMedia()`—without requiring vendor SDKs. Every operation is also available as an MCP tool (`camera_take_photo`) and CLI command (`darkgrade camera take-photo`). The library is in alpha and not yet on npm; build from the repository or use the published `darkgrade` CLI command directly. Primary docs: https://darkgrade.com/docs/slate
+Docs: https://darkgrade.com/docs. Every page list: https://darkgrade.com/docs/llms.txt. Add `.md` to any page address for its markdown.
 
-**Key entry points:**
-- `@darkgrade/slate` – Camera class and types (Node.js only)
-- `@darkgrade/slate/controls` – Setting names and aliases (browser-safe)
-- `@darkgrade/slate/protocol` – Raw PTP access for advanced use
-- `npx darkgrade cameras` – List attached cameras
-- `npx darkgrade camera take-photo` – Take a photo from the terminal
+## Pick the product first
 
-## When to use
+There are four products. Each is written for one kind of person. Work out which one the person is before you answer, and stay in that product's terms.
 
-Reach for Slate when:
-- Building a tethered shooting app or UI that controls a camera from TypeScript
-- Automating camera workflows: timelapses, exposure bracketing, multi-camera rigs
-- Reading live view frames or recording video programmatically
-- Downloading photos or browsing card files from code
-- Integrating camera control into an AI agent (every operation is an MCP tool)
-- Connecting over Wi-Fi with PTP/IP instead of USB
-- You need one code path that works on Sony, Canon, and Nikon without vendor SDKs
+| Product | For | What it is | Start here |
+| --- | --- | --- | --- |
+| **Studio** | Creatives | The Mac desktop app: live picture, settings, shutter, record, card, voice | https://darkgrade.com/docs/studio |
+| **MCP** | AI directors | `camera_` tools that let Claude, Cursor or any MCP app run the camera | https://darkgrade.com/docs/ai |
+| **CLI** | Hackers | The `darkgrade` command for scripts, cron and home automations | https://darkgrade.com/docs/cli |
+| **Slate** | Developers | `@darkgrade/slate`, the TypeScript library with every control | https://darkgrade.com/docs/slate/getting_started/quickstart |
 
-Do not use Slate for:
-- Cameras that don't support PTP (check compatibility list first)
-- Batch processing of existing files (use ffmpeg or ImageMagick instead)
-- Controlling multiple cameras simultaneously without writing a loop (Slate is single-camera per instance)
+How to tell:
 
-## Quick reference
+- They talk about a Mac app, a window, a button, their voice, "my camera", a shoot: **Studio**. They are not technical.
+- They want Claude (or Cursor, an agent) to operate the camera for them: **MCP**.
+- They mention a terminal, a script, cron, a Raspberry Pi, Home Assistant, `jq`: **CLI**.
+- They write TypeScript or JavaScript, import a package, build an app or a rig: **Slate**.
+- You cannot tell and the answer differs by product: ask one short question.
 
-### Essential Camera API methods
+Rules that follow from it:
 
-| Task | Method | Returns |
+- **Never give a creative a terminal command, an environment variable or a config file.** Tell them what to click in Studio. If Studio cannot do it, say so and name the product that can.
+- Slate is the library. Studio, the MCP tools and the CLI all run on Slate, so do not describe "the library" as a fifth thing.
+- Never invent a method, tool, command, flag, setting or value. Look it up (the [Camera API](https://darkgrade.com/docs/slate/getting_started/camera), the [tool reference](https://darkgrade.com/docs/ai/tools), the [command reference](https://darkgrade.com/docs/cli/commands)) or read it from the camera with `getCapabilities`.
+
+## One vocabulary, four products
+
+Every camera operation has one name, and each product spells it its own way:
+
+| Slate method | MCP tool | CLI command |
 | --- | --- | --- |
-| Connect to camera | `await camera.connect()` | void |
-| Get camera info | `await camera.getInfo()` | `{ manufacturer, model, firmware, connection }` |
-| List capabilities | `await camera.getCapabilities()` | `{ controls, operations, lens }` |
-| Take a photo | `await camera.takePhoto()` | `{ mediaId, name, sizeBytes, data? }` |
-| Get live view | `await camera.getLiveViewFrame()` | `{ jpeg, focusFrames, overlay? }` |
-| Start recording | `await camera.startRecording()` | void |
-| Stop recording | `await camera.stopRecording()` | `{ mediaId, name }` |
-| List files on card | `await camera.listMedia()` | `MediaItem[]` (newest first) |
-| Download file | `await camera.downloadMedia(id)` | `Uint8Array` |
-| Get battery | `await camera.getBattery()` | `{ level, minutesLeft, source }` |
-| Disconnect | `await camera.disconnect()` | void |
+| `camera.takePhoto()` | `camera_take_photo` | `darkgrade camera take-photo` |
+| `camera.setIso('ISO 800')` | `camera_set_iso` with `value` | `darkgrade camera set-iso "ISO 800"` |
+| `camera.getCapabilities()` | `camera_get_capabilities` | `darkgrade camera get-capabilities` |
+| `Camera.discover()` | `camera_discover` | `darkgrade cameras` |
 
-### 30 typed settings (all have get/set methods)
+The rule: the method in camelCase, `camera_` plus snake_case for the tool, `darkgrade camera` plus kebab-case for the command. The one exception is `darkgrade cameras`. Inputs have the same names everywhere; on the CLI a required input is positional and an optional one is a flag (`--destination computer`, `--no-autofocus`).
 
-`shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposureCompensation`, `meteringMode`, `photoVideoMode`, `driveMode`, `whiteBalance`, `colorTemperature`, `pictureStyle`, `pictureProfile`, `focusMode`, `focusArea`, `subjectDetection`, `continuousAutofocus`, `detectionSubject`, `eyeSelection`, `photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`, `videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `digitalZoom`, `liveViewQuality`
+Three behaviours hold in every product:
 
-Example: `await camera.setIso('ISO 800')` → resolves to the value the camera read back.
+1. **Read capabilities before you write.** `getCapabilities` lists every setting with its `value`, `allowedValues`, `writable` and `enabled`, each operation with `supported` and a `reason` when it is not, and the lens. It reflects the camera's mode, lens and state right now, so read it again after switching between photo and video. A value that is not in `allowedValues` is refused before anything is sent.
+2. **A setter answers with what the camera read back**, not with what you sent.
+3. **A command is sent once and never resent.** If the result cannot be confirmed you are told so. Read the camera again (the card, the recording state, the setting) before deciding to retry. Never repeat a photo or a record command blindly.
 
-### Focus and zoom
+Values are Slate's spellings, the same on every brand: `'1/250'`, `'f/2.8'`, `'ISO 800'`, `'Manual'`, `'Daylight'`, `'AF-C'`. Colour temperature and audio level are numbers (`5600`). A brand's own word (picture control, creative look, drive, EV) is an alias for a setting, listed in the [vocabulary](https://darkgrade.com/docs/slate/getting_started/vocabulary).
 
-| Operation | Method | Notes |
-| --- | --- | --- |
-| Autofocus | `await camera.autofocus()` | Returns `'acquired'`, `'not-acquired'`, or `'unknown'` |
-| Set focus point | `await camera.setFocusPoint(x, y)` | x, y are 0–1 from top-left |
-| Reset focus point | `await camera.resetFocusPoint()` | Restores default focus area |
-| Manual focus step | `await camera.nudgeFocus('near' \| 'far', 'small' \| 'medium' \| 'large')` | Nikon only |
-| Zoom to focal length | `await camera.zoomTo(35)` | Returns where lens landed; Sony power-zoom only |
-| Start zoom | `await camera.startZoom('in' \| 'out', { speed })` | Holds zoom until `stopZoom()` |
+## Darkgrade Studio (for creatives)
 
-### CLI commands
+Studio is a Mac app for Apple silicon. Download it from https://darkgrade.com/download.
+
+- Plug in a Sony, Canon or Nikon camera over USB and switch it on. Studio connects by itself and shows the live picture. On a Sony, set USB Connection Mode to PC Remote on the camera first.
+- **Return** takes a photo. **F** focuses. Click the picture to focus there. Settings are in the sidebar.
+- Photos you take are saved to the **Darkgrade Studio** folder in Pictures, and stay on the camera's card.
+- Click the microphone and say what you want: "set ISO to 800", "take a photo", "a bit brighter", "undo that".
+- To let Claude or another AI app run the camera Studio has open: **Settings** (⌘,) → **Let AI apps control the camera**.
+
+Pages: [quickstart](https://darkgrade.com/docs/studio), [connect a camera](https://darkgrade.com/docs/studio/connect), [the window](https://darkgrade.com/docs/studio/window), [photos and video](https://darkgrade.com/docs/studio/shooting), [live view and scopes](https://darkgrade.com/docs/studio/live-view), [card and downloads](https://darkgrade.com/docs/studio/card), [voice](https://darkgrade.com/docs/studio/voice), [shortcuts](https://darkgrade.com/docs/studio/shortcuts), [let Claude direct Studio](https://darkgrade.com/docs/studio/claude).
+
+## Darkgrade MCP (for AI directors)
+
+The camera tools are served in one of two ways.
+
+**From Studio.** Turn on **Let AI apps control the camera** in Studio's Settings. Studio then serves MCP over HTTP at `http://127.0.0.1:7461/mcp`, to apps on the same Mac, for the camera it has open. Settings shows the address and the command for Claude Code:
 
 ```bash
-npx darkgrade cameras                    # List attached cameras
-npx darkgrade camera connect             # Open a camera session
-npx darkgrade camera get-info            # Print camera model, firmware
-npx darkgrade camera get-capabilities    # List all settings and operations
-npx darkgrade camera set-iso ISO\ 800    # Set ISO (shell-escaped)
-npx darkgrade camera take-photo          # Capture and save to current directory
-npx darkgrade camera get-live-view-frame # Save live view JPEG
-npx darkgrade camera list-media          # List files on card
-npx darkgrade camera download-media ID   # Download a file by ID
-npx darkgrade camera watch               # Stream events (settingsChanged, mediaAdded)
+claude mcp add --transport http darkgrade-studio http://127.0.0.1:7461/mcp
 ```
 
-### Error types
+Studio serves every `camera_` tool except `camera_discover`, `camera_connect`, `camera_disconnect` and `camera_recover` (Studio holds the connection itself), with no `camera` argument. It adds tools of its own: `adjust_exposure` (brighter or darker by stops), `adjust_color_temperature` (warmer or cooler), `undo_last_change`, `analyze_frame` (histogram, clipping, colour cast and sharpness of the live picture), `get_frame` (the live picture as an image), `set_live_view`, `set_studio_view`, `set_camera_display_overlay` and `get_shooting_guidance`.
 
-| Error | Meaning | Action |
-| --- | --- | --- |
-| `CameraUnsupportedError` | Camera can't do it now; check `getCapabilities()` | Nothing was sent; safe to retry |
-| `CameraRefusedError` | Camera said no or doesn't offer that value | Nothing changed; check allowed values |
-| `CameraOutcomeUnknownError` | Sent but not confirmed; never resent | Check state with a getter; photo/stop never repeat |
+**From your own process.** `createCameraMcpServer` from `@darkgrade/slate/runtime/mcp` serves the same `camera_` tools for a `CameraRuntime`, without Studio. Served this way every tool except `camera_discover` also takes `camera`, the identity the host gives the camera. See [serve the tools yourself](https://darkgrade.com/docs/ai/server).
 
-## Decision guidance
+When you are the agent holding these tools:
 
-### When to use USB vs PTP/IP
+- Call `camera_get_capabilities` first. Only values in a setting's `allowedValues` are accepted.
+- `camera_take_photo` and `camera_start_recording` write a new file to the card. Every `get`, `list` and `download` tool only reads, and is marked read-only so an AI app can run it without asking.
+- `camera_stop_recording` and `camera_stop_zoom` are always allowed and never wait behind other camera work.
+- An unconfirmed result is reported, never resent. Inspect the camera before retrying. A busy camera is not a reason to replug or power-cycle it.
+- A tool cannot be found by the word you expected? Each description lists the other words for it ("shoot", "release shutter").
 
-| Scenario | Use | Notes |
-| --- | --- | --- |
-| Camera plugged into computer | USB (default) | Faster, more reliable; no Wi-Fi setup needed |
-| Camera on Wi-Fi network | PTP/IP with `IPTransport` | Node.js only; camera must enable PTP/IP service; may need approval on screen |
-| Isolated network adapter | PTP/IP with `localAddress` binding | Prevents joining camera's AP from breaking your main route |
+Pages: [quickstart](https://darkgrade.com/docs/ai), [connect your AI app](https://darkgrade.com/docs/ai/clients), [what to ask](https://darkgrade.com/docs/ai/prompts), [tool reference](https://darkgrade.com/docs/ai/tools), [serve the tools yourself](https://darkgrade.com/docs/ai/server), [docs for coding agents](https://darkgrade.com/docs/ai/docs).
 
-### When to use `takePhoto` options
+## Darkgrade CLI (for hackers)
 
-| Option | Use when | Trade-off |
-| --- | --- | --- |
-| `destination: 'card'` (default) | You want the file on the card | Slower; photo must be downloaded separately |
-| `destination: 'computer'` | You need the bytes immediately | Photo is on both card and computer |
-| `destination: 'computerOnly'` | You don't want the card filled | Nikon/Sony only; photo not saved to card |
-| `autofocus: false` | You've already focused manually | Skips AF; faster shutter release |
-| `download: false` | You only care that it was taken | Fastest; no bytes transferred; card listing confirms it |
+`darkgrade` needs Node.js 22.18 or later. Run it with `npx darkgrade`, or `npm install -g darkgrade` and drop the `npx`.
 
-### When to use `getCapabilities()` vs checking the model
+```bash
+npx darkgrade doctor                          # is this computer and camera ready?
+npx darkgrade cameras                         # what is attached (opens nothing)
+npx darkgrade camera get-capabilities --json  # settings, choices, what works now
+npx darkgrade camera set-iso "ISO 800"        # prints the value read back
+npx darkgrade camera set-control iso "ISO 800"  # any setting by id or alias
+npx darkgrade camera set-focus-point 0.5 0.4  # 0-1 from the top-left
+npx darkgrade camera take-photo --destination computer --output photo.jpg
+npx darkgrade camera start-recording --duration 10s --json
+npx darkgrade camera list-media --json
+npx darkgrade camera download-media <id> --output clip.mp4
+npx darkgrade camera watch                    # a line per setting change or new file
+```
 
-| Approach | Use when | Why |
-| --- | --- | --- |
-| Read `getCapabilities()` | Building a UI or deciding what to do next | Capabilities depend on current mode, lens, firmware, and camera state |
-| Check camera model | Logging or debugging | Model name alone doesn't tell you what's available right now |
+- Each `darkgrade camera` command opens the attached camera, does one thing and closes it. `connect` and `disconnect` only open and close.
+- Every setting has `get-<setting>` and `set-<setting>` (`get-iso`, `set-white-balance`, `set-photo-video-mode`). `darkgrade help camera` lists them all.
+- `--json` prints one JSON document on standard output. Progress, warnings and errors go to standard error. A failed or unconfirmed command exits non-zero.
+- With several cameras attached, pick one with `--camera VID:PID` or `DARKGRADE_CAMERA=VID:PID`.
+- `start-recording` holds the foreground until Ctrl-C or `--duration`, then stops, waits for the finished clip and prints it. `start-zoom` holds the same way.
+- Global flags: `-q`/`--quiet`, `--no-color`, `--no-input`, `--no-progress`, `-h`/`--help`, `-V`/`--version`.
+- Also: `darkgrade completions bash|zsh|fish`, `darkgrade man`, `darkgrade help <command>`, and `darkgrade telemetry` (`benchmark`, `status`, `opt-in`, `opt-out`, `delete`, `whoami`, `login`, `logout`).
 
-## Workflow
+Pages: [quickstart](https://darkgrade.com/docs/cli), [install and setup](https://darkgrade.com/docs/cli/install), [scripts and automations](https://darkgrade.com/docs/cli/scripting), [output and exit codes](https://darkgrade.com/docs/cli/output), [benchmark and sharing](https://darkgrade.com/docs/cli/telemetry), [command reference](https://darkgrade.com/docs/cli/commands).
 
-### Typical task: Connect, set exposure, take a photo, download it
+## Darkgrade Slate (for developers)
 
-1. **Import and create a Camera instance:**
-   ```typescript
-   import { Camera } from '@darkgrade/slate'
-   const camera = new Camera()
-   ```
-
-2. **Connect to the camera:**
-   ```typescript
-   await camera.connect()
-   ```
-   Slate auto-discovers the one PTP camera on USB. If multiple cameras are attached, pass a USB filter: `new Camera({ device: { usb: { filters: [{ vendorId: VendorIDs.SONY }] } } })`
-
-3. **Check what the camera can do:**
-   ```typescript
-   const { controls, operations } = await camera.getCapabilities()
-   if (!controls.iso?.writable) throw new Error('ISO not writable')
-   if (!operations.takePhoto?.supported) throw new Error('Cannot take photos')
-   ```
-
-4. **Set exposure settings:**
-   ```typescript
-   await camera.setExposureMode('Manual')
-   await camera.setShutterSpeed('1/250')
-   await camera.setAperture('f/4')
-   await camera.setIso('ISO 800')
-   ```
-   Each setter resolves to the value the camera read back. If the camera doesn't offer a value, `CameraRefusedError` is thrown before anything is sent.
-
-5. **Take a photo:**
-   ```typescript
-   const photo = await camera.takePhoto({ destination: 'computer' })
-   console.log(photo.name, photo.data.byteLength)
-   ```
-
-6. **Handle errors:**
-   ```typescript
-   import { CameraRefusedError, CameraUnsupportedError } from '@darkgrade/slate'
-   try {
-       await camera.setWhiteBalance('Shade')
-   } catch (error) {
-       if (error instanceof CameraRefusedError) {
-           console.log('Not offered now:', error.message)
-       } else if (error instanceof CameraUnsupportedError) {
-           console.log('Camera cannot do this')
-       } else throw error
-   }
-   ```
-
-7. **Disconnect:**
-   ```typescript
-   await camera.disconnect()
-   ```
-   Restores the camera to its previous state (e.g., turns off keep-alive on Canon).
-
-### Typical task: Read live view in a loop
+`@darkgrade/slate` runs in Node.js 22.18 or later. It is not on npm yet: build the package from the repository and install the tarball, as [Install Slate](https://darkgrade.com/docs/slate/getting_started/installation) shows.
 
 ```typescript
-const camera = new Camera()
+import { Camera, CameraRefusedError } from '@darkgrade/slate'
+
+const camera = new Camera() // the one camera on USB
 await camera.connect()
 try {
-    for (let i = 0; i < 10; i++) {
-        const { jpeg, focusFrames } = await camera.getLiveViewFrame()
-        fs.writeFileSync(`frame-${i}.jpg`, jpeg)
-        console.log(`Frame ${i}: ${focusFrames.length} focus areas`)
+    const { controls, operations } = await camera.getCapabilities()
+    console.log(controls.iso?.value, controls.iso?.allowedValues)
+
+    await camera.setExposureMode('Manual')
+    await camera.setShutterSpeed('1/250')
+    console.log(await camera.setIso('ISO 800')) // the value read back
+
+    if (operations?.takePhoto?.supported) {
+        const photo = await camera.takePhoto({ destination: 'computer' })
+        console.log(photo.name, photo.data.byteLength)
     }
+} catch (error) {
+    if (error instanceof CameraRefusedError) console.log(error.message)
+    else throw error
 } finally {
-    await camera.disconnect()
+    await camera.disconnect() // puts the camera back the way it was
 }
 ```
 
-Each call waits for the camera's next frame, so the loop never outruns the camera.
+### Entry points
 
-### Typical task: Record video
+| Import | Use it for |
+| --- | --- |
+| `@darkgrade/slate` | `Camera`, its errors and types. Node.js only. |
+| `@darkgrade/slate/controls` | Setting ids, labels, aliases and value types, safe in a browser. |
+| `@darkgrade/slate/runtime` | `CameraRuntime`, `HttpCameraClient`: one process holds the camera and serves it to others. |
+| `@darkgrade/slate/runtime/mcp` | `createCameraMcpServer`: the `camera_` MCP tools. |
+| `@darkgrade/slate/protocol` | Raw PTP: `protocolSession(camera)`, `IPTransport`, `VendorIDs`. For experts; names can change. |
+| `@darkgrade/slate/cli` | `runDarkgradeCli`, the runner behind the `darkgrade` command. |
 
-```typescript
-await camera.startRecording()
-// ... wait or do other work ...
-const clip = await camera.stopRecording()
-console.log(`Recorded: ${clip.name} (${clip.mediaId})`)
-```
+### Camera operations
 
-`startRecording()` switches to video mode and resolves once recording starts. `stopRecording()` is always allowed and resolves to the finished clip.
+| Task | Method | Resolves to |
+| --- | --- | --- |
+| List attached cameras | `Camera.discover()` | `{ vendorId, productId, serialNumber?, manufacturer?, model? }[]` |
+| Open, close | `connect({ observeOnly? })`, `disconnect()` | `void` |
+| Identify | `getInfo()` | `{ manufacturer, model, firmware, serialNumber?, lensMount?, connection }` |
+| What it can do now | `getCapabilities()` | `{ controls, operations, lens?, … }` |
+| Any setting by id | `setControl(id, value)` | The setting's state (`value`, `allowedValues`, …), read back |
+| Focus once | `autofocus()` | `'acquired' \| 'not-acquired' \| 'unknown'` |
+| Focus on a point | `setFocusPoint(x, y, { autofocus? })`, `resetFocusPoint()` | `void`; x and y are 0–1 from the top-left |
+| Manual focus step | `nudgeFocus('near' \| 'far', 'small' \| 'medium' \| 'large')` | `{ atLimit }` |
+| Zoom to a focal length | `zoomTo(35)` | Millimetres where the lens landed |
+| Zoom like a rocker | `startZoom('in' \| 'out', { speed })`, `stopZoom()` | `void`; `speed` is `'slow' \| 'medium' \| 'fast'` and required |
+| Take a photo | `takePhoto(options?)` | `{ destination, mediaId?, name, sizeBytes, data?, info? }` |
+| Live view | `getLiveViewFrame({ overlay? })` | `{ jpeg, focusFrames, overlay? }` |
+| Record | `startRecording()`, `stopRecording()`, `getRecordingState()` | `void`; `{ mediaId, name, sizeBytes? }`; `'idle' \| 'starting' \| 'recording' \| 'stopping' \| 'unknown'` |
+| Card | `getCardStatus()`, `listMedia()` | Per slot: state, free space, photos and seconds left; files newest first |
+| Files | `getMediaPreview(id, 'thumbnail' \| 'preview')`, `downloadMedia(id, { onProgress?, signal? })` | `Uint8Array` |
+| Battery, clock | `getBattery()`, `setClock(date?)` | `{ percent?, level?, minutesRemaining?, powerSource, batteryPresent? }`; `void` |
+| Events | `on(event, handler)`, `off(event, handler?)` | `'settingsChanged'` and `'mediaAdded'` |
+| Recover a stuck camera | `recover(options?)` | A report of each software step; call `connect()` after |
+
+`takePhoto` options: `autofocus` (default `true`), `destination` (`'card'` by default; `'computer'` saves to the card and returns the bytes; `'computerOnly'` never saves to the card, so there is no `mediaId`), `download` (`false` keeps every byte on the camera; only with `'card'`), `rawCompression` (for this photo only), `includeInfo`. `getCapabilities().operations.takePhoto.options` says which the camera supports now.
+
+### The 33 settings
+
+Each has a typed getter and setter (`getIso()`, `setIso(value)`) and works with `setControl(id, value)`:
+
+`shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposureCompensation`, `meteringMode`, `photoVideoMode`, `driveMode`, `whiteBalance`, `colorTemperature`, `pictureStyle`, `pictureProfile`, `focusMode`, `focusArea`, `subjectDetection`, `continuousAutofocus`, `imageStabilization`, `audioLevel`, `shutterType`, `detectionSubject`, `eyeSelection`, `photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`, `videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `digitalZoom`, `liveViewQuality`
+
+A camera reports only the settings it has. Shutter speed also takes an angle with the real frame rate: `setShutterSpeed('180°', { framesPerSecond: 25 })`.
+
+### Errors
+
+| Error | Meaning | What to do |
+| --- | --- | --- |
+| `CameraUnsupportedError` | This camera cannot do it right now. Nothing was sent. | Read `getCapabilities()`; `operations[name].reason` says why. |
+| `CameraRefusedError` | The camera said no, or the value is not one it offers now. Nothing changed. | Pick a value from `allowedValues`, or change mode first. |
+| `CameraOutcomeUnknownError` | Sent, but the result could not be confirmed. Never resent. | Read the camera again before retrying. |
+| `CameraClipNotFoundError` | A `CameraOutcomeUnknownError`: recording stopped but no new clip appeared in time. | `listMedia()` later; any footage is still on the card. |
+
+Each carries `operation` (the method or setting id) and, when mapped from a protocol error, `cause`.
+
+Pages: [install](https://darkgrade.com/docs/slate/getting_started/installation), [quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart), [settings and values](https://darkgrade.com/docs/slate/getting_started/controls), [Wi-Fi with PTP/IP](https://darkgrade.com/docs/slate/getting_started/ptp-ip), [Camera API](https://darkgrade.com/docs/slate/getting_started/camera), [vocabulary](https://darkgrade.com/docs/slate/getting_started/vocabulary), [errors and recovery](https://darkgrade.com/docs/slate/guides/errors), [events](https://darkgrade.com/docs/slate/guides/events), [choose a camera](https://darkgrade.com/docs/slate/guides/multiple-cameras), [what is PTP?](https://darkgrade.com/docs/slate/getting_started/what-is-ptp), and the generated PTP reference under `/slate/ptp-reference/`.
+
+## For everyone: what a camera can do
+
+These pages show each job in Studio, MCP, the CLI and Slate side by side:
+
+| Topic | Page |
+| --- | --- |
+| Find a camera, connect, capabilities, recover | https://darkgrade.com/docs/functionality/connection |
+| Shutter speed, aperture, ISO, mode, compensation, metering | https://darkgrade.com/docs/functionality/exposure |
+| Autofocus, focus point, manual focus, focus settings | https://darkgrade.com/docs/functionality/focus |
+| Zoom and stabilisation | https://darkgrade.com/docs/functionality/zoom |
+| Taking photos, drive, flash, format, size, quality | https://darkgrade.com/docs/functionality/photos |
+| Live view | https://darkgrade.com/docs/functionality/live-view |
+| Recording video, format, quality, frame rate, sound | https://darkgrade.com/docs/functionality/video |
+| White balance, colour temperature, look, picture profile | https://darkgrade.com/docs/functionality/color |
+| Card status, listing, previews, downloads | https://darkgrade.com/docs/functionality/media |
+| Battery and clock | https://darkgrade.com/docs/functionality/power |
+
+Also: [introduction](https://darkgrade.com/docs/overview), [how it works](https://darkgrade.com/docs/overview/how-it-works), [camera compatibility](https://darkgrade.com/docs/slate/getting_started/camera-compatibility), [what you can build](https://darkgrade.com/docs/overview/use-cases).
 
 ## Common gotchas
 
-- **Only one program can hold the camera's USB session.** Close other apps (Photo Booth, Finder, Canon EOS Utility, Sony Imaging Edge) before connecting. On macOS, Studio kills `ptpcamerad` automatically; if a connection still fails, use the "Free camera" button.
+- **One program holds a camera's USB connection at a time.** Close the maker's utility (EOS Utility, Imaging Edge, NX Tether) and anything else using the camera. Studio, a `darkgrade` command and your own Slate process each open the camera themselves, so run one of them at a time on a given camera. An AI app that connects to Studio's MCP server shares Studio's connection.
+- **macOS claims a PTP camera when it is plugged in.** Studio handles this while it runs. In Slate, call `killMacCameraDaemons()` from `@darkgrade/slate/runtime` about once a second while you use the camera. `darkgrade doctor` says what is in the way.
+- **Sony needs USB Connection Mode set to PC Remote** (Remote Shooting on some bodies), not Mass Storage. Canon and Nikon usually need nothing.
+- **`autofocus()` can answer `'unknown'`** (Canon's timed hold, Sony in movie mode). Only `'acquired'` is confirmed focus.
+- **A photo is refused while the camera records.** Stop the recording first. `stopRecording` and `stopZoom` are always allowed.
+- **`startZoom` stops by itself after 10 seconds.** `zoomTo` needs a power-zoom lens that reports its focal length.
+- **Media ids survive a reconnect** while the file stays on the card.
+- **`Camera` and `IPTransport` are Node.js only.** In a browser, import `@darkgrade/slate/controls`, or talk to a `CameraRuntime` with `HttpCameraClient`.
+- **Wi-Fi is set up in Slate.** Canon and Nikon use PTP/IP through `IPTransport` from `@darkgrade/slate/protocol`; Sony does not speak PTP/IP and goes through its own SDK instead. Studio and the CLI connect over USB. See the [PTP/IP guide](https://darkgrade.com/docs/slate/getting_started/ptp-ip) for pairing and limits.
+- **Several cameras: one `Camera` each**, selected with a USB filter (`new Camera({ device: { usb: { filters: [{ vendorId, serialNumber }] } } })`). A filter must match exactly one camera.
+- **Diagnostics sharing is on by default** in Slate and the CLI. `darkgrade telemetry opt-out`, `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1` turn it off. What is collected: https://darkgrade.com/privacy.
 
-- **Put the camera in PC Remote mode first.** Sony: Setup → USB → USB Connection Mode → Remote Shoot (PC Remote). Canon and Nikon: usually automatic, but check your manual.
+## Checklist before you hand over code or instructions
 
-- **`getCapabilities()` reflects the current mode.** If you switch from photo to video mode, read it again. Settings available in one mode may not exist in another.
+- [ ] The answer is in the person's product: clicks for Studio, prompts and tools for MCP, commands for the CLI, TypeScript for Slate.
+- [ ] No terminal command, environment variable or config file was given to a creative.
+- [ ] Every method, tool, command, flag and value appears in the docs or in `getCapabilities`.
+- [ ] Capabilities are read before a write, and again after a mode change.
+- [ ] `disconnect()` runs in a `finally` block.
+- [ ] `takePhoto`, `startRecording` and `stopRecording` are never retried on `CameraOutcomeUnknownError` without reading the camera first.
+- [ ] `'unknown'` from `autofocus()` or `getRecordingState()` is not treated as success or idle.
 
-- **Settings resolve to what the camera read back, not what you sent.** If you set ISO to 800 but the camera only offers 400, 1600, 3200, it may round or refuse. Always check the return value or catch `CameraRefusedError`.
+## Use these docs as an agent
 
-- **`autofocus()` returns `'unknown'` on Sony in movie mode.** Only `'acquired'` means focus was confirmed. Don't treat `'unknown'` as success.
-
-- **Media IDs survive a reconnect.** You can disconnect, reconnect, and still download a file by its old ID. Slate never deletes or modifies the card.
-
-- **`takePhoto` is never sent twice.** If `CameraOutcomeUnknownError` is thrown, the photo may have been taken. Check the card or call `listMedia()` to confirm, don't retry.
-
-- **`stopRecording` is always allowed.** Even if `startRecording` failed or the camera is already idle, calling `stopRecording` won't error. It waits for the finished clip and puts the camera back.
-
-- **PTP/IP (Wi-Fi) is Node.js only.** The browser entry point `@darkgrade/slate/controls` is safe to import in a browser, but `Camera` and `IPTransport` require Node.
-
-- **Vendor-specific words are aliases only.** `'picture control'`, `'film simulation'`, and `'creative look'` all resolve to `pictureStyle`, but they don't make the operation available on a camera that doesn't support it. Use `getCapabilities()` to check.
-
-- **Shutter angle needs frame rate.** Converting between `'180°'` and duration requires the real frame rate: `await camera.setShutterSpeed('180°', { framesPerSecond: 25 })`.
-
-- **`nudgeFocus` is Nikon only.** Sony and Canon don't support manual focus steps; use `setFocusPoint()` instead.
-
-- **Telemetry is on by default.** Each call is recorded with a `callId` for debugging. Opt out with `npx darkgrade telemetry opt-out` or check the privacy policy.
-
-## Verification checklist
-
-Before submitting code that uses Slate:
-
-- [ ] Camera is in PC Remote mode (or equivalent for your brand)
-- [ ] No other app is holding the camera's USB session
-- [ ] `connect()` is called before any operation and `disconnect()` is called in a `finally` block
-- [ ] `getCapabilities()` is called to check if an operation is supported before using it
-- [ ] All three error types (`CameraUnsupportedError`, `CameraRefusedError`, `CameraOutcomeUnknownError`) are handled or allowed to propagate
-- [ ] Settings are checked against `allowedValues` or the setter is wrapped in a try-catch
-- [ ] `takePhoto` is not retried if `CameraOutcomeUnknownError` is thrown
-- [ ] Live view loop does not outrun the camera (each `getLiveViewFrame()` waits for the next frame)
-- [ ] Media IDs are used consistently across reconnects (not assumed to change)
-- [ ] For PTP/IP: camera has PTP/IP enabled and `IPTransport` is configured with the correct host and `localAddress`
-- [ ] For multi-camera: each camera has its own `Camera` instance and USB filter
-
-## Resources
-
-- **Comprehensive page listing:** https://darkgrade.com/docs/llms.txt
-- **Camera API reference:** https://darkgrade.com/docs/slate/getting_started/camera – Every method, option, and error type
-- **Camera compatibility:** https://darkgrade.com/docs/slate/getting_started/camera-compatibility – Which cameras work and what each brand supports
-- **Quickstart:** https://darkgrade.com/docs/slate/getting_started/quickstart – Connect, set exposure, take a photo in 10 lines
+- Page list: https://darkgrade.com/docs/llms.txt. Everything in one file: https://darkgrade.com/docs/llms-full.txt.
+- Any page as markdown: add `.md` (https://darkgrade.com/docs/functionality/photos.md).
+- The docs' own MCP server: `https://darkgrade.com/docs/mcp`, with `search_darkgrade` (search), `query_docs_filesystem_darkgrade` (read pages with `cat`, `head`, `rg`, `tree`; a page at `/cli/commands` is `/cli/commands.mdx`) and `submit_feedback` (report a page that is wrong or missing something). This is not the camera's MCP server.
 
 ---
 

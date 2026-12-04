@@ -1,29 +1,254 @@
 ---
-title: "PTP/IP over Wi-Fi"
-description: "Connect over the standard PTP/IP command and event channels instead of USB (Node.js)."
+title: "Wi-Fi with PTP/IP"
+sidebarTitle: "Wi-Fi with PTP/IP"
+eyebrow: "For developers"
+description: "Connect Slate to a Canon or Nikon camera over Wi-Fi or Ethernet with IPTransport, pair a Nikon, and know the limits."
 ---
 
-Control a camera without a cable. Slate can talk to a camera over Wi-Fi or Ethernet with PTP/IP, the network version of PTP. Bind the socket to a second network adapter so joining the camera's access point doesn't move your computer's normal route:
+Control a camera without a cable. Slate speaks PTP/IP, the network form of [PTP](/slate/getting_started/what-is-ptp), so the same `Camera` methods work over Wi-Fi or Ethernet as over USB.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
 import { IPTransport, VendorIDs } from '@darkgrade/slate/protocol'
 
-const host = '192.168.1.1' // camera address after Wi-Fi pairing
-const localAddress = '192.168.1.2' // address assigned to the isolated adapter
-const transport = new IPTransport({
-    address: host,
-    localAddress,
-    clientName: 'Darkgrade controller',
-})
+// The camera's address on the network.
+const transport = new IPTransport({ address: '192.168.1.1' })
 const camera = new Camera({ transport, vendorId: VendorIDs.CANON })
 
-await camera.connect({ device: { ip: { host, port: 15740, protocol: 'ptp/ip', localAddress } } })
-const { manufacturer, model, firmware, connection } = await camera.getInfo() // connection is 'ip'
-await camera.autofocus()
+try {
+    await camera.connect()
+    const { model, connection } = await camera.getInfo()
+    console.log(model, connection) // connection is 'ip'
+    await camera.setIso('ISO 800')
+} finally {
+    await camera.disconnect()
+}
+```
+
+## What works on each brand
+
+| Brand | Over a network | How you connect |
+| --- | --- | --- |
+| **Canon** | PTP/IP | `IPTransport` with `vendorId: VendorIDs.CANON`. |
+| **Nikon** | PTP/IP | [`connectNikonWifiCamera`](#nikon-discover-pair-and-connect) for a paired camera, or `IPTransport` with `vendorId: VendorIDs.NIKON`. |
+| **Sony** | Not PTP/IP. Sony's own Camera Remote SDK. | [`SonyWifiCamera`](#sony-uses-its-own-sdk) over a bridge program you install. |
+| **Other PTP cameras** | PTP/IP, standard operations only | `IPTransport` with no `vendorId`. |
+
+Support over Wi-Fi is partial on every brand, and USB is the complete path: see [Camera compatibility](/slate/getting_started/camera-compatibility#what-each-brand-supports). Only Slate opens a network camera: Studio, MCP through Studio and the `darkgrade` CLI connect over USB.
+
+<Note>
+`IPTransport` and the pairing helpers come from `@darkgrade/slate/protocol`, the [unsupported protocol entry](/slate/guides/protocol): it sits below the `Camera` API, and its names follow each brand's protocol and can change between releases. `IPTransport` uses `node:net`, so it runs in Node, not in a browser.
+</Note>
+
+## Connect
+
+<Steps>
+<Step title="Turn on network control on the camera">
+In the camera's network menu, choose the mode that lets a computer control it, and join the camera and the computer to one network (or join the computer to the camera's own access point). On a Nikon this is **Network → Connect to computer → Camera Control**, with a network profile created and enabled. Note the camera's IP address.
+</Step>
+<Step title="Create the transport">
+Pass the camera's address. Keep `clientName` the same on every run: the computer's identity (its GUID) is derived from it, and a camera remembers a paired computer by that identity.
+
+```typescript
+const transport = new IPTransport({
+    address: '192.168.1.1',
+    clientName: 'Edit bay controller',
+})
+```
+</Step>
+<Step title="Tell Slate the brand">
+Over USB, Slate reads the brand from the USB device. A network address carries none, so pass `vendorId`. Without it Slate uses standard PTP only, with no live view, video or brand settings.
+
+```typescript
+const camera = new Camera({
+    transport,
+    vendorId: VendorIDs.CANON,
+})
+await camera.connect()
+```
+</Step>
+<Step title="Approve the computer on the camera">
+The first time, the camera may ask you to confirm the connection on its screen. `connect()` waits up to `timeout` for it.
+</Step>
+</Steps>
+
+After `connect()`, use the camera as you would over USB: [settings](/slate/getting_started/controls), [photos](/functionality/photos#take-a-photo), [live view](/functionality/live-view), [video](/functionality/video) and [events](/slate/guides/events). Each works where the camera offers it over its network mode.
+
+## `IPTransport` options
+
+| Option | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `address` *required* | `string` | | The camera's IP address or host name. |
+| `port` | `number` | `15740` | The PTP/IP port. |
+| `localAddress` | `string` | chosen by the system | The local address to connect from. See [Keep your internet connection](#keep-your-internet-connection). |
+| `timeout` | `number` | `15000` | Milliseconds to open each connection, and for each transaction's replies. |
+| `clientName` | `string` | `'Darkgrade'` | The name the camera shows for this computer. |
+| `clientGuid` | `Uint8Array` | derived from `clientName` | The computer's 16-byte identity. Set it to control it yourself. |
+| `dataPacketSize` | `number` | `1048576` | The largest data packet sent to the camera, in bytes. |
+| `telemetryEvidence` | `'hardware' \| 'synthetic'` | `'hardware'`; `'synthetic'` for a loopback address | How [diagnostics](/slate/guides/telemetry) label this connection. |
+
+You can also give the address at connect time. It overrides the transport's:
+
+```typescript
+await camera.connect({
+    device: { ip: { host: '192.168.1.1', port: 15740 } },
+})
+```
+
+## Keep your internet connection
+
+Joining a camera's access point usually moves your computer's default route to a network with no internet. Use a second network adapter for the camera and bind the connection to it with `localAddress`:
+
+```typescript
+const transport = new IPTransport({
+    // The camera, on its own network.
+    address: '192.168.1.1',
+    // This computer's address on the adapter joined to it.
+    localAddress: '192.168.1.2',
+})
+```
+
+## Nikon: discover, pair and connect
+
+Nikon cameras announce themselves on the network and check a pairing code before they accept a computer. Slate has a helper for each step.
+
+<Steps>
+<Step title="Find the camera">
+`discoverNikonWifiCameras` listens once for Nikon cameras on the network of the address you give (2 seconds unless you pass `timeoutMilliseconds`, 100 to 10,000).
+
+```typescript
+import {
+    discoverNikonWifiCameras,
+} from '@darkgrade/slate/protocol'
+
+const found = await discoverNikonWifiCameras({
+    localAddress: '192.168.1.20', // this computer
+})
+// [{ host, port, serviceName, mode, usbProductId? }]
+```
+
+| `mode` | Meaning |
+| --- | --- |
+| `camera-control` | Ready for a paired computer to connect. |
+| `pairing-required` | Waiting to be paired. |
+| `image-transfer` | In a transfer mode, not camera control. |
+| `unsupported` | A mode Slate does not use. |
+
+Discovery finds an address. It does not prove the camera can be controlled, so `controlVerified` is always `false`.
+</Step>
+<Step title="Pair once">
+Generate a 16-byte GUID once and save it. Connect a fresh transport with it, without opening a camera, and call `pairNikonWifiProfile`. It reads the code from the camera and hands it to you; return `true` only when a person sees the same code on the camera's screen. Then confirm on the camera.
+
+```typescript
+import {
+    IPTransport,
+    pairNikonWifiProfile,
+} from '@darkgrade/slate/protocol'
+
+// Generate once, then save and reuse it.
+const clientGuid = crypto.getRandomValues(new Uint8Array(16))
+const transport = new IPTransport({
+    address: host,
+    port,
+    clientGuid,
+})
+await transport.connect()
+await pairNikonWifiProfile(transport, {
+    experimental: true,
+    confirmCode: async code =>
+        askPerson(`Does the camera show ${code}?`),
+})
+```
+
+Pairing closes the transport when it finishes, and the camera restarts its Wi-Fi. The person has 60 seconds unless you pass `confirmationTimeoutMilliseconds` (up to 300,000).
+</Step>
+<Step title="Connect">
+`connectNikonWifiCamera` opens the paired camera and checks it is the body you expect before it returns a `Camera`.
+
+```typescript
+import {
+    connectNikonWifiCamera,
+} from '@darkgrade/slate/protocol'
+
+const { camera, model } = await connectNikonWifiCamera({
+    address: host,
+    clientGuid, // the saved GUID
+    expectedSerialNumber: '6001234', // getInfo() over USB
+})
+await camera.takePhoto()
 await camera.disconnect()
 ```
 
-`IPTransport` opens PTP/IP's separate command and event connections and handles the protocol's framing and keep-alive pings. It is Node.js only. The camera must first turn on its PTP/IP service, and may ask you to approve the connection on its screen.
+It refuses when the address is not a Nikon, the serial number differs, or the camera does not report built-in Wi-Fi as its active connection. Optional: `port`, `localAddress`, `timeoutMilliseconds` (20,000 by default; 250 to 30,000).
+</Step>
+</Steps>
 
-Canon sessions keep the camera awake by themselves (`new Camera({ keepAlive: false })` turns this off). Nikon pairing and Wi-Fi discovery helpers are in `@darkgrade/slate/protocol`.
+<Warning>
+Pairing is experimental, which is why it requires `experimental: true`. Its protocol was observed on the Nikon ZR; the Z6 III is not validated. The helpers do not create a network profile or turn the camera's Wi-Fi on: do that in the camera's menu first.
+</Warning>
+
+`readNikonWirelessStatus(camera)` reads, over any open Nikon connection, whether the camera is on USB, Wi-Fi or Ethernet (`connectionPath.path`) and lists what to do next (`nextSteps`).
+
+## Sony uses its own SDK
+
+Sony cameras are controlled over Wi-Fi through Sony's Camera Remote SDK, not PTP/IP. Slate drives it through a bridge program built on that SDK, which you install yourself; Slate includes no SDK binaries. `SonyWifiCamera` then serves the same settings and operations it can under the same names.
+
+<Accordion title="Connect a Sony over Wi-Fi">
+
+```typescript
+import {
+    createSonySdkBridge,
+    SonyWifiCamera,
+} from '@darkgrade/slate/protocol'
+
+const bridge = await createSonySdkBridge({
+    executable: '/path/to/bridge',
+})
+const camera = new SonyWifiCamera(bridge)
+await camera.connect({
+    host: '192.168.1.1',
+    mac: '…', // the camera's MAC address
+    username: '…', // set on the camera
+    password: '…',
+    fingerprint: '…', // the camera's, which you trust
+})
+const { controls } = await camera.getCapabilities()
+```
+
+All five fields are required; the user name, password and fingerprint must be printable ASCII. An optional `model` names the camera model. `createSonySdkBridge` also takes `workingDirectory`, `environment`, `timeoutMilliseconds` and `startupTimeoutMilliseconds`.
+
+</Accordion>
+
+## Limits
+
+- **One camera per transport, one transaction at a time.** Slate queues your calls; don't share a transport between two `Camera` objects.
+- **`Camera.discover()` lists USB cameras only.** Over a network you supply the address (or use Nikon discovery).
+- **A failed transaction closes the connection.** After a timeout or a malformed packet, Slate closes both PTP/IP channels so a late reply can't be read as the answer to a later command. Call `connect()` again.
+- **Large downloads need a longer `timeout`.** The limit covers a whole transaction's replies, including the data.
+- **`recover()` has no USB reset to fall back on.** Its USB steps don't apply over a network.
+- **Canon sessions keep the camera awake by themselves.** `new Camera({ keepAlive: false })` turns that off.
+
+## Troubleshooting
+
+| Message | Cause and fix |
+| --- | --- |
+| `Timed out connecting to PTP/IP endpoint …` | The camera isn't reachable at that address and port. Check both are on one network, the camera's network control mode is on, and `localAddress` belongs to the right adapter. |
+| `PTP/IP transaction exceeded its time limit` | The camera took longer than `timeout`. Raise it, then connect again. |
+| `PTP/IP transport is not connected` | An earlier failure closed the connection. Call `connect()` again. |
+| `PTP/IP connection closed` | The camera ended the connection, often because it left its network mode or went to sleep. |
+| Settings and live view are missing | `vendorId` was not passed, so Slate is using standard PTP only. |
+
+<CardGroup cols={2}>
+<Card title="What is PTP?" icon="network" href="/slate/getting_started/what-is-ptp">
+Sessions, transactions and the data PTP/IP carries.
+</Card>
+<Card title="Camera API" icon="code" href="/slate/getting_started/camera">
+Every method you can call once connected.
+</Card>
+<Card title="Camera compatibility" icon="camera" href="/slate/getting_started/camera-compatibility">
+What each brand supports, by operation.
+</Card>
+<Card title="Vendor IDs" icon="hash" href="/slate/ptp-reference/vendor-ids">
+The ids `VendorIDs` holds.
+</Card>
+</CardGroup>

@@ -12,7 +12,20 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { Children, cloneElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
-import { Feature, Flow, FlowStep, Hero, Persona, Personas, Product, Products, Section, Spec, SpecItem } from './brand'
+import {
+    Button,
+    Feature,
+    Flow,
+    FlowStep,
+    Hero,
+    Persona,
+    Personas,
+    Product,
+    Products,
+    Section,
+    Spec,
+    SpecItem,
+} from './brand'
 import { CodeBlock } from './code-block'
 import { Mermaid } from './mermaid'
 import { CodeGroup, Tab, Tabs } from './tabs'
@@ -318,7 +331,7 @@ function Field(props: FieldProps) {
                 )}
                 {props.default !== undefined && (
                     <span className="rounded-md bg-gray-100/50 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/5 dark:text-gray-200">
-                        default:{String(props.default)}
+                        default: {String(props.default)}
                     </span>
                 )}
                 {props.required && (
@@ -444,6 +457,7 @@ export const mdxComponents = {
     Update,
     Icon: InlineIcon,
     Mermaid,
+    Button,
     Hero,
     Persona,
     Personas,

@@ -1,318 +1,371 @@
 ---
-title: "Canon Properties"
+title: "Canon properties"
+sidebarTitle: "Canon"
+description: "Every Canon device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+eyebrow: "For developers"
 ---
+
+The 51 device properties Slate defines for Canon cameras. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
+
+Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
+
+**Other properties** [Standard PTP](/slate/ptp-reference/property-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [Nikon format](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [Nikon shooting](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions)
+
+<Accordion title="All 51 properties">
+
+| Property | Code | Access | Description |
+| --- | --- | --- | --- |
+| [CanonAperture](#canonaperture-0xd101) | `0xd101` | Read, write | Canon Aperture (f-stop) |
+| [CanonShutterSpeed](#canonshutterspeed-0xd102) | `0xd102` | Read, write | Canon Shutter Speed |
+| [CanonIso](#canoniso-0xd103) | `0xd103` | Read, write | Canon ISO Sensitivity |
+| [CanonExpCompensation](#canonexpcompensation-0xd104) | `0xd104` | Read, write | Canon Exposure Compensation |
+| [CanonAutoExposureMode](#canonautoexposuremode-0xd105) | `0xd105` | Read, write | Canon Auto Exposure Mode |
+| [CanonDriveMode](#canondrivemode-0xd106) | `0xd106` | Read, write | Canon Drive Mode |
+| [CanonMeteringMode](#canonmeteringmode-0xd107) | `0xd107` | Read, write | Canon Metering Mode |
+| [CanonFocusMode](#canonfocusmode-0xd108) | `0xd108` | Read, write | Canon Focus Mode |
+| [CanonWhiteBalance](#canonwhitebalance-0xd109) | `0xd109` | Read, write | Canon White Balance |
+| [CanonColorTemperature](#canoncolortemperature-0xd10a) | `0xd10a` | Read, write | White-balance color temperature in kelvin. |
+| [CanonWhiteBalanceAdjustA](#canonwhitebalanceadjusta-0xd10b) | `0xd10b` | Read, write | Canon White Balance Adjust A |
+| [CanonWhiteBalanceAdjustB](#canonwhitebalanceadjustb-0xd10c) | `0xd10c` | Read, write | Canon White Balance Adjust B |
+| [CanonWhiteBalanceXA](#canonwhitebalancexa-0xd10d) | `0xd10d` | Read, write | Canon White Balance X A |
+| [CanonWhiteBalanceXB](#canonwhitebalancexb-0xd10e) | `0xd10e` | Read, write | Canon White Balance X B |
+| [CanonColorSpace](#canoncolorspace-0xd10f) | `0xd10f` | Read, write | Canon Color Space |
+| [CanonPictureStyle](#canonpicturestyle-0xd110) | `0xd110` | Read, write | Canon Picture Style |
+| [CanonAutoPowerOff](#canonautopoweroff-0xd114) | `0xd114` | Read, write | Canon Auto Power Off |
+| [CanonModelId](#canonmodelid-0xd116) | `0xd116` | Read | Canon Model ID |
+| [CanonAvailableShots](#canonavailableshots-0xd11b) | `0xd11b` | Read | Canon Available Shots |
+| [CanonCaptureDestination](#canoncapturedestination-0xd11c) | `0xd11c` | Read, write | Capture storage target (camera-advertised card values or host memory). |
+| [CanonImageFormat](#canonimageformat-0xd120) | `0xd120` | Read, write | Canon still-image recording format |
+| [CanonImageFormatSd](#canonimageformatsd-0xd122) | `0xd122` | Read, write | Canon still-image recording format for the SD card |
+| [CanonEyeDetection](#canoneyedetection-0xd12c) | `0xd12c` | Read, write | Eye detection |
+| [CanonAeModeDial](#canonaemodedial-0xd138) | `0xd138` | Read | Canon AE Mode Dial |
+| [CanonNetworkServerRegion](#canonnetworkserverregion-0xd14a) | `0xd14a` | Read | Canon network server region |
+| [CanonPictureStyleExStandard](#canonpicturestyleexstandard-0xd157) | `0xd157` | Read, write | Canon Picture Style Ex Standard |
+| [CanonNetworkCommunicationMode](#canonnetworkcommunicationmode-0xd175) | `0xd175` | Read, write | Canon network communication mode |
+| [CanonMovieServoAutofocus](#canonmovieservoautofocus-0xd179) | `0xd179` | Read, write | Canon Movie Servo AF |
+| [CanonUtcTime](#canonutctime-0xd17c) | `0xd17c` | Read, write | Canon clock, seconds since 1970 UTC |
+| [CanonMultiAspect](#canonmultiaspect-0xd194) | `0xd194` | Read, write | Still crop/aspect ratio |
+| [CanonMovieSoundRecording](#canonmoviesoundrecording-0xd195) | `0xd195` | Read, write | Sound recorded in the camera movie |
+| [CanonWftStatus](#canonwftstatus-0xd1a3) | `0xd1a3` | Read | Canon wireless file transmitter status |
+| [CanonLiveViewMode](#canonliveviewmode-0xd1b0) | `0xd1b0` | Read, write | Set live view mode. |
+| [CanonExposureSimMode](#canonexposuresimmode-0xd1b7) | `0xd1b7` | Read, write | Canon Exposure Simulation Mode |
+| [CanonRecordStatus](#canonrecordstatus-0xd1b8) | `0xd1b8` | Read, write | Movie Record command and status: 4 records to the card, 0 stops. |
+| [CanonLiveViewAutofocusMode](#canonliveviewautofocusmode-0xd1ba) | `0xd1ba` | Read, write | Live-view AF area/system (EDSDK Evf_AFMode). |
+| [CanonMovieSize](#canonmoviesize-0xd1bb) | `0xd1bb` | Read, write | Canon movie recording size/format (camera-specific raw value) |
+| [CanonLvViewTypeSelect](#canonlvviewtypeselect-0xd1bc) | `0xd1bc` | Read, write | Canon Live View Type Select |
+| [CanonFlashChargingState](#canonflashchargingstate-0xd1c0) | `0xd1c0` | Read | Canon Flash Charging State |
+| [CanonAloMode](#canonalomode-0xd1c1) | `0xd1c1` | Read, write | Canon ALO Mode |
+| [CanonOneShotRawOn](#canononeshotrawon-0xd1c3) | `0xd1c3` | Read, write | Canon One Shot RAW On |
+| [CanonContinuousAutofocus](#canoncontinuousautofocus-0xd1c9) | `0xd1c9` | Read, write | Canon continuous autofocus mode |
+| [CanonMovieFormat](#canonmovieformat-0xd1cd) | `0xd1cd` | Read, write | Canon movie resolution, frame rate, container, and compression |
+| [CanonBrightness](#canonbrightness-0xd1d5) | `0xd1d5` | Read, write | Canon Brightness |
+| [CanonAeb](#canonaeb-0xd1d9) | `0xd1d9` | Read, write | Canon Auto Exposure Bracketing |
+| [CanonShutterType](#canonshuttertype-0xd21a) | `0xd21a` | Read, write | Shutter mode |
+| [CanonSubjectToDetect](#canonsubjecttodetect-0xd229) | `0xd229` | Read, write | Subject to detect |
+| [CanonDigitalZoom](#canondigitalzoom-0xd243) | `0xd243` | Read, write | Digital zoom (teleconverter) |
+| [CanonMovieRecVolumeIntMic](#canonmovierecvolumeintmic-0xd25e) | `0xd25e` | Read, write | Built-in microphone recording level, 0 to 63 |
+| [CanonLensIsSetting](#canonlensissetting-0xd295) | `0xd295` | Read, write | Lens image stabiliser |
+| [CanonMovieRecord](#canonmovierecord-0xd29e) | `0xd29e` | Read, write | Canon movie frame size, frame rate, container and compression (EOS R) |
+
+</Accordion>
 
 ## CanonAperture (`0xd101`)
 
-Canon Aperture (f-stop)
+Canon Aperture (f-stop).
 
-**Access:** GetSet
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`aperture`](/functionality/exposure#aperture) setting
 
-**Codec Type:** Enum Codec
+<Accordion title="Values (56)">
 
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | auto | Implicit Auto |
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | auto | Implicit Auto |
 | `0xffff` | auto | Auto |
-| `0xb0` | auto | Auto |
-| `0x8` | f/1 | f/1.0 |
-| `0xb` | f/1.1 | f/1.1 |
-| `0xc` | f/1.2 | f/1.2 |
-| `0xd` | f/1.2 | f/1.2 (1/3) |
-| `0x10` | f/1.4 | f/1.4 |
-| `0x13` | f/1.6 | f/1.6 |
-| `0x14` | f/1.8 | f/1.8 |
-| `0x15` | f/1.8 | f/1.8 (1/3) |
-| `0x18` | f/2 | f/2.0 |
-| `0x1b` | f/2.2 | f/2.2 |
-| `0x1c` | f/2.5 | f/2.5 |
-| `0x1d` | f/2.5 | f/2.5 (1/3) |
-| `0x20` | f/2.8 | f/2.8 |
-| `0x23` | f/3.2 | f/3.2 |
-| `0x24` | f/3.5 | f/3.5 |
-| `0x25` | f/3.5 | f/3.5 (1/3) |
-| `0x28` | f/4 | f/4.0 |
-| `0x2b` | f/4.5 | f/4.5 |
-| `0x2c` | f/4.5 | f/4.5 |
-| `0x2d` | f/5.0 | f/5.0 |
-| `0x30` | f/5.6 | f/5.6 |
-| `0x33` | f/6.3 | f/6.3 |
-| `0x34` | f/6.7 | f/6.7 |
-| `0x35` | f/7.1 | f/7.1 |
-| `0x38` | f/8 | f/8.0 |
-| `0x3b` | f/9 | f/9.0 |
-| `0x3c` | f/9.5 | f/9.5 |
-| `0x3d` | f/10 | f/10 |
-| `0x40` | f/11 | f/11 |
-| `0x43` | f/13 | f/13 |
-| `0x44` | f/13 | f/13 (1/3) |
-| `0x45` | f/14 | f/14 |
-| `0x48` | f/16 | f/16 |
-| `0x4b` | f/18 | f/18 |
-| `0x4c` | f/19 | f/19 |
-| `0x4d` | f/20 | f/20 |
-| `0x50` | f/22 | f/22 |
-| `0x53` | f/25 | f/25 |
-| `0x54` | f/27 | f/27 |
-| `0x55` | f/29 | f/29 |
-| `0x58` | f/32 | f/32 |
-| `0x5b` | f/36 | f/36 |
-| `0x5c` | f/38 | f/38 |
-| `0x5d` | f/40 | f/40 |
-| `0x60` | f/45 | f/45 |
-| `0x63` | f/51 | f/51 |
-| `0x64` | f/54 | f/54 |
-| `0x65` | f/57 | f/57 |
-| `0x68` | f/64 | f/64 |
-| `0x6b` | f/72 | f/72 |
-| `0x6c` | f/76 | f/76 |
-| `0x6d` | f/81 | f/81 |
-| `0x70` | f/91 | f/91 |
+| `0x00b0` | auto | Auto |
+| `0x0008` | f/1 | f/1.0 |
+| `0x000b` | f/1.1 | f/1.1 |
+| `0x000c` | f/1.2 | f/1.2 |
+| `0x000d` | f/1.2 | f/1.2 (1/3) |
+| `0x0010` | f/1.4 | f/1.4 |
+| `0x0013` | f/1.6 | f/1.6 |
+| `0x0014` | f/1.8 | f/1.8 |
+| `0x0015` | f/1.8 | f/1.8 (1/3) |
+| `0x0018` | f/2 | f/2.0 |
+| `0x001b` | f/2.2 | f/2.2 |
+| `0x001c` | f/2.5 | f/2.5 |
+| `0x001d` | f/2.5 | f/2.5 (1/3) |
+| `0x0020` | f/2.8 | f/2.8 |
+| `0x0023` | f/3.2 | f/3.2 |
+| `0x0024` | f/3.5 | f/3.5 |
+| `0x0025` | f/3.5 | f/3.5 (1/3) |
+| `0x0028` | f/4 | f/4.0 |
+| `0x002b` | f/4.5 | f/4.5 |
+| `0x002c` | f/4.5 | f/4.5 |
+| `0x002d` | f/5.0 | f/5.0 |
+| `0x0030` | f/5.6 | f/5.6 |
+| `0x0033` | f/6.3 | f/6.3 |
+| `0x0034` | f/6.7 | f/6.7 |
+| `0x0035` | f/7.1 | f/7.1 |
+| `0x0038` | f/8 | f/8.0 |
+| `0x003b` | f/9 | f/9.0 |
+| `0x003c` | f/9.5 | f/9.5 |
+| `0x003d` | f/10 | f/10 |
+| `0x0040` | f/11 | f/11 |
+| `0x0043` | f/13 | f/13 |
+| `0x0044` | f/13 | f/13 (1/3) |
+| `0x0045` | f/14 | f/14 |
+| `0x0048` | f/16 | f/16 |
+| `0x004b` | f/18 | f/18 |
+| `0x004c` | f/19 | f/19 |
+| `0x004d` | f/20 | f/20 |
+| `0x0050` | f/22 | f/22 |
+| `0x0053` | f/25 | f/25 |
+| `0x0054` | f/27 | f/27 |
+| `0x0055` | f/29 | f/29 |
+| `0x0058` | f/32 | f/32 |
+| `0x005b` | f/36 | f/36 |
+| `0x005c` | f/38 | f/38 |
+| `0x005d` | f/40 | f/40 |
+| `0x0060` | f/45 | f/45 |
+| `0x0063` | f/51 | f/51 |
+| `0x0064` | f/54 | f/54 |
+| `0x0065` | f/57 | f/57 |
+| `0x0068` | f/64 | f/64 |
+| `0x006b` | f/72 | f/72 |
+| `0x006c` | f/76 | f/76 |
+| `0x006d` | f/81 | f/81 |
+| `0x0070` | f/91 | f/91 |
 
----
+</Accordion>
 
 ## CanonShutterSpeed (`0xd102`)
 
-Canon Shutter Speed
+Canon Shutter Speed.
 
-**Access:** GetSet
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`shutterSpeed`](/functionality/exposure#shutter-speed) setting
 
-**Codec Type:** Enum Codec
+<Accordion title="Values (77)">
 
-### Valid Values
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | auto | Auto |
+| `0x0004` | bulb | Bulb |
+| `0x000c` | bulb | Bulb |
+| `0x0010` | 30 | 30" |
+| `0x0013` | 25 | 25" |
+| `0x0014` | 20.3 | 20.3" (+1/3) |
+| `0x0015` | 20 | 20" |
+| `0x0018` | 15 | 15" |
+| `0x001b` | 13 | 13" |
+| `0x001c` | 10 | 10" |
+| `0x001d` | 10.3 | 10.4" |
+| `0x0020` | 8 | 8" |
+| `0x0023` | 6.3 | 6.3" (+1/3) |
+| `0x0024` | 6 | 6" |
+| `0x0025` | 5 | 5" |
+| `0x0028` | 4 | 4" |
+| `0x002b` | 3.2 | 3.2" |
+| `0x002c` | 3 | 3" |
+| `0x002d` | 2.5 | 2.5" |
+| `0x0030` | 2 | 2" |
+| `0x0033` | 1.6 | 1.6" |
+| `0x0034` | 1.5 | 1.5" |
+| `0x0035` | 1.3 | 1.3" |
+| `0x0038` | 1 | 1" |
+| `0x003b` | 0.8 | 0.8" |
+| `0x003c` | 0.7 | 0.7" |
+| `0x003d` | 0.6 | 0.6" |
+| `0x0040` | 0.5 | 0.5" |
+| `0x0043` | 0.4 | 0.4" |
+| `0x0044` | 0.3 | 0.3" |
+| `0x0045` | 0.3 | 0.3" (1/3) |
+| `0x0048` | 1/4 | 1/4 |
+| `0x004b` | 1/5 | 1/5 |
+| `0x004c` | 1/6 | 1/6 |
+| `0x004d` | 1/6 | 1/6 (1/3) |
+| `0x0050` | 1/8 | 1/8 |
+| `0x0053` | 1/10 | 1/10 (1/3) |
+| `0x0054` | 1/10 | 1/10 |
+| `0x0055` | 1/13 | 1/13 |
+| `0x0058` | 1/15 | 1/15 |
+| `0x005b` | 1/20 | 1/20 (1/3) |
+| `0x005c` | 1/20 | 1/20 |
+| `0x005d` | 1/25 | 1/25 |
+| `0x0060` | 1/30 | 1/30 |
+| `0x0063` | 1/40 | 1/40 |
+| `0x0064` | 1/45 | 1/45 |
+| `0x0065` | 1/50 | 1/50 |
+| `0x0068` | 1/60 | 1/60 |
+| `0x006b` | 1/80 | 1/80 |
+| `0x006c` | 1/90 | 1/90 |
+| `0x006d` | 1/100 | 1/100 |
+| `0x0070` | 1/125 | 1/125 |
+| `0x0073` | 1/160 | 1/160 |
+| `0x0074` | 1/180 | 1/180 |
+| `0x0075` | 1/200 | 1/200 |
+| `0x0078` | 1/250 | 1/250 |
+| `0x007b` | 1/320 | 1/320 |
+| `0x007c` | 1/350 | 1/350 |
+| `0x007d` | 1/400 | 1/400 |
+| `0x0080` | 1/500 | 1/500 |
+| `0x0083` | 1/640 | 1/640 |
+| `0x0084` | 1/750 | 1/750 |
+| `0x0085` | 1/800 | 1/800 |
+| `0x0088` | 1/1000 | 1/1000 |
+| `0x008b` | 1/1250 | 1/1250 |
+| `0x008c` | 1/1500 | 1/1500 |
+| `0x008d` | 1/1600 | 1/1600 |
+| `0x0090` | 1/2000 | 1/2000 |
+| `0x0093` | 1/2500 | 1/2500 |
+| `0x0094` | 1/3000 | 1/3000 |
+| `0x0095` | 1/3200 | 1/3200 |
+| `0x0098` | 1/4000 | 1/4000 |
+| `0x009b` | 1/5000 | 1/5000 |
+| `0x009c` | 1/6000 | 1/6000 |
+| `0x009d` | 1/6400 | 1/6400 |
+| `0x00a0` | 1/8000 | 1/8000 |
+| `0x00a8` | 1/16000 | 1/16000 |
 
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | auto | Auto |
-| `0x4` | bulb | Bulb |
-| `0xc` | bulb | Bulb |
-| `0x10` | 30 | 30" |
-| `0x13` | 25 | 25" |
-| `0x14` | 20.3 | 20.3" (+1/3) |
-| `0x15` | 20 | 20" |
-| `0x18` | 15 | 15" |
-| `0x1b` | 13 | 13" |
-| `0x1c` | 10 | 10" |
-| `0x1d` | 10.3 | 10.4" |
-| `0x20` | 8 | 8" |
-| `0x23` | 6.3 | 6.3" (+1/3) |
-| `0x24` | 6 | 6" |
-| `0x25` | 5 | 5" |
-| `0x28` | 4 | 4" |
-| `0x2b` | 3.2 | 3.2" |
-| `0x2c` | 3 | 3" |
-| `0x2d` | 2.5 | 2.5" |
-| `0x30` | 2 | 2" |
-| `0x33` | 1.6 | 1.6" |
-| `0x34` | 1.5 | 1.5" |
-| `0x35` | 1.3 | 1.3" |
-| `0x38` | 1 | 1" |
-| `0x3b` | 0.8 | 0.8" |
-| `0x3c` | 0.7 | 0.7" |
-| `0x3d` | 0.6 | 0.6" |
-| `0x40` | 0.5 | 0.5" |
-| `0x43` | 0.4 | 0.4" |
-| `0x44` | 0.3 | 0.3" |
-| `0x45` | 0.3 | 0.3" (1/3) |
-| `0x48` | 1/4 | 1/4 |
-| `0x4b` | 1/5 | 1/5 |
-| `0x4c` | 1/6 | 1/6 |
-| `0x4d` | 1/6 | 1/6 (1/3) |
-| `0x50` | 1/8 | 1/8 |
-| `0x53` | 1/10 | 1/10 (1/3) |
-| `0x54` | 1/10 | 1/10 |
-| `0x55` | 1/13 | 1/13 |
-| `0x58` | 1/15 | 1/15 |
-| `0x5b` | 1/20 | 1/20 (1/3) |
-| `0x5c` | 1/20 | 1/20 |
-| `0x5d` | 1/25 | 1/25 |
-| `0x60` | 1/30 | 1/30 |
-| `0x63` | 1/40 | 1/40 |
-| `0x64` | 1/45 | 1/45 |
-| `0x65` | 1/50 | 1/50 |
-| `0x68` | 1/60 | 1/60 |
-| `0x6b` | 1/80 | 1/80 |
-| `0x6c` | 1/90 | 1/90 |
-| `0x6d` | 1/100 | 1/100 |
-| `0x70` | 1/125 | 1/125 |
-| `0x73` | 1/160 | 1/160 |
-| `0x74` | 1/180 | 1/180 |
-| `0x75` | 1/200 | 1/200 |
-| `0x78` | 1/250 | 1/250 |
-| `0x7b` | 1/320 | 1/320 |
-| `0x7c` | 1/350 | 1/350 |
-| `0x7d` | 1/400 | 1/400 |
-| `0x80` | 1/500 | 1/500 |
-| `0x83` | 1/640 | 1/640 |
-| `0x84` | 1/750 | 1/750 |
-| `0x85` | 1/800 | 1/800 |
-| `0x88` | 1/1000 | 1/1000 |
-| `0x8b` | 1/1250 | 1/1250 |
-| `0x8c` | 1/1500 | 1/1500 |
-| `0x8d` | 1/1600 | 1/1600 |
-| `0x90` | 1/2000 | 1/2000 |
-| `0x93` | 1/2500 | 1/2500 |
-| `0x94` | 1/3000 | 1/3000 |
-| `0x95` | 1/3200 | 1/3200 |
-| `0x98` | 1/4000 | 1/4000 |
-| `0x9b` | 1/5000 | 1/5000 |
-| `0x9c` | 1/6000 | 1/6000 |
-| `0x9d` | 1/6400 | 1/6400 |
-| `0xa0` | 1/8000 | 1/8000 |
-| `0xa8` | 1/16000 | 1/16000 |
-
----
+</Accordion>
 
 ## CanonIso (`0xd103`)
 
-Canon ISO Sensitivity
+Canon ISO Sensitivity.
 
-**Access:** GetSet
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`iso`](/functionality/exposure#iso) setting
 
-**Codec Type:** Enum Codec
+<Accordion title="Values (43)">
 
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
+| Value | Name | Meaning |
+| --- | --- | --- |
 | `0xffff` | factory_default | Factory Default |
-| `0x0` | auto | Auto |
-| `0x1` | auto_iso | Auto ISO |
-| `0x28` | 6 | ISO 6 |
-| `0x30` | 12 | ISO 12 |
-| `0x38` | 25 | ISO 25 |
-| `0x40` | 50 | ISO 50 |
-| `0x43` | 64 | ISO 64 |
-| `0x45` | 80 | ISO 80 |
-| `0x48` | 100 | ISO 100 |
-| `0x4b` | 125 | ISO 125 |
-| `0x4d` | 160 | ISO 160 |
-| `0x50` | 200 | ISO 200 |
-| `0x53` | 250 | ISO 250 |
-| `0x55` | 320 | ISO 320 |
-| `0x58` | 400 | ISO 400 |
-| `0x5b` | 500 | ISO 500 |
-| `0x5d` | 640 | ISO 640 |
-| `0x60` | 800 | ISO 800 |
-| `0x63` | 1000 | ISO 1000 |
-| `0x65` | 1250 | ISO 1250 |
-| `0x68` | 1600 | ISO 1600 |
-| `0x6b` | 2000 | ISO 2000 |
-| `0x6d` | 2500 | ISO 2500 |
-| `0x70` | 3200 | ISO 3200 |
-| `0x73` | 4000 | ISO 4000 |
-| `0x75` | 5000 | ISO 5000 |
-| `0x78` | 6400 | ISO 6400 |
-| `0x7b` | 8000 | ISO 8000 |
-| `0x7d` | 10000 | ISO 10000 |
-| `0x80` | 12800 | ISO 12800 |
-| `0x83` | 16000 | ISO 16000 |
-| `0x85` | 20000 | ISO 20000 |
-| `0x88` | 25600 | ISO 25600 |
-| `0x8b` | 32000 | ISO 32000 |
-| `0x8d` | 40000 | ISO 40000 |
-| `0x90` | 51200 | ISO 51200 |
-| `0x93` | 64000 | ISO 64000 |
-| `0x95` | 80000 | ISO 80000 |
-| `0x98` | 102400 | ISO 102400 |
-| `0xa0` | 204800 | ISO 204800 |
-| `0xa8` | 409600 | ISO 409600 |
-| `0xb0` | 819200 | ISO 819200 |
+| `0x0000` | auto | Auto |
+| `0x0001` | auto_iso | Auto ISO |
+| `0x0028` | 6 | ISO 6 |
+| `0x0030` | 12 | ISO 12 |
+| `0x0038` | 25 | ISO 25 |
+| `0x0040` | 50 | ISO 50 |
+| `0x0043` | 64 | ISO 64 |
+| `0x0045` | 80 | ISO 80 |
+| `0x0048` | 100 | ISO 100 |
+| `0x004b` | 125 | ISO 125 |
+| `0x004d` | 160 | ISO 160 |
+| `0x0050` | 200 | ISO 200 |
+| `0x0053` | 250 | ISO 250 |
+| `0x0055` | 320 | ISO 320 |
+| `0x0058` | 400 | ISO 400 |
+| `0x005b` | 500 | ISO 500 |
+| `0x005d` | 640 | ISO 640 |
+| `0x0060` | 800 | ISO 800 |
+| `0x0063` | 1000 | ISO 1000 |
+| `0x0065` | 1250 | ISO 1250 |
+| `0x0068` | 1600 | ISO 1600 |
+| `0x006b` | 2000 | ISO 2000 |
+| `0x006d` | 2500 | ISO 2500 |
+| `0x0070` | 3200 | ISO 3200 |
+| `0x0073` | 4000 | ISO 4000 |
+| `0x0075` | 5000 | ISO 5000 |
+| `0x0078` | 6400 | ISO 6400 |
+| `0x007b` | 8000 | ISO 8000 |
+| `0x007d` | 10000 | ISO 10000 |
+| `0x0080` | 12800 | ISO 12800 |
+| `0x0083` | 16000 | ISO 16000 |
+| `0x0085` | 20000 | ISO 20000 |
+| `0x0088` | 25600 | ISO 25600 |
+| `0x008b` | 32000 | ISO 32000 |
+| `0x008d` | 40000 | ISO 40000 |
+| `0x0090` | 51200 | ISO 51200 |
+| `0x0093` | 64000 | ISO 64000 |
+| `0x0095` | 80000 | ISO 80000 |
+| `0x0098` | 102400 | ISO 102400 |
+| `0x00a0` | 204800 | ISO 204800 |
+| `0x00a8` | 409600 | ISO 409600 |
+| `0x00b0` | 819200 | ISO 819200 |
 
----
+</Accordion>
 
 ## CanonExpCompensation (`0xd104`)
 
-Canon Exposure Compensation
+Canon Exposure Compensation.
 
----
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`exposureCompensation`](/functionality/exposure#exposure-compensation) setting
 
 ## CanonAutoExposureMode (`0xd105`)
 
-Canon Auto Exposure Mode
+Canon Auto Exposure Mode.
 
----
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`exposureMode`](/functionality/exposure#exposure-mode) setting
 
 ## CanonDriveMode (`0xd106`)
 
-Canon Drive Mode
+Canon Drive Mode.
 
-**Access:** GetSet
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`driveMode`](/functionality/photos#drive-mode) setting
 
-**Codec Type:** Enum Codec
+<Accordion title="Values (13)">
 
-### Valid Values
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | Single | Single shooting |
+| `0x0001` | Continuous | Continuous shooting |
+| `0x0004` | Continuous high | High-speed continuous |
+| `0x0005` | Continuous low | Low-speed continuous |
+| `0x0006` | Single soft | Single silent (soft) shooting |
+| `0x0007` | Self-timer continuous | Self-timer, continuous |
+| `0x0010` | Self-timer 10 s | Self-timer 10 seconds |
+| `0x0011` | Self-timer 2 s | Self-timer 2 seconds |
+| `0x0012` | Continuous high+ | High-speed continuous plus |
+| `0x0013` | Single silent | Silent single shooting |
+| `0x0014` | Continuous soft | Silent (soft) continuous shooting |
+| `0x0015` | Continuous silent high | Silent high-speed continuous |
+| `0x0016` | Continuous soft low | Silent (soft) low-speed continuous |
 
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | Single | Single shooting |
-| `0x1` | Continuous | Continuous shooting |
-| `0x4` | Continuous high | High-speed continuous |
-| `0x5` | Continuous low | Low-speed continuous |
-| `0x6` | Single soft | Single silent (soft) shooting |
-| `0x7` | Self-timer continuous | Self-timer, continuous |
-| `0x10` | Self-timer 10 s | Self-timer 10 seconds |
-| `0x11` | Self-timer 2 s | Self-timer 2 seconds |
-| `0x12` | Continuous high+ | High-speed continuous plus |
-| `0x13` | Single silent | Silent single shooting |
-| `0x14` | Continuous soft | Silent (soft) continuous shooting |
-| `0x15` | Continuous silent high | Silent high-speed continuous |
-| `0x16` | Continuous soft low | Silent (soft) low-speed continuous |
-
----
+</Accordion>
 
 ## CanonMeteringMode (`0xd107`)
 
-Canon Metering Mode
+Canon Metering Mode.
 
----
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`meteringMode`](/functionality/exposure#metering) setting
 
 ## CanonFocusMode (`0xd108`)
 
-Canon Focus Mode
+Canon Focus Mode.
 
-**Access:** GetSet
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`focusMode`](/functionality/focus#focus-mode) setting
 
-**Codec Type:** Enum Codec
+**Values**
 
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | one-shot | One-Shot AF |
-| `0x1` | ai-servo | AI Servo AF |
-| `0x2` | ai-focus | AI Focus AF |
-| `0x3` | manual | Manual focus |
-
----
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | one-shot | One-Shot AF |
+| `0x0001` | ai-servo | AI Servo AF |
+| `0x0002` | ai-focus | AI Focus AF |
+| `0x0003` | manual | Manual focus |
 
 ## CanonWhiteBalance (`0xd109`)
 
-Canon White Balance
+Canon White Balance.
 
-**Access:** GetSet
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`whiteBalance`](/functionality/color#white-balance) setting
 
-**Codec Type:** Enum Codec
+<Accordion title="Values (19)">
 
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | Auto | Auto white balance |
-| `0x1` | Daylight | Daylight |
-| `0x2` | Cloudy | Cloudy |
-| `0x3` | Tungsten | Tungsten light |
-| `0x4` | Fluorescent | White fluorescent light |
-| `0x5` | Flash | Flash |
-| `0x6` | Custom | Custom white balance |
-| `0x8` | Shade | Shade |
-| `0x9` | Color Temperature | Color temperature |
-| `0xa` | PC Custom 1 | PC custom white balance 1 |
-| `0xb` | PC Custom 2 | PC custom white balance 2 |
-| `0xc` | PC Custom 3 | PC custom white balance 3 |
-| `0xf` | Custom 2 | Custom white balance 2 |
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | Auto | Auto white balance |
+| `0x01` | Daylight | Daylight |
+| `0x02` | Cloudy | Cloudy |
+| `0x03` | Tungsten | Tungsten light |
+| `0x04` | Fluorescent | White fluorescent light |
+| `0x05` | Flash | Flash |
+| `0x06` | Custom | Custom white balance |
+| `0x08` | Shade | Shade |
+| `0x09` | Color Temperature | Color temperature |
+| `0x0a` | PC Custom 1 | PC custom white balance 1 |
+| `0x0b` | PC Custom 2 | PC custom white balance 2 |
+| `0x0c` | PC Custom 3 | PC custom white balance 3 |
+| `0x0f` | Custom 2 | Custom white balance 2 |
 | `0x10` | Custom 3 | Custom white balance 3 |
 | `0x12` | Custom 4 | Custom white balance 4 |
 | `0x13` | Custom 5 | Custom white balance 5 |
@@ -320,352 +373,498 @@ Canon White Balance
 | `0x15` | PC Custom 5 | PC custom white balance 5 |
 | `0x17` | Auto White Priority | Auto white balance, white priority |
 
----
-
-## CanonWhiteBalanceAdjustA (`0xd10b`)
-
-Canon White Balance Adjust A
-
----
-
-## CanonWhiteBalanceAdjustB (`0xd10c`)
-
-Canon White Balance Adjust B
-
----
-
-## CanonWhiteBalanceXA (`0xd10d`)
-
-Canon White Balance X A
-
----
-
-## CanonWhiteBalanceXB (`0xd10e`)
-
-Canon White Balance X B
-
----
-
-## CanonColorSpace (`0xd10f`)
-
-Canon Color Space
-
----
-
-## CanonPictureStyle (`0xd110`)
-
-Canon Picture Style
-
-**Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x81` | Standard | Standard |
-| `0x82` | Portrait | Portrait |
-| `0x83` | Landscape | Landscape |
-| `0x84` | Neutral | Neutral |
-| `0x85` | Faithful | Faithful |
-| `0x86` | Monochrome | Monochrome |
-| `0x87` | Auto | Auto |
-| `0x88` | Fine detail | Fine Detail |
-| `0x21` | User defined 1 | User defined 1 |
-| `0x22` | User defined 2 | User defined 2 |
-| `0x23` | User defined 3 | User defined 3 |
-| `0x41` | PC 1 | Computer-registered style 1 |
-| `0x42` | PC 2 | Computer-registered style 2 |
-| `0x43` | PC 3 | Computer-registered style 3 |
-
----
-
-## CanonAutoPowerOff (`0xd114`)
-
-Canon Auto Power Off
-
----
-
-## CanonUtcTime (`0xd17c`)
-
-Canon clock, seconds since 1970 UTC
-
----
-
-## CanonModelId (`0xd116`)
-
-Canon Model ID
-
-**Access:** Get
-
----
-
-## CanonAvailableShots (`0xd11b`)
-
-Canon Available Shots
-
-**Access:** Get
-
----
-
-## CanonImageFormat (`0xd120`)
-
-Canon still-image recording format
-
-**Datatype:** UINT16
-
-**Access:** GetSet
-
-**Codec Type:** Custom Codec
-
----
-
-## CanonImageFormatSd (`0xd122`)
-
-Canon still-image recording format for the SD card
-
-**Datatype:** UINT16
-
-**Access:** GetSet
-
-**Codec Type:** Custom Codec
-
----
-
-## CanonAeModeDial (`0xd138`)
-
-Canon AE Mode Dial
-
-**Access:** Get
-
----
-
-## CanonPictureStyleExStandard (`0xd157`)
-
-Canon Picture Style Ex Standard
-
----
-
-## CanonExposureSimMode (`0xd1b7`)
-
-Canon Exposure Simulation Mode
-
----
-
-## CanonMovieSoundRecording (`0xd195`)
-
-Sound recorded in the camera movie
-
-**Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | On | Sound recorded (R6 Mark III, R8 Mark II) |
-| `0x1` | Off | Sound recording disabled |
-| `0x2` | On | Sound recorded at an automatic level |
-| `0x3` | On (manual level) | Sound recorded at a manually set level |
-
----
-
-## CanonMovieServoAutofocus (`0xd179`)
-
-Canon Movie Servo AF
-
-**Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | off | Movie Servo AF off |
-| `0x1` | on | Movie Servo AF on |
-
----
-
-## CanonLiveViewMode (`0xd1b0`)
-
-Set live view mode.
-
-**Datatype:** UINT16
-
-**Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | NONE | None |
-| `0x1` | CAMERA | Camera |
-| `0x2` | HOST | Host |
-| `0x3` | CAMERA_AND_HOST | Camera and Host |
-
----
-
-## CanonCaptureDestination (`0xd11c`)
-
-Capture storage target (camera-advertised card values or host memory).
-
----
-
-## CanonRecordStatus (`0xd1b8`)
-
-Movie Record command and status: 4 records to the card, 0 stops.
-
-**Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | NONE | Not recording; writing it stops a recording |
-| `0x3` | SDRAM | Movie standby (not recording) |
-| `0x4` | CARD | Recording to the card; writing it starts a recording |
-
----
-
-## CanonLvViewTypeSelect (`0xd1bc`)
-
-Canon Live View Type Select
-
----
-
-## CanonMovieSize (`0xd1bb`)
-
-Canon movie recording size/format (camera-specific raw value)
-
----
-
-## CanonMovieFormat (`0xd1cd`)
-
-Canon movie resolution, frame rate, container, and compression
-
-**Datatype:** UINT32
-
-**Access:** GetSet
-
-**Codec Type:** Custom Codec
-
----
-
-## CanonContinuousAutofocus (`0xd1c9`)
-
-Canon continuous autofocus mode
-
-**Access:** GetSet
-
-**Codec Type:** Enum Codec
-
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | off | Continuous autofocus off |
-| `0x1` | on | Continuous autofocus on |
-
----
-
-## CanonFlashChargingState (`0xd1c0`)
-
-Canon Flash Charging State
-
-**Access:** Get
-
----
-
-## CanonAloMode (`0xd1c1`)
-
-Canon ALO Mode
-
----
-
-## CanonOneShotRawOn (`0xd1c3`)
-
-Canon One Shot RAW On
-
----
-
-## CanonBrightness (`0xd1d5`)
-
-Canon Brightness
-
----
-
-## CanonAeb (`0xd1d9`)
-
-Canon Auto Exposure Bracketing
-
----
-
-## CanonNetworkServerRegion (`0xd14a`)
-
-Canon network server region
-
-**Access:** Get
-
----
-
-## CanonNetworkCommunicationMode (`0xd175`)
-
-Canon network communication mode
-
----
-
-## CanonWftStatus (`0xd1a3`)
-
-Canon wireless file transmitter status
-
-**Access:** Get
-
----
+</Accordion>
 
 ## CanonColorTemperature (`0xd10a`)
 
 White-balance color temperature in kelvin.
 
----
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Camera API** [`colorTemperature`](/functionality/color#colour-temperature) setting
+
+## CanonWhiteBalanceAdjustA (`0xd10b`)
+
+Canon White Balance Adjust A.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonWhiteBalanceAdjustB (`0xd10c`)
+
+Canon White Balance Adjust B.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonWhiteBalanceXA (`0xd10d`)
+
+Canon White Balance X A.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonWhiteBalanceXB (`0xd10e`)
+
+Canon White Balance X B.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonColorSpace (`0xd10f`)
+
+Canon Color Space.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonPictureStyle (`0xd110`)
+
+Canon Picture Style.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`pictureStyle`](/functionality/color#look) setting
+
+<Accordion title="Values (14)">
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0081` | Standard | Standard |
+| `0x0082` | Portrait | Portrait |
+| `0x0083` | Landscape | Landscape |
+| `0x0084` | Neutral | Neutral |
+| `0x0085` | Faithful | Faithful |
+| `0x0086` | Monochrome | Monochrome |
+| `0x0087` | Auto | Auto |
+| `0x0088` | Fine detail | Fine Detail |
+| `0x0021` | User defined 1 | User defined 1 |
+| `0x0022` | User defined 2 | User defined 2 |
+| `0x0023` | User defined 3 | User defined 3 |
+| `0x0041` | PC 1 | Computer-registered style 1 |
+| `0x0042` | PC 2 | Computer-registered style 2 |
+| `0x0043` | PC 3 | Computer-registered style 3 |
+
+</Accordion>
+
+## CanonAutoPowerOff (`0xd114`)
+
+Canon Auto Power Off.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonModelId (`0xd116`)
+
+Canon Model ID.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+## CanonAvailableShots (`0xd11b`)
+
+Canon Available Shots.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read only
+
+## CanonCaptureDestination (`0xd11c`)
+
+Capture storage target (camera-advertised card values or host memory).
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+## CanonImageFormat (`0xd120`)
+
+Canon still-image recording format.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** [CanonImageFormat](/slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset) dataset · **Camera API** [`photoFormat`](/functionality/photos#photo-format) setting
+
+## CanonImageFormatSd (`0xd122`)
+
+Canon still-image recording format for the SD card.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** [CanonImageFormat](/slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset) dataset · **Camera API** [`photoFormat`](/functionality/photos#photo-format) setting
+
+## CanonEyeDetection (`0xd12c`)
+
+Eye detection.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`eyeSelection`](/functionality/focus#eye-selection) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | Off | Eye detection off |
+| `0x0001` | Auto | Either eye |
+| `0x0002` | Left Eye | The subject's left eye |
+| `0x0003` | Right Eye | The subject's right eye |
+
+## CanonAeModeDial (`0xd138`)
+
+Canon AE Mode Dial.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read only
+
+## CanonNetworkServerRegion (`0xd14a`)
+
+Canon network server region.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+## CanonPictureStyleExStandard (`0xd157`)
+
+Canon Picture Style Ex Standard.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonNetworkCommunicationMode (`0xd175`)
+
+Canon network communication mode.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+## CanonMovieServoAutofocus (`0xd179`)
+
+Canon Movie Servo AF.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`focusMode`](/functionality/focus#focus-mode) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | off | Movie Servo AF off |
+| `0x0001` | on | Movie Servo AF on |
+
+## CanonUtcTime (`0xd17c`)
+
+Canon clock, seconds since 1970 UTC.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+## CanonMultiAspect (`0xd194`)
+
+Still crop/aspect ratio.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`aspectRatio`](/functionality/photos#aspect-ratio) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | 3:2 | Full frame, 3:2 |
+| `0x0001` | 1:1 | 1:1 |
+| `0x0002` | 4:3 | 4:3 |
+| `0x0007` | 16:9 | 16:9 |
+| `0x000d` | 3:2 (APS-C crop) | 1.6x crop, 3:2: an APS-C crop, as Nikon's DX |
+
+## CanonMovieSoundRecording (`0xd195`)
+
+Sound recorded in the camera movie.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`audioRecording`](/functionality/video#audio-recording) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | On | Sound recorded (R6 Mark III, R8 Mark II) |
+| `0x0001` | Off | Sound recording disabled |
+| `0x0002` | On | Sound recorded at an automatic level |
+| `0x0003` | On (manual level) | Sound recorded at a manually set level |
+
+## CanonWftStatus (`0xd1a3`)
+
+Canon wireless file transmitter status.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+## CanonLiveViewMode (`0xd1b0`)
+
+Set live view mode.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | NONE | None |
+| `0x0001` | CAMERA | Camera |
+| `0x0002` | HOST | Host |
+| `0x0003` | CAMERA_AND_HOST | Camera and Host |
+| `0x0004` | HOST_MEDIUM | Host, medium picture |
+| `0x0005` | CAMERA_AND_HOST_MEDIUM | Camera and Host, medium picture |
+| `0x0008` | HOST_SMALL | Host, small picture |
+| `0x0009` | CAMERA_AND_HOST_SMALL | Camera and Host, small picture |
+
+## CanonExposureSimMode (`0xd1b7`)
+
+Canon Exposure Simulation Mode.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonRecordStatus (`0xd1b8`)
+
+Movie Record command and status: 4 records to the card, 0 stops.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | NONE | Not recording; writing it stops a recording |
+| `0x0003` | SDRAM | Movie standby (not recording) |
+| `0x0004` | CARD | Recording to the card; writing it starts a recording |
 
 ## CanonLiveViewAutofocusMode (`0xd1ba`)
 
 Live-view AF area/system (EDSDK Evf_AFMode).
 
-**Access:** GetSet
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`focusArea`](/functionality/focus#focus-area) setting
 
-**Codec Type:** Enum Codec
+<Accordion title="Values (19)">
 
-### Valid Values
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | quick | Quick AF |
+| `0x0001` | live | Live AF |
+| `0x0002` | face | Face detection |
+| `0x0003` | multi | Multi-point |
+| `0x0004` | zone | Zone |
+| `0x0005` | expand-cross | Cross expansion |
+| `0x0006` | expand-around | Surround expansion |
+| `0x0007` | large-zone-horizontal | Large horizontal zone |
+| `0x0008` | large-zone-vertical | Large vertical zone |
+| `0x0009` | tracking | Tracking |
+| `0x000a` | spot | Spot |
+| `0x000b` | flexible-zone-1 | Flexible zone 1 |
+| `0x000c` | flexible-zone-2 | Flexible zone 2 |
+| `0x000d` | flexible-zone-3 | Flexible zone 3 |
+| `0x000e` | whole-area | Whole area |
+| `0x000f` | spot-without-tracking | Spot without tracking |
+| `0x0010` | one-point-without-tracking | One point without tracking |
+| `0x0011` | expand-cross-without-tracking | Cross expansion without tracking |
+| `0x0012` | expand-around-without-tracking | Surround expansion without tracking |
 
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | quick | Quick AF |
-| `0x1` | live | Live AF |
-| `0x2` | face | Face detection |
-| `0x3` | multi | Multi-point |
-| `0x4` | zone | Zone |
-| `0x5` | expand-cross | Cross expansion |
-| `0x6` | expand-around | Surround expansion |
-| `0x7` | large-zone-horizontal | Large horizontal zone |
-| `0x8` | large-zone-vertical | Large vertical zone |
-| `0x9` | tracking | Tracking |
-| `0xa` | spot | Spot |
-| `0xb` | flexible-zone-1 | Flexible zone 1 |
-| `0xc` | flexible-zone-2 | Flexible zone 2 |
-| `0xd` | flexible-zone-3 | Flexible zone 3 |
-| `0xe` | whole-area | Whole area |
-| `0xf` | spot-without-tracking | Spot without tracking |
-| `0x10` | one-point-without-tracking | One point without tracking |
-| `0x11` | expand-cross-without-tracking | Cross expansion without tracking |
-| `0x12` | expand-around-without-tracking | Surround expansion without tracking |
+</Accordion>
 
----
+## CanonMovieSize (`0xd1bb`)
 
+Canon movie recording size/format (camera-specific raw value).
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+## CanonLvViewTypeSelect (`0xd1bc`)
+
+Canon Live View Type Select.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonFlashChargingState (`0xd1c0`)
+
+Canon Flash Charging State.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read only
+
+## CanonAloMode (`0xd1c1`)
+
+Canon ALO Mode.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonOneShotRawOn (`0xd1c3`)
+
+Canon One Shot RAW On.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonContinuousAutofocus (`0xd1c9`)
+
+Canon continuous autofocus mode.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`continuousAutofocus`](/functionality/focus#continuous-af) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | off | Continuous autofocus off |
+| `0x0001` | on | Continuous autofocus on |
+
+## CanonMovieFormat (`0xd1cd`)
+
+Canon movie resolution, frame rate, container, and compression.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** [CanonMovieFormat](/slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset) dataset · **Camera API** [`videoFormat`](/functionality/video#video-format) setting
+
+## CanonBrightness (`0xd1d5`)
+
+Canon Brightness.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonAeb (`0xd1d9`)
+
+Canon Auto Exposure Bracketing.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## CanonShutterType (`0xd21a`)
+
+Shutter mode.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`shutterType`](/functionality/photos#shutter-type) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | Elec. 1st-curtain | Electronic first curtain |
+| `0x0002` | Mechanical | Mechanical |
+| `0x0003` | Electronic | Electronic |
+
+## CanonSubjectToDetect (`0xd229`)
+
+Subject to detect.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | None | No subject detection |
+| `0x0001` | People | People |
+| `0x0002` | Animals | Animals |
+| `0x0003` | Vehicles | Vehicles |
+| `0x0004` | Auto | The camera chooses the subject |
+
+## CanonDigitalZoom (`0xd243`)
+
+Digital zoom (teleconverter).
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`digitalZoom`](/functionality/zoom#digital-zoom) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x000a` | x1.0 | Off |
+| `0x0014` | x2.0 | About 2x |
+| `0x0028` | x4.0 | About 4x |
+
+## CanonMovieRecVolumeIntMic (`0xd25e`)
+
+Built-in microphone recording level, 0 to 63.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Camera API** [`audioLevel`](/functionality/video#audio-level) setting
+
+## CanonLensIsSetting (`0xd295`)
+
+Lens image stabiliser.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`imageStabilization`](/functionality/zoom#image-stabilisation) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0000` | Normal | Normal |
+| `0x0001` | IS Force OFF | IS forced off |
+
+## CanonMovieRecord (`0xd29e`)
+
+Canon movie frame size, frame rate, container and compression (EOS R).
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** [CanonMovieRecordValue](/slate/ptp-reference/datasets/vendors/canon/canon-movie-record-dataset) dataset · **Camera API** [`videoFormat`](/functionality/video#video-format) setting
+
+## Codes Slate names but does not decode
+
+Canon cameras report more properties than the ones above. Slate knows these 88 by name only: it labels them in diagnostics and leaves their values as raw numbers. A name here does not mean Slate can read, write or interpret the property.
+
+<Accordion title="Named Canon property codes (88)">
+
+| Code | Name |
+| --- | --- |
+| `0xd055` | PowerZoomPosition |
+| `0xd111` | BatteryPower |
+| `0xd112` | BatterySelect |
+| `0xd113` | CameraTime |
+| `0xd115` | Owner |
+| `0xd11d` | BracketMode |
+| `0xd11e` | CurrentStorage |
+| `0xd11f` | CurrentFolder |
+| `0xd121` | ImageFormatCF |
+| `0xd124` | RefocusState |
+| `0xd125` | CameraNickname |
+| `0xd126` | StroboExpCompositionControl |
+| `0xd127` | ConnectStatus |
+| `0xd129` | SilentShutterSetting |
+| `0xd130` | CompressionS |
+| `0xd131` | CompressionM1 |
+| `0xd132` | CompressionM2 |
+| `0xd133` | CompressionL |
+| `0xd136` | PushMode |
+| `0xd137` | LvCFilterKind |
+| `0xd139` | AEModeCustom |
+| `0xd13b` | HighlightTonePriority |
+| `0xd13c` | AFSelectFocusArea |
+| `0xd13e` | TimeShootSetting |
+| `0xd140` | PCWhiteBalance1 |
+| `0xd141` | PCWhiteBalance2 |
+| `0xd142` | PCWhiteBalance3 |
+| `0xd143` | PCWhiteBalance4 |
+| `0xd144` | PCWhiteBalance5 |
+| `0xd149` | PowerZoomSpeed |
+| `0xd14b` | GPSLogCtrl |
+| `0xd158` | PictureStyleExPortrait |
+| `0xd159` | PictureStyleExLandscape |
+| `0xd15a` | PictureStyleExNeutral |
+| `0xd15b` | PictureStyleExFaithful |
+| `0xd15c` | PictureStyleExBlackWhite |
+| `0xd15d` | PictureStyleExAuto |
+| `0xd15e` | PictureStyleExFineDetail |
+| `0xd163` | PictureStyleExUserSet1 |
+| `0xd164` | PictureStyleExUserSet2 |
+| `0xd165` | PictureStyleExUserSet3 |
+| `0xd166` | MovieAVModeFine |
+| `0xd167` | ShutterReleaseCounter |
+| `0xd174` | MovieRecordVolumeLine |
+| `0xd176` | CanonLogGamma |
+| `0xd177` | SmartphoneShowImageConfig |
+| `0xd178` | HighISONoiseReduction |
+| `0xd17a` | ContinuousAFValid |
+| `0xd17d` | Timezone |
+| `0xd17e` | Summertime |
+| `0xd198` | ExtenderType |
+| `0xd199` | OLCInfoVersion |
+| `0xd19a` | UnknownPropD19A |
+| `0xd19f` | GPSDeviceActive |
+| `0xd1a0` | CustomFuncEx |
+| `0xd1a1` | MyMenu |
+| `0xd1a4` | WftInputTransmission |
+| `0xd1a7` | AdapterInfo |
+| `0xd1a8` | LensStatus |
+| `0xd1a9` | QuickReviewTime |
+| `0xd1ab` | TempStatus |
+| `0xd1b1` | EVFMode |
+| `0xd1b2` | DepthOfFieldPreview |
+| `0xd1b3` | EVFSharpness |
+| `0xd1b4` | EVFWBMode |
+| `0xd1b6` | EVFColorTemp |
+| `0xd1bd` | MirrorDownStatus |
+| `0xd1bf` | MirrorLockupState |
+| `0xd1c2` | FixedMovie |
+| `0xd1c4` | ErrorForDisplay |
+| `0xd1c5` | AEModeMovie |
+| `0xd1c6` | BuiltinStroboMode |
+| `0xd1c7` | StroboDispState |
+| `0xd1cb` | StroboExpComposition |
+| `0xd1d4` | DepthOfField |
+| `0xd1d8` | LensName |
+| `0xd1da` | StroboSetting |
+| `0xd1dc` | StroboFiring |
+| `0xd1dd` | LensID |
+| `0xd208` | FocusShiftSetting |
+| `0xd209` | MovieSelfTimer |
+| `0xd20b` | Clarity |
+| `0xd20c` | 2GHDRSetting |
+| `0xd20e` | HDRViewAssistModeRec |
+| `0xd215` | VariableMovieRecSetting |
+| `0xd217` | MFPeakingSetting |
+| `0xd218` | MovieSpatialOversampling |
+| `0xd219` | MovieCropMode |
+
+</Accordion>

@@ -1,35 +1,34 @@
 ---
-title: "Canon Canon Event Data Dataset"
-description: "PTP Canon Canon Event Data Dataset dataset structures"
+title: "CanonEventRecord dataset"
+sidebarTitle: "CanonEventRecord"
+description: "Canon event data data, decoded by Slate into CanonEventRecord. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Event Data Dataset
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonEventRecord object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [CanonGetEventData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116)
 
 ## CanonEventRecord
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **parameters** | `(number | bigint)[]` | ✓ |
-| **rawData** | `Uint8Array` |  |
-| **valueData** | `Uint8Array` |  |
-| **allowedValues** | `number[]` |  |
-| **allowedValueData** | `Uint8Array[]` |  |
-| **object** | `CanonAddedObject` |  |
-
----
+| Field | Type | Present | Description |
+| --- | --- | --- | --- |
+| **code** | `number` | Always |  |
+| **parameters** | `(number \| bigint)[]` | Always |  |
+| **rawData** | `Uint8Array` | Optional | Complete record body, including fields whose vendor meaning is not yet known. |
+| **valueData** | `Uint8Array` | Optional |  |
+| **allowedValues** | `number[]` | Optional |  |
+| **allowedValueData** | `Uint8Array[]` | Optional |  |
+| **object** | `CanonAddedObject` | Optional | The file an ObjectAddedEx, ObjectAddedEx64 or ObjectAddedEx64LFN record announces. See [CanonAddedObject](#canonaddedobject). |
 
 ## CanonAddedObject
 
-### Properties
+Only the handle is relied on: ObjectInfo is read for the file's name, format and real size.
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **handle** | `number` | ✓ |
+| Field | Type | Present |
+| --- | --- | --- |
+| **handle** | `number` | Always |
 
----
+## Codec
 
+`CanonEventDataCodec` decodes `CanonEventRecord[]`.

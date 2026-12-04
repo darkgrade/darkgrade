@@ -10,7 +10,8 @@
         "start": "next start -p 3333",
         "typecheck": "tsc --noEmit",
         "test": "bun test tests",
-        "generate:functionality": "bun scripts/generate-functionality.ts"
+        "generate:functionality": "bun scripts/generate-functionality.ts",
+        "generate:reference": "bun scripts/generate-slate-reference.ts"
     },
     "dependencies": {
         "@ai-sdk/amazon-bedrock": "5.0.145",

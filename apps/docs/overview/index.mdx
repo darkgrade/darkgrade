@@ -1,62 +1,74 @@
 ---
 title: "Darkgrade documentation"
 sidebarTitle: "Introduction"
-description: "Darkgrade runs your camera for you: Studio for creatives, MCP for AI directors, the CLI for hackers and Slate for developers. Pick the one that fits and start in a minute."
+description: "Darkgrade runs Sony, Canon and Nikon cameras from your computer: Studio for creatives, MCP for AI directors, the CLI for hackers and Slate for developers."
 ---
 
 <Hero
   title="Shoot more."
   accent="Edit less."
-  primary="Find your path"
+  primary="Find your product"
   primaryHref="#which-one-are-you"
-  secondary="How it works"
-  secondaryHref="/overview/how-it-works"
+  secondary="Is my camera supported?"
+  secondaryHref="/slate/getting_started/camera-compatibility"
 >
-Darkgrade dials in your camera, captures the shot, and, soon, hands you a first cut.
+Darkgrade runs your Sony, Canon or Nikon camera from your computer: change settings, focus, take photos, record video and copy the files off the card.
 </Hero>
 
 <Spec>
+  <SpecItem label="Brands">Sony, Canon, Nikon</SpecItem>
+  <SpecItem label="Cameras" gold>6 verified · 90+ expected</SpecItem>
+  <SpecItem label="Connects over">USB</SpecItem>
   <SpecItem label="Status">Alpha</SpecItem>
-  <SpecItem label="Cameras" gold>100+ bodies</SpecItem>
-  <SpecItem label="Brands">Sony · Canon · Nikon</SpecItem>
-  <SpecItem label="Connects over">USB · Wi-Fi</SpecItem>
 </Spec>
 
-Darkgrade runs real cameras: their settings, focus, photos, live view, video and the files on the card, the same way on every brand. There are four ways to use it, each made for a different kind of person. Pick the one that sounds like you.
+Plug in a camera and Darkgrade controls what you would otherwise reach for on the body: [exposure](/functionality/exposure), [focus](/functionality/focus), [photos](/functionality/photos), [live view](/functionality/live-view), [video](/functionality/video) and [the files on the card](/functionality/media). Every setting has the same name and values on every brand. There are four ways to use it.
 
 ## Which one are you?
 
 <Personas>
   <Persona who="creatives" product="Studio" icon="laptop" href="/studio">
-    You want an all-in-one desktop app that does everything for you. Plug in your camera, set it in one tap, and tell it what you want out loud.
+    You want one Mac app that does it all. Plug in your camera, see its live view, change any setting on one screen, and say what you want out loud.
   </Persona>
   <Persona who="AI directors" product="MCP" icon="sparkles" href="/ai">
-    You want Claude to direct your shoot. Ask in your own words, and Claude sets the camera, focuses and shoots through Darkgrade's tools.
+    You want Claude, Cursor or another AI app to direct the shoot. Ask in your own words, and it sets the camera, focuses and shoots.
   </Persona>
   <Persona who="hackers" product="CLI" icon="terminal" href="/cli">
-    You want your camera in scripts and home automations. Every operation is one `npx darkgrade` command, with JSON out.
+    You want your camera in shell scripts, cron jobs and home automations. Every operation is one `darkgrade` command, with JSON output when you ask for it.
   </Persona>
   <Persona who="developers" product="Slate" icon="code" href="/slate/getting_started/quickstart">
-    You want full access to every control from your own code. Slate is the TypeScript library under everything else.
+    You want every control in your own code. Slate is the TypeScript library that Studio, MCP and the CLI are built on. It is built from source until it is on npm, which takes a few minutes.
   </Persona>
 </Personas>
 
-## Start in one line
+Not sure? Start with Studio. It needs no code, and it is the quickest way to hand the camera to Claude later.
 
-Pick your product. Every example in these docs follows the one you pick.
+<Button href="https://darkgrade.com/download" icon="download" note="Apple silicon Mac">Download Studio for Mac</Button>
+
+## One photo, four ways
+
+Set ISO to 800 and take a photo:
 
 <CodeGroup>
 ```text Studio
-git clone https://github.com/darkgrade/darkgrade && cd darkgrade
-bun install && bun run studio
+Click the microphone under the picture and say:
+
+  “Set ISO to 800.”
+  “Take a photo.”
+
+Or choose ISO 800 in the sidebar,
+then press Return.
 ```
 
 ```text MCP
-In Studio: Preferences → Let AI apps control the camera.
-Then ask Claude: “Set ISO to 800 and take a photo.”
+You     Set ISO to 800 and take a photo.
+
+Claude  calls camera_set_iso, then camera_take_photo,
+        and tells you what the camera read back.
 ```
 
 ```bash CLI
+npx darkgrade camera set-iso 'ISO 800'
 npx darkgrade camera take-photo
 ```
 
@@ -65,38 +77,43 @@ import { Camera } from '@darkgrade/slate'
 
 const camera = new Camera()
 await camera.connect()
-await camera.takePhoto()
+try {
+    await camera.setIso('ISO 800')
+    const photo = await camera.takePhoto()
+    console.log(photo.name)
+} finally {
+    await camera.disconnect()
+}
 ```
 </CodeGroup>
 
-## One engine, four ways in
+Pick your product's tab once, and every example in these docs opens on it.
 
-<Flow>
-  <FlowStep title="Your camera">A Sony, Canon or Nikon body on a USB cable, or on Wi-Fi with PTP/IP where the camera offers it.</FlowStep>
-  <FlowStep title="Slate">Speaks the camera's own protocol, PTP, with a driver for each brand behind one `Camera`.</FlowStep>
-  <FlowStep title="Studio, MCP and the CLI">All built on Slate, so every operation works the same in each.</FlowStep>
-  <FlowStep title="You">Creative, AI director, hacker or developer: the same camera, your way in.</FlowStep>
-</Flow>
+These are one operation with one name. Studio, MCP and the CLI are built on Slate, so what you learn in one works in the others. [How it works](/overview/how-it-works) follows a request from you to the camera.
 
-*“Set ISO to 800”* in Studio, `camera_set_iso` over MCP, `darkgrade camera set-iso 'ISO 800'` and `camera.setIso('ISO 800')` in Slate are one operation. [How it works](/overview/how-it-works) goes layer by layer.
+## What Darkgrade controls
 
-## Everything a camera can do
+Every operation below is documented once, with a tab for each product.
 
-[Functionality](/functionality/connection) covers every setting and operation, grouped the way you shoot, each shown in Studio, MCP, the CLI and Slate.
+- **[Connection](/functionality/connection):** find cameras, connect, and read what a camera can do right now.
+- **[Exposure](/functionality/exposure):** exposure mode, shutter speed, aperture, ISO, compensation, metering.
+- **[Focus](/functionality/focus):** autofocus, focus on a point, manual focus steps, subject detection.
+- **[Zoom and stabilisation](/functionality/zoom):** power zoom, digital zoom, image stabilisation.
+- **[Photos](/functionality/photos):** take a photo to the card or the computer; drive mode, format, size.
+- **[Live view](/functionality/live-view):** read the camera's live picture, with its focus frames.
+- **[Video](/functionality/video):** start and stop recording; format, quality, frame rate, audio.
+- **[Colour and look](/functionality/color):** white balance, colour temperature, looks, picture profiles.
+- **[Card and files](/functionality/media):** card space; list, preview and download photos and clips.
+- **[Battery and clock](/functionality/power):** battery level and the camera's clock.
 
-<CardGroup cols={3}>
-  <Card title="Exposure" icon="aperture" href="/functionality/exposure">Shutter, aperture, ISO, modes and metering.</Card>
-  <Card title="Focus" icon="crosshair" href="/functionality/focus">Autofocus, focus points, manual focus, subject detection.</Card>
-  <Card title="Photos" icon="image" href="/functionality/photos">Take a photo to the card or the computer.</Card>
-  <Card title="Video" icon="video" href="/functionality/video">Record, with the clip confirmed on the card.</Card>
-  <Card title="Live view" icon="monitor" href="/functionality/live-view">Frames with the camera's focus frames.</Card>
-  <Card title="Card and files" icon="folder" href="/functionality/media">List, preview and download what's on the card.</Card>
-</CardGroup>
+What a camera offers depends on its brand, model and mode. [Camera compatibility](/slate/getting_started/camera-compatibility) lists the cameras and what each brand supports. Every product connects over USB; developers can also connect [over Wi-Fi from Slate](/slate/getting_started/ptp-ip).
 
-## Read on
+## Next
 
 <CardGroup cols={3}>
-  <Card title="Camera compatibility" icon="list-check" href="/slate/getting_started/camera-compatibility">Find your camera and what it supports.</Card>
-  <Card title="What you can build" icon="layer-group" href="/overview/use-cases">Ideas for creatives, AI directors, hackers and developers.</Card>
-  <Card title="Slate API reference" icon="book" href="/slate/getting_started/camera">The Camera class, and every PTP code Slate knows.</Card>
+  <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility">Six verified cameras, and the Sony, Canon and Nikon bodies expected to work.</Card>
+  <Card title="What you can do" icon="lightbulb" href="/overview/use-cases">Shoots, automations and apps to try, by product.</Card>
+  <Card title="How it works" icon="layer-group" href="/overview/how-it-works">How a request gets from you to the camera.</Card>
 </CardGroup>
+
+Stuck, or is your camera missing? [Ask in Discord](https://discord.gg/fbDbdJv9dX) or [open an issue](https://github.com/darkgrade/darkgrade/issues).

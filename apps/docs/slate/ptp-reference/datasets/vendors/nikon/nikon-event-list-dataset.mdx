@@ -1,20 +1,21 @@
 ---
-title: "Nikon Nikon Event List Dataset"
-description: "PTP Nikon Nikon Event List Dataset dataset structures"
+title: "NikonQueuedEvent dataset"
+sidebarTitle: "NikonQueuedEvent"
+description: "Nikon event list data, decoded by Slate into NikonQueuedEvent. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Nikon Nikon Event List Dataset
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the NikonQueuedEvent object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [GetEvent](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7)
 
 ## NikonQueuedEvent
 
-### Properties
+| Field | Type | Present |
+| --- | --- | --- |
+| **code** | `number` | Always |
+| **parameter** | `number` | Always |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **parameter** | `number` | ✓ |
+## Codec
 
----
-
+`NikonEventListCodec` decodes `NikonQueuedEvent[]`. The event queue Nikon's GetEvent (0x90C7) returns: a UINT16 count followed by that many (UINT16 event code, UINT32 parameter) entries, little-endian. A count that overruns the payload is rejected rather than read past the end.

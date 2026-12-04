@@ -1,0 +1,288 @@
+---
+title: "Host cameras for other processes"
+description: "Hold a camera in one process and let MCP clients, HTTP clients and your own code share it with CameraRuntime: its queue, the provider you write, replies with files, and leases between processes."
+sidebarTitle: "Host cameras"
+eyebrow: "For developers"
+---
+
+Only one program can hold a camera's connection. `CameraRuntime` lets one process hold it and everything else go through that process: an AI app over MCP, a web page over HTTP, and your own code, all taking turns on the same camera.
+
+This is how [Studio serves its MCP tools](/ai). Use it to build the same thing in your own app, on a headless machine or in a rig. To only serve the MCP tools, start with the shorter [Serve the tools yourself](/ai/server).
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import { CameraRuntime } from '@darkgrade/slate/runtime'
+
+const camera = new Camera()
+await camera.connect()
+
+const runtime = new CameraRuntime({
+    discover: () => Camera.discover(),
+    camera: () => camera,
+    assertAllowed: () => {},
+})
+
+const reply = await runtime.operation('main', 'takePhoto', {
+    destination: 'computer',
+})
+console.log(reply.result, reply.files)
+```
+
+## How it fits together
+
+| Piece | Import from | Job |
+| ----- | ----------- | --- |
+| `CameraRuntime` | `@darkgrade/slate/runtime` | Runs operations by name on the cameras your provider holds, one at a time per camera. |
+| `CameraProvider` | (you write it) | Hands the runtime a connected `Camera` for an identity, and decides what is allowed. |
+| `createCameraMcpServer` | `@darkgrade/slate/runtime/mcp` | Serves a runtime, or any `CameraClient`, as [`camera_` MCP tools](/ai/tools). |
+| `HttpCameraClient` | `@darkgrade/slate/runtime` | A `CameraClient` that calls a runtime in another process over HTTP. |
+| `HardwareCoordinator` | `@darkgrade/slate/runtime/ownership` | Leases, so separate processes on one computer don't open the same camera. |
+
+`CameraRuntime` and `HttpCameraClient` both implement `CameraClient`, so code written against that interface doesn't care whether the camera is in this process or another:
+
+```typescript
+interface CameraClient {
+    discover(): Promise<DiscoveredCamera[]>
+    operation(
+        camera: string,
+        name: string,
+        input?: OperationInput
+    ): Promise<OperationReply>
+    benchmark?(camera: string): Promise<unknown>
+}
+```
+
+## Write the provider
+
+The provider is the only part that knows where cameras come from. The runtime calls it for every operation.
+
+| Method | Required | Job |
+| ------ | -------- | --- |
+| `discover()` | Yes | The attached cameras. Usually [`Camera.discover()`](/functionality/connection#find-cameras). |
+| `camera(identity)` | Yes | The `Camera` you hold for this identity, connected or ready for `connect`. Called after the call's turn comes up, so you can have replaced the camera meanwhile. |
+| `assertAllowed(identity, operation)` | Yes | Throw to refuse an operation right now, for example [`HardwareBusyError`](#a-busy-camera) during a recording. Return to allow it. |
+| `saveFile(identity, file)` | No | Keep a returned file (a photo, a download) and return its path, which the reply then carries. |
+| `benchmark(identity)` | No | Run [`runBenchmark`](/slate/guides/telemetry#benchmark-a-camera) for hosts that offer it. |
+
+The *identity* is any non-empty string you choose: `'main'`, a serial number, a rig position. Callers pass it as the first argument of every call.
+
+A provider for several cameras that saves returned files:
+
+```typescript
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { Camera } from '@darkgrade/slate'
+import {
+    CameraRuntime,
+    type CameraProvider,
+} from '@darkgrade/slate/runtime'
+
+const cameras = new Map<string, Camera>() // filled as you connect each one
+
+const provider: CameraProvider = {
+    discover: () => Camera.discover(),
+    camera(identity) {
+        const camera = cameras.get(identity)
+        if (!camera) throw new Error(`No camera named ${identity}`)
+        return camera
+    },
+    assertAllowed() {},
+    async saveFile(identity, file) {
+        const path = join('/tmp', `${identity}-${file.name}`)
+        await writeFile(path, file.data)
+        return path
+    },
+}
+
+const runtime = new CameraRuntime(provider)
+```
+
+## Run operations
+
+```typescript
+runtime.operation(
+    camera: string,
+    name: string,
+    input?: OperationInput
+): Promise<OperationReply>
+```
+
+`name` is a `Camera` method name (`'takePhoto'`, `'setIso'`, `'getCapabilities'`), and `input` holds its arguments by name. Inputs are checked when you call, before the call queues: an unknown name, a missing required input or a wrong type throws `OperationInputError` and nothing reaches the camera.
+
+```typescript
+await runtime.operation('main', 'setIso', { value: 'ISO 800' })
+await runtime.operation('main', 'zoomTo', { focalLengthMillimetres: 50 })
+const { result } = await runtime.operation('main', 'getCapabilities')
+```
+
+`surfaceOperations()` lists every operation with its inputs, so you can build a UI or validate a request without hard-coding the list:
+
+```typescript
+import { surfaceOperations } from '@darkgrade/slate/runtime'
+
+for (const operation of surfaceOperations()) {
+    const { name, mcpTool, cliCommand, readOnly } = operation
+    console.log(name, mcpTool, cliCommand, readOnly)
+    // 'takePhoto' 'camera_take_photo' 'darkgrade camera take-photo' false
+}
+```
+
+Each entry also has `summary`, `parameters` (name, type, choices, whether required, description) and `immediate`.
+
+### The queue
+
+- Operations on one camera run one at a time, in the order they were asked for. Different cameras don't wait for each other.
+- `stopRecording` and `stopZoom` are `immediate`: they never wait behind other work.
+- A command is sent once. If it fails or can't be confirmed, the runtime reports that and does not repeat it. The errors are the same as [`Camera`'s](/slate/guides/errors).
+- `runtime.runExclusive(camera, fn)` puts your own work in the same queue. Use it for anything that must not interleave with clients' calls, such as connecting and disconnecting.
+
+```typescript
+await runtime.runExclusive('main', async () => {
+    await camera.disconnect()
+    await camera.connect()
+})
+```
+
+### Replies and files
+
+An operation's result is JSON. Any bytes it returned (a photo, a live-view frame, a preview, a download) are moved out into `files`, and `{ file, bytes }` is left in their place in `result`.
+
+| `OperationReply` field | Contents |
+| ---------------------- | -------- |
+| `result` | What the `Camera` method returned, without its bytes. |
+| `files` | One entry per file: `role` (`'photo'`, `'frame'`, `'overlay'`, `'preview'` or `'download'`), `name`, `mimeType`, `bytes`, and `path` when your provider's `saveFile` kept it. |
+| `images` | Frames, overlays and previews inline as `{ mimeType, base64 }`, for clients that show pictures. Photos and downloads are not inlined. |
+
+<Note>
+Without `saveFile`, a photo's or a download's bytes are dropped from the reply: the caller learns its name and size only. Provide `saveFile` if callers need the file.
+</Note>
+
+## Serve MCP tools
+
+`createCameraMcpServer` turns any `CameraClient` into an MCP server with one tool per `Camera` operation. It needs the optional peer packages `@modelcontextprotocol/server` and `zod`.
+
+```typescript
+import { createCameraMcpServer } from '@darkgrade/slate/runtime/mcp'
+import { serveStdio } from '@modelcontextprotocol/server/stdio'
+
+await serveStdio(() => createCameraMcpServer(runtime))
+```
+
+[Serve the tools yourself](/ai/server) walks through connecting an AI app to it. Three more exports cover hosts with their own server:
+
+| Export | Use |
+| ------ | --- |
+| `registerCameraTools(server, client)` | Adds the camera tools to an `McpServer` you already have, beside your own tools. It adds `camera_run_benchmark` when the client has `benchmark`. |
+| `cameraToolDefinitions(options?)` | The tool list as data: `name`, `title`, `description`, `inputSchema`, `annotations` and the `operation` each runs. With `{ cameraArgument: false }` the tools take no `camera` argument, for a host that holds one camera. |
+| `toolError(error)` | Formats a thrown error as an MCP tool result. A `HardwareBusyError` keeps its `code` and `retryAfterMilliseconds` in `structuredContent`. |
+
+Every generated tool carries `_meta['darkgrade/slate'].operation`, the `Camera` method it runs (the key is exported as `slateToolMeta`).
+
+## Call a runtime in another process
+
+`HttpCameraClient` is the client half of an HTTP bridge. It opens no camera itself.
+
+```typescript
+import { HttpCameraClient } from '@darkgrade/slate/runtime'
+
+const client = new HttpCameraClient('http://127.0.0.1:8080')
+const cameras = await client.discover()
+const reply = await client.operation('main', 'getBattery')
+```
+
+Slate does not ship the server half. Your host exposes these routes and answers each with the runtime's result as JSON:
+
+| Request | Body | Answer with |
+| ------- | ---- | ----------- |
+| `POST /api/cameras/discover` | `{}` | `await runtime.discover()` |
+| `POST /api/cameras/<camera>/operations/<name>` | The operation's inputs | `await runtime.operation(camera, name, body)` |
+| `POST /api/cameras/<camera>/benchmark` | `{}` | `await runtime.benchmark(camera)` |
+
+- Requests are JSON with the header `X-Bench-Action: 1`, time out after 240 seconds and do not follow redirects.
+- On failure, answer with a non-2xx status and `{ "error": "…" }`; the client throws that message.
+- For a busy camera, answer `409` with `{ "error": "…", "code": "HARDWARE_BUSY" }`; the client throws `HardwareBusyError`.
+- The URL must be `http:` or `https:` without a username or password.
+
+In the Darkgrade repository, `bun run --cwd packages/slate mcp` serves the MCP tools over stdio from such a host: it reads the host's address from the `DARKGRADE_RUNTIME_URL` environment variable and refuses to start without it.
+
+<Warning>
+When a request times out or the connection drops, the client can't know whether the camera acted. Its error says so. Read the camera's state before you send the operation again.
+</Warning>
+
+## A busy camera
+
+`HardwareBusyError` is how a host says "not now" without failing the camera. Throw it from `assertAllowed`:
+
+```typescript
+import { HardwareBusyError } from '@darkgrade/slate/runtime'
+
+let recording = false
+
+function assertAllowed(_camera: string, operation: string) {
+    if (recording && operation !== 'stopRecording')
+        throw new HardwareBusyError('A take is recording; stop it first')
+}
+```
+
+It has `status` 409, `code` `'HARDWARE_BUSY'` and `retryAfterMilliseconds` 1000. Over MCP it becomes a tool error with those fields; over HTTP, the 409 above.
+
+## Leases between processes
+
+The runtime's queue orders calls inside one process. When several processes on one computer might open the same camera (two apps, a test run and a service), `HardwareCoordinator` makes them take turns with leases kept in a store they share.
+
+```typescript
+import {
+    HardwareCoordinator,
+    type OwnershipStore,
+} from '@darkgrade/slate/runtime/ownership'
+
+// Your shared store: a database table, a lock file.
+declare const store: OwnershipStore
+const coordinator = new HardwareCoordinator(store)
+
+await coordinator.run('camera:main', 'Nightly timelapse', async () => {
+    // Only this process holds 'camera:main' in here.
+})
+```
+
+| Method | Behaviour |
+| ------ | --------- |
+| `run(resource, purpose, operation, waitMilliseconds?)` | Waits up to `waitMilliseconds` (default 15000) for the lease, runs `operation`, then releases it. Nested `run` calls for the same resource inside `operation` reuse the lease. Throws `HardwareBusyError` when the wait runs out. |
+| `claim(resource, purpose)` | Takes the lease now or throws `HardwareBusyError`. Returns `{ release() }` for work that outlives one function. |
+| `owners()` | The store's current leases. |
+
+A lease lasts 45 seconds and is renewed every 10 while it is held, so a process that dies stops renewing and its lease lapses.
+
+You supply the store by implementing four methods:
+
+```typescript
+interface OwnershipStore {
+    claimHardwareResource(
+        resource: string,
+        owner: string,
+        purpose: string,
+        lifetimeMilliseconds: number
+    ): boolean
+    heartbeatHardwareOwner(
+        owner: string,
+        lifetimeMilliseconds: number
+    ): unknown
+    releaseHardwareOwner(owner: string): unknown
+    hardwareOwners(): unknown[]
+}
+```
+
+`claimHardwareResource` must be atomic across processes: return `true` if the resource is free, expired, or already this owner's (and extend it), `false` if another owner holds it.
+
+## In a browser
+
+`@darkgrade/slate/runtime/browser` has `CameraRuntime`, `HttpCameraClient`, `HardwareBusyError` and the operation helpers without any Node.js imports, so a web page can call a host with `HttpCameraClient`. Bundlers that honour the `browser` condition pick it automatically for `@darkgrade/slate/runtime`. `HardwareCoordinator` needs Node.js and is not in the browser entry.
+
+<CardGroup cols={2}>
+  <Card title="Serve the tools yourself" icon="sparkles" href="/ai/server">
+    Connect Claude or another MCP app to your runtime.
+  </Card>
+  <Card title="Tool reference" icon="list" href="/ai/tools">
+    Every tool the MCP server offers, with its arguments.
+  </Card>
+</CardGroup>

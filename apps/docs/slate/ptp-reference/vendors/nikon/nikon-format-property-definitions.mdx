@@ -1,0 +1,330 @@
+---
+title: "Nikon format properties"
+sidebarTitle: "Nikon format"
+description: "Every Nikon format device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+eyebrow: "For developers"
+---
+
+The 22 format device properties Slate defines for Nikon cameras. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
+
+Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
+
+**Other properties** [Standard PTP](/slate/ptp-reference/property-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [Nikon shooting](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions)
+
+| Property | Code | Access | Description |
+| --- | --- | --- | --- |
+| [NikonCaptureAreaCrop](#nikoncaptureareacrop-0xd030) | `0xd030` | Read, write | Photo image area |
+| [NikonStillFocusMeteringMode](#nikonstillfocusmeteringmode-0xd05d) | `0xd05d` | Read, write | Photo AF-area mode |
+| [NikonMovieRecordScreenSize](#nikonmovierecordscreensize-0xd0a0) | `0xd0a0` | Read, write | Video frame size and frame rate, packed; choices depend on the video file type |
+| [NikonMovieMicrophoneLevel](#nikonmoviemicrophonelevel-0xd0a2) | `0xd0a2` | Read, write | Video audio input sensitivity |
+| [NikonMovieMicrophoneLevelValue](#nikonmoviemicrophonelevelvalue-0xd0a8) | `0xd0a8` | Read, write | Video manual audio input sensitivity, 1 to 20 |
+| [NikonMovieFileType](#nikonmoviefiletype-0xd0af) | `0xd0af` | Read, write | Video file type: codec, bit depth and container |
+| [NikonLensTypeML](#nikonlenstypeml-0xd0e7) | `0xd0e7` | Read, write | Attached Z-mount lens type bits |
+| [NikonVibrationReduction](#nikonvibrationreduction-0xd138) | `0xd138` | Read, write | Photo vibration reduction |
+| [NikonMovieExposureBiasCompensation](#nikonmovieexposurebiascompensation-0xd1ab) | `0xd1ab` | Read, write | Video exposure compensation (thousandths of a stop) |
+| [NikonLiveViewImageSize](#nikonliveviewimagesize-0xd1ac) | `0xd1ac` | Read, write | Live-view image size |
+| [NikonMovieExposureMeteringMode](#nikonmovieexposuremeteringmode-0xd1af) | `0xd1af` | Read, write | Video exposure metering mode |
+| [NikonMovieFocusMeteringMode](#nikonmoviefocusmeteringmode-0xd1f8) | `0xd1f8` | Read, write | Video AF-area mode |
+| [NikonMovieVibrationReduction](#nikonmovievibrationreduction-0xd1f9) | `0xd1f9` | Read, write | Video vibration reduction |
+| [NikonShutterType](#nikonshuttertype-0xd20d) | `0xd20d` | Read, write | Shutter type |
+| [NikonMovieProResToneMode](#nikonmovieprorestonemode-0x1d000) | `0x1d000` | Read, write | ProRes 422 HQ video tone mode |
+| [NikonMovieH265ToneMode](#nikonmovieh265tonemode-0x1d001) | `0x1d001` | Read, write | H.265 10-bit video tone mode |
+| [NikonAFSubjectDetection](#nikonafsubjectdetection-0x1d005) | `0x1d005` | Read, write | Photo subject detection: off or the subject to detect |
+| [NikonMovieAFSubjectDetection](#nikonmovieafsubjectdetection-0x1d006) | `0x1d006` | Read, write | Video subject detection: off or the subject to detect |
+| [NikonToneMode](#nikontonemode-0x1d01c) | `0x1d01c` | Read, write | Photo tone mode |
+| [NikonMovieNRawToneMode](#nikonmovienrawtonemode-0x1d028) | `0x1d028` | Read, write | N-RAW 12-bit video tone mode |
+| [NikonMovieProResRawToneMode](#nikonmovieproresrawtonemode-0x1d029) | `0x1d029` | Read, write | ProRes RAW HQ video tone mode |
+| [NikonHiResZoom](#nikonhireszoom-0x1d033) | `0x1d033` | Read, write | Video Hi-Res Zoom |
+
+## NikonCaptureAreaCrop (`0xd030`)
+
+Photo image area.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`aspectRatio`](/functionality/photos#aspect-ratio) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | 3:2 | FX (36×24), 3:2 |
+| `0x02` | 3:2 (APS-C crop) | DX (24×16) crop, 3:2: an APS-C crop, as Canon's 1.6x |
+| `0x04` | 1:1 | 1:1 (24×24) |
+| `0x05` | 16:9 | 16:9 (36×20) |
+
+## NikonStillFocusMeteringMode (`0xd05d`)
+
+Photo AF-area mode.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`focusArea`](/functionality/focus#focus-area) setting
+
+<Accordion title="Values (11)">
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0002` | Dynamic-area AF (S) | Dynamic-area AF, small |
+| `0x8010` | Single-point AF | Single-point AF |
+| `0x8011` | Auto-area AF | Auto-area AF: the camera chooses the focus point |
+| `0x8012` | 3D-tracking | 3D-tracking |
+| `0x8013` | Dynamic-area AF (M) | Dynamic-area AF, medium |
+| `0x8014` | Dynamic-area AF (L) | Dynamic-area AF, large |
+| `0x8017` | Pinpoint AF | Pinpoint AF |
+| `0x8018` | Wide-area AF (S) | Wide-area AF, small |
+| `0x8019` | Wide-area AF (L) | Wide-area AF, large |
+| `0x801e` | Wide-area AF (C1) | Wide-area AF, custom 1 |
+| `0x801f` | Wide-area AF (C2) | Wide-area AF, custom 2 |
+
+</Accordion>
+
+## NikonMovieRecordScreenSize (`0xd0a0`)
+
+Video frame size and frame rate, packed; choices depend on the video file type.
+
+**Datatype** [UINT64](/slate/ptp-reference/datatype-definitions#uint64-0x8) · **Access** read and write
+
+## NikonMovieMicrophoneLevel (`0xd0a2`)
+
+Video audio input sensitivity.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`audioRecording`](/functionality/video#audio-recording) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | On | Auto sensitivity |
+| `0x01` | On (manual level) | Manual sensitivity |
+| `0x02` | Off | Recording off |
+
+## NikonMovieMicrophoneLevelValue (`0xd0a8`)
+
+Video manual audio input sensitivity, 1 to 20.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Camera API** [`audioLevel`](/functionality/video#audio-level) setting
+
+## NikonMovieFileType (`0xd0af`)
+
+Video file type: codec, bit depth and container.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** open enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Camera API** [`videoFormat`](/functionality/video#video-format) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0801` | H.264 8-bit (MP4) | H.264/AVC, 8-bit, MP4 |
+| `0x10800` | H.265 8-bit (MOV) | H.265/HEVC, 8-bit, MOV |
+| `0x10a00` | H.265 10-bit (MOV) | H.265/HEVC, 10-bit, MOV |
+| `0x20c02` | N-RAW 12-bit (NEV) | N-RAW, 12-bit, NEV |
+| `0x100a00` | ProRes 422 HQ 10-bit (MOV) | ProRes 422 HQ, 10-bit, MOV |
+| `0x110c00` | ProRes RAW HQ 12-bit (MOV) | ProRes RAW HQ, 12-bit, MOV |
+
+## NikonLensTypeML (`0xd0e7`)
+
+Attached Z-mount lens type bits.
+
+**Datatype** [UINT64](/slate/ptp-reference/datatype-definitions#uint64-0x8) · **Access** read and write
+
+## NikonVibrationReduction (`0xd138`)
+
+Photo vibration reduction.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`imageStabilization`](/functionality/zoom#image-stabilisation) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | Off | Off |
+| `0x01` | Normal | Normal (On with a lens without Sports) |
+| `0x02` | Sports | Sports |
+
+## NikonMovieExposureBiasCompensation (`0xd1ab`)
+
+Video exposure compensation (thousandths of a stop).
+
+**Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write · **Camera API** [`exposureCompensation`](/functionality/exposure#exposure-compensation) setting
+
+## NikonLiveViewImageSize (`0xd1ac`)
+
+Live-view image size.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`liveViewQuality`](/functionality/live-view#live-view-quality) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x01` | QVGA | Equivalent to QVGA (up to 320×240) |
+| `0x02` | VGA | Equivalent to VGA (up to 640×480) |
+| `0x03` | XGA | Equivalent to XGA (up to 1024×768) |
+
+## NikonMovieExposureMeteringMode (`0xd1af`)
+
+Video exposure metering mode.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Camera API** [`meteringMode`](/functionality/exposure#metering) setting
+
+## NikonMovieFocusMeteringMode (`0xd1f8`)
+
+Video AF-area mode.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`focusArea`](/functionality/focus#focus-area) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x8010` | Single-point AF | Single-point AF |
+| `0x8011` | Auto-area AF | Auto-area AF: the camera chooses the focus point |
+| `0x8018` | Wide-area AF (S) | Wide-area AF, small |
+| `0x8019` | Wide-area AF (L) | Wide-area AF, large |
+| `0x801e` | Wide-area AF (C1) | Wide-area AF, custom 1 |
+| `0x801f` | Wide-area AF (C2) | Wide-area AF, custom 2 |
+| `0x8033` | Target tracking AF | Target tracking AF |
+
+## NikonMovieVibrationReduction (`0xd1f9`)
+
+Video vibration reduction.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`imageStabilization`](/functionality/zoom#image-stabilisation) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | Off | Off |
+| `0x01` | Normal | Normal (On with a lens without Sports) |
+| `0x02` | Sports | Sports |
+| `0x64` | Same as photo settings | Same as the photo setting |
+
+## NikonShutterType (`0xd20d`)
+
+Shutter type.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`shutterType`](/functionality/photos#shutter-type) setting
+
+**Values**
+
+| Value | Name |
+| --- | --- |
+| `0x00` | Mechanical shutter |
+| `0x01` | Electronic front-curtain shutter |
+| `0x02` | Auto |
+| `0x03` | Electronic shutter |
+
+## NikonMovieProResToneMode (`0x1d000`)
+
+ProRes 422 HQ video tone mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`pictureProfile`](/functionality/color#picture-profile) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | SDR | Standard dynamic range |
+| `0x01` | N-Log | Nikon log |
+| `0x02` | HLG | Hybrid log-gamma |
+
+## NikonMovieH265ToneMode (`0x1d001`)
+
+H.265 10-bit video tone mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`pictureProfile`](/functionality/color#picture-profile) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | SDR | Standard dynamic range |
+| `0x01` | N-Log | Nikon log |
+| `0x02` | HLG | Hybrid log-gamma |
+
+## NikonAFSubjectDetection (`0x1d005`)
+
+Photo subject detection: off or the subject to detect.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | Off | Subject detection off |
+| `0x01` | Auto | Detects people, animals and vehicles |
+| `0x02` | People | People |
+| `0x03` | Animal | Animals |
+| `0x04` | Vehicle | Vehicles |
+| `0x06` | Airplanes | Airplanes |
+
+## NikonMovieAFSubjectDetection (`0x1d006`)
+
+Video subject detection: off or the subject to detect.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | Off | Subject detection off |
+| `0x01` | Auto | Detects people, animals and vehicles |
+| `0x02` | People | People |
+| `0x03` | Animal | Animals |
+| `0x04` | Vehicle | Vehicles |
+| `0x06` | Airplanes | Airplanes |
+
+## NikonToneMode (`0x1d01c`)
+
+Photo tone mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`pictureProfile`](/functionality/color#picture-profile) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | SDR | Standard dynamic range |
+| `0x01` | N-Log | Nikon log |
+| `0x02` | HLG | Hybrid log-gamma |
+
+## NikonMovieNRawToneMode (`0x1d028`)
+
+N-RAW 12-bit video tone mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`pictureProfile`](/functionality/color#picture-profile) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | SDR | Standard dynamic range |
+| `0x01` | N-Log | Nikon log |
+| `0x02` | HLG | Hybrid log-gamma |
+
+## NikonMovieProResRawToneMode (`0x1d029`)
+
+ProRes RAW HQ video tone mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`pictureProfile`](/functionality/color#picture-profile) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | SDR | Standard dynamic range |
+| `0x01` | N-Log | Nikon log |
+| `0x02` | HLG | Hybrid log-gamma |
+
+## NikonHiResZoom (`0x1d033`)
+
+Video Hi-Res Zoom.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`digitalZoom`](/functionality/zoom#digital-zoom) setting
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | OFF | Hi-Res Zoom off |
+| `0x01` | ON | Hi-Res Zoom on |

@@ -297,3 +297,51 @@ export function Persona({
 export function Personas({ children }: { children?: ReactNode }) {
     return <div className="personas not-typeset my-6 grid gap-4 sm:grid-cols-2">{children}</div>
 }
+
+/**
+ * A call to action in the flow: a download, an install, an "add to" link. `note` sits beside it in small type
+ * ("macOS 14 or later · Apple silicon").
+ */
+export function Button({
+    href,
+    icon,
+    secondary,
+    note,
+    children,
+}: {
+    href: string
+    icon?: string
+    secondary?: boolean
+    note?: string
+    children?: ReactNode
+}) {
+    const cls = secondary
+        ? 'border border-hair-strong bg-background-light text-gray-900 hover:border-gray-400 dark:bg-white/5 dark:text-gray-100 dark:hover:border-primary-light/50'
+        : 'bg-gray-900 text-white hover:bg-gray-700 dark:bg-[#eae6dc] dark:text-[#0b0b0c] dark:hover:bg-white'
+    const className = `inline-flex h-11 items-center gap-2.5 rounded-full px-5 text-[15px] font-medium no-underline transition-colors ${cls}`
+    const body = (
+        <>
+            {icon && <Icon icon={icon} size={17} />}
+            {children}
+        </>
+    )
+    return (
+        <span className="cta not-typeset my-5 inline-flex flex-wrap items-center gap-x-4 gap-y-2 align-middle [.cta+&]:ml-3">
+            {local(href) ? (
+                <Link href={href} className={className}>
+                    {body}
+                </Link>
+            ) : (
+                <a
+                    href={href}
+                    className={className}
+                    target={href.startsWith('#') ? undefined : '_blank'}
+                    rel="noreferrer"
+                >
+                    {body}
+                </a>
+            )}
+            {note && <span className="text-[13px] text-gray-500 dark:text-gray-400">{note}</span>}
+        </span>
+    )
+}

@@ -1,58 +1,113 @@
 ---
-title: "Nikon Events"
+title: "Nikon events"
+sidebarTitle: "Nikon"
+description: "Every Nikon event Slate defines: code, meaning and parameters."
+eyebrow: "For developers"
 ---
+
+The 9 events Slate defines for Nikon cameras, beside the [standard ones](/slate/ptp-reference/event-definitions). An [event](/slate/ptp-reference#events) is a message the camera sends on its own, with up to three parameters, when something changes.
+
+Slate turns them into two [`Camera` events](/slate/getting_started/camera#events), `settingsChanged` and `mediaAdded`, so you rarely handle these codes yourself.
+
+**Other events** [Standard PTP](/slate/ptp-reference/event-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-event-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-event-definitions)
+
+| Event | Code | Description |
+| --- | --- | --- |
+| [DevicePropChanged](#devicepropchanged-0x4006) | `0x4006` | A Nikon property changed, including a four-byte vendor property code. |
+| [ObjectAddedInSdram](#objectaddedinsdram-0xc101) | `0xc101` | A captured object is available in camera SDRAM. |
+| [CaptureCompleteRecInSdram](#capturecompleterecinsdram-0xc102) | `0xc102` | Transfer of this capture from camera SDRAM has completed. |
+| [MovieRecordInterrupted](#movierecordinterrupted-0xc105) | `0xc105` | Movie recording was interrupted; preserve the camera reason and destination. |
+| [MovieRecordComplete](#movierecordcomplete-0xc108) | `0xc108` | Movie recording completed; extended events can include a stop reason. |
+| [MovieRecordStarted](#movierecordstarted-0xc10a) | `0xc10a` | Camera-initiated movie recording started. |
+| [PictureControlAdjustChanged](#picturecontroladjustchanged-0xc10b) | `0xc10b` | A Picture Control adjustment changed. |
+| [LiveViewStateChanged](#liveviewstatechanged-0xc10c) | `0xc10c` | The camera live-view state changed. |
+| [ManualSettingsLensDataChanged](#manualsettingslensdatachanged-0xc10e) | `0xc10e` | Manually configured lens data changed. |
 
 ## DevicePropChanged (`0x4006`)
 
 A Nikon property changed, including a four-byte vendor property code.
 
----
+**Overrides** standard [DevicePropChanged](/slate/ptp-reference/event-definitions#devicepropchanged-0x4006)
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| [**DevicePropCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Changed property code. |
 
 ## ObjectAddedInSdram (`0xc101`)
 
 A captured object is available in camera SDRAM.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the object available for transfer. |
 
 ## CaptureCompleteRecInSdram (`0xc102`)
 
 Transfer of this capture from camera SDRAM has completed.
 
----
-
 ## MovieRecordInterrupted (`0xc105`)
 
 Movie recording was interrupted; preserve the camera reason and destination.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **ErrorCode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Interruption reason. |
+| **RecordKind** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Recording destination. |
 
 ## MovieRecordComplete (`0xc108`)
 
 Movie recording completed; extended events can include a stop reason.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **RecordKind** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Recording destination. |
+| **StopCode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional stop reason. |
 
 ## MovieRecordStarted (`0xc10a`)
 
 Camera-initiated movie recording started.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **RecordKind** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Recording destination. |
 
 ## PictureControlAdjustChanged (`0xc10b`)
 
 A Picture Control adjustment changed.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **PictureControlItem** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Changed Picture Control item. |
+| **ShootingMode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Shooting mode. |
 
 ## LiveViewStateChanged (`0xc10c`)
 
 The camera live-view state changed.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **State** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reported live-view state. |
 
 ## ManualSettingsLensDataChanged (`0xc10e`)
 
 Manually configured lens data changed.
 
----
+**Parameters**
 
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **LensNumber** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Changed lens record. |

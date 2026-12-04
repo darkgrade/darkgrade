@@ -1,26 +1,23 @@
 ---
-title: "Datatype"
-description: "PTP Datatype type definitions"
+title: "Datatype types"
+sidebarTitle: "Datatype"
+description: "The shape of a datatype definition: a code and the codec that reads and writes values of that type."
+eyebrow: "For developers"
 ---
 
-# Datatype
+These are the TypeScript types in `ptp/types/datatype.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## DatatypeDefinition
 
-### Properties
-
 | Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **codec** | `CodecDefinition&lt;T&gt;` | ✓ |
-
----
+| --- | --- | --- |
+| **code** | `number` | Yes |
+| **name** | `string` | Yes |
+| **description** | `string` | Yes |
+| **codec** | `CodecDefinition<T>` | Yes |
 
 ## DatatypeCode
 
-**Type:** `number`
-
----
-
+```typescript
+type DatatypeCode = number
+```

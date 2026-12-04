@@ -1,36 +1,33 @@
 ---
-title: "Property"
-description: "PTP Property type definitions"
+title: "Property types"
+sidebarTitle: "Property"
+description: "The shape of a device property definition: its code, datatype, access and the codec that decodes its value."
+eyebrow: "For developers"
 ---
 
-# Property
-
-## PropertyAccess
-
-**Type:** `"Get" | "GetSet"`
-
----
+These are the TypeScript types in `ptp/types/property.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## PropertyDefinition
 
-### Properties
-
 | Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **datatype** | `number` | ✓ |
-| **access** | `PropertyAccess` | ✓ |
-| **codec** | `CodecDefinition&lt;T&gt;` | ✓ |
-| **defaultValue** | `T` |  |
-| **currentValue** | `T` |  |
+| --- | --- | --- |
+| **code** | `number` | Yes |
+| **name** | `string` | Yes |
+| **description** | `string` | Yes |
+| **datatype** | `number` | Yes |
+| **access** | `PropertyAccess` | Yes |
+| **codec** | `CodecDefinition<T>` | Yes |
+| **defaultValue** | `T` | No |
+| **currentValue** | `T` | No |
 
----
+## PropertyAccess
+
+```typescript
+type PropertyAccess = 'Get' | 'GetSet'
+```
 
 ## DevicePropCode
 
-**Type:** `number`
-
----
-
+```typescript
+type DevicePropCode = number
+```

@@ -1,89 +1,231 @@
 ---
-title: "Codec"
-description: "PTP Codec type definitions"
+title: "Codec types"
+sidebarTitle: "Codec"
+description: "The codecs that turn PTP bytes into values and back: integers, strings, arrays, enumerations, ranges and bit flags."
+eyebrow: "For developers"
 ---
 
-# Codec
-
-## PTPRegistry
-
-**Type:** `object`
-
----
-
-## BaseCodecType
-
-**Type:** `"int8" | "uint8" | "int16" | "uint16" | "int32" | "uint32" | "int64" | "uint64" | "string"`
-
----
-
-## CustomCodecType
-
-**Type:** `"enum" | "range" | "array" | "custom"`
-
----
+These are the TypeScript types in `ptp/types/codec.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## CodecInstance
 
----
+| Property | Type | Required |
+| --- | --- | --- |
+| **encode()** | `(value: T): Uint8Array` | Yes |
+| **decode()** | `(buffer: Uint8Array, offset?: number): { value: T; bytesRead: number }` | Yes |
 
 ## BaseCodecRegistry
 
-### Properties
-
 | Property | Type | Required |
-| -------- | ---- | -------- |
-| **int8** | `CodecInstance&lt;number&gt;` | ✓ |
-| **uint8** | `CodecInstance&lt;number&gt;` | ✓ |
-| **int16** | `CodecInstance&lt;number&gt;` | ✓ |
-| **uint16** | `CodecInstance&lt;number&gt;` | ✓ |
-| **int32** | `CodecInstance&lt;number&gt;` | ✓ |
-| **uint32** | `CodecInstance&lt;number&gt;` | ✓ |
-| **int64** | `CodecInstance&lt;bigint&gt;` | ✓ |
-| **uint64** | `CodecInstance&lt;bigint&gt;` | ✓ |
-| **string** | `CodecInstance&lt;string&gt;` | ✓ |
-
----
-
-## CodecBuilder
-
-**Type:** `unknown`
-
----
-
-## CodecDefinition
-
-**Type:** `CodecBuilder&lt;T&gt; | CodecInstance&lt;T&gt;`
-
----
-
-## EnumValue
-
-**Type:** `object`
-
----
+| --- | --- | --- |
+| **int8** | `CodecInstance<number>` | Yes |
+| **uint8** | `CodecInstance<number>` | Yes |
+| **int16** | `CodecInstance<number>` | Yes |
+| **uint16** | `CodecInstance<number>` | Yes |
+| **int32** | `CodecInstance<number>` | Yes |
+| **uint32** | `CodecInstance<number>` | Yes |
+| **int64** | `CodecInstance<bigint>` | Yes |
+| **uint64** | `CodecInstance<bigint>` | Yes |
+| **string** | `CodecInstance<string>` | Yes |
 
 ## RangeSpec
 
-### Properties
-
 | Property | Type | Required |
-| -------- | ---- | -------- |
-| **minimum** | `T` | ✓ |
-| **maximum** | `T` | ✓ |
-| **step** | `T` | ✓ |
+| --- | --- | --- |
+| **minimum** | `T` | Yes |
+| **maximum** | `T` | Yes |
+| **step** | `T` | Yes |
 
----
+## PTPRegistry
+
+```typescript
+type PTPRegistry = {
+    codecs: BaseCodecRegistry
+    operations: Record<string, any>
+    properties: Record<string, any>
+    events: Record<string, any>
+    formats: Record<string, any>
+    responses: Record<string, any>
+}
+```
+
+## BaseCodecType
+
+```typescript
+type BaseCodecType =
+    'int8'
+    | 'uint8'
+    | 'int16'
+    | 'uint16'
+    | 'int32'
+    | 'uint32'
+    | 'int64'
+    | 'uint64'
+    | 'string'
+```
+
+## CustomCodecType
+
+```typescript
+type CustomCodecType = 'enum' | 'range' | 'array' | 'custom'
+```
+
+## CodecBuilder
+
+```typescript
+type CodecBuilder<T> = (registry: PTPRegistry) => CodecInstance<T>
+```
+
+## CodecDefinition
+
+```typescript
+type CodecDefinition<T> = CodecBuilder<T> | CodecInstance<T>
+```
+
+## EnumValue
+
+```typescript
+type EnumValue<T> = {
+    value: T
+    name: string
+    description: string
+}
+```
 
 ## BitfieldFlag
 
-**Type:** `object`
-
----
+```typescript
+type BitfieldFlag = {
+    bit: number
+    name: string
+    description: string
+}
+```
 
 ## CodecType
 
-**Type:** `unknown`
+```typescript
+type CodecType<T> =
+    T extends CodecBuilder<infer Value>
+      ? Value
+      : T extends CodecInstance<infer Value>
+      ? Value
+      : never
+```
 
----
+## CustomCodec
 
+```typescript
+abstract encode(value: T): Uint8Array
+abstract decode(buffer: Uint8Array, offset?: number):
+    { value: T; bytesRead: number }
+```
+
+## EnumCodec
+
+Extends `CustomCodec<Names>`.
+
+```typescript
+encode(value: Names): Uint8Array
+decode(buffer: Uint8Array, offset = 0): { value: Names; bytesRead: number }
+getEnumValue(value: T): EnumValue<T> | undefined
+getEnumByName(name: string): EnumValue<T> | undefined
+getAllValues(): EnumValue<T>[]
+```
+
+## OpenEnumCodec
+
+An enumeration whose wire values differ between bodies (a property one specification names and another body uses differently): a value with no name decodes as that raw value instead of failing, so a read keeps what the camera said. Writes take only the names; a typed setting excludes the raw type (`Exclude<…, number>`).
+
+Extends `CustomCodec<Names | T>`.
+
+```typescript
+encode(value: Names | T): Uint8Array
+decode(buffer: Uint8Array, offset = 0):
+    { value: Names | T; bytesRead: number }
+nameOf(value: T): Names | undefined
+getAllValues()
+```
+
+## RangeCodec
+
+Extends `CustomCodec<T>`.
+
+```typescript
+encode(value: T): Uint8Array
+decode(buffer: Uint8Array, offset = 0): { value: T; bytesRead: number }
+getRange(): RangeSpec<T>
+```
+
+## Uint8Codec
+
+## Int8Codec
+
+## Uint16Codec
+
+## Int16Codec
+
+## Uint32Codec
+
+## Int32Codec
+
+## Uint64Codec
+
+## Int64Codec
+
+## StringCodec
+
+```typescript
+encode(value: string): Uint8Array
+decode(buffer: Uint8Array, offset = 0): { value: string; bytesRead: number }
+```
+
+## BitfieldCodec
+
+Extends `CustomCodec<string>`.
+
+```typescript
+encode(value: string): Uint8Array
+decode(buffer: Uint8Array, offset = 0): { value: string; bytesRead: number }
+getFlags(): readonly BitfieldFlag[]
+getRawValue(value: string): number
+```
+
+## ArrayCodec
+
+Extends `CustomCodec<T[]>`.
+
+```typescript
+encode(values: T[]): Uint8Array
+decode(buffer: Uint8Array, offset = 0): { value: T[]; bytesRead: number }
+```
+
+## createEnumCodec
+
+An EnumCodec whose names are inferred from its values.
+
+```typescript
+function createEnumCodec<T, const Values extends readonly EnumValue<T>[]>(
+    registry: PTPRegistry,
+    values: Values,
+    baseCodec: CodecInstance<T>
+): EnumCodec<T, Values[number]['name']>
+```
+
+## createOpenEnumCodec
+
+An OpenEnumCodec whose names are inferred from its values.
+
+```typescript
+function createOpenEnumCodec<T, const Values extends readonly EnumValue<T>[]>(
+    registry: PTPRegistry,
+    values: Values,
+    baseCodec: CodecInstance<T>
+): OpenEnumCodec<T, Values[number]['name']>
+```
+
+## createBaseCodecs
+
+```typescript
+function createBaseCodecs(littleEndian: boolean): BaseCodecRegistry
+```

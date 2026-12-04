@@ -1,0 +1,176 @@
+---
+title: "Connect your AI app"
+sidebarTitle: "Connect your AI app"
+description: "Exact setup for adding Darkgrade's camera tools to Claude Code, Claude Desktop, Cursor, VS Code or any MCP app, and how to check the connection."
+eyebrow: "For AI directors"
+---
+
+Add Darkgrade to your AI app once, and the camera tools are there in every conversation while Studio is open. This page has the exact setup for each app.
+
+## Before you start
+
+Open Studio with your camera connected, then turn the tools on: **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>) › **Let AI apps control the camera**. It is off until you turn it on, and Studio remembers your choice.
+
+| Setting | Value |
+| --- | --- |
+| **Address** | `http://127.0.0.1:7461/mcp` (Studio shows it under **Server address**, with a copy button) |
+| **Transport** | Streamable HTTP |
+| **Sign-in** | None |
+| **Where the app runs** | On the same Mac as Studio. Studio listens on `127.0.0.1` only. |
+| **Server name** | `darkgrade-studio` in the examples below. Any name works. |
+
+## Add Darkgrade
+
+<Tabs>
+  <Tab title="Claude Code">
+    Run this in a terminal. Studio shows the same command under **Add to Claude Code**.
+
+    ```bash
+    claude mcp add --transport http darkgrade-studio \
+      http://127.0.0.1:7461/mcp
+    ```
+
+    That adds it to the project you are in. Add `--scope user` to have it in every project:
+
+    ```bash
+    claude mcp add --scope user --transport http \
+      darkgrade-studio http://127.0.0.1:7461/mcp
+    ```
+
+    Check it with `claude mcp list`, or type `/mcp` inside Claude Code. `claude mcp remove darkgrade-studio` takes it out again.
+  </Tab>
+  <Tab title="Claude Desktop">
+    Claude Desktop's config file starts each server as a command, and has no entry for a server at an `http://127.0.0.1` address. [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) is a small relay that fills the gap: Claude starts it, and it passes every call on to Studio. It needs [Node.js](https://nodejs.org) installed.
+
+    <Steps>
+      <Step title="Open the config file">
+        In Claude Desktop, open **Settings › Developer › Edit Config**. That opens `claude_desktop_config.json`:
+
+        ```text
+        ~/Library/Application Support/Claude/
+          claude_desktop_config.json
+        ```
+      </Step>
+      <Step title="Add Darkgrade">
+        If the file is empty, paste this. If it already has `mcpServers`, add the `darkgrade-studio` entry inside it.
+
+        ```json
+        {
+          "mcpServers": {
+            "darkgrade-studio": {
+              "command": "npx",
+              "args": [
+                "-y",
+                "mcp-remote",
+                "http://127.0.0.1:7461/mcp"
+              ]
+            }
+          }
+        }
+        ```
+      </Step>
+      <Step title="Restart Claude">
+        Quit Claude Desktop completely (<kbd>⌘</kbd> <kbd>Q</kbd>) and open it again. Darkgrade appears in the tools menu of a new chat.
+      </Step>
+    </Steps>
+
+    <Note>
+      Connectors you add under **Settings › Connectors** are reached from Anthropic's servers, not from your Mac, so they cannot reach `127.0.0.1`. Use the config file for Studio.
+    </Note>
+  </Tab>
+  <Tab title="Cursor">
+    <Button href="https://cursor.com/en/install-mcp?name=darkgrade-studio&config=eyJ1cmwiOiJodHRwOi8vMTI3LjAuMC4xOjc0NjEvbWNwIn0=" icon="plus">Add to Cursor</Button>
+
+    The button opens Cursor and asks to install the server. To add it by hand, put this in `~/.cursor/mcp.json` (every project) or `.cursor/mcp.json` in one project:
+
+    ```json
+    {
+      "mcpServers": {
+        "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
+      }
+    }
+    ```
+
+    Check it under **Cursor Settings › MCP**: `darkgrade-studio` should be on, with its tools listed.
+  </Tab>
+  <Tab title="VS Code">
+    Add it from a terminal:
+
+    ```bash
+    code --add-mcp '{"name":"darkgrade-studio","type":"http",
+      "url":"http://127.0.0.1:7461/mcp"}'
+    ```
+
+    Or put this in `.vscode/mcp.json` in your project:
+
+    ```json
+    {
+      "servers": {
+        "darkgrade-studio": {
+          "type": "http",
+          "url": "http://127.0.0.1:7461/mcp"
+        }
+      }
+    }
+    ```
+
+    The tools appear in Copilot Chat's agent mode.
+  </Tab>
+  <Tab title="Any MCP app">
+    Give the app Studio's address as a Streamable HTTP server. Most apps take this shape:
+
+    ```json
+    {
+      "mcpServers": {
+        "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
+      }
+    }
+    ```
+
+    If the app only starts servers as commands (stdio), relay through `mcp-remote` as Claude Desktop does:
+
+    ```json
+    {
+      "mcpServers": {
+        "darkgrade-studio": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "mcp-remote",
+            "http://127.0.0.1:7461/mcp"
+          ]
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Check that it works
+
+Ask something that only reads:
+
+> What camera is connected, and how much battery is left?
+
+Claude calls [`camera_get_info`](/functionality/connection#camera-info) and [`camera_get_battery`](/functionality/power#battery) and answers with your camera's model. If it says no camera is connected, plug the camera in and wait for it to appear in Studio. For anything else, see [Troubleshooting](/ai/troubleshooting).
+
+## What the app receives
+
+When the app connects, Studio sends it:
+
+- **The tools.** Every camera tool in the [tool reference](/ai/tools) except the four that manage the connection, which Studio does itself, plus [Studio's own tools](/ai/studio-tools).
+- **Instructions.** A short brief that tells the model to read [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) first, followed by Studio's shooting guidance: how to read the scopes, what a stop is, the 180° shutter rule for video, and to take a photo, record, delete or download only when you asked. The model can read the guidance again with `get_shooting_guidance`.
+- **For each tool, whether it only reads.** Your app uses this to decide when to ask you first. See [Results and safety](/ai/results#which-tools-change-the-camera).
+
+The server offers tools only. It has no MCP resources or prompts.
+
+## Turn it off
+
+Turn **Let AI apps control the camera** off in Studio's Settings, or quit Studio. The address stops answering at once, and the tools in your AI app fail until you turn it back on.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts by task, and what Claude does for each.</Card>
+  <Card title="Serve the tools yourself" icon="server" href="/ai/server">Run the tools without Studio, from your own process.</Card>
+</CardGroup>

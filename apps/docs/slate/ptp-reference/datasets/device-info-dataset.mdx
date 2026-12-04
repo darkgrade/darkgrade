@@ -1,36 +1,39 @@
 ---
-title: "Device Info Dataset"
-description: "PTP Device Info Dataset dataset structures"
+title: "DeviceInfo dataset"
+sidebarTitle: "DeviceInfo"
+description: "What a camera says about itself: its model, firmware version, and the operations, events, properties and formats it supports. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Device Info Dataset
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the DeviceInfo object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate reads it when it connects, to choose a driver and to know what the camera can do. Each list of codes comes back twice: the raw numbers, and the names Slate has for them (`Unknown_0x…` for a code it has no definition for).
+
+**Used by** [GetDeviceInfo](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001)
 
 ## DeviceInfo
 
-### Properties
+| Field | Type | On the wire | Present |
+| --- | --- | --- | --- |
+| **standardVersion** | `number` | `uint16` | Always |
+| **vendorExtensionID** | `number` | `uint32` | Always |
+| **vendorExtensionVersion** | `number` | `uint16` | Always |
+| **vendorExtensionDesc** | `string` | `string` | Always |
+| **functionalMode** | `number` | `uint16` | Always |
+| [**operationsSupportedRaw**](/slate/ptp-reference/operation-definitions) | `number[]` | `array of uint16` | Always |
+| **operationsSupportedDecoded** | `string[]` | added by Slate | Always |
+| [**eventsSupportedRaw**](/slate/ptp-reference/event-definitions) | `number[]` | `array of uint16` | Always |
+| **eventsSupportedDecoded** | `string[]` | added by Slate | Always |
+| [**devicePropertiesSupported**](/slate/ptp-reference/property-definitions) | `number[]` | `array of uint16` | Always |
+| **devicePropertiesSupportedDecoded** | `string[]` | added by Slate | Always |
+| [**captureFormats**](/slate/ptp-reference/format-definitions) | `number[]` | `array of uint16` | Always |
+| [**imageFormatsRaw**](/slate/ptp-reference/format-definitions) | `number[]` | `array of uint16` | Always |
+| **imageFormatsDecoded** | `string[]` | added by Slate | Always |
+| **manufacturer** | `string` | `string` | Always |
+| **model** | `string` | `string` | Always |
+| **deviceVersion** | `string` | `string` | Always |
+| **serialNumber** | `string` | `string` | Always |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **standardVersion** | `number` | ✓ |
-| **vendorExtensionID** | `number` | ✓ |
-| **vendorExtensionVersion** | `number` | ✓ |
-| **vendorExtensionDesc** | `string` | ✓ |
-| **functionalMode** | `number` | ✓ |
-| **operationsSupportedRaw** | `number[]` | ✓ |
-| **operationsSupportedDecoded** | `string[]` | ✓ |
-| **eventsSupportedRaw** | `number[]` | ✓ |
-| **eventsSupportedDecoded** | `string[]` | ✓ |
-| **devicePropertiesSupported** | `number[]` | ✓ |
-| **devicePropertiesSupportedDecoded** | `string[]` | ✓ |
-| **captureFormats** | `number[]` | ✓ |
-| **imageFormatsRaw** | `number[]` | ✓ |
-| **imageFormatsDecoded** | `string[]` | ✓ |
-| **manufacturer** | `string` | ✓ |
-| **model** | `string` | ✓ |
-| **deviceVersion** | `string` | ✓ |
-| **serialNumber** | `string` | ✓ |
+## Codec
 
----
-
+`DeviceInfoCodec` decodes `DeviceInfo`.

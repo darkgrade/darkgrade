@@ -1,21 +1,16 @@
 ---
-title: "Sony Sony Live View Dataset"
-description: "PTP Sony Sony Live View Dataset dataset structures"
+title: "Sony LiveViewDataset"
+sidebarTitle: "Sony LiveViewDataset"
+description: "Sony live view data, decoded by Slate into LiveViewDataset. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Sony Sony Live View Dataset
-
-Dataset structures define the format of complex data returned by PTP operations.
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the LiveViewDataset object below.
 
 ## LiveViewDataset
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **liveViewImage** | `Uint8Array` | ✓ |
-| **incomplete** | `true` |  |
-| **focalFrameInfo** | `Uint8Array` |  |
-
----
-
+| Field | Type | Present | Description |
+| --- | --- | --- | --- |
+| **liveViewImage** | `Uint8Array` | Always | The whole JPEG; empty when the dataset holds none, or one without its end marker. |
+| **incomplete** | `true` | Optional | The dataset held image bytes, but no JPEG end marker: the picture is incomplete. |
+| **focalFrameInfo** | `Uint8Array` | Optional | Sony FocalFrameInfo bytes, when the frame carries them. |

@@ -2,7 +2,7 @@ import { POST as assistant } from '@/app/api/assistant/route'
 import { POST as mcp, GET as mcpGet } from '@/app/mcp/route'
 import { GET as markdown } from '@/app/md/[...slug]/route'
 import { navPages, redirected } from '@/lib/config'
-import { headings, llmsTxt, loadPage } from '@/lib/content'
+import { headings, llmsTxt, loadPage, slugger } from '@/lib/content'
 import { describe, expect, test } from 'bun:test'
 
 const rpc = async (method: string, params: Record<string, unknown> = {}, id = 1) => {
@@ -72,9 +72,9 @@ describe('pages for LLMs', () => {
         const text = await res.text()
         expect(res.headers.get('content-type')).toContain('text/markdown')
         expect(text).toStartWith('> ## Documentation Index')
-        expect(text).toContain('# Installation')
+        expect(text).toContain('# Install Slate')
         expect(text).toContain(
-            '> [card] [Will this work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility.md)'
+            '> [card] [Is my camera supported?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility.md)'
         )
         expect(text).toContain('> [!NOTE]')
     })
@@ -91,7 +91,9 @@ describe('pages for LLMs', () => {
 describe('addresses', () => {
     test('heading ids are Mintlify’s, so shared anchors keep working', () => {
         const ids = headings(loadPage('slate/ptp-reference/vendors/sony/sony-property-definitions')!).map(h => h.id)
-        expect(ids.slice(0, 4)).toEqual(['whitebalance-0x5005', 'valid-values', 'focusmode-0x500a', 'valid-values-2'])
+        expect(ids).toEqual(expect.arrayContaining(['whitebalance-0x5005', 'focusmode-0x500a', 'shutterspeed-0xd20d']))
+        const slug = slugger()
+        expect([slug('Valid Values'), slug('Valid Values')]).toEqual(['valid-values', 'valid-values-2'])
     })
 
     test('links follow docs.json redirects', () => {
@@ -144,4 +146,13 @@ describe('generated pages', () => {
         expect(run.stderr.toString()).toBe('')
         expect(run.exitCode).toBe(0)
     }, 20000)
+})
+
+describe('generated reference', () => {
+    test('the Slate API reference matches the source', () => {
+        const run = Bun.spawnSync(['bun', 'scripts/generate-slate-reference.ts', '--check'], {
+            cwd: `${import.meta.dir}/..`,
+        })
+        expect(run.exitCode).toBe(0)
+    }, 30000)
 })

@@ -1,0 +1,507 @@
+---
+title: "Errors reference"
+sidebarTitle: "Errors"
+description: "Every error class Slate throws: the three public Camera errors and their kinds, the PTP protocol errors, their fields, when each is thrown and what to do."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+A `Camera` operation fails in one of three ways, and the class tells you what happened to the camera: nothing was sent, the camera said no, or the command went out and was not confirmed. Branch on the class, never on the message.
+
+```typescript
+import {
+    CameraOutcomeUnknownError,
+    CameraRefusedError,
+    CameraUnsupportedError,
+} from '@darkgrade/slate'
+
+try {
+    await camera.setIso('ISO 800')
+} catch (error) {
+    if (error instanceof CameraUnsupportedError) {
+        // Nothing was sent: no ISO setting in this mode.
+    } else if (error instanceof CameraRefusedError) {
+        // Nothing changed: offer the values listed now.
+        const { controls } = await camera.getCapabilities()
+        console.log(controls.iso?.allowedValues)
+    } else if (error instanceof CameraOutcomeUnknownError) {
+        // Sent, not confirmed, never resent: read first.
+        console.log(await camera.getIso(), error.cause)
+    } else throw error
+}
+```
+
+## Camera errors
+
+| Error | Extends | Meaning |
+| --- | --- | --- |
+| [`CameraUnsupportedError`](#cameraunsupportederror) | `Error` | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. Nothing was sent. |
+| [`CameraRefusedError`](#camerarefusederror) | `Error` | The camera said no, or the value is not one it offers now. Nothing changed. |
+| [`CameraOutcomeUnknownError`](#cameraoutcomeunknownerror) | `Error` | The command was sent but its result could not be confirmed. It is never resent, so a photo, a stop or a setting write is never repeated by accident; read the camera again before retrying. |
+| [`CameraConfirmationError`](#cameraconfirmationerror) | `CameraOutcomeUnknownError` | An acknowledged request whose fresh camera observation did not confirm the requested state. |
+| [`CameraClipNotFoundError`](#cameraclipnotfounderror) | `CameraOutcomeUnknownError` | The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. Stop is not resent; any footage stays on the card, where listing the card finds it later. |
+
+Each carries `operation`, so a host can say which request failed without reading the message. An argument of the wrong shape is not a camera outcome: `connect()` and `on()` throw a plain `TypeError` for one, before anything is sent. A failed device selection before any command (no matching USB device, or several) is rethrown as it is.
+
+<Accordion title="How connection failures become these errors">
+
+[`connect`](/slate/getting_started/camera#connect), [`getInfo`](/slate/getting_started/camera#getinfo), [`recover`](/slate/getting_started/camera#recover) and [`disconnect`](/slate/getting_started/camera#disconnect) report its failure as one of the three public error types, keeping the driver's error as `cause`: a PTP response the camera refused becomes [CameraRefusedError](/slate/reference/errors#camerarefusederror); a timeout, lost transport, unreadable reply, pending recovery or failed cleanup becomes [CameraOutcomeUnknownError](/slate/reference/errors#cameraoutcomeunknownerror), since the session's state was not confirmed. Device selection failures before any command (no matching USB device, several matches) and invalid arguments are not camera outcomes and are rethrown unchanged.
+
+</Accordion>
+
+## Protocol errors
+
+The failures of the connection under a `Camera`: a cable, a transport or a camera that misbehaves. They reach you directly from raw calls on `protocolSession(camera)`, and as the `cause` of a Camera error. Every one carries the operation and transaction it happened in.
+
+| Error | Extends | Meaning |
+| --- | --- | --- |
+| [`PTPError`](#ptperror) | `Error` | The base class of every protocol failure. Catch it to handle all of them at once. |
+| [`PTPDecodeError`](#ptpdecodeerror) | `PTPError` | A dataset arrived intact at the container level but could not be decoded. |
+| [`PTPDisconnectedError`](#ptpdisconnectederror) | `PTPError` | The transport is gone (cable pulled, camera powered off, socket closed). Reconnect to continue. |
+| [`PTPProtocolError`](#ptpprotocolerror) | `PTPError` | The camera answered with bytes that break ISO 15740 container framing for this transaction. |
+| [`PTPRecoveryRequiredError`](#ptprecoveryrequirederror) | `PTPError` | The pipe may still contain an abandoned transaction and the automatic USB reset failed, or the transport has none (PTP/IP). Commands stay blocked until a disconnect/connect or caller-owned recovery. |
+| [`PTPResponseError`](#ptpresponseerror) | `PTPError` | The camera answered a transaction with a response code the caller cannot continue from. |
+| [`PTPTimeoutError`](#ptptimeouterror) | `PTPError` | A transport phase did not complete in time. The camera may still be busy with the transaction. |
+
+## CameraUnsupportedError
+
+<span className="label-meta">extends Error</span>
+
+This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. Nothing was sent.
+
+**When** The connected camera has no such operation, cannot do it in its current mode, or cannot do an option you asked for. A typed getter also throws it when the setting is absent on this camera, does not apply now, or holds a value Slate has no name for.
+
+**What to do** [`getCapabilities().operations[error.operation]`](/slate/getting_started/camera#getcapabilities) has the `reason`, in words you can show a person. Nothing was sent, so calling again once the mode, lens or card changes is safe.
+
+<ResponseField name="operation" type="string">
+
+The method name or setting id that failed.
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The transport or protocol error behind it, when one caused it.
+
+</ResponseField>
+
+## CameraRefusedError
+
+<span className="label-meta">extends Error</span>
+
+The camera said no, or the value is not one it offers now. Nothing changed.
+
+**When** The camera answered no, the value is not one of the setting's `allowedValues` now, or an argument was malformed (a [`takePhoto`](/slate/getting_started/camera#takephoto) option, a preview size, an invalid `Date`). `takePhoto` is also refused while the camera records.
+
+**What to do** Nothing changed. Read [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) for the values offered now and choose one of them, or fix the argument, then call again.
+
+<ResponseField name="operation" type="string">
+
+The method name or setting id that failed.
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The transport or protocol error behind it, when one caused it.
+
+</ResponseField>
+
+## CameraOutcomeUnknownError
+
+<span className="label-meta">extends Error</span>
+
+The command was sent but its result could not be confirmed. It is never resent, so a photo, a stop or a setting write is never repeated by accident; read the camera again before retrying.
+
+**When** The command went out and its result could not be confirmed: a timeout, a lost connection, an unreadable reply, a photo whose file never appeared, a lens that did not reach the focal length asked for.
+
+**What to do** Slate never resends, and neither should you without looking. Read the camera first ([`getCapabilities()`](/slate/getting_started/camera#getcapabilities), [`listMedia()`](/slate/getting_started/camera#listmedia), [`getRecordingState()`](/slate/getting_started/camera#getrecordingstate)), then decide. `error.cause` holds the transport or protocol error when one is behind it.
+
+<ResponseField name="operation" type="string">
+
+The method name or setting id that failed.
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The transport or protocol error behind it, when one caused it.
+
+</ResponseField>
+
+## CameraConfirmationError
+
+<span className="label-meta">extends CameraOutcomeUnknownError › Error</span>
+
+An acknowledged request whose fresh camera observation did not confirm the requested state.
+
+**When** The camera acknowledged a setting write, or a recording start or stop, but a fresh read did not show the requested state in time. `operation` is the setting's id, or `record_start` or `record_stop`.
+
+**What to do** Compare `expected` with `observed`, read [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) again, and only then write again.
+
+<ResponseField name="operation" type="string">
+
+The method name or setting id that failed.
+
+</ResponseField>
+
+<ResponseField name="expected" type="string">
+
+The value or state that was asked for.
+
+</ResponseField>
+
+<ResponseField name="observed" type="string | null">
+
+What the camera showed instead; `null` when it showed nothing.
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The transport or protocol error behind it, when one caused it.
+
+</ResponseField>
+
+## CameraClipNotFoundError
+
+<span className="label-meta">extends CameraOutcomeUnknownError › Error</span>
+
+The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. Stop is not resent; any footage stays on the card, where listing the card finds it later.
+
+**When** [`stopRecording()`](/slate/getting_started/camera#stoprecording) saw the camera stop, but no new finished clip appeared on the card in time.
+
+**What to do** Stop is not resent and the footage stays on the card: [`listMedia()`](/slate/getting_started/camera#listmedia) finds it later.
+
+<ResponseField name="operation" type="string">
+
+The method name or setting id that failed. Inherited from [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror).
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The transport or protocol error behind it, when one caused it.
+
+</ResponseField>
+
+## PTPError
+
+<span className="label-meta">extends Error</span>
+
+**When** The base class of every protocol failure. Catch it to handle all of them at once.
+
+**What to do** Branch on the subclass. `operation` and `transactionId` say which transaction failed.
+
+<ResponseField name="operation?" type="string">
+
+The PTP operation of the transaction that failed, when known.
+
+</ResponseField>
+
+<ResponseField name="transactionId?" type="number">
+
+The transaction it happened in, when known.
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The lower-level error behind it, when there is one.
+
+</ResponseField>
+
+## PTPDecodeError
+
+<span className="label-meta">extends PTPError › Error</span>
+
+A dataset arrived intact at the container level but could not be decoded.
+
+**When** A dataset arrived whole but could not be decoded.
+
+**What to do** The session is still usable. The camera sent a shape Slate does not know; report the model and firmware.
+
+<ResponseField name="operation?" type="string">
+
+The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="transactionId?" type="number">
+
+The transaction it happened in, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The lower-level error behind it, when there is one.
+
+</ResponseField>
+
+## PTPDisconnectedError
+
+<span className="label-meta">extends PTPError › Error</span>
+
+The transport is gone (cable pulled, camera powered off, socket closed). Reconnect to continue.
+
+**When** The transport is gone: the cable was pulled, the camera powered off, or the socket closed.
+
+**What to do** Call [`connect()`](/slate/getting_started/camera#connect) again once the camera is back.
+
+<ResponseField name="operation?" type="string">
+
+The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="transactionId?" type="number">
+
+The transaction it happened in, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The lower-level error behind it, when there is one.
+
+</ResponseField>
+
+## PTPProtocolError
+
+<span className="label-meta">extends PTPError › Error</span>
+
+The camera answered with bytes that break ISO 15740 container framing for this transaction.
+
+**When** The camera answered with bytes that break PTP container framing. `violation` names how.
+
+**What to do** Treat the session as out of step: disconnect and connect again, or call [`recover()`](/slate/getting_started/camera#recover).
+
+<ResponseField name="violation" type="PTPProtocolViolation">
+
+How the reply broke the framing.
+
+Type: [`PTPProtocolViolation`](/slate/reference/types#ptpprotocolviolation)
+
+</ResponseField>
+
+<ResponseField name="operation?" type="string">
+
+The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="transactionId?" type="number">
+
+The transaction it happened in, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The lower-level error behind it, when there is one.
+
+</ResponseField>
+
+## PTPRecoveryRequiredError
+
+<span className="label-meta">extends PTPError › Error</span>
+
+The pipe may still contain an abandoned transaction and the automatic USB reset failed, or the transport has none (PTP/IP). Commands stay blocked until a disconnect/connect or caller-owned recovery.
+
+**When** An abandoned transaction may still be in the pipe and the automatic USB reset failed, or the transport has none (PTP/IP). Every command fails with it until the session is replaced.
+
+**What to do** Call [`disconnect()`](/slate/getting_started/camera#disconnect) then [`connect()`](/slate/getting_started/camera#connect), or [`recover()`](/slate/getting_started/camera#recover).
+
+<ResponseField name="operation?" type="string">
+
+The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="transactionId?" type="number">
+
+The transaction it happened in, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The lower-level error behind it, when there is one.
+
+</ResponseField>
+
+## PTPResponseError
+
+<span className="label-meta">extends PTPError › Error</span>
+
+The camera answered a transaction with a response code the caller cannot continue from.
+
+**When** The camera answered with a response code the caller cannot continue from. `code` is the PTP response code.
+
+**What to do** Look the code up in the [response definitions](/slate/ptp-reference/response-definitions). On the connection operations it becomes [CameraRefusedError](/slate/reference/errors#camerarefusederror).
+
+<ResponseField name="code" type="number">
+
+The PTP response code the camera answered with.
+
+</ResponseField>
+
+<ResponseField name="operation?" type="string">
+
+The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="transactionId?" type="number">
+
+The transaction it happened in, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The lower-level error behind it, when there is one.
+
+</ResponseField>
+
+## PTPTimeoutError
+
+<span className="label-meta">extends PTPError › Error</span>
+
+A transport phase did not complete in time. The camera may still be busy with the transaction.
+
+**When** A send, data or response phase did not complete within the transaction policy. `phase` says which.
+
+**What to do** The camera may still be working on the transaction. On USB, Slate resets the pipe before the next command unless `automaticUSBReset` is off; raise `timeoutMilliseconds` in `transactionPolicy` for slow operations.
+
+<ResponseField name="phase" type="'send' | 'data' | 'response'">
+
+The phase of the transaction that timed out.
+
+</ResponseField>
+
+<ResponseField name="timeoutMilliseconds" type="number">
+
+How long Slate waited.
+
+</ResponseField>
+
+<ResponseField name="operation?" type="string">
+
+The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="transactionId?" type="number">
+
+The transaction it happened in, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
+<ResponseField name="message" type="string">
+
+What happened, in words you can show a person.
+
+</ResponseField>
+
+<ResponseField name="cause?" type="unknown">
+
+The lower-level error behind it, when there is one.
+
+</ResponseField>
+
+## Errors of other entry points
+
+Thrown by code outside `Camera`, and exported from the [entry point](/slate/reference/entry-points) named.
+
+| Error | Import from | Meaning |
+| --- | --- | --- |
+| `PTPIPTransactionCancelledError` | `@darkgrade/slate/protocol` | A wire Cancel is a cancelled transaction, never an invented PTP response code. |
+| `HardwareBusyError` | `@darkgrade/slate/runtime` | Has `status`, `code`, `retryAfterMilliseconds`, `name`, `message`, `stack`, …. |
+| `OperationInputError` | `@darkgrade/slate/runtime` | A call's inputs do not match the operation's parameters; nothing was sent to a camera. |
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

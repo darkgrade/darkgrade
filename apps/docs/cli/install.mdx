@@ -1,0 +1,181 @@
+---
+title: "Install and setup"
+sidebarTitle: "Install and setup"
+description: "Run the darkgrade CLI with npx or install it globally, check your camera with doctor, and add tab completion and the manual page to your shell."
+eyebrow: "For hackers"
+---
+
+Run `darkgrade` with `npx`, or install it once for a shorter command, tab completion and a manual page. Then `doctor` tells you whether this computer and your camera are ready.
+
+## Run or install
+
+You need [Node.js](https://nodejs.org) 22.18 or newer.
+
+| Way | Command | Use it when |
+| --- | --- | --- |
+| **Run with npx** | `npx darkgrade <command>` | You are trying it, or the machine should not keep an install |
+| **Install globally** | `npm install -g darkgrade` | You run it often, from cron, or want completion and `man darkgrade` |
+
+The docs write `npx darkgrade`. After a global install, drop the `npx`:
+
+```bash
+npm install -g darkgrade
+darkgrade --version
+```
+
+```text
+darkgrade 0.1.0-alpha.1
+```
+
+`darkgrade version --json` adds the Node version and platform, for bug reports:
+
+```json
+{"version":"0.1.0-alpha.1","node":"24.3.0",
+ "platform":"darwin","architecture":"arm64"}
+```
+
+## Check your setup
+
+`doctor` checks four things and says how to fix each one that is not right.
+
+```bash
+npx darkgrade doctor
+```
+
+```text
+darkgrade 0.1.0-alpha.1
+
+✓ Node 24.3.0 on darwin arm64
+✓ Settings in ~/.darkgrade; sharing is on
+✓ USB driver loaded
+✓ ILCE-7M5 (054c:0f51) is ready
+
+Everything is in place. Next: darkgrade telemetry benchmark
+```
+
+| Check | Passes when | If it fails |
+| --- | --- | --- |
+| `node` | Node is 22.18 or newer | Install a newer Node |
+| `settings` | The settings folder (`~/.darkgrade`) can be read and written | Make it writable, or point `DARKGRADE_HOME` at a folder that is |
+| `usb-driver` | The USB module loads | Reinstall `darkgrade` so the module is built for this Node and platform |
+| `camera` | A camera is attached and ready for computer control | Follow the USB mode steps below |
+
+`doctor` exits 1 when a check fails. A missing camera is a warning, not a failure, so it still exits 0. The home folder is printed as `~`, so you can paste the output into a [bug report](https://github.com/darkgrade/darkgrade/issues). For scripts, `doctor --json` prints `{ version, healthy, checks }`; see [its shape](/cli/output#doctor-and-cameras).
+
+### Put the camera in the right USB mode
+
+A camera that is attached but not ready shows as **attached, not in PTP mode**. PTP is the Picture Transfer Protocol, the mode in which a camera accepts control from a computer rather than acting as a card reader.
+
+On a Sony, set **USB Connection Mode** to **PC Remote** (or **Remote Shooting**), not Mass Storage. Canon and Nikon usually need nothing: close the brand's own utility (EOS Utility, NX Tether) first. [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) has every brand.
+
+Use a USB cable that carries data, switch the camera on, then run the command again. [Camera compatibility](/slate/getting_started/camera-compatibility) lists which bodies work.
+
+### If a ready camera will not open
+
+Only one program can hold a camera's USB connection, so close other apps that use the camera first.
+
+<AccordionGroup>
+<Accordion title="macOS: stop the system's camera service">
+
+macOS starts its own camera service when a camera is plugged in (`ptpcamerad`; `PTPCamera` on older versions). It claims the camera, and a command then fails with an access or busy error. Stop the service, then run your command straight away, because macOS starts it again:
+
+```bash
+killall ptpcamerad PTPCamera mscamerad 2> /dev/null
+npx darkgrade camera get-info
+```
+
+</Accordion>
+<Accordion title="Linux: USB permission">
+
+Your user needs permission to open the camera's USB device. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) says how.
+
+</Accordion>
+</AccordionGroup>
+
+## List cameras
+
+`cameras` lists what is attached over USB, with each camera's USB id and state. It only looks at USB: no camera is opened and no setting is read. (To list USB devices this way from code, see [Find cameras](/functionality/connection#find-cameras).)
+
+```bash
+npx darkgrade cameras
+```
+
+```text
+ILCE-7M5  054c:0f51  ready
+```
+
+The id is the USB vendor and product id (`VID:PID`). Pass it to `--camera`, or set `DARKGRADE_CAMERA`, to pick one camera when several are attached:
+
+```bash
+npx darkgrade camera get-info --camera 054c:0f51
+```
+
+When you do not name one and several are attached, a command uses the only device made by a camera brand it knows. If there is still more than one, it lists them with the exact `--camera` line for each and exits 1.
+
+<Note>
+  The id names a model, not one body. Two cameras of the same model share an id, so `--camera` cannot tell them apart.
+</Note>
+
+## Get help in the terminal
+
+| Run | To see |
+| --- | --- |
+| `darkgrade` or `darkgrade --help` | Every command on one screen |
+| `darkgrade help camera` | Every camera command |
+| `darkgrade help camera take-photo` | One command: its inputs, flags and examples |
+| `darkgrade camera take-photo --help` | The same |
+| `darkgrade man` | The manual page |
+
+A mistyped command or flag is answered with the closest one, and nothing runs on a guess:
+
+```text
+$ darkgrade camra
+error: Unknown command "camra". Did you mean "camera"?
+```
+
+A camera word that is not a command names the command for it:
+
+```text
+$ darkgrade shoot
+error: Unknown command "shoot". Use "darkgrade camera take-photo".
+```
+
+## Tab completion
+
+`completions` prints a script for bash, zsh or fish that completes commands and flags when you press <kbd>Tab</kbd>. Save it where your shell loads completions:
+
+<CodeGroup>
+```bash zsh
+# ~/.zfunc must be on your fpath
+darkgrade completions zsh > ~/.zfunc/_darkgrade
+```
+
+```bash bash
+darkgrade completions bash \
+  > ~/.local/share/bash-completion/completions/darkgrade
+```
+
+```bash fish
+darkgrade completions fish \
+  > ~/.config/fish/completions/darkgrade.fish
+```
+</CodeGroup>
+
+Completion is for the `darkgrade` command, so it needs the global install.
+
+## The manual page
+
+A global install registers the manual page, so `man darkgrade` works. `darkgrade man` opens the same page without one. Piped, it prints the page's roff source:
+
+```bash
+darkgrade man > darkgrade.1
+```
+
+The manual lists every command, the [environment variables](/cli/output#environment-variables) and the exit statuses.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="terminal" href="/cli">Read a setting, change it and take a photo.</Card>
+  <Card title="Benchmark and sharing" icon="activity" href="/cli/telemetry">Test everything your camera supports, and choose what is shared.</Card>
+</CardGroup>

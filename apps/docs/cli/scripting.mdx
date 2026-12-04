@@ -1,59 +1,249 @@
 ---
 title: "Scripts and automations"
-description: "Timelapses with cron, a doorbell that takes a photo, a shoot that sets itself up, and battery checks: the darkgrade CLI in shell scripts and home automations."
+description: "Copy-and-adapt darkgrade recipes: a cron timelapse, a photo on a trigger, shoot setup, card backups, timed recordings and bash + jq patterns."
 eyebrow: "For hackers"
 ---
 
-Every command exits non-zero when it fails and prints JSON with `--json`, so the CLI drops into a shell script, a cron job or a home-automation hook. These are starting points.
+Put your camera in a shell script, a cron job or a home automation. Every recipe here is built from the same three facts: a command prints JSON with `--json`, exits non-zero when it fails, and opens and closes the camera by itself. [Output, JSON and exit codes](/cli/output) has the detail.
+
+The recipes use the `darkgrade` command from a [global install](/cli/install#run-or-install) and [`jq`](https://jqlang.org) to read JSON. With `npx`, write `npx darkgrade` instead.
+
+| Recipe | Uses |
+| --- | --- |
+| [A timelapse from cron](#a-timelapse-from-cron) | `take-photo` |
+| [A photo when something happens](#a-photo-when-something-happens) | `take-photo` |
+| [Set up a shoot in one go](#set-up-a-shoot-in-one-go) | `set-*`, `set-clock` |
+| [Check battery and card first](#check-battery-and-card-first) | `get-battery`, `get-card-status` |
+| [Back up the card](#back-up-the-card) | `list-media`, `download-media` |
+| [Record a clip and fetch it](#record-a-clip-and-fetch-it) | `start-recording`, `download-media` |
+| [See what the camera sees](#see-what-the-camera-sees) | `get-live-view-frame` |
+| [React to the camera](#react-to-the-camera) | `watch` |
+| [Several cameras](#several-cameras) | `cameras`, `--camera` |
+| [Handle failures](#handle-failures) | exit codes, `recover` |
 
 ## A timelapse from cron
 
-A frame every minute, saved with the time in its name:
+One frame a minute, copied to this computer under the camera's own file name, with a log of every frame.
+
+```bash
+#!/bin/bash
+# ~/bin/timelapse-frame.sh
+set -euo pipefail
+cd "$HOME/timelapse"
+darkgrade camera take-photo --destination computer --no-autofocus --json \
+  >> frames.jsonl
+```
 
 ```bash
 # crontab -e
-* * * * * npx darkgrade camera take-photo --destination computer --no-autofocus --output "$HOME/timelapse/$(date +\%Y\%m\%d-\%H\%M).jpg" --quiet
+PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin
+* * * * * $HOME/bin/timelapse-frame.sh 2>> $HOME/timelapse/errors.log
 ```
 
-## Take a photo when something happens
+- `--no-autofocus` releases without waiting for focus, so a frame is never skipped because the camera hunted. Focus once by hand before you start.
+- `--destination computer` also keeps each photo on the card. `computerOnly` sends it to the computer without saving it to the card. Not every camera offers both: `darkgrade camera get-capabilities --json | jq '.operations.takePhoto'` shows what yours supports now. See [Take a photo](/functionality/photos#take-a-photo).
+- Cron runs with a short `PATH`. Set it to include the folder `command -v darkgrade` prints.
 
-Call it from a doorbell, a motion sensor or any automation that can run a command:
+For an interval under a minute, loop instead:
+
+```bash
+while :; do
+  darkgrade camera take-photo --destination computer --no-autofocus --json \
+    >> frames.jsonl || echo "missed a frame at $(date)" >&2
+  sleep 10
+done
+```
+
+Each command opens and closes the camera, which takes a moment, so leave a few seconds between frames.
+
+## A photo when something happens
+
+Any tool that can run a command can take a photo: a doorbell or motion sensor in a home-automation hub, a button on a stream deck, a webhook handler.
 
 ```bash
 #!/bin/sh
 # on-doorbell.sh
-npx darkgrade camera take-photo --destination computer --output "/srv/doorbell/$(date +%s).jpg" --quiet
+exec darkgrade camera take-photo --destination computer \
+  --output "/srv/doorbell/$(date +%s).jpg" --quiet
 ```
+
+`--output` writes the path you give it and nothing else; the format is whatever the camera shoots. Set the camera to JPEG before saving as `.jpg` ([Photo format](/functionality/photos#photo-format)).
 
 ## Set up a shoot in one go
 
-Put the camera in a known state before you start:
+Put the camera in a known state before you start.
 
 ```bash
 #!/bin/sh
 set -e
-npx darkgrade camera set-exposure-mode Manual
-npx darkgrade camera set-shutter-speed 1/250
-npx darkgrade camera set-aperture f/4
-npx darkgrade camera set-iso 'ISO 400'
-npx darkgrade camera set-white-balance Daylight
+darkgrade camera set-clock
+darkgrade camera set-exposure-mode Manual
+darkgrade camera set-shutter-speed 1/250
+darkgrade camera set-aperture f/4
+darkgrade camera set-iso 'ISO 400'
+darkgrade camera set-white-balance Daylight
 ```
 
-`set -e` stops at the first setting the camera refuses, and the error says why. `npx darkgrade camera get-capabilities --json` lists what the camera offers right now.
+`set -e` stops at the first setting the camera refuses, and the error says why. [`set-clock`](/functionality/power#set-the-clock) sets the camera's date and time to now, so file dates match the computer's.
 
-## Check the battery and the card
+A value must be one the camera offers right now. List them for any setting:
 
 ```bash
-npx darkgrade camera get-battery --json | jq '.percent'
-npx darkgrade camera get-card-status --json
+darkgrade camera get-capabilities --json |
+  jq -r '.controls.whiteBalance.allowedValues[]'
 ```
+
+Some settings depend on others: aperture cannot be set in a mode where the camera chooses it, for example. Set the [exposure mode](/functionality/exposure#exposure-mode) first.
+
+## Check battery and card first
+
+Stop a long job before it starts if the camera will not last.
+
+```bash
+#!/bin/bash
+set -euo pipefail
+
+percent=$(darkgrade camera get-battery --json | jq '.percent // empty')
+if [ -n "$percent" ] && [ "$percent" -lt 20 ]; then
+  echo "Battery at ${percent}%" >&2; exit 1
+fi
+
+free=$(darkgrade camera get-card-status --json |
+  jq '[.[] | select(.state == "ready") | .freeBytes // 0] | add // 0')
+if [ "$free" -lt 1000000000 ]; then
+  echo "Less than 1 GB free on the card" >&2; exit 1
+fi
+```
+
+A camera leaves out what it does not report (Canon reports a coarse `level` rather than `percent`), so every optional field needs a fallback. [Battery](/functionality/power#battery) and [Card space](/functionality/media#card-space) list the fields.
+
+## Back up the card
+
+Copy every photo and clip you do not have yet into a folder, under its name on the card.
+
+```bash
+#!/bin/bash
+set -euo pipefail
+dest="$HOME/Pictures/card-backup"
+mkdir -p "$dest"
+
+darkgrade camera list-media --json |
+  jq -r '.[] | [.id, .name] | @tsv' |
+  while IFS=$'\t' read -r id name; do
+    [ -e "$dest/$name" ] && continue
+    darkgrade camera download-media "$id" --output "$dest/$name.part" \
+      --quiet --json < /dev/null > /dev/null
+    mv "$dest/$name.part" "$dest/$name"
+  done
+```
+
+- [`list-media`](/functionality/media#list-photos-and-clips) lists files newest first. An `id` stays the same across reconnects while the file is on the card, so the script can run again and pick up where it stopped.
+- Writing to `.part` and renaming means an interrupted download is never mistaken for a finished file.
+- Add `select(.kind == "photo")` to the `jq` filter to copy photos only.
+
+For a quick look without the full file, [`get-media-preview`](/functionality/media#preview-a-file) returns a small JPEG:
+
+```bash
+darkgrade camera get-media-preview "$id" --size preview --output preview.jpg
+```
+
+## Record a clip and fetch it
+
+`start-recording` holds until `--duration` passes, stops, and prints the finished clip.
+
+```bash
+clip=$(darkgrade camera start-recording --duration 30s --json)
+id=$(jq -r '.clip.mediaId' <<<"$clip")
+name=$(jq -r '.clip.name' <<<"$clip")
+darkgrade camera download-media "$id" --output "$name"
+```
+
+To stop on your own signal, run it in the background and send `SIGTERM`; it stops the recording cleanly before it exits:
+
+```bash
+darkgrade camera start-recording --json > clip.json &
+recorder=$!
+# … do the take …
+kill -TERM "$recorder"; wait "$recorder"
+```
+
+## See what the camera sees
+
+Save the current live-view picture as a JPEG, for a status page or a framing check from another room:
+
+```bash
+darkgrade camera get-live-view-frame --output /srv/www/camera.jpg \
+  --quiet --json > /dev/null
+```
+
+The result also carries the camera's focus frames; see [Read a live-view frame](/functionality/live-view#read-a-live-view-frame).
 
 ## React to the camera
 
-`watch` streams the camera's events (a new file, a changed setting), one line each:
+[`watch`](/cli/output#watch-for-events) prints a line when a setting changes on the camera or a new file lands on the card.
 
 ```bash
-npx darkgrade camera watch
+darkgrade camera watch --json |
+  jq --unbuffered -r 'select(.event == "mediaAdded") | .at' |
+  while read -r at; do
+    echo "New file on the card at $at"
+  done
 ```
 
-The [command reference](/cli/commands) has every command, and [Functionality](/functionality/connection) what each one does.
+While `watch` runs it has the camera open. To act on the new file, watch for a fixed time and then read the card:
+
+```bash
+darkgrade camera watch --duration 5m --json > events.jsonl
+if grep -q mediaAdded events.jsonl; then
+  darkgrade camera list-media --json | jq '.[0]'   # the newest file
+fi
+```
+
+## Several cameras
+
+Name the camera for one command with `--camera`, or for a whole script with `DARKGRADE_CAMERA`. This takes a photo on every ready camera, one after another:
+
+```bash
+for id in $(darkgrade cameras --json |
+    jq -r '.cameras[] | select(.state == "ready") | .usbId'); do
+  darkgrade camera take-photo --camera "$id" --json
+done
+```
+
+The id names a model, so this works when the cameras are different models.
+
+## Handle failures
+
+A failed command exits 1 and explains itself on standard error. Keep the two streams apart so a failure never ends up parsed as a result:
+
+```bash
+if ! result=$(darkgrade camera take-photo --json 2> error.log); then
+  echo "take-photo failed: $(cat error.log)" >&2
+  exit 1
+fi
+```
+
+- **Retry reads, not writes.** `get-*`, `list-media` and `download-media` change nothing, so retry them freely. A command that acts (`take-photo`, `set-*`, `start-recording`) is sent once and never resent; if its result could not be confirmed, check the camera's state before sending it again.
+- **Wait for a camera.** `darkgrade cameras` exits 0 even with nothing attached. Test the JSON:
+
+  ```bash
+  until darkgrade cameras --json |
+      jq -e 'any(.cameras[]; .state == "ready")' > /dev/null; do
+    sleep 2
+  done
+  ```
+
+- **Unstick a camera.** [`recover`](/functionality/connection#recover-a-stuck-camera) tries a fresh session, then a device reset, then a USB port reset, and reports whether the camera answered:
+
+  ```bash
+  darkgrade camera recover --json | jq '{recovered, needsPhysicalAction}'
+  ```
+
+  `needsPhysicalAction: true` means software could not bring it back: switch the camera off and on, or replug it.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Command reference" icon="list" href="/cli/commands">Every command with its inputs and flags.</Card>
+  <Card title="Functionality" icon="sliders" href="/functionality/connection">What each operation does and returns, with its command under the CLI tab.</Card>
+</CardGroup>

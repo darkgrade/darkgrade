@@ -1,33 +1,32 @@
 ---
-title: "Sony Sdi Ext Device Prop Info Dataset"
-description: "PTP Sony Sdi Ext Device Prop Info Dataset dataset structures"
+title: "SonyDevicePropDesc dataset"
+sidebarTitle: "SonyDevicePropDesc"
+description: "A standard DevicePropDesc with Sony's flags and its two value lists: display (Set) and Get/Set. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Sony Sdi Ext Device Prop Info Dataset
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the SonyDevicePropDesc object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [SDIO_GetAllExtDevicePropInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [SDIO_GetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251)
 
 ## SonyDevicePropDesc
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **sonyDescriptorKind** | `"property" | "control"` | ✓ |
-| **sonyGetSetFlag** | `number` | ✓ |
-| **sonyEnabledFlag** | `number` | ✓ |
-| **vendorExtensions** | `object` | ✓ |
-
----
+| Field | Type | Present |
+| --- | --- | --- |
+| **sonyDescriptorKind** | `'property' \| 'control'` | Always |
+| **sonyGetSetFlag** | `number` | Always |
+| **sonyEnabledFlag** | `number` | Always |
+| **vendorExtensions** | `{ enabled: boolean; enumValuesSet?: SonyEnumValues; enumValuesGetSet?: SonyEnumValues }` | Always |
 
 ## SDIDevicePropInfoArray
 
-### Properties
+| Field | Type | Present | Description |
+| --- | --- | --- | --- |
+| **numOfElements** | `number` | Always |  |
+| **properties** | `SonyDevicePropDesc[]` | Always |  See [SonyDevicePropDesc](#sonydevicepropdesc). |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **numOfElements** | `number` | ✓ |
-| **properties** | `SonyDevicePropDesc[]` | ✓ |
+## Codec
 
----
+`SDIExtDevicePropInfoCodec` decodes `SonyDevicePropDesc`.
 
+`SDIDevicePropInfoArrayCodec` decodes `SDIDevicePropInfoArray`.

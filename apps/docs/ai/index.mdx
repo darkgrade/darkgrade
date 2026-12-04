@@ -1,54 +1,110 @@
 ---
 title: "MCP quickstart"
 sidebarTitle: "Quickstart"
-description: "For AI directors: let Claude direct your shoot. Connect Claude to Darkgrade's camera tools through Studio, then ask in your own words."
+description: "Connect Claude, Cursor or any MCP app to your camera through Darkgrade Studio, then set, focus, shoot and record by asking in your own words."
 eyebrow: "For AI directors"
 ---
 
-Direct your shoot by asking. Darkgrade gives AI apps a tool for every camera operation (`camera_set_iso`, `camera_take_photo`, …) over MCP, the Model Context Protocol, so Claude can set, focus and shoot while you describe what you want.
+Direct your shoot by asking. Darkgrade gives Claude a tool for every camera operation (set the ISO, focus on a point, take a photo, start recording, list the card), so you describe the shot and Claude runs the camera.
+
+It works over MCP (the Model Context Protocol), the standard way AI apps call tools. Any app that speaks MCP can connect: Claude Code, Claude Desktop, Cursor, VS Code and others.
+
+**You need:** a Mac with [Darkgrade Studio](/studio), a Sony, Canon or Nikon camera on a USB cable, and an AI app on the same Mac.
 
 <Steps>
-  <Step title="Run Studio with your camera">
-    Follow the [Studio quickstart](/studio): run Studio and plug in your camera.
+  <Step title="Open Studio with your camera">
+    Download and open Studio, plug in your camera and switch it on (steps 1 and 2 of the [Studio quickstart](/studio)). Studio connects to it by itself and shows its live picture.
   </Step>
-  <Step title="Let AI apps in">
-    In Studio's Preferences, turn on **Let AI apps control the camera**. Studio serves the tools at `http://127.0.0.1:7461/mcp`, to apps on your Mac only.
-  </Step>
-  <Step title="Add Darkgrade to Claude">
-    Add the server to Claude Code, Claude Desktop, Cursor or any MCP app:
+  <Step title="Turn on the camera tools">
+    In Studio, open **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>) and turn on **Let AI apps control the camera** under **Integrations**. Studio shows **Running** and the **Server address**:
 
-    ```json
-    {
-      "mcpServers": {
-        "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
-      }
-    }
+    ```text
+    http://127.0.0.1:7461/mcp
     ```
+  </Step>
+  <Step title="Add Darkgrade to your AI app">
+    <Tabs>
+      <Tab title="Claude Code">
+        Run this once in a terminal. Studio shows the same command under **Add to Claude Code**, ready to copy.
 
-    In Claude Code, `claude mcp add --transport http darkgrade-studio http://127.0.0.1:7461/mcp` does the same.
+        ```bash
+        claude mcp add --transport http darkgrade-studio \
+          http://127.0.0.1:7461/mcp
+        ```
+      </Tab>
+      <Tab title="Claude Desktop">
+        Open **Settings › Developer › Edit Config** and add Darkgrade to `claude_desktop_config.json`, then quit and reopen Claude. Claude Desktop starts servers as commands, so `mcp-remote` relays to Studio's address; it needs [Node.js](https://nodejs.org).
+
+        ```json
+        {
+          "mcpServers": {
+            "darkgrade-studio": {
+              "command": "npx",
+              "args": [
+                "-y",
+                "mcp-remote",
+                "http://127.0.0.1:7461/mcp"
+              ]
+            }
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Cursor">
+        <Button href="https://cursor.com/en/install-mcp?name=darkgrade-studio&config=eyJ1cmwiOiJodHRwOi8vMTI3LjAuMC4xOjc0NjEvbWNwIn0=" icon="plus">Add to Cursor</Button>
+
+        Or add it to `~/.cursor/mcp.json` yourself:
+
+        ```json
+        {
+          "mcpServers": {
+            "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
+          }
+        }
+        ```
+      </Tab>
+      <Tab title="Other apps">
+        Give the app the server's address, `http://127.0.0.1:7461/mcp`, as a Streamable HTTP server. [Connect your AI app](/ai/clients) has VS Code and the details for each app.
+      </Tab>
+    </Tabs>
   </Step>
   <Step title="Ask">
-    *“Set ISO to 800 and take a photo.”* Claude calls `camera_set_iso`, then `camera_take_photo`, and tells you what the camera read back.
+    Start with a question, so you can see it working before anything changes:
+
+    > What camera is connected, and what are its settings right now?
+
+    Then direct:
+
+    > Set ISO to 800 and take a photo.
+
+    Claude calls [`camera_set_iso`](/functionality/exposure#iso), then [`camera_take_photo`](/functionality/photos#take-a-photo), and tells you what the camera read back. You see every change in Studio as it happens.
   </Step>
 </Steps>
 
-## What to ask
+<Tip>
+  No Studio? Developers can [serve the same tools from their own process](/ai/server) with Slate.
+</Tip>
 
-Every setting and operation on the [Functionality](/functionality/connection) pages has what to ask under its **MCP** tab, with the tool Claude calls. A few to try:
+## What Claude can do
 
-- *“What can this camera do right now?”* reads every setting and its choices.
-- *“Switch to manual, 1/250, f/2.8, ISO 400.”*
-- *“Focus on the middle of the frame, then take a photo.”*
-- *“Record ten seconds of video.”*
-- *“What's on the card? Download the last clip.”*
+| Job | Ask for | Tools Claude uses |
+| --- | --- | --- |
+| Read the camera | “What can this camera do right now?” | [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do), `camera_get_battery`, `camera_get_card_status` |
+| Set exposure | “Manual, 1/250, f/2.8, ISO 400.” | [`camera_set_exposure_mode`](/functionality/exposure#exposure-mode), `camera_set_shutter_speed`, `camera_set_aperture`, `camera_set_iso` |
+| Set a look | “Daylight white balance and a flat picture profile.” | [`camera_set_white_balance`](/functionality/color#white-balance), `camera_set_picture_profile` |
+| Focus | “Focus on the face on the left.” | [`camera_set_focus_point`](/functionality/focus#focus-on-a-point), `camera_autofocus` |
+| Shoot | “Take a photo.” | [`camera_take_photo`](/functionality/photos#take-a-photo) |
+| Record | “Start recording.” “Cut.” | [`camera_start_recording`](/functionality/video#start-recording), `camera_stop_recording` |
+| Review | “Show me the last three shots.” | [`camera_list_media`](/functionality/media#list-photos-and-clips), `camera_get_media_preview` |
+| See and judge the picture | “Is this overexposed?” | `analyze_frame`, `get_frame` ([Studio's own tools](/ai/studio-tools)) |
 
-Through Studio, Claude also has Studio's own tools: brighter or darker by stops, warmer or cooler, undo, and a look at the live picture before it changes anything.
+Tools adapt to the camera that is plugged in: Claude reads what it offers first, and only sets values the camera lists. [What to ask](/ai/prompts) has prompts for each job, and the [tool reference](/ai/tools) lists every tool.
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Tool reference" icon="list" href="/ai/tools">Every tool and its arguments.</Card>
-  <Card title="Serve the tools yourself" icon="server" href="/ai/server">Run the tools from your own process, without Studio.</Card>
-  <Card title="Docs for coding agents" icon="book-open" href="/ai/docs">Give Claude these docs while it writes Slate code.</Card>
-  <Card title="Functionality" icon="sliders" href="/functionality/exposure">Every operation, with what to ask.</Card>
+  <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts for setting a look, focusing, shooting, recording and reviewing the card.</Card>
+  <Card title="Connect your AI app" icon="plug" href="/ai/clients">Exact setup for Claude Code, Claude Desktop, Cursor and VS Code, and how to check it.</Card>
+  <Card title="Results and safety" icon="shield-check" href="/ai/results">What comes back from a tool, and which tools change the camera.</Card>
+  <Card title="Troubleshooting" icon="life-buoy" href="/ai/troubleshooting">The app can't connect, a tool fails, or a value is refused.</Card>
 </CardGroup>

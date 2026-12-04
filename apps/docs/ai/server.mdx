@@ -1,28 +1,272 @@
 ---
 title: "Serve the tools yourself"
-description: "Serve Darkgrade's camera_ MCP tools from your own process with createCameraMcpServer and a CameraRuntime, without Studio."
-eyebrow: "For AI directors and developers"
+sidebarTitle: "Serve the tools yourself"
+description: "Run Darkgrade's camera MCP tools from your own Node.js process with Slate's createCameraMcpServer and CameraRuntime, over stdio or HTTP, without Studio."
+eyebrow: "For developers"
 ---
 
-Studio is the easy way to give Claude a camera. To run the tools without Studio (on a headless machine, beside your own app, in a rig), serve them from a process that holds the camera, with [Slate](/slate/getting_started/quickstart).
+You are a developer and want the camera tools without Studio: on a headless machine, on Linux, beside your own app, or in a rig with several cameras. A short script that holds the camera serves the same `camera_` tools from your own process.
 
-`createCameraMcpServer` from `@darkgrade/slate/runtime/mcp` serves the tools for a `CameraRuntime`, which runs each call through `Camera` and queues them, so Claude and your own code can share one camera.
+This page takes code, written with [Slate](/slate/getting_started/quickstart). If you have a Mac and only want Claude to run your camera, use [Studio](/ai) instead.
+
+## Write the server
+
+<Steps>
+  <Step title="Install Slate and the MCP SDK">
+    [Install Slate](/slate/getting_started/installation) in a project, then add the MCP SDK and zod. Slate lists both as optional peer dependencies at these exact versions.
+
+    ```bash
+    npm install @modelcontextprotocol/server@2.3.0 zod@4.6.6
+    ```
+  </Step>
+  <Step title="Create the script">
+    Save this as `camera-mcp.mts`. It opens the camera, then serves the tools over stdio, the transport where your AI app starts the script and talks to it directly.
+
+    ```typescript camera-mcp.mts
+    import { Camera } from '@darkgrade/slate'
+    import { CameraRuntime } from '@darkgrade/slate/runtime'
+    import {
+        createCameraMcpServer,
+    } from '@darkgrade/slate/runtime/mcp'
+    import {
+        serveStdio,
+    } from '@modelcontextprotocol/server/stdio'
+
+    const camera = new Camera()
+    await camera.connect()
+
+    const runtime = new CameraRuntime({
+        discover: () => Camera.discover(),
+        camera: () => camera,
+        assertAllowed: () => {}, // allow every operation
+    })
+    await serveStdio(() => createCameraMcpServer(runtime))
+    ```
+
+    [`CameraRuntime`](/slate/guides/runtime) runs each tool call through [`Camera`](/slate/getting_started/camera) and makes calls take turns, so Claude and your own code can share one camera. It calls `assertAllowed` before every operation: throw from it to [refuse one](#the-runtime-and-its-provider).
+  </Step>
+  <Step title="Add it to your AI app">
+    Use the script's full path. Node.js 22.18 or later runs the TypeScript file as it is.
+
+    <CodeGroup>
+    ```bash Claude Code
+    claude mcp add darkgrade -- node /full/path/to/camera-mcp.mts
+    ```
+
+    ```json Claude Desktop
+    {
+      "mcpServers": {
+        "darkgrade": {
+          "command": "node",
+          "args": ["/full/path/to/camera-mcp.mts"]
+        }
+      }
+    }
+    ```
+
+    ```json Cursor
+    {
+      "mcpServers": {
+        "darkgrade": {
+          "command": "node",
+          "args": ["/full/path/to/camera-mcp.mts"]
+        }
+      }
+    }
+    ```
+    </CodeGroup>
+
+    The app starts the script when it needs the tools, so plug the camera in and switch it on first. [Connect your AI app](/ai/clients) says where each app keeps its config.
+  </Step>
+  <Step title="Ask">
+    > What camera is connected?
+
+    Claude calls [`camera_get_info`](/functionality/connection#camera-info) with `camera: "main"`, or any other name: this script holds one camera and answers for every name.
+  </Step>
+</Steps>
+
+<Note>
+  On macOS, `connect()` fails with an access or busy error until you stop the system's own camera service. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) shows how. Studio does this for you.
+</Note>
+
+## What differs from Studio
+
+| | Studio | Your own process |
+| --- | --- | --- |
+| Camera tools | All but the four connection tools | All, including `camera_discover`, `camera_connect`, `camera_disconnect` and `camera_recover` |
+| `camera` argument | None | Every tool except `camera_discover` takes `camera`, the name your script knows the camera by |
+| [Studio's own tools](/ai/studio-tools) (`adjust_exposure`, `analyze_frame`, `undo_last_change`, …) | Yes | No |
+| Loose values (`"800"` for `"ISO 800"`) | Matched for you | Exact values from [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) only |
+| Photos sent to the computer, and downloads | Not saved | Saved by your [`saveFile`](#save-photos-and-downloads) |
+| `camera_run_benchmark` | No | Listed; works only when your provider has `benchmark` |
+| Transport | Streamable HTTP on `127.0.0.1:7461` | stdio or [HTTP](#serve-over-http), your choice |
+| Server name | `darkgrade-studio` | `darkgrade` |
+
+The server tells the model to read `camera_get_capabilities` before writing, that a command is never resent, and that a busy camera is not a reason to switch USB or power.
+
+## Save photos and downloads
+
+File bytes don't travel inside a tool result. Give the runtime a `saveFile` and it stores each file an operation returns (a photo taken with `destination: "computer"`, a [download](/functionality/media#download-a-file), a live-view frame, a preview) and puts the path in the result, where Claude can read it.
 
 ```typescript
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+const folder = join(process.cwd(), 'camera-files')
+
+const runtime = new CameraRuntime({
+    discover: () => Camera.discover(),
+    camera: () => camera,
+    assertAllowed: () => {}, // allow every operation
+    saveFile: async (_camera, file) => {
+        await mkdir(folder, { recursive: true })
+        const path = join(folder, file.name)
+        await writeFile(path, file.data)
+        return path
+    },
+})
+```
+
+`file` has a `role` (`photo`, `frame`, `overlay`, `preview` or `download`), a `name`, a `mimeType` and its bytes as `data`. Frames, overlays and previews are also sent to the model as pictures, with or without `saveFile`. Without `saveFile`, a photo's or a download's bytes are dropped: Claude learns the file's name and size only. [Results and safety](/ai/results#what-a-tool-returns) shows the result's shape.
+
+## The runtime and its provider
+
+`CameraRuntime` takes a provider: an object that tells it which `Camera` to use and what is allowed. [Host cameras for other processes](/slate/guides/runtime) is the full guide to the runtime, its queue and its replies.
+
+| Provider member | Required | What it does |
+| --- | --- | --- |
+| `discover()` | Yes | Lists attached cameras for `camera_discover`. `Camera.discover()` does this over USB. |
+| `camera(name)` | Yes | Returns the `Camera` for the name a tool call gave, connected or ready for `camera_connect`. Throw for a name you don't know. |
+| `assertAllowed(name, operation)` | Yes | Called before every operation with its Slate name, such as `takePhoto`. Throw to refuse it. |
+| `saveFile(name, file)` | No | Stores a returned file and returns its path. |
+| `benchmark(name)` | No | Runs behind `camera_run_benchmark`. |
+
+<AccordionGroup>
+  <Accordion title="Several cameras">
+    Hold one `Camera` per body and return the right one by name. Calls to one camera take turns; calls to different cameras run side by side.
+
+    ```typescript
+    const cameras: Record<string, Camera> = {
+        wide: wideCamera,
+        close: closeCamera,
+    }
+
+    const runtime = new CameraRuntime({
+        discover: () => Camera.discover(),
+        camera: name => {
+            const camera = cameras[name]
+            if (!camera) {
+                throw new Error(`No camera named ${name}`)
+            }
+            return camera
+        },
+        assertAllowed: () => {},
+    })
+    ```
+
+    Tell Claude the names: “the cameras are called wide and close.” [Choose a camera](/slate/guides/multiple-cameras) shows how to open each body by serial number.
+  </Accordion>
+  <Accordion title="Refuse an operation">
+    Throw from `assertAllowed` to stop a call before it reaches the camera. Throwing `HardwareBusyError` marks the refusal as temporary, so the app knows to try again.
+
+    ```typescript
+    import { HardwareBusyError } from '@darkgrade/slate/runtime'
+
+    let exporting = false
+
+    const runtime = new CameraRuntime({
+        discover: () => Camera.discover(),
+        camera: () => camera,
+        assertAllowed: (_camera, operation) => {
+            if (operation === 'startRecording') {
+                throw new Error('Recording is off here')
+            }
+            if (exporting) {
+                throw new HardwareBusyError('Exporting')
+            }
+        },
+    })
+    ```
+  </Accordion>
+  <Accordion title="Use the camera from your own code too">
+    Run your own camera work through the same runtime so it takes turns with Claude's calls:
+
+    ```typescript
+    await runtime.operation('main', 'setIso', {
+        value: 'ISO 800',
+    })
+    await runtime.runExclusive('main', async () => {
+        // several steps nothing else may interrupt
+    })
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Serve over HTTP
+
+Serve over HTTP when the AI app should connect by address, as it does to Studio, or when several apps share one camera. This needs the `@modelcontextprotocol/node` package as well (`npm install @modelcontextprotocol/node`).
+
+```typescript camera-mcp-http.mts
+import { createServer } from 'node:http'
 import { Camera } from '@darkgrade/slate'
 import { CameraRuntime } from '@darkgrade/slate/runtime'
 import { createCameraMcpServer } from '@darkgrade/slate/runtime/mcp'
-import { serveStdio } from '@modelcontextprotocol/server/stdio'
+import {
+    localhostHostValidation,
+    localhostOriginValidation,
+    toNodeHandler,
+} from '@modelcontextprotocol/node'
+import { createMcpHandler } from '@modelcontextprotocol/server'
 
 const camera = new Camera()
 await camera.connect()
-
 const runtime = new CameraRuntime({
     discover: () => Camera.discover(),
     camera: () => camera,
     assertAllowed: () => {},
 })
-await serveStdio(() => createCameraMcpServer(runtime))
+
+const handle = toNodeHandler(
+    createMcpHandler(() => createCameraMcpServer(runtime)),
+)
+const hostAllowed = localhostHostValidation()
+const originAllowed = localhostOriginValidation()
+
+createServer((request, response) => {
+    if (!hostAllowed(request, response)) return
+    if (!originAllowed(request, response)) return
+    void handle(request, response)
+}).listen(7462, '127.0.0.1')
 ```
 
-Served this way, every tool except `camera_discover` also takes `camera`: the identity your provider gives the camera (any string here, since it holds one). The [tool reference](/ai/tools) lists the rest of each tool's arguments.
+Start it with `node camera-mcp-http.mts` and add `http://127.0.0.1:7462/` to your AI app [the way you add Studio's address](/ai/clients). The two validation guards are the ones Studio uses: they answer only requests addressed to `localhost` or `127.0.0.1`, and reject web pages from other sites.
+
+<Warning>
+  The server has no sign-in. Anything that can reach the port can run the camera. Keep it on `127.0.0.1`, or put your own authentication in front of it before listening on a network address.
+</Warning>
+
+## Relay to a process that already holds the camera
+
+Only one process can hold a camera. If yours already does and exposes its `CameraRuntime` over HTTP, a second process can serve the MCP tools without opening the camera: hand `createCameraMcpServer` an `HttpCameraClient` instead of a runtime.
+
+```typescript
+import { HttpCameraClient } from '@darkgrade/slate/runtime'
+import {
+    createCameraMcpServer,
+} from '@darkgrade/slate/runtime/mcp'
+import { serveStdio } from '@modelcontextprotocol/server/stdio'
+
+const host = new HttpCameraClient('http://127.0.0.1:8787')
+await serveStdio(() => createCameraMcpServer(host))
+```
+
+Slate has the client; the host's HTTP routes are yours to write. [Call a runtime in another process](/slate/guides/runtime#call-a-runtime-in-another-process) lists them. Studio does not serve these routes: connect to Studio at its [MCP address](/ai/clients) instead.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Tool reference" icon="list" href="/ai/tools">Every tool your server offers, and its arguments.</Card>
+  <Card title="Camera API" icon="code" href="/slate/getting_started/camera">The Slate operations behind the tools.</Card>
+  <Card title="Results and safety" icon="shield-check" href="/ai/results">What tools return, and which ones change the camera.</Card>
+  <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts by task.</Card>
+</CardGroup>

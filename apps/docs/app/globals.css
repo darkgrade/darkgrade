@@ -256,9 +256,42 @@ body {
     .dark .typeset :where(thead th) {
         color: var(--g200);
     }
+    /* A table fills the column and its prose wraps; it scrolls sideways only where it cannot fit. On a phone
+       every column keeps a floor and the last (the prose) a wider one, so a cell is never a word wide. Code in
+       the first column stays whole; on a phone, all of it does. */
     .typeset .typeset-scroll table {
-        width: max-content;
-        min-width: 100%;
+        width: 100%;
+        max-width: none;
+    }
+    .typeset .typeset-scroll :where(td, th) {
+        vertical-align: top;
+    }
+    .typeset .typeset-scroll :where(td:first-child) :where(code) {
+        white-space: nowrap;
+    }
+    @media (min-width: 640px) {
+        .typeset .typeset-scroll :where(td:first-child) > :where(a:only-child) {
+            white-space: nowrap;
+        }
+    }
+    @media (max-width: 639px) {
+        /* On a phone a long identifier breaks rather than pushing the table sideways. */
+        .typeset .typeset-scroll :where(td) :where(code) {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        .typeset .typeset-scroll :where(td) {
+            min-width: 4.5rem;
+        }
+        .typeset .typeset-scroll :where(td:first-child) {
+            min-width: 4rem;
+        }
+        .typeset .typeset-scroll :where(td:last-child:nth-child(n + 2)) {
+            min-width: 10rem;
+        }
+        .typeset .typeset-scroll :where(td:last-child:nth-child(n + 3)) {
+            min-width: 12.5rem;
+        }
     }
     .typeset :where(h1, h2, h3, h4) {
         scroll-margin-top: 6rem;
@@ -307,6 +340,17 @@ body {
     .typeset .label-meta {
         color: var(--g500);
     }
+    /* A line of names under a heading (method · tool · command): a block with its own tight leading, not an
+       inline box on the page's 1.75. */
+    #content > span.label-meta,
+    .typeset :where(.mdx-body) > span.label-meta,
+    .typeset :where(p) > .label-meta:only-child {
+        display: block;
+        line-height: 1.25rem;
+    }
+    .typeset :where(h2, h3) + span.label-meta {
+        margin-top: 0.5rem;
+    }
     /* A component's body starts at its top, like any other flow does. */
     .typeset .mdx-body > :first-child,
     .typeset .mdx-body > :first-child > :first-child {
@@ -339,6 +383,15 @@ body {
     }
     .typeset :where(.mdx-body) > :where(.card, .callout, .accordion, .frame) {
         margin-top: 1rem;
+    }
+}
+
+/* The names line on a phone: closer tracking, so it wraps to two lines, not three. Unlayered, to win over the
+   label-meta utility. */
+@media (max-width: 639px) {
+    #content > span.label-meta,
+    .typeset .mdx-body > span.label-meta {
+        letter-spacing: 0.08em;
     }
 }
 
@@ -521,4 +574,27 @@ mark.search-hit {
 body:has([data-custom-page]) #content-container {
     padding: 0;
     overflow-x: hidden;
+}
+
+/* Code is read character by character: no ligatures (a mono "-<" must not become an arrow). */
+code,
+pre,
+kbd {
+    font-variant-ligatures: none;
+    font-feature-settings:
+        'liga' 0,
+        'calt' 0;
+}
+
+/* Words to say or ask (a text fence) wrap like prose; code keeps its lines. */
+.code-block pre[data-language='text'] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.65rem;
+    color: var(--g800);
+}
+.dark .code-block pre[data-language='text'] {
+    color: var(--g300);
 }

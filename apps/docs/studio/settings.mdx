@@ -1,0 +1,62 @@
+---
+title: "Settings"
+sidebarTitle: "Settings"
+description: "Darkgrade Studio's Settings window: let AI apps control the camera, share or delete camera diagnostics, export a camera profile, and find your Diagnostic ID."
+eyebrow: "For creatives"
+---
+
+Studio has few settings, because the camera's own settings live in the [sidebar](/studio/window#the-sidebar). The Settings window covers two things: letting AI apps use your camera, and the diagnostics Studio can share with Darkgrade.
+
+Open it from the menu bar with **Darkgrade Studio → Settings…**, or press <kbd>⌘</kbd> <kbd>,</kbd>.
+
+## Integrations
+
+| Setting | Does |
+| --- | --- |
+| **Let AI apps control the camera** | Lets Claude, Cursor and other AI apps on this Mac read the camera, change its settings and shoot. Off until you turn it on. The status beside it says **Running** once AI apps can connect. |
+| **Server address** | The address to give your AI app, with a copy button. Shown while the switch is on. |
+| **Add to Claude Code** | A ready-made line for Claude Code, with a copy button. Shown while the switch is on. |
+
+[Let Claude direct Studio](/studio/claude) walks through it.
+
+## Diagnostics
+
+Camera diagnostics help Darkgrade improve its products and make them work with more cameras. These settings turn sharing on or off and delete what was shared.
+
+| Setting | Does |
+| --- | --- |
+| **Share camera diagnostics** | Turns sharing with Darkgrade on or off. |
+| **Camera profile** → **Export…** | Reads what the connected camera reports about itself and saves it to a file. It can take up to three minutes. When it is done, a notice says how many reads passed and where the file is, with **Show in Finder**. |
+| **Diagnostic ID** | An ID for this copy of Studio, with a copy button. Quote it when you report a problem. |
+| **Email** | Optional. Type your address and click **Send link**, then open the link in that email to confirm this Mac. Sharing has to be on. Once an email is linked, **Check** shows which one and **Unlink** removes it. |
+| **Delete shared data** → **Delete…** | Deletes the diagnostics and email this copy of Studio has shared. Studio asks you to confirm, because it cannot be undone. Sharing can be turned back on afterwards. |
+
+<Tip>
+  Reporting a camera that does not work well? Export its **Camera profile** and send the file with your **Diagnostic ID**.
+</Tip>
+
+## Settings you make elsewhere
+
+| To change | Go to |
+| --- | --- |
+| The camera's exposure, focus, lens and recording settings | The [sidebar](/studio/window#the-sidebar) |
+| Where photos and downloads are saved | [Card → Change…](/studio/card#choose-where-downloads-go) |
+| The microphone and speech model for voice | The [voice panel](/studio/voice#the-voice-panel) |
+| The scope, zebras and focus peaking | [Scopes](/studio/live-view#scopes) |
+| The size of everything in the window | <kbd>⌘</kbd> <kbd>=</kbd> and <kbd>⌘</kbd> <kbd>−</kbd> ([shortcuts](/studio/shortcuts#the-app)) |
+
+Studio always uses a dark appearance.
+
+<Accordion title="Developer Mode (developers)">
+
+**Darkgrade Studio → Developer Mode** in the menu bar turns on tools for people working on Studio itself. It adds:
+
+- An **Activity** log under the picture, with what Studio and the camera are doing.
+- An **Appearance** section at the top of the sidebar for the window's material and tint.
+- A performance readout at the bottom of the sidebar.
+- **Vision overlays** in the **Scopes** section, and a **Vision Models** menu, for experimental depth and object-outline models. With Developer Mode on, AI apps also get the `estimate_depth` and `segment_objects` tools.
+- Experimental menu items: **Metal Live View Decoder (Experimental)** and **USB Transport (Experimental)**.
+
+None of it is needed to shoot. Turning Developer Mode off hides it all again.
+
+</Accordion>

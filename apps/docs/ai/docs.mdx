@@ -1,23 +1,104 @@
 ---
-title: "Docs for coding agents"
-description: "Give Claude, Cursor or any coding agent these docs while it writes Slate code: the docs' MCP server, llms.txt, and every page as markdown."
-eyebrow: "For AI directors and developers"
+title: "Build with an AI coding agent"
+sidebarTitle: "Build with an AI agent"
+description: "Give Claude Code, Cursor or any coding agent Darkgrade's documentation while it writes Slate or CLI code: the docs' MCP server, llms.txt, and every page as markdown."
+eyebrow: "For developers"
 ---
 
-For an agent writing [Slate](/slate/getting_started/quickstart) code rather than running a camera, give it these docs:
+Have Claude Code, Cursor or another coding agent write your Slate code. Give it these docs first: an agent that can search them uses Slate's real names and values instead of guessing.
 
-- Add the docs' MCP server, `https://darkgrade.com/docs/mcp`, to search and read every page.
-- Or point it at [llms.txt](/llms.txt), every page as markdown. Any page is markdown too with `.md` at the end of its address.
+<Note>
+  This page is about an agent **reading the documentation** to write code. To have Claude **run your camera**, start at the [MCP quickstart](/ai). The two servers are separate: the docs server has no camera tools.
+</Note>
 
-```bash
-claude mcp add --transport http darkgrade-docs https://darkgrade.com/docs/mcp
-```
+## Add the docs to your agent
 
-Then ask for what you want:
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http darkgrade-docs \
+      https://darkgrade.com/docs/mcp
+    ```
+  </Tab>
+  <Tab title="Claude Desktop">
+    Open **Settings › Connectors › Add custom connector**, name it `Darkgrade docs` and give it this address:
+
+    ```text
+    https://darkgrade.com/docs/mcp
+    ```
+  </Tab>
+  <Tab title="Cursor">
+    <Button href="https://cursor.com/en/install-mcp?name=darkgrade-docs&config=eyJ1cmwiOiJodHRwczovL2RhcmtncmFkZS5jb20vZG9jcy9tY3AifQ==" icon="plus">Add to Cursor</Button>
+
+    Or add it to `~/.cursor/mcp.json`:
+
+    ```json
+    {
+      "mcpServers": {
+        "darkgrade-docs": {
+          "url": "https://darkgrade.com/docs/mcp"
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="VS Code">
+    ```bash
+    code --add-mcp '{"name":"darkgrade-docs","type":"http",
+      "url":"https://darkgrade.com/docs/mcp"}'
+    ```
+  </Tab>
+</Tabs>
+
+The server needs no sign-in. It gives the agent three tools:
+
+| Tool | Does |
+| --- | --- |
+| `search_darkgrade` | Searches every page and returns the matching passages with their links |
+| `query_docs_filesystem_darkgrade` | Reads the docs as files: `tree`, `ls`, `rg`, `cat` and `head` over every page, for exact matches and whole pages |
+| `submit_feedback` | Reports a page that is wrong, out of date or unclear |
+
+It also offers one resource, a short guide to Slate written for agents: when to use it, its [entry points](/slate/reference/entry-points), and its main operations.
+
+## Without MCP
+
+Every page is also plain markdown at a fixed address, for agents that fetch URLs.
+
+| Address | What it is |
+| --- | --- |
+| [`/docs/llms.txt`](https://darkgrade.com/docs/llms.txt) | An index: every page's title, link and one-line description. Small enough to read first. |
+| [`/docs/llms-full.txt`](https://darkgrade.com/docs/llms-full.txt) | Every page's full text in one file. About 1 MB, so too large for most agents to read whole. |
+| Any page + `.md` | That page as markdown, such as [`/docs/ai/tools.md`](https://darkgrade.com/docs/ai/tools.md) |
+
+Each page also has a menu beside its title to copy it as markdown or open it in Claude, ChatGPT or Cursor.
+
+## Ask for what you want
+
+Name the package, tell the agent to read first, and say what done looks like:
 
 ```text
-Add camera control to this project with Darkgrade Slate (@darkgrade/slate).
-Read https://darkgrade.com/docs/llms.txt and the Slate quickstart first.
-Write a script that connects to the camera over USB, prints its capabilities,
-sets ISO to a value the camera offers, takes a photo to the computer and saves it.
+Add camera control to this project with Darkgrade Slate
+(@darkgrade/slate). Read https://darkgrade.com/docs/llms.txt and the
+Slate quickstart first. Write a script that connects to the camera
+over USB, prints its capabilities, sets ISO to a value the camera
+offers, takes a photo to the computer and saves it. Use only the
+Camera API; handle CameraRefusedError and CameraUnsupportedError.
 ```
+
+More prompts that work:
+
+| You want | Ask |
+| --- | --- |
+| A timelapse | “Using the Darkgrade docs, write a script that takes a photo every 30 seconds for an hour and saves each to a folder. Check the card has room first.” |
+| A shell automation | “Using the Darkgrade CLI docs, write a shell script that sets the camera to manual, 1/125, f/4, ISO 200, takes a photo and prints the file name.” |
+| Your own [MCP server](/ai/server) | “Read /docs/ai/server and write a server for two cameras named wide and close that saves downloads to ./footage.” |
+| A fix | “This call throws CameraRefusedError. Search the Darkgrade docs for why, and fix the code.” |
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Settings and values" icon="sliders-horizontal" href="/slate/getting_started/controls">Setting ids, value spellings and what a camera offers now.</Card>
+  <Card title="Camera API" icon="book-open" href="/slate/getting_started/camera">Every operation, its arguments and what it returns.</Card>
+  <Card title="Errors and recovery" icon="triangle-alert" href="/slate/guides/errors">The three errors, and when a retry is safe.</Card>
+  <Card title="Command reference" icon="terminal" href="/cli/commands">Every `darkgrade` command, for scripts.</Card>
+</CardGroup>

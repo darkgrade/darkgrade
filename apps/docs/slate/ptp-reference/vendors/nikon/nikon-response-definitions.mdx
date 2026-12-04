@@ -1,52 +1,55 @@
 ---
-title: "Nikon Responses"
+title: "Nikon responses"
+sidebarTitle: "Nikon"
+description: "Every Nikon response code Slate defines, and what each one means."
+eyebrow: "For developers"
 ---
+
+The 8 response codes Nikon cameras add to the [standard ones](/slate/ptp-reference/response-definitions). A [response code](/slate/ptp-reference#responses) ends every operation and says how it went.
+
+[`Camera`](/slate/getting_started/camera#errors) methods read these for you and throw one of Slate's errors when the camera refuses. [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) returns the code as `reply.code`.
+
+**Other responses** [Standard PTP](/slate/ptp-reference/response-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-response-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-response-definitions)
+
+| Response | Code | Description |
+| --- | --- | --- |
+| [HardwareError](#hardwareerror-0xa001) | `0xa001` | The camera reports a hardware error; inspect WarningStatus before recovery. |
+| [OutOfFocus](#outoffocus-0xa002) | `0xa002` | Autofocus completed without acquiring focus. |
+| [ChangeCameraModeFailed](#changecameramodefailed-0xa003) | `0xa003` | Indicates that the switching between the PC camera mode and the remote mode failed. |
+| [InvalidStatus](#invalidstatus-0xa004) | `0xa004` | The operation cannot be performed due to the current camera status or an internal error. |
+| [NotLiveView](#notliveview-0xa00b) | `0xa00b` | The camera is not in live view mode. |
+| [MfDriveStepEnd](#mfdrivestepend-0xa00c) | `0xa00c` | Manual focus reached the lens travel limit. |
+| [MfDriveStepInsufficiency](#mfdrivestepinsufficiency-0xa00e) | `0xa00e` | The requested manual-focus step was too small. |
+| [SilentReleaseBusy](#silentreleasebusy-0xa201) | `0xa201` | Silent still-image capture is still processing; wait before restoring settings. |
 
 ## HardwareError (`0xa001`)
 
 The camera reports a hardware error; inspect WarningStatus before recovery.
 
----
+## OutOfFocus (`0xa002`)
 
-## InvalidStatus (`0xa004`)
-
-The operation cannot be performed due to the current camera status or an internal error.
-
----
-
-## NotLiveView (`0xa00b`)
-
-The camera is not in live view mode.
-
----
-
-## SilentReleaseBusy (`0xa201`)
-
-Silent still-image capture is still processing; wait before restoring settings.
-
----
+Autofocus completed without acquiring focus.
 
 ## ChangeCameraModeFailed (`0xa003`)
 
 Indicates that the switching between the PC camera mode and the remote mode failed.
 
----
+## InvalidStatus (`0xa004`)
 
-## OutOfFocus (`0xa002`)
+The operation cannot be performed due to the current camera status or an internal error.
 
-Autofocus completed without acquiring focus.
+## NotLiveView (`0xa00b`)
 
----
+The camera is not in live view mode.
 
 ## MfDriveStepEnd (`0xa00c`)
 
 Manual focus reached the lens travel limit.
 
----
-
 ## MfDriveStepInsufficiency (`0xa00e`)
 
 The requested manual-focus step was too small.
 
----
+## SilentReleaseBusy (`0xa201`)
 
+Silent still-image capture is still processing; wait before restoring settings.

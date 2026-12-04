@@ -1,3 +1,4 @@
+import { mdxComponents } from '@/components/mdx'
 import { evaluate } from '@mdx-js/mdx'
 import rehypeShiki from '@shikijs/rehype'
 import type { Element, Root as HastRoot } from 'hast'
@@ -7,7 +8,6 @@ import * as runtime from 'react/jsx-runtime'
 import remarkGfm from 'remark-gfm'
 import type { Pluggable } from 'unified'
 import { visit } from 'unist-util-visit'
-import { mdxComponents } from '@/components/mdx'
 import { remarkBlocks, slugger } from './content'
 
 /** A ```mermaid fence becomes <Mermaid chart="…" />, drawn in the browser. */
@@ -34,10 +34,30 @@ const anchor = (id: string): Element => ({
         {
             type: 'element',
             tagName: 'svg',
-            properties: { viewBox: '0 0 24 24', width: 12, height: 12, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', ariaHidden: 'true' },
+            properties: {
+                viewBox: '0 0 24 24',
+                width: 12,
+                height: 12,
+                fill: 'none',
+                stroke: 'currentColor',
+                strokeWidth: 2,
+                strokeLinecap: 'round',
+                strokeLinejoin: 'round',
+                ariaHidden: 'true',
+            },
             children: [
-                { type: 'element', tagName: 'path', properties: { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }, children: [] },
-                { type: 'element', tagName: 'path', properties: { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }, children: [] },
+                {
+                    type: 'element',
+                    tagName: 'path',
+                    properties: { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' },
+                    children: [],
+                },
+                {
+                    type: 'element',
+                    tagName: 'path',
+                    properties: { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' },
+                    children: [],
+                },
             ],
         },
     ],

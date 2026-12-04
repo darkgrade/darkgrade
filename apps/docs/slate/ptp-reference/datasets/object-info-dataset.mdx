@@ -1,39 +1,42 @@
 ---
-title: "Object Info Dataset"
-description: "PTP Object Info Dataset dataset structures"
+title: "ObjectInfo dataset"
+sidebarTitle: "ObjectInfo"
+description: "One object on the card described: its format, size, pixel dimensions, file name, capture date and parent folder. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Object Info Dataset
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the ObjectInfo object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+An object is a file or a folder, addressed by its [ObjectHandle](/slate/ptp-reference#objecthandle). `objectCompressedSize` is `0xffffffff` for a file of 4 GiB or more, whose real size needs a 64-bit query.
+
+**Used by** [GetObjectInfo](/slate/ptp-reference/operation-definitions#getobjectinfo-0x1008)
 
 ## ObjectInfo
 
-### Properties
+| Field | Type | On the wire | Present |
+| --- | --- | --- | --- |
+| [**storageID**](/slate/ptp-reference#storageid) | `number` | `uint32` | Always |
+| [**objectFormat**](/slate/ptp-reference/format-definitions) | `number` | `uint16` | Always |
+| **objectFormatDecoded** | `string` | added by Slate | Always |
+| **protectionStatus** | `number` | `uint16` | Always |
+| **objectCompressedSize** | `number` | `uint32` | Always |
+| [**thumbFormat**](/slate/ptp-reference/format-definitions) | `number` | `uint16` | Always |
+| **thumbFormatDecoded** | `string` | added by Slate | Always |
+| **thumbCompressedSize** | `number` | `uint32` | Always |
+| **thumbPixWidth** | `number` | `uint32` | Always |
+| **thumbPixHeight** | `number` | `uint32` | Always |
+| **imagePixWidth** | `number` | `uint32` | Always |
+| **imagePixHeight** | `number` | `uint32` | Always |
+| **imageBitDepth** | `number` | `uint32` | Always |
+| [**parentObject**](/slate/ptp-reference#objecthandle) | `number` | `uint32` | Always |
+| **associationType** | `number` | `uint16` | Always |
+| **associationDesc** | `number` | `uint32` | Always |
+| **sequenceNumber** | `number` | `uint32` | Always |
+| **filename** | `string` | `string` | Always |
+| **captureDate** | `string` | `string` | Always |
+| **modificationDate** | `string` | `string` | Always |
+| **keywords** | `string` | `string` | Always |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **storageID** | `number` | ✓ |
-| **objectFormat** | `number` | ✓ |
-| **objectFormatDecoded** | `string` | ✓ |
-| **protectionStatus** | `number` | ✓ |
-| **objectCompressedSize** | `number` | ✓ |
-| **thumbFormat** | `number` | ✓ |
-| **thumbFormatDecoded** | `string` | ✓ |
-| **thumbCompressedSize** | `number` | ✓ |
-| **thumbPixWidth** | `number` | ✓ |
-| **thumbPixHeight** | `number` | ✓ |
-| **imagePixWidth** | `number` | ✓ |
-| **imagePixHeight** | `number` | ✓ |
-| **imageBitDepth** | `number` | ✓ |
-| **parentObject** | `number` | ✓ |
-| **associationType** | `number` | ✓ |
-| **associationDesc** | `number` | ✓ |
-| **sequenceNumber** | `number` | ✓ |
-| **filename** | `string` | ✓ |
-| **captureDate** | `string` | ✓ |
-| **modificationDate** | `string` | ✓ |
-| **keywords** | `string` | ✓ |
+## Codec
 
----
-
+`ObjectInfoCodec` decodes `ObjectInfo`.

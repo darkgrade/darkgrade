@@ -3,37 +3,40 @@ title: "Colour and look"
 description: "White balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profiles."
 ---
 
-{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+{/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all one setting, the look. Picture profiles carry gamma and log modes.
+White balance sets the colour of the light; the look and the picture profile set how the camera renders colour and contrast.
 
-| | |
+Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+
+| What | Does |
 | --- | --- |
-| [White balance](#white-balance) | `getWhiteBalance` / `setWhiteBalance` |
-| [Colour temperature](#colour-temperature) | `getColorTemperature` / `setColorTemperature` |
-| [Look](#look) | `getPictureStyle` / `setPictureStyle` |
-| [Picture profile](#picture-profile) | `getPictureProfile` / `setPictureProfile` |
+| [White balance](#white-balance) | The light the camera corrects colour for. |
+| [Colour temperature](#colour-temperature) | White balance as a number in Kelvin. |
+| [Look](#look) | The camera's colour and contrast look. |
+| [Picture profile](#picture-profile) | Gamma and log modes for grading. |
 
-<Tip>
-  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
-</Tip>
+Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
 
 ## White balance
 
-<span className="label-meta">whiteBalance · camera_set_white_balance · darkgrade camera set-white-balance</span>
-
-Which light the camera corrects colour for: a preset, auto, or a Kelvin temperature.
+Which light the camera corrects colour for: a preset such as Daylight, auto, or a temperature in Kelvin.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Exposure › White balance
+Or click the microphone and say:
 “White balance to daylight”
 “What's the white balance?”
 ```
 
 ```text MCP
 Ask Claude: “White balance to daylight.”
-
 → camera_set_white_balance {"value": "Daylight"}
+
+Ask Claude: “What's the white balance?”
+→ camera_get_white_balance {}
 ```
 
 ```bash CLI
@@ -42,70 +45,83 @@ npx darkgrade camera get-white-balance
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const whiteBalance = await camera.setWhiteBalance('Daylight')
-console.log(await camera.getWhiteBalance())
+await camera.setWhiteBalance('Daylight')
+const whiteBalance = await camera.getWhiteBalance() // 'Daylight'
 ```
 </CodeGroup>
 
-**Values:** `'Daylight'` `'Shade'` `'Tungsten'`. `getCapabilities().controls.whiteBalance.allowedValues` lists what this camera offers now.
+**Values** `Auto` `Daylight` `Shade` `Cloudy` `Tungsten` `Color Temperature` and more.
 
-**Returns:** the value read back, one of the camera's `allowedValues`.
+<Accordion title="All values (28)">
 
-Also called *white balance*, *wb*.
+`Auto` `Daylight` `Shade` `Cloudy` `Tungsten` `Color Temperature` `Flash` `Custom` `One-push Auto` `Fluorescent` `Fluorescent Warm White` `Fluorescent Cool White` `Fluorescent Day White` `Fluorescent Daylight` `Underwater Auto` `Custom 1` `Custom 2` `Custom 3` `PC Custom 1` `PC Custom 2` `PC Custom 3` `Custom 4` `Custom 5` `PC Custom 4` `PC Custom 5` `Auto White Priority` `Same as photo` `Natural Light Auto`
+
+</Accordion>
+
+Also called *wb*.
+
+Slate reference: [White balance](/slate/reference/settings#white-balance)
 
 ## Colour temperature
 
-<span className="label-meta">colorTemperature · camera_set_color_temperature · darkgrade camera set-color-temperature</span>
-
-White balance as a colour temperature in Kelvin, where the camera offers it.
+White balance as a temperature in Kelvin: lower is cooler (bluer), higher is warmer. It applies only while [white balance](#white-balance) is `Color Temperature`; under a preset, reading or setting it fails.
 
 <CodeGroup>
 ```text Studio
-“Set the white balance to 5600 Kelvin”
+In the sidebar:
+Exposure › Temperature
+Or click the microphone and say:
+“Colour temperature to 5600”
 “What's the colour temperature?”
 ```
 
 ```text MCP
-Ask Claude: “Set the white balance to 5600 Kelvin.”
-
+Ask Claude: “Colour temperature to 5600.”
+→ camera_set_white_balance {"value": "Color Temperature"}
 → camera_set_color_temperature {"value": 5600}
+
+Ask Claude: “What's the colour temperature?”
+→ camera_get_color_temperature {}
 ```
 
 ```bash CLI
+npx darkgrade camera set-white-balance 'Color Temperature'
 npx darkgrade camera set-color-temperature 5600
 npx darkgrade camera get-color-temperature
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const colorTemperature = await camera.setColorTemperature(5600)
-console.log(await camera.getColorTemperature())
+await camera.setWhiteBalance('Color Temperature')
+await camera.setColorTemperature(5600)
+const colorTemperature = await camera.getColorTemperature() // 5600
 ```
 </CodeGroup>
 
-**Values:** `5600` (Kelvin, a number). `getCapabilities().controls.colorTemperature.allowedValues` lists what this camera offers now.
+**Values** a number in Kelvin, such as `5600`. See [what the camera can do](/functionality/connection#what-the-camera-can-do) for the range (minimum, maximum and step) or the list your camera takes.
 
-**Returns:** `number`.
+- In Studio, “warmer” or “cooler” moves it in steps ([`adjust_color_temperature`](/ai/studio-tools#adjust_color_temperature)).
 
-Also called *colour temperature*, *color temperature*, *kelvin*.
+Also called *color temperature*, *kelvin*.
+
+Slate reference: [Colour temperature](/slate/reference/settings#colour-temperature)
 
 ## Look
 
-<span className="label-meta">pictureStyle · camera_set_picture_style · darkgrade camera set-picture-style</span>
-
-The camera's colour and contrast look: a Sony Creative Look, a Canon Picture Style, a Nikon Picture Control.
+The camera's colour and contrast look. A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all this one setting.
 
 <CodeGroup>
 ```text Studio
+Click the microphone and say:
 “Use the portrait look”
 “Which look is it using?”
 ```
 
 ```text MCP
 Ask Claude: “Use the portrait look.”
-
 → camera_set_picture_style {"value": "Portrait"}
+
+Ask Claude: “Which look is it using?”
+→ camera_get_picture_style {}
 ```
 
 ```bash CLI
@@ -114,34 +130,34 @@ npx darkgrade camera get-picture-style
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const pictureStyle = await camera.setPictureStyle('Portrait')
-console.log(await camera.getPictureStyle())
+await camera.setPictureStyle('Portrait')
+const pictureStyle = await camera.getPictureStyle() // 'Portrait'
 ```
 </CodeGroup>
 
-**Values:** `'Standard'` `'Portrait'`. `getCapabilities().controls.pictureStyle.allowedValues` lists what this camera offers now.
+**Values** `Standard` `Portrait` `Neutral` `Vivid` `Landscape` `Monochrome` and more. The [settings reference](/slate/reference/settings#look) lists all 71.
 
-**Returns:** the value read back, one of the camera's `allowedValues`.
+Also called *picture style*, *picture control*, *creative look*, *creative style*, *film simulation*.
 
-Also called *look*, *picture style*, *picture control*, *creative look*, *creative style*, *film simulation*.
+Slate reference: [Look](/slate/reference/settings#look)
 
 ## Picture profile
 
-<span className="label-meta">pictureProfile · camera_set_picture_profile · darkgrade camera set-picture-profile</span>
-
-Gamma and log modes for video grading: Sony picture profiles, Nikon tone modes.
+Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes.
 
 <CodeGroup>
 ```text Studio
+Click the microphone and say:
 “Picture profile 8”
 “Which picture profile is on?”
 ```
 
 ```text MCP
 Ask Claude: “Picture profile 8.”
-
 → camera_set_picture_profile {"value": "PP8"}
+
+Ask Claude: “Which picture profile is on?”
+→ camera_get_picture_profile {}
 ```
 
 ```bash CLI
@@ -150,14 +166,19 @@ npx darkgrade camera get-picture-profile
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const pictureProfile = await camera.setPictureProfile('PP8')
-console.log(await camera.getPictureProfile())
+await camera.setPictureProfile('PP8')
+const pictureProfile = await camera.getPictureProfile() // 'PP8'
 ```
 </CodeGroup>
 
-**Values:** `'PP8'` `'N-Log'` `'HLG'` `'Off'`. `getCapabilities().controls.pictureProfile.allowedValues` lists what this camera offers now.
+**Values** `Off` `PP8` `N-Log` `HLG` and more.
 
-**Returns:** the value read back, one of the camera's `allowedValues`.
+<Accordion title="All values (19)">
 
-Also called *picture profile*, *gamma*, *log*, *tone mode*, *N-Log*, *HLG*.
+`Off` `PP8` `N-Log` `HLG` `PP1` `PP2` `PP3` `PP4` `PP5` `PP6` `PP7` `PP9` `PP10` `PP11` `PP LUT 1` `PP LUT 2` `PP LUT 3` `PP LUT 4` `SDR`
+
+</Accordion>
+
+Also called *gamma*, *log*, *tone mode*, *N-Log*, *HLG*.
+
+Slate reference: [Picture profile](/slate/reference/settings#picture-profile)

@@ -1,62 +1,134 @@
 ---
-title: "What you can build"
-description: "Ideas for each way in: shooting by voice in Studio, Claude directing a shoot over MCP, timelapses and automations with the CLI, and tethering, rigs and live-view apps with Slate."
+title: "What you can do with Darkgrade"
+sidebarTitle: "What you can do"
+description: "Things to do with a camera Darkgrade runs: shoot by voice in Studio, have Claude direct over MCP, automate with the CLI, and build tethering apps and rigs with Slate."
 ---
 
-## For creatives, with Studio
+Darkgrade sets your camera, focuses, shoots, records and reads the card. Here is what people do with that, grouped by the product they use. Every idea links to the page that gets you started.
 
-**Shoot alone, by voice.** Set the camera on a tripod, step in front of it, and say *“a bit brighter”*, *“focus”*, *“start recording”*, *“cut”*. Studio sets the camera and keeps the take on the card. [Studio quickstart](/studio)
+| You are | You use | Jump to |
+| --- | --- | --- |
+| A creative who wants to shoot, not configure | Studio, the Mac app | [Shoot with Studio](#shoot-with-studio) |
+| An AI director who wants Claude to run the camera | MCP | [Direct with Claude](#direct-with-claude) |
+| A hacker with scripts and automations | The CLI | [Automate with the CLI](#automate-with-the-cli) |
+| A developer building an app or a rig | Slate | [Build with Slate](#build-with-slate) |
 
-**Set up in one tap.** Studio's controls, live view and file browser are on one screen, so a shoot is set up and checked before you've touched the camera's menus.
+## Shoot with Studio
 
-## For AI directors, with MCP
+For creatives. Studio is the Mac app: plug in your camera and everything is on one screen. No code.
 
-**Let Claude direct the shoot.** *“Make it moodier, then take three photos with the focus a little nearer each time.”* Claude reads what the camera offers, sets it, focuses and shoots, through the tools Studio serves. [MCP quickstart](/ai)
+<CardGroup cols={2}>
+  <Card title="Shoot alone, by voice" icon="mic" href="/studio/voice">
+    Put the camera on a tripod, step in front of it and say *“focus”*, *“start recording”*, *“cut”*. The take is on the card when you're done.
+  </Card>
+  <Card title="Fix the picture in plain words" icon="sun" href="/studio/voice#what-you-can-say">
+    *“A bit brighter.”* *“Warmer.”* *“Undo that.”* Studio chooses which setting to move, so you don't have to.
+  </Card>
+  <Card title="Judge exposure before you shoot" icon="monitor" href="/studio/live-view">
+    Watch live view with a histogram, waveform or vectorscope, zebras and focus peaking, and click the picture to focus.
+  </Card>
+  <Card title="Offload the card from your desk" icon="hard-drive-download" href="/studio/card">
+    Browse the photos and clips on the card, preview one, and download a file or all of them without taking the card out.
+  </Card>
+</CardGroup>
 
-**Review and organise.** *“What's on the card from today? Download the clips longer than a minute.”*
+<Button href="https://darkgrade.com/download" icon="download" note="Apple silicon Mac">Download Studio for Mac</Button>
 
-## For hackers, with the CLI
+## Direct with Claude
 
-**A timelapse from cron.** One line in your crontab takes a frame a minute.
+For AI directors. Over MCP (the Model Context Protocol, the way AI apps use tools), Claude gets a tool for every camera operation. You describe the shot; Claude works the camera Studio has open.
+
+<CardGroup cols={2}>
+  <Card title="Direct a shoot in sentences" icon="clapperboard" href="/ai/prompts">
+    *“Switch to manual, 1/250, f/2.8, ISO 400, then focus on the middle and take a photo.”* Claude sets each one and tells you what the camera read back.
+  </Card>
+  <Card title="Shoot a focus series" icon="crosshair" href="/ai/prompts#focus-and-shoot">
+    *“Take five photos, moving the focus a small step nearer each time.”* Claude alternates the focus and the shutter for you.
+  </Card>
+  <Card title="Let Claude look first" icon="eye" href="/ai/studio-tools#see-and-measure-the-picture">
+    *“What does the camera see? Is it too dark?”* Claude reads the live picture, then decides what to change.
+  </Card>
+  <Card title="Review the card" icon="folder" href="/ai/prompts#review-the-card">
+    *“Show me the last five photos. Which are sharp?”* Claude lists the files, looks at their previews and names the best.
+  </Card>
+</CardGroup>
+
+Start with the [MCP quickstart](/ai). The [tool reference](/ai/tools) lists every tool Claude can call.
+
+## Automate with the CLI
+
+For hackers. Every camera operation is one `darkgrade` command that opens the camera, does its job and exits, so it fits anywhere a command does.
+
+<CardGroup cols={2}>
+  <Card title="A timelapse from cron" icon="clock" href="/cli/scripting#a-timelapse-from-cron">
+    One scheduled command takes a frame a minute and copies it to your computer.
+  </Card>
+  <Card title="A photo when something happens" icon="bell" href="/cli/scripting#a-photo-when-something-happens">
+    A doorbell, a motion sensor or a button that can run a command can take a photo or record a clip.
+  </Card>
+  <Card title="A shoot that sets itself up" icon="sliders" href="/cli/scripting#set-up-a-shoot-in-one-go">
+    A short script puts the camera in a known state: mode, shutter, aperture, ISO, white balance.
+  </Card>
+  <Card title="Health checks" icon="battery-full" href="/cli/scripting#check-battery-and-card-first">
+    Read the battery and the card's free space as JSON, and stop a long shoot before it runs out of either.
+  </Card>
+</CardGroup>
+
+A frame for a timelapse, and a ten-second clip:
 
 ```bash
-* * * * * npx darkgrade camera take-photo --destination computer --no-autofocus --output "$HOME/timelapse/$(date +\%H\%M).jpg" --quiet
+npx darkgrade camera take-photo --destination computer \
+  --no-autofocus --output "frame-$(date +%H%M).jpg" --quiet
+
+npx darkgrade camera start-recording --duration 10s
 ```
 
-**Home automations.** A doorbell, a motion sensor or a button that runs a command can take a photo or start a recording. [Scripts and automations](/cli/scripting)
+Start with the [CLI quickstart](/cli). [Scripts and automations](/cli/scripting) has these recipes in full, with card backups and failure handling.
 
-## For developers, with Slate
+## Build with Slate
 
-**Tethered shooting.** Shoot from your own app, get each photo the moment it's taken, and set exposure from your UI instead of the camera's menus.
+For developers. Slate is the TypeScript library the other three are built on. Your code gets every control, the photo's bytes and the camera's events.
+
+<CardGroup cols={2}>
+  <Card title="Tethered shooting" icon="cable" href="/functionality/photos#take-a-photo">
+    Shoot from your own app, get each photo's bytes the moment it's taken, and set exposure from your UI.
+  </Card>
+  <Card title="Multi-camera rigs" icon="grid-2x2" href="/slate/guides/multiple-cameras">
+    Open every attached camera and run them side by side, for photogrammetry, product turntables or multi-angle video.
+  </Card>
+  <Card title="Live-view apps" icon="monitor" href="/functionality/live-view#read-a-live-view-frame">
+    Read frames as JPEGs, with the camera's focus frames, for a monitor, a focus aid or a vision model watching the scene.
+  </Card>
+  <Card title="Your own AI camera" icon="server" href="/ai/server">
+    Serve the same MCP tools from your own process, on a headless machine or beside your app.
+  </Card>
+</CardGroup>
+
+Tethered shooting takes a few lines:
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
 
 const camera = new Camera()
 await camera.connect()
-await camera.setShutterSpeed('1/250')
-const photo = await camera.takePhoto({ destination: 'computer' })
-console.log(photo.name, photo.data.byteLength)
-await camera.disconnect()
+try {
+    await camera.setShutterSpeed('1/250')
+    const photo = await camera.takePhoto({ destination: 'computer' })
+    console.log(photo.name, photo.data.byteLength)
+} finally {
+    await camera.disconnect()
+}
 ```
 
-**Multi-camera rigs.** Open every attached camera and fire them together, for photogrammetry, product turntables or multi-angle video.
+Start with the [Slate quickstart](/slate/getting_started/quickstart). The guides go further: [react to the camera's events](/slate/guides/events), [record one take on several cameras](/slate/guides/video-takes) and [share one camera between programs](/slate/guides/runtime). Writing Slate code with a coding agent? [Build with an AI coding agent](/ai/docs) gives it these docs.
 
-```typescript
-import { Camera } from '@darkgrade/slate'
+## Before you start
 
-const cameras = (await Camera.discover()).map(
-    ({ vendorId, productId, serialNumber }) =>
-        new Camera({ device: { usb: { filters: [{ vendorId, productId, serialNumber }] } } })
-)
-await Promise.all(cameras.map((each) => each.connect()))
-const photos = await Promise.all(cameras.map((each) => each.takePhoto()))
-console.log(photos.map((photo) => photo.name))
-await Promise.all(cameras.map((each) => each.disconnect()))
-```
-
-**Live-view apps.** Read frames as JPEGs for a monitor, a focus aid or a vision model watching the scene. [Live view](/functionality/live-view)
-
-<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
-  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility">
+    Six verified cameras, and the Sony, Canon and Nikon bodies expected to work. Check yours.
+  </Card>
+  <Card title="How it works" icon="diagram-project" href="/overview/how-it-works">
+    How a request gets from you to the camera, in plain words.
+  </Card>
+</CardGroup>

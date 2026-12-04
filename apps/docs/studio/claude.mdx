@@ -1,20 +1,71 @@
 ---
 title: "Let Claude direct Studio"
 sidebarTitle: "Let Claude direct Studio"
-description: "Turn on Let AI apps control the camera in Studio, and Claude, Cursor or any MCP app can run the camera Studio has open."
-eyebrow: "For creatives and AI directors"
+description: "Turn on Let AI apps control the camera in Studio's Settings, and Claude, Cursor or any MCP app can set, focus and shoot with the camera Studio has open while you watch."
+eyebrow: "For creatives"
 ---
 
-Studio can hand its camera to an AI app. Turn on **Let AI apps control the camera** in Preferences, and Claude, Cursor or any app that speaks MCP can set, focus and shoot with the camera Studio has open, while you watch it in Studio.
+Studio can hand its camera to an AI app. Turn on one switch, and Claude, Cursor or any app that speaks MCP (the Model Context Protocol, the standard way AI apps use tools) can read the camera, change its settings, focus and shoot. You see every change in Studio as it happens.
 
-Only apps on your Mac can connect, at `http://127.0.0.1:7461/mcp` unless you change the port in Preferences. Add it to your app:
+<Steps>
+  <Step title="Open Settings">
+    With Studio open and your camera [connected](/studio/connect), choose **Darkgrade Studio → Settings…** from the menu bar, or press <kbd>⌘</kbd> <kbd>,</kbd>.
+  </Step>
+  <Step title="Turn on Let AI apps control the camera">
+    Under **Integrations**, turn on **Let AI apps control the camera**. The status beside the switch changes to **Running**.
+  </Step>
+  <Step title="Copy the server address">
+    A **Server address** row appears: `http://127.0.0.1:7461/mcp`. Click the copy button beside it.
+  </Step>
+  <Step title="Add it to your AI app">
+    Add the address to your AI app as an MCP server. [Connect your AI app](/ai/clients) has the exact steps for Claude, Cursor and others. For Claude Code, Settings has the whole line ready to copy under **Add to Claude Code**.
+  </Step>
+  <Step title="Ask">
+    In your AI app: *“Set ISO to 800 and take a photo.”* Watch the ISO change in Studio's sidebar and the photo arrive.
+  </Step>
+</Steps>
 
-```json
-{
-  "mcpServers": {
-    "darkgrade-studio": { "url": "http://127.0.0.1:7461/mcp" }
-  }
-}
-```
+The AI app has to run on the same Mac as Studio, and Studio has to be open with the switch on.
 
-Then ask: *“Set ISO to 800 and take a photo.”* The [MCP quickstart](/ai) has the setup for Claude step by step, and what to ask.
+## What Claude can do
+
+Claude can do what Studio's sidebar and toolbar do: change settings, focus, take photos, record video, zoom and list the files on the card. [What to ask](/ai/prompts) has prompts for each.
+
+Through Studio, Claude can also do what [voice](/studio/voice) does:
+
+| Ask Claude | It can |
+| --- | --- |
+| *“It looks a bit dark. Fix it.”* | Measure the live picture, then brighten by the right amount. |
+| *“A touch warmer.”* | Shift the colour temperature. |
+| *“What's in the shot?”* | Look at the live picture and describe it. |
+| *“Show the waveform and turn on zebras.”* | Change the [scope, zebras and focus peaking](/studio/live-view) in Studio's window. |
+| *“Undo that.”* | Put back the settings its last request changed. |
+
+Studio keeps the connection for itself: Claude works with the camera Studio has open, and cannot connect to or disconnect from cameras through Studio. Claude also cannot save files from the card to your Mac: download them from the [Card](/studio/card) section.
+
+<Tip>
+  You stay in control. Every setting Claude changes shows in Studio's sidebar, and you can change it back there, or ask Claude to *“undo that”*.
+</Tip>
+
+## Turn it off
+
+Open **Settings** and turn **Let AI apps control the camera** off. AI apps lose the camera at once. The switch is off until you turn it on.
+
+## If your AI app cannot connect
+
+| You see | Do this |
+| --- | --- |
+| **Port 7461 is already in use** under the switch | Another app on your Mac is using that port. Quit it, then turn the switch off and on. |
+| The AI app says it cannot reach the server | Check that Studio is open, the switch is on, and the address in the AI app matches **Server address** exactly. |
+| Claude says no camera is connected | Check the [camera pill](/studio/connect#the-camera-pill) in Studio. Claude uses the camera Studio has open. |
+
+[MCP troubleshooting](/ai/troubleshooting) covers each AI app in more detail.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts for exposure, looks, focus, video and reviewing the card.</Card>
+  <Card title="Results and safety" icon="shield-check" href="/ai/results">Which requests change the camera, and how to stay in control.</Card>
+  <Card title="Connect your AI app" icon="plug" href="/ai/clients">Exact setup for Claude Code, Claude Desktop, Cursor and VS Code.</Card>
+  <Card title="Studio's own tools" icon="list" href="/ai/studio-tools">For the curious: every tool Studio adds for AI apps.</Card>
+</CardGroup>

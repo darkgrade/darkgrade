@@ -1,0 +1,207 @@
+---
+title: "Analyse and set up a shot"
+description: "Measure a frame's exposure, sharpness and colour with analyseShot, and let optimiseShot lock shutter speed and ISO for video, focus, and verify the result with a fresh frame."
+sidebarTitle: "Shot analysis and setup"
+eyebrow: "For developers"
+---
+
+Slate can look at a picture from the camera and tell you whether it is too dark, too bright, soft or colour-cast. It can also fix the exposure for you: `optimiseShot` picks a shutter speed and ISO the camera offers, focuses, and checks its work with a new frame.
+
+```typescript
+import { Camera, analyseShot } from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+
+const { jpeg } = await camera.getLiveViewFrame()
+const analysis = await analyseShot(jpeg)
+console.log(analysis.exposure, analysis.focus, analysis.colour)
+// 'balanced' 'detail-visible' 'neutral'
+```
+
+<Note>
+`analyseShot` and `optimiseShot` run in Node.js and decode the image with [FFmpeg](https://ffmpeg.org). Slate runs `ffmpeg` from your `PATH`; set `FFMPEG_BIN` to use another binary.
+</Note>
+
+## Analyse a frame
+
+```typescript
+analyseShot(
+    image: Uint8Array,
+    vision?: boolean, // default true
+    reviewer?: (image: Uint8Array) => Promise<ShotAnalysis['scene']>
+): Promise<ShotAnalysis>
+```
+
+`image` is any still FFmpeg can read: a [live-view frame](/functionality/live-view), a photo's `data`, or a [preview](/functionality/media#preview-a-file). Slate scales it to 160×90 and measures the middle 70% of the frame, so borders and on-screen overlays at the edges don't count. The whole analysis has a three-second budget and throws when it runs over.
+
+| Field | Values | Meaning |
+| ----- | ------ | ------- |
+| `exposure` | `'balanced'` `'bright'` `'dark'` | `bright` when more than 2.5% of pixels are clipped or the median is above 0.72. `dark` when the median and highlights are both low. |
+| `focus` | `'detail-visible'` `'soft'` | Whether the frame has fine edge detail. This describes the image; it can't prove your subject is the sharp part. |
+| `colour` | `'neutral'` `'cast'` `'unknown'` | Whether near-grey pixels are balanced between red and blue. `unknown` when under 3% of the frame is near grey. |
+| `metrics` | `ShotMetrics` | The numbers behind the three verdicts (below). |
+| `effectiveIso` | `number`, optional | The ISO in the image's EXIF data, when it has one. |
+| `scene` | object, optional | A vision model's review of the subject, when one ran (below). |
+| `method` | `string` | A sentence saying which of the two methods produced the result. |
+| `durationMilliseconds` | `number` | How long the analysis took. |
+
+<Accordion title="ShotMetrics">
+
+All on a 0–1 scale unless noted, over the middle 70% of the frame.
+
+| Field | Meaning |
+| ----- | ------- |
+| `median` | Median brightness. |
+| `p95` | Brightness of the 95th percentile: the highlights. |
+| `clipped` | Share of pixels above 0.97, or sitting on a video-white plateau. |
+| `dark` | Share of pixels below 0.08. |
+| `detail` | Edge energy. Above 0.00035 reads as `detail-visible`. |
+| `neutralPixels` | Share of pixels that are near grey. |
+| `redBlueRatio` | Red over blue among near-grey pixels. 0.85 to 1.18 reads as `neutral`. |
+
+</Accordion>
+
+### Subject review by a vision model
+
+Edge detail can't tell a sharp background from a sharp face. With `vision` on, `analyseShot` also asks a vision model whether the main subject is sharp and the colour plausible, and returns its answer as `scene`: `{ subject, focus, colour, confidence }`.
+
+- By default Slate asks an [Ollama](https://ollama.com) server at `http://127.0.0.1:11434`, and only when a model whose name matches `qwen3.5`, `llava`, `gemma3` or `gemma4` is already loaded there. It never loads one. With no such model, `scene` is absent and the measurements stand alone.
+- Set `DARKGRADE_SHOT_VISION=0` to skip the default review.
+- Pass `reviewer` to use your own model. It receives a JPEG at most 512 pixels wide.
+- Pass `false` for `vision` to measure only.
+
+`subjectFocusVerified(analysis, cameraAcquired)` combines the evidence into one answer. It is `true` when the camera reported focus (pass `true` when [`autofocus()`](/functionality/focus) resolved to `'acquired'`) or a review with confidence of at least 0.8 says the subject is sharp. A confident review that says the subject is soft makes it `false` either way.
+
+### Measure your own pixels
+
+Without FFmpeg, measure raw pixels yourself. Both functions are synchronous and have no dependencies:
+
+```typescript
+import { describeShot, measureShot } from '@darkgrade/slate'
+
+declare const rgb: Uint8Array // width × height × 3 bytes, RGB
+const metrics = measureShot(rgb, 160, 90)
+const { exposure, focus, colour } = describeShot(metrics)
+```
+
+`measureShot` throws `Invalid visual reference` unless the image is at least 8×8 and the buffer is exactly `width × height × 3` bytes.
+
+## Set up a shot automatically
+
+`optimiseShot` is built for video: it fixes the shutter speed and ISO so brightness does not drift during a take, then verifies the picture.
+
+It does not hold a camera. You give it a frame, the camera's settings, and four callbacks, so it works with a `Camera`, a remote camera or a test double:
+
+```typescript
+import { Camera, optimiseShot } from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+
+const controls = async () => (await camera.getCapabilities()).controls
+const frame = async () => (await camera.getLiveViewFrame()).jpeg
+const settings = {
+    'set-shutter-speed': 'shutterSpeed',
+    'set-iso': 'iso',
+    'set-aperture': 'aperture',
+    'set-white-balance': 'whiteBalance',
+    'set-focus-mode': 'focusMode',
+} as const
+
+const report = await optimiseShot({
+    image: await frame(),
+    controls: await controls(),
+    frameRate: 25,
+    focusRequested: true,
+    apply: async (action, value) => {
+        const id = settings[action as keyof typeof settings]
+        await camera.setControl(id, value)
+        return controls()
+    },
+    recapture: frame,
+    focus: async () => {
+        const result = await camera.autofocus()
+        return { focusAcquired: result === 'acquired' }
+    },
+    publish: stage => console.log(stage), // 'Locking iso: ISO 400', …
+})
+
+console.log(report.status, report.summary, report.changes)
+```
+
+### What it does, in order
+
+<Steps>
+  <Step title="Shutter speed">
+    Picks the offered value closest to a 180° shutter. If the camera lists angles, it picks the one nearest 180°. Otherwise it picks the duration nearest `1 / (2 × frameRate)`, within one stop. Without `frameRate` and without angles, it leaves the shutter alone.
+  </Step>
+  <Step title="ISO">
+    Picks a fixed ISO between 100 and 25600 from the camera's list: lower when the frame is bright, higher when dark, the nearest fixed value when balanced on Auto.
+  </Step>
+  <Step title="Aperture, as a last resort">
+    Only when the frame is still dark at ISO 12800 or above: opens the aperture by up to one stop.
+  </Step>
+  <Step title="White balance, only if you ask">
+    Only with `tuneWhiteBalance: true` and a `whiteBalanceTarget`. If the new frame shows a colour cast, it puts the old value back and marks the change `reverted`.
+  </Step>
+  <Step title="Focus">
+    Calls your `focus` when you set `focusRequested`, or when the first frame looked soft. A camera in manual focus is left alone unless `repairFocusMode` is set, which first switches it to a single or continuous autofocus mode the camera offers.
+  </Step>
+  <Step title="Verify">
+    Calls `recapture` and analyses the new frame. If exposure is still off, it corrects the ISO up to three more times, each one checked with a fresh frame.
+  </Step>
+</Steps>
+
+It only ever chooses values from a setting's `allowedValues`, and skips a setting that is not `writable` or not `enabled`.
+
+### Options
+
+| Option | Required | Description |
+| ------ | -------- | ----------- |
+| `image` | Yes | The starting frame. |
+| `controls` | Yes | The camera's settings by id: `shutterSpeed`, `iso`, `aperture`, `whiteBalance`, `focusMode`. [`getCapabilities().controls`](/functionality/connection#what-the-camera-can-do) has the right shape. |
+| `apply(action, value)` | Yes | Writes one setting and resolves to the fresh settings. `action` is `'set-shutter-speed'`, `'set-iso'`, `'set-aperture'`, `'set-white-balance'` or `'set-focus-mode'`. |
+| `recapture()` | Yes | Resolves to a new frame taken after the changes. |
+| `publish(stage)` | Yes | Called with a short progress sentence before each step. |
+| `focus()` | No | Runs autofocus and resolves to `{ focusAcquired }`. |
+| `frameRate` | No | Frames per second, for the 180° shutter rule. |
+| `focusRequested` | No | Focus even when the frame looks sharp, and require verified focus for a `verified` result. |
+| `repairFocusMode` | No | Allow switching a manual-focus camera to autofocus. |
+| `focusEvidence` | No | `{ focusAcquired: true }` when the camera already reported focus for `image`. |
+| `tuneWhiteBalance`, `whiteBalanceTarget` | No | Set white balance to this value. Both are needed. |
+| `budgetMilliseconds` | No | Time allowed, default 20000. Kept between 10000 and 60000. |
+| `analyse` | No | A replacement for `analyseShot`. |
+
+### The report
+
+| Field | Meaning |
+| ----- | ------- |
+| `status` | `'verified'`: exposure is balanced on a fresh frame, every change read back, shutter and ISO are fixed values, and focus is verified if you asked for it. `'attention'`: anything less. |
+| `summary` | One sentence a person can act on, such as `Scene remains too dark at the automatic gain limit; add light or reframe`. |
+| `changes` | Each write: `setting`, `before`, `after`, `verified` (the camera read it back), and `reverted` with `attempted` for a white balance that was put back. |
+| `analysis`, `before` | The final and the first `ShotAnalysis`. |
+| `exposureVerified`, `focusVerified`, `imageVerified` | Which parts were confirmed on a frame taken after the last change. |
+| `budgetExceeded` | The time budget ran out before verification finished. |
+| `error` | Why it could not finish, when it could not. |
+
+<Warning>
+`optimiseShot` changes settings on the camera and does not put them back. Read the settings first if you need to restore them: `changes[].before` has the old value of each one it wrote.
+</Warning>
+
+## The choosers on their own
+
+The functions `optimiseShot` uses to pick values are exported, for your own setup logic. Each returns `undefined` when the current value is already the best choice or nothing suitable is offered.
+
+| Function | Returns |
+| -------- | ------- |
+| `chooseShutterSpeed(allowed, frameRate, current?)` | The offered shutter closest to 180°, as above. |
+| `chooseIso(allowed, current, analysis)` | The offered ISO (100–25600) that best corrects `analysis.exposure`. |
+| `exifIso(data)` | The ISO in a JPEG's EXIF data, or `undefined`. |
+
+```typescript
+import { chooseShutterSpeed } from '@darkgrade/slate'
+
+chooseShutterSpeed(['1/25', '1/50', '1/100'], 25, '1/100') // '1/50'
+chooseShutterSpeed(['90°', '172.8°', '180°'], undefined) // '180°'
+```

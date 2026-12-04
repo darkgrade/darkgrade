@@ -1,52 +1,71 @@
 ---
 title: "Studio quickstart"
 sidebarTitle: "Quickstart"
-description: "For creatives: the all-in-one Mac app that sets your camera and takes orders by voice. Run it, plug in a Sony, Nikon or Canon camera, and shoot."
+description: "Get Darkgrade Studio on your Mac, plug in a Sony, Canon or Nikon camera, and take your first photo from the desktop in a couple of minutes."
 eyebrow: "For creatives"
 ---
 
-One tap & we’re rolling. Studio is the all-in-one desktop app: it sets your camera, takes orders by voice and, soon, hands you a first cut. No code, no commands once it's running. It's built on [Slate](/slate/getting_started/quickstart), so it works with the cameras Slate does.
+Studio is the Mac app that runs your camera from your desk. Plug the camera in and you see what it sees, change its settings, take photos, record video and copy files off the card, with the mouse, the keyboard or your voice. There is nothing to type and nothing to configure.
+
+<Button href="https://darkgrade.com/download" icon="download" note="Apple silicon Mac">Download Studio for Mac</Button>
 
 <Steps>
-  <Step title="Get Studio">
-    Studio needs an Apple silicon Mac and [Bun](https://bun.sh).
-
-    ```bash
-    git clone https://github.com/darkgrade/darkgrade && cd darkgrade
-    bun install
-    bun run studio
-    ```
-
-    `bun run studio:bundle` builds the Mac app.
+  <Step title="Open Studio">
+    Download Studio and open it. It needs a Mac with Apple silicon.
   </Step>
   <Step title="Plug in your camera">
-    Connect a Sony, Nikon or Canon camera over USB and switch it on. Studio connects to it by itself.
+    Connect a Sony, Canon or Nikon camera to your Mac with a USB cable and switch it on. Studio finds it and connects by itself, then shows the camera's live picture.
+
+    On a Sony camera, set **USB Connection Mode** to **PC Remote** first. [Connect a camera](/studio/connect) says what to check on each brand.
   </Step>
-  <Step title="Shoot">
-    From one screen, set exposure, focus and white balance, watch live view, take a photo or record, and download what's on the card. <kbd>Return</kbd> takes a photo and <kbd>F</kbd> focuses.
+  <Step title="Take a photo">
+    Press <kbd>Return</kbd>, or click the shutter button under the picture. Studio focuses, takes the photo and saves it to the **Darkgrade Studio** folder in your Pictures folder. The photo is on the camera's card too.
   </Step>
-  <Step title="Say what you want">
-    Press **Voice** and say *“set ISO to 800”*, *“take a photo”* or *“start recording”*. [Voice control](/studio/voice) has the rest.
+  <Step title="Change a setting">
+    The sidebar on the left has the camera's settings: **Shutter**, **Aperture**, **ISO**, **White balance** and more. Click one and pick a value. The camera changes straight away and the picture follows.
+  </Step>
+  <Step title="Say it instead">
+    Click the microphone under the picture and say *“set ISO to 800”* or *“take a photo”*. The first time, Studio sets voice up with a one-time download. [Voice control](/studio/voice) lists what you can say.
   </Step>
 </Steps>
 
-## Several cameras
+## What you can do in Studio
 
-With more than one camera attached, `DARKGRADE_CAMERA=VID:PID` picks the one Studio connects to, as it does for the [CLI](/cli):
+| To | Studio gives you |
+| --- | --- |
+| [See what the camera sees](/studio/live-view) | Live view with a histogram, waveform or vectorscope, zebras, focus peaking and click to focus. |
+| [Change settings](/studio/window#the-sidebar) | Exposure, focus, lens, and photo and video formats, from one sidebar. |
+| [Take photos and record video](/studio/shooting) | One key for a photo, one button to record, with the take's running time on screen. |
+| [Copy files off the card](/studio/card) | Browse the card, preview a photo or clip, download one file or all of them. |
+| [Run the camera by voice](/studio/voice) | Say what you want; Studio carries it out and answers under your words. |
+| [Hand the camera to Claude](/studio/claude) | Let Claude or another AI app set, focus and shoot while you watch. |
+
+<Accordion title="Build from source (developers)">
+
+Studio is in the [Darkgrade repository](https://github.com/darkgrade/darkgrade) under `apps/studio`. You need an Apple silicon Mac and [Bun](https://bun.sh).
+
+```bash
+git clone https://github.com/darkgrade/darkgrade
+cd darkgrade
+bun install
+bun run studio
+```
+
+`bun run studio:bundle` builds the Mac app and opens the folder it was built into.
+
+With more than one camera attached, `DARKGRADE_CAMERA=VID:PID` picks the one Studio connects to, as it does for the [CLI](/cli#several-cameras):
 
 ```bash
 DARKGRADE_CAMERA=054c:0e78 bun run studio
 ```
 
-<Note>
-  macOS starts its own camera service (`ptpcamerad`) whenever a camera is plugged in, and it claims the camera before other apps can. Studio stops it while it runs, so you don't have to.
-</Note>
+</Accordion>
 
 ## Next
 
 <CardGroup cols={2}>
+  <Card title="Connect a camera" icon="cable" href="/studio/connect">Get each brand ready, and read the camera's status.</Card>
+  <Card title="The Studio window" icon="layout-panel-left" href="/studio/window">Every part of the screen and every control.</Card>
   <Card title="Voice control" icon="mic" href="/studio/voice">What you can say, and what Studio does with it.</Card>
-  <Card title="Let Claude direct Studio" icon="sparkles" href="/studio/claude">Hand the camera to Claude, Cursor or any MCP app.</Card>
-  <Card title="Functionality" icon="sliders" href="/functionality/exposure">Every setting and operation, with the words to say under the Studio tab.</Card>
-  <Card title="Camera compatibility" icon="camera" href="/slate/getting_started/camera-compatibility">Which cameras work, and what each brand supports.</Card>
+  <Card title="Is my camera supported?" icon="camera" href="/slate/getting_started/camera-compatibility">Which cameras work, and what each brand supports.</Card>
 </CardGroup>

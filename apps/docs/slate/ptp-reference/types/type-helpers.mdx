@@ -1,31 +1,43 @@
 ---
-title: "Type Helpers"
-description: "PTP Type Helpers type definitions"
+title: "Type helpers"
+sidebarTitle: "Type helpers"
+description: "TypeScript helpers that infer an operation's parameter object, its reply and an event's parameters from their definitions."
+eyebrow: "For developers"
 ---
 
-# Type Helpers
+These are the TypeScript types in `ptp/types/type-helpers.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## OperationParams
 
-**Type:** `unknown`
-
----
+```typescript
+type OperationParams<Op extends { operationParameters: readonly unknown[] }> =
+    Op['operationParameters'] extends readonly []
+      ? Record<string, never>
+      : BuildParamObject<Op['operationParameters']>
+```
 
 ## OperationResponse
 
-**Type:** `unknown`
-
----
+```typescript
+type OperationResponse<Op> = Op extends { dataCodec: infer C }
+    ? { code: number; parameters?: number[]; data: CodecType<C> }
+    : Op extends { dataDirection: 'out' }
+      ? { code: number; parameters?: number[]; data: Uint8Array }
+      : { code: number; parameters?: number[] }
+```
 
 ## EventParams
 
-**Type:** `unknown`
-
----
+```typescript
+type EventParams<E extends { parameters: readonly unknown[] }> =
+    E['parameters'] extends readonly []
+    ? Record<string, never>
+    : BuildEventParamObject<E['parameters']>
+```
 
 ## EventNames
 
-**Type:** `Events[unknown]["name"]`
-
----
-
+```typescript
+type EventNames<Events extends { [key: string]: { name: string } }> =
+    Events[keyof Events]['name']
+```

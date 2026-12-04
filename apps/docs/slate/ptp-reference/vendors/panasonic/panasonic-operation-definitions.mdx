@@ -1,0 +1,141 @@
+---
+title: "Panasonic operations"
+sidebarTitle: "Panasonic"
+description: "Every Panasonic operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it."
+eyebrow: "For developers"
+---
+
+The 10 operations Slate defines for Panasonic cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
+
+Slate has no Panasonic driver: a Panasonic camera runs on the standard driver, which never sends these. They are defined so that you can use them through [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) and so that logs show their names. None has been checked on a camera.
+
+**Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
+
+| Operation | Code | Data | Description |
+| --- | --- | --- | --- |
+| [PanasonicListProperty](#panasoniclistproperty-0x9108) | `0x9108` | to computer | Lists the descriptor of a Panasonic property (or all); returned undecoded. Not hardware-verified. |
+| [PanasonicGetProperty](#panasonicgetproperty-0x9402) | `0x9402` | to computer | Reads a Panasonic property value block; returned undecoded. Not hardware-verified. |
+| [PanasonicSetProperty](#panasonicsetproperty-0x9403) | `0x9403` | to camera | Writes a Panasonic property value block (code, size, value). Not hardware-verified. |
+| [PanasonicInitiateCapture](#panasonicinitiatecapture-0x9404) | `0x9404` | none | Rec Ctrl Release; Not hardware-verified. |
+| [PanasonicSetCaptureTarget](#panasonicsetcapturetarget-0x940b) | `0x940b` | to camera | Selects card or RAM as capture target (data: 0x08000091, size 2, UINT16 mode). Not hardware-verified. |
+| [PanasonicMovieRecControl](#panasonicmoviereccontrol-0x940c) | `0x940c` | none | Starts (0x07000011) or stops (0x07000012) movie recording. Not hardware-verified. |
+| [PanasonicLiveview](#panasonicliveview-0x9412) | `0x9412` | none | Starts (0x0D000010) or stops (0x0D000011) live view. Not hardware-verified. |
+| [PanasonicGetLiveViewParameters](#panasonicgetliveviewparameters-0x9414) | `0x9414` | to computer | Reads live-view size parameters (0x0D800012 all, 0x0D800011 current); returned undecoded. Not hardware-verified. |
+| [PanasonicSetLiveViewParameters](#panasonicsetliveviewparameters-0x9415) | `0x9415` | to camera | Sets the current live-view size (data: 0x0D800011, 8, height, width, x, freq). Not hardware-verified. |
+| [PanasonicLiveviewImage](#panasonicliveviewimage-0x9706) | `0x9706` | to computer | Gets one live-view frame; returned undecoded. Not hardware-verified. |
+
+## PanasonicListProperty (`0x9108`)
+
+Lists the descriptor of a Panasonic property (or all); returned undecoded. Not hardware-verified.
+
+**Data phase** camera to computer
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| [**PropertyCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Panasonic property code. |
+| **Reserved1** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0. |
+| **Reserved2** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0. |
+
+## PanasonicGetProperty (`0x9402`)
+
+Reads a Panasonic property value block; returned undecoded. Not hardware-verified.
+
+**Data phase** camera to computer
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| [**PropertyCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Panasonic property code. |
+
+## PanasonicSetProperty (`0x9403`)
+
+Writes a Panasonic property value block (code, size, value). Not hardware-verified.
+
+**Data phase** computer to camera
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| [**PropertyCode**](/slate/ptp-reference#devicepropcode) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Panasonic property code. |
+
+## PanasonicInitiateCapture (`0x9404`)
+
+Rec Ctrl Release; Not hardware-verified.
+
+**Data phase** none
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Action** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Release action (0x03000011 capture). |
+
+## PanasonicSetCaptureTarget (`0x940b`)
+
+Selects card or RAM as capture target (data: 0x08000091, size 2, UINT16 mode). Not hardware-verified.
+
+**Data phase** computer to camera
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Reserved** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0. |
+
+## PanasonicMovieRecControl (`0x940c`)
+
+Starts (0x07000011) or stops (0x07000012) movie recording. Not hardware-verified.
+
+**Data phase** none
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Action** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x07000011 start, 0x07000012 stop. |
+
+## PanasonicLiveview (`0x9412`)
+
+Starts (0x0D000010) or stops (0x0D000011) live view. Not hardware-verified.
+
+**Data phase** none
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Action** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x0D000010 start, 0x0D000011 stop. |
+
+## PanasonicGetLiveViewParameters (`0x9414`)
+
+Reads live-view size parameters (0x0D800012 all, 0x0D800011 current); returned undecoded. Not hardware-verified.
+
+**Data phase** camera to computer
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Selector** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x0D800012 all formats, 0x0D800011 current. |
+
+## PanasonicSetLiveViewParameters (`0x9415`)
+
+Sets the current live-view size (data: 0x0D800011, 8, height, width, x, freq). Not hardware-verified.
+
+**Data phase** computer to camera
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Selector** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x0D800011. |
+
+## PanasonicLiveviewImage (`0x9706`)
+
+Gets one live-view frame; returned undecoded. Not hardware-verified.
+
+**Data phase** camera to computer

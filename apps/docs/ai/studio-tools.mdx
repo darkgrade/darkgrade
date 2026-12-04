@@ -1,0 +1,163 @@
+---
+title: "Studio's own tools"
+sidebarTitle: "Studio tools"
+description: "The MCP tools only Darkgrade Studio serves: brighter or darker by stops, warmer or cooler, undo, measuring and seeing the live picture, scopes, zebras and peaking."
+eyebrow: "For AI directors"
+---
+
+Connected through Studio, Claude gets more than the camera's own operations. Studio adds tools that work the way you talk on set (“a bit brighter”, “undo that”), tools that measure and see the live picture, and tools for Studio's own scopes and overlays.
+
+These tools exist only on Studio's server. A server you [run yourself](/ai/server) has the camera tools in the [tool reference](/ai/tools) and nothing on this page.
+
+| Tool | Does | Changes something |
+| --- | --- | --- |
+| [`adjust_exposure`](#adjust_exposure) | Brighter or darker by stops, moving the right setting | Yes |
+| [`adjust_color_temperature`](#adjust_color_temperature) | Warmer or cooler by kelvin | Yes |
+| [`undo_last_change`](#undo_last_change) | Puts back the most recent setting change | Yes |
+| [`analyze_frame`](#analyze_frame) | Measures the live picture: exposure, colour cast, sharpness | No |
+| [`get_frame`](#get_frame) | The live picture as an image | No |
+| [`set_live_view`](#set_live_view) | Live view on or off | Yes |
+| [`set_studio_view`](#set_studio_view) | Studio's scope, zebras and focus peaking | Yes (Studio only) |
+| [`set_camera_display_overlay`](#set_camera_display_overlay) | The camera's on-screen display over live view | Yes |
+| [`get_shooting_guidance`](#get_shooting_guidance) | Studio's rules of thumb for exposure, colour and focus | No |
+
+## Camera tools in Studio
+
+Studio serves every `camera_` tool in the [tool reference](/ai/tools), with three differences from a server you run yourself:
+
+- **No `camera` argument.** Tools act on the camera Studio has open.
+- **Studio owns the connection.** `camera_discover`, `camera_connect`, `camera_disconnect` and `camera_recover` are not offered. Studio connects when you plug the camera in and recovers a stuck camera itself.
+- **Loose values.** A setting value is matched against the camera's choices, so `"800"` finds `"ISO 800"` and `"f8"` finds `"f/8"`. Every setting change can be undone with `undo_last_change`.
+
+## Exposure and colour
+
+### `adjust_exposure`
+
+Makes the picture brighter or darker by a number of stops, choosing which setting to move. One stop doubles or halves the light.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `stops` | number, −5 to 5 | Positive is brighter. Thirds such as `0.33` work. |
+| `using` | `auto` `iso` `shutterSpeed` `aperture` | Which setting to move. Default `auto`. |
+
+With `auto`, Studio tries settings in order and moves the first one that can move:
+
+| Camera mode | Order |
+| --- | --- |
+| Photo | ISO, then shutter speed, then aperture |
+| Video | ISO, then aperture, then shutter speed, so the shutter stays at its 180° value (1/50 at 24 or 25 fps) |
+
+A setting is skipped when the camera doesn't offer it, it is locked in the current mode, it is set to auto, or it is already at its limit. If none can move, the tool fails and says why for each.
+
+```json
+{
+  "changed": "ISO",
+  "from": "ISO 400",
+  "to": "ISO 800",
+  "requestedStops": 1
+}
+```
+
+### `adjust_color_temperature`
+
+Makes the picture warmer or cooler from the current [colour temperature](/functionality/color#colour-temperature). The result is rounded to the nearest 100 K.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `kelvin` | number, −3000 to 3000 | Positive is warmer (more orange), negative cooler (bluer). |
+
+White balance must already be in its colour temperature mode. If it isn't, the tool fails and says so; ask Claude to switch [white balance](/functionality/color#white-balance) first.
+
+### `undo_last_change`
+
+Puts back the most recent setting change made through Studio's tools, and returns what it restored. Call it again to step further back. Studio remembers the last 50 changes. Takes no arguments.
+
+It restores settings only. A photo, a recording or a change you made on the camera body is not undone.
+
+## See and measure the picture
+
+Both tools read Studio's live view, so live view has to be on. If it is off they fail with `Live view is off, so there is no picture`; `set_live_view` turns it on.
+
+### `analyze_frame`
+
+Measures the current live picture the way Studio's scopes do, and returns numbers a model can reason about. Takes no arguments.
+
+| Field | What it says |
+| --- | --- |
+| `exposure.verdict` | `too dark`, `too bright`, `good` or `both ends clipped` |
+| `exposure.suggestedStops` | The `adjust_exposure` step that would fix it, in thirds of a stop. `0` when good. |
+| `histogram` | Mean brightness, percentiles, share of clipped highlights and crushed shadows, shadows / midtones / highlights, and highlight headroom in stops |
+| `waveform.thirds` | Mean and peak brightness of the left, centre and right thirds of the frame |
+| `vectorscope` | Mean saturation, warmth (positive is orange), tint (positive is magenta) and the share of oversaturated pixels |
+| `sharpness` | Fine-detail readings for the centre and the whole picture. Compare two readings; higher is sharper. |
+
+Claude applies `suggestedStops` only when you ask it to fix the exposure. For a question (“is this too dark?”) it reports the verdict.
+
+### `get_frame`
+
+Returns the current live picture as a JPEG, scaled to at most 768 pixels wide, with its width and height. Claude uses it to answer questions about framing, the subject and the light, and to find where to focus. Takes no arguments.
+
+The camera's own [`camera_get_live_view_frame`](/functionality/live-view#read-a-live-view-frame) returns the full frame with the camera's focus frames.
+
+## Studio's view
+
+### `set_live_view`
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `on` | boolean | Turn the live-view preview on or off. |
+
+### `set_studio_view`
+
+Changes what Studio draws beside and over the preview. These are drawn on the computer; the camera's settings are untouched. Give only what should change.
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `scope` | `histogram` `waveform` `vectorscope` | The scope beside the preview. |
+| `zebras` | boolean | Zebra stripes over bright areas. |
+| `zebraLevelPercent` | number, 70 to 100 | Stripes appear at or above this brightness. |
+| `focusPeaking` | boolean | Highlights over sharp edges. |
+| `peakingSensitivity` | number, 1 to 100 | Higher marks softer edges too. |
+
+### `set_camera_display_overlay`
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `on` | boolean | Show or hide the camera's own on-screen display (its icons and readouts) over live view. |
+
+### `get_shooting_guidance`
+
+Returns Studio's shooting guidance as text: how to read the scopes, what a stop is, shutter speed rules for video and photo, aperture, ISO, white balance and focus. Studio also sends it to your AI app when it connects, so Claude rarely needs to call this. Takes no arguments.
+
+## Developer Mode tools
+
+<Accordion title="Vision tools and performance tools">
+
+#### Vision tools
+
+With **Developer Mode** ticked in Studio's app menu, Studio also serves two tools that run a vision model on the live picture, or on a `.jpg` or `.png` file on your Mac. Each returns numbers and a picture. A model is downloaded the first time it is used and stays loaded; **Vision Models** in the same menu turns each one on and off.
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `estimate_depth` | `imagePath`? `focalLengthPixels`? | Depth in metres: nearest, median, farthest and centre, an 8 × 8 grid of median depths, and a depth map image (red near, blue far) |
+| `segment_objects` | `prompt` `threshold`? `imagePath`? | Every instance of a short noun phrase (“person”, “red car”): its score, its box as fractions of the frame, its share of the picture, and the picture with the instances outlined |
+
+`threshold` is the lowest score kept, 0.1 to 1, default 0.5. Without `imagePath`, live view has to be on. Reconnect your AI app after turning Developer Mode on or off so it sees the new tool list.
+
+#### Performance tools
+
+Two read-only tools report on Studio itself, for diagnosing a slow preview. Both take `seconds`, 1 to 10, default 3.
+
+| Tool | Returns |
+| --- | --- |
+| `get_performance` | Each Studio process's CPU and GPU use, and the Studio window's own parts: draw loops, frame decode and events |
+| `trace_performance` | The busiest tasks in the GPU process, the main process and the Studio window over the measured time |
+
+</Accordion>
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Tool reference" icon="list" href="/ai/tools">Every camera tool and its arguments.</Card>
+  <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts that use these tools.</Card>
+</CardGroup>

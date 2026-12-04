@@ -1,0 +1,176 @@
+---
+title: "Raw protocol access"
+description: "Send PTP operations, read and write device properties and listen to raw events on a Camera's own session with protocolSession, from the unsupported @darkgrade/slate/protocol entry."
+sidebarTitle: "Raw protocol access"
+eyebrow: "For developers"
+---
+
+When `Camera` has no method for what you need (a vendor command, a property Slate doesn't name, a look at what the camera really sends), talk [PTP](/slate/getting_started/what-is-ptp) to it directly. `protocolSession(camera)` gives you the session the `Camera` already holds.
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import {
+    genericOperationRegistry as operations,
+    protocolSession,
+} from '@darkgrade/slate/protocol'
+
+const camera = new Camera()
+await camera.connect()
+
+const session = protocolSession(camera)
+const reply = await session.send(operations.GetDeviceInfo, {})
+console.log(reply.code.toString(16), reply.data.model)
+// '2001' 'ILCE-6700'
+```
+
+<Warning>
+`@darkgrade/slate/protocol` is unsupported. Its names follow each vendor's own protocol and can change between releases. Nothing here is confirmed the way `Camera` operations are: a write that returns did not necessarily take effect. Build applications on [`Camera`](/slate/getting_started/camera), and reach for this entry for diagnostics and experiments.
+</Warning>
+
+## The session
+
+`protocolSession(camera)` returns the same object on every call for a given `Camera`. It opens nothing: it uses the camera's connection and driver, so `camera.connect()` comes first and `camera.disconnect()` ends both.
+
+| Member | What it is |
+| ------ | ---------- |
+| `vendorId` | The connected camera's USB vendor id, or `null`. Compare with [`VendorIDs`](/slate/ptp-reference/vendor-ids). |
+| `sessionId` | The open PTP session's id, or `null` when closed. |
+| `registry` | The connected camera's own `operations`, `properties`, `events` and `responses`: the standard definitions plus its vendor's. |
+| `driver` | The vendor driver serving the camera now. Internal: its methods are not documented and change freely. |
+
+<Note>
+A raw command shares the cable with `Camera`'s own commands but not its queue. Don't send one while a `Camera` operation is in flight on the same camera.
+</Note>
+
+## Send an operation
+
+```typescript
+session.send(operation, params, data?, maxDataLength?)
+    : Promise<{ code, parameters?, data? }>
+```
+
+`operation` is a definition from a registry, and `params` is typed from it. The response has the PTP response `code` (`0x2001` is OK; the rest are in [response codes](/slate/ptp-reference/response-definitions)) and `data`, decoded when the operation defines a dataset and raw bytes otherwise.
+
+```typescript
+const storage = await session.send(operations.GetStorageIDs, {})
+if (storage.code !== 0x2001) {
+    throw new Error(`Camera answered ${storage.code}`)
+}
+console.log(storage.data)
+```
+
+A response code other than OK is returned, not thrown: check `code`. Transport failures throw the [PTP errors](/slate/guides/errors#protocol-errors).
+
+To use the connected camera's vendor operations without importing a vendor table, read them from `session.registry.operations`.
+
+## Read and write properties
+
+```typescript
+import {
+    genericPropertyRegistry as properties,
+    protocolSession,
+} from '@darkgrade/slate/protocol'
+
+const session = protocolSession(camera)
+
+const whiteBalance = await session.get(properties.WhiteBalance)
+await session.set(properties.WhiteBalance, whiteBalance)
+```
+
+| Method | Does |
+| ------ | ---- |
+| `get(property)` | Reads the property and decodes it with the definition's codec. |
+| `readValue(property)` | Reads with GetDevicePropValue only. It does not look up the camera's descriptor, so it misses a body that uses a different data type for the property. |
+| `set(property, value)` | Writes the property. The compiler refuses a read-only definition. The write is not read back. |
+| `getStandardPropertyStates()` | Every standard property the camera advertises, with `code`, `name`, `value`, `rawValue`, `writable`, `form` (`'none'`, `'range'` or `'enum'`) and its allowed values or range. |
+| `setStandardProperty(nameOrCode, value)` | Writes a standard property by its name or numeric code. |
+
+The property tables are in the PTP reference: [standard](/slate/ptp-reference/property-definitions), [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions), [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions) and [Nikon](/slate/ptp-reference/vendors/nikon/nikon-property-definitions).
+
+<Tip>
+To change a setting, prefer [`setControl`](/functionality/connection#set-any-setting) or a typed setter. They check the value against what the camera offers and read it back; `session.set` does neither.
+</Tip>
+
+## Listen to raw events
+
+```typescript
+import {
+    genericEventRegistry as events,
+    protocolSession,
+} from '@darkgrade/slate/protocol'
+
+const session = protocolSession(camera)
+const added = (params: unknown) => console.log('ObjectAdded', params)
+
+session.on(events.ObjectAdded, added)
+session.off(events.ObjectAdded, added)
+session.off(events.ObjectAdded) // every handler of the event
+```
+
+Handlers receive the event's decoded parameters. A handler added before `connect()` is kept when the camera connects; `disconnect()` drops it. For the two events that mean the same on every brand, use [`camera.on`](/slate/guides/events).
+
+## Vendor diagnostics
+
+These read a vendor's own state. Each throws `CameraUnsupportedError` on another vendor's camera.
+
+| Vendor | Methods |
+| ------ | ------- |
+| Sony | `getSonyPropertyStates()`, `sonyPressButton(button, options?)`, `connectSonyMenuSession(device?)` |
+| Canon | `getCanonPropertyStates()`, `getCanonUnknownPropertyStates()`, `getCanonExtendedDeviceInfo()`, `getCanonNetworkState()`, `setCanonNetworkCommunicationMode(value)`, `setCanonLiveViewZoom(magnification)`, `getCanonLiveViewPosition()`, `setCanonLiveViewPosition(x, y)`, `panCanonLiveView(direction, step?)`, `captureCanonViewfinderFrame()`, `keepDeviceOn()` |
+| Nikon | `getNikonVendorPropertyCodes()` |
+
+`sonyPressButton` takes a key of `SONY_CAMERA_BUTTONS` (`'up'`, `'down'`, `'left'`, `'right'`, `'enter'`, `'menu'` and more) and `{ action: 'click' | 'press' | 'release', holdMilliseconds }`. Canon live-view magnification is `1`, `5`, `6`, `10` or `15`.
+
+## What else the entry exports
+
+| Group | Exports | Notes |
+| ----- | ------- | ----- |
+| Registries | `genericOperationRegistry`, `genericPropertyRegistry`, `genericEventRegistry`, `responseRegistry`, `formatRegistry`, `sonyOperationRegistry`, `sonyPropertyRegistry`, `sonyEventRegistry`, `sonyResponseRegistry`, `sonyFormatRegistry`, `nikonOperationRegistry`, `VendorIDs`, `getDatatypeByCode` | The tables behind the [PTP reference](/slate/ptp-reference). |
+| Transports | `IPTransport`, `USBTransport`, `TransportFactory`, `TransportType` | `IPTransport` is how you connect over [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip). |
+| Types | The operation, property, event, response, codec, datatype and parameter types, and the DeviceInfo, ObjectInfo and StorageInfo datasets | For typing what `send` and `get` return. See [Types](/slate/ptp-reference/types/operation). |
+| Drivers | `GenericCamera`, `CanonCamera`, `NikonCamera`, `SonyCamera`, `VendorExtensionCamera` | Internal classes behind `Camera`. Use `Camera`. |
+| Wireless pairing | Sony Wi-Fi and its SDK bridge, Nikon Wi-Fi pairing and discovery, Sony and Nikon Bluetooth remotes | Kept here until they become `Camera.connect` options. Expect them to move. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip). |
+
+The [Entry points reference](/slate/reference/entry-points#darkgradeslateprotocol) lists every export of this entry.
+
+### Record a connection
+
+`recordFullTransport` wraps a transport before you construct the `Camera` and hands every send, receive and event to a `write` callback, for debugging a camera you can't reproduce a problem on.
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import {
+    IPTransport,
+    recordFullTransport,
+    VendorIDs,
+    type TransportRecordingEntry,
+} from '@darkgrade/slate/protocol'
+
+const entries: TransportRecordingEntry[] = []
+const network = new IPTransport({ address: '192.168.1.1' })
+const recording = recordFullTransport(network, {
+    write: async entry => {
+        entries.push(entry) // persist it before resolving
+    },
+})
+
+const camera = new Camera({
+    transport: recording.transport,
+    vendorId: VendorIDs.CANON,
+})
+try {
+    await camera.connect()
+    await camera.getInfo()
+} finally {
+    await camera.disconnect()
+}
+// Only after disconnect() has settled.
+const status = await recording.finish()
+console.log(status.complete, status.entries, status.droppedEntries)
+```
+
+Each entry has a `sequence`, a `kind` (`'connect'`, `'disconnect'`, `'reset'`, `'send'`, `'receive'` or `'event'`), start and finish times in milliseconds, and for sends and receives the full `bytes` at the transport boundary. The recording stops accepting entries at 100,000 entries or 512 MiB unless you set `maximumEntries` and `maximumTotalBytes`. A failed `write` or a full recording makes `status.complete` false and sets `status.error`; it never fails the camera operation.
+
+<Warning>
+A recording holds every byte that crossed the connection, including image data. Treat the file accordingly.
+</Warning>

@@ -36,11 +36,11 @@ function walk(dir: string, out: string[]) {
 let files: string[] | undefined
 /** Every page on disk, nav or not: Mintlify serves hidden pages too. Paths without the extension. */
 export function allPaths(): string[] {
-    if (!files) {
-        const found: string[] = []
-        walk(ROOT, found)
-        files = found.map(f => relative(ROOT, f).replace(/\.mdx?$/, '')).sort()
-    }
+    // Cached in production only, so a page added while a dev server runs is served.
+    if (files && process.env.NODE_ENV === 'production') return files
+    const found: string[] = []
+    walk(ROOT, found)
+    files = found.map(f => relative(ROOT, f).replace(/\.mdx?$/, '')).sort()
     return files
 }
 
@@ -89,6 +89,7 @@ export function slugger() {
 
 // Components that are blocks even when written on consecutive lines, which MDX reads as one paragraph of inline elements.
 const BLOCKS = new Set([
+    'Button',
     'Persona',
     'Personas',
     'Card',
@@ -235,6 +236,10 @@ function lower(nodes: RootContent[]): RootContent[] {
                 } as Heading,
                 ...kids
             )
+        } else if (name === 'Button') {
+            const href = attr(node, 'href')
+            const note = attr(node, 'note')
+            out.push(para(kids.map(k => toString(k)).join(' '), href && absolute(href)), ...(note ? [para(note)] : []))
         } else if (name === 'Persona') {
             const href = attr(node, 'href')
             out.push(
@@ -281,10 +286,18 @@ function lower(nodes: RootContent[]): RootContent[] {
             const title = attr(node, 'title')
             out.push(
                 ...(title
-                    ? [{ type: 'heading', depth: 4, children: [{ type: 'text', value: title }] } as Heading]
+                    ? [
+                          {
+                              type: 'heading',
+                              depth: name === 'Step' ? 4 : 5,
+                              children: [{ type: 'text', value: title }],
+                          } as Heading,
+                      ]
                     : []),
                 ...kids
             )
+        } else if (name === 'br') {
+            out.push({ type: 'text', value: ' ' } as RootContent)
         } else if (name === 'ParamField' || name === 'ResponseField') {
             const field = attr(node, 'path') ?? attr(node, 'query') ?? attr(node, 'body') ?? attr(node, 'name') ?? ''
             const type = attr(node, 'type')
@@ -307,7 +320,8 @@ export function markdownBody(page: Page): string {
     visit(tree, node => {
         if (node.type === 'link' || node.type === 'image') node.url = absolute(node.url, node.type === 'link')
     })
-    return stringify.stringify(tree).trim()
+    // remark escapes & in text and link addresses; a reader copying the raw markdown wants it as written.
+    return stringify.stringify(tree).trim().replace(/\\&/g, '&')
 }
 
 export const INDEX_NOTE = `> ## Documentation Index\n> Fetch the complete documentation index at: ${ORIGIN}/llms.txt\n> Use this file to discover all available pages before exploring further.`
@@ -333,14 +347,27 @@ export function llmsTxt(): string {
 }
 
 export function llmsFullTxt(): string {
-    const parts = navPages
-        .map(n => loadPage(n.path))
-        .filter((p): p is Page => !!p)
+    // The guides and API reference in full; the PTP code tables (most of the site by size) as links, read on demand.
+    const pages = navPages.map(n => loadPage(n.path)).filter((p): p is Page => !!p)
+    const tables = (p: Page) => p.path.includes('/ptp-reference/') && !p.path.endsWith('/ptp-reference/index')
+    const parts = pages
+        .filter(p => !tables(p))
         .map(
             p =>
                 `# ${p.title}\nSource: ${ORIGIN}${p.href}\n\n${p.description ? `${p.description}\n\n` : ''}${markdownBody(p)}`
         )
-    return `# ${config.name}\n\n${parts.join('\n\n\n')}\n`
+    const links = pages
+        .filter(tables)
+        .map(p => `- [${p.title}](${ORIGIN}${p.href}.md)${p.description ? `: ${p.description}` : ''}`)
+    return `# ${config.name}\n\n${parts.join('\n\n\n')}\n\n\n# PTP reference tables\n\nEvery code Slate knows, one page each as markdown:\n\n${links.join('\n')}\n`
+}
+
+/** A node's words for search: cells, rows and list items kept apart, so words at their edges are not fused. */
+function plain(node: unknown): string {
+    const n = node as { type?: string; value?: string; children?: unknown[] }
+    if (typeof n.value === 'string') return n.value
+    const apart = n.type === 'tableRow' || n.type === 'table' || n.type === 'list' || n.type === 'listItem' ? ' ' : ''
+    return (n.children ?? []).map(plain).join(apart)
 }
 
 /** Search sections: a page's lead and each h2/h3 under it, with the text below it. */
@@ -377,7 +404,7 @@ export function sections(page: Page): Section[] {
             }
         }
         const last = out[out.length - 1]
-        if (node.type !== 'code') last.text += ' ' + toString(node)
+        if (node.type !== 'code') last.text += ' ' + plain(node)
     }
     for (const s of out) s.text = s.text.replace(/\s+/g, ' ').trim().slice(0, 1200)
     return out

@@ -1,21 +1,18 @@
 ---
-title: "Parameter"
-description: "PTP Parameter type definitions"
+title: "Parameter types"
+sidebarTitle: "Parameter"
+description: "The shape of one operation or response parameter: its name, codec, whether it is required and its default."
+eyebrow: "For developers"
 ---
 
-# Parameter
+These are the TypeScript types in `ptp/types/parameter.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## ParameterDefinition
 
-### Properties
-
 | Property | Type | Required |
-| -------- | ---- | -------- |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **codec** | `CodecDefinition&lt;T&gt;` | ✓ |
-| **required** | `boolean` | ✓ |
-| **defaultValue** | `T` |  |
-
----
-
+| --- | --- | --- |
+| **name** | `string` | Yes |
+| **description** | `string` | Yes |
+| **codec** | `CodecDefinition<T>` | Yes |
+| **required** | `boolean` | Yes |
+| **defaultValue** | `T` | No |

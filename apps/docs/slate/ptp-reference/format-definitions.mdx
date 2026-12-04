@@ -1,252 +1,240 @@
 ---
-title: "Generic Formats"
+title: "Standard PTP formats"
+sidebarTitle: "Standard"
+description: "Every standard PTP object format code Slate defines, by category: image, video, audio and other files."
+eyebrow: "For developers"
 ---
+
+The 31 object formats of the PTP standard. A [format](/slate/ptp-reference#formats) code says what kind of file an object on the card is: a JPEG, a movie, a folder. It is the `objectFormat` of an [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset) and the [ObjectFormatCode](/slate/ptp-reference#objectformatcode) filter of GetObjectHandles.
+
+```typescript
+import { formatRegistry } from '@darkgrade/slate/protocol'
+
+formatRegistry.Association.code // 0x3001
+```
+
+**Other formats** [Sony](/slate/ptp-reference/vendors/sony/sony-format-definitions)
+
+<Accordion title="All 31 formats">
+
+| Format | Code | Category | Description |
+| --- | --- | --- | --- |
+| [Undefined](#undefined-0x3000) | `0x3000` | non-image | Undefined object |
+| [Association](#association-0x3001) | `0x3001` | non-image | Object association (folder) |
+| [Script](#script-0x3002) | `0x3002` | non-image | Device script |
+| [Executable](#executable-0x3003) | `0x3003` | non-image | Device executable |
+| [Text](#text-0x3004) | `0x3004` | non-image | Text file |
+| [HTML](#html-0x3005) | `0x3005` | non-image | HTML file |
+| [DPOF](#dpof-0x3006) | `0x3006` | non-image | Digital Print Order Format |
+| [AIFF](#aiff-0x3007) | `0x3007` | audio | Audio Interchange File Format |
+| [WAV](#wav-0x3008) | `0x3008` | audio | Waveform Audio File Format |
+| [MP3](#mp3-0x3009) | `0x3009` | audio | MPEG Audio Layer 3 |
+| [AVI](#avi-0x300a) | `0x300a` | video | Audio Video Interleave |
+| [MPEG](#mpeg-0x300b) | `0x300b` | video | MPEG video |
+| [ASF](#asf-0x300c) | `0x300c` | video | Advanced Systems Format |
+| [QuickTime](#quicktime-0x300d) | `0x300d` | video | QuickTime movie |
+| [XML](#xml-0x300e) | `0x300e` | other | XML file |
+| [UndefinedImage](#undefinedimage-0x3800) | `0x3800` | image | Undefined image object |
+| [EXIF_JPEG](#exif_jpeg-0x3801) | `0x3801` | image | Exchangeable Image File Format JPEG |
+| [TIFF_EP](#tiff_ep-0x3802) | `0x3802` | image | Tag Image File Format for Electronic Photography |
+| [FlashPix](#flashpix-0x3803) | `0x3803` | image | FlashPix |
+| [BMP](#bmp-0x3804) | `0x3804` | image | Windows Bitmap |
+| [CIFF](#ciff-0x3805) | `0x3805` | image | Camera Image File Format |
+| [GIF](#gif-0x3807) | `0x3807` | image | Graphics Interchange Format |
+| [JFIF](#jfif-0x3808) | `0x3808` | image | JPEG File Interchange Format |
+| [PCD](#pcd-0x3809) | `0x3809` | image | PhotoCD Image Pac |
+| [PICT](#pict-0x380a) | `0x380a` | image | Quickdraw Picture |
+| [PNG](#png-0x380b) | `0x380b` | image | Portable Network Graphics |
+| [TIFF](#tiff-0x380d) | `0x380d` | image | Tag Image File Format |
+| [TIFF_IT](#tiff_it-0x380e) | `0x380e` | image | Tag Image File Format for Information Technology |
+| [JP2](#jp2-0x380f) | `0x380f` | image | JPEG 2000 baseline |
+| [JPX](#jpx-0x3810) | `0x3810` | image | JPEG 2000 extended |
+| [DNG](#dng-0x3811) | `0x3811` | image | Digital Negative |
+
+</Accordion>
 
 ## Undefined (`0x3000`)
 
-Undefined object
+Undefined object.
 
-**Category:** non-image
-
----
+**Category** non-image
 
 ## Association (`0x3001`)
 
-Object association (folder)
+Object association (folder).
 
-**Category:** non-image
-
----
+**Category** non-image
 
 ## Script (`0x3002`)
 
-Device script
+Device script.
 
-**Category:** non-image
-
----
+**Category** non-image
 
 ## Executable (`0x3003`)
 
-Device executable
+Device executable.
 
-**Category:** non-image
-
----
+**Category** non-image
 
 ## Text (`0x3004`)
 
-Text file
+Text file.
 
-**Category:** non-image
-
----
+**Category** non-image
 
 ## HTML (`0x3005`)
 
-HTML file
+HTML file.
 
-**Category:** non-image
-
----
+**Category** non-image
 
 ## DPOF (`0x3006`)
 
-Digital Print Order Format
+Digital Print Order Format.
 
-**Category:** non-image
-
----
+**Category** non-image
 
 ## AIFF (`0x3007`)
 
-Audio Interchange File Format
+Audio Interchange File Format.
 
-**Category:** audio
-
----
+**Category** audio
 
 ## WAV (`0x3008`)
 
-Waveform Audio File Format
+Waveform Audio File Format.
 
-**Category:** audio
-
----
+**Category** audio
 
 ## MP3 (`0x3009`)
 
-MPEG Audio Layer 3
+MPEG Audio Layer 3.
 
-**Category:** audio
-
----
+**Category** audio
 
 ## AVI (`0x300a`)
 
-Audio Video Interleave
+Audio Video Interleave.
 
-**Category:** video
-
----
+**Category** video
 
 ## MPEG (`0x300b`)
 
-MPEG video
+MPEG video.
 
-**Category:** video
-
----
+**Category** video
 
 ## ASF (`0x300c`)
 
-Advanced Systems Format
+Advanced Systems Format.
 
-**Category:** video
-
----
+**Category** video
 
 ## QuickTime (`0x300d`)
 
-QuickTime movie
+QuickTime movie.
 
-**Category:** video
-
----
+**Category** video
 
 ## XML (`0x300e`)
 
-XML file
+XML file.
 
-**Category:** other
-
----
+**Category** other
 
 ## UndefinedImage (`0x3800`)
 
-Undefined image object
+Undefined image object.
 
-**Category:** image
-
----
+**Category** image
 
 ## EXIF_JPEG (`0x3801`)
 
-Exchangeable Image File Format JPEG
+Exchangeable Image File Format JPEG.
 
-**Category:** image
-
----
+**Category** image
 
 ## TIFF_EP (`0x3802`)
 
-Tag Image File Format for Electronic Photography
+Tag Image File Format for Electronic Photography.
 
-**Category:** image
-
----
+**Category** image
 
 ## FlashPix (`0x3803`)
 
-FlashPix
+FlashPix.
 
-**Category:** image
-
----
+**Category** image
 
 ## BMP (`0x3804`)
 
-Windows Bitmap
+Windows Bitmap.
 
-**Category:** image
-
----
+**Category** image
 
 ## CIFF (`0x3805`)
 
-Camera Image File Format
+Camera Image File Format.
 
-**Category:** image
-
----
+**Category** image
 
 ## GIF (`0x3807`)
 
-Graphics Interchange Format
+Graphics Interchange Format.
 
-**Category:** image
-
----
+**Category** image
 
 ## JFIF (`0x3808`)
 
-JPEG File Interchange Format
+JPEG File Interchange Format.
 
-**Category:** image
-
----
+**Category** image
 
 ## PCD (`0x3809`)
 
-PhotoCD Image Pac
+PhotoCD Image Pac.
 
-**Category:** image
-
----
+**Category** image
 
 ## PICT (`0x380a`)
 
-Quickdraw Picture
+Quickdraw Picture.
 
-**Category:** image
-
----
+**Category** image
 
 ## PNG (`0x380b`)
 
-Portable Network Graphics
+Portable Network Graphics.
 
-**Category:** image
-
----
+**Category** image
 
 ## TIFF (`0x380d`)
 
-Tag Image File Format
+Tag Image File Format.
 
-**Category:** image
-
----
+**Category** image
 
 ## TIFF_IT (`0x380e`)
 
-Tag Image File Format for Information Technology
+Tag Image File Format for Information Technology.
 
-**Category:** image
-
----
+**Category** image
 
 ## JP2 (`0x380f`)
 
-JPEG 2000 baseline
+JPEG 2000 baseline.
 
-**Category:** image
-
----
+**Category** image
 
 ## JPX (`0x3810`)
 
-JPEG 2000 extended
+JPEG 2000 extended.
 
-**Category:** image
-
----
+**Category** image
 
 ## DNG (`0x3811`)
 
-Digital Negative
+Digital Negative.
 
-**Category:** image
-
----
-
+**Category** image

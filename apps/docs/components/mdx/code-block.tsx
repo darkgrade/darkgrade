@@ -43,7 +43,8 @@ export function CodeBlock({ inGroup, ...props }: PreProps) {
                 </div>
             )}
             <div
-                className={`absolute right-0 z-10 flex items-center gap-0.5 bg-[linear-gradient(to_right,transparent,var(--surface)_20px)] pr-3 pl-6 ${title ? 'top-2' : 'top-2.5'}`}
+                // Shown on hover or focus where there is a pointer, so code keeps the block's full width; always on touch.
+                className={`absolute right-0 z-10 flex items-center gap-0.5 bg-[linear-gradient(to_right,transparent,var(--surface)_20px)] pr-3 pl-6 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100 ${title ? 'top-2' : 'top-2.5'}`}
             >
                 <Tooltip>
                     <TooltipTrigger
@@ -81,7 +82,7 @@ export function CodeBlock({ inGroup, ...props }: PreProps) {
             <pre
                 ref={ref}
                 {...props}
-                className={`${props.className ?? ''} overflow-x-auto px-4 py-3.5 pr-20 font-mono text-sm leading-6`}
+                className={`${props.className ?? ''} overflow-x-auto px-4 py-3.5 font-mono text-sm leading-6`}
             >
                 {props.children}
             </pre>

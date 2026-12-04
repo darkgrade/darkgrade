@@ -1,40 +1,37 @@
 ---
-title: "Canon Canon Live View Dataset"
-description: "PTP Canon Canon Live View Dataset dataset structures"
+title: "CanonLiveViewFrame dataset"
+sidebarTitle: "CanonLiveViewFrame"
+description: "Canon live view data, decoded by Slate into CanonLiveViewFrame. Fields and types as Slate decodes them."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Live View Dataset
+A [dataset](/slate/ptp-reference#datasets) is a structured block of bytes in an operation's data phase or a property's value. Slate decodes this one into the CanonLiveViewFrame object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [CanonGetViewfinderData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153)
 
 ## CanonLiveViewFrame
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **image** | `Uint8Array` | ✓ |
-| **segments** | `Array&lt;object&gt;` | ✓ |
-
----
+| Field | Type | Present |
+| --- | --- | --- |
+| **image** | `Uint8Array` | Always |
+| **segments** | `Array<{ type: number; data: Uint8Array }>` | Always |
 
 ## CanonLiveViewPosition
 
-### Properties
+| Field | Type | Present |
+| --- | --- | --- |
+| **x** | `number` | Always |
+| **y** | `number` | Always |
+| **width** | `number` | Always |
+| **height** | `number` | Always |
+| **sensorWidth** | `number` | Always |
+| **sensorHeight** | `number` | Always |
+| **magnification** | `number` | Always |
+| **minimumX** | `number` | Always |
+| **minimumY** | `number` | Always |
+| **maximumX** | `number` | Always |
+| **maximumY** | `number` | Always |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **x** | `number` | ✓ |
-| **y** | `number` | ✓ |
-| **width** | `number` | ✓ |
-| **height** | `number` | ✓ |
-| **sensorWidth** | `number` | ✓ |
-| **sensorHeight** | `number` | ✓ |
-| **magnification** | `number` | ✓ |
-| **minimumX** | `number` | ✓ |
-| **minimumY** | `number` | ✓ |
-| **maximumX** | `number` | ✓ |
-| **maximumY** | `number` | ✓ |
+## Codec
 
----
-
+`CanonLiveViewDatasetCodec` decodes `CanonLiveViewFrame`. Length-prefixed EOS viewfinder segments, including the optional 0xffffffff header.

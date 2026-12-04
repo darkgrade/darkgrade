@@ -3,39 +3,42 @@ title: "Exposure"
 description: "Shutter speed, aperture, ISO, exposure mode, exposure compensation and metering, read and set the same way on every brand."
 ---
 
-{/* Generated from Slate's Camera by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+{/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-The exposure triangle and the modes around it. Each setter accepts one spelling on every brand (`'1/250'`, `'f/2.8'`, `'ISO 800'`), refuses a value the camera doesn't offer before sending anything, and resolves to the value the camera read back.
+Set and read shutter speed, aperture, ISO and the modes around them. Values are written the same on every brand: `1/250`, `f/2.8`, `ISO 800`.
 
-| | |
+Your camera offers only some of the values listed here, and it refuses the rest: see [what the camera can do](/functionality/connection#what-the-camera-can-do) for the ones it takes right now. Setting a value returns what the camera reports afterwards, so you know it took. To change a setting chosen at run time, use [Set any setting](/functionality/connection#set-any-setting).
+
+| What | Does |
 | --- | --- |
-| [Exposure mode](#exposure-mode) | `getExposureMode` / `setExposureMode` |
-| [Shutter speed](#shutter-speed) | `getShutterSpeed` / `setShutterSpeed` |
-| [Aperture](#aperture) | `getAperture` / `setAperture` |
-| [ISO](#iso) | `getIso` / `setIso` |
-| [Exposure compensation](#exposure-compensation) | `getExposureCompensation` / `setExposureCompensation` |
-| [Metering](#metering) | `getMeteringMode` / `setMeteringMode` |
+| [Exposure mode](#exposure-mode) | Manual, priority modes, program or auto. |
+| [Shutter speed](#shutter-speed) | How long the shutter stays open. |
+| [Aperture](#aperture) | How wide the lens opens. |
+| [ISO](#iso) | The sensor's sensitivity to light. |
+| [Exposure compensation](#exposure-compensation) | Brighter or darker than the meter, in stops. |
+| [Metering](#metering) | Which part of the frame is metered. |
 
-<Tip>
-  Every example comes four ways, one for each product: **Studio** (press Voice and say it), **MCP** (ask Claude, and the tool it calls), the **CLI**, and **Slate** in TypeScript. Pick yours and every example in the docs follows it.
-</Tip>
+Each example has a tab per product. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the arguments Studio's server takes; [your own server](/ai/server#what-differs-from-studio) adds `camera` to every tool. Each CLI command opens the camera, does one thing and closes it.
 
 ## Exposure mode
 
-<span className="label-meta">exposureMode · camera_set_exposure_mode · darkgrade camera set-exposure-mode</span>
-
-Who picks the exposure: you (Manual), the camera, or the two of you (aperture or shutter priority).
+Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority).
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Exposure › Mode
+Or click the microphone and say:
 “Switch to manual”
 “What exposure mode is it in?”
 ```
 
 ```text MCP
 Ask Claude: “Switch to manual.”
-
 → camera_set_exposure_mode {"value": "Manual"}
+
+Ask Claude: “What exposure mode is it in?”
+→ camera_get_exposure_mode {}
 ```
 
 ```bash CLI
@@ -44,34 +47,42 @@ npx darkgrade camera get-exposure-mode
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const exposureMode = await camera.setExposureMode('Manual')
-console.log(await camera.getExposureMode())
+await camera.setExposureMode('Manual')
+const exposureMode = await camera.getExposureMode() // 'Manual'
 ```
 </CodeGroup>
 
-**Values:** `'Manual'` `'Aperture priority'`; `M` `A` `S` `P` `Av` `Tv` are accepted. `getCapabilities().controls.exposureMode.allowedValues` lists what this camera offers now.
+**Values** `Manual` `Aperture priority` `Shutter priority` `Program` and more. The dial letters `M` `A` `S` `P` `Av` `Tv` are accepted too.
 
-**Returns:** the value read back, one of the camera's `allowedValues`.
+<Accordion title="All values (15)">
 
-Also called *exposure mode*, *exposure program*, *shooting mode*, *PASM*, *mode dial*.
+`Manual` `Aperture priority` `Shutter priority` `Program` `Bulb` `Auto` `Flexible priority` `M` `A` `Av` `S` `Tv` `P` `Fv` `B`
+
+</Accordion>
+
+Also called *exposure program*, *shooting mode*, *PASM*, *mode dial*.
+
+Slate reference: [Exposure mode](/slate/reference/settings#exposure-mode)
 
 ## Shutter speed
 
-<span className="label-meta">shutterSpeed · camera_set_shutter_speed · darkgrade camera set-shutter-speed</span>
-
-How long the shutter stays open, as a duration, or as an angle in video.
+How long the shutter stays open for each picture. Faster freezes motion; slower lets in more light.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Exposure › Shutter
+Or click the microphone and say:
 “Shutter to 1/250”
 “What shutter speed am I at?”
 ```
 
 ```text MCP
 Ask Claude: “Shutter to 1/250.”
-
 → camera_set_shutter_speed {"value": "1/250"}
+
+Ask Claude: “What shutter speed am I at?”
+→ camera_get_shutter_speed {}
 ```
 
 ```bash CLI
@@ -80,34 +91,44 @@ npx darkgrade camera get-shutter-speed
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const shutterSpeed = await camera.setShutterSpeed('1/250')
-console.log(await camera.getShutterSpeed())
+await camera.setShutterSpeed('1/250')
+const shutterSpeed = await camera.getShutterSpeed() // '1/250'
 ```
 </CodeGroup>
 
-**Values:** `'1/250'` `'30"'` `'180°'` `'Bulb'`. `getCapabilities().controls.shutterSpeed.allowedValues` lists what this camera offers now.
+**Values** `1/250` `30"` `180°` `Bulb` and more. `1/250` is a fraction of a second, `30"` is seconds, and `180°` is a shutter angle in video.
 
-**Returns:** `ShutterSpeed`.
+<Accordion title="All values (4, plus patterns)">
 
-Also called *shutter speed*, *shutter angle*, *shutterAngle*, *exposureTime*, *exposure time*.
+Written as `<number>/<number>` `<number>"` `<number>°`, or one of:
+
+`Bulb` `Time` `Flash sync` `Auto`
+
+</Accordion>
+
+Also called *shutter angle*, *exposure time*.
+
+Slate reference: [Shutter speed](/slate/reference/settings#shutter-speed)
 
 ## Aperture
 
-<span className="label-meta">aperture · camera_set_aperture · darkgrade camera set-aperture</span>
-
-How wide the lens opens: depth of field, and how much light gets in.
+How wide the lens opens. A lower f-number lets in more light and blurs the background more.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Exposure › Aperture
+Or click the microphone and say:
 “Aperture to f/2.8”
 “What's the aperture?”
 ```
 
 ```text MCP
 Ask Claude: “Aperture to f/2.8.”
-
 → camera_set_aperture {"value": "f/2.8"}
+
+Ask Claude: “What's the aperture?”
+→ camera_get_aperture {}
 ```
 
 ```bash CLI
@@ -116,34 +137,44 @@ npx darkgrade camera get-aperture
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const aperture = await camera.setAperture('f/2.8')
-console.log(await camera.getAperture())
+await camera.setAperture('f/2.8')
+const aperture = await camera.getAperture() // 'f/2.8'
 ```
 </CodeGroup>
 
-**Values:** `'f/2.8'` `'Auto'`. `getCapabilities().controls.aperture.allowedValues` lists what this camera offers now.
+**Values** `f/2.8` `f/8` `Auto` and more. The f-numbers available depend on the lens.
 
-**Returns:** `Aperture`.
+<Accordion title="All values (1, plus patterns)">
+
+Written as `f/<number>`, or one of:
+
+`Auto`
+
+</Accordion>
 
 Also called *f number*, *f-stop*, *iris*, *T-stop*.
 
+Slate reference: [Aperture](/slate/reference/settings#aperture)
+
 ## ISO
 
-<span className="label-meta">iso · camera_set_iso · darkgrade camera set-iso</span>
-
-The sensor's sensitivity: brighter in low light, at the cost of noise.
+The sensor's sensitivity. Higher is brighter in low light, with more noise.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Exposure › ISO
+Or click the microphone and say:
 “Set ISO to 800”
 “What's my ISO?”
 ```
 
 ```text MCP
 Ask Claude: “Set ISO to 800.”
-
 → camera_set_iso {"value": "ISO 800"}
+
+Ask Claude: “What's my ISO?”
+→ camera_get_iso {}
 ```
 
 ```bash CLI
@@ -152,34 +183,44 @@ npx darkgrade camera get-iso
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const iso = await camera.setIso('ISO 800')
-console.log(await camera.getIso())
+await camera.setIso('ISO 800')
+const iso = await camera.getIso() // 'ISO 800'
 ```
 </CodeGroup>
 
-**Values:** `'ISO 800'` `'Auto'`. `getCapabilities().controls.iso.allowedValues` lists what this camera offers now.
+**Values** `ISO 100` `ISO 800` `Auto` and more.
 
-**Returns:** `Iso`.
+<Accordion title="All values (1, plus patterns)">
+
+Written as `ISO <number>` `ISO <number> (extended)` `Multi Frame NR ISO <number>` `Multi Frame NR High ISO <number>`, or one of:
+
+`Auto`
+
+</Accordion>
 
 Also called *sensitivity*, *exposure index*, *gain*, *EI*.
 
+Slate reference: [ISO](/slate/reference/settings#iso)
+
 ## Exposure compensation
 
-<span className="label-meta">exposureCompensation · camera_set_exposure_compensation · darkgrade camera set-exposure-compensation</span>
-
-Brighter or darker than the camera's meter would choose, in stops, outside Manual.
+Makes the picture brighter or darker than the camera's meter would choose, in stops. It applies when the camera sets part of the exposure itself.
 
 <CodeGroup>
 ```text Studio
-“Exposure compensation plus two thirds”
-“What's the exposure compensation?”
+In the sidebar:
+Exposure › Exposure comp.
+Or click the microphone and say:
+“Compensation to plus two thirds”
+“What's exposure compensation at?”
 ```
 
 ```text MCP
-Ask Claude: “Exposure compensation plus two thirds.”
-
+Ask Claude: “Compensation to plus two thirds.”
 → camera_set_exposure_compensation {"value": "+0.7"}
+
+Ask Claude: “What's exposure compensation at?”
+→ camera_get_exposure_compensation {}
 ```
 
 ```bash CLI
@@ -188,34 +229,47 @@ npx darkgrade camera get-exposure-compensation
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const exposureCompensation = await camera.setExposureCompensation('+0.7')
-console.log(await camera.getExposureCompensation())
+await camera.setExposureCompensation('+0.7')
+const exposureCompensation = await camera.getExposureCompensation()
+// '+0.7'
 ```
 </CodeGroup>
 
-**Values:** `'+0.7'` `'-1.0'` `'0.0'`. `getCapabilities().controls.exposureCompensation.allowedValues` lists what this camera offers now.
+**Values** `+0.7` `0.0` `-1.0` and more. A signed number of stops with one decimal.
 
-**Returns:** `ExposureCompensation`.
+<Accordion title="All values (1, plus patterns)">
 
-Also called *exposure compensation*, *EV*, *exposure comp*, *exposure bias*.
+Written as `+<number>` `-<number>`, or one of:
+
+`0.0`
+
+</Accordion>
+
+- The CLI reads a value that starts with `-` as a flag, so a negative value cannot be set from the CLI today. Use MCP or Slate for those.
+
+Also called *EV*, *exposure comp*, *exposure bias*.
+
+Slate reference: [Exposure compensation](/slate/reference/settings#exposure-compensation)
 
 ## Metering
-
-<span className="label-meta">meteringMode · camera_set_metering_mode · darkgrade camera set-metering-mode</span>
 
 Which part of the frame the camera measures light from.
 
 <CodeGroup>
 ```text Studio
+In the sidebar:
+Exposure › Metering
+Or click the microphone and say:
 “Spot metering”
 “How is it metering?”
 ```
 
 ```text MCP
 Ask Claude: “Spot metering.”
-
 → camera_set_metering_mode {"value": "Spot"}
+
+Ask Claude: “How is it metering?”
+→ camera_get_metering_mode {}
 ```
 
 ```bash CLI
@@ -224,14 +278,19 @@ npx darkgrade camera get-metering-mode
 ```
 
 ```typescript Slate
-// resolves to the value the camera read back
-const meteringMode = await camera.setMeteringMode('Spot')
-console.log(await camera.getMeteringMode())
+await camera.setMeteringMode('Spot')
+const meteringMode = await camera.getMeteringMode() // 'Spot'
 ```
 </CodeGroup>
 
-**Values:** `'Multi'` `'Spot'`. `getCapabilities().controls.meteringMode.allowedValues` lists what this camera offers now.
+**Values** `Multi` `Center-weighted` `Spot` and more.
 
-**Returns:** `"Multi" | "Center-weighted" | "Spot" | "Large spot" | "Partial" | "Average" | "Highlight"`.
+<Accordion title="All values (7)">
 
-Also called *metering mode*, *metering*.
+`Multi` `Center-weighted` `Spot` `Large spot` `Partial` `Average` `Highlight`
+
+</Accordion>
+
+Also called *metering mode*.
+
+Slate reference: [Metering](/slate/reference/settings#metering)

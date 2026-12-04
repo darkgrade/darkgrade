@@ -1,250 +1,425 @@
 ---
-title: "Sony Events"
+title: "Sony events"
+sidebarTitle: "Sony"
+description: "Every Sony event Slate defines: code, meaning and parameters."
+eyebrow: "For developers"
 ---
+
+The 41 events Slate defines for Sony cameras, beside the [standard ones](/slate/ptp-reference/event-definitions). An [event](/slate/ptp-reference#events) is a message the camera sends on its own, with up to three parameters, when something changes.
+
+Slate turns them into two [`Camera` events](/slate/getting_started/camera#events), `settingsChanged` and `mediaAdded`, so you rarely handle these codes yourself.
+
+```typescript
+import { sonyEventRegistry } from '@darkgrade/slate/protocol'
+
+sonyEventRegistry.SDIE_ObjectAdded.code // 0xc201
+```
+
+**Other events** [Standard PTP](/slate/ptp-reference/event-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-event-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-event-definitions)
+
+<Accordion title="All 41 events">
+
+| Event | Code | Description |
+| --- | --- | --- |
+| [SDIE_ObjectAdded](#sdie_objectadded-0xc201) | `0xc201` | Notify that a shot file is ready to transfer |
+| [SDIE_ObjectRemoved](#sdie_objectremoved-0xc202) | `0xc202` | Notify that a shot file is deleted |
+| [SDIE_DevicePropChanged](#sdie_devicepropchanged-0xc203) | `0xc203` | Notify that the DevicePropValue is changed |
+| [SDIE_DateTimeSettingResult](#sdie_datetimesettingresult-0xc205) | `0xc205` | Notify Date/Time Setting result |
+| [SDIE_CapturedEvent](#sdie_capturedevent-0xc206) | `0xc206` | Notify a captured event |
+| [SDIE_CWBCapturedResult](#sdie_cwbcapturedresult-0xc208) | `0xc208` | Notify the result of Custom WB capture |
+| [SDIE_CameraSettingReadResult](#sdie_camerasettingreadresult-0xc209) | `0xc209` | Notify the result of camera-setting read |
+| [SDIE_FTPSettingReadResult](#sdie_ftpsettingreadresult-0xc20a) | `0xc20a` | Notify the result of FTP-setting read |
+| [SDIE_MediaFormatResult](#sdie_mediaformatresult-0xc20b) | `0xc20b` | Notify the result of media format |
+| [SDIE_ContentsTransferEvent](#sdie_contentstransferevent-0xc20d) | `0xc20d` | Notify that the ContentTransferEvent |
+| [SDIE_ZoomandFocusPositionEvent](#sdie_zoomandfocuspositionevent-0xc20e) | `0xc20e` | Notify the Zoom and Focus Position Event |
+| [SDIE_DisplayListChangedEvent](#sdie_displaylistchangedevent-0xc20f) | `0xc20f` | Notify an update of DisplayStringList |
+| [SDIE_MediaProfileChanged](#sdie_mediaprofilechanged-0xc210) | `0xc210` | Notify that the media profile is changed |
+| [SDIE_ControlJobListEvent](#sdie_controljoblistevent-0xc211) | `0xc211` | Notify the Control Job List Event |
+| [SDIE_ControlUploadDataResultOld](#sdie_controluploaddataresultold-0xc213) | `0xc213` | Notify the result of ControlUpload (older version) |
+| [SDIE_ControlUploadDataResult](#sdie_controluploaddataresult-0xc214) | `0xc214` | Notify the result of ControlUpload |
+| [SDIE_ZoomPositionResultOld](#sdie_zoompositionresultold-0xc216) | `0xc216` | Notify the zoom position result (older version) |
+| [SDIE_ZoomPositionResult](#sdie_zoompositionresult-0xc217) | `0xc217` | Notify the zoom position result |
+| [SDIE_FocusPositionResult](#sdie_focuspositionresult-0xc218) | `0xc218` | Notify the focus position result |
+| [SDIE_LensInformationChangedOld](#sdie_lensinformationchangedold-0xc219) | `0xc219` | Notify that the lens information is changed (older version) |
+| [SDIE_FirmwareUpdateCheckResultOld](#sdie_firmwareupdatecheckresultold-0xc21a) | `0xc21a` | Firmware update check result (older version) |
+| [SDIE_LensInformationChanged](#sdie_lensinformationchanged-0xc21b) | `0xc21b` | Notify that the lens information is changed |
+| [SDIE_FirmwareUpdateEventOld](#sdie_firmwareupdateeventold-0xc21c) | `0xc21c` | Firmware update event (older version) |
+| [SDIE_FirmwareUpdateCheckResult](#sdie_firmwareupdatecheckresult-0xc21d) | `0xc21d` | Firmware update check result |
+| [SDIE_FirmwareUpdateEvent](#sdie_firmwareupdateevent-0xc21e) | `0xc21e` | Firmware update event |
+| [SDIE_StreamStatusEvent](#sdie_streamstatusevent-0xc21f) | `0xc21f` | Notify the stream status event |
+| [SDIE_OperationResultsOld](#sdie_operationresultsold-0xc220) | `0xc220` | Notify the operation results (older version) |
+| [SDIE_OperationResults](#sdie_operationresults-0xc222) | `0xc222` | Notify the operation results |
+| [SDIE_AFStatus](#sdie_afstatus-0xc223) | `0xc223` | Notify the AF status |
+| [SDIE_MovieRecOperationResults](#sdie_movierecoperationresults-0xc224) | `0xc224` | Notify the execution results of Movie Rec Operation |
+| [SDIE_PresetInfoListChangedOld](#sdie_presetinfolistchangedold-0xc225) | `0xc225` | Notify that the PresetInfo List is changed (older version) |
+| [SDIE_PresetInfoListChanged](#sdie_presetinfolistchanged-0xc226) | `0xc226` | Notify that the PresetInfo List is changed |
+| [SDIE_CautionDisplayEventOld](#sdie_cautiondisplayeventold-0xc227) | `0xc227` | Notify the CautionDisplayEvent (older version) |
+| [SDIE_CautionDisplayEvent](#sdie_cautiondisplayevent-0xc228) | `0xc228` | Notify the CautionDisplayEvent |
+| [SDIE_ContentInfoListChangedOld](#sdie_contentinfolistchangedold-0xc229) | `0xc229` | Notify that the ContentInfo List is changed (older version) |
+| [SDIE_ContentInfoListChanged](#sdie_contentinfolistchanged-0xc234) | `0xc234` | Notify that the ContentInfo List is changed |
+| [SDIE_ControlPTZFResultOld](#sdie_controlptzfresultold-0xc235) | `0xc235` | Notify the ControlPTZF result (older version) |
+| [SDIE_PresetPTZFEventOld](#sdie_presetptzfeventold-0xc237) | `0xc237` | Notify the PresetPTZF Event (older version) |
+| [SDIE_ControlPTZFResult](#sdie_controlptzfresult-0xc238) | `0xc238` | Notify the ControlPTZF result |
+| [SDIE_PresetPTZFEvent](#sdie_presetptzfevent-0xc239) | `0xc239` | Notify the PresetPTZF Event |
+| [SDIE_DeleteContentResult](#sdie_deletecontentresult-0xc240) | `0xc240` | Notify the DeleteContentResult |
+
+</Accordion>
 
 ## SDIE_ObjectAdded (`0xc201`)
 
-Notify that a shot file is ready to transfer
+Notify that a shot file is ready to transfer.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the added object. |
 
 ## SDIE_ObjectRemoved (`0xc202`)
 
-Notify that a shot file is deleted
+Notify that a shot file is deleted.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| [**ObjectHandle**](/slate/ptp-reference#objecthandle) | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the removed object. |
 
 ## SDIE_DevicePropChanged (`0xc203`)
 
-Notify that the DevicePropValue is changed
+Notify that the DevicePropValue is changed.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Reserved** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional reserved word observed on a6700 and FX2 notifications. |
 
 ## SDIE_DateTimeSettingResult (`0xc205`)
 
-Notify Date/Time Setting result
+Notify Date/Time Setting result.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Setting Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Date/Time setting result code. |
 
 ## SDIE_CapturedEvent (`0xc206`)
 
-Notify a captured event
-
----
+Notify a captured event.
 
 ## SDIE_CWBCapturedResult (`0xc208`)
 
-Notify the result of Custom WB capture
+Notify the result of Custom WB capture.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Custom WB capture result code. |
 
 ## SDIE_CameraSettingReadResult (`0xc209`)
 
-Notify the result of camera-setting read
+Notify the result of camera-setting read.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Camera setting read result code. |
 
 ## SDIE_FTPSettingReadResult (`0xc20a`)
 
-Notify the result of FTP-setting read
+Notify the result of FTP-setting read.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | FTP setting read result code. |
 
 ## SDIE_MediaFormatResult (`0xc20b`)
 
-Notify the result of media format
+Notify the result of media format.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Media format result code. |
 
 ## SDIE_ContentsTransferEvent (`0xc20d`)
 
-Notify that the ContentTransferEvent
+Notify that the ContentTransferEvent.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Event ID** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Contents transfer event ID. |
 
 ## SDIE_ZoomandFocusPositionEvent (`0xc20e`)
 
-Notify the Zoom and Focus Position Event
+Notify the Zoom and Focus Position Event.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Event ID** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Zoom and focus position event ID. |
 
 ## SDIE_DisplayListChangedEvent (`0xc20f`)
 
-Notify an update of DisplayStringList
+Notify an update of DisplayStringList.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Display String List Type** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Display string list type. |
 
 ## SDIE_MediaProfileChanged (`0xc210`)
 
-Notify that the media profile is changed
+Notify that the media profile is changed.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Media** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Media identifier. |
 
 ## SDIE_ControlJobListEvent (`0xc211`)
 
-Notify the Control Job List Event
+Notify the Control Job List Event.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control job list result code. |
+| **ControlType** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control type. |
 
 ## SDIE_ControlUploadDataResultOld (`0xc213`)
 
-Notify the result of ControlUpload (older version)
-
----
+Notify the result of ControlUpload (older version).
 
 ## SDIE_ControlUploadDataResult (`0xc214`)
 
-Notify the result of ControlUpload
+Notify the result of ControlUpload.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control upload result code. |
+| **ControlType** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control type. |
+| **OptionParam** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional parameter. |
 
 ## SDIE_ZoomPositionResultOld (`0xc216`)
 
-Notify the zoom position result (older version)
-
----
+Notify the zoom position result (older version).
 
 ## SDIE_ZoomPositionResult (`0xc217`)
 
-Notify the zoom position result
+Notify the zoom position result.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Zoom position result code. |
 
 ## SDIE_FocusPositionResult (`0xc218`)
 
-Notify the focus position result
+Notify the focus position result.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Focus position result code. |
 
 ## SDIE_LensInformationChangedOld (`0xc219`)
 
-Notify that the lens information is changed (older version)
-
----
+Notify that the lens information is changed (older version).
 
 ## SDIE_FirmwareUpdateCheckResultOld (`0xc21a`)
 
-Firmware update check result (older version)
-
----
+Firmware update check result (older version).
 
 ## SDIE_LensInformationChanged (`0xc21b`)
 
-Notify that the lens information is changed
-
----
+Notify that the lens information is changed.
 
 ## SDIE_FirmwareUpdateEventOld (`0xc21c`)
 
-Firmware update event (older version)
-
----
+Firmware update event (older version).
 
 ## SDIE_FirmwareUpdateCheckResult (`0xc21d`)
 
-Firmware update check result
+Firmware update check result.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Firmware update check result code. |
 
 ## SDIE_FirmwareUpdateEvent (`0xc21e`)
 
-Firmware update event
+Firmware update event.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Event ID** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Firmware update event ID. |
+| **Param1** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Event parameter 1. |
+| **Param2** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Event parameter 2. |
 
 ## SDIE_StreamStatusEvent (`0xc21f`)
 
-Notify the stream status event
+Notify the stream status event.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Stream ID** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Stream identifier. |
+| **Status** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Stream status. |
 
 ## SDIE_OperationResultsOld (`0xc220`)
 
-Notify the operation results (older version)
-
----
+Notify the operation results (older version).
 
 ## SDIE_OperationResults (`0xc222`)
 
-Notify the operation results
+Notify the operation results.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **ResultCode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Operation result code. |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Result value. |
+| **Reserved** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved parameter. |
 
 ## SDIE_AFStatus (`0xc223`)
 
-Notify the AF status
+Notify the AF status.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Status** | enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) | Autofocus status (same as Focus Indication 0xD213). |
+
+<Accordion title="Status values (9)">
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x01` | UNLOCK | Unlock |
+| `0x02` | AF_S_FOCUSED | [AF-S] Focused and AF Locked State |
+| `0x03` | AF_S_NOT_FOCUSED | [AF-S] Not Focused and Low Contrast State |
+| `0x04` | NOT_USED | Not Used |
+| `0x05` | AF_C_TRACKING | [AF-C] Tracking Subject motion |
+| `0x06` | AF_C_FOCUSED | [AF-C] Focused State |
+| `0x07` | AF_C_NOT_FOCUSED | [AF-C] Not Focused and Low Contrast State |
+| `0x08` | UNPAUSE | Unpause |
+| `0x09` | PAUSE | Pause |
+
+</Accordion>
 
 ## SDIE_MovieRecOperationResults (`0xc224`)
 
-Notify the execution results of Movie Rec Operation
+Notify the execution results of Movie Rec Operation.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Results** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Movie recording operation results. |
 
 ## SDIE_PresetInfoListChangedOld (`0xc225`)
 
-Notify that the PresetInfo List is changed (older version)
-
----
+Notify that the PresetInfo List is changed (older version).
 
 ## SDIE_PresetInfoListChanged (`0xc226`)
 
-Notify that the PresetInfo List is changed
-
----
+Notify that the PresetInfo List is changed.
 
 ## SDIE_CautionDisplayEventOld (`0xc227`)
 
-Notify the CautionDisplayEvent (older version)
-
----
+Notify the CautionDisplayEvent (older version).
 
 ## SDIE_CautionDisplayEvent (`0xc228`)
 
-Notify the CautionDisplayEvent
+Notify the CautionDisplayEvent.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Reserve** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved parameter 1. |
+| **Reserve** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved parameter 2. |
+| **Reserve** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved parameter 3. |
 
 ## SDIE_ContentInfoListChangedOld (`0xc229`)
 
-Notify that the ContentInfo List is changed (older version)
-
----
+Notify that the ContentInfo List is changed (older version).
 
 ## SDIE_ContentInfoListChanged (`0xc234`)
 
-Notify that the ContentInfo List is changed
+Notify that the ContentInfo List is changed.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Slot Info** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Slot information. |
+| **Event Type** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Event type. |
+| **Reserve** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved parameter. |
 
 ## SDIE_ControlPTZFResultOld (`0xc235`)
 
-Notify the ControlPTZF result (older version)
-
----
+Notify the ControlPTZF result (older version).
 
 ## SDIE_PresetPTZFEventOld (`0xc237`)
 
-Notify the PresetPTZF Event (older version)
-
----
+Notify the PresetPTZF Event (older version).
 
 ## SDIE_ControlPTZFResult (`0xc238`)
 
-Notify the ControlPTZF result
+Notify the ControlPTZF result.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control PTZF result code. |
+| **Control Type** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control type. |
 
 ## SDIE_PresetPTZFEvent (`0xc239`)
 
-Notify the PresetPTZF Event
+Notify the PresetPTZF Event.
 
----
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Event Type** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Event type. |
+| **Reserved** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved parameter 1. |
+| **Reserved** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved parameter 2. |
 
 ## SDIE_DeleteContentResult (`0xc240`)
 
-Notify the DeleteContentResult
+Notify the DeleteContentResult.
 
----
+**Parameters**
 
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Result** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Delete content result code. |
+| **contentID** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Content identifier. |
+| **Slot Info** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Slot information. |

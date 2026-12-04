@@ -1,74 +1,126 @@
 ---
 title: "CLI quickstart"
 sidebarTitle: "Quickstart"
-description: "For hackers: every camera operation as an npx darkgrade command, for scripts, cron jobs and home automations, with JSON out and nothing to install."
+description: "Run a Sony, Canon or Nikon camera from the terminal with the darkgrade command: set it, shoot, and add --json for scripts and cron. Nothing to install."
 eyebrow: "For hackers"
 ---
 
-Your camera, in your scripts. `darkgrade` has every camera operation as a command, for shell scripts, cron jobs and home automations. It runs with `npx`, with nothing to install, and every command can print JSON.
+`darkgrade` runs your camera from the terminal. Every camera operation is one command: change a setting, focus, take a photo, record a clip, copy files off the card. Add `--json` and a command prints one JSON document, so it drops into a shell script, a cron job or a home automation.
+
+You need [Node.js](https://nodejs.org) 22.18 or newer and a camera on a USB cable. There is nothing to install: `npx` fetches the CLI the first time.
 
 <Steps>
-  <Step title="Plug in your camera">
-    Connect a Sony, Nikon or Canon camera over USB, switch it on, and check everything is ready:
+  <Step title="Check your setup">
+    Plug in the camera, switch it on, and run:
 
     ```bash
     npx darkgrade doctor
     ```
+
+    `doctor` checks Node, the USB driver and the camera, and tells you how to fix what it finds. A Sony needs its USB mode set to **PC Remote**; [Install and setup](/cli/install#check-your-setup) has the rest. Not sure your model is supported? See [Camera compatibility](/slate/getting_started/camera-compatibility#is-my-camera-supported).
   </Step>
-  <Step title="Find it">
+  <Step title="Find your camera">
     ```bash
     npx darkgrade cameras
     ```
-  </Step>
-  <Step title="Shoot">
-    ```bash
-    npx darkgrade camera set-iso 'ISO 800'
-    npx darkgrade camera take-photo --destination computer --output photo.jpg
+
+    ```text
+    ILCE-7M5  054c:0f51  ready
     ```
+  </Step>
+  <Step title="Read a setting, then change it">
+    ```bash
+    npx darkgrade camera get-iso
+    npx darkgrade camera set-iso 'ISO 800'
+    ```
+
+    A setter prints the value the camera read back. To see every setting and the values your camera accepts right now, run [`npx darkgrade camera get-capabilities`](/functionality/connection#what-the-camera-can-do).
+  </Step>
+  <Step title="Take a photo">
+    ```bash
+    npx darkgrade camera take-photo \
+      --destination computer --output photo.jpg
+    ```
+
+    The photo is saved to the card and copied to `photo.jpg`.
   </Step>
 </Steps>
 
-## Commands are Slate's operations
+<Tip>
+  Using it every day? `npm install -g darkgrade` gives you a `darkgrade` command without `npx`, plus tab completion and `man darkgrade`. See [Install and setup](/cli/install).
+</Tip>
 
-Each command is a [Slate](/slate/getting_started/quickstart) operation in kebab-case, with the same inputs: required ones in order, the rest as flags.
+## How commands are shaped
 
-| Slate | CLI |
+Every camera command is `darkgrade camera <operation>`. Required inputs come first, in order; everything optional is a flag. An on/off flag has a `--no-` form.
+
+| To do this | Run |
 | --- | --- |
-| `camera.setIso('ISO 800')` | `darkgrade camera set-iso 'ISO 800'` |
-| `camera.setFocusPoint(0.5, 0.4)` | `darkgrade camera set-focus-point 0.5 0.4` |
-| `camera.takePhoto({ destination: 'computer' })` | `darkgrade camera take-photo --destination computer` |
-| `camera.takePhoto({ autofocus: false })` | `darkgrade camera take-photo --no-autofocus` |
+| Read a setting | `darkgrade camera get-shutter-speed` |
+| Change a setting | `darkgrade camera set-shutter-speed 1/250` |
+| Focus on a point, 0–1 from the top-left | `darkgrade camera set-focus-point 0.5 0.4` |
+| Take a photo without focusing first | `darkgrade camera take-photo --no-autofocus` |
+| Record ten seconds of video | `darkgrade camera start-recording --duration 10s` |
+| List what is on the card | `darkgrade camera list-media` |
 
-The [command reference](/cli/commands) lists every command, and each operation in [Functionality](/functionality/connection) shows its command under the **CLI** tab.
+Every setting has a `get-` and a `set-` command. Values are spelled the way [Functionality](/functionality/exposure) spells them (`'ISO 800'`, `f/2.8`, `1/250`, `Manual`); quote the ones with a space. A value your camera does not offer right now is refused before anything is sent.
 
-## Files, JSON and held commands
+Each command opens the camera, does one thing and closes it again, so commands never depend on one another.
 
-- **`--output <path>`** writes the file a command returns (a photo, a live-view frame, a download). By default it's saved under its own name in the current folder.
-- **`--json`** prints the result as one JSON document, for scripts and `jq`.
-- **`--duration <time>`** stops a held command (`start-recording`, `start-zoom`) after that long; otherwise it holds until <kbd>Ctrl</kbd>+<kbd>C</kbd>, then stops cleanly.
+<Note>
+  The CLI and [Slate](/slate/getting_started/quickstart) share one set of operations: `camera.takePhoto()` in Slate is `darkgrade camera take-photo` here, with the same inputs and the same result.
+</Note>
+
+## What a command prints
+
+The result goes to standard output. Progress and errors go to standard error. A command that fails exits with status 1. With `--json`, the result is one JSON document on one line:
 
 ```bash
-npx darkgrade camera get-capabilities --json | jq '.controls.iso.allowedValues'
-npx darkgrade camera start-recording --duration 10s
-npx darkgrade camera watch    # stream the camera's events
+npx darkgrade camera get-battery --json
 ```
+
+```json
+{"percent":82,"powerSource":"battery"}
+```
+
+In scripts, pipe that to `jq`:
+
+```bash
+npx darkgrade camera get-capabilities --json |
+  jq '.controls.iso.allowedValues'
+```
+
+[Output, JSON and exit codes](/cli/output) has the shape of every result, where files are written, and what a failure looks like.
 
 ## Several cameras
 
-With more than one camera attached, `--camera VID:PID` picks one, or set `DARKGRADE_CAMERA` for a whole shell:
+With more than one camera attached, name one by the USB id that `darkgrade cameras` prints. Use `--camera` for one command, or `DARKGRADE_CAMERA` for a whole shell:
 
 ```bash
-npx darkgrade camera take-photo --camera 054c:0e78
-export DARKGRADE_CAMERA=054c:0e78
+npx darkgrade camera take-photo --camera 054c:0f51
+export DARKGRADE_CAMERA=054c:0f51
 ```
 
-## Every command
+## Global flags
+
+These flags work on every command, anywhere on the line:
 
 | Flag | Does |
 | --- | --- |
-| `-h`, `--help` | Help for the command |
+| `-h`, `--help` | Show help for the command |
 | `-V`, `--version` | Print the version |
 | `-q`, `--quiet` | Print results only, no progress |
-| `--no-color` | Plain text; `NO_COLOR` does the same |
+| `--no-color` | Plain text; the `NO_COLOR` variable does the same |
 | `--no-input` | Never ask a question; fail and name the missing flag instead |
 | `--no-progress` | No spinner; one plain line for each step |
+
+`darkgrade help <command>` explains any command, with examples: try `npx darkgrade help camera take-photo`. The [environment variables](/cli/output#environment-variables) that do the same as these flags are listed with the output rules.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Scripts and automations" icon="terminal" href="/cli/scripting">Timelapses, card backups, shoot setup and `jq` patterns to copy.</Card>
+  <Card title="Output, JSON and exit codes" icon="file-code" href="/cli/output">What every command prints, for scripts that read it.</Card>
+  <Card title="Command reference" icon="list" href="/cli/commands">Every command with its inputs and flags.</Card>
+  <Card title="Install and setup" icon="download" href="/cli/install">A global install, tab completion, `doctor` and the manual page.</Card>
+</CardGroup>

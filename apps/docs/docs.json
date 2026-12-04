@@ -54,6 +54,10 @@
         {
             "source": "/overview/mcp",
             "destination": "/ai"
+        },
+        {
+            "source": "/slate/guides/entry-points",
+            "destination": "/slate/reference/entry-points"
         }
     ],
     "logo": {
@@ -123,9 +127,9 @@
                         "group": "Get started",
                         "pages": [
                             "overview/index",
-                            "overview/how-it-works",
+                            "overview/use-cases",
                             "slate/getting_started/camera-compatibility",
-                            "overview/use-cases"
+                            "overview/how-it-works"
                         ]
                     },
                     {
@@ -155,8 +159,23 @@
                 "description": "For creatives: the all-in-one desktop app",
                 "groups": [
                     {
-                        "group": "Studio",
-                        "pages": ["studio/index", "studio/voice", "studio/claude"]
+                        "group": "Get started",
+                        "pages": ["studio/index", "studio/connect"]
+                    },
+                    {
+                        "group": "Use Studio",
+                        "pages": [
+                            "studio/window",
+                            "studio/live-view",
+                            "studio/shooting",
+                            "studio/card",
+                            "studio/voice",
+                            "studio/claude"
+                        ]
+                    },
+                    {
+                        "group": "Reference",
+                        "pages": ["studio/shortcuts", "studio/settings", "studio/troubleshooting"]
                     }
                 ]
             },
@@ -167,15 +186,15 @@
                 "groups": [
                     {
                         "group": "Get started",
-                        "pages": ["ai/index"]
+                        "pages": ["ai/index", "ai/clients"]
                     },
                     {
                         "group": "Guides",
-                        "pages": ["ai/server", "ai/docs"]
+                        "pages": ["ai/prompts", "ai/results", "ai/server", "ai/troubleshooting"]
                     },
                     {
                         "group": "Reference",
-                        "pages": ["ai/tools"]
+                        "pages": ["ai/tools", "ai/studio-tools"]
                     }
                 ]
             },
@@ -186,7 +205,11 @@
                 "groups": [
                     {
                         "group": "Get started",
-                        "pages": ["cli/index", "cli/scripting"]
+                        "pages": ["cli/index", "cli/install"]
+                    },
+                    {
+                        "group": "Guides",
+                        "pages": ["cli/scripting", "cli/output", "cli/telemetry"]
                     },
                     {
                         "group": "Reference",
@@ -201,108 +224,139 @@
                 "groups": [
                     {
                         "group": "Get started",
-                        "pages": ["slate/getting_started/installation", "slate/getting_started/quickstart"]
+                        "pages": ["slate/getting_started/quickstart", "slate/getting_started/installation", "ai/docs"]
                     },
                     {
                         "group": "Guides",
                         "pages": [
                             "slate/getting_started/controls",
+                            "slate/guides/multiple-cameras",
+                            "slate/guides/events",
+                            "slate/guides/errors",
+                            "slate/guides/video-takes",
+                            "slate/guides/shot-setup",
+                            "slate/guides/preflight",
+                            "slate/guides/timeouts-and-logging",
                             "slate/getting_started/ptp-ip",
-                            "slate/getting_started/what-is-ptp"
+                            "slate/guides/runtime",
+                            "slate/guides/telemetry",
+                            "slate/guides/protocol"
                         ]
                     },
                     {
                         "group": "API reference",
-                        "pages": ["slate/getting_started/camera", "slate/getting_started/vocabulary"]
-                    },
-                    {
-                        "group": "Properties",
                         "pages": [
-                            "slate/ptp-reference/property-definitions",
-                            "slate/ptp-reference/vendors/canon/canon-property-definitions",
-                            "slate/ptp-reference/vendors/sony/sony-property-definitions",
-                            "slate/ptp-reference/vendors/nikon/nikon-property-definitions",
-                            "slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions"
+                            "slate/getting_started/camera",
+                            "slate/reference/settings",
+                            "slate/reference/types",
+                            "slate/reference/errors",
+                            "slate/reference/entry-points",
+                            "slate/getting_started/vocabulary"
                         ]
                     },
                     {
-                        "group": "Operations",
+                        "group": "PTP reference",
                         "pages": [
-                            "slate/ptp-reference/operation-definitions",
-                            "slate/ptp-reference/vendors/canon/canon-operation-definitions",
-                            "slate/ptp-reference/vendors/sony/sony-operation-definitions",
-                            "slate/ptp-reference/vendors/nikon/nikon-operation-definitions"
-                        ]
-                    },
-                    {
-                        "group": "Events",
-                        "pages": [
-                            "slate/ptp-reference/event-definitions",
-                            "slate/ptp-reference/vendors/canon/canon-event-definitions",
-                            "slate/ptp-reference/vendors/sony/sony-event-definitions",
-                            "slate/ptp-reference/vendors/nikon/nikon-event-definitions"
-                        ]
-                    },
-                    {
-                        "group": "Responses",
-                        "pages": [
-                            "slate/ptp-reference/response-definitions",
-                            "slate/ptp-reference/vendors/canon/canon-response-definitions",
-                            "slate/ptp-reference/vendors/sony/sony-response-definitions",
-                            "slate/ptp-reference/vendors/nikon/nikon-response-definitions"
-                        ]
-                    },
-                    {
-                        "group": "Formats",
-                        "pages": [
-                            "slate/ptp-reference/format-definitions",
-                            "slate/ptp-reference/vendors/sony/sony-format-definitions"
-                        ]
-                    },
-                    {
-                        "group": "Datatypes",
-                        "pages": ["slate/ptp-reference/datatype-definitions"]
-                    },
-                    {
-                        "group": "Vendor IDs",
-                        "pages": ["slate/ptp-reference/vendor-ids"]
-                    },
-                    {
-                        "group": "Types",
-                        "pages": [
-                            "slate/ptp-reference/types/operation",
-                            "slate/ptp-reference/types/property",
-                            "slate/ptp-reference/types/event",
-                            "slate/ptp-reference/types/format",
-                            "slate/ptp-reference/types/response",
-                            "slate/ptp-reference/types/datatype",
-                            "slate/ptp-reference/types/parameter",
-                            "slate/ptp-reference/types/codec",
-                            "slate/ptp-reference/types/type-helpers"
-                        ]
-                    },
-                    {
-                        "group": "Datasets",
-                        "pages": [
-                            "slate/ptp-reference/datasets/device-info-dataset",
-                            "slate/ptp-reference/datasets/device-prop-desc-dataset",
-                            "slate/ptp-reference/datasets/object-info-dataset",
-                            "slate/ptp-reference/datasets/storage-info-dataset",
-                            "slate/ptp-reference/datasets/codecs/variable-value-codec",
+                            "slate/ptp-reference/index",
+                            "slate/getting_started/what-is-ptp",
                             {
-                                "group": "Vendor Datasets",
+                                "group": "Properties",
                                 "pages": [
-                                    "slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset",
-                                    "slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset",
-                                    "slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset",
-                                    "slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset",
-                                    "slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset",
-                                    "slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset",
-                                    "slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset",
-                                    "slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset",
-                                    "slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset",
-                                    "slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset",
-                                    "slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset"
+                                    "slate/ptp-reference/property-definitions",
+                                    "slate/ptp-reference/vendors/canon/canon-property-definitions",
+                                    "slate/ptp-reference/vendors/sony/sony-property-definitions",
+                                    "slate/ptp-reference/vendors/nikon/nikon-property-definitions",
+                                    "slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions",
+                                    "slate/ptp-reference/vendors/nikon/nikon-format-property-definitions",
+                                    "slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions"
+                                ]
+                            },
+                            {
+                                "group": "Operations",
+                                "pages": [
+                                    "slate/ptp-reference/operation-definitions",
+                                    "slate/ptp-reference/vendors/canon/canon-operation-definitions",
+                                    "slate/ptp-reference/vendors/sony/sony-operation-definitions",
+                                    "slate/ptp-reference/vendors/nikon/nikon-operation-definitions",
+                                    "slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions",
+                                    "slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions",
+                                    "slate/ptp-reference/vendors/olympus/olympus-operation-definitions",
+                                    "slate/ptp-reference/vendors/leica/leica-operation-definitions",
+                                    "slate/ptp-reference/vendors/sigma/sigma-operation-definitions"
+                                ]
+                            },
+                            {
+                                "group": "Events",
+                                "pages": [
+                                    "slate/ptp-reference/event-definitions",
+                                    "slate/ptp-reference/vendors/canon/canon-event-definitions",
+                                    "slate/ptp-reference/vendors/sony/sony-event-definitions",
+                                    "slate/ptp-reference/vendors/nikon/nikon-event-definitions"
+                                ]
+                            },
+                            {
+                                "group": "Responses",
+                                "pages": [
+                                    "slate/ptp-reference/response-definitions",
+                                    "slate/ptp-reference/vendors/canon/canon-response-definitions",
+                                    "slate/ptp-reference/vendors/sony/sony-response-definitions",
+                                    "slate/ptp-reference/vendors/nikon/nikon-response-definitions"
+                                ]
+                            },
+                            {
+                                "group": "Formats",
+                                "pages": [
+                                    "slate/ptp-reference/format-definitions",
+                                    "slate/ptp-reference/vendors/sony/sony-format-definitions"
+                                ]
+                            },
+                            {
+                                "group": "Datatypes",
+                                "pages": ["slate/ptp-reference/datatype-definitions"]
+                            },
+                            {
+                                "group": "Vendor IDs",
+                                "pages": ["slate/ptp-reference/vendor-ids"]
+                            },
+                            {
+                                "group": "Datasets",
+                                "pages": [
+                                    "slate/ptp-reference/datasets/device-info-dataset",
+                                    "slate/ptp-reference/datasets/device-prop-desc-dataset",
+                                    "slate/ptp-reference/datasets/object-info-dataset",
+                                    "slate/ptp-reference/datasets/storage-info-dataset",
+                                    "slate/ptp-reference/datasets/codecs/variable-value-codec",
+                                    {
+                                        "group": "Vendor Datasets",
+                                        "pages": [
+                                            "slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset",
+                                            "slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset",
+                                            "slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset",
+                                            "slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset",
+                                            "slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset",
+                                            "slate/ptp-reference/datasets/vendors/canon/canon-movie-record-dataset",
+                                            "slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset",
+                                            "slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset",
+                                            "slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset",
+                                            "slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset",
+                                            "slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset",
+                                            "slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset"
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "group": "Types",
+                                "pages": [
+                                    "slate/ptp-reference/types/operation",
+                                    "slate/ptp-reference/types/property",
+                                    "slate/ptp-reference/types/event",
+                                    "slate/ptp-reference/types/format",
+                                    "slate/ptp-reference/types/response",
+                                    "slate/ptp-reference/types/datatype",
+                                    "slate/ptp-reference/types/parameter",
+                                    "slate/ptp-reference/types/codec",
+                                    "slate/ptp-reference/types/type-helpers"
                                 ]
                             }
                         ]

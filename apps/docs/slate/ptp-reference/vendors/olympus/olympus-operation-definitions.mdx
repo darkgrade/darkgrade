@@ -1,0 +1,95 @@
+---
+title: "Olympus operations"
+sidebarTitle: "Olympus"
+description: "Every Olympus operation Slate defines: code, parameters, data phase, response parameters and the Camera method that sends it."
+eyebrow: "For developers"
+---
+
+The 7 operations Slate defines for Olympus cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
+
+Slate has no Olympus driver: a Olympus camera runs on the standard driver, which never sends these. They are defined so that you can use them through [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) and so that logs show their names. None has been checked on a camera.
+
+**Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
+
+| Operation | Code | Data | Description |
+| --- | --- | --- | --- |
+| [OlympusCapture](#olympuscapture-0x9101) | `0x9101` | none | E-series capture control; Not hardware-verified. |
+| [OlympusSetCameraControlMode](#olympussetcameracontrolmode-0x910b) | `0x910b` | none | Selects the E-series camera control mode. Not hardware-verified. |
+| [OlympusGetDeviceInfo](#olympusgetdeviceinfo-0x9301) | `0x9301` | to computer | E-series XML-wrapped DeviceInfo; returned undecoded. Not hardware-verified. |
+| [OlympusOpenSession](#olympusopensession-0x9302) | `0x9302` | to computer | E-series vendor session open; answers with a data phase, returned undecoded. Not hardware-verified. |
+| [OlympusOmdCapture](#olympusomdcapture-0x9481) | `0x9481` | none | OM-D capture control; Not hardware-verified. |
+| [OlympusGetLiveViewImage](#olympusgetliveviewimage-0x9484) | `0x9484` | to computer | Gets one OM-D live-view frame; returned undecoded. Not hardware-verified. |
+| [OlympusOmdMfDrive](#olympusomdmfdrive-0x9487) | `0x9487` | none | Drives manual focus by direction and step size. Not hardware-verified. |
+
+## OlympusCapture (`0x9101`)
+
+E-series capture control; Not hardware-verified.
+
+**Data phase** none
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Stage** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 3 start, 0 end. |
+
+## OlympusSetCameraControlMode (`0x910b`)
+
+Selects the E-series camera control mode. Not hardware-verified.
+
+**Data phase** none
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Mode** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control mode. |
+
+## OlympusGetDeviceInfo (`0x9301`)
+
+E-series XML-wrapped DeviceInfo; returned undecoded. Not hardware-verified.
+
+**Data phase** camera to computer
+
+## OlympusOpenSession (`0x9302`)
+
+E-series vendor session open; answers with a data phase, returned undecoded. Not hardware-verified.
+
+**Data phase** camera to computer
+
+## OlympusOmdCapture (`0x9481`)
+
+OM-D capture control; Not hardware-verified.
+
+**Data phase** none
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Stage** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 3 press, 6 release. |
+
+## OlympusGetLiveViewImage (`0x9484`)
+
+Gets one OM-D live-view frame; returned undecoded. Not hardware-verified.
+
+**Data phase** camera to computer
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Parameter** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame request parameter. |
+
+## OlympusOmdMfDrive (`0x9487`)
+
+Drives manual focus by direction and step size. Not hardware-verified.
+
+**Data phase** none
+
+**Parameters**
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| **Direction** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Focus direction. |
+| **StepSize** | [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Step size. |

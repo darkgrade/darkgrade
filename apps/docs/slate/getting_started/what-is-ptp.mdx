@@ -1,94 +1,254 @@
 ---
-title: 'What is PTP?'
-description: 'Understanding the Picture Transfer Protocol and how it enables camera control'
+title: "What is PTP?"
+sidebarTitle: "What is PTP?"
+eyebrow: "For developers"
+description: "PTP in ten minutes: sessions, transactions, operations, properties, events, response codes, datasets and vendor extensions, with links to the reference."
 ---
 
-PTP is the protocol your camera already speaks over USB, and what Slate is built on. Knowing it helps when you read the PTP reference below or need raw protocol access.
+PTP, the Picture Transfer Protocol (ISO 15740), is the protocol a camera speaks to a computer over USB, and over a network as PTP/IP. Slate is built on it. You don't need PTP to use [`Camera`](/slate/getting_started/camera). Read this page to understand the [PTP reference](/slate/ptp-reference), read a protocol trace, or send raw commands.
+
+## The idea in one minute
+
+The computer (the *initiator*) asks; the camera (the *responder*) answers. Every exchange is built from four kinds of thing, each a 16-bit code:
+
+| Thing | What it is | Standard codes | Vendor codes | Reference |
+| --- | --- | --- | --- | --- |
+| **Operation** | A command the computer sends. | `0x1000`– | `0x9000`– | [Operations](/slate/ptp-reference/operation-definitions) |
+| **Response** | The camera's verdict on an operation. | `0x2000`– | `0xA000`– | [Responses](/slate/ptp-reference/response-definitions) |
+| **Property** | A value the camera holds: ISO, battery level. | `0x5000`– | `0xD000`– | [Properties](/slate/ptp-reference/property-definitions) |
+| **Event** | A message the camera sends unasked. | `0x4000`– | `0xC000`– | [Events](/slate/ptp-reference/event-definitions) |
+
+Files have a fifth code, the **object format** (`0x3000`–, vendor `0xB000`–): `0x3801` is a JPEG. See [Formats](/slate/ptp-reference/format-definitions).
+
+The top digit tells you what a code is. In a trace, `0x1009` is an operation ([GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009)), `0x2019` a response ([DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019)), `0x4002` an event ([ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002)) and `0xD…` a vendor's own property.
+
+## Sessions
+
+Almost everything happens inside a **session**. The computer opens one with [OpenSession](/slate/ptp-reference/operation-definitions#opensession-0x1002) and a session id it chooses (never 0), and ends it with [CloseSession](/slate/ptp-reference/operation-definitions#closesession-0x1003). The one operation allowed outside a session is [GetDeviceInfo](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001), so a computer can find out what a camera is before it commits.
+
+A session matters for two reasons:
+
+- **Handles live in it.** The numbers a camera gives you for files ([object handles](#objectinfo-and-object-handles)) are only promised to stay valid until the session closes.
+- **A camera serves one controller at a time.** Opening a session while one is open answers [SessionAlreadyOpen](/slate/ptp-reference/response-definitions#sessionalreadyopen-0x201e).
+
+`camera.connect()` opens the session and `camera.disconnect()` closes it.
+
+## Transactions
+
+One operation and everything that answers it is a **transaction**. It has up to three phases, always in this order:
 
 ```mermaid
 sequenceDiagram
-    participant Host
+    participant Computer
     participant Camera
 
-    Host->>Camera: Operations
-    Camera->>Host: Properties & Events
-```
-
-**PTP (Picture Transfer Protocol)** is a standardized protocol for transferring images and controlling digital cameras. PTP has become the foundation for camera communication across most major camera manufacturers.
-
-## History and Standardization
-
-PTP was first introduced in the early 2000s as a replacement for the proprietary protocols that camera manufacturers were using. The protocol was designed to:
-
-- Provide a **standardized way** to communicate with digital cameras
-- Enable **remote control** of camera settings and functions
-- Facilitate **image transfer** from camera to computer
-- Support **event-driven** communication for real-time updates
-
-The protocol was standardized as **ISO 15740:2013**, which defines the core operations, properties, events, and data formats that cameras and host devices use to communicate.
-
-## How PTP Works
-
-PTP operates on a **request-response model** where a host device (like your computer) sends operations to the camera, and the camera responds with data or status information.
-
-```mermaid
-sequenceDiagram
-    participant Host
-    participant Camera
-
-    Host->>Camera: Open Session
-    Note over Host: Start Transaction
-    Host->>Camera: Send Operation Request
-    Note over Camera: Process Request
-    rect rgba(100,100,100,0.1)
-        Camera<<->>Host: Transfer Data (Optional)
+    Computer->>Camera: Operation: code, transaction id, up to 5 parameters
+    rect rgba(127,127,127,0.12)
+        Note over Computer,Camera: Data phase (optional, one direction)
+        Camera-->>Computer: a dataset, a property value or a file
     end
-    Camera->>Host: Response Code
-    Note over Host: Transaction Complete
-    Host->>Camera: Close Session
+    Camera->>Computer: Response: code, transaction id, up to 5 parameters
 ```
 
-The protocol defines several key components, a few examples of which are outlined below.
+| Phase | Carries |
+| --- | --- |
+| **Operation** | The operation code, a transaction id, and zero to five 32-bit parameters. |
+| **Data** (optional) | Bytes in one direction only. Camera to computer for a read (a file, a dataset). Computer to camera for a write (a new property value). |
+| **Response** | A response code and zero to five 32-bit parameters. [OK](/slate/ptp-reference/response-definitions#ok-0x2001) (`0x2001`) is success; anything else says why not. |
 
-### Operations
+Three rules follow, and they explain most of what a PTP library does:
 
-Operations are commands sent from the host to the camera. Common operations include:
+- **One transaction at a time.** The camera finishes one before it accepts the next. Slate queues your calls.
+- **The transaction id ties the phases together.** It goes up by one each time. A reply with the wrong id belongs to an earlier, abandoned transaction.
+- **Parameters are small; data is not.** A parameter is 32 bits: a property code, a handle, a storage id. Anything larger travels in the data phase.
 
-- **GetDeviceInfo** - Retrieve information about the camera
-- **GetObject** - Download an image or file from the camera
-- **GetDevicePropValue** - Read a camera setting (ISO, aperture, shutter speed, etc.)
-- **SetDevicePropValue** - Change a camera setting
-- **InitiateCapture** - Request capture on a body that advertises it
+In the reference, each operation lists its parameters and its **data direction** from the camera's side: `out` means the camera sends data, `in` means it receives data, `none` means there is no data phase. The type is [`OperationDefinition`](/slate/ptp-reference/types/operation#operationdefinition).
 
-### Properties
+<Accordion title="What a transaction looks like on the wire">
 
-Properties represent camera settings and state. Standard PTP properties include:
+Over USB, each phase is a **container**: a 12-byte little-endian header, then the payload.
 
-- **ExposureIndex** (ISO)
-- **FNumber** (Aperture)
-- **ExposureTime** (Shutter Speed)
-- **WhiteBalance**
-- **FocusMode**
+| Bytes | Field | Value |
+| --- | --- | --- |
+| 0–3 | Length | The whole container, header included. |
+| 4–5 | Type | `1` command, `2` data, `3` response, `4` event. |
+| 6–7 | Code | The operation, response or event code. |
+| 8–11 | Transaction id | The same in every phase of one transaction. |
+| 12– | Payload | Parameters (4 bytes each), or the data. |
 
-### Events
+Setting a property (`SetDevicePropValue`, property `0x500F`, ISO 800 as a UINT16) is three containers:
 
-Events allow cameras to notify the host about changes without polling:
+```text
+> command   10000000 0100 1610 07000000  0f500000
+> data      0e000000 0200 1610 07000000  2003
+< response  0c000000 0300 0120 07000000
+```
 
-- **ObjectAdded** - A new image was captured
-- **DevicePropChanged** - Device property was updated
+PTP/IP carries the same phases as its own packet types over TCP, on one connection for commands and data and a second for events. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
 
-## Vendor Extensions
+</Accordion>
 
-While the original spec provided a starting foundation, most camera manufacturers have extended PTP with vendor-specific operations and properties to support advanced features that might not have been a core focus for still imaging devices with initially limited capabilities in the early 2000s, including:
+## Operations
 
-- Live view streaming
-- Video recording
-- Granular control over camera functions like white balance, focus, external flashes, etc.
+An operation is a command with a code, a name and a fixed parameter list. The standard set is small. These are the ones you will meet most:
 
-These extensions allow manufacturers to support features beyond the base PTP specification while maintaining compatibility with the core protocol.
+| Operation | Does | Data phase |
+| --- | --- | --- |
+| [GetDeviceInfo](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001) | Describes the camera and what it supports. | [DeviceInfo](#deviceinfo) out |
+| [GetStorageIDs](/slate/ptp-reference/operation-definitions#getstorageids-0x1004) / [GetStorageInfo](/slate/ptp-reference/operation-definitions#getstorageinfo-0x1005) | Lists the cards, then describes one. | Storage ids, [StorageInfo](#storageinfo-and-storage-ids) out |
+| [GetObjectHandles](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007) / [GetObjectInfo](/slate/ptp-reference/operation-definitions#getobjectinfo-0x1008) | Lists the files on a card, then describes one. | Handles, [ObjectInfo](#objectinfo-and-object-handles) out |
+| [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009) / [GetPartialObject](/slate/ptp-reference/operation-definitions#getpartialobject-0x101b) | Downloads a file, whole or a byte range. | File bytes out |
+| [GetDevicePropDesc](/slate/ptp-reference/operation-definitions#getdevicepropdesc-0x1014) | Describes a property: type, value, choices. | [DevicePropDesc](#devicepropdesc) out |
+| [GetDevicePropValue](/slate/ptp-reference/operation-definitions#getdevicepropvalue-0x1015) / [SetDevicePropValue](/slate/ptp-reference/operation-definitions#setdevicepropvalue-0x1016) | Reads or writes a property's value. | The value, out or in |
+| [InitiateCapture](/slate/ptp-reference/operation-definitions#initiatecapture-0x100e) | Takes a picture. | None |
 
-## Further Reading
+A camera lists the operations it supports in DeviceInfo. An operation it doesn't have answers [OperationNotSupported](/slate/ptp-reference/response-definitions#operationnotsupported-0x2005).
 
-- [ISO 15740:2013](https://www.iso.org/standard/63602.html) - The official PTP specification
-- [PTP Reference Documentation](/slate/ptp-reference/property-definitions) - Complete reference for PTP operations, properties, and events
-- [Camera API Documentation](/slate/getting_started/camera) - Learn how to use PTP with Darkgrade Slate
+## Properties
+
+A property is a named, typed value on the camera: [ExposureIndex](/slate/ptp-reference/property-definitions#exposureindex-0x500f) (ISO), [FNumber](/slate/ptp-reference/property-definitions#fnumber-0x5007) (aperture), [ExposureTime](/slate/ptp-reference/property-definitions#exposuretime-0x500d), [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005), [BatteryLevel](/slate/ptp-reference/property-definitions#batterylevel-0x5001). There are no per-setting operations: the same three operations read, describe and write every property, with the property code as their parameter.
+
+The values are raw numbers. ExposureIndex 800 is ISO 800, FNumber 280 is f/2.8 (hundredths), and an enumerated property such as WhiteBalance holds a code you look up. Each has a [datatype](/slate/ptp-reference/datatype-definitions): `UINT16` is `0x4`, a string is `0xFFFF`, and an array type adds `0x4000`. Turning those numbers into `'ISO 800'` and `'f/2.8'` is what Slate's [settings](/slate/getting_started/controls) do; the type behind each reference entry is [`PropertyDefinition`](/slate/ptp-reference/types/property#propertydefinition), and its codec is described in [Codec](/slate/ptp-reference/types/codec).
+
+## Events
+
+Events are how a camera tells the computer something changed without being asked. An event has a code and up to three 32-bit parameters:
+
+| Event | Meaning | Parameter |
+| --- | --- | --- |
+| [ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002) | A new file exists, such as a photo just taken. | Its object handle |
+| [DevicePropChanged](/slate/ptp-reference/event-definitions#devicepropchanged-0x4006) | A property changed, such as a dial turned on the camera. | The property code |
+| [StoreAdded](/slate/ptp-reference/event-definitions#storeadded-0x4004) / [StoreRemoved](/slate/ptp-reference/event-definitions#storeremoved-0x4005) | A card went in or out. | The storage id |
+| [CaptureComplete](/slate/ptp-reference/event-definitions#capturecomplete-0x400d) | A capture started by InitiateCapture finished. | The transaction id |
+
+An event carries almost nothing. It tells you *what* to read again, and you read it with an operation. Over USB, events arrive on a separate interrupt endpoint; over PTP/IP, on a separate connection. Some brands don't push events at all and are polled instead (see [Vendor extensions](#vendor-extensions)).
+
+Slate turns these into two events on `Camera`: [`settingsChanged` and `mediaAdded`](/slate/guides/events).
+
+## Responses
+
+Every transaction ends with a response code. A handful cover most failures:
+
+| Response | Meaning | What to do |
+| --- | --- | --- |
+| [OK](/slate/ptp-reference/response-definitions#ok-0x2001) | Done. | |
+| [DeviceBusy](/slate/ptp-reference/response-definitions#devicebusy-0x2019) | The camera can't take this right now. | Try again shortly. Slate retries for up to two seconds. |
+| [SessionNotOpen](/slate/ptp-reference/response-definitions#sessionnotopen-0x2003) | The operation needs a session. | Open one. |
+| [OperationNotSupported](/slate/ptp-reference/response-definitions#operationnotsupported-0x2005) | The camera doesn't have this operation. | Check DeviceInfo first. |
+| [DevicePropNotSupported](/slate/ptp-reference/response-definitions#devicepropnotsupported-0x200a) | The camera doesn't have this property. | Check DeviceInfo first. |
+| [InvalidDevicePropValue](/slate/ptp-reference/response-definitions#invaliddevicepropvalue-0x201c) | The value isn't one the property accepts now. | Read its DevicePropDesc. |
+| [AccessDenied](/slate/ptp-reference/response-definitions#accessdenied-0x200f) | The camera refuses in its current state or mode. | Change the mode. |
+| [InvalidObjectHandle](/slate/ptp-reference/response-definitions#invalidobjecthandle-0x2009) | No file has that handle. | List the handles again. |
+| [StoreFull](/slate/ptp-reference/response-definitions#storefull-0x200c) | The card is full. | |
+
+A response is the camera's answer, not a transport failure. A cable pulled mid-transfer produces no response at all, which is why Slate's [errors](/slate/guides/errors) separate "the camera said no" from "the outcome is unknown".
+
+## Datasets
+
+A **dataset** is a structured block of fields that travels in the data phase. Four of them describe everything a camera has.
+
+### DeviceInfo
+
+The camera's description of itself, from GetDeviceInfo: manufacturer, model, firmware version (`deviceVersion`) and serial number, plus the lists that say what it can do: `operationsSupported`, `eventsSupported`, `devicePropertiesSupported` and the file formats it produces. `vendorExtensionID` names whose [extension](#vendor-extensions) it speaks. Read it first; it tells you which codes are worth sending. Fields: [DeviceInfo dataset](/slate/ptp-reference/datasets/device-info-dataset).
+
+### StorageInfo and storage ids
+
+A **storage id** ([StorageID](/slate/ptp-reference#storageid)) is a 32-bit number for one card (or one partition of it). The upper 16 bits name the physical slot and the lower 16 bits the logical store inside it, so `0x00010001` is the first store of slot 1 and `0x00020001` the first store of slot 2. GetStorageIDs lists them; GetStorageInfo describes one: its capacity (`maxCapacity`), free space in bytes and in images, whether it can be written (`accessCapability`), and its label. Fields: [StorageInfo dataset](/slate/ptp-reference/datasets/storage-info-dataset). In Slate this is [`getCardStatus()`](/functionality/media#card-space).
+
+### ObjectInfo and object handles
+
+Everything on a card is an **object**: a photo, a clip, and also a folder (an object whose format is *Association*, `0x3001`). An **object handle** ([ObjectHandle](/slate/ptp-reference#objecthandle)) is the 32-bit number the camera assigns to one object. It is not a file name and not a path, and it is only promised to last for the session.
+
+GetObjectHandles lists the handles on a storage id. GetObjectInfo describes one: file name, [format](/slate/ptp-reference/format-definitions), size (`objectCompressedSize`), capture date, pixel dimensions, thumbnail size, and `parentObject`, the handle of the folder it sits in. That parent link is the only way PTP expresses a folder tree. Fields: [ObjectInfo dataset](/slate/ptp-reference/datasets/object-info-dataset).
+
+The size field is 32 bits, so a file of 4 GiB or more reports `0xFFFFFFFF` and its real size has to be read another way. In Slate this is [`listMedia()` and `downloadMedia()`](/functionality/media#list-photos-and-clips), which hide handles behind a media id.
+
+### DevicePropDesc
+
+The full description of one property, from GetDevicePropDesc. It is what makes a settings UI possible without knowing the camera in advance:
+
+| Field | Meaning |
+| --- | --- |
+| `dataType` | The [datatype](/slate/ptp-reference/datatype-definitions) of the value. |
+| `getSet` | Read-only, or readable and writable. |
+| `factoryDefaultValue`, current value | The default and the value now. |
+| `formFlag` | How the allowed values are given: `0` none, `1` a range, `2` a list. |
+| Range form | `minimumValue`, `maximumValue`, `stepSize`. |
+| Enumeration form | `supportedValues`: each value the camera accepts now. |
+
+The allowed values change with the camera's mode, so a descriptor is a snapshot. Fields: [DevicePropDesc dataset](/slate/ptp-reference/datasets/device-prop-desc-dataset). In Slate, [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) reads these descriptors and returns each setting's `value`, `allowedValues` and `range`.
+
+## Vendor extensions
+
+Standard PTP was designed for downloading photos. It has no live view, no video recording, no touch focus, and its capture operation says little about focus. Every brand fills the gap with its own operations, properties, events and datasets in the vendor code ranges, and announces which set it speaks in DeviceInfo's `vendorExtensionID`.
+
+The catch: **vendor codes overlap**. `0x9201` is Sony's [SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201) and Nikon's [StartLiveView](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startliveview-0x9201). A vendor code means nothing until you know the brand, by its USB [vendor id](/slate/ptp-reference/vendor-ids) or by DeviceInfo.
+
+The brands also differ in *shape*, not just in codes:
+
+| | Canon | Nikon | Sony |
+| --- | --- | --- | --- |
+| **Before control** | Switches to remote mode ([CanonSetRemoteMode](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonsetremotemode-0x9114)). | Uses the standard session. | Runs its own handshake ([SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201)). |
+| **Settings** | Its own property operations and property codes. | Standard operations plus extended descriptors ([GetDevicePropDescEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a)). | All descriptors in one read ([SDIO_GetAllExtDevicePropInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209)). |
+| **Events** | Polled: the computer asks for queued changes ([CanonGetEventData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116)). | Polled ([GetEvent](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7)). | Pushed, with its own codes (`0xC201`–). |
+| **Reference** | [Operations](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Properties](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Events](/slate/ptp-reference/vendors/canon/canon-event-definitions) · [Responses](/slate/ptp-reference/vendors/canon/canon-response-definitions) | [Operations](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Properties](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [Events](/slate/ptp-reference/vendors/nikon/nikon-event-definitions) · [Responses](/slate/ptp-reference/vendors/nikon/nikon-response-definitions) | [Operations](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Properties](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Events](/slate/ptp-reference/vendors/sony/sony-event-definitions) · [Responses](/slate/ptp-reference/vendors/sony/sony-response-definitions) |
+
+This is the work Slate does for you: one `takePhoto()` is `InitiateCapture` on a standard camera and a different sequence on each brand. The [Vocabulary](/slate/getting_started/vocabulary#operations) lists the protocol operations behind every `Camera` method.
+
+## From PTP to Slate
+
+| You call | PTP underneath (standard cameras) |
+| --- | --- |
+| [`connect()`](/functionality/connection#connect) / `disconnect()` | OpenSession / CloseSession |
+| [`getInfo()`](/functionality/connection#camera-info) | GetDeviceInfo |
+| [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) | GetDevicePropDesc for each property |
+| [`setControl()`](/functionality/connection#set-any-setting) and typed setters | SetDevicePropValue, then a read back |
+| [`takePhoto()`](/functionality/photos#take-a-photo) | InitiateCapture, confirmed by ObjectAdded |
+| [`getCardStatus()`](/functionality/media#card-space) | GetStorageIDs, GetStorageInfo |
+| [`listMedia()`](/functionality/media#list-photos-and-clips) | GetObjectHandles, GetObjectInfo |
+| [`downloadMedia()`](/functionality/media#download-a-file) | GetObject, GetPartialObject |
+| `on('mediaAdded')` / `on('settingsChanged')` | ObjectAdded / DevicePropChanged |
+
+## Send raw PTP yourself
+
+When you need an operation `Camera` doesn't wrap, `protocolSession(camera)` sends any defined operation on the camera's open session and decodes the reply. It comes from `@darkgrade/slate/protocol`, the unsupported entry below the `Camera` API: its names follow the protocol and results are not confirmed the way `Camera` operations are.
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import { protocolSession } from '@darkgrade/slate/protocol'
+
+const camera = new Camera()
+try {
+    await camera.connect()
+    const session = protocolSession(camera)
+    const { operations } = session.registry
+
+    const stores = await session.send(operations.GetStorageIDs, {})
+    for (const StorageID of stores.data ?? []) {
+        const info = await session.send(
+            operations.GetStorageInfo,
+            { StorageID },
+        )
+        console.log(StorageID.toString(16), info.data)
+    }
+} finally {
+    await camera.disconnect()
+}
+```
+
+`send` resolves to the response `code` and the decoded `data`. It does not throw on a refusal, so check `code` against `0x2001`. `session.get(property)` and `session.set(property, value)` read and write one property, and `session.on(event, handler)` delivers a raw event. See [Raw protocol access](/slate/guides/protocol) and the helper types [`OperationParams` and `OperationResponse`](/slate/ptp-reference/types/type-helpers).
+
+<CardGroup cols={2}>
+<Card title="PTP reference" icon="book-open" href="/slate/ptp-reference">
+Every operation, property, event, response and format Slate defines.
+</Card>
+<Card title="Settings and values" icon="sliders-horizontal" href="/slate/getting_started/controls">
+How raw properties become one set of settings.
+</Card>
+<Card title="Wi-Fi with PTP/IP" icon="wifi" href="/slate/getting_started/ptp-ip">
+The same protocol over a network.
+</Card>
+<Card title="ISO 15740" icon="external-link" href="https://www.iso.org/standard/63602.html">
+The PTP standard itself.
+</Card>
+</CardGroup>

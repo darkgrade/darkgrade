@@ -1,78 +1,184 @@
 ---
-title: "Nikon Properties"
+title: "Nikon properties"
+sidebarTitle: "Nikon"
+description: "Every Nikon device property Slate defines: code, datatype, access, values and the Camera setting that uses it."
+eyebrow: "For developers"
 ---
 
-## NikonWarningStatus (`0xd102`)
+The 11 device properties Slate defines for Nikon cameras: Nikon's own codes, and 3 standard codes Nikon gives its own values. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
 
-Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only
+Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
-**Datatype:** UINT32
+**Other properties** [Standard PTP](/slate/ptp-reference/property-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Nikon format](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [Nikon shooting](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions)
 
-**Access:** Get
+| Property | Code | Access | Description |
+| --- | --- | --- | --- |
+| [FocusMode](#focusmode-0x500a) | `0x500a` | Read, write | Focus mode, with Nikon autofocus modes |
+| [FlashMode](#flashmode-0x500c) | `0x500c` | Read, write | Flash mode, with Nikon sync modes |
+| [FocusMeteringMode](#focusmeteringmode-0x501c) | `0x501c` | Read, write | Nikon AF-area mode |
+| [MovieRecProhibitionCondition](#movierecprohibitioncondition-0xd0a4) | `0xd0a4` | Read | Indicates video recording prohibition conditions (bitfield, 0 = allowed, non-zero = prohibited) |
+| [ExternalDCIn](#externaldcin-0xd101) | `0xd101` | Read | AC adapter connection reported by the camera |
+| [NikonWarningStatus](#nikonwarningstatus-0xd102) | `0xd102` | Read | Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only |
+| [ConnectionPath](#connectionpath-0xd12e) | `0xd12e` | Read | Active Nikon PTP connection: 0 USB, 2 built-in Wi-Fi, 3 wired LAN |
+| [LiveViewSelector](#liveviewselector-0xd1a6) | `0xd1a6` | Read, write | Indicates the state of live view mode (Photo Lv or Video Lv) |
+| [LiveViewStatus](#liveviewstatus-0xd1b8) | `0xd1b8` | Read, write | Indicates the status of live view (ON or OFF) |
+| [MovieShutterMode](#movieshuttermode-0x1d074) | `0x1d074` | Read, write | Video shutter control mode |
+| [MovieShutterAngle](#movieshutterangle-0x1d075) | `0x1d075` | Read, write | Video shutter angle in hundredths of a degree (18000 = 180°) |
 
-**Codec Type:** Custom Codec
+## FocusMode (`0x500a`)
 
----
+Focus mode, with Nikon autofocus modes.
 
-## LiveViewStatus (`0xd1b8`)
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`focusMode`](/functionality/focus#focus-mode) setting · **Overrides** standard [FocusMode](/slate/ptp-reference/property-definitions#focusmode-0x500a)
 
-Indicates the status of live view (ON or OFF)
+**Values**
 
-**Datatype:** UINT8
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0001` | Manual | Manual focus |
+| `0x0002` | Automatic | Automatic focus |
+| `0x0003` | Automatic Macro | Automatic focus, close-up |
+| `0x8010` | AF-S | Single-servo autofocus |
+| `0x8011` | AF-C | Continuous-servo autofocus |
+| `0x8012` | AF-A | Automatic AF-S / AF-C selection |
+| `0x8013` | AF-F | Full-time autofocus |
 
-**Access:** GetSet
+## FlashMode (`0x500c`)
 
-**Codec Type:** Enum Codec
+Flash mode, with Nikon sync modes.
 
-### Valid Values
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`flashMode`](/functionality/photos#flash) setting · **Overrides** standard [FlashMode](/slate/ptp-reference/property-definitions#flashmode-0x500c)
 
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | OFF | Live view is disabled |
-| `0x1` | ON | Live view is enabled |
+**Values**
 
----
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0001` | Auto | Auto flash |
+| `0x0002` | Off | Flash off |
+| `0x0004` | Red-eye auto | Red-eye reduction, auto |
+| `0x0005` | Red-eye fill | Red-eye reduction, fill |
+| `0x0006` | External sync | External sync |
+| `0x8010` | Fill | Front-curtain sync (Nikon) |
+| `0x8012` | Rear sync | Rear-curtain sync (Nikon) |
 
-## LiveViewSelector (`0xd1a6`)
+## FocusMeteringMode (`0x501c`)
 
-Indicates the state of live view mode (Photo Lv or Video Lv)
+Nikon AF-area mode.
 
-**Datatype:** UINT8
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Camera API** [`focusArea`](/functionality/focus#focus-area) setting · **Overrides** standard [FocusMeteringMode](/slate/ptp-reference/property-definitions#focusmeteringmode-0x501c)
 
-**Access:** GetSet
+<Accordion title="Values (13)">
 
-**Codec Type:** Enum Codec
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x0002` | Dynamic-area AF (25 points) | Dynamic-area AF, 25 points |
+| `0x8010` | Single-point AF | Single-point AF |
+| `0x8011` | Auto-area AF | Auto-area AF: the camera chooses the focus point |
+| `0x8012` | 3D-tracking | 3D-tracking |
+| `0x8013` | Dynamic-area AF (72 points) | Dynamic-area AF, 72 points |
+| `0x8014` | Dynamic-area AF (153 points) | Dynamic-area AF, 153 points |
+| `0x8015` | Group-area AF | Group-area AF |
+| `0x8016` | Dynamic-area AF (9 points) | Dynamic-area AF, 9 points |
+| `0x8017` | Pinpoint AF | Pinpoint AF |
+| `0x8018` | Wide-area AF (S) | Wide-area AF, small |
+| `0x8019` | Wide-area AF (L) | Wide-area AF, large |
+| `0x801e` | Wide-area AF (C1) | Wide-area AF, custom 1 |
+| `0x801f` | Wide-area AF (C2) | Wide-area AF, custom 2 |
 
-### Valid Values
-
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | PHOTO | Photo live view mode |
-| `0x1` | VIDEO | Video live view mode |
-
----
+</Accordion>
 
 ## MovieRecProhibitionCondition (`0xd0a4`)
 
-Indicates video recording prohibition conditions (bitfield, 0 = allowed, non-zero = prohibited)
+Indicates video recording prohibition conditions (bitfield, 0 = allowed, non-zero = prohibited).
 
-**Datatype:** UINT32
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only · **Decoded as** bit flags in [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Access:** Get
+<Accordion title="Flags (13)">
 
-**Codec Type:** Custom Codec
+| Bit | Name | Meaning |
+| --- | --- | --- |
+| 0 | noCardInserted | No card inserted |
+| 1 | cardAccessError | Card access error |
+| 2 | cardNotFormatted | Card not formatted |
+| 3 | noFreeSpace | No free area in the card |
+| 9 | imagesInBuffer | Images or videos not recorded in buffer |
+| 10 | alreadyRecording | During video recording |
+| 11 | cardProtected | Card is protected |
+| 12 | liveViewEnlarged | During enlarged display of live view |
+| 13 | inPhotoMode | During photo mode |
+| 14 | notInApplicationMode | Not in application mode |
+| 18 | sequenceError | During sequence error |
+| 19 | lensFactorWarning | During warning/error of lens factor |
+| 20 | rawFormatRestriction | ProRes RAW/N-RAW with SD card or FAT32 format |
 
----
+</Accordion>
+
+## ExternalDCIn (`0xd101`)
+
+AC adapter connection reported by the camera.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | NOT_CONNECTED | External DC not connected |
+| `0x01` | CONNECTED | External DC connected |
+
+## NikonWarningStatus (`0xd102`)
+
+Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
 
 ## ConnectionPath (`0xd12e`)
 
-Active Nikon PTP connection: 0 USB, 2 built-in Wi-Fi, 3 wired LAN
+Active Nikon PTP connection: 0 USB, 2 built-in Wi-Fi, 3 wired LAN.
 
-**Datatype:** UINT8
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only
 
-**Access:** Get
+## LiveViewSelector (`0xd1a6`)
 
-**Codec Type:** Custom Codec
+Indicates the state of live view mode (Photo Lv or Video Lv).
 
----
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Camera API** [`photoVideoMode`](/functionality/video#photo--video) setting
 
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | PHOTO | Photo live view mode |
+| `0x01` | VIDEO | Video live view mode |
+
+## LiveViewStatus (`0xd1b8`)
+
+Indicates the status of live view (ON or OFF).
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x00` | OFF | Live view is disabled |
+| `0x01` | ON | Live view is enabled |
+
+## MovieShutterMode (`0x1d074`)
+
+Video shutter control mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Values**
+
+| Value | Name | Meaning |
+| --- | --- | --- |
+| `0x01` | SHUTTER_SPEED | Shutter speed |
+| `0x02` | SHUTTER_ANGLE | Shutter angle |
+
+## MovieShutterAngle (`0x1d075`)
+
+Video shutter angle in hundredths of a degree (18000 = 180°).
+
+**Datatype** [INT32](/slate/ptp-reference/datatype-definitions#int32-0x5) · **Access** read and write

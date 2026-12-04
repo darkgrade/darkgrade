@@ -1,25 +1,22 @@
 ---
-title: "Response"
-description: "PTP Response type definitions"
+title: "Response types"
+sidebarTitle: "Response"
+description: "The shape of a response code definition."
+eyebrow: "For developers"
 ---
 
-# Response
+These are the TypeScript types in `ptp/types/response.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
 ## ResponseDefinition
 
-### Properties
-
 | Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-
----
+| --- | --- | --- |
+| **code** | `number` | Yes |
+| **name** | `string` | Yes |
+| **description** | `string` | Yes |
 
 ## ResponseCode
 
-**Type:** `number`
-
----
-
+```typescript
+type ResponseCode = number
+```
