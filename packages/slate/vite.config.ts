@@ -10,11 +10,10 @@ import manifest from './package.json' with { type: 'json' }
 const installedPackages = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })
 const escapePattern = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// Vite leaves whitespace in library ES output; minify it as the CommonJS output already is.
+// Vite leaves whitespace in library ES output, so minify it here with names kept.
 const minifyModules: Plugin = {
     name: 'minify-es-modules',
-    async generateBundle(options, bundle) {
-        if (options.format !== 'es') return
+    async generateBundle(_options, bundle) {
         for (const chunk of Object.values(bundle)) {
             if (chunk.type !== 'chunk') continue
             const result = await transformWithEsbuild(chunk.code, chunk.fileName, {
@@ -103,8 +102,10 @@ export default defineConfig({
                 'contribute/schema': resolve(__dirname, 'src/contribute/schema.ts'),
                 'contribute/settings': resolve(__dirname, 'src/contribute/settings.ts'),
             },
-            formats: ['es', 'cjs'],
-            fileName: (format, entry) => `${entry}.${format === 'es' ? 'mjs' : 'cjs'}`,
+            // ES modules only: Node 22.18+ loads them from require() too, so CommonJS consumers
+            // use the same files and types.
+            formats: ['es'],
+            fileName: (_format, entry) => `${entry}.mjs`,
         },
         rollupOptions: {
             external: [

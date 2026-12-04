@@ -12,7 +12,6 @@
         "tests",
         "scripts",
         "packages/link",
-        "packages/slate/docs",
         "packages/slate/telemetry",
         "apps/docs/app",
         "apps/docs/components",

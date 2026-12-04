@@ -11,7 +11,7 @@ const screenshotDirectory = join(import.meta.dirname, 'results', camera.replace(
 
 test(`Studio feature walk (${camera})`, async () => {
     if (!process.env.DARKGRADE_CAMERA_LEASE)
-        throw new Error('Run the walk through the camera lease: bun run --cwd apps/studio e2e (see e2e/README.md)')
+        throw new Error('Run the walk through the camera lease: bun run --cwd apps/studio e2e (see apps/studio/README.md)')
     const main = join(studioDirectory, 'out/main/index.js')
     if (!existsSync(main)) throw new Error(`${main} is missing; build Studio first with bun run --cwd apps/studio build`)
     const executablePath = createRequire(join(studioDirectory, 'package.json'))('electron')

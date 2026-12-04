@@ -53,6 +53,8 @@ On an API/name change, update the root README, package README and getting-starte
 The existing `test:package` check compiles their actual TypeScript fragments from the tarball
 under strict NodeNext; fragments inherit only typed Camera/filesystem context and never run
 hardware. Preserve its negative type assertions, ESM/CommonJS and browser-boundary checks.
+Slate ships ES modules and types only; CommonJS consumers load the same files through Node's
+`require()` of ES modules (Node 22.18+), so don't add a second CommonJS build.
 Keep static parameter/value types separate from runtime body choices and physical evidence.
 Check current publication state before adding installation badges or claiming npm availability.
 

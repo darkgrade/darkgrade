@@ -79,7 +79,7 @@ for (const [path, target] of Object.entries(manifest.exports as Record<string, a
         entries.push({
             paths: [path],
             file,
-            ...(target.browser && { browser: String(target.browser.import).replace(/^\.\/dist\//, '') }),
+            ...(target.browser && { browser: String(target.browser.import ?? target.browser).replace(/^\.\/dist\//, '') }),
         })
 }
 const cameraFile = join(source, 'camera/index.ts')

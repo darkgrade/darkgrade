@@ -4,7 +4,9 @@
     "type": "module",
     "description": "Darkgrade Slate: control Sony, Canon and Nikon cameras from TypeScript over USB and PTP/IP. Settings, focus, photos, live view, video and files.",
     "homepage": "https://darkgrade.com/docs/slate",
-    "bugs": { "url": "https://github.com/darkgrade/darkgrade/issues" },
+    "bugs": {
+        "url": "https://github.com/darkgrade/darkgrade/issues"
+    },
     "repository": {
         "type": "git",
         "url": "git+https://github.com/darkgrade/darkgrade.git",
@@ -13,83 +15,65 @@
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
-            "import": "./dist/index.mjs",
-            "require": "./dist/index.cjs"
+            "default": "./dist/index.mjs"
         },
         "./cli": {
             "types": "./dist/cli/index.d.ts",
-            "import": "./dist/cli/index.mjs",
-            "require": "./dist/cli/index.cjs"
+            "default": "./dist/cli/index.mjs"
         },
         "./controls": {
             "types": "./dist/controls.d.ts",
-            "import": "./dist/controls.mjs",
-            "require": "./dist/controls.cjs"
+            "default": "./dist/controls.mjs"
         },
         "./protocol": {
             "types": "./dist/protocol.d.ts",
-            "import": "./dist/protocol.mjs",
-            "require": "./dist/protocol.cjs"
+            "default": "./dist/protocol.mjs"
         },
         "./runtime": {
             "types": "./dist/runtime/index.d.ts",
-            "browser": {
-                "import": "./dist/runtime/browser.mjs",
-                "require": "./dist/runtime/browser.cjs"
-            },
-            "import": "./dist/runtime/index.mjs",
-            "require": "./dist/runtime/index.cjs"
+            "browser": "./dist/runtime/browser.mjs",
+            "default": "./dist/runtime/index.mjs"
         },
         "./runtime/browser": {
             "types": "./dist/runtime/browser.d.ts",
-            "import": "./dist/runtime/browser.mjs",
-            "require": "./dist/runtime/browser.cjs"
+            "default": "./dist/runtime/browser.mjs"
         },
         "./runtime/mcp": {
             "types": "./dist/runtime/mcp.d.ts",
-            "import": "./dist/runtime/mcp.mjs",
-            "require": "./dist/runtime/mcp.cjs"
+            "default": "./dist/runtime/mcp.mjs"
         },
         "./runtime/ownership": {
             "types": "./dist/runtime/ownership.d.ts",
-            "import": "./dist/runtime/ownership.mjs",
-            "require": "./dist/runtime/ownership.cjs"
+            "default": "./dist/runtime/ownership.mjs"
         },
         "./tsconfig.base.json": "./tsconfig.base.json",
         "./telemetry": {
             "types": "./dist/contribute/application.d.ts",
-            "import": "./dist/contribute/application.mjs",
-            "require": "./dist/contribute/application.cjs"
+            "default": "./dist/contribute/application.mjs"
         },
         "./telemetry/application": {
             "types": "./dist/contribute/application.d.ts",
-            "import": "./dist/contribute/application.mjs",
-            "require": "./dist/contribute/application.cjs"
+            "default": "./dist/contribute/application.mjs"
         },
         "./telemetry/batch": {
             "types": "./dist/contribute/batch.d.ts",
-            "import": "./dist/contribute/batch.mjs",
-            "require": "./dist/contribute/batch.cjs"
+            "default": "./dist/contribute/batch.mjs"
         },
         "./telemetry/installation-store": {
             "types": "./dist/contribute/installation-store.d.ts",
-            "import": "./dist/contribute/installation-store.mjs",
-            "require": "./dist/contribute/installation-store.cjs"
+            "default": "./dist/contribute/installation-store.mjs"
         },
         "./telemetry/protocol": {
             "types": "./dist/contribute/protocol.d.ts",
-            "import": "./dist/contribute/protocol.mjs",
-            "require": "./dist/contribute/protocol.cjs"
+            "default": "./dist/contribute/protocol.mjs"
         },
         "./telemetry/schema": {
             "types": "./dist/contribute/schema.d.ts",
-            "import": "./dist/contribute/schema.mjs",
-            "require": "./dist/contribute/schema.cjs"
+            "default": "./dist/contribute/schema.mjs"
         },
         "./telemetry/settings": {
             "types": "./dist/contribute/settings.d.ts",
-            "import": "./dist/contribute/settings.mjs",
-            "require": "./dist/contribute/settings.cjs"
+            "default": "./dist/contribute/settings.mjs"
         },
         "./telemetry/server": {
             "types": "./dist/telemetry/server/index.d.ts",
@@ -100,8 +84,13 @@
             "default": "./dist/telemetry/server/postgres.js"
         }
     },
-    "publishConfig": { "tag": "alpha", "access": "public" },
-    "files": ["dist"],
+    "publishConfig": {
+        "tag": "alpha",
+        "access": "public"
+    },
+    "files": [
+        "dist"
+    ],
     "scripts": {
         "build": "vite build && tsc -p telemetry/tsconfig.json",
         "dev": "vite build --watch",
