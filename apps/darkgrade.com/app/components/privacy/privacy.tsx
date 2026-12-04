@@ -28,7 +28,7 @@ const PRIVACY = {
     headline: { first: 'Privacy Policy' },
     lede: 'Data we collect, why we collect it, which services we use, and the controls you have.',
     facts: [
-        { name: 'Effective', value: 'November 24, 2026' },
+        { name: 'Effective', value: 'December 4, 2026' },
         { name: 'Covers', value: 'This site, Slate, Studio, CLI, Matrix' },
         { name: 'Source', value: 'Open on GitHub', href: LINKS.github },
         { name: 'Questions', value: 'Discord', href: LINKS.discord },

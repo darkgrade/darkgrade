@@ -146,7 +146,7 @@ export function HomeFooter({ className = '' }: { className?: string }) {
                     <div className="mb-[18px]">
                         <Lockup className={`text-[25px] ${text.strong}`} />
                     </div>
-                    Camera control for Sony, Canon and Nikon.
+                    Local-first AI for creative professionals.
                 </div>
                 {COLUMNS.map(column => (
                     <div key={column.head}>
