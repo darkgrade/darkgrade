@@ -362,6 +362,8 @@ export class Camera {
     on(event: CameraEventName, handler: CameraEventHandler): void {
         if (typeof event !== 'string')
             throw new TypeError('Raw PTP events are subscribed through protocolSession(camera).on')
+        if (event !== 'settingsChanged' && event !== 'mediaAdded')
+            throw new TypeError(`Camera events are settingsChanged and mediaAdded, not ${String(event)}`)
         const stop = supported(this, 'subscribe', 'on').subscribe(event, handler)
         cameraContext(this).namedSubscriptions.push({ event, handler, stop })
     }

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slate after consolidation — layers</title>
+<style>
+  :root {
+    --obsidian: #0a0a0b; --panel: #121214; --panel-2: #18181b; --hair: #2a2a2e;
+    --bone: #eae6dc; --ink-62: #a8a49b; --ink-45: #7b7870;
+    --gold: #f5cd8a; --red: #e0483e;
+    --sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Fragment Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--obsidian); }
+  body { margin: 0; color: var(--bone); font: 15.5px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  main { max-width: 1080px; margin: 0 auto; padding: 64px 28px 110px; }
+  .eyebrow { font: 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-weight: 600; font-size: clamp(30px, 4.4vw, 42px); line-height: 1.12; margin: 16px 0 12px; letter-spacing: -.01em; }
+  .lede { font-size: 18px; color: var(--ink-62); max-width: 44em; margin: 0; }
+  h2 { font-weight: 600; font-size: 23px; margin: 64px 0 6px; }
+  .sub { color: var(--ink-62); margin: 0 0 18px; max-width: 46em; }
+  code { font: 13px/1.5 var(--mono); background: var(--panel-2); border: 1px solid var(--hair); padding: 1px 5px; border-radius: 5px; }
+  .figure { background: var(--panel); border: 1px solid var(--hair); border-radius: 16px; padding: 22px 18px; margin: 18px 0; overflow-x: auto; scrollbar-color: var(--hair) transparent; }
+  svg { display: block; width: 100%; height: auto; min-width: 700px; }
+  svg text { font-family: var(--sans); fill: var(--bone); }
+  svg .mono { font-family: var(--mono); }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 4px 0; font-size: 13.5px; color: var(--ink-62); }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+  .legend .public::before { background: rgba(245,205,138,.16); border: 1px solid var(--gold); }
+  .legend .internal::before { background: var(--panel-2); border: 1px solid #4a4a50; }
+  .legend .generated::before { background: transparent; border: 1px dashed var(--gold); }
+  .legend .unsupported::before { background: transparent; border: 1px dashed #6a6a70; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14.5px; }
+  th { text-align: left; font: 10.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-45); font-weight: 400; padding: 8px 12px 7px 0; border-bottom: 1px solid var(--hair); }
+  td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .compare > div { background: var(--panel); border: 1px solid var(--hair); border-radius: 14px; padding: 18px 18px 8px; }
+  .compare h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .compare .count { font: 12px/1 var(--mono); color: var(--ink-45); margin-bottom: 12px; display: block; }
+  ol.stops { list-style: none; padding: 0; margin: 0; }
+  ol.stops li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 8px 0; border-top: 1px solid var(--hair); font-size: 14px; }
+  ol.stops li code { background: none; border: 0; padding: 0; color: var(--bone); }
+  ol.stops li .n { font-family: var(--mono); color: var(--ink-45); font-size: 12.5px; white-space: nowrap; }
+  ol.stops li.gone { color: var(--ink-45); text-decoration: line-through; text-decoration-color: rgba(224,72,62,.7); }
+  ol.stops li.gone code { color: var(--ink-45); }
+  .total { display: flex; justify-content: space-between; padding: 10px 0 8px; border-top: 1px solid var(--hair); font-weight: 600; }
+  ul.gone { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; }
+  ul.gone li { background: var(--panel); border: 1px solid var(--hair); border-left: 2px solid var(--red); border-radius: 8px; padding: 10px 14px; font-size: 14px; color: var(--ink-62); }
+  ul.gone li b { color: var(--bone); font-weight: 600; display: block; }
+  footer { margin-top: 70px; padding-top: 20px; border-top: 1px solid var(--hair); color: var(--ink-45); font-size: 13px; }
+  @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+
+<div class="eyebrow">Slate · consolidation pass · proposal</div>
+<h1>Slate's layers after consolidation</h1>
+<p class="lede">Every surface calls one <code>Camera</code>. <code>Camera</code> calls the driver for the attached camera, and each operation has exactly one implementation, inside that driver. MCP and the CLI are generated from <code>Camera</code> itself.</p>
+
+<h2>The whole stack</h2>
+<p class="sub">Top to bottom: what calls what. Below the contract, each brand is a column: its <b>behaviour</b> (the driver: which messages to send, in what order) sits on its <b>definitions</b> (data: what each message and property is). Generic comes first, and each brand extends it.</p>
+<div class="figure">
+<svg viewBox="0 0 1000 820" role="img" aria-label="Diagram of Slate's layers after consolidation, with one column per camera brand">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7b7870"/></marker>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f5cd8a"/></marker>
+  </defs>
+
+  <g font-size="11" class="mono" fill="#7b7870" letter-spacing="1.5">
+    <text x="20" y="66">SURFACES</text>
+    <text x="20" y="204">PUBLIC API</text>
+    <text x="20" y="358">CONTRACT</text>
+    <text x="20" y="470">BEHAVIOUR</text>
+    <text x="20" y="542">DEFINITIONS</text>
+    <text x="20" y="701">WIRE</text>
+    <text x="20" y="771">TRANSPORT</text>
+  </g>
+
+  <!-- Surfaces -->
+  <rect x="150" y="30" width="263" height="64" rx="12" fill="#18181b" stroke="#4a4a50"/>
+  <text x="281" y="57" text-anchor="middle" font-size="16" font-weight="600">Studio</text>
+  <text x="281" y="78" text-anchor="middle" font-size="12" fill="#a8a49b">buttons, voice, its own MCP server</text>
+  <rect x="433" y="30" width="264" height="64" rx="12" fill="none" stroke="#f5cd8a" stroke-dasharray="6 5"/>
+  <text x="565" y="57" text-anchor="middle" font-size="16" font-weight="600">MCP tools</text>
+  <text x="565" y="78" text-anchor="middle" font-size="12" fill="#a8a49b"><tspan class="mono">camera_*</tspan> · served by Studio and Test Bench</text>
+  <rect x="717" y="30" width="263" height="64" rx="12" fill="none" stroke="#f5cd8a" stroke-dasharray="6 5"/>
+  <text x="848" y="57" text-anchor="middle" font-size="16" font-weight="600">CLI</text>
+  <text x="848" y="78" text-anchor="middle" font-size="12.5" fill="#a8a49b" class="mono">darkgrade camera set-iso</text>
+  <g stroke="#7b7870" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <path d="M281 94 V150"/><path d="M565 94 V150"/><path d="M848 94 V150"/>
+  </g>
+  <g stroke="#f5cd8a" stroke-width="1.2" fill="none" stroke-dasharray="3 4" marker-end="url(#arrowGold)">
+    <path d="M413 62 H431"/>
+  </g>
+
+  <!-- Camera -->
+  <rect x="150" y="152" width="830" height="96" rx="14" fill="rgba(245,205,138,0.10)" stroke="#f5cd8a"/>
+  <text x="565" y="186" text-anchor="middle" font-size="19" font-weight="600" class="mono">Camera</text>
+  <text x="565" y="210" text-anchor="middle" font-size="13.5">27 operations · typed get/set for 29 settings · events</text>
+  <text x="565" y="231" text-anchor="middle" font-size="12.5" fill="#a8a49b">one queue · checks support first · writes once · confirms by reading back · three error types</text>
+
+  <!-- Generated operation list -->
+  <rect x="150" y="268" width="330" height="46" rx="10" fill="none" stroke="#f5cd8a" stroke-dasharray="6 5"/>
+  <text x="315" y="289" text-anchor="middle" font-size="13.5" font-weight="600">Operation list, generated at build time</text>
+  <text x="315" y="306" text-anchor="middle" font-size="12" fill="#a8a49b">from Camera's types and doc comments</text>
+  <g stroke="#f5cd8a" stroke-width="1.3" fill="none" stroke-dasharray="4 4">
+    <path d="M480 291 H992 V12 H565 V26" marker-end="url(#arrowGold)"/>
+    <path d="M848 12 V26" marker-end="url(#arrowGold)"/>
+    <path d="M315 250 V266"/>
+  </g>
+
+  <!-- Contract -->
+  <path d="M565 248 V330" stroke="#7b7870" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <rect x="340" y="332" width="450" height="50" rx="10" fill="#18181b" stroke="#4a4a50"/>
+  <text x="565" y="355" text-anchor="middle" font-size="15" font-weight="600">Driver contract</text>
+  <text x="565" y="372" text-anchor="middle" font-size="12" fill="#a8a49b">types only: what a driver can implement, each part optional</text>
+
+  <!-- Brand columns -->
+  <g>
+    <rect x="150" y="404" width="150" height="212" rx="14" fill="rgba(245,205,138,0.04)" stroke="#2a2a2e"/>
+    <rect x="320" y="404" width="150" height="212" rx="14" fill="rgba(255,255,255,0.015)" stroke="#2a2a2e"/>
+    <rect x="490" y="404" width="150" height="212" rx="14" fill="rgba(255,255,255,0.015)" stroke="#2a2a2e"/>
+    <rect x="660" y="404" width="150" height="212" rx="14" fill="rgba(255,255,255,0.015)" stroke="#2a2a2e"/>
+    <rect x="830" y="404" width="150" height="212" rx="14" fill="rgba(255,255,255,0.015)" stroke="#2a2a2e" stroke-dasharray="5 4"/>
+    <g font-size="11" class="mono" letter-spacing="1.2" text-anchor="middle">
+      <text x="225" y="424" fill="#f5cd8a">GENERIC</text>
+      <text x="395" y="424" fill="#a8a49b">SONY</text>
+      <text x="565" y="424" fill="#a8a49b">CANON</text>
+      <text x="735" y="424" fill="#a8a49b">NIKON</text>
+      <text x="905" y="424" fill="#a8a49b">OTHER BRANDS</text>
+    </g>
+  </g>
+
+  <!-- Contract -> behaviour -->
+  <g stroke="#7b7870" stroke-width="1.3" fill="none" marker-end="url(#arrow)">
+    <path d="M400 382 L250 434"/><path d="M500 382 L405 434"/><path d="M565 382 V434"/><path d="M630 382 L725 434"/><path d="M730 382 L880 434"/>
+  </g>
+
+  <!-- Behaviour row -->
+  <g text-anchor="middle">
+    <rect x="160" y="436" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="225" y="461" font-size="13" font-weight="600" class="mono">GenericCamera</text>
+    <text x="225" y="480" font-size="11" fill="#a8a49b">standard PTP steps</text>
+    <rect x="330" y="436" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="395" y="461" font-size="13" font-weight="600" class="mono">SonyCamera</text>
+    <text x="395" y="480" font-size="11" fill="#a8a49b">extends Generic</text>
+    <rect x="500" y="436" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="565" y="461" font-size="13" font-weight="600" class="mono">CanonCamera</text>
+    <text x="565" y="480" font-size="11" fill="#a8a49b">extends Generic</text>
+    <rect x="670" y="436" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="735" y="461" font-size="13" font-weight="600" class="mono">NikonCamera</text>
+    <text x="735" y="480" font-size="11" fill="#a8a49b">extends Generic</text>
+    <rect x="840" y="436" width="130" height="62" rx="10" fill="none" stroke="#4a4a50" stroke-dasharray="5 4"/>
+    <text x="905" y="461" font-size="12.5" font-weight="600" fill="#a8a49b">uses Generic</text>
+    <text x="905" y="480" font-size="11" fill="#7b7870">no driver of their own</text>
+  </g>
+
+  <!-- Definitions row -->
+  <g text-anchor="middle">
+    <rect x="160" y="512" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="225" y="537" font-size="12.5" font-weight="600">Standard PTP</text>
+    <text x="225" y="556" font-size="11" fill="#a8a49b">operations, properties</text>
+    <rect x="330" y="512" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="395" y="537" font-size="12.5" font-weight="600">Sony definitions</text>
+    <text x="395" y="556" font-size="11" fill="#a8a49b">extend the standard</text>
+    <rect x="500" y="512" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="565" y="537" font-size="12.5" font-weight="600">Canon definitions</text>
+    <text x="565" y="556" font-size="11" fill="#a8a49b">extend the standard</text>
+    <rect x="670" y="512" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="735" y="537" font-size="12.5" font-weight="600">Nikon definitions</text>
+    <text x="735" y="556" font-size="11" fill="#a8a49b">extend the standard</text>
+    <rect x="840" y="512" width="130" height="62" rx="10" fill="#18181b" stroke="#4a4a50"/>
+    <text x="905" y="537" font-size="12" font-weight="600">Fujifilm, Olympus…</text>
+    <text x="905" y="556" font-size="11" fill="#a8a49b">definitions only</text>
+  </g>
+  <g stroke="#4a4a50" stroke-width="1.2" stroke-dasharray="3 3">
+    <path d="M225 498 V512"/><path d="M395 498 V512"/><path d="M565 498 V512"/><path d="M735 498 V512"/><path d="M905 498 V512"/>
+  </g>
+  <g font-size="10.5" class="mono" fill="#7b7870" text-anchor="middle">
+    <text x="225" y="600">vendors/generic/</text>
+    <text x="395" y="600">vendors/sony/</text>
+    <text x="565" y="600">vendors/canon/</text>
+    <text x="735" y="600">vendors/nikon/</text>
+    <text x="905" y="600">vendors/&lt;brand&gt;/</text>
+  </g>
+
+  <!-- /protocol band -->
+  <rect x="150" y="628" width="830" height="30" rx="8" fill="#121214" stroke="#6a6a70" stroke-dasharray="5 5"/>
+  <text x="565" y="648" text-anchor="middle" font-size="12" fill="#a8a49b"><tspan font-weight="600" fill="#eae6dc">/protocol</tspan>  raw access to any brand's definitions and driver · unsupported · for benches and diagnostics</text>
+
+  <!-- Wire -->
+  <g stroke="#7b7870" stroke-width="1.3" fill="none" marker-end="url(#arrow)">
+    <path d="M300 660 V676"/><path d="M440 660 V676"/><path d="M565 660 V676"/><path d="M690 660 V676"/><path d="M830 660 V676"/>
+  </g>
+  <rect x="150" y="678" width="830" height="44" rx="10" fill="#18181b" stroke="#4a4a50"/>
+  <text x="565" y="705" text-anchor="middle" font-size="13.5"><tspan font-weight="600">PTP framing</tspan><tspan fill="#a8a49b">  ·  transactions and sessions  ·  codecs  ·  the same for every brand</tspan></text>
+
+  <!-- Transport -->
+  <g stroke="#7b7870" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <path d="M330 722 L281 746"/><path d="M565 722 V746"/><path d="M800 722 L848 746"/>
+  </g>
+  <rect x="150" y="748" width="263" height="48" rx="12" fill="#18181b" stroke="#4a4a50"/>
+  <text x="281" y="777" text-anchor="middle" font-size="14.5" font-weight="600">USB</text>
+  <rect x="433" y="748" width="264" height="48" rx="12" fill="#18181b" stroke="#4a4a50"/>
+  <text x="565" y="777" text-anchor="middle" font-size="14.5" font-weight="600">PTP/IP over Wi-Fi</text>
+  <rect x="717" y="748" width="263" height="48" rx="12" fill="#18181b" stroke="#4a4a50"/>
+  <text x="848" y="777" text-anchor="middle" font-size="14.5" font-weight="600">Sony SDK bridge</text>
+</svg>
+<div class="legend"><span class="public">public API</span><span class="internal">internal</span><span class="generated">generated at build time</span><span class="unsupported">unsupported, for benches only</span></div>
+</div>
+
+<h2>What each layer is for</h2>
+<table>
+  <thead><tr><th>Layer</th><th>Its one job</th><th>It does not</th></tr></thead>
+  <tr><td>Studio's MCP server</td><td>Serve Slate's generated <code>camera_*</code> tools against the <code>Camera</code> Studio holds, plus only Studio's own tools: view, undo, relative exposure, frame analysis, shooting guidance and vision</td><td>keep a second set of camera tools with different names</td></tr>
+  <tr><td>Studio, MCP, CLI</td><td>Turn a click, a tool call or a command into a <code>Camera</code> call, and show the result</td><td>know any vendor, or re-check what <code>Camera</code> already checks</td></tr>
+  <tr><td>Operation list</td><td>Give MCP and the CLI each operation's name, parameters and summary, generated from <code>Camera</code>'s own code</td><td>get written by hand</td></tr>
+  <tr><td><code>Camera</code></td><td>Be the public API: queue operations, check support first, write once, confirm by reading back, map failures to the three error types</td><td>contain vendor logic</td></tr>
+  <tr><td>Driver contract</td><td>Say, in types, what a driver can implement</td><td>run any code</td></tr>
+  <tr><td>Behaviour (drivers)</td><td>Know which messages to send, in what order, to do an operation on one brand: Sony's half-press, focus, full press; Canon's event polling; Nikon's mode switching. <code>GenericCamera</code> does standard PTP, and each brand extends it</td><td>exist twice: one implementation per operation, per brand</td></tr>
+  <tr><td>Definitions</td><td>Say what each operation, property and event is, as typed data: its code, data type and named values. Standard PTP first, each brand's extensions on top. The typed setting values come from here</td><td>contain behaviour, so benchmarks, decoders, fuzz tests and <code>/protocol</code> can read them without running a driver</td></tr>
+  <tr><td>PTP framing</td><td>Package any message, send it, match it to its reply, one transaction at a time, with the codecs that turn values into bytes</td><td>differ by brand, or know what a "zoom" or a "photo" is</td></tr>
+  <tr><td>Transport</td><td>Move bytes to and from the camera</td><td>know which camera it's talking to</td></tr>
+</table>
+
+<h2>Folders, by brand</h2>
+<p class="sub">Today Sony code lives in three places: definitions in <code>ptp/definitions/vendors/sony/</code>, the driver in <code>camera/sony-camera.ts</code>, and helpers in <code>vendors/sony/</code>. After the pass, everything for one brand lives in one folder.</p>
+<div class="figure" style="padding:18px 22px">
+<pre style="margin:0;border:0;padding:0;background:none"><code>packages/slate/src/
+  camera/              Camera, the driver contract, errors        <span style="color:#7b7870">public API</span>
+  ptp/                 framing, transactions, codecs, standard definitions   <span style="color:#7b7870">generic only</span>
+  vendors/
+    generic/           GenericCamera: standard PTP behaviour
+    sony/              definitions/ + SonyCamera
+    canon/             definitions/ + CanonCamera
+    nikon/             definitions/ + NikonCamera
+    fujifilm/ …        definitions/ only; uses GenericCamera
+  protocol.ts          the unsupported raw-access entry</code></pre>
+</div>
+<p class="sub">This also sets up splitting Slate by vendor later, so an app only loads the brands it uses.</p>
+
+<h2>One call, before and after</h2>
+<p class="sub"><code>camera.startZoom('in', { speed: 'fast' })</code>, file by file.</p>
+<div class="compare">
+  <div>
+    <h3>On the branch today</h3>
+    <span class="count">8 stops · 466 lines for zoom</span>
+    <ol class="stops">
+      <li><span class="what"><code>Camera</code> pulls the method in from a module</span> <span class="n">index.ts</span></li>
+      <li class="gone"><span class="what"><code>operations/zoom.ts</code> forwards it</span> <span class="n">33</span></li>
+      <li><span class="what"><code>requireCapability</code> checks support</span> <span class="n">context.ts</span></li>
+      <li class="gone"><span class="what"><code>capabilities/zoom.ts</code>: <code>instanceof SonyCamera</code></span> <span class="n">14</span></li>
+      <li class="gone"><span class="what"><code>SonyPowerZoom</code>, a second implementation</span> <span class="n">292</span></li>
+      <li class="gone"><span class="what">Sony's original zoom methods, unused</span> <span class="n">62</span></li>
+      <li><span class="what"><code>driver/zoom.ts</code>, types</span> <span class="n">27</span></li>
+      <li class="gone"><span class="what">hand-written table entry</span> <span class="n">38</span></li>
+    </ol>
+  </div>
+  <div>
+    <h3>After consolidation</h3>
+    <span class="count">3 stops · about 130 lines for zoom</span>
+    <ol class="stops">
+      <li><span class="what"><code>Camera.startZoom</code> checks support and queues it</span> <span class="n">~10</span></li>
+      <li><span class="what"><code>SonyCamera.startZoom</code>: the existing code, plus <code>zoomTo</code> and the safety stop</span> <span class="n">~100</span></li>
+      <li><span class="what">its lines in the shared driver contract</span> <span class="n">~5</span></li>
+    </ol>
+    <p class="sub" style="margin:14px 0 6px;font-size:14px">The MCP tool and CLI command are generated, so they add nothing by hand. Canon and Nikon don't implement zoom, so <code>Camera</code> reports it unsupported, with no <code>instanceof</code> anywhere.</p>
+  </div>
+</div>
+
+<h2>What goes away</h2>
+<ul class="gone">
+  <li><b>Per-area <code>Camera</code> modules</b>They only forwarded calls; they existed so eight agents could work in parallel</li>
+  <li><b>Capability modules</b>Vendor <code>instanceof</code> checks moved into new files</li>
+  <li><b>Second implementations</b>Such as <code>power-zoom.ts</code>, written beside the driver's own code</li>
+  <li><b>30 driver methods nothing calls</b>Left behind when the façade methods were deleted</li>
+  <li><b>The hand-written operation table</b>928 lines, replaced by the generated list</li>
+  <li><b>Duplicate logic</b>Three copies of Sony's photo/movie switching, and two settings maps</li>
+</ul>
+
+<h2>Also in this pass</h2>
+<table>
+  <thead><tr><th>Area</th><th>Change</th></tr></thead>
+  <tr><td>Confirmation</td><td>Photos and clips are confirmed from the camera's own events, never by scanning the card. Canon's object-added event gets parsed. Clip ids become <code>listMedia</code> ids</td></tr>
+  <tr><td>Bugs</td><td>Live view stuck after a recording plus a download; the crash after a USB drop; back-to-back Sony photos timing out (diagnosed first)</td></tr>
+  <tr><td>Leftovers</td><td>Remove the stopgap <code>exposureProgram</code>; move raw events and remaining protocol exports to <code>/protocol</code>; type the last plain errors; stop a capabilities read from writing a Sony display setting</td></tr>
+  <tr><td>Studio</td><td>Restore the Focus button keeping your click-to-focus point, and the return to shooting after a card read in the experimental live-view loop</td></tr>
+  <tr><td>One MCP surface</td><td>Studio's MCP server registers Slate's generated camera tools instead of its own (<code>take_photo</code>, <code>set_setting</code>, <code>focus_at</code> … become <code>camera_take_photo</code>, <code>camera_set_iso</code>, <code>camera_set_focus_point</code> …). Its voice assistant and outside AI apps use those. Studio-only tools stay for what the library doesn't do</td></tr>
+  <tr><td>Folders</td><td>Move each brand's definitions, driver and helpers into <code>vendors/&lt;brand&gt;/</code>; <code>ptp/</code> keeps only what every brand shares</td></tr>
+  <tr><td>Budget</td><td>Net lines in Slate's source at or below <code>main</code>, not counting the CLI branch's own lines; the pass fails above that</td></tr>
+  <tr><td>Proof</td><td>Every check passes again, every area's smoke run passes on the a7 V, and Studio launches and works through a click-through</td></tr>
+</table>
+
+<footer>Proposal for the consolidation pass on darkgrade/darkgrade#125. Line counts are from the branch at 5496fa3; the "after" numbers are estimates.</footer>
+</main>
+</body>
+</html>

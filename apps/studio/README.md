@@ -35,6 +35,6 @@ bun install
 bun run studio
 ```
 
-Needs an Apple silicon Mac. Voice needs Python 3.11 (`brew install python@3.11`) and downloads its
+Needs an Apple silicon Mac. Voice downloads its
 speech model, Underdog Bark 3.0 Plus (CC BY-NC 4.0), on first use. `bun run studio:bundle` builds the
 Mac app.

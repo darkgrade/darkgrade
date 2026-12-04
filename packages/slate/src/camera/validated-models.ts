@@ -1,7 +1,7 @@
 /**
  * The single source of truth for which bodies Darkgrade has run on its physical test benches,
  * keyed by the exact DeviceInfo model string. Other bodies are not refused: features are tried
- * and fall back cleanly, and their results are marked `verified: false`.
+ * and fall back cleanly; only the vendor features in `verifiedFeatureModels` say whether they are verified.
  */
 export const validatedCameraModels = ['ILCE-6700', 'ILME-FX2', 'Z6_3', 'Z5_2', 'Canon EOS R6 Mark III', 'Canon EOS R8 Mark II'] as const
 

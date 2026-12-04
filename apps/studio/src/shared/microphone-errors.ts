@@ -12,20 +12,20 @@ export function describeMicrophoneError(error: unknown): MicrophoneProblem | nul
     if (name === 'NotAllowedError' || name === 'SecurityError') {
         return {
             message:
-                "Darkgrade Studio can't use the microphone. Open System Settings → Privacy & Security → Microphone, turn on Darkgrade Studio, then press Start again.",
+                "Darkgrade Studio can't use the microphone. Open System Settings → Privacy & Security → Microphone, turn on Darkgrade Studio, then open Voice again.",
             blockedByMacos: true,
         }
     }
     if (name === 'NotFoundError' || name === 'OverconstrainedError') {
         return {
             message:
-                "Studio can't find a microphone. Some Macs, like the Mac mini, don't have one built in. Plug in a USB microphone or headset, then press Start again.",
+                "Studio can't find a microphone. Some Macs, like the Mac mini, don't have one built in. Plug in a USB microphone or headset, then click Try again.",
             blockedByMacos: false,
         }
     }
     if (name === 'NotReadableError' || name === 'AbortError') {
         return {
-            message: 'The microphone is busy or unavailable. Close other apps that use it, then press Start again.',
+            message: 'The microphone is busy or unavailable. Close other apps that use it, then click Try again.',
             blockedByMacos: false,
         }
     }

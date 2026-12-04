@@ -46,7 +46,7 @@ const HEADLINE_BEFORE_HIGHLIGHT = 'Shoot more. Edit '
 const HEADLINE_HIGHLIGHT = 'less.'
 /** On a card the headline is on two lines, as it is on the home page. */
 const CARD_HEADLINE = { firstLine: 'Shoot more.', secondLineBeforeHighlight: 'Edit ' }
-const TAGLINE = 'Camera control for Sony, Canon and Nikon'
+const TAGLINE = 'Local-first AI for creative professionals'
 const SITE_ADDRESS = 'darkgrade.com'
 
 /* Type sizes in "design units": the headline is 100, everything else is

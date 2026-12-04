@@ -6,7 +6,7 @@ import { DOCS, LINKS, NPM_INSTALL } from '@/app/components/site-links'
 export { CLI, DOCS, LINKS, MCP, NPM_INSTALL, PRODUCTS, SLATE, STUDIO }
 
 export const HERO = {
-    eyebrow: 'Camera control for Sony, Canon and Nikon',
+    eyebrow: 'Local-first AI for creative professionals',
     headline: ['Shoot more.', 'Edit less.'],
     lede: 'Darkgrade runs your Sony, Canon or Nikon camera from your Mac: settings, focus, photos, live view, video and the files on the card. Soon it returns a first cut, on your own machine. You stay the director.',
     /** The button that plays the page through from its start. */

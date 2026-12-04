@@ -148,7 +148,8 @@ function CameraDetails({ cameraState }: { cameraState: CameraState }): React.JSX
                     ['Live view', cameraState.liveView ? 'On' : 'Paused'],
                     ['Recording', cameraState.recordingState === 'recording' ? 'Yes'
                         : cameraState.recordingState === 'idle' ? 'No'
-                        : cameraState.recordingState === 'unknown' ? 'Unconfirmed' : cameraState.recordingState],
+                        : cameraState.recordingState === 'unknown' ? 'Unconfirmed'
+                        : cameraState.recordingState === 'starting' ? 'Starting' : 'Stopping'],
                 ]}
             />
         </div>

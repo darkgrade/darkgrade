@@ -77,7 +77,8 @@ export function benchmarkSummary(
         `${result.passed ? 'Benchmark complete' : `Benchmark ${result.profile.status}`}: ${
             identity ? `${identity.manufacturer} ${identity.model}, firmware ${identity.firmware}` : describeDevice(device)
         }`,
-        `  Properties read: ${properties.filter(check => check.passed).length}/${properties.length}`,
+        // A Sony is read as one inventory, with no check per property: no count to show.
+        ...(properties.length ? [`  Properties read: ${properties.filter(check => check.passed).length}/${properties.length}`] : []),
         `  Photo:           ${outcome('photo-transfer', !result.checks.some(item => item.name === 'photo-transfer'))}`,
         `  Live view:       ${outcome('live-transfer', !result.checks.some(item => item.name === 'live-transfer'))}`,
         ...(failed.length ? [`  Failed checks:   ${failed.map(check => check.name).join(', ')}`] : []),

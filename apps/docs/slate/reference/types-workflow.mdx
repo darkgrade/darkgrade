@@ -1040,7 +1040,7 @@ The ObjectHandle of the folder it is in; `0` at the top of the card.
 
 <ResponseField name="associationType" type="number">
 
-For a folder, the kind of association; `0` for a file.
+`0` for a file. For a folder: `1` generic folder, `2` album, `3` time sequence, `4` horizontal panorama, `5` vertical panorama, `6` 2D panorama, `7` ancillary data.
 
 </ResponseField>
 
@@ -1064,13 +1064,13 @@ The file name on the card.
 
 <ResponseField name="captureDate" type="string">
 
-When it was captured, as a PTP date-time string in the camera's local time.
+`YYYYMMDDThhmmss`, optionally followed by tenths of a second (`.s`) and a time zone (`Z` or `+hhmm`/`-hhmm`); the camera's local time when no zone is given.
 
 </ResponseField>
 
 <ResponseField name="modificationDate" type="string">
 
-When it was last changed, in the same form.
+In the same form as `captureDate`.
 
 </ResponseField>
 
@@ -1331,7 +1331,7 @@ After a timeout or framing violation on a USB transport, automatically send the 
 
 <ResponseField name="recoverTransport?" type="(failure: PTPErrorContext) => Promise<void>">
 
-Caller-owned recovery that replaces the automatic USB reset, for example to honor recording/lease guards. It must settle outstanding transport I/O before resolving and must not call this camera's queued methods. Failed or pending recovery blocks further commands; use an explicit disconnect/connect to establish a new transport instead.
+Caller-owned recovery that replaces the automatic USB reset, for example to honor recording/lease guards. It must settle outstanding transport I/O before resolving and must not call this camera's queued methods. Failed or pending recovery blocks further commands; use an explicit disconnect/connect to establish a new transport instead. The session is not reopened after the callback resolves: if the recovery ended it, call disconnect() and connect().
 
 </ResponseField>
 

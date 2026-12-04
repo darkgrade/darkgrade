@@ -151,7 +151,7 @@ function benchmarkHarness(
         checks: [
             { name: 'identity', passed: true, durationMilliseconds: 1 },
             { name: 'property-0x5001', passed: true, durationMilliseconds: 1 },
-            { name: 'property-0xd001', passed: false, durationMilliseconds: 1, error: 'operation-failed' },
+            { name: 'property-0xd001', passed, durationMilliseconds: 1, ...(!passed && { error: 'operation-failed' }) },
             { name: 'photo-transfer', passed, durationMilliseconds: 1, ...(!passed && { error: 'operation-failed' }) },
             { name: 'live-transfer', passed: true, durationMilliseconds: 1 },
         ],
@@ -194,7 +194,7 @@ describe('benchmark command', () => {
         expect(run.created).toEqual([fujifilm])
         expect(run.options[0]).toMatchObject({ photo: true, liveView: true })
         expect(run.printed[0]).toContain('FUJIFILM X100VI, firmware 1.10')
-        expect(run.printed[0]).toContain('Properties read: 1/2')
+        expect(run.printed[0]).toContain('Properties read: 2/2')
         expect(run.printed[0]).toContain('Photo:           ok')
         expect(run.printed[0]).toContain('/home/me/.darkgrade/profiles/id.json')
         expect(run.printed[0]).toContain('Telemetry:       uploaded')

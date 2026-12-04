@@ -255,7 +255,7 @@ export type VideoFormat = Exclude<CodecValue<'videoFormat'>, CanonMovieFormat | 
 export type VideoQuality = CodecValue<'videoQuality'>
 /** A frame rate: `24p`, `23.98p`, `60p`, `50i`. */
 export type FrameRate = CodecValue<'frameRate'>
-/** Movie sound, Canon only for now: `On`, `Off` or `On (manual level)`. */
+/** Movie sound: `On`, `Off` or `On (manual level)`. */
 export type AudioRecording = CodecValue<'audioRecording'>
 
 /**

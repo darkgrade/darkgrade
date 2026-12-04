@@ -27,7 +27,8 @@ export interface TransactionPolicy {
      * Caller-owned recovery that replaces the automatic USB reset, for example to honor
      * recording/lease guards. It must settle outstanding transport I/O before resolving and must
      * not call this camera's queued methods. Failed or pending recovery blocks further commands;
-     * use an explicit disconnect/connect to establish a new transport instead.
+     * use an explicit disconnect/connect to establish a new transport instead. The session is not
+     * reopened after the callback resolves: if the recovery ended it, call disconnect() and connect().
      */
     recoverTransport?: (failure: PTPErrorContext) => Promise<void>
 }

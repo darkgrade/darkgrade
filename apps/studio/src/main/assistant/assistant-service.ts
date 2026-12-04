@@ -123,8 +123,11 @@ const SPOKEN_ZOOM_MS = 500
 /** A short reply for a direct action, written from its result rather than by the model. */
 function describeResult(tool: string, data: Record<string, unknown>): string {
     switch (tool) {
-        case 'camera_set_control':
-            return `${CAMERA_CONTROL_LABELS[data.id as keyof typeof CAMERA_CONTROL_LABELS] ?? data.id}: ${data.value}`
+        case 'camera_set_control': {
+            const label = String(CAMERA_CONTROL_LABELS[data.id as keyof typeof CAMERA_CONTROL_LABELS] ?? data.id)
+            // Slate's value can carry the name already ("ISO 800").
+            return String(data.value).startsWith(label) ? String(data.value) : `${label}: ${data.value}`
+        }
         case 'adjust_exposure':
             return `${data.changed} ${data.from} → ${data.to}`
         case 'adjust_color_temperature': {

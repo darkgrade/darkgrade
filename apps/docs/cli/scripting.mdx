@@ -113,7 +113,7 @@ done
 - Each speed must be one your camera offers right now. List them with `darkgrade camera get-capabilities --json | jq '.controls.shutterSpeed.allowedValues'`.
 - Set a fixed ISO first, such as `darkgrade camera set-iso 'ISO 100'`. With ISO on `Auto` the camera makes up the difference and the frames come out alike.
 - Use a tripod and focus once before you start, so the frames line up.
-- In a mode where the camera sets the exposure, [`set-exposure-compensation`](/functionality/exposure#exposure-compensation) brackets the same way with `0.0`, `+1.0` and `+2.0`. A negative value cannot be passed from the CLI today ([why](/cli#limits-to-know)).
+- In a mode where the camera sets the exposure, [`set-exposure-compensation`](/functionality/exposure#exposure-compensation) brackets the same way with `-1.0`, `0.0` and `+1.0`.
 - The camera's own bracket is a [drive mode](/functionality/photos#drive-mode), such as `Single bracket 1.0 EV 3 frames`, where the camera offers one. This recipe does not use it: it changes the shutter speed itself, so each frame is one `take-photo`.
 
 ## Set up a shoot in one go

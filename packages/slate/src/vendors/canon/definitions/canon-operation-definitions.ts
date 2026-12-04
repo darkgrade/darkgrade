@@ -43,35 +43,30 @@ export const CanonSetRemoteMode = command(0x9114, 'CanonSetRemoteMode', 'Set Rem
         { value: 0x00000000, name: 'DISABLE', description: 'Disable Remote Mode' },
         // https://github.com/gphoto/libgphoto2/issues/1028#issuecomment-2382684065
         // https://github.com/user-attachments/files/17187948/remote-capture.txt
+        // Source: gphoto/libgphoto2#1028; attachment uploader Marcus Meissner (msmeissn), issue reporter karlkopf.
         {
             value: 0x00000002,
             name: 'MODE_0x02',
             description:
                 'Remote mode 2 acknowledged in an EOS R5 Mark II public PTP export. ' +
-                'Meaning and firmware not established; not a Photo-mode override. ' +
-                'Source: gphoto/libgphoto2#1028, issuecomment-2382684065; ' +
-                'attachment uploader Marcus Meissner (msmeissn), issue reporter karlkopf.',
+                'Meaning and firmware not established; not a Photo-mode override.',
         },
+        // Accepted on the darkgrade test bench (test-bench@2db7a28 canon-menu-ptp-investigation.md).
         {
             value: 0x00000005,
             name: 'MODE_0x05',
-            description:
-                'Remote mode 5, accepted by the EOS R6 Mark III (fw 1.0.1) on the darkgrade test bench ' +
-                '(test-bench@2db7a28 canon-menu-ptp-investigation.md). Meaning not documented.',
+            description: 'Remote mode 5, accepted by the EOS R6 Mark III (fw 1.0.1). Meaning not documented.',
         },
+        // 0x11 and 0x15: libgphoto2 camlibs/ptp2/config.c camera_prepare_canon_eos_capture @02d92fe.
         {
             value: 0x00000011,
             name: 'MODE_0x11',
-            description:
-                'Remote mode libgphoto2 sends to some PowerShot SX/G5 X bodies (camlibs/ptp2/config.c ' +
-                'camera_prepare_canon_eos_capture @02d92fe). Not hardware-verified in darkgrade.',
+            description: 'Remote mode sent to some PowerShot SX/G5 X bodies. Not verified on a camera.',
         },
         {
             value: 0x00000015,
             name: 'MODE_0x15',
-            description:
-                'Remote mode libgphoto2 sends by default to EOS M and newer PowerShot SX bodies ' +
-                '(camlibs/ptp2/config.c camera_prepare_canon_eos_capture @02d92fe). Not hardware-verified.',
+            description: 'Remote mode sent by default to EOS M and newer PowerShot SX bodies. Not verified on a camera.',
         },
     ]),
 ], [])

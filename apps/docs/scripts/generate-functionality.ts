@@ -124,9 +124,6 @@ const settings: Record<ControlId, SettingExample> = {
         ask: "What's exposure compensation at?",
         common: ['+0.7', '0.0', '-1.0'],
         explain: 'A signed number of [stops](/overview/glossary#stop) with one decimal',
-        notes: [
-            'The CLI reads a value that starts with `-` as a flag, so a negative value cannot be set from the CLI today. Use MCP or Slate for those.',
-        ],
     },
     meteringMode: {
         what: 'Which part of the frame the camera measures light from.',

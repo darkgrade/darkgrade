@@ -75,7 +75,8 @@ function parseCommandArguments(path: readonly CommandDefinition[], words: readon
     const positionals: string[] = []
     for (let index = 0; index < words.length; index++) {
         const word = words[index]
-        if (!word.startsWith('-') || word === '-') {
+        // A negative number (`-1.0`) is a value, never a flag: no flag starts with a digit.
+        if (!word.startsWith('-') || word === '-' || /^-\.?\d/.test(word)) {
             positionals.push(word)
             continue
         }

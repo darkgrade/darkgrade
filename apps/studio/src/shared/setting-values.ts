@@ -35,7 +35,7 @@ const VALUE_SYNONYMS: [RegExp, RegExp][] = [
     [/^(photo|still|stills|picture)( mode)?$/i, /^photo$/],
 ]
 
-/** Finds the camera's own spelling of a requested value: "f/8" → "F8.0", "800" → "ISO 800", "manual" → "MF"; null when it offers no such value. */
+/** Finds the camera's own spelling of a requested value: "f8" → "f/8", "800" → "ISO 800", "manual" → "MF"; null when it offers no such value. */
 export function matchOption(name: SettingName, requested: string, options: string[]): string | null {
     const synonym = VALUE_SYNONYMS.find(([word]) => word.test(requested.trim()))
     const viaSynonym = synonym && options.find(option => synonym[1].test(option))

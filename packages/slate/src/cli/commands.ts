@@ -174,7 +174,7 @@ const commandHelp: Partial<Record<string, Pick<CommandDefinition, 'description' 
         description:
             'Zooms like holding the zoom rocker and stays in the foreground until Ctrl-C or --duration, then stops ' +
             'the zoom. The camera stops by itself after 10 seconds.',
-        examples: ['darkgrade camera start-zoom in --speed slow --duration 2s'],
+        examples: ['darkgrade camera start-zoom in slow --duration 2s'],
     },
     startRecording: {
         description:
@@ -278,11 +278,12 @@ const cameraCommands: CommandDefinition = {
 
 export const rootCommand: CommandDefinition = {
     name: programName,
-    summary: 'Camera diagnostics and telemetry preferences',
+    summary: 'Run a camera from the terminal',
     description:
-        'Check that a camera is connected the way Darkgrade needs, benchmark what it supports, ' +
+        'Run a Sony, Canon or Nikon camera over USB: settings, focus, photos, live view, video and card files. ' +
+        'Also check that a camera is connected the way Darkgrade needs, benchmark what it supports, ' +
         'and decide whether its diagnostics are shared.',
-    examples: ['darkgrade doctor', 'darkgrade cameras', 'darkgrade telemetry benchmark', 'darkgrade telemetry status'],
+    examples: ['darkgrade doctor', 'darkgrade camera take-photo', 'darkgrade camera set-iso "ISO 800"', 'darkgrade telemetry benchmark'],
     commands: [
         {
             name: 'cameras',
