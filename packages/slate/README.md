@@ -260,9 +260,8 @@ bun run --cwd packages/slate test          # unit tests; never opens a camera
 bun run --cwd packages/slate test:package  # packed ESM/CommonJS, strict types, README and docs examples
 ```
 
-Read the repository's [`AGENTS.md`](https://github.com/darkgrade/darkgrade/blob/main/AGENTS.md) and
-[this package's](https://github.com/darkgrade/darkgrade/blob/main/packages/slate/AGENTS.md) first:
-they hold the rules for the public API, drivers and tests, and how to capture protocol traces for a
+Read the repository's [`AGENTS.md`](https://github.com/darkgrade/darkgrade/blob/main/AGENTS.md) first:
+it holds the rules for the public API, drivers and tests, and how to capture protocol traces for a
 new camera.
 
 ## License

@@ -6,7 +6,7 @@ import { canonMovieRecordFromWire } from '@vendors/canon/datasets/canon-movie-re
 import { describe, expect, it } from 'vitest'
 
 /*
- * call inputs of the new parity controls. The rule (telemetry AGENTS.md, "Public API calls"):
+ * call inputs of the new parity controls. The rule (AGENTS.md, "What clients record"):
  * a call keeps the values of listed choices and setting values. These drive the real wrapper
  * (`instrumentCameraOperations`) with the real generated operation table on a stand-in prototype.
  */

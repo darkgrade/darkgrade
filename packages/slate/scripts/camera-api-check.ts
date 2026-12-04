@@ -1,7 +1,7 @@
 /**
  * Calls every public Camera method once on every attached camera, in parallel, through the library only.
  * Usage: bun run --cwd packages/slate camera:api-check [-- --only sony|canon|nikon]
- * Rules: "Tests and the attached camera" in packages/slate/AGENTS.md
+ * Rules: "Tests and real cameras" in AGENTS.md
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { isNumericControl, type CameraCapabilities, type CameraControlState } from '@camera/controls'

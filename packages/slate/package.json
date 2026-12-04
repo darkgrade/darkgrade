@@ -89,7 +89,8 @@
         "access": "public"
     },
     "files": [
-        "dist"
+        "dist",
+        "tsconfig.base.json"
     ],
     "scripts": {
         "build": "vite build && tsc -p telemetry/tsconfig.json",
