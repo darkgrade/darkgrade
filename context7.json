@@ -21,9 +21,6 @@
     ],
     "excludeFiles": [
         "AGENTS.md",
-        "CLAUDE.md",
-        "GEMINI.md",
-        "SECURITY_REVIEW.md",
         "CHANGELOG.md",
         "LICENSE.md",
         "CODE_OF_CONDUCT.md"

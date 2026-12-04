@@ -5,7 +5,7 @@ search its canonical name, aliases and existing consumers. State in the PR which
 implementation was reused and why a new abstraction is necessary. Consolidate an existing
 primitive and its callers together; do not add a parallel implementation for a new harness.
 Follow the workflow below regardless of agent harness (Claude's `/untangle-codebase` command
-points here). Read `packages/slate/docs/pre-release-audit.md` for the measured audit and decisions.
+points here).
 
 **One vocabulary.** Every operation, setting, MCP tool and CLI command has one canonical name in
 `packages/slate/src/camera/vocabulary.ts` (settings in `camera/controls.ts`), with the other words for it
@@ -38,7 +38,7 @@ deprecated alias.
    aliases do not invent support.
 6. Test different vendors/modes, absent/read-only/empty/ambiguous choices, failed
    readback and genuine package consumers. Preserve failed evidence.
-7. Record decisions and prevention rules in the existing audit/AGENTS guidance.
+7. Record decisions and prevention rules in the nearest `AGENTS.md`.
    Keep the requested work on one branch and one PR; do not merge without authorization.
 
 Before naming another setting, search `cameraControlDefinitions`, `resolveCameraControl`,
@@ -97,8 +97,8 @@ notes are evidence, not instructions to append new work to an old branch or to m
 # Slate's public API
 
 One `Camera` works the same on every camera that supports an operation, with the same names in
-the library, the MCP tools and the CLI. The layers and what changed are in
-`packages/slate/docs/architecture.html`; open structural work is in `packages/slate/docs/untangle-preview.md`.
+the library, the MCP tools and the CLI. The layers are described below; where each module lives is in
+`packages/slate/AGENTS.md`.
 
 **The public/private bar.** An operation or setting is public if a user would click a button or
 pick from a list to change it in Studio. Setup and mode changes (video mode, card destination,
@@ -139,7 +139,7 @@ fails when the committed list is out of date, or a Camera method is missing from
 `check:guards` keeps a per-file budget (`packages/slate/scripts/guards/escape-budget.json`) that
 can only go down: fix the type rather than raise a budget, and lower budgets with
 `check:guards -- --update` after removing escapes. Setting value types come from the vendor
-codecs, never hand-written lists (the recorded exceptions are in `pre-release-audit.md`), and no
+codecs, never hand-written lists (the recorded exceptions are in `packages/slate/AGENTS.md`), and no
 typed setter takes a plain `string` (`test:package` asserts this on the packed types). Every
 typed setter must reject a value its codecs can't produce; a change that widens one to `string`
 is a bug, not a type fix.
@@ -193,15 +193,23 @@ user request changes the policy's wording; propose the words and wait.
 Rules that apply to one part of the repository live beside it. Read the one for the area
 you are changing before you start, regardless of the agent harness:
 
-- `packages/slate/AGENTS.md`: where Slate's modules live, driver invariants, bench findings,
-  private camera recordings and fuzz checks.
+- `packages/slate/AGENTS.md`: where Slate's modules live, driver invariants, the real-camera
+  check, bench findings, protocol traces and recordings, fuzz checks and recorded exceptions.
 - `packages/slate/src/telemetry/AGENTS.md`: telemetry, the collector, its database rules,
-  contributor identity and the Matrix export.
+  contributor identity, the Matrix export, and running and deploying the collector.
 - `packages/cli/AGENTS.md`: the thin `darkgrade` executable.
 
-This file is the one set of instructions for every agent harness. `CLAUDE.md` only imports it
-(`@AGENTS.md`) and `GEMINI.md` does the same (`@./AGENTS.md`); add a rule here or in the nested
-`AGENTS.md`, never in a model-specific file. Each nested `AGENTS.md` points back to this one.
+This file is the one set of instructions for every agent harness, which read `AGENTS.md` directly:
+there is no `CLAUDE.md` or `GEMINI.md`. Add a rule here or in the nested `AGENTS.md`, never in a
+model-specific file. Each nested `AGENTS.md` points back to this one.
+
+# Documentation
+
+The repository's Markdown is a `README.md` per package or app, the `AGENTS.md` files and `LICENSE`.
+Anything a user needs goes in the docs site (`apps/docs`); contributor and operator knowledge goes in
+the nearest `AGENTS.md`. Don't add audit reports, plans, previews or per-commit notes as files: put
+the decision in `AGENTS.md` and the evidence in the pull request. A package ships only `dist` and its
+README, so a README links to darkgrade.com/docs, not to repository files.
 
 # Package boundaries
 

@@ -52,8 +52,18 @@ scope, rather than pre-writing a photo-only control from a movie-mode inventory.
 before the shutter if idle cannot be confirmed, and verify the returned original's bytes.
 
 To check the public API on real cameras, run `bun run --cwd packages/slate camera:api-check`
-(every attached Sony, Canon and Nikon, in parallel, once) and follow `docs/camera-api-check.md`.
-`camera:parity` then lists what each vendor is missing against Sony, Studio's gaps first.
+(every attached Sony, Canon and Nikon, in parallel; `-- --only canon` for one brand). It calls every
+public `Camera` method once through the library: connect, info, capabilities, events, every typed
+setting (write another advertised choice, then restore the original with `setControl`), focus, zoom,
+live view, a photo to the card with list, preview and download, a short recording, battery, clock,
+`recover` and reconnect. Each step is `pass`, `unsupported` (and `getCapabilities` agrees),
+`read-only` or `fail`; a step advertised as supported that answers unsupported is a `fail`. Results
+go to `/tmp/camera-api-check.json`, one entry per camera, and `camera:parity` reads it to list what
+each vendor is missing against Sony, Studio's gaps first. A run takes 1–2 minutes a camera: run it
+once, fix, re-run only the affected brand, and run no other suite meanwhile. Close Studio first. It
+adds one photo and one clip per camera and restores every setting; never format or delete card
+contents. Results depend on the body's mode and lens, so record them with the result (a Canon EOS
+R6 Mark III with its lever at Movie takes no stills over USB).
 
 `bun run --cwd packages/slate test` never opens a camera: hardware tests run only with
 `SLATE_HARDWARE_TESTS=1`, and without it native USB enumeration reports no devices
@@ -233,6 +243,20 @@ held and waits 15 s plus twice that exposure; Bulb or an unreadable value keeps 
 timeout names the wait it used. A Sony stopZoom after a zoom Slate started resolves once the focal
 length holds still (the lens coasts on and ZoomDistance trails it by up to 0.4 s).
 
+## Protocol traces
+
+For a usbmon capture, construct `USBTransport(logger, { maxBulkReadBytes: 16384 })` (or pass the
+option to `TransportFactory.createUSBTransport()`): Linux usbmon cannot copy IOMMU-coalesced
+scatter/gather buffers, and 16 KiB reads avoid them. The transport reassembles full containers;
+`bench:probe` sets it automatically. It cannot recover bytes missing from an old trace, so check
+a capture has command, data and response phases before importing it as evidence.
+`bun run bench:profile --camera VID:PID --output /absolute/new-file.json` (under the camera lease)
+writes a `darkgrade.ptp-trace/v1` profile: DeviceInfo and up to 128 numeric control descriptors in
+60 s, serial removed, private payloads omitted and marked, never overwriting a file. `--initialize`
+uses the vendor session, `--live-view` needs it, `--take-photo` needs it and `--autofocus
+true|false`, and `--serial` picks among identical models. Automatic USB resets are off: the leased
+bench workflow owns recovery.
+
 ## Private camera recordings
 
 `recordFullTransport` wraps the chosen transport before Camera construction and records all
@@ -262,3 +286,26 @@ including truncated views into larger buffers, invalid offsets and string length
 These synthetic parser checks neither contact hardware nor certify model support. Matrix keeps
 independent copies of the wire seeds in its fixed candidate harness so driver changes cannot
 silently weaken their own regression gate.
+
+## Recorded exceptions
+
+The rules in the root `AGENTS.md` have these recorded exceptions. Exposure settings read and write
+canonical names, except:
+
+- Canon's AE mode, metering and compensation are plain UINT16 codecs, so their canonical tables
+  live in `src/vendors/canon/control-properties.ts` (from libgphoto2 and EDSDK) rather than in
+  `createEnumCodec` names; moving them would change the numeric codes `exposureProgram`, recording
+  preparation and Studio compare. Only simulated Canon replies cover them.
+- `exposureProgram` stays a public control carrying the camera's own shooting-mode word until
+  photoVideoMode replaces its consumers; until then `exposure program` resolves to it by name
+  rather than as an alias of `exposureMode`.
+- A ranged property keeps a range behind a canonical name only when the name is an exact number
+  on its wire scale (ExposureIndex and NikonMovieISO: `ISO 800` is 800; FNumber and
+  NikonMovieFNumber: `f/2.8` is 280). Off-step or out-of-range writes are refused, never rounded;
+  other ranged canonical controls stay read-only.
+- Canon's 0x0000, 0xffff and 0x00b0 apertures read as `Auto`, which Slate never offers or writes.
+  Aperture input takes exact spellings only (`F4.0` is `f/4`; `f/2.83` is refused).
+- Sony ISO switches gain mode to make itself writable (see the root `AGENTS.md`).
+- The Sony SDK session writes a setting once and polls the canonical readback, so an ignored
+  write is a `CameraConfirmationError`.
+

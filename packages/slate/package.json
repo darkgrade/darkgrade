@@ -101,14 +101,7 @@
         }
     },
     "publishConfig": { "tag": "alpha", "access": "public" },
-    "files": [
-        "dist",
-        "tsconfig.base.json",
-        "docs/contribute.md",
-        "docs/camera-controls.md",
-        "docs/pre-release-audit.md",
-        "telemetry/README.md"
-    ],
+    "files": ["dist"],
     "scripts": {
         "build": "vite build && tsc -p telemetry/tsconfig.json",
         "dev": "vite build --watch",

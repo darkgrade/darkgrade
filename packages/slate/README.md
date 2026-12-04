@@ -188,7 +188,7 @@ The same protocol runs over a network as [PTP/IP](https://darkgrade.com/docs/sla
 Each brand's codes and quirks live in its own driver (`src/vendors/<brand>`) behind one session
 contract, and `Camera` never asks which brand it has. [What is PTP?](https://darkgrade.com/docs/slate/getting_started/what-is-ptp)
 explains the protocol, the [PTP reference](https://darkgrade.com/docs/slate/ptp-reference/property-definitions)
-lists every code Slate knows by vendor, and [Architecture](docs/architecture.html) draws the layers.
+lists every code Slate knows by vendor.
 Experts get raw PTP from `protocolSession(camera)` in the unsupported `@darkgrade/slate/protocol`.
 
 ## Library, MCP tools and CLI
@@ -242,13 +242,13 @@ Use only the Camera API; handle CameraRefusedError and CameraUnsupportedError.
 ## More
 
 - **Multi-camera video takes:** `VideoTake` records on several cameras together and collects
-  verified originals ([video shooting](docs/video-shooting.md)). For one clip, `startRecording()`
+  verified originals ([video takes](https://darkgrade.com/docs/slate/guides/video-takes)). For one clip, `startRecording()`
   and `stopRecording()` are enough.
 - **Telemetry:** Slate shares camera diagnostics by default, under a random installation id, so
   support for new cameras improves. Turn it off with `npx darkgrade telemetry opt-out` or
   `DARKGRADE_CONTRIBUTIONS=0`. The [privacy policy](https://darkgrade.com/privacy) says what is
-  collected; [diagnostics](docs/contribute.md) and [telemetry deployment](telemetry/README.md) cover
-  the client and the collector.
+  collected, and [Telemetry](https://darkgrade.com/docs/slate/guides/telemetry) covers the switches
+  for an application you ship.
 
 ## Contributing
 
@@ -260,11 +260,12 @@ bun run --cwd packages/slate test          # unit tests; never opens a camera
 bun run --cwd packages/slate test:package  # packed ESM/CommonJS, strict types, README and docs examples
 ```
 
-Read the repository's [`AGENTS.md`](../../AGENTS.md) and [this package's](AGENTS.md) first: they hold
-the rules for the public API, drivers and tests. [Protocol recordings](docs/protocol-recordings.md)
-covers capturing traces for a new camera.
+Read the repository's [`AGENTS.md`](https://github.com/darkgrade/darkgrade/blob/main/AGENTS.md) and
+[this package's](https://github.com/darkgrade/darkgrade/blob/main/packages/slate/AGENTS.md) first:
+they hold the rules for the public API, drivers and tests, and how to capture protocol traces for a
+new camera.
 
 ## License
 
-[Fair Core License 1.0, ALv2 future license](../../LICENSE) (`FCL-1.0-ALv2`): each version becomes
+[Fair Core License 1.0, ALv2 future license](https://github.com/darkgrade/darkgrade/blob/main/LICENSE) (`FCL-1.0-ALv2`): each version becomes
 Apache 2.0 two years after it is released.

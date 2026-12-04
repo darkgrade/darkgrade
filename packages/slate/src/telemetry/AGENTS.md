@@ -218,3 +218,68 @@ actual HTTP container. Test the event listener before/after observer replacement
 must not steal a camera's event handler. Run the Matrix export/import contract without
 promoting metadata or mutating the installed Matrix app. No hardware operations are needed
 for ordinary telemetry validation. Keep unrelated dependency symlinks intact.
+
+## Running, deploying and testing the collector
+
+The service is `src/telemetry/server`, built with Slate. Its deployment assets are
+`packages/slate/telemetry/` (Dockerfile, Terraform in `infra/`), not another workspace.
+
+**Locally:** build Slate, run Postgres 17, set `DATABASE_URL` and `TELEMETRY_PUBLIC_URL` (the
+intended HTTPS origin), then `npm run telemetry:start --prefix packages/slate` (port 8080),
+`test:telemetry` (real Postgres tests run when `DATABASE_URL` is set) and `telemetry:smoke`
+(`TELEMETRY_SMOKE_URL`, HTTPS or loopback HTTP; it creates and deletes only its own synthetic
+installation). Build the image from the repository root after Slate:
+`docker build -f packages/slate/telemetry/Dockerfile -t darkgrade-telemetry .`. Production reaches
+Cloud SQL through its authenticated Unix socket; any remote Postgres connection needs
+certificate-verified TLS, and no plaintext Postgres port is ever public.
+
+**Entries:** `/telemetry` (and `/telemetry/application`) is the application client,
+`/telemetry/settings` the Node installation settings, `/telemetry/{batch,schema,protocol}` the
+validators shared with the server; `/contribute/*` are aliases. `/telemetry/server` exports the
+handler, cleanup, Resend confirmation, operator queries and Matrix export, and importing it starts
+nothing. `/telemetry/postgres` is the database adapter and the only user of the optional peer `pg`.
+`telemetry:cleanup`, `telemetry:review RECORD_ID` and `telemetry:export FILE` are the operator commands.
+
+**Limits** (application limits, not DDoS protection): 1,000 registrations a day across the
+service; 16,384 batches a day per installation (`TELEMETRY_DAILY_BATCH_LIMIT`, Terraform
+`daily_batch_limit`, 1–65,536; live view sends about 14 batches a minute); 30 registrations and
+600 uploads a minute globally, 120 per installation; 100 requests a second and 32 concurrent per
+process before parsing; bodies at most 256 KiB, 1,000 entries and 16 camera contexts. Rejections
+carry Retry-After, and withdrawal is never blocked by a spent upload budget. Batches expire after
+90 days; the resident service cleans up and retries withdrawals every minute.
+
+**Email** uses Resend: verify the sender's domain (DKIM records beside, not replacing, its inbound
+mail records), put the key in Terraform `email_api_key` and the sender in `email_from` (locally
+`TELEMETRY_EMAIL_API_KEY` and `TELEMETRY_EMAIL_FROM`, both or neither). Links last 2 hours and work
+once; five requests per installation a day, one minute between resends to one address. To test
+enrollment without touching your own identity, build Slate and the CLI, `export
+DARKGRADE_HOME="$(mktemp -d)"`, then run `node packages/cli/dist/main.js telemetry opt-in`,
+`telemetry login you@example.com` and `telemetry status --email` (`verified: false` until the link
+is opened). A second `login` in the same `DARKGRADE_HOME` shows `pendingEmail` until confirmed.
+Clean up with `telemetry logout`, `telemetry delete`, `unset DARKGRADE_HOME`. Provider acceptance
+does not prove inbox delivery. Outpost **Telemetry → Contributors** looks an address up.
+
+**Operator view:** a random `TELEMETRY_ADMIN_KEY` (32+ characters) enables `/internal`; sign in as
+`outpost` with it over HTTPS. Outpost's Telemetry app and Matrix use `/internal/api`; Matrix pages
+through `/internal/api/matrix/page` (100 records a page) at startup and every five minutes.
+
+**Deploying to GCP:** Terraform in `telemetry/infra` provisions Cloud Run (one resident instance,
+at most two) and single-zone Cloud SQL with backups, deletion protection, encrypted connections,
+uptime checks and CPU/disk alerts (`notification_channels` takes verified channel IDs).
+1. Create a private versioned state bucket and
+   `terraform init -backend-config=bucket=BUCKET -backend-config=prefix=telemetry`.
+2. Supply `project_id`, `region`, `collector_image` pinned by digest, `public_url`, a random
+   `database_password` and a separate random `admin_key` from the deployment environment; never
+   commit tfvars or print a plan with secrets, and restrict the state bucket. If the bootstrap
+   identity cannot act as the runtime identity, set `bootstrap_principal`.
+3. For a new registry, apply `google_artifact_registry_repository.telemetry` first, push a
+   linux/amd64 image, then apply the full plan with its digest. On a first default hostname use
+   `https://pending.invalid`, read `collector_url` and apply again.
+4. Check `/health` (`/healthz` is the internal alias), enrollment, duplicates, opt-out, withdrawal,
+   `/internal` and a backup restore before trusting it with diagnostics.
+
+The manual `telemetry-deploy.yml` workflow deploys over OIDC from `deploy_ref` (main by default),
+with the `telemetry` environment's `TELEMETRY_PROJECT`, `TELEMETRY_REGION`, `TELEMETRY_PUBLIC_URL`,
+`TELEMETRY_WIF_PROVIDER` and `TELEMETRY_DEPLOY_ACCOUNT`. It updates only the web service and
+smoke-tests it; record its image digest in the Terraform inputs so a later apply does not roll it
+back. `DARKGRADE_TELEMETRY_URL` points clients at another collector.
