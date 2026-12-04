@@ -66,8 +66,12 @@ hidden, deprecated alias. An alias never creates support, writable choices or ha
   run `npm@latest`: `prepublishOnly` builds before it type-checks (a fresh checkout has no `dist`),
   and a script that calls npm accepts both npm 11 and npm 12 output (`npm pack --json` became an
   object keyed by package name) and drops the `npm_config_*` settings a parent `npm publish` passes down.
-- **Documentation:** a `README.md` per package or app, this file and `LICENSE`. Anything a user needs
-  goes in the docs site (`apps/docs`); a README links to darkgrade.com/docs, not to repository files.
+- **Documentation:** outside the docs site, the only docs are the root `README.md`, the npm READMEs of
+  `packages/slate` and `packages/cli` (what npmjs.com shows), this file and `LICENSE` (plus the docs'
+  `skill.md` and `.claude/commands/untangle-codebase.md`, which are tools, not docs). A README is short and for users, like
+  the root one: what it is, a quickstart, links to darkgrade.com/docs. Never write contributor notes,
+  flags tables or privacy claims in one; users get the docs site, contributors this file. A README
+  links with absolute URLs (npm cannot resolve repository paths).
   Don't add audit reports, plans, previews or per-commit notes as files, and don't publish size or
   dependency counts without a dated measurement.
 - **Stack:** TypeScript only, Bun to run, Vite to build, Vitest to test, React for UIs. Inside Slate,
@@ -205,6 +209,20 @@ an unplug on both hub halves, re-runs `packages/slate/tests/bench-probe.ts` and 
 camera's Shelly power feed only if needed. Power and USB-reconnect tools need approval in
 `.codex/config.toml`, and a renamed tool's approval moves in the same commit. The same probe runs
 directly as `bun run --cwd packages/slate bench:probe -- --camera 04a9:32f5`.
+
+### Studio
+
+`bun run studio` runs it (Apple silicon only); `bun run studio:bundle` builds the Mac app. Voice
+downloads its speech model, Underdog Bark 3.0 Plus (CC BY-NC 4.0), on first use. The end-to-end walk,
+`bun run --cwd apps/studio e2e` after `bun run --cwd apps/studio build`, runs the built app with
+Playwright's Electron support once per attached camera inside the camera lease. It changes, reads back
+and restores every setting row, and exercises focus, photo, recording, the card browser, the sidebar,
+the Camera menu and Settings › Shortcuts. Each step checks the UI against the camera's value through
+`window.studio`, fails on camera errors in Studio's log, and screenshots to `e2e/results/<VID-PID>/`.
+It leaves two photos and two clips on the card and removes only the download copy it made.
+`DARKGRADE_CAMERA=054c:0e78` walks one body, `DARKGRADE_E2E_VISION=1` adds Depth Pro and SAM 3, and
+`STUDIO_E2E_BACKGROUND=0` runs it in front (the default hides the windows and skips Camera › Voice).
+Quit Studio first: the lease refuses to start while it runs. `typecheck:e2e` type-checks the walk.
 
 ## Driver invariants
 
@@ -438,9 +456,45 @@ Fragment Mono 400). Programmatic cards (the benches, kevinschaich.com) change in
 their output. A change in another repository is a pull request there; list the repositories still to
 update in the darkgrade PR.
 
+**The docs app** (`apps/docs`) reads MDX pages and `docs.json` (settings and navigation, in Mintlify's
+schema). `bun run dev` serves http://localhost:3333/docs; `typecheck`, `test` and `build` are the
+checks. `dev` and `build` write `.dates.json` from git for the sitemap. The assistant needs
+`AWS_BEARER_TOKEN_BEDROCK` in `.env.local`; nothing else does.
+- **Readers:** five products: `overview/` and `functionality/` for everyone, `studio/` for creatives,
+  `ai/` for AI directors (`/docs/mcp` is the docs' own MCP server), `cli/` for hackers and `slate/` for
+  developers. A Studio page never gives a terminal command, environment variable or config file.
+- **A page** is `<folder>/<name>.mdx` with frontmatter `title`, a one-sentence `description` (its search
+  result, `llms.txt` line and meta description), optional `sidebarTitle` and `eyebrow` (For creatives /
+  For AI directors / For hackers / For developers). List it in `docs.json`, or it is missing from the
+  sidebar and `llms.txt`. Link root-relative without `/docs`. Never rename or delete a shipped page:
+  add a redirect. A new top-level folder goes in `outputFileTracingIncludes` in `next.config.ts`.
+  Components are in `components/mdx/index.tsx`; `lower()` in `lib/content.ts` turns each into
+  markdown for the `.md` pages, `llms-full.txt` and search, keeping children and dropping
+  attributes, so a component with text in an attribute needs a case there. Restart the dev server
+  after adding a file. Check a page as HTML, with `.md` on the end and in ⌘K search.
+- **Generated pages**, never edited by hand: `slate/ptp-reference/**` (`bun run generate`, from
+  Slate's PTP and vendor definitions), `functionality/*.mdx` (`bun run generate:functionality`) and
+  `slate/getting_started/camera.mdx` plus `slate/reference/*.mdx`
+  (`bun scripts/generate-slate-reference.ts`); the last two take `--check`. Generators never delete a
+  page whose source is gone.
+- **Hand-written pages** change with the code in the same PR: `studio/` with `apps/studio/src`,
+  `ai/` with `src/runtime/mcp.ts` and Studio's tools, `cli/` with `src/cli`, `slate/` with Slate's
+  source. `test:package` compiles the TypeScript in the quickstart, controls, camera-compatibility
+  and ptp-ip pages. `skill.md` is hand-written: keep its frontmatter (`name`, a double-quoted
+  `description`, `metadata.version`) and update it when an operation, tool, command or page changes.
+- **For agents** it serves `/docs/<page>.md`, `llms.txt`, `llms-full.txt`, `search.json`, sitemap,
+  `skill.md` (and `/.well-known/agent-skills/`) and the MCP server at `/docs/mcp` (search, read and
+  feedback tools). The assistant is Claude Haiku on Bedrock answering only from pages it reads through
+  that server; its instructions are `SYSTEM` in `app/api/assistant/route.ts`, and tests never call the
+  model. Vercel environment: `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, `DOCS_ASSISTANT_MODEL`,
+  `DOCS_ASSISTANT_PER_MINUTE`, `NEXT_PUBLIC_DOCS_SITE_URL`, `DOCS_DIST`; keep a Vercel Firewall rate
+  limit on `/docs/api/assistant`.
+
+**drkgrd.co** (`apps/darkgrade.com/drkgrd.co`) is the short address; it sends visitors to darkgrade.com.
+
 **Docs and crawlers.** darkgrade.com/docs is `apps/docs`, our Next.js app (Vercel project `docs`, from
 `main`, reached through the rewrites in `apps/darkgrade.com/vercel.json`), with its own
-`/docs/robots.txt`, sitemap, `llms.txt` and MCP server (`apps/docs/README.md`). Crawlers read only the
+`/docs/robots.txt`, sitemap, `llms.txt` and MCP server (the docs app, above). Crawlers read only the
 root `robots.txt` (`apps/darkgrade.com/app/robots.txt/route.ts`): keep its Content-Signal equal to the
 docs' and its sitemap list complete. There is no public HTTP API, so no OpenAPI document or API catalog.
 
