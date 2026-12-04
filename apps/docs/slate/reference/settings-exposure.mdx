@@ -1,0 +1,342 @@
+---
+title: "Exposure settings"
+sidebarTitle: "Exposure"
+seoTitle: "Slate camera exposure settings: setIso, setShutterSpeed"
+description: "Slate's exposure settings with each getter, setter and value: shutter speed, ISO, aperture, exposure mode, exposure compensation and metering."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+How bright the picture is: shutter speed, ISO, aperture and the modes around them. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Exposure](/functionality/exposure) shows each at work in Studio, MCP, the CLI and Slate.
+
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+
+| Setting | Id | Getter and setter |
+| --- | --- | --- |
+| [Shutter speed](#shutter-speed) | `shutterSpeed` | [`getShutterSpeed`](#getshutterspeed) [`setShutterSpeed`](#setshutterspeed) |
+| [ISO](#iso) | `iso` | [`getIso`](#getiso) [`setIso`](#setiso) |
+| [Aperture](#aperture) | `aperture` | [`getAperture`](#getaperture) [`setAperture`](#setaperture) |
+| [Exposure mode](#exposure-mode) | `exposureMode` | [`getExposureMode`](#getexposuremode) [`setExposureMode`](#setexposuremode) |
+| [Exposure compensation](#exposure-compensation) | `exposureCompensation` | [`getExposureCompensation`](#getexposurecompensation) [`setExposureCompensation`](#setexposurecompensation) |
+| [Metering](#metering) | `meteringMode` | [`getMeteringMode`](#getmeteringmode) [`setMeteringMode`](#setmeteringmode) |
+
+## Shutter speed
+
+How long the shutter stays open for each picture. Faster freezes motion; slower lets in more light.
+
+A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. Each vendor codec's label (Sony `BULB`, Canon `30`, a standard [ExposureTime](/slate/reference/types-setting-values#exposuretime) tick count) is read through `parseExposureTime` and written back in this form.
+
+| | |
+| --- | --- |
+| Id | `shutterSpeed`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.shutterSpeed` |
+| Value type | [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) |
+| How to use it | [Exposure: Shutter speed](/functionality/exposure#shutter-speed) |
+| `setControl` also takes | An `ExposureTime` object, or text `parseExposureTime` reads: `1/250`, `0.5"`, `0.5 s`, `180°`, `180 deg`, `bulb`, `time`, `flash sync`, `auto`. It must equal a value the camera offers, never a nearby one. Converting between an angle and a duration needs `context.framesPerSecond`. |
+| Search words | *shutter speed*, *shutter angle*, *shutterAngle*, *exposureTime*, *exposure time* |
+
+**Values** Patterns `<number>/<number>` `<number>"` `<number>°`, and 4 named values. A camera offers only some of them: `getCapabilities().controls.shutterSpeed.allowedValues` lists which, right now.
+
+`Bulb` `Time` `Flash sync` `Auto`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`ExposureTime`](/slate/ptp-reference/property-definitions#exposuretime-0x500d) (`0x500d`) |
+| Canon | [`CanonShutterSpeed`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshutterspeed-0xd102) (`0xd102`) |
+| Nikon | [`NikonPhotoShutterSpeed`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonphotoshutterspeed-0xd100) (`0xd100`), [`NikonMovieShutterSpeed`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieshutterspeed-0xd1a8) (`0xd1a8`) |
+| Sony | [`ShutterSpeed`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterspeed-0xd20d) (`0xd20d`) |
+
+</Accordion>
+
+### getShutterSpeed
+
+`getShutterSpeed(): Promise<ShutterSpeed>` · MCP `camera_get_shutter_speed` · CLI `darkgrade camera get-shutter-speed`
+
+### setShutterSpeed
+
+MCP `camera_set_shutter_speed` · CLI `darkgrade camera set-shutter-speed`
+
+```typescript
+setShutterSpeed(
+    value: ShutterSpeed | ExposureTime,
+    context?: ExposureContext,
+): Promise<ShutterSpeed>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## ISO
+
+The sensor's sensitivity. Higher is brighter in low light, with more noise.
+
+An ISO sensitivity: `ISO 800`, `Auto`, and the Sony labels that are distinct settings rather than spellings (an extended sensitivity, the Multi Frame NR sensitivities). Auto/manual on a Sony body with a separate gain switch is the recorded exception: Slate flips that switch inside the write.
+
+| | |
+| --- | --- |
+| Id | `iso`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.iso` |
+| Value type | [`Iso`](/slate/reference/types-setting-values#iso) |
+| How to use it | [Exposure: ISO](/functionality/exposure#iso) |
+| `setControl` also takes | `800` or `iso 800` for `ISO 800`; `auto` in any case. |
+| Search words | *sensitivity*, *exposure index*, *gain*, *EI* |
+
+**Values** Patterns `ISO <number>` `ISO <number> (extended)` `Multi Frame NR ISO <number>` `Multi Frame NR High ISO <number>`, and 1 named value. A camera offers only some of them: `getCapabilities().controls.iso.allowedValues` lists which, right now.
+
+`Auto`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`ExposureIndex`](/slate/ptp-reference/property-definitions#exposureindex-0x500f) (`0x500f`) |
+| Canon | [`CanonIso`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoniso-0xd103) (`0xd103`) |
+| Nikon | [`NikonMovieISO`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieiso-0xd1aa) (`0xd1aa`) |
+| Sony | [`Iso`](/slate/ptp-reference/vendors/sony/sony-property-definitions#iso-0xd21e) (`0xd21e`) |
+
+</Accordion>
+
+### getIso
+
+`getIso(): Promise<Iso>` · MCP `camera_get_iso` · CLI `darkgrade camera get-iso`
+
+### setIso
+
+MCP `camera_set_iso` · CLI `darkgrade camera set-iso`
+
+```typescript
+setIso(value: Iso): Promise<Iso>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Aperture
+
+How wide the lens opens. A lower f-number lets in more light and blurs the background more.
+
+An aperture in Slate's one spelling: `f/` and the f-number without trailing zeros (`f/4`, `f/2.8`).
+
+| | |
+| --- | --- |
+| Id | `aperture`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.aperture` |
+| Value type | [`Aperture`](/slate/reference/types-setting-values#aperture) |
+| How to use it | [Exposure: Aperture](/functionality/exposure#aperture) |
+| `setControl` also takes | `f4`, `F4.0` or `4` for `f/4`; `auto` in any case. Only trailing zeros are dropped: `f/2.83` is refused, never written as `f/2.8`. |
+| Search words | *f number*, *f-stop*, *iris*, *T-stop* |
+
+**Values** Pattern `f/<number>`, and 1 named value. A camera offers only some of them: `getCapabilities().controls.aperture.allowedValues` lists which, right now.
+
+`Auto`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`FNumber`](/slate/ptp-reference/property-definitions#fnumber-0x5007) (`0x5007`) |
+| Canon | [`CanonAperture`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaperture-0xd101) (`0xd101`) |
+| Nikon | [`NikonMovieFNumber`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefnumber-0xd1a9) (`0xd1a9`) |
+| Sony | [`Aperture`](/slate/ptp-reference/vendors/sony/sony-property-definitions#aperture-0x5007) (`0x5007`) |
+
+</Accordion>
+
+### getAperture
+
+`getAperture(): Promise<Aperture>` · MCP `camera_get_aperture` · CLI `darkgrade camera get-aperture`
+
+### setAperture
+
+MCP `camera_set_aperture` · CLI `darkgrade camera set-aperture`
+
+```typescript
+setAperture(value: Aperture): Promise<Aperture>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Exposure mode
+
+Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority).
+
+On Sony, ExposureProgramMode also carries the Movie and S&Q programs: that half is photoVideoMode. Sony's cine MovieShootingMode (0xe000: Cine EI, Flexible ISO) is not mapped to any setting.
+
+| | |
+| --- | --- |
+| Id | `exposureMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.exposureMode` |
+| Value type | [`ExposureMode`](/slate/reference/types-setting-values#exposuremode) |
+| How to use it | [Exposure: Exposure mode](/functionality/exposure#exposure-mode) |
+| `setControl` also takes | The mode-dial letters `M` (Manual), `A` (Aperture priority), `Av` (Aperture priority), `S` (Shutter priority), `Tv` (Shutter priority), `P` (Program), `Fv` (Flexible priority), `B` (Bulb), and the mode names in any case. |
+| Search words | *exposure mode*, *exposure program*, *shooting mode*, *PASM*, *mode dial* |
+
+**Values** 15 named values. A camera offers only some of them: `getCapabilities().controls.exposureMode.allowedValues` lists which, right now.
+
+<Accordion title="Every named value (15)">
+
+`Bulb` `Auto` `Manual` `Aperture priority` `Shutter priority` `Program` `Flexible priority` `M` `A` `Av` `S` `Tv` `P` `Fv` `B`
+
+</Accordion>
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`ExposureProgramMode`](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e) (`0x500e`) |
+| Canon | [`CanonAutoExposureMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105) (`0xd105`) |
+
+</Accordion>
+
+### getExposureMode
+
+`getExposureMode(): Promise<ExposureMode>` · MCP `camera_get_exposure_mode` · CLI `darkgrade camera get-exposure-mode`
+
+### setExposureMode
+
+MCP `camera_set_exposure_mode` · CLI `darkgrade camera set-exposure-mode`
+
+```typescript
+setExposureMode(
+    value: ExposureMode | ExposureModeAlias,
+): Promise<ExposureMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Exposure compensation
+
+Makes the picture brighter or darker than the camera's meter would choose, in stops. It applies when the camera sets part of the exposure itself.
+
+Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`.
+
+| | |
+| --- | --- |
+| Id | `exposureCompensation`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.exposureCompensation` |
+| Value type | [`ExposureCompensation`](/slate/reference/types-setting-values#exposurecompensation) |
+| How to use it | [Exposure: Exposure compensation](/functionality/exposure#exposure-compensation) |
+| `setControl` also takes | `+1` or `1 EV` for `+1.0`. Only exact one-decimal values: `+0.33` is refused, never rounded to `+0.3`. |
+| Search words | *exposure compensation*, *EV*, *exposure comp*, *exposure bias* |
+
+**Values** Patterns `+<number>` `-<number>`, and 1 named value. A camera offers only some of them: `getCapabilities().controls.exposureCompensation.allowedValues` lists which, right now.
+
+`0.0`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`ExposureBiasCompensation`](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010) (`0x5010`) |
+| Canon | [`CanonExpCompensation`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonexpcompensation-0xd104) (`0xd104`) |
+| Nikon | [`NikonMovieExposureBiasCompensation`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposurebiascompensation-0xd1ab) (`0xd1ab`) |
+| Sony | [`ExposureCompensation`](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurecompensation-0x5010) (`0x5010`) |
+
+</Accordion>
+
+### getExposureCompensation
+
+`getExposureCompensation(): Promise<ExposureCompensation>` · MCP `camera_get_exposure_compensation` · CLI `darkgrade camera get-exposure-compensation`
+
+### setExposureCompensation
+
+MCP `camera_set_exposure_compensation` · CLI `darkgrade camera set-exposure-compensation`
+
+```typescript
+setExposureCompensation(
+    value: ExposureCompensation,
+): Promise<ExposureCompensation>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Metering
+
+Which part of the frame the camera measures light from.
+
+| | |
+| --- | --- |
+| Id | `meteringMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.meteringMode` |
+| Value type | [`MeteringMode`](/slate/reference/types-setting-values#meteringmode) |
+| How to use it | [Exposure: Metering](/functionality/exposure#metering) |
+| `setControl` also takes | The names in any case. |
+| Search words | *metering mode*, *metering* |
+
+**Values** 7 named values. A camera offers only some of them: `getCapabilities().controls.meteringMode.allowedValues` lists which, right now.
+
+`Multi` `Center-weighted` `Spot` `Large spot` `Partial` `Average` `Highlight`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`ExposureMeteringMode`](/slate/ptp-reference/property-definitions#exposuremeteringmode-0x500b) (`0x500b`) |
+| Canon | [`CanonMeteringMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmeteringmode-0xd107) (`0xd107`) |
+| Nikon | [`NikonMovieExposureMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposuremeteringmode-0xd1af) (`0xd1af`) |
+
+</Accordion>
+
+### getMeteringMode
+
+`getMeteringMode(): Promise<MeteringMode>` · MCP `camera_get_metering_mode` · CLI `darkgrade camera get-metering-mode`
+
+### setMeteringMode
+
+MCP `camera_set_metering_mode` · CLI `darkgrade camera set-metering-mode`
+
+```typescript
+setMeteringMode(value: MeteringMode): Promise<MeteringMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Other settings
+
+<CardGroup cols={2}>
+<Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
+What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+</Card>
+<Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
+What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+</Card>
+<Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
+The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+</Card>
+<Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
+How the camera finds and follows a subject: focus mode and area, and subject detection.
+</Card>
+<Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
+The two settings beside the zoom operations: image stabilisation and digital zoom.
+</Card>
+<Card title="Live view settings" icon="sliders-horizontal" href="/slate/reference/settings-live-view">
+The one setting of the live picture: its quality.
+</Card>
+</CardGroup>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

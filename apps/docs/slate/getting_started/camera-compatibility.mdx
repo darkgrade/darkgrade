@@ -1,192 +1,175 @@
 ---
 title: "Camera compatibility"
-description: "Which cameras work with Slate, and what each brand supports: photos, live view, video, focus, zoom and settings."
+seoTitle: "Supported cameras: Sony, Canon and Nikon models"
+sidebarTitle: "Camera compatibility"
+description: "Darkgrade works with 97 Sony, Canon and Nikon cameras over USB: 30 Sony, 52 Canon and 15 Nikon. Find your model and see what each brand supports."
 ---
 
-Find your camera and see what Slate can do with it. These cameras connect to Slate over USB. Search the page (⌘F, or the docs search) for your model. A camera that isn't listed may still work: every PTP camera opens with the standard driver, and `getCapabilities()` tells you what it offers.
+## Is my camera supported?
 
-```typescript
-const { operations, controls } = await camera.getCapabilities()
-for (const [name, availability] of Object.entries(operations ?? {}))
-    console.log(name, availability?.supported ? 'available' : availability?.reason)
-console.log(controls.photoFormat?.allowedValues)
+Darkgrade works with 97 Sony, Canon and Nikon cameras over USB (30 Sony, 52 Canon and 15 Nikon), the same in [Studio](/studio), [MCP](/ai), the [CLI](/cli) and [Slate](/slate). Find yours:
+
+<CameraFilter total={97} />
+
+<span id="verified-cameras" />
+<span id="expected-to-work" />
+
+### Sony
+
+Sony Alpha (α) cameras are often written a7, a7R, a7S and a6000 series: the α7 IV (ILCE-7M4) is the a7 IV, the α7R V the a7R V, the α7S III the a7S III and the α6700 the a6700. The search box finds either spelling.
+
+<CameraSeries models="α1 (ILCE-1) | α1 II (ILCE-1M2) | α9 (ILCE-9) | α9 III (ILCE-9M3) | α7 II (ILCE-7M2) | α7 III (ILCE-7M3) | α7 IV (ILCE-7M4) | α7 V (ILCE-7M5) | α7C (ILCE-7C) | α7R II (ILCE-7RM2) | α7R III (ILCE-7RM3) | α7R IIIA (ILCE-7RM3A) | α7R IV (ILCE-7RM4) | α7R IVA (ILCE-7RM4A) | α7R V (ILCE-7RM5) | α7S (ILCE-7S) | α7S II (ILCE-7SM2) | α7S III (ILCE-7SM3) | α5100 (ILCE-5100) | α6100 (ILCE-6100) | α6300 (ILCE-6300) | α6400 (ILCE-6400) | α6500 (ILCE-6500) | α6600 (ILCE-6600) | α6700 (ILCE-6700) | FX2 (ILME-FX2) | FX3 (ILME-FX3) | ZV-1 | ZV-E10 | ILX-LR1" />
+
+### Canon
+
+<CameraSeries models="EOS R | EOS RP | EOS R1 | EOS R3 | EOS R5 | EOS R5 Mark II | EOS R6 | EOS R6 Mark II | EOS R6 Mark III | EOS R8 | EOS R8 Mark II | EOS R7 | EOS R10 | EOS R50 | EOS R50 V | EOS R100 | EOS-1D Mark IV | EOS-1D X | EOS-1D X Mark II | EOS-1D X Mark III | EOS 5D Mark II | EOS 5D Mark III | EOS 5D Mark IV | EOS 5DS | EOS 5DS R | EOS 6D | EOS 6D Mark II | EOS 7D | EOS 7D Mark II | EOS 50D | EOS 60D | EOS 70D | EOS 77D | EOS 80D | EOS 90D | EOS 100D (Rebel SL1) | EOS 200D (Rebel SL2) | EOS 250D (Rebel SL3) | EOS 500D (Rebel T1i) | EOS 550D (Rebel T2i) | EOS 600D (Rebel T3i) | EOS 650D (Rebel T4i) | EOS 700D (Rebel T5i) | EOS 750D (Rebel T6i) | EOS 760D (Rebel T6s) | EOS 800D (Rebel T7i) | EOS 850D (Rebel T8i) | EOS 1100D (Rebel T3) | EOS 1200D (Rebel T5) | EOS 1300D (Rebel T6) | EOS 2000D (Rebel T7, 1500D) | EOS 4000D (Rebel T100)" />
+
+### Nikon
+
+<CameraSeries models="Z5 | Z5 II | Z6 | Z6 II | Z6 III | Z7 | Z7 II | Z8 | Z9 | Zf | ZR | Z30 | Z50 | Z50 II | Zfc" />
+
+What a camera offers also depends on its firmware, mode and lens, so [check your own camera](#check-your-own-camera) too. A Sony, Canon or Nikon that isn't listed still gets its brand's [driver](/overview/glossary#driver): [try it](#if-your-camera-isnt-listed). For any other maker, see [other brands](#other-brands).
+
+More on each brand: [Sony](/cameras/sony), [Canon](/cameras/canon), [Nikon](/cameras/nikon).
+
+<span id="fujifilm-om-system-and-others" />
+
+## Other brands
+
+Fujifilm, Panasonic, OM System (Olympus), Leica, Sigma and any other camera that speaks [PTP](/overview/glossary#ptp), the standard camera protocol, get the basics: the standard exposure settings, photos, card files, battery and clock, each only where the camera offers it. They get no live view, video, autofocus or zoom, and Darkgrade has not tested them.
+
+## Check your own camera
+
+Plug the camera in over USB, switch it on, and ask it. The answer is for this camera as it is set up right now.
+
+<CodeGroup>
+```text Studio
+The camera's name replaces
+"No camera" above the picture.
+The sidebar shows the settings
+this camera offers.
 ```
 
-What a camera offers also depends on its firmware, mode and lens, so read `getCapabilities()` rather than checking the model name.
+```text MCP
+“Which camera is this, and
+what can it do right now?”
 
-<Tip>
-  Is your camera missing, or does something not work? [Ask in Discord](https://discord.gg/fbDbdJv9dX) or [open an issue](https://github.com/darkgrade/darkgrade/issues).
-</Tip>
+→ camera_get_info {}
+→ camera_get_capabilities {}
+```
 
-## Sony
+```bash CLI
+npx darkgrade doctor
+npx darkgrade camera get-info
+npx darkgrade camera get-capabilities
+```
 
-| Sony |
-| --- |
-| Sony α1 (ILCE-1) |
-| Sony α1 II (ILCE-1M2) |
-| Sony α5100 (ILCE-5100) |
-| Sony α6100 (ILCE-6100) |
-| Sony α6300 (ILCE-6300) |
-| Sony α6400 (ILCE-6400) |
-| Sony α6500 (ILCE-6500) |
-| Sony α6600 (ILCE-6600) |
-| Sony α6700 (ILCE-6700) |
-| Sony α7 II (ILCE-7M2) |
-| Sony α7 III (ILCE-7M3) |
-| Sony α7 IV (ILCE-7M4) |
-| Sony α7 V (ILCE-7M5) |
-| Sony α7C (ILCE-7C) |
-| Sony α7R II (ILCE-7RM2) |
-| Sony α7R III (ILCE-7RM3) |
-| Sony α7R IIIA (ILCE-7RM3A) |
-| Sony α7R IV (ILCE-7RM4) |
-| Sony α7R IVA (ILCE-7RM4A) |
-| Sony α7R V (ILCE-7RM5) |
-| Sony α7S (ILCE-7S) |
-| Sony α7S II (ILCE-7SM2) |
-| Sony α7S III (ILCE-7SM3) |
-| Sony α9 (ILCE-9) |
-| Sony α9 III (ILCE-9M3) |
-| Sony FX2 (ILME-FX2) |
-| Sony FX3 (ILME-FX3) |
-| Sony ILX-LR1 |
-| Sony ZV-1 |
-| Sony ZV-E10 |
+```typescript
+import { Camera } from '@darkgrade/slate'
 
-## Canon
+const camera = new Camera()
+await camera.connect()
+const { model, firmware } = await camera.getInfo()
+console.log(model, firmware)
 
-| Canon |
-| --- |
-| Canon EOS-1D Mark IV |
-| Canon EOS-1D X |
-| Canon EOS-1D X Mark II |
-| Canon EOS-1D X Mark III |
-| Canon EOS 5D Mark II |
-| Canon EOS 5D Mark III |
-| Canon EOS 5D Mark IV |
-| Canon EOS 5DS |
-| Canon EOS 5DS R |
-| Canon EOS 6D |
-| Canon EOS 6D Mark II |
-| Canon EOS 7D |
-| Canon EOS 7D Mark II |
-| Canon EOS 50D |
-| Canon EOS 60D |
-| Canon EOS 70D |
-| Canon EOS 77D |
-| Canon EOS 80D |
-| Canon EOS 90D |
-| Canon EOS 100D (Rebel SL1) |
-| Canon EOS 200D (Rebel SL2) |
-| Canon EOS 250D (Rebel SL3) |
-| Canon EOS 500D (Rebel T1i) |
-| Canon EOS 550D (Rebel T2i) |
-| Canon EOS 600D (Rebel T3i) |
-| Canon EOS 650D (Rebel T4i) |
-| Canon EOS 700D (Rebel T5i) |
-| Canon EOS 750D (Rebel T6i) |
-| Canon EOS 760D (Rebel T6s) |
-| Canon EOS 800D (Rebel T7i) |
-| Canon EOS 850D (Rebel T8i) |
-| Canon EOS 1100D (Rebel T3) |
-| Canon EOS 1200D (Rebel T5) |
-| Canon EOS 1300D (Rebel T6) |
-| Canon EOS 2000D (Rebel T7, 1500D) |
-| Canon EOS 4000D (Rebel T100) |
-| Canon EOS R |
-| Canon EOS R1 |
-| Canon EOS R3 |
-| Canon EOS R5 |
-| Canon EOS R5 Mark II |
-| Canon EOS R6 |
-| Canon EOS R6 Mark II |
-| Canon EOS R6 Mark III |
-| Canon EOS R7 |
-| Canon EOS R8 |
-| Canon EOS R8 Mark II |
-| Canon EOS R10 |
-| Canon EOS R50 |
-| Canon EOS R50 V |
-| Canon EOS R100 |
-| Canon EOS RP |
+const { operations = {} } = await camera.getCapabilities()
+for (const [name, state] of Object.entries(operations)) {
+    console.log(name, state.supported ? 'yes' : state.reason)
+}
+await camera.disconnect()
+```
+</CodeGroup>
 
-## Nikon
+MCP, the CLI and Slate answer with each operation and whether it is available (with the reason when it is not), and each setting with its current value and the values you can choose. [What the camera can do](/functionality/connection#what-the-camera-can-do) describes the result in full.
 
-| Nikon |
-| --- |
-| Nikon D500 |
-| Nikon D850 |
-| Nikon D7500 |
-| Nikon Z5 |
-| Nikon Z5 II |
-| Nikon Z6 |
-| Nikon Z6 II |
-| Nikon Z6 III |
-| Nikon Z7 |
-| Nikon Z7 II |
-| Nikon Z8 |
-| Nikon Z9 |
-| Nikon Z30 |
-| Nikon Z50 |
-| Nikon Z50 II |
-| Nikon Zf |
-| Nikon Zfc |
-| Nikon ZR |
+### Set up the camera
 
-## Fujifilm, OM System and others
+| Brand | Before you connect |
+| --- | --- |
+| Sony | Set the camera's USB connection mode to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. On older bodies, set **Ctrl w/ Smartphone** to **Off** first. [Where the setting is, by model](/cameras/sony#where-the-setting-is-by-model) has Sony's menu path for each of the 30 models. |
+| Canon | Usually nothing. Close EOS Utility first. On a DSLR with a Wi-Fi setting, [disable it](/cameras/canon#before-you-plug-in-a-canon). |
+| Nikon | Usually nothing. Close NX Tether first. On a body with a USB setting in the network menu, [choose MTP/PTP](/cameras/nikon#before-you-plug-in-a-nikon). |
+| Fujifilm | Set the connection setting to **USB Tether Shooting Auto** (or PC Shoot), not Card Reader. |
 
-| Camera |
-| --- |
-| Fujifilm X-T50 |
-| Olympus PEN E-PL5 |
-
-Fujifilm, Panasonic, OM System, Leica, Sigma and other PTP cameras use the standard driver: the standard settings, photos and card files where the camera offers them, without live view or video.
+Use a USB cable that carries data, not a charge-only one.
 
 ## What each brand supports
 
-The same method works on every brand that has a ✅. "When offered" means the camera must advertise it in its current mode.
+"Other brands" get a capability only when the camera itself offers it.
 
-| Operation | Sony | Canon | Nikon | Other PTP cameras |
-| --- | --- | --- | --- | --- |
-| **Connect, info, recover** | ✅ | ✅ | ✅ | ✅ |
-| **Settings** (`getCapabilities`, typed setters) | ✅ | ✅ | ✅ | ✅ when offered |
-| **Events** (`settingsChanged`, `mediaAdded`) | ✅ | ✅ | ✅ | ✅ |
-| **Photo** (`takePhoto`) | ✅ | ✅ | ✅ | ✅ when offered |
-| **Live view** (`getLiveViewFrame`) | ✅ with focus frames and overlay | ✅ with focus frame positions | ✅ with focus frames | ❌ |
-| **Video** (`startRecording`, `stopRecording`) | ✅ | ✅ | ✅ | ❌ |
-| **Autofocus** (`autofocus`) | ✅ | ✅ | ✅ | ❌ |
-| **Focus point** (`setFocusPoint`) | ✅ | ✅ | ✅ | ❌ |
-| **Manual focus steps** (`nudgeFocus`) | ✅ | ✅ | ✅ | ❌ |
-| **Power zoom** (`zoomTo`, `startZoom`) | ✅ | 🟡 | 🟡 | ❌ |
-| **Card files** (`listMedia`, `downloadMedia`) | ✅ | ✅ | ✅ | ✅ |
-| **Battery and clock** | ✅ | ✅ | ✅ | ✅ when offered |
-| **Wi-Fi** ([PTP/IP](/slate/getting_started/ptp-ip)) | 🟡 through Sony's Camera Remote SDK | 🟡 | 🟡 | 🟡 where offered |
+| Works on | What you can do |
+| --- | --- |
+| Sony, Canon, Nikon, other brands | [Connect](/functionality/connection#connect), [read camera info](/functionality/connection#camera-info), change [settings](#settings-by-brand), [take photos](/functionality/photos#take-a-photo), list and download [card files](/functionality/media), read the [battery](/functionality/power#battery), set the [clock](/functionality/power#set-the-clock) |
+| Sony, Canon, Nikon | [Live view](/functionality/live-view), [video](/functionality/video), [autofocus](/functionality/focus#autofocus), [focus on a point](/functionality/focus#focus-on-a-point), [manual focus steps](/functionality/focus#nudge-manual-focus), [power zoom](/functionality/zoom#start-zooming) with a power-zoom lens |
+| Sony only | [Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length), the camera's on-screen display in [live view](/functionality/live-view#read-a-live-view-frame) |
 
-## Settings by brand
+**Wi-Fi.** Studio, MCP and the CLI connect over USB. Developers can also connect over Wi-Fi from Slate, with partial support on every brand: see [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip#what-works-on-each-brand).
 
-Every setting has the same name and values on every brand: Sony's Creative Look, Canon's Picture Style and Nikon's Picture Control are all `setPictureStyle`.
+### Settings by brand
 
-| Setting | Sony | Canon | Nikon | Other PTP cameras |
-| --- | --- | --- | --- | --- |
-| Shutter speed, aperture, ISO, exposure mode and compensation, metering, white balance, focus mode | ✅ | ✅ | ✅ | ✅ when offered |
-| Photo / video mode | ✅ | ✅ | ✅ | ❌ |
-| Drive mode, photo size | ✅ | ✅ | ✅ | ✅ when offered |
-| Colour temperature, picture style | ✅ | ✅ | ✅ | ❌ |
-| Picture profile | ✅ | ❌ not over USB | ✅ | ❌ |
-| Focus area, subject detection, detection subject | ✅ | ✅ | ✅ | ❌ |
-| Eye selection, continuous AF | ✅ | ✅ | ❌ | ❌ |
-| Photo format, aspect ratio, JPEG quality, RAW compression | ✅ | ✅ | ✅ | ❌ |
-| Flash | ✅ | 🟡 | ✅ | ✅ when offered |
-| Image stabilisation | ✅ | ✅ | ✅ | ❌ |
-| Shutter type | ✅ | ✅ | ✅ | ❌ |
-| Video format, video quality, frame rate, audio recording, digital zoom | ✅ | ✅ | ✅ | ❌ |
-| Audio level | ✅ | 🟡 read only | ✅ | ❌ |
-| Live-view quality | ✅ | ✅ | ✅ | ❌ |
+A setting has the same name and the same values on every brand: Sony's Creative Look, Canon's Picture Style and Nikon's Picture Control are all [Look](/functionality/color#look). A camera shows a setting only when it offers it in its current mode.
 
-## Good to know
+| Works on | Settings |
+| --- | --- |
+| Sony, Canon, Nikon, other brands | [Shutter speed](/functionality/exposure#shutter-speed), [aperture](/functionality/exposure#aperture), [ISO](/functionality/exposure#iso), [exposure mode](/functionality/exposure#exposure-mode), [exposure compensation](/functionality/exposure#exposure-compensation), [metering](/functionality/exposure#metering), [white balance](/functionality/color#white-balance), [focus mode](/functionality/focus#focus-mode), [drive mode](/functionality/photos#drive-mode), [photo size](/functionality/photos#photo-size) |
+| Sony, Canon, Nikon | [Photo / video](/functionality/video#photo--video), [colour temperature](/functionality/color#colour-temperature), [look](/functionality/color#look), [focus area](/functionality/focus#focus-area), [subject detection](/functionality/focus#subject-detection), [detection subject](/functionality/focus#detection-subject), [photo format](/functionality/photos#photo-format), [aspect ratio](/functionality/photos#aspect-ratio), [JPEG quality](/functionality/photos#jpeg-quality), [RAW compression](/functionality/photos#raw-compression), [shutter type](/functionality/photos#shutter-type), [image stabilisation](/functionality/zoom#image-stabilisation), [digital zoom](/functionality/zoom#digital-zoom), [video format](/functionality/video#video-format), [video quality](/functionality/video#video-quality), [frame rate](/functionality/video#frame-rate), [audio recording](/functionality/video#audio-recording), [audio level](/functionality/video#audio-level), [live-view quality](/functionality/live-view#live-view-quality) |
+| Sony, Nikon, other brands | [Flash](/functionality/photos#flash). Not on Canon yet. |
+| Sony, Nikon | [Picture profile](/functionality/color#picture-profile). Canon Log can't be set over USB. |
+| Sony, Canon | [Eye selection](/functionality/focus#eye-selection), [continuous AF](/functionality/focus#continuous-af). Not on Nikon: Z cameras have no left or right eye setting, and continuous AF isn't supported yet. |
 
-- **Sony:** set **Setup → USB → USB Connection Mode** to **Remote Shoot (PC Remote)** so the camera connects without asking. In a movie program, `takePhoto` switches to the matching photo mode and back. Files over 4 GB download in full. Focus steps need MF or DMF. In video mode, image stabilisation is the movie SteadyShot (`On`, `Active`, `Dynamic Active`). Wi-Fi goes through Sony's Camera Remote SDK (`SonyWifiCamera` in `@darkgrade/slate/protocol`), not PTP/IP.
-- **Canon:** Slate keeps the camera awake during a session (`new Camera({ keepAlive: false })` turns this off). Bodies with a physical photo/movie lever must have it at Photo for `takePhoto`. Live view's focus frames show where the AF points are; they never report `focused`, because EOS sends no focus result with them (in Wide area it draws none). `startRecording` switches the camera to movie mode and back by itself. Focus steps turn host live view on and never report `atLimit`, since EOS does not report its focus position. EOS R bodies have no built-in flash, and without an attached Speedlite they report no flash setting over USB, so `flashMode` is absent. Live-view quality is `High` (960×640 on an R6 Mark III) or `Low` (480×320). It exists while live view is on (after a `getLiveViewFrame`), and the next live view starts at the quality chosen last. Canon Log is not settable over USB, so `pictureProfile` is absent. Power zoom is offered only when a power-zoom lens or adapter reports its zoom position. The mic level is read only: Canon sets it only with sound recording at Manual, which an R6 Mark III does not offer over USB. Image stabilisation appears only on bodies that report the lens IS setting.
-- **Nikon:** the photo/movie switch on the body chooses which mode is fully available. Focus points and focus steps work in live view; focus steps need an autofocus mode, not MF. In auto-area AF a focus point is where the camera's own tracking starts: it picks the subject it detected there (with subject detection on, a face and its eyes) or tracks from that point, and `resetFocusPoint` ends tracking. In every other AF-area mode, 3D-tracking included, the AF area moves to the point. The audio level can be set only with the microphone at manual sensitivity. Z bodies have no eye selection or continuous-AF setting; full-time AF is the `AF-F` focus mode. Power zoom is offered only with a power-zoom lens (the camera's lens type says so). Wi-Fi needs the camera paired first, with the pairing and discovery helpers in `@darkgrade/slate/protocol`.
-- **Focus:** only `'acquired'` from `autofocus()` means the camera confirmed focus; Sony in movie mode answers `'unknown'`.
-- **Power zoom on Canon and Nikon** starts and stops the zoom; `zoomTo` (going to a focal length) is Sony only for now.
+<span id="good-to-know" />
+
+### Good to know, by brand
+
+<AccordionGroup>
+  <Accordion title="Sony">
+    - Manual focus steps need the focus mode at MF or DMF.
+    - In video mode, image stabilisation is the camera's movie SteadyShot setting.
+    - Files over 4 GB download in full.
+  </Accordion>
+  <Accordion title="Canon">
+    - Darkgrade keeps the camera awake while it is connected. In Slate, `new Camera({ keepAlive: false })` turns this off.
+    - A body with a photo/movie lever must have it at Photo to take a photo.
+    - Manual focus steps turn live view on, and never report `atLimit`.
+    - Live-view quality is `High` (960×640 on an R6 Mark III) or `Low` (480×320).
+    - Power zoom appears only when a power-zoom lens or adapter reports its zoom position. Darkgrade has not yet run it on one.
+    - Image stabilisation is the lens's IS setting, so it appears only when the camera reports one.
+    - The audio level has so far read as read-only.
+  </Accordion>
+  <Accordion title="Nikon">
+    - Photo settings such as drive mode, flash and RAW compression appear in photo mode. Video settings such as video format and frame rate appear in movie mode.
+    - Manual focus steps need an autofocus mode such as AF-S, not MF.
+    - In auto-area AF, a focus point is where the camera's own tracking starts. In other AF-area modes, the AF area moves to the point.
+  </Accordion>
+</AccordionGroup>
+
+## If your camera isn't listed
+
+A camera that isn't listed is never refused. Try it:
+
+<Steps>
+  <Step title="Plug it in">
+    A Sony, Canon or Nikon gets its brand's driver, whatever the model. Any other PTP camera gets the standard driver.
+  </Step>
+  <Step title="Check what it offers">
+    [Check your own camera](#check-your-own-camera) shows which operations and settings this camera reports.
+  </Step>
+  <Step title="Tell us how it went">
+    [Ask in Discord](https://discord.gg/fbDbdJv9dX) or [open an issue](https://github.com/darkgrade/darkgrade/issues) with the model, its firmware version and what did or didn't work.
+  </Step>
+</Steps>
+
+In Studio, attach the camera's profile: **Settings… → Diagnostics → Camera profile → Export…**. [What to include](/overview/help#what-to-include) has the details for each product.
+
+<Accordion title="Attach a camera profile (CLI)">
+  `npx darkgrade telemetry benchmark` reads what the camera reports about itself and saves it as a JSON profile in `~/.darkgrade/profiles/`. Attach that file to your issue. It also takes one photo and reads one live-view frame; add `--no-photo --no-live-view` to skip both.
+</Accordion>
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Studio quickstart" icon="laptop" href="/studio">For creatives: the Mac app.</Card>
+  <Card title="MCP quickstart" icon="sparkles" href="/ai">For AI directors: let Claude direct the camera.</Card>
+  <Card title="CLI quickstart" icon="terminal" href="/cli">For hackers: the `darkgrade` command.</Card>
+  <Card title="Slate quickstart" icon="code" href="/slate/getting_started/quickstart">For developers: the TypeScript library.</Card>
+</CardGroup>

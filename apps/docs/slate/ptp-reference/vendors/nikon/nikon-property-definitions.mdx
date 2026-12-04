@@ -1,78 +1,231 @@
 ---
-title: "Nikon Properties"
+title: "Nikon PTP device property codes"
+seoTitle: "Nikon PTP device property codes"
+sidebarTitle: "Nikon"
+description: "The 11 Nikon PTP device property codes (0x500a–0x1d075), with datatype, access and values: FocusMode 0x500a, FlashMode 0x500c, FocusMeteringMode 0x501c."
+eyebrow: "For developers"
 ---
 
-## NikonWarningStatus (`0xd102`)
+The 11 device properties Slate defines for Nikon cameras: Nikon's own codes, and 3 standard codes Nikon gives its own values. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
 
-Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only
+Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
-**Datatype:** UINT32
+**Other properties** [Standard PTP](/slate/ptp-reference/property-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Nikon format](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [Nikon shooting](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions)
 
-**Access:** Get
+| Property | Description |
+| --- | --- |
+| [`FocusMode`](#focusmode-0x500a) | `0x500a` Focus mode, with Nikon autofocus modes. |
+| [`FlashMode`](#flashmode-0x500c) | `0x500c` Flash mode, with Nikon sync modes. |
+| [`FocusMeteringMode`](#focusmeteringmode-0x501c) | `0x501c` Nikon AF-area mode. |
+| [`MovieRecProhibitionCondition`](#movierecprohibitioncondition-0xd0a4) | `0xd0a4` Indicates video recording prohibition conditions (bitfield, 0 = allowed, non-zero = prohibited). |
+| [`ExternalDCIn`](#externaldcin-0xd101) | `0xd101` AC adapter connection reported by the camera. |
+| [`NikonWarningStatus`](#nikonwarningstatus-0xd102) | `0xd102` Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only. |
+| [`ConnectionPath`](#connectionpath-0xd12e) | `0xd12e` Active Nikon PTP connection: 0 USB, 2 built-in Wi-Fi, 3 wired LAN. |
+| [`LiveViewSelector`](#liveviewselector-0xd1a6) | `0xd1a6` Indicates the state of live view mode (Photo Lv or Video Lv). |
+| [`LiveViewStatus`](#liveviewstatus-0xd1b8) | `0xd1b8` Indicates the status of live view (ON or OFF). |
+| [`MovieShutterMode`](#movieshuttermode-0x1d074) | `0x1d074` Video shutter control mode. |
+| [`MovieShutterAngle`](#movieshutterangle-0x1d075) | `0x1d075` Video shutter angle in hundredths of a degree (18000 = 180°). |
 
-**Codec Type:** Custom Codec
+## FocusMode (`0x500a`)
 
----
+Focus mode, with Nikon autofocus modes.
 
-## LiveViewStatus (`0xd1b8`)
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [FocusMode](/slate/ptp-reference/property-definitions#focusmode-0x500a)
 
-Indicates the status of live view (ON or OFF)
+**Camera API** [`focusMode`](/slate/reference/settings-focus#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
 
-**Datatype:** UINT8
+**Same code, other vendors** Sony [FocusMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusmode-0x500a)
 
-**Access:** GetSet
+**Values**
 
-**Codec Type:** Enum Codec
+| Value | Name |
+| --- | --- |
+| `0x0001` | `Manual` Manual focus. |
+| `0x0002` | `Automatic` Automatic focus. |
+| `0x0003` | `Automatic Macro` Automatic focus, close-up. |
+| `0x8010` | `AF-S` Single-servo autofocus. |
+| `0x8011` | `AF-C` Continuous-servo autofocus. |
+| `0x8012` | `AF-A` Automatic AF-S / AF-C selection. |
+| `0x8013` | `AF-F` Full-time autofocus. |
 
-### Valid Values
+## FlashMode (`0x500c`)
 
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | OFF | Live view is disabled |
-| `0x1` | ON | Live view is enabled |
+Flash mode, with Nikon sync modes.
 
----
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [FlashMode](/slate/ptp-reference/property-definitions#flashmode-0x500c)
 
-## LiveViewSelector (`0xd1a6`)
+**Camera API** [`flashMode`](/slate/reference/settings-photos#flash) setting ([Flash](/functionality/photos#flash))
 
-Indicates the state of live view mode (Photo Lv or Video Lv)
+**Same code, other vendors** Sony [FlashMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#flashmode-0x500c)
 
-**Datatype:** UINT8
+**Values**
 
-**Access:** GetSet
+| Value | Name |
+| --- | --- |
+| `0x0001` | `Auto` Auto flash. |
+| `0x0002` | `Off` Flash off. |
+| `0x0004` | `Red-eye auto` Red-eye reduction, auto. |
+| `0x0005` | `Red-eye fill` Red-eye reduction, fill. |
+| `0x0006` | `External sync` |
+| `0x8010` | `Fill` Front-curtain sync (Nikon). |
+| `0x8012` | `Rear sync` Rear-curtain sync (Nikon). |
 
-**Codec Type:** Enum Codec
+## FocusMeteringMode (`0x501c`)
 
-### Valid Values
+Nikon AF-area mode.
 
-| Value | Name | Description |
-| ----- | ---- | ----------- |
-| `0x0` | PHOTO | Photo live view mode |
-| `0x1` | VIDEO | Video live view mode |
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [FocusMeteringMode](/slate/ptp-reference/property-definitions#focusmeteringmode-0x501c)
 
----
+**Camera API** [`focusArea`](/slate/reference/settings-focus#focus-area) setting ([Focus area](/functionality/focus#focus-area))
+
+<Accordion title="Values (13)">
+
+| Value | Name |
+| --- | --- |
+| `0x0002` | `Dynamic-area AF (25 points)` |
+| `0x8010` | `Single-point AF` |
+| `0x8011` | `Auto-area AF` Auto-area AF: the camera chooses the focus point. |
+| `0x8012` | `3D-tracking` |
+| `0x8013` | `Dynamic-area AF (72 points)` |
+| `0x8014` | `Dynamic-area AF (153 points)` |
+| `0x8015` | `Group-area AF` |
+| `0x8016` | `Dynamic-area AF (9 points)` |
+| `0x8017` | `Pinpoint AF` |
+| `0x8018` | `Wide-area AF (S)` Wide-area AF, small. |
+| `0x8019` | `Wide-area AF (L)` Wide-area AF, large. |
+| `0x801e` | `Wide-area AF (C1)` Wide-area AF, custom 1. |
+| `0x801f` | `Wide-area AF (C2)` Wide-area AF, custom 2. |
+
+</Accordion>
 
 ## MovieRecProhibitionCondition (`0xd0a4`)
 
-Indicates video recording prohibition conditions (bitfield, 0 = allowed, non-zero = prohibited)
+Indicates video recording prohibition conditions (bitfield, 0 = allowed, non-zero = prohibited).
 
-**Datatype:** UINT32
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only · **Decoded as** bit flags in [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Access:** Get
+**Also known as** [`PTP_DPC_NIKON_MovRecProhibitCondition`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2471) in libgphoto2
 
-**Codec Type:** Custom Codec
+<Accordion title="Flags (13)">
 
----
+| Bit | Name |
+| --- | --- |
+| 0 | `noCardInserted` |
+| 1 | `cardAccessError` |
+| 2 | `cardNotFormatted` |
+| 3 | `noFreeSpace` No free area in the card. |
+| 9 | `imagesInBuffer` Images or videos not recorded in buffer. |
+| 10 | `alreadyRecording` During video recording. |
+| 11 | `cardProtected` Card is protected. |
+| 12 | `liveViewEnlarged` During enlarged display of live view. |
+| 13 | `inPhotoMode` During photo mode. |
+| 14 | `notInApplicationMode` |
+| 18 | `sequenceError` During sequence error. |
+| 19 | `lensFactorWarning` During warning/error of lens factor. |
+| 20 | `rawFormatRestriction` ProRes RAW/N-RAW with SD card or FAT32 format. |
+
+</Accordion>
+
+## ExternalDCIn (`0xd101`)
+
+AC adapter connection reported by the camera.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Same code, other vendors** Canon [CanonAperture](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaperture-0xd101)
+
+**Also known as** [`PTP_DPC_NIKON_ACPower`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2523) in libgphoto2
+
+**Values**
+
+| Value | Name |
+| --- | --- |
+| `0x00` | `NOT_CONNECTED` External DC not connected. |
+| `0x01` | `CONNECTED` External DC connected. |
+
+## NikonWarningStatus (`0xd102`)
+
+Camera warning bits: bit 0 sequence error, bit 1 battery exhausted; read-only.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+**Same code, other vendors** Canon [CanonShutterSpeed](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshutterspeed-0xd102)
+
+**Also known as** [`PTP_DPC_NIKON_WarningStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2524) in libgphoto2
 
 ## ConnectionPath (`0xd12e`)
 
-Active Nikon PTP connection: 0 USB, 2 built-in Wi-Fi, 3 wired LAN
+Active Nikon PTP connection: 0 USB, 2 built-in Wi-Fi, 3 wired LAN.
 
-**Datatype:** UINT8
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only
 
-**Access:** Get
+**Also known as** [`PTP_DPC_NIKON_ConnectionPath`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2554) in libgphoto2
 
-**Codec Type:** Custom Codec
+## LiveViewSelector (`0xd1a6`)
 
----
+Indicates the state of live view mode (Photo Lv or Video Lv).
 
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Camera API** [`photoVideoMode`](/slate/reference/settings-video#photo--video) setting ([Photo / video](/functionality/video#photo--video))
+
+**Also known as** [`PTP_DPC_NIKON_LiveViewSelector`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2636) in libgphoto2
+
+**Values**
+
+| Value | Name |
+| --- | --- |
+| `0x00` | `PHOTO` Photo live view mode. |
+| `0x01` | `VIDEO` Video live view mode. |
+
+## LiveViewStatus (`0xd1b8`)
+
+Indicates the status of live view (ON or OFF).
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Same code, other vendors** Canon [CanonRecordStatus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonrecordstatus-0xd1b8) · Sony [FaceEyeFrameDisplay](/slate/ptp-reference/vendors/sony/sony-property-definitions#faceeyeframedisplay-0xd1b8)
+
+**Also known as** [`PTP_DPC_NIKON_CameraLiveViewStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2652) in libgphoto2
+
+**Values**
+
+| Value | Name |
+| --- | --- |
+| `0x00` | `OFF` Live view is disabled. |
+| `0x01` | `ON` Live view is enabled. |
+
+## MovieShutterMode (`0x1d074`)
+
+Video shutter control mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Values**
+
+| Value | Name |
+| --- | --- |
+| `0x01` | `SHUTTER_SPEED` Shutter speed. |
+| `0x02` | `SHUTTER_ANGLE` Shutter angle. |
+
+## MovieShutterAngle (`0x1d075`)
+
+Video shutter angle in hundredths of a degree (18000 = 180°).
+
+**Datatype** [INT32](/slate/ptp-reference/datatype-definitions#int32-0x5) · **Access** read and write
+
+## Setting views
+
+Some Nikon settings are one part of a property, or two properties read together: the JPEG quality inside the still format, the frame rate inside the movie format. Slate names each such part as a view. A view is not on the wire: it carries the code of the property it is a part of, and Slate reads and writes that property. You see a view's name as `source.name` in [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) and in diagnostics.
+
+| View | What it is |
+| --- | --- |
+| `NikonJpegQuality` | JPEG quality: part of [CompressionSetting](/slate/ptp-reference/property-definitions#compressionsetting-0x5004), `0x5004`. Used by the [`jpegQuality`](/slate/reference/settings-photos#jpeg-quality) setting ([JPEG quality](/functionality/photos#jpeg-quality)). |
+| `NikonPhotoFileFormat` | Photo format: part of [CompressionSetting](/slate/ptp-reference/property-definitions#compressionsetting-0x5004), `0x5004`. Used by the [`photoFormat`](/slate/reference/settings-photos#photo-format) setting ([Photo format](/functionality/photos#photo-format)). |
+| `NikonDriveBracket` | Release mode with auto exposure bracketing: part of [StillCaptureMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#stillcapturemode-0x5013), `0x5013`. Used by the [`driveMode`](/slate/reference/settings-photos#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode)). |
+| `NikonMovieFrameRate` | Video frame rate: part of [NikonMovieRecordScreenSize](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovierecordscreensize-0xd0a0), `0xd0a0`. Used by the [`frameRate`](/slate/reference/settings-video#frame-rate) setting ([Frame rate](/functionality/video#frame-rate)). |
+| `NikonMovieFrameSize` | Video frame size: part of [NikonMovieRecordScreenSize](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovierecordscreensize-0xd0a0), `0xd0a0`. Used by the [`videoQuality`](/slate/reference/settings-video#video-quality) setting ([Video quality](/functionality/video#video-quality)). |
+| `NikonDetectionSubject` | Photo subject to detect: part of [NikonAFSubjectDetection](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonafsubjectdetection-0x1d005), `0x1d005`. Used by the [`detectionSubject`](/slate/reference/settings-focus#detection-subject) setting ([Detection subject](/functionality/focus#detection-subject)). |
+| `NikonSubjectDetection` | Photo subject detection on or off: part of [NikonAFSubjectDetection](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonafsubjectdetection-0x1d005), `0x1d005`. Used by the [`subjectDetection`](/slate/reference/settings-focus#subject-detection) setting ([Subject detection](/functionality/focus#subject-detection)). |
+| `NikonMovieDetectionSubject` | Video subject to detect: part of [NikonMovieAFSubjectDetection](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieafsubjectdetection-0x1d006), `0x1d006`. Used by the [`detectionSubject`](/slate/reference/settings-focus#detection-subject) setting ([Detection subject](/functionality/focus#detection-subject)). |
+| `NikonMovieSubjectDetection` | Video subject detection on or off: part of [NikonMovieAFSubjectDetection](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieafsubjectdetection-0x1d006), `0x1d006`. Used by the [`subjectDetection`](/slate/reference/settings-focus#subject-detection) setting ([Subject detection](/functionality/focus#subject-detection)). |

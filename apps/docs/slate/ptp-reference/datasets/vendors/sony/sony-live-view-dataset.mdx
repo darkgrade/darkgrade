@@ -1,21 +1,21 @@
 ---
-title: "Sony Sony Live View Dataset"
-description: "PTP Sony Sony Live View Dataset dataset structures"
+title: "Sony live view dataset"
+seoTitle: "Sony PTP live view dataset (GetObject 0x1009)"
+sidebarTitle: "Sony LiveViewDataset"
+description: "One Sony live view frame, read with GetObject (0x1009) on handle 0xffffc002: its JPEG picture and, when the camera sends it, its focus-frame data."
+eyebrow: "For developers"
 ---
 
-# Sony Sony Live View Dataset
+Sony serves live view as an object: [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009) on the fixed [ObjectHandle](/slate/ptp-reference#objecthandle) `0xffffc002` returns this dataset. It starts with two pairs of `uint32` (an offset from the start of the dataset, then a size): the first pair finds the JPEG, the second the focus-frame data.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `LiveViewDataset` object below.
+
+**Used by** [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009)
 
 ## LiveViewDataset
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **liveViewImage** | `Uint8Array` | ✓ |
-| **incomplete** | `true` |  |
-| **focalFrameInfo** | `Uint8Array` |  |
-
----
-
+| Field | Type |
+| --- | --- |
+| `liveViewImage` | `Uint8Array`<br />The whole JPEG; empty when the dataset holds none, or one without its end marker. |
+| `incomplete`<br />optional | `true`<br />The dataset held image bytes, but no JPEG end marker: the picture is incomplete. |
+| `focalFrameInfo`<br />optional | `Uint8Array`<br />Sony FocalFrameInfo bytes, when the frame carries them. |

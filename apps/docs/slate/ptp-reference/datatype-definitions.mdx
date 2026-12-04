@@ -1,180 +1,168 @@
 ---
-title: "Datatypes"
+title: "PTP datatype codes"
+seoTitle: "PTP datatype codes"
+sidebarTitle: "Datatypes"
+description: "The 22 PTP datatype codes and how each lays a value out in bytes: INT8 0x1, UINT8 0x2, INT16 0x3 and 19 more."
+eyebrow: "For developers"
 ---
+
+The 22 datatype codes of the PTP standard. A [datatype](/slate/ptp-reference#datatypes) code says how a value is laid out in bytes; every [device property](/slate/ptp-reference/property-definitions) names one, and a [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) carries it as `dataType`.
+
+Integers are in the transport's byte order (little-endian over USB). An array is a `uint32` count followed by that many elements. A string is one length byte (characters, counting the terminator) followed by UTF-16 code units, at most 254 characters.
+
+| Datatype | Description |
+| --- | --- |
+| [`UNDEF`](#undef-0x0) | `0x0` Undefined. |
+| [`INT8`](#int8-0x1) | `0x1` Signed 8-bit integer. |
+| [`UINT8`](#uint8-0x2) | `0x2` Unsigned 8-bit integer. |
+| [`INT16`](#int16-0x3) | `0x3` Signed 16-bit integer. |
+| [`UINT16`](#uint16-0x4) | `0x4` Unsigned 16-bit integer. |
+| [`INT32`](#int32-0x5) | `0x5` Signed 32-bit integer. |
+| [`UINT32`](#uint32-0x6) | `0x6` Unsigned 32-bit integer. |
+| [`INT64`](#int64-0x7) | `0x7` Signed 64-bit integer. |
+| [`UINT64`](#uint64-0x8) | `0x8` Unsigned 64-bit integer. |
+| [`INT128`](#int128-0x9) | `0x9` Signed 128-bit integer. |
+| [`UINT128`](#uint128-0xa) | `0xa` Unsigned 128-bit integer. |
+| [`AINT8`](#aint8-0x4001) | `0x4001` Array of signed 8-bit integers. |
+| [`AUINT8`](#auint8-0x4002) | `0x4002` Array of unsigned 8-bit integers. |
+| [`AINT16`](#aint16-0x4003) | `0x4003` Array of signed 16-bit integers. |
+| [`AUINT16`](#auint16-0x4004) | `0x4004` Array of unsigned 16-bit integers. |
+| [`AINT32`](#aint32-0x4005) | `0x4005` Array of signed 32-bit integers. |
+| [`AUINT32`](#auint32-0x4006) | `0x4006` Array of unsigned 32-bit integers. |
+| [`AINT64`](#aint64-0x4007) | `0x4007` Array of signed 64-bit integers. |
+| [`AUINT64`](#auint64-0x4008) | `0x4008` Array of unsigned 64-bit integers. |
+| [`AINT128`](#aint128-0x4009) | `0x4009` Array of signed 128-bit integers. |
+| [`AUINT128`](#auint128-0x400a) | `0x400a` Array of unsigned 128-bit integers. |
+| [`STR`](#str-0xffff) | `0xffff` Variable-length unicode string. |
 
 ## UNDEF (`0x0`)
 
-Undefined
+Undefined.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `uint8`
 
 ## INT8 (`0x1`)
 
-Signed 8-bit integer
+Signed 8-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `int8`
 
 ## UINT8 (`0x2`)
 
-Unsigned 8-bit integer
+Unsigned 8-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `uint8`
 
 ## INT16 (`0x3`)
 
-Signed 16-bit integer
+Signed 16-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `int16`
 
 ## UINT16 (`0x4`)
 
-Unsigned 16-bit integer
+Unsigned 16-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `uint16`
 
 ## INT32 (`0x5`)
 
-Signed 32-bit integer
+Signed 32-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `int32`
 
 ## UINT32 (`0x6`)
 
-Unsigned 32-bit integer
+Unsigned 32-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `uint32`
 
 ## INT64 (`0x7`)
 
-Signed 64-bit integer
+Signed 64-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `int64`
 
 ## UINT64 (`0x8`)
 
-Unsigned 64-bit integer
+Unsigned 64-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `uint64`
 
 ## INT128 (`0x9`)
 
-Signed 128-bit integer
+Signed 128-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `uint8` (placeholder: Slate does not decode this width)
 
 ## UINT128 (`0xa`)
 
-Unsigned 128-bit integer
+Unsigned 128-bit integer.
 
-**Codec Type:** Base Codec
-
----
+**Slate codec** `uint8` (placeholder: Slate does not decode this width)
 
 ## AINT8 (`0x4001`)
 
-Array of signed 8-bit integers
+Array of signed 8-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `int8`
 
 ## AUINT8 (`0x4002`)
 
-Array of unsigned 8-bit integers
+Array of unsigned 8-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `uint8`
 
 ## AINT16 (`0x4003`)
 
-Array of signed 16-bit integers
+Array of signed 16-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `int16`
 
 ## AUINT16 (`0x4004`)
 
-Array of unsigned 16-bit integers
+Array of unsigned 16-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `uint16`
 
 ## AINT32 (`0x4005`)
 
-Array of signed 32-bit integers
+Array of signed 32-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `int32`
 
 ## AUINT32 (`0x4006`)
 
-Array of unsigned 32-bit integers
+Array of unsigned 32-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `uint32`
 
 ## AINT64 (`0x4007`)
 
-Array of signed 64-bit integers
+Array of signed 64-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `int64`
 
 ## AUINT64 (`0x4008`)
 
-Array of unsigned 64-bit integers
+Array of unsigned 64-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `uint64`
 
 ## AINT128 (`0x4009`)
 
-Array of signed 128-bit integers
+Array of signed 128-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `uint8` (placeholder: Slate does not decode this width)
 
 ## AUINT128 (`0x400a`)
 
-Array of unsigned 128-bit integers
+Array of unsigned 128-bit integers.
 
-**Codec Type:** Array Codec
-
----
+**Slate codec** array of `uint8` (placeholder: Slate does not decode this width)
 
 ## STR (`0xffff`)
 
-Variable-length unicode string
+Variable-length unicode string.
 
-**Codec Type:** Base Codec
-
----
-
+**Slate codec** `string`

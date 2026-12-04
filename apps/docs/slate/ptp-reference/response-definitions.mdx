@@ -1,220 +1,284 @@
 ---
-title: "Generic Responses"
+title: "Standard PTP response codes"
+seoTitle: "PTP response codes and what they mean"
+sidebarTitle: "Standard"
+description: "The 36 standard PTP response codes (0x2000–0x2023) and what each means: OK 0x2001, GeneralError 0x2002, SessionNotOpen 0x2003 and 33 more."
+eyebrow: "For developers"
 ---
+
+The 36 response codes of the PTP standard. A [response code](/slate/ptp-reference#responses) ends every operation and says how it went: `OK` (`0x2001`), or the reason it did not happen.
+
+[`Camera`](/slate/getting_started/camera#errors) methods read these for you and throw one of Slate's errors when the camera refuses. [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) returns the code as `reply.code`.
+
+```typescript
+import { responseRegistry } from '@darkgrade/slate/protocol'
+
+responseRegistry.OK.code // 0x2001
+```
+
+**Other responses** [Canon](/slate/ptp-reference/vendors/canon/canon-response-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-response-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-response-definitions)
+
+<Accordion title="All 36 responses">
+
+| Response | Description |
+| --- | --- |
+| [`Undefined`](#undefined-0x2000) | `0x2000` Undefined response. |
+| [`OK`](#ok-0x2001) | `0x2001` Operation completed successfully. |
+| [`GeneralError`](#generalerror-0x2002) | `0x2002` Operation did not complete, unknown error. |
+| [`SessionNotOpen`](#sessionnotopen-0x2003) | `0x2003` Session handle is not a currently open session. |
+| [`InvalidTransactionID`](#invalidtransactionid-0x2004) | `0x2004` TransactionID is zero or does not refer to a valid transaction. |
+| [`OperationNotSupported`](#operationnotsupported-0x2005) | `0x2005` OperationCode appears valid but responder does not support it. |
+| [`ParameterNotSupported`](#parameternotsupported-0x2006) | `0x2006` Non-zero parameter specified but not used for this operation. |
+| [`IncompleteTransfer`](#incompletetransfer-0x2007) | `0x2007` Transfer did not complete, data should be discarded. |
+| [`InvalidStorageID`](#invalidstorageid-0x2008) | `0x2008` StorageID does not refer to a valid store on the device. |
+| [`InvalidObjectHandle`](#invalidobjecthandle-0x2009) | `0x2009` ObjectHandle does not refer to a valid object on the device. |
+| [`DevicePropNotSupported`](#devicepropnotsupported-0x200a) | `0x200a` DevicePropCode appears valid but not supported by device. |
+| [`InvalidObjectFormatCode`](#invalidobjectformatcode-0x200b) | `0x200b` Device does not support the ObjectFormatCode in this context. |
+| [`StoreFull`](#storefull-0x200c) | `0x200c` Store referred to by operation is full. |
+| [`ObjectWriteProtected`](#objectwriteprotected-0x200d) | `0x200d` Object referred to by operation is write-protected. |
+| [`StoreReadOnly`](#storereadonly-0x200e) | `0x200e` Store referred to by operation is read-only. |
+| [`AccessDenied`](#accessdenied-0x200f) | `0x200f` Access to data has been denied. |
+| [`NoThumbnailPresent`](#nothumbnailpresent-0x2010) | `0x2010` Object exists but contains no producible thumbnail. |
+| [`SelfTestFailed`](#selftestfailed-0x2011) | `0x2011` Device failed internal self-test. |
+| [`PartialDeletion`](#partialdeletion-0x2012) | `0x2012` Only a subset of objects were deleted. |
+| [`StoreNotAvailable`](#storenotavailable-0x2013) | `0x2013` Store is not physically available. |
+| [`SpecificationByFormatUnsupported`](#specificationbyformatunsupported-0x2014) | `0x2014` Operation cannot specify action by format. |
+| [`NoValidObjectInfo`](#novalidobjectinfo-0x2015) | `0x2015` SendObject attempted without successful SendObjectInfo. |
+| [`InvalidCodeFormat`](#invalidcodeformat-0x2016) | `0x2016` Data code does not have correct format. |
+| [`UnknownVendorCode`](#unknownvendorcode-0x2017) | `0x2017` Vendor-extended code not supported by device. |
+| [`CaptureAlreadyTerminated`](#capturealreadyterminated-0x2018) | `0x2018` Capture session already terminated. |
+| [`DeviceBusy`](#devicebusy-0x2019) | `0x2019` Device or store is busy. |
+| [`InvalidParentObject`](#invalidparentobject-0x201a) | `0x201a` Object is not of type Association. |
+| [`InvalidDevicePropFormat`](#invaliddevicepropformat-0x201b) | `0x201b` DevicePropDesc data set is incorrect size or format. |
+| [`InvalidDevicePropValue`](#invaliddevicepropvalue-0x201c) | `0x201c` DeviceProperty value not permitted by device. |
+| [`InvalidParameter`](#invalidparameter-0x201d) | `0x201d` Parameter value is not legal. |
+| [`SessionAlreadyOpen`](#sessionalreadyopen-0x201e) | `0x201e` Session is already open. |
+| [`TransactionCancelled`](#transactioncancelled-0x201f) | `0x201f` Operation interrupted by manual cancellation. |
+| [`SpecificationOfDestinationUnsupported`](#specificationofdestinationunsupported-0x2020) | `0x2020` Responder does not support initiator-specified destination. |
+| [`InvalidEnumHandle`](#invalidenumhandle-0x2021) | `0x2021` EnumID parameter is invalid. |
+| [`NoStreamEnabled`](#nostreamenabled-0x2022) | `0x2022` Streaming operation started without enabled streams. |
+| [`InvalidDataset`](#invaliddataset-0x2023) | `0x2023` Data set is malformed or has incorrect size. |
+
+</Accordion>
 
 ## Undefined (`0x2000`)
 
-Undefined response
+Undefined response.
 
----
+**Also known as** [`PTP_RC_Undefined`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1118) in libgphoto2
 
 ## OK (`0x2001`)
 
-Operation completed successfully
+Operation completed successfully.
 
----
+**Also known as** [`PTP_RC_OK`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1119) in libgphoto2
 
 ## GeneralError (`0x2002`)
 
-Operation did not complete, unknown error
+Operation did not complete, unknown error.
 
----
+**Also known as** [`PTP_RC_GeneralError`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1120) in libgphoto2
 
 ## SessionNotOpen (`0x2003`)
 
-Session handle is not a currently open session
+Session handle is not a currently open session.
 
----
+**Also known as** [`PTP_RC_SessionNotOpen`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1121) in libgphoto2
 
 ## InvalidTransactionID (`0x2004`)
 
-TransactionID is zero or does not refer to a valid transaction
+TransactionID is zero or does not refer to a valid transaction.
 
----
+**Also known as** [`PTP_RC_InvalidTransactionID`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1122) in libgphoto2
 
 ## OperationNotSupported (`0x2005`)
 
-OperationCode appears valid but responder does not support it
+OperationCode appears valid but responder does not support it.
 
----
+**Also known as** [`PTP_RC_OperationNotSupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1123) in libgphoto2
 
 ## ParameterNotSupported (`0x2006`)
 
-Non-zero parameter specified but not used for this operation
+Non-zero parameter specified but not used for this operation.
 
----
+**Also known as** [`PTP_RC_ParameterNotSupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1124) in libgphoto2
 
 ## IncompleteTransfer (`0x2007`)
 
-Transfer did not complete, data should be discarded
+Transfer did not complete, data should be discarded.
 
----
+**Also known as** [`PTP_RC_IncompleteTransfer`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1125) in libgphoto2
 
 ## InvalidStorageID (`0x2008`)
 
-StorageID does not refer to a valid store on the device
+StorageID does not refer to a valid store on the device.
 
----
+**Also known as** [`PTP_RC_InvalidStorageId`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1126) in libgphoto2
 
 ## InvalidObjectHandle (`0x2009`)
 
-ObjectHandle does not refer to a valid object on the device
+ObjectHandle does not refer to a valid object on the device.
 
----
+**Also known as** [`PTP_RC_InvalidObjectHandle`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1127) in libgphoto2
 
 ## DevicePropNotSupported (`0x200a`)
 
-DevicePropCode appears valid but not supported by device
+DevicePropCode appears valid but not supported by device.
 
----
+**Also known as** [`PTP_RC_DevicePropNotSupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1128) in libgphoto2
 
 ## InvalidObjectFormatCode (`0x200b`)
 
-Device does not support the ObjectFormatCode in this context
+Device does not support the ObjectFormatCode in this context.
 
----
+**Also known as** [`PTP_RC_InvalidObjectFormatCode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1129) in libgphoto2
 
 ## StoreFull (`0x200c`)
 
-Store referred to by operation is full
+Store referred to by operation is full.
 
----
+**Also known as** [`PTP_RC_StoreFull`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1130) in libgphoto2
 
 ## ObjectWriteProtected (`0x200d`)
 
-Object referred to by operation is write-protected
+Object referred to by operation is write-protected.
 
----
+**Also known as** [`PTP_RC_ObjectWriteProtected`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1131) in libgphoto2
 
 ## StoreReadOnly (`0x200e`)
 
-Store referred to by operation is read-only
+Store referred to by operation is read-only.
 
----
+**Also known as** [`PTP_RC_StoreReadOnly`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1132) in libgphoto2
 
 ## AccessDenied (`0x200f`)
 
-Access to data has been denied
+Access to data has been denied.
 
----
+**Cause.** The camera will not hand over that data now. A Sony camera answers it to a live view read when no new frame is ready yet, or while it is still showing playback after card access. **What to do.** Ask again shortly: for live view, Slate waits until the next frame is due, then asks again for up to 150 ms. Anywhere else it is a refusal like any other: [Read the cause](/slate/guides/errors#read-the-cause) shows how to get the code.
+
+**Also known as** [`PTP_RC_AccessDenied`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1133) in libgphoto2
 
 ## NoThumbnailPresent (`0x2010`)
 
-Object exists but contains no producible thumbnail
+Object exists but contains no producible thumbnail.
 
----
+**Also known as** [`PTP_RC_NoThumbnailPresent`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1134) in libgphoto2
 
 ## SelfTestFailed (`0x2011`)
 
-Device failed internal self-test
+Device failed internal self-test.
 
----
+**Also known as** [`PTP_RC_SelfTestFailed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1135) in libgphoto2
 
 ## PartialDeletion (`0x2012`)
 
-Only a subset of objects were deleted
+Only a subset of objects were deleted.
 
----
+**Also known as** [`PTP_RC_PartialDeletion`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1136) in libgphoto2
 
 ## StoreNotAvailable (`0x2013`)
 
-Store is not physically available
+Store is not physically available.
 
----
+**Also known as** [`PTP_RC_StoreNotAvailable`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1137) in libgphoto2
 
 ## SpecificationByFormatUnsupported (`0x2014`)
 
-Operation cannot specify action by format
+Operation cannot specify action by format.
 
----
+**Also known as** [`PTP_RC_SpecificationByFormatUnsupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1138) in libgphoto2
 
 ## NoValidObjectInfo (`0x2015`)
 
-SendObject attempted without successful SendObjectInfo
+SendObject attempted without successful SendObjectInfo.
 
----
+**Also known as** [`PTP_RC_NoValidObjectInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1139) in libgphoto2
 
 ## InvalidCodeFormat (`0x2016`)
 
-Data code does not have correct format
+Data code does not have correct format.
 
----
+**Also known as** [`PTP_RC_InvalidCodeFormat`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1140) in libgphoto2
 
 ## UnknownVendorCode (`0x2017`)
 
-Vendor-extended code not supported by device
+Vendor-extended code not supported by device.
 
----
+**Also known as** [`PTP_RC_UnknownVendorCode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1141) in libgphoto2
 
 ## CaptureAlreadyTerminated (`0x2018`)
 
-Capture session already terminated
+Capture session already terminated.
 
----
+**Also known as** [`PTP_RC_CaptureAlreadyTerminated`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1142) in libgphoto2
 
 ## DeviceBusy (`0x2019`)
 
-Device or store is busy
+Device or store is busy.
 
----
+**Cause.** The camera is in the middle of something else (writing a file, driving the lens, changing mode) and did not perform the operation: nothing changed. **What to do.** Send it again a moment later. Slate does this by itself for a standard operation (`0x1000`–`0x1fff`): up to 6 more times within 2 seconds, which the [transaction policy](/slate/guides/timeouts-and-logging#transaction-policy) sets. If the camera is still busy after that, the code reaches you as a refusal ([`CameraRefusedError`](/slate/guides/errors#the-three-errors) from most `Camera` methods): nothing was applied, so it is safe to retry.
+
+**Also known as** [`PTP_RC_DeviceBusy`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1143) in libgphoto2
 
 ## InvalidParentObject (`0x201a`)
 
-Object is not of type Association
+Object is not of type Association.
 
----
+**Also known as** [`PTP_RC_InvalidParentObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1144) in libgphoto2
 
 ## InvalidDevicePropFormat (`0x201b`)
 
-DevicePropDesc data set is incorrect size or format
+DevicePropDesc data set is incorrect size or format.
 
----
+**Also known as** [`PTP_RC_InvalidDevicePropFormat`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1145) in libgphoto2
 
 ## InvalidDevicePropValue (`0x201c`)
 
-DeviceProperty value not permitted by device
+DeviceProperty value not permitted by device.
 
----
+**Also known as** [`PTP_RC_InvalidDevicePropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1146) in libgphoto2
 
 ## InvalidParameter (`0x201d`)
 
-Parameter value is not legal
+Parameter value is not legal.
 
----
+**Also known as** [`PTP_RC_InvalidParameter`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1147) in libgphoto2
 
 ## SessionAlreadyOpen (`0x201e`)
 
-Session is already open
+Session is already open.
 
----
+**Cause.** OpenSession reached a camera that still holds a session, usually one an earlier program or run left open. **What to do.** Send CloseSession, then OpenSession again. `connect()` does that when it gets this code, so you only see it when you send OpenSession yourself: [`protocolSession(camera)`](/slate/guides/protocol) already shares the session `connect()` opened. Other failures and how to recover are in [Errors and recovery](/slate/guides/errors).
+
+**Also known as** [`PTP_RC_SessionAlreadyOpened`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1148) in libgphoto2
 
 ## TransactionCancelled (`0x201f`)
 
-Operation interrupted by manual cancellation
+Operation interrupted by manual cancellation.
 
----
+**Also known as** [`PTP_RC_TransactionCanceled`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1149) in libgphoto2
 
 ## SpecificationOfDestinationUnsupported (`0x2020`)
 
-Responder does not support initiator-specified destination
+Responder does not support initiator-specified destination.
 
----
+**Also known as** [`PTP_RC_SpecificationOfDestinationUnsupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1150) in libgphoto2
 
 ## InvalidEnumHandle (`0x2021`)
 
-EnumID parameter is invalid
+EnumID parameter is invalid.
 
----
+**Also known as** [`PTP_RC_InvalidEnumHandle`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1152) in libgphoto2
 
 ## NoStreamEnabled (`0x2022`)
 
-Streaming operation started without enabled streams
+Streaming operation started without enabled streams.
 
----
+**Also known as** [`PTP_RC_NoStreamEnabled`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1153) in libgphoto2
 
 ## InvalidDataset (`0x2023`)
 
-Data set is malformed or has incorrect size
+Data set is malformed or has incorrect size.
 
----
-
+**Also known as** [`PTP_RC_InvalidDataSet`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1154) in libgphoto2

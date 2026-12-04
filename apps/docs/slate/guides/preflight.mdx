@@ -1,0 +1,165 @@
+---
+title: "Checks before a shoot"
+seoTitle: "Slate camera checks before a shoot"
+description: "Check battery against a planned recording, prove a setting can be written and restored, and check a model name against the cameras on Darkgrade's benches."
+sidebarTitle: "Checks before a shoot"
+eyebrow: "For developers"
+---
+
+Before a long take or an unattended job, find out what would stop it: a battery that won't last, a full card, a setting the camera won't accept. Each question has one call in Darkgrade Slate, and each call returns a plain result you can show or log.
+
+| Question | Use |
+| -------- | --- |
+| Will the battery last the take? | [`assessCameraPower`](#battery) |
+| Is there a card with room? | [`getCardStatus()`](/slate/getting_started/camera#getcardstatus) |
+| Can the camera record right now? | [`getCapabilities().operations`](/functionality/connection#what-the-camera-can-do) |
+| Does this setting really change, and change back? | [`qualifyCameraSetting`](#settings) |
+| Has Darkgrade tested this model? | [`isValidatedModel`](#tested-models) |
+
+## Battery
+
+`assessCameraPower` turns a battery reading (a [`CameraPower`](/slate/reference/types-workflow#camerapower)) and a planned recording length into `pass`, `warn` or `fail`, with a sentence that says why.
+
+```typescript
+import {
+    Camera,
+    assessCameraPower,
+    type CameraPower,
+} from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+
+// assessCameraPower takes a CameraPower: getBattery()'s reading
+// plus when and where it was read.
+const battery = await camera.getBattery()
+const power: CameraPower = {
+    observedAt: new Date().toISOString(),
+    source: 'getBattery',
+    powerSource: battery.powerSource,
+    percent: battery.percent,
+    level: battery.level,
+    remainingMinutes: battery.minutesRemaining,
+    batteryPresent: battery.batteryPresent,
+    raw: {},
+}
+
+// A 45-minute take, with 5 minutes in reserve.
+const check = assessCameraPower(power, 45)
+console.log(check.status, check.summary)
+// 'pass' 'Camera estimates 62 min battery · 5 min reserve covered'
+```
+
+```typescript
+assessCameraPower(
+    power: CameraPower | undefined,
+    plannedMinutes: number,
+    reserveMinutes?: number // default 5
+): CameraPowerAssessment
+```
+
+The result, a [`CameraPowerAssessment`](/slate/reference/types-workflow#camerapowerassessment), has `status`, `summary`, `reserveMinutes`, and `runtimeVerified`: `true` only when the camera's own minutes-remaining estimate covers the plan and the reserve.
+
+| Status | When |
+| ------ | ---- |
+| `pass` | The camera estimates at least `plannedMinutes + reserveMinutes` remaining, and the battery is not low. |
+| `warn` | The estimate covers the plan but not the reserve. Or the camera reports no estimate: a percentage or a level alone never passes. Or the reading is missing, has `lastRefreshError`, or is more than two minutes old. Or the camera is on DC or PoE power with a backup battery that is absent, low, or at 25% or below. |
+| `fail` | The estimate is shorter than the plan, the battery is at 10% or below, or the camera reports it low or empty. A low battery fails even when the estimate covers the plan, except on DC or PoE power, where it warns. |
+
+<Note>
+Runtime is never worked out from the percentage. Only a minutes-remaining figure from the camera counts, and [`getBattery()`](/slate/getting_started/camera#getbattery) returns one only on cameras that report it.
+</Note>
+
+`assessCameraPower` throws unless `plannedMinutes` is above zero and `reserveMinutes` is zero or more.
+
+## Settings
+
+A setting can be listed as writable and still not stick in the camera's current mode. `qualifyCameraSetting` proves it: it writes a different value, reads the camera to confirm, then puts the original back and confirms that too.
+
+It covers the four exposure settings in `qualificationSettings`: `iso`, `aperture`, `shutterSpeed` and `whiteBalance`.
+
+```typescript
+import {
+    Camera,
+    qualifyCameraSetting,
+    type QualificationCamera,
+} from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+
+const target: QualificationCamera = {
+    read: async () => {
+        const { controls } = await camera.getCapabilities()
+        return { controls }
+    },
+    set: (setting, value) => camera.setControl(setting, String(value)),
+}
+
+const report = await qualifyCameraSetting(target, 'iso', 'ISO 800')
+console.log(report.passed, report.restored)
+```
+
+| Report field | Meaning |
+| ------------ | ------- |
+| `passed` | The camera read back the target, and then read back the original. |
+| `restored` | The original value is back, confirmed by a fresh read. |
+| `setting`, `original`, `target` | What was tested. |
+| `observed`, `restoredValue` | What the camera read back after each write. |
+| `error`, `restorationError` | Why the write or the restoration was not confirmed. |
+
+<Warning>
+If `restored` is `false`, the camera may be left on the test value. Show `restorationError` and check the camera.
+</Warning>
+
+The original is always written back, even when the test write fails. Before it writes anything, the function throws when the test would prove nothing: the setting is not readable and writable now, the target or the current value is not in the camera's list, or the target equals the current value.
+
+To see whether a test is possible without running it, `cameraControlContract` summarises the same four settings from one read:
+
+```typescript
+import { cameraControlContract } from '@darkgrade/slate'
+
+const { controls } = await camera.getCapabilities()
+const contract = cameraControlContract({ controls })
+console.log(contract.iso)
+// { present: true, writable: true, value: 'ISO 400',
+//   choices: […], status: 'ready' }
+```
+
+`status` is `'ready'`, `'absent'`, `'read-only-in-current-mode'` or `'no-alternative-advertised'` (fewer than two choices).
+
+<span id="tested-models" />
+
+## Bench models
+
+Darkgrade runs Slate on physical cameras on its own test benches. `validatedCameraModels` lists those bench bodies by the model name each camera reports, and `isValidatedModel` checks a name against it, ignoring case and extra spaces. It is not the list of supported cameras: Darkgrade works with 97 Sony, Canon and Nikon cameras, all in [Camera compatibility](/slate/getting_started/camera-compatibility).
+
+```typescript
+import {
+    Camera,
+    isValidatedModel,
+    validatedCameraModels,
+} from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
+const { model } = await camera.getInfo()
+
+console.log(isValidatedModel(model)) // true for 'ILCE-6700'
+console.log(validatedCameraModels)
+// ['ILCE-6700', 'ILME-FX2', 'Z6_3', 'Z5_2',
+//  'Canon EOS R6 Mark III', 'Canon EOS R8 Mark II']
+```
+
+A model outside the list is not refused, and Slate treats it no differently: it tries each operation and reports what the camera can't do through [`getCapabilities()`](/functionality/connection#what-the-camera-can-do).
+
+`isVerifiedFeature(feature, model)` answers the same question for three vendor features confirmed on specific bodies: `'sony-wireless'`, `'sony-card-fallback'` and `'nikon-wireless-status'`. The bodies for each are in `verifiedFeatureModels`.
+
+<CardGroup cols={2}>
+  <Card title="Multi-camera takes" icon="video" href="/slate/guides/video-takes">
+    Start, stop and collect a recording across cameras.
+  </Card>
+  <Card title="Shot analysis and setup" icon="wand-magic-sparkles" href="/slate/guides/shot-setup">
+    Check exposure and focus on a frame, and fix them.
+  </Card>
+</CardGroup>

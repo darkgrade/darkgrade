@@ -1,36 +1,44 @@
 ---
-title: "Property"
-description: "PTP Property type definitions"
+title: "Property types"
+seoTitle: "PTP device property definition types in Slate"
+sidebarTitle: "Property"
+description: "The TypeScript shape of a PTP device property definition in Slate: code, datatype, access and the codec that decodes its value, as in WhiteBalance (0x5005)."
+eyebrow: "For developers"
 ---
 
-# Property
+These are the TypeScript types in `ptp/types/property.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
 
-## PropertyAccess
+```typescript
+import type { PropertyDefinition } from '@darkgrade/slate/protocol'
+```
 
-**Type:** `"Get" | "GetSet"`
+Every entry on a property page of this reference is one `PropertyDefinition`, and [`session.get()` and `session.set()`](/slate/guides/protocol#read-and-write-properties) each take one. `datatype` is the [datatype code](/slate/ptp-reference/datatype-definitions) the value has on the wire. `access` is `'Get'` for a property that can only be read and `'GetSet'` for one that can also be written: `session.set()` does not compile for a read-only definition. `codec` turns the wire value into what you read, a number or a name from an enumeration. `PropertyAccess` is the union of those two access values, and `DevicePropCode` is a plain `number`.
 
----
+For example, [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005) (`0x5005`) has `datatype` `0x4` ([UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4)), `access: 'GetSet'`, and a codec that reads it as an enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4).
 
 ## PropertyDefinition
 
-### Properties
+```typescript
+interface PropertyDefinition<T = any> {
+    code: number
+    name: string
+    description: string
+    datatype: number
+    access: PropertyAccess
+    codec: CodecDefinition<T>
+    defaultValue?: T
+    currentValue?: T
+}
+```
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **datatype** | `number` | ✓ |
-| **access** | `PropertyAccess` | ✓ |
-| **codec** | `CodecDefinition&lt;T&gt;` | ✓ |
-| **defaultValue** | `T` |  |
-| **currentValue** | `T` |  |
+## PropertyAccess
 
----
+```typescript
+type PropertyAccess = 'Get' | 'GetSet'
+```
 
 ## DevicePropCode
 
-**Type:** `number`
-
----
-
+```typescript
+type DevicePropCode = number
+```

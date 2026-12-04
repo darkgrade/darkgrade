@@ -1,0 +1,123 @@
+---
+title: "Get help"
+seoTitle: "Get help with Darkgrade"
+description: "Where to ask a question or report a problem with Darkgrade, what to include for Studio, MCP, the CLI and Slate, and how to ask for a camera to be supported."
+---
+
+To get help with Darkgrade, ask a question in Discord, or open an issue on GitHub for a bug or a camera that doesn't work. Either way, a report with your camera's model and the details below gets a useful answer on the first reply.
+
+<CardGroup cols={2}>
+  <Card title="Ask in Discord" icon="discord" href="https://discord.gg/fbDbdJv9dX">
+    Questions, ideas and quick help with setup.
+  </Card>
+  <Card title="Open an issue on GitHub" icon="github" href="https://github.com/darkgrade/darkgrade/issues">
+    Bugs, and cameras that are missing or misbehave.
+  </Card>
+</CardGroup>
+
+## Check these first
+
+Most problems are a USB mode, a cable, or another app holding the camera. Each product has a page for them.
+
+| You use | Start here |
+| --- | --- |
+| Studio | [Troubleshooting Studio](/studio/troubleshooting) |
+| MCP | [Troubleshooting MCP](/ai/troubleshooting) |
+| CLI | [Check your setup](/cli/install#check-your-setup) with `doctor` |
+| Slate | [Errors and recovery](/slate/guides/errors) |
+
+Not sure your camera should work at all? [Camera compatibility](/slate/getting_started/camera-compatibility#is-my-camera-supported) lists the 97 Sony, Canon and Nikon cameras Darkgrade works with and what each brand supports.
+
+Seeing a specific message? [Error messages](/overview/errors) explains each one, and the [FAQ](/overview/faq) has short answers.
+
+## What to include
+
+Every report needs four things:
+
+- **The camera:** its model and firmware version, and the lens if the problem is focus or zoom.
+- **The product:** Studio, MCP, the CLI or Slate, and your operating system.
+- **What you did,** step by step, and what you expected.
+- **What happened,** with the exact words of any message.
+
+Then add what your product can tell us:
+
+<Tabs>
+<Tab title="Studio">
+
+Open **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>) and look under [**Diagnostics**](/studio/settings#diagnostics):
+
+- **Diagnostic ID:** copy it into your report.
+- **Camera profile:** with the camera connected, click **Export…** and attach the file. It records what your camera reports about itself.
+
+</Tab>
+<Tab title="MCP">
+
+- The AI app you use, such as Claude Code, Claude Desktop or Cursor.
+- What you asked, the tool the app called, and the error it showed. [A tool fails](/ai/troubleshooting#a-tool-fails) explains each error.
+- How the tools are served. From Studio: the Studio details from the Studio tab, since Studio holds the camera. From [`darkgrade mcp`](/cli/mcp): the CLI details from the CLI tab. From [your own server](/ai/server#write-the-server): the Slate details.
+
+</Tab>
+<Tab title="CLI">
+
+Paste the output of `doctor` and `version`, then the command that failed with everything it printed:
+
+```bash
+npx darkgrade doctor
+npx darkgrade version --json
+npx darkgrade camera get-info --json
+```
+
+`DARKGRADE_DEBUG=1` in front of a failing command adds its stack trace.
+
+For a camera that misbehaves, attach its profile too. [`telemetry benchmark`](/cli/telemetry#benchmark-your-camera) saves it as a JSON file in `~/.darkgrade/profiles/`:
+
+```bash
+npx darkgrade telemetry benchmark --no-photo --no-live-view
+```
+
+</Tab>
+<Tab title="Slate">
+
+- The commit of the repository you built Slate from, and your Node.js version.
+- The error's class, its `operation` and its message. [Errors and recovery](/slate/guides/errors) says what each class means.
+- What [`getInfo()`](/slate/getting_started/camera#getinfo) returns, and a few lines of code that reproduce the problem.
+
+To see what Slate sent the camera, turn on the [logger](/slate/guides/timeouts-and-logging#logging) and include what it shows for the failing call:
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+
+const camera = new Camera({
+    logger: { renderInTerminal: true },
+})
+```
+
+</Tab>
+</Tabs>
+
+## Request a camera
+
+A camera that isn't on the [compatibility list](/slate/getting_started/camera-compatibility) is never refused, so try it before you ask.
+
+<Steps>
+  <Step title="Plug it in">
+    Connect the camera over USB and switch it on. A Sony needs its USB mode set to **PC Remote**.
+  </Step>
+  <Step title="See what it offers">
+    [Check your own camera](/slate/getting_started/camera-compatibility#check-your-own-camera) shows how, in each product. Note what works and what doesn't.
+  </Step>
+  <Step title="Tell us how it went">
+    [Open an issue](https://github.com/darkgrade/darkgrade/issues) or [ask in Discord](https://discord.gg/fbDbdJv9dX) with the model, its firmware version and what you found. Attach the camera profile from Studio or the CLI, as described above.
+  </Step>
+</Steps>
+
+## Look something up
+
+<CardGroup cols={2}>
+  <Card title="Glossary" icon="book-open" href="/overview/glossary">
+    The words these docs use, in plain language.
+  </Card>
+  <Card title="How it works" icon="layer-group" href="/overview/how-it-works">
+    How a request gets from you to the camera.
+  </Card>
+</CardGroup>

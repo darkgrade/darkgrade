@@ -6,11 +6,13 @@
     "type": "module",
     "scripts": {
         "dev": "next dev --turbopack",
-        "build": "next build",
+        "build": "bun scripts/dates.ts && next build",
         "start": "next start",
         "typecheck": "tsc --noEmit",
         "lint": "next lint",
-        "lockups": "bun scripts/make-lockups.ts"
+        "test": "bun test tests",
+        "lockups": "bun scripts/make-lockups.ts",
+        "favicons": "bun scripts/make-favicons.ts"
     },
     "devDependencies": {
         "@fontsource/public-sans": "^5.3.0",

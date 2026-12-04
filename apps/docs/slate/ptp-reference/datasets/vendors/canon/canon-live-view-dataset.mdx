@@ -1,40 +1,38 @@
 ---
-title: "Canon Canon Live View Dataset"
-description: "PTP Canon Canon Live View Dataset dataset structures"
+title: "Canon live view dataset"
+seoTitle: "Canon PTP live view dataset: fields and types"
+sidebarTitle: "CanonLiveViewFrame"
+description: "One Canon EOS live view frame: its JPEG picture and the segments sent around it, such as the focus frames. Returned by CanonGetViewfinderData (0x9153)."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Live View Dataset
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonLiveViewFrame` object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [CanonGetViewfinderData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153)
 
 ## CanonLiveViewFrame
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **image** | `Uint8Array` | ✓ |
-| **segments** | `Array&lt;object&gt;` | ✓ |
-
----
+| Field | Type |
+| --- | --- |
+| `image` | `Uint8Array` |
+| `segments` | `Array<{ type: number; data: Uint8Array }>` |
 
 ## CanonLiveViewPosition
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `x` | `number` |
+| `y` | `number` |
+| `width` | `number` |
+| `height` | `number` |
+| `sensorWidth` | `number` |
+| `sensorHeight` | `number` |
+| `magnification` | `number` |
+| `minimumX` | `number` |
+| `minimumY` | `number` |
+| `maximumX` | `number` |
+| `maximumY` | `number` |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **x** | `number` | ✓ |
-| **y** | `number` | ✓ |
-| **width** | `number` | ✓ |
-| **height** | `number` | ✓ |
-| **sensorWidth** | `number` | ✓ |
-| **sensorHeight** | `number` | ✓ |
-| **magnification** | `number` | ✓ |
-| **minimumX** | `number` | ✓ |
-| **minimumY** | `number` | ✓ |
-| **maximumX** | `number` | ✓ |
-| **maximumY** | `number` | ✓ |
+## Codec
 
----
-
+`CanonLiveViewDatasetCodec` decodes `CanonLiveViewFrame`. Length-prefixed EOS viewfinder segments, including the optional 0xffffffff header.

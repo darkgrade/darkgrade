@@ -1,0 +1,92 @@
+---
+title: "Battery and clock"
+seoTitle: "Read camera battery level and set its clock"
+description: "Read the battery level, minutes left and power source of a Sony, Canon or Nikon camera from your computer, and set its date and time."
+---
+
+{/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+What powers a Sony, Canon or Nikon camera and how long it will last, and the camera's clock, read and set from your computer.
+
+| What | Does |
+| --- | --- |
+| [Battery](#battery) | Charge, minutes left and power source. |
+| [Set the clock](#set-the-clock) | Set the camera's date and time. |
+
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
+
+## Battery
+
+Reads the battery level, the minutes the camera expects to last, and whether it runs on battery, USB or mains power.
+
+<CodeGroup>
+```text Studio
+The camera pill shows the battery. Click it for the time left.
+Or click the microphone and ask “How's the battery?”
+```
+
+```text MCP
+Ask Claude: “How's the battery?”
+→ camera_get_battery {}
+```
+
+```bash CLI
+npx darkgrade camera get-battery
+```
+
+```typescript Slate
+const battery = await camera.getBattery()
+// { percent, level, minutesRemaining, powerSource }
+```
+</CodeGroup>
+
+<Accordion title="What you get back">
+
+Slate returns a [`Battery`](/slate/reference/types-results#battery). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+
+- **`percent`** · `number` · optional<br/>0–100, when the camera reports a percentage.
+- **`level`** · `"empty"` `"low"` `"medium"` `"high"` `"full"` · optional<br/>The camera's coarse level, when it reports one (Canon reports only this).
+- **`minutesRemaining`** · `number` · optional<br/>The camera's own estimate of the minutes left.
+- **`powerSource`** · `"battery"` `"usb"` `"dc"` `"poe"` `"unknown"`<br/>What powers the camera; `unknown` unless the camera says.
+- **`batteryPresent`** · `boolean` · optional<br/>Whether a battery is in the camera, when the camera reports it.
+
+</Accordion>
+
+- A field the camera does not report is left out, never guessed.
+
+Also called *battery level*, *power level*, *power source*, *charge*. Slate reference: [`getBattery`](/slate/getting_started/camera#getbattery) · [Will the battery last the take?](/slate/guides/preflight#battery)
+
+## Set the clock
+
+Sets the camera's date and time, to now unless you give a time, so file dates line up with your computer's.
+
+<CodeGroup>
+```text Studio
+Studio sets the camera's clock from your Mac when it connects, then once an hour.
+```
+
+```text MCP
+Ask Claude: “Set the camera's clock.”
+→ camera_set_clock {}
+```
+
+```bash CLI
+npx darkgrade camera set-clock
+
+# or a time of your own
+npx darkgrade camera set-clock --moment 2026-12-03T09:00:00
+```
+
+```typescript Slate
+await camera.setClock() // now
+await camera.setClock(new Date('2026-12-03T09:00:00'))
+```
+</CodeGroup>
+
+<Accordion title="Inputs">
+
+- **`moment`** · a date and time · CLI `--moment`<br/>The date and time to set. Now when left out. A `Date` in Slate; ISO 8601 text, such as `2026-12-03T09:00:00`, in MCP and on the CLI.
+
+</Accordion>
+
+Also called *sync clock*, *set camera time*. Slate reference: [`setClock`](/slate/getting_started/camera#setclock)

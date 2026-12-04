@@ -1,0 +1,70 @@
+---
+title: "Serve your camera to an AI app"
+sidebarTitle: "Serve to AI apps"
+seoTitle: "npx darkgrade mcp: a camera MCP server from one command"
+description: "Run npx darkgrade mcp to give Claude, Cursor or any MCP app tools for your camera from the terminal, with no Studio and no code."
+eyebrow: "For hackers"
+---
+
+`darkgrade mcp` runs a camera MCP server from one command: it gives Claude, Cursor or any MCP app the camera tools for a Sony, Canon or Nikon over USB, with no Studio and no code. The [MCP](/overview/glossary#mcp) server holds the attached camera itself, and it works anywhere the CLI does.
+
+```bash
+claude mcp add darkgrade -- npx -y darkgrade mcp
+```
+
+That line adds it to Claude Code. Then ask: *“What camera is connected?”*
+
+## Add it to your app
+
+Any app that starts MCP servers as a command can use it. The command is `npx`, with the arguments `-y darkgrade mcp`.
+
+<CodeGroup>
+```bash Claude Code
+claude mcp add darkgrade -- npx -y darkgrade mcp
+```
+
+```json Claude Desktop
+{
+  "mcpServers": {
+    "darkgrade": { "command": "npx", "args": ["-y", "darkgrade", "mcp"] }
+  }
+}
+```
+
+```json Cursor
+{
+  "mcpServers": {
+    "darkgrade": { "command": "npx", "args": ["-y", "darkgrade", "mcp"] }
+  }
+}
+```
+</CodeGroup>
+
+[Connect your AI app](/ai/clients) says where each app keeps this file. Cursor and VS Code can also add it from a link, and ask you to confirm the server first:
+
+<Button href="https://cursor.com/en/install-mcp?name=darkgrade&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhcmtncmFkZSIsIm1jcCJdfQ%3D%3D" icon="plus">Add to Cursor</Button>
+<Button href="https://insiders.vscode.dev/redirect/mcp/install?name=darkgrade&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22darkgrade%22%2C%22mcp%22%5D%7D" icon="plus" secondary>Add to VS Code</Button>
+
+## What it does
+
+- **Holds one camera.** It opens the attached camera the first time a tool needs it and closes it when the app disconnects. The tools take no `camera` argument, and there is no `camera_connect` or `camera_disconnect`: the server does both.
+- **Serves the camera tools.** Every tool in the [tool reference](/ai/tools) except `camera_connect` and `camera_disconnect`. Studio's [own tools](/ai/studio-tools) (brighter or darker, undo) are not included. [What differs from Studio](/ai/server#what-differs-from-studio) compares the three servers.
+- **Saves files.** A photo taken to the computer, or a file downloaded from the card, is saved in `Pictures/Darkgrade` in your home folder, and the reply names the path. Nothing is overwritten: a second `photo.jpg` becomes `photo-1.jpg`.
+- **Stops the Mac's camera service.** On a Mac it stops the system service that otherwise claims the camera, for as long as the camera is open.
+
+## Flags
+
+| Flag | Does |
+| --- | --- |
+| `--camera VID:PID` | Use this USB device when several cameras are attached. `npx darkgrade cameras` lists them. |
+| `--output <folder>` | Save photos and downloads here. |
+
+```bash
+npx darkgrade mcp --camera 054c:0e78 --output ~/shoot
+```
+
+With several cameras attached and no `--camera`, the first tool call fails and names them.
+
+## One camera, one program
+
+The server holds the camera while the app is connected, so quit Studio first, and don't run other `darkgrade camera` commands at the same time. To let Claude work alongside Studio, use [Studio's own server](/ai) instead. To serve several cameras, or over HTTP, [write the server yourself](/ai/server#write-the-server).

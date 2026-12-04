@@ -1,112 +1,320 @@
 ---
-title: "Camera controls"
-description: "Setting ids, canonical values, aliases, and shutter speed versus shutter angle."
+title: "Settings and values"
+seoTitle: "Camera settings and values in Slate"
+sidebarTitle: "Settings and values"
+eyebrow: "For developers"
+description: "How Slate models camera settings: setting ids, one spelling per value, what a camera offers now, typed setters and setControl."
 ---
 
-Read and change any setting by one name on every brand, and build a settings UI that shows only what the camera offers right now.
+Read and change any camera setting by one name on every brand, and build a settings UI that shows only what the camera offers right now.
 
-Slate maps every vendor's properties to one set of setting ids with one spelling of their values. Code that sets a known setting uses its typed setter (`setIso('ISO 800')`). A UI that lists every setting reads `getCapabilities().controls` and writes with `setControl(id, value)`. Both write once and resolve to the value the camera read back.
+Slate maps each brand's properties to 33 **settings**. A setting has an id (`iso`), and its values have one spelling on every brand (`'ISO 800'`). You read what a camera offers with [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) and write in one of two ways:
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
-import { resolveCameraControl } from '@darkgrade/slate/controls'
 
 const camera = new Camera()
 try {
     await camera.connect()
+
+    // You know the setting: a typed setter.
+    const iso = await camera.setIso('ISO 800') // 'ISO 800'
+
+    // You list every setting: capabilities and setControl.
     const { controls } = await camera.getCapabilities()
     for (const control of Object.values(controls)) {
-        console.log(control.id, control.value, control.allowedValues, control.writable)
+        console.log(control.id, control.value)
     }
-    console.log(resolveCameraControl('shutter angle')) // shutterSpeed
-    console.log(resolveCameraControl('picture control')) // pictureStyle
+    const state = await camera.setControl('iso', 'ISO 400')
+    console.log(iso, state.value, state.allowedValues)
 } finally {
     await camera.disconnect()
 }
 ```
 
-## Setting ids
+Both write once, wait for the camera to confirm, and resolve to what the camera read back.
 
-The 33 settings are `shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposureCompensation`,
-`meteringMode`, `photoVideoMode`, `driveMode`, `whiteBalance`, `colorTemperature`, `pictureStyle`,
-`pictureProfile`, `focusMode`, `focusArea`, `subjectDetection`, `continuousAutofocus`, `detectionSubject`, `eyeSelection`,
-`photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`, `imageStabilization`,
-`shutterType`, `videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `audioLevel`, `digitalZoom` and `liveViewQuality`.
+<span id="setting-ids" />
 
-Each has `get<Setting>()` and `set<Setting>()` on `Camera`, `camera_get_<setting>` and `camera_set_<setting>` MCP tools and `darkgrade camera get-<setting>` and `set-<setting>` commands. A vendor's own word is only a search alias: `'picture control'` and `'film simulation'` resolve to `pictureStyle`, `'PASM'` to `exposureMode`, `'codec'` to `videoFormat`.
+## The model
+
+| Term | What it is |
+| --- | --- |
+| **Setting id** | The name of a setting, the same on every brand, such as `shutterSpeed`. Type [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid). |
+| **Value** | One spelling per value, as a string: `'1/250'`. Two settings are numbers: `5600`. |
+| **State** | What the camera reports for one setting now: value, choices, whether you can write it. Type [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate). |
+| **Capabilities** | Every setting's state from one read, plus which [operations](/functionality/connection#what-the-camera-can-do) can run and the lens. |
+| **Alias** | Another word for a setting, such as `'kelvin'` for `colorTemperature`. It finds the id; it is not a second API. |
+
+The [Settings reference](/slate/reference/settings) lists all 33 ids, each with its values, aliases and the camera property behind it on each brand.
+
+Every id has a typed getter and setter on `Camera`, a pair of [MCP tools](/ai/tools) and a pair of [CLI commands](/cli/commands), all named after it. For `iso`: `getIso()` and `setIso()`, `camera_get_iso` and `camera_set_iso`, `darkgrade camera get-iso` and `set-iso`.
+
+### Find an id from another word
+
+A brand's own word is a search alias. `resolveCameraControl` ignores case, spaces, hyphens and underscores, and returns `undefined` for a word it doesn't know:
 
 ```typescript
-const exposure = await camera.setExposureMode('A') // resolves to 'Aperture priority'
-const kelvin = await camera.setColorTemperature(5600) // Kelvin is a number
-const level = await camera.setAudioLevel(15) // on the camera's own scale: read its range first
-console.log(exposure, kelvin)
+import { resolveCameraControl } from '@darkgrade/slate'
+
+resolveCameraControl('Picture Control') // 'pictureStyle'
+resolveCameraControl('shutter angle') // 'shutterSpeed'
+resolveCameraControl('PASM') // 'exposureMode'
+resolveCameraControl('codec') // 'videoFormat'
 ```
+
+`cameraControlDefinitions[id]` holds each setting's `label` (for a UI) and its `aliases`.
+
+## Read what the camera offers
+
+`getCapabilities().controls` has one state per setting the camera reports now. A setting the camera doesn't have in its current mode is absent from the object. A settings UI needs these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `label` | A name to show people, such as `Shutter speed`. |
+| `value` | The current value. Absent when the setting [doesn't apply now](#when-a-setting-doesnt-apply). |
+| `allowedValues` | The values the camera accepts now. |
+| `range` | `{ minimum, maximum, step }`, for a setting on a numeric scale such as `audioLevel`. |
+| `writable`, `enabled` | Disable the row unless both are true. |
+
+[`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) has every field.
+
+Capabilities are an observation, not a fixed list for a model. Changing the exposure mode, the photo/video mode or the video format can add, remove or re-list other settings. Read `getCapabilities()` again after such a change, or when the camera [says something moved](/slate/guides/events):
+
+```tsx
+camera.on('settingsChanged', async () => {
+    const { controls } = await camera.getCapabilities()
+    render(controls)
+})
+```
+
+## Change a setting
+
+| Call | Use it when |
+| --- | --- |
+| `setIso('ISO 800')` | Your code names the setting. The compiler accepts only values Slate knows, in their one spelling. Resolves to the value read back: `'ISO 800'`. |
+| `setControl('iso', 'ISO 800')` | The id is data: a settings UI, a preset file. Takes any `string` (a `number` for the two numeric settings). Resolves to the whole state read back. |
+
+A typed setter is [`setControl`](/slate/getting_started/camera#setcontrol) for its id, so both do the same four things:
+
+<Steps>
+<Step title="Read the setting fresh">
+Slate reads the setting's state from the camera. It never trusts an earlier read.
+</Step>
+<Step title="Check your value">
+A value that isn't in `allowedValues`, or is outside `range`, is refused. Nothing is sent to the camera.
+</Step>
+<Step title="Write once">
+The write is sent one time. It is never repeated, even after a timeout.
+</Step>
+<Step title="Read back">
+Slate polls the setting for up to two seconds until the camera reports the new value, then resolves.
+</Step>
+</Steps>
+
+Writes to one camera run one at a time, in the order you call them.
+
+### When a write fails
+
+Each error carries the setting id in `operation`. [Errors and recovery](/slate/guides/errors) says what to do about each.
+
+| Error | When, and what changed |
+| --- | --- |
+| [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | The camera doesn't have the setting in its current mode, or the setting is read-only now. Nothing was sent. |
+| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | The value isn't one the camera offers now, or the camera refused the write. Nothing changed. |
+| [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) | The camera acknowledged the write, but a later step failed. Read the camera again before retrying. |
+| [`CameraConfirmationError`](/slate/reference/errors#cameraconfirmationerror) | The camera acknowledged the write but didn't report the new value in time. Extends `CameraOutcomeUnknownError` and carries `expected` and `observed`. Read the camera again before retrying. |
+
+A typed getter (`getIso()`) throws `CameraUnsupportedError` when the setting is absent, doesn't apply now, or holds a value Slate can't name.
+
+## How values are spelled
+
+Values are spelled the way people say them: `'1/250'`, `'f/2.8'`, `'ISO 800'`, `'+0.7'`, `'Aperture priority'`, `'Daylight'`, `'23.98p'`. Read `allowedValues` for what one camera offers now. The [Settings reference](/slate/reference/settings) lists every value Slate knows for each setting.
+
+`setControl` also takes a few exact alternative spellings and writes the canonical value: `'800'` for `'ISO 800'`, `'f4'` for `'f/4'`, `'+1'` for `'+1.0'`, `'M'` for `'Manual'`. It never rounds to a nearby value: `'f/2.83'` and `'+0.33'` are refused. Each setting's **Also accepted** row in the Settings reference lists them.
+
+`setExposureMode` takes the mode-dial letters too: `await camera.setExposureMode('A')` resolves to `'Aperture priority'`.
+
+### Numeric settings
+
+[`colorTemperature`](/slate/reference/settings-color#colour-temperature) (in kelvin) and [`audioLevel`](/slate/reference/settings-video#audio-level) are numbers in the typed API and in `setControl`. Their state still lists `value` and `allowedValues` as strings (`'5600'`).
+
+```typescript
+const kelvin = await camera.setColorTemperature(5600) // 5600
+const { controls } = await camera.getCapabilities()
+// { minimum, maximum, step } on this camera
+console.log(controls.audioLevel?.range)
+```
+
+The audio level scale is the camera's own, so read `range` or `allowedValues` before writing one.
 
 ## Shutter speed and shutter angle
 
-`shutterSpeed` is one control that holds a duration, an angle, Bulb or Time. `exposure time` and `shutter angle` are aliases for it.
+`shutterSpeed` is one setting whether the camera counts in seconds or in degrees. Its state carries `exposureTime`, the value as data, an [`ExposureTime`](/slate/reference/types-setting-values#exposuretime):
 
 ```typescript
-await camera.setShutterSpeed({ kind: 'duration', seconds: 1 / 50 })
-await camera.setShutterSpeed('180°', { framesPerSecond: 25 })
-await camera.setShutterSpeed('180°', { framesPerSecond: 24000 / 1001 })
+type ExposureTime =
+    | { kind: 'duration'; seconds: number }
+    | { kind: 'angle'; degrees: number }
+    | { kind: 'bulb' | 'time' | 'flash-sync' | 'auto' }
 ```
 
-Converting between angle and duration needs the real frame rate, which you pass in: `180°` at 25 fps is 1/50 s. A camera in angle mode stays in angle mode.
+Write it as a string or as an object:
+
+```typescript
+await camera.setShutterSpeed('1/50')
+await camera.setShutterSpeed({ kind: 'duration', seconds: 1 / 50 })
+await camera.setShutterSpeed('180°') // on a camera in angle mode
+```
+
+Slate writes the value you asked for and never a nearby one. A value the camera doesn't offer is refused.
+
+**Crossing units needs the frame rate.** To ask for an angle on a camera that lists durations (or a duration on a camera in angle mode), pass the real capture rate. Slate never infers it from a label like "24p":
+
+```typescript
+const pal = { framesPerSecond: 25 }
+await camera.setShutterSpeed('180°', pal) // 1/50 s
+await camera.setControl('shutterSpeed', '1/50', pal)
+
+const ntsc = { framesPerSecond: 24000 / 1001 } // "23.98p"
+await camera.setShutterSpeed('180°', ntsc)
+```
+
+`180°` at 25 fps is 1/50 s: `seconds = degrees / (360 × framesPerSecond)`. The camera stays in its own unit.
+
+<Accordion title="Convert and compare exposure times yourself">
+
+The helpers Slate uses are exported, also from the browser-safe `@darkgrade/slate/controls`.
+
+```typescript
+import {
+    exposureSeconds,
+    matchExposureTime,
+    parseExposureTime,
+} from '@darkgrade/slate'
+
+parseExposureTime('1/250')
+// { kind: 'duration', seconds: 0.004 }
+parseExposureTime('180 deg')
+// { kind: 'angle', degrees: 180 }
+exposureSeconds('180°', { framesPerSecond: 25 })
+// 0.02
+matchExposureTime('0.02', ['1/60', '1/50', '1/40'])
+// '1/50'
+```
+
+| Function | Returns |
+| --- | --- |
+| `parseExposureTime(input)` | An `ExposureTime`. Throws on text that is not an exposure. |
+| `exposureSeconds(input, context?)` | Seconds, or `undefined` for Bulb, Time, flash sync and Auto. Throws for an angle without `framesPerSecond`. |
+| `matchExposureTime(input, choices, context?)` | The choice equal to `input`, or `undefined`. Never the nearest one. |
+| `formatShutterSpeed(exposureTime)` | Slate's spelling, such as `'1/50'`. Only from `@darkgrade/slate/controls`. |
+
+</Accordion>
 
 ## Settings a camera stores together
 
-Some cameras keep two settings in one menu item. Slate gives each its own id:
-- Nikon's "Image size/frame rate" is `videoQuality` and `frameRate`.
-- Nikon's "Image quality" is `photoFormat` and `jpegQuality`.
-- Canon's "Subject to detect" is `subjectDetection` and `detectionSubject`.
+Some cameras keep two settings in one menu item. Slate gives each its own id, and each lists only the choices that keep the other as it is.
 
-Some settings are the other way round, several camera properties for one setting. Exposure bracketing is part of `driveMode` on all three brands, spelled as Sony spells it (`Single bracket 1.0 EV 3 frames`) wherever the camera reports what Sony does:
-- Canon's drive mode and AEB step are `Single bracket 1.0 EV` or `Continuous bracket 1.0 EV`. There is no frame count, because Canon keeps it in a menu the camera does not report.
-- Nikon's release mode and auto bracketing are `Single bracket 1.0 EV 3 frames`, in photo mode.
-
-Each lists only the choices that keep the other as it is, so a new frame rate never changes the frame size:
+| Camera menu item | Setting ids |
+| --- | --- |
+| Nikon "Image size/frame rate" | [`videoQuality`](/slate/reference/settings-video#video-quality) and [`frameRate`](/slate/reference/settings-video#frame-rate) |
+| Nikon "Image quality" | [`photoFormat`](/slate/reference/settings-photos#photo-format) and [`jpegQuality`](/slate/reference/settings-photos#jpeg-quality) |
+| Canon "Subject to detect", Nikon subject detection | [`subjectDetection`](/slate/reference/settings-focus#subject-detection) and [`detectionSubject`](/slate/reference/settings-focus#detection-subject) |
 
 ```typescript
 const { controls } = await camera.getCapabilities()
-console.log(controls.videoQuality?.value, controls.frameRate?.allowedValues) // 3840x2160 [ '23.98p', '25p', '29.97p', ... ]
+console.log(controls.videoQuality?.value) // '3840x2160'
+// ['23.98p', '25p', '29.97p', ...]
+console.log(controls.frameRate?.allowedValues)
 await camera.setFrameRate('59.94p') // still 3840x2160
 ```
 
-Frame rates are spelled by their actual frequency, so a camera menu's "30p" is `29.97p` and its "24p" is `23.98p`; a true 24.00 fps is `24.00p`.
+Other settings go the other way, with several camera properties behind one id:
 
-Nikon keeps a tone mode per 10-bit video file type, and one for photos. `pictureProfile` is the tone
-mode of the current file type: `SDR`, `N-Log` or `HLG` for H.265 10-bit, `SDR` or `N-Log` for ProRes and
-the RAW types, and `SDR` or `HLG` for photos. 8-bit video has none, so the control is absent there.
-Changing `videoFormat` changes which tone mode `pictureProfile` shows.
-With the photo tone mode at `HLG`, Nikon records HEIF instead of JPEG, so `photoFormat` reads `HEIF` or `RAW+HEIF`.
+| Setting | What it combines |
+| --- | --- |
+| [`driveMode`](/slate/reference/settings-photos#drive-mode) | The drive mode and exposure bracketing. Sony and Nikon values name the step and frame count (`Single bracket 1.0 EV 3 frames`). Canon values name the step only (`Single bracket 1.0 EV`), because the camera does not report its frame count. |
+| [`pictureProfile`](/slate/reference/settings-color#picture-profile) on Nikon | The tone mode of the current file type: `SDR`, `N-Log` or `HLG`. Photos and each 10-bit video file type have their own. 8-bit video has none, so the setting is absent there. |
+| [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation) | Lens and in-body stabilisation together, as each camera's menu offers it. |
+
+Two consequences on Nikon: changing `videoFormat` changes which tone mode `pictureProfile` shows, and with the photo tone mode at `HLG` the camera records HEIF instead of JPEG, so `photoFormat` reads `HEIF` or `RAW+HEIF`.
 
 ## One name per value
 
-A value has one name on every brand, like a setting. The vocabulary guard (`bun run --cwd packages/slate
-check:guards`) keeps it so:
+A value has one name on every brand, as a setting does.
 
-- **Frame rates** come from one table, `frameRateNames` in `src/camera/settings/values.ts`, keyed by frequency.
-  A Canon or Nikon "30p" is `29.97p`, its "24p" `23.98p`, and a true 24.00 fps is `24.00p`, Sony's
-  spelling. A brand never adds its own name for a rate already in the table.
-- **Retired spellings** (`retiredValueSpellings` in `src/camera/vocabulary.ts`) may not be offered again:
-  Canon's "1.6x crop" and Nikon's "DX crop" are both `3:2 (APS-C crop)`.
-- **Refused aliases** (`rejectedAliases`) name something else already: `teleconverter` is an optical lens
-  adapter, not `digitalZoom`.
+- **Frame rates are named by frequency.** A Canon or Nikon menu's "30p" is `29.97p` and its "24p" is `23.98p`. A true 24.00 fps is `24.00p`. The [Vocabulary](/slate/getting_started/vocabulary#values) lists every frame-rate name.
+- **Crops share a name.** Canon's "1.6x crop" and Nikon's "DX crop" are both `3:2 (APS-C crop)` in [`aspectRatio`](/slate/reference/settings-photos#aspect-ratio).
+- **Exposure and metering modes are words.** Canon `Tv` is `Shutter priority`. Canon Evaluative and Nikon Matrix are `Multi`.
+- **Digital zoom starts at `Off`.** Sony's "Optical Zoom Only" and Canon's "x1.0" are both `Off`.
 
-Some names stay with their brand on purpose, because the values are not the same thing:
+Some values keep their brand's name on purpose, because they are not the same thing:
 
-- `pictureProfile`: Nikon's standard tone mode is `SDR`, and Sony's picture profile off is `Off`.
-- `jpegQuality`: Canon's and Nikon's `Normal` and Sony's `Standard` are each brand's middle tier, at different compressions.
-- `videoQuality`: on Sony it is the bitrate and sampling (`45M 4:2:0 10-bit`), beside the frame rate in
-  `frameRate`. On Canon and Nikon it is the frame size (`3840x2160`) of the movie record. Read `allowedValues`
-  rather than assuming either form.
+| Setting | Why the values differ |
+| --- | --- |
+| `pictureProfile` | Nikon's standard tone mode is `SDR`. Sony's picture profile off is `Off`. |
+| `videoQuality` | On Sony it is the bit rate and sampling (`45M 4:2:0 10-bit`). On Canon and Nikon it is the frame size (`3840x2160`). |
+| `videoFormat` | Sony names a codec family (`XAVC S 4K`), Nikon a file type (`H.265 10-bit (MOV)`), Canon the whole movie record (`4K 23.98 fps · MP4 · IPB (Standard)`). |
 
-## Types and availability
+For these, read `allowedValues` instead of assuming a form.
 
-- The compiler accepts only values Slate knows on some camera, in their canonical spelling.
-- At runtime, a value this camera doesn't offer now is refused before anything is sent.
-- Changing a mode can change which settings exist: read `getCapabilities()` again after one.
-- A value Slate can't name reads as `Unrecognized (0x3e7)`, keeps its raw value in `unrecognized`, and is read-only.
+<span id="types-and-availability" />
 
-`@darkgrade/slate/controls` is safe to import in a browser; the main entry needs Node.
+## Values Slate can't name
+
+A camera can report a raw value that Slate has no name for, such as a mode added in new firmware. Slate shows it and never guesses:
+
+| Where | What you see |
+| --- | --- |
+| The current value | `value` reads `Unrecognized (0x3e7)`, `unrecognized.value` holds the raw `0x3e7`, and the setting is read-only. |
+| A choice | It is left out of `allowedValues` and listed in `unrecognized.choices`. It can't be written. |
+| A typed getter | Throws `CameraUnsupportedError`, so your code never receives a value outside its type. |
+
+Raw integers are spelled in hexadecimal.
+
+### When a setting doesn't apply
+
+A setting whose reading means nothing right now is still listed, with `enabled: false`, `writable: false`, no `value` and no `allowedValues`. Two examples: `colorTemperature` while white balance is a preset such as Daylight, and Sony's `driveMode` in video mode.
+
+```typescript
+const { controls } = await camera.getCapabilities()
+const kelvin = controls.colorTemperature
+if (kelvin && kelvin.value === undefined) {
+    // Choose this white balance and the setting applies.
+    await camera.setWhiteBalance('Color Temperature')
+}
+```
+
+## Use the types in a browser
+
+`@darkgrade/slate` needs Node.js. `@darkgrade/slate/controls` has the setting definitions, value types, error classes and exposure helpers with no camera code, so a browser UI can import it:
+
+```typescript
+import {
+    cameraControlDefinitions,
+    resolveCameraControl,
+    type CameraControlId,
+    type CameraControlState,
+} from '@darkgrade/slate/controls'
+
+const label = (id: CameraControlId) =>
+    cameraControlDefinitions[id].label
+```
+
+Useful types from either import: [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities), `CameraControlState`, `CameraControlId`, [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) (what `setControl` accepts per id), and [`SettingValue<'iso'>`](/slate/reference/types-setting-values#settingvalue) and [`SettingInput<'iso'>`](/slate/reference/types-setting-values#settinginput) (what a typed getter returns and a typed setter accepts). [Types](/slate/reference/types) has them all.
+
+<CardGroup cols={2}>
+<Card title="Settings reference" icon="list" href="/slate/reference/settings">
+Every setting id, value, alias and vendor property.
+</Card>
+<Card title="Vocabulary" icon="book-open" href="/slate/getting_started/vocabulary">
+Each setting's MCP, CLI and Slate name, and its aliases.
+</Card>
+<Card title="What the camera can do" icon="list-checks" href="/functionality/connection#what-the-camera-can-do">
+`getCapabilities` in Studio, MCP, the CLI and Slate.
+</Card>
+<Card title="Settings by brand" icon="camera" href="/slate/getting_started/camera-compatibility#settings-by-brand">
+Which settings each brand offers.
+</Card>
+</CardGroup>

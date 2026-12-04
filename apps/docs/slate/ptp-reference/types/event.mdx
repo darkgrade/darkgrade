@@ -1,46 +1,69 @@
 ---
-title: "Event"
-description: "PTP Event type definitions"
+title: "Event types"
+seoTitle: "PTP event definition types in Slate (TypeScript)"
+sidebarTitle: "Event"
+description: "The TypeScript shape of a PTP event definition and its parameters, as in ObjectAdded (0x4002), and the small event emitter Slate uses in Node and browsers."
+eyebrow: "For developers"
 ---
 
-# Event
+These are the TypeScript types in `ptp/types/event.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
+
+```typescript
+import type { EventParameter } from '@darkgrade/slate/protocol'
+```
+
+Every entry on an event page of this reference is one `EventDefinition`, and [`session.on()` and `session.off()`](/slate/guides/protocol#listen-to-raw-events) take one with a handler. `parameters` holds up to three `EventParameter`s in the order the camera sends them, each with the codec that decodes it; the handler receives the decoded parameters. `EventEmitter` has nothing to do with PTP codes: it is the emitter Slate uses so that the same code runs in Node.js and in a browser. Most code never handles an `EventDefinition`: Slate turns the events it needs into the two [`Camera` events](/slate/guides/events), `settingsChanged` and `mediaAdded`.
+
+For example, [ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002) (`0x4002`) is defined with one parameter: `ObjectHandle`.
 
 ## EventParameter
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **codec** | `CodecDefinition&lt;T&gt;` | ✓ |
-
----
+```typescript
+interface EventParameter<T = number | bigint | string> {
+    name: string
+    description: string
+    codec: CodecDefinition<T>
+}
+```
 
 ## EventDefinition
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **sessionId** | `string` |  |
-| **transactionId** | `string` |  |
-| **parameters** | `[EventParameter?, EventParameter?, EventParameter?]` | ✓ |
-
----
+```typescript
+interface EventDefinition {
+    code: number
+    name: string
+    description: string
+    sessionId?: string
+    transactionId?: string
+    parameters: [EventParameter?, EventParameter?, EventParameter?]
+}
+```
 
 ## EventCode
 
-**Type:** `number`
-
----
+```typescript
+type EventCode = number
+```
 
 ## EventData
 
-**Type:** `number | string | object | number[] | Record&lt;string, any&gt;`
+```typescript
+type EventData = number | string | object | number[] | Record<string, any>
+```
 
----
+## EventEmitter
 
+An event emitter for Node.js and browsers.
+
+```typescript
+on<T = EventData>(event: string, listener: EventListener<T>): this
+off<T = EventData>(event: string, listener: EventListener<T>): this
+emit<T = EventData>(event: string, data: T): boolean
+once<T = EventData>(event: string, listener: EventListener<T>): this
+addListener<T = EventData>(event: string, listener: EventListener<T>): this
+removeListener<T = EventData>(event: string, listener: EventListener<T>):
+    this
+removeAllListeners(event?: string): this
+listenerCount(event: string): number
+eventNames(): string[]
+```

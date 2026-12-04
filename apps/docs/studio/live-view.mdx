@@ -1,0 +1,84 @@
+---
+title: "Live view, scopes and overlays"
+sidebarTitle: "Live view and scopes"
+description: "Read the camera's live picture in Darkgrade Studio: click to focus, scopes, zebras, focus peaking and preview quality."
+seoTitle: "Live view, scopes and overlays in Darkgrade Studio"
+---
+
+Live view is the camera's picture, shown in Darkgrade Studio as it happens. It starts by itself when a camera connects. Use it to frame, to focus by clicking, and to judge exposure and colour with the scopes before you shoot.
+
+<Note>
+  Live view is a preview. The camera sends Studio a smaller picture than the one it records; your photos and video are saved at the camera's full resolution.
+</Note>
+
+## Click to focus
+
+Click anywhere on the picture and the camera moves its focus point there and focuses. The pointer is a crosshair over the picture whenever the camera can take a focus point.
+
+A frame marks the spot you clicked, and its colour tells you how it went:
+
+| Frame | Means |
+| --- | --- |
+| Amber | Studio is moving the focus point and focusing. |
+| Green | The camera took the point. |
+| Red | The camera refused it. A notice says why. |
+
+The frame fades after a moment, and the camera's own [focus frame](#focus-frames) takes over.
+
+A wide focus area has no single point to move, so a click switches the camera to a spot at the place you clicked: from Wide, Zone or Center on a Sony, for example. A Sony also turns **Eye tracking** off, so a face does not pull focus away. The [Focus](/studio/window#focus) section shows both changes. They stay until you choose another **Area** and turn **Eye tracking** back on. Disconnecting puts both back too.
+
+Press <kbd>F</kbd> or click **Autofocus** in the toolbar to focus again with the camera's current area. After a click, that is the spot you clicked.
+
+## Focus frames
+
+Studio draws the frames the camera itself reports over the picture: its focus area and the faces it found in white, the subject it tracks in blue. A frame turns green once the camera says it is in focus.
+
+In a spot focus area Studio shows only the focus frame, since that is what the camera focuses on.
+
+## Scopes
+
+The **Scopes** section at the top of the sidebar measures the live picture. Pick one of three; Studio remembers your choice.
+
+| Scope | Shows |
+| --- | --- |
+| **Histogram** | How much red, green and blue sits at each brightness, from black on the left to white on the right. A pile at the right edge is lost highlights; a pile at the left, lost shadows. |
+| **Waveform** | The brightness of red, green and blue across the frame, left to right. It shows which part of the frame is too bright or too dark. |
+| **Vectorscope** | The picture's colours and how strong they are, with marks for red, magenta, blue, cyan, green and yellow, and a skin-tone line. It catches a colour cast or oversaturated colour. |
+
+Scopes need a picture to measure. Without live view the section says **Scopes appear while live view runs.**
+
+## Zebras and focus peaking
+
+Two switches under the scope draw guides over the live picture. Studio draws them over the preview only: they are never in your photos or video, and the camera's own settings do not change.
+
+| Switch | Draws |
+| --- | --- |
+| **Zebras** | Stripes over areas at or above a brightness you choose. The slider sets it from 70% to 100%, and starts at 95%. |
+| **Focus peaking** | Red outlines on sharp edges. The slider sets the sensitivity from 1 to 100, and starts at 30; higher marks softer edges too. |
+
+Each slider appears while its switch is on. Both switches start off each time you open Studio.
+
+## Preview quality
+
+The **HQ** or **LQ** button in the toolbar is the quality of the live picture the camera sends. **HQ** is sharper. **LQ** is lighter on the connection. Click the button to switch.
+
+Hover over it for the preview's current frame rate (averaged over the last 10 seconds) and resolution. The button appears on cameras that offer a live-view quality setting.
+
+## The camera's own display
+
+Click the [camera pill](/studio/connect#the-camera-pill) and turn on **Show camera display** to draw the camera's on-screen display (its icons and readouts) over the picture. The switch appears only on cameras that can send their display.
+
+## When live view pauses
+
+| The picture says | What is happening |
+| --- | --- |
+| **Starting live view…** | The camera is connected and the first frame is on its way. |
+| **Live view paused while the card is read** | Studio is listing, previewing or downloading the card's files. Live view resumes when the read is done. |
+| **Live view paused** | The camera stopped sending frames. You can still take photos. Click **Resume live view** to start it again. |
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Photos and video" icon="aperture" href="/studio/shooting">Take the shot once the picture looks right.</Card>
+  <Card title="Voice control" icon="mic" href="/studio/voice">“Show me the waveform”, “zebras at ninety”.</Card>
+</CardGroup>

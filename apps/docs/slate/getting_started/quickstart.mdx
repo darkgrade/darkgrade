@@ -1,169 +1,221 @@
 ---
-title: "Quickstart"
-description: "Connect a camera, change a setting and take a photo in a few lines."
+title: "Slate quickstart"
+seoTitle: "Slate quickstart: take a photo from TypeScript"
+sidebarTitle: "Quickstart"
+description: "Take your first photo from TypeScript with Slate (@darkgrade/slate) in minutes, then tour settings, focus, live view, video, card files, events and errors."
+eyebrow: "For developers"
 ---
 
-Connect a camera, change a setting and take a photo from TypeScript. [Install Slate](/slate/getting_started/installation) first.
+Slate (`@darkgrade/slate`) is a TypeScript library that controls Sony, Canon and Nikon cameras in the cameras' own protocol, [PTP](/slate/getting_started/what-is-ptp), over USB or [Wi-Fi](/slate/getting_started/ptp-ip): one API for all three brands. On this page you take a photo from TypeScript with one short script, then tour the rest of the [`Camera`](/slate/getting_started/camera) class. The same code runs on every supported Sony, Canon and Nikon.
 
-<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
-  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
+<Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
+  Darkgrade works with 97 Sony, Canon and Nikon cameras. Find yours.
 </Card>
 
-## Before you connect
+<span id="build-it-with-an-ai-agent" />
 
-- Put the camera in its USB remote-control (PC Remote) mode.
-- Close other apps that use the camera: only one program can hold its USB session.
-- On Linux, give your user permission to open the USB device.
+<AgentSetup product="slate" />
 
 ## Your first photo
 
-```typescript
-import { Camera } from '@darkgrade/slate'
+<Steps>
+  <Step title="Install Slate and plug in the camera">
+    [Install Slate](/slate/getting_started/installation) in a Node.js 22.18+ project. Slate is not on npm yet, so you build it from the repository, which takes a few minutes.
 
-const camera = new Camera()
-await camera.connect()
-try {
-    const { controls } = await camera.getCapabilities()
-    if (controls.iso?.writable && controls.iso.allowedValues?.includes('ISO 800')) {
-        console.log(await camera.setIso('ISO 800')) // the value the camera read back
+    <span id="before-you-connect" />Connect the camera with a USB data cable, switch it on and [set it up for computer control](/slate/getting_started/installation#prepare-the-camera) (**PC Remote** on Sony). Close other apps that use the camera.
+  </Step>
+  <Step title="Write the script">
+    Save this as `first-photo.mts`:
+
+    ```typescript
+    import fs from 'node:fs'
+    import { Camera } from '@darkgrade/slate'
+
+    const camera = new Camera()
+    // Finds the camera on USB and picks its driver.
+    await camera.connect()
+    try {
+        const { model } = await camera.getInfo()
+        // Saved on the card, and sent to this script.
+        const photo = await camera.takePhoto({
+            destination: 'computer',
+        })
+        fs.writeFileSync(photo.name, photo.data)
+        console.log(`${model} took ${photo.name}`)
+    } finally {
+        // Puts the camera back the way it was.
+        await camera.disconnect()
     }
-    const photo = await camera.takePhoto({ destination: 'computer' })
-    console.log(photo.name, photo.data.byteLength)
-} finally {
-    await camera.disconnect()
-}
+    ```
+  </Step>
+  <Step title="Run it">
+    Node runs TypeScript files directly:
+
+    ```bash
+    node first-photo.mts
+    ```
+
+    The camera focuses, fires, and the photo lands next to your script under the camera's own file name, such as `DSC01234.JPG`.
+
+    On macOS, the system claims a camera as soon as it is plugged in, and `connect()` fails with an access or busy error. Stop its camera service, then run the script straight away:
+
+    ```bash
+    killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null
+    node first-photo.mts
+    ```
+  </Step>
+</Steps>
+
+If `connect()` still fails, run `npx darkgrade doctor`: it checks your computer and the camera and says what to fix. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) covers macOS and Linux in full.
+
+<span id="photos" />
+
+Without `destination`, [`takePhoto()`](/slate/getting_started/camera#takephoto) saves the photo on the card only and resolves to its name, size and media id. [Take a photo](/functionality/photos#take-a-photo) has every option.
+
+## A short tour
+
+Each example continues inside that script's `try` block, where `camera` is connected. What a camera can do depends on its model, its mode and its lens: an operation it can't do right now throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror), and sends nothing.
+
+### Ask what the camera can do
+
+One call reads every setting's value and the values allowed now, whether each operation can run now, and the lens.
+
+```typescript
+const { controls, operations, lens } = await camera.getCapabilities()
+
+console.log(controls.iso?.value, controls.iso?.allowedValues)
+console.log(operations?.startRecording) // { supported, reason? }
+console.log(lens?.name, lens?.focalLengthMillimetres)
 ```
 
-`connect()` finds the one PTP camera on USB and picks its driver. Every method has the same name on every camera; `getCapabilities()` tells you what this one offers right now.
+[What the camera can do](/functionality/connection#what-the-camera-can-do) · [`getCapabilities`](/slate/getting_started/camera#getcapabilities)
 
-## Build it with an AI agent
+<span id="settings" />
 
-Paste this into Claude Code, Cursor or any coding agent working in your project:
+### Change settings
 
-```text
-Add camera control to this project with Darkgrade Slate (@darkgrade/slate).
-Read https://darkgrade.com/docs/slate/getting_started/quickstart and
-https://darkgrade.com/docs/slate/getting_started/camera first.
-Write a script that connects to the camera over USB, prints its capabilities,
-sets ISO to a value the camera offers, takes a photo to the computer and saves it.
-Use only the Camera API; handle CameraRefusedError and CameraUnsupportedError.
-```
-
-Or [open this in Claude](https://claude.ai/new?q=Help%20me%20use%20Darkgrade%20Slate%20(%40darkgrade%2Fslate)%20to%20control%20my%20camera%20from%20TypeScript.%20Read%20https%3A%2F%2Fdarkgrade.com%2Fdocs%2Fslate%2Fgetting_started%2Fquickstart%20first.) to ask questions as you go.
-
-## Settings
+Each of the 33 settings has a typed getter and setter. A value has one spelling on every brand, and a setter resolves to the value the camera read back.
 
 ```typescript
 await camera.setExposureMode('Manual')
-await camera.setIso('ISO 1600')
-await camera.setShutterSpeed('1/500')
-await camera.setAperture('f/4')
-await camera.setWhiteBalance('Daylight')
-console.log(await camera.getShutterSpeed())
+const shutter = await camera.setShutterSpeed('1/500') // '1/500'
+await camera.setIso('ISO 800')
+// Any setting by its id, for a UI that lists them all.
+await camera.setControl('whiteBalance', 'Daylight')
 ```
 
-Values have one spelling on every camera, and each setter resolves to the value the camera read back. A UI that lists every setting uses `getCapabilities().controls` and `setControl(id, value)`; see [Camera controls](/slate/getting_started/controls).
+[Exposure](/functionality/exposure) · [Colour](/functionality/color) · [Settings and values](/slate/getting_started/controls) · [Settings reference](/slate/reference/settings)
 
-## Photos
+### Focus and zoom
 
 ```typescript
-const onCard = await camera.takePhoto() // saved to the card
-console.log(onCard.mediaId, onCard.name, onCard.sizeBytes)
-
-const here = await camera.takePhoto({ destination: 'computer', autofocus: false })
-fs.writeFileSync(here.name, here.data) // also on the card
+// 0–1 from the top-left. Moves the point and focuses there.
+await camera.setFocusPoint(0.5, 0.25)
+console.log(await camera.autofocus()) // 'acquired', for example
+await camera.nudgeFocus('near', 'small') // one manual-focus step
+console.log(await camera.zoomTo(35)) // power zoom: where it landed, mm
 ```
 
-## Focus and zoom
+[Focus](/functionality/focus) · [Zoom](/functionality/zoom) · [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint) · [`zoomTo`](/slate/getting_started/camera#zoomto)
 
-```typescript
-await camera.setFocusPoint(0.5, 0.25) // 0–1 from the top-left; focuses there
-const focus = await camera.autofocus() // 'acquired', 'not-acquired' or 'unknown'
-await camera.resetFocusPoint()
-console.log(focus)
+<span id="live-view" />
 
-const { operations } = await camera.getCapabilities()
-if (operations?.zoomTo?.supported) console.log(await camera.zoomTo(35)) // where the lens landed, in mm
-```
+### Read live view
 
-## Live view
+Each call waits for the camera's next frame, so a loop never asks faster than the camera makes them.
 
 ```typescript
 const { jpeg, focusFrames } = await camera.getLiveViewFrame()
-fs.writeFileSync('liveview.jpg', jpeg)
-console.log(focusFrames.length, 'focus frames')
+fs.writeFileSync('live-view.jpg', jpeg)
+console.log(focusFrames) // the camera's focus boxes, 0–1
 ```
 
-Each call waits for the camera's next frame, so a loop never outruns the camera.
+[Read a live-view frame](/functionality/live-view#read-a-live-view-frame) · [`getLiveViewFrame`](/slate/getting_started/camera#getliveviewframe)
 
-## Video
+<span id="video" />
+
+### Record video
+
+`startRecording()` switches the camera to video mode if it has to, and `stopRecording()` puts it back.
 
 ```typescript
-await camera.startRecording()
-// ... record ...
-const clip = await camera.stopRecording()
-console.log(clip.name, clip.mediaId)
+await camera.startRecording() // resolves once the camera is recording
+await new Promise((resolve) => setTimeout(resolve, 5_000))
+const clip = await camera.stopRecording() // the finished clip
+fs.writeFileSync(clip.name, await camera.downloadMedia(clip.mediaId))
 ```
 
-`startRecording` prepares video mode and resolves once the camera is recording. `stopRecording` is always allowed and resolves to the finished clip.
+[Video](/functionality/video) · [Record takes on several cameras](/slate/guides/video-takes) · [`startRecording`](/slate/getting_started/camera#startrecording)
 
-## Files on the card
+<span id="files-on-the-card" />
+
+### Copy files off the card
+
+A download is a copy: Slate never deletes or changes a file on the card.
 
 ```typescript
-const [newest] = await camera.listMedia()
+const [newest] = await camera.listMedia() // newest first
 if (newest) {
-    fs.writeFileSync(`${newest.name}.jpg`, await camera.getMediaPreview(newest.id, 'thumbnail'))
-    fs.writeFileSync(newest.name, await camera.downloadMedia(newest.id))
+    const file = await camera.downloadMedia(newest.id)
+    fs.writeFileSync(newest.name, file)
 }
 ```
 
-Media ids survive a reconnect. Slate never deletes or changes anything on the card.
+[Files on the card](/functionality/media) · [`listMedia`](/slate/getting_started/camera#listmedia) · [`downloadMedia`](/slate/getting_started/camera#downloadmedia)
 
-## Events
+<span id="events" />
+
+### React to the camera
+
+Two events say when to read again: a setting changed on the camera, or a new file landed on the card.
 
 ```typescript
-camera.on('settingsChanged', () => console.log('A setting changed on the camera'))
-camera.on('mediaAdded', () => console.log('A new file is on the card'))
+camera.on('settingsChanged', () => console.log('A setting changed'))
+camera.on('mediaAdded', async () => {
+    const [newest] = await camera.listMedia()
+    console.log('New file:', newest?.name)
+})
 ```
 
-## When something fails
+[Events](/functionality/connection#events) · [Camera events](/slate/guides/events) · [`on`](/slate/getting_started/camera#on)
 
-Every operation fails in one of three ways:
+<span id="when-something-fails" />
 
-- `CameraUnsupportedError`: this camera can't do it right now. Nothing was sent.
-- `CameraRefusedError`: the camera said no, or doesn't offer that value now. Nothing changed.
-- `CameraOutcomeUnknownError`: sent, but not confirmed. It is never resent, so a photo or a Stop never repeats by accident.
+### Handle errors
+
+Operations fail with one of three errors: the camera can't do it now, the camera refused, or the command was sent but not confirmed. Slate never repeats a shutter release, a record command or a setting write by itself.
 
 ```typescript
-import { CameraOutcomeUnknownError, CameraRefusedError } from '@darkgrade/slate'
+import { CameraRefusedError } from '@darkgrade/slate'
 
 try {
     await camera.setWhiteBalance('Shade')
 } catch (error) {
-    if (error instanceof CameraRefusedError) console.log('Not offered now:', error.message)
-    else if (error instanceof CameraOutcomeUnknownError) console.log('Now:', await camera.getWhiteBalance())
-    else throw error
+    if (!(error instanceof CameraRefusedError)) throw error
+    console.log('Not offered right now:', error.message)
 }
 ```
 
-If the camera stops answering, `await camera.recover()` resets the session in software, then `connect()` again.
+[Errors and recovery](/slate/guides/errors) · [Errors reference](/slate/reference/errors)
 
-## Choosing a camera
+<span id="choosing-a-camera" />
 
-With several cameras attached, pass a USB filter:
+## Connect another way
 
-```typescript
-import { Camera } from '@darkgrade/slate'
-import { VendorIDs } from '@darkgrade/slate/protocol'
+`new Camera()` opens the one camera attached over USB. For anything else:
 
-const sony = new Camera({ device: { usb: { filters: [{ vendorId: VendorIDs.SONY }] } } })
-await sony.connect()
-```
-
-`Camera.discover()` lists attached cameras without opening them.
+| You want to | Use |
+| --- | --- |
+| Pick one of several cameras | [`Camera.discover()`](/slate/getting_started/camera#cameradiscover) and a USB filter: [Choose a camera](/slate/guides/multiple-cameras) |
+| Connect without a cable | `IPTransport`: [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip) |
+| Read without changing any setting | [`connect({ observeOnly: true })`](/slate/getting_started/camera#connect) |
+| Have a coding agent write it | [Build with an AI coding agent](/ai/docs) |
 
 ## Next steps
 
-- [Camera API](/slate/getting_started/camera): every method and option
-- [Camera compatibility](/slate/getting_started/camera-compatibility): which cameras work and what they support
-- [PTP/IP over Wi-Fi](/slate/getting_started/ptp-ip): connect without a cable
+<CardGroup cols={2}>
+  <Card title="Functionality" icon="sliders" href="/functionality/connection">Every setting and operation, grouped the way you shoot.</Card>
+  <Card title="Camera API" icon="book" href="/slate/getting_started/camera">The Camera class: every method, option and error.</Card>
+  <Card title="Settings and values" icon="list-check" href="/slate/getting_started/controls">How settings are named, read and written.</Card>
+  <Card title="Errors and recovery" icon="triangle-alert" href="/slate/guides/errors">The three errors, and when a retry is safe.</Card>
+</CardGroup>

@@ -1,23 +1,25 @@
 ---
-title: "Canon Canon Extended Device Info Dataset"
-description: "PTP Canon Canon Extended Device Info Dataset dataset structures"
+title: "Canon extended device info dataset"
+seoTitle: "Canon PTP extended device info dataset"
+sidebarTitle: "CanonExtendedDeviceInfo"
+description: "What Canon EOS CanonGetExtendedDeviceInfo (0x9108) returns: a header word, then the event codes, property codes and remote modes the camera supports."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Extended Device Info Dataset
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonExtendedDeviceInfo` object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [CanonGetExtendedDeviceInfo](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108)
 
 ## CanonExtendedDeviceInfo
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `headerWord` | `number` |
+| `eventCodes` | `number[]` |
+| `propertyCodes` | `number[]` |
+| `remoteModes` | `number[]`<br />Supported DS_REMOTE_MODE_T numbers; modes 4 and 8 are preserved without unverified labels. |
+| `trailingByteCount` | `number` |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **headerWord** | `number` | ✓ |
-| **eventCodes** | `number[]` | ✓ |
-| **propertyCodes** | `number[]` | ✓ |
-| **remoteModes** | `number[]` | ✓ |
-| **trailingByteCount** | `number` | ✓ |
+## Codec
 
----
-
+`CanonExtendedDeviceInfoDatasetCodec` decodes `CanonExtendedDeviceInfo`. Canon 0x9108: a preserved header word followed by three counted uint32 arrays.

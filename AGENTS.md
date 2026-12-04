@@ -279,6 +279,7 @@ is the single knob for every gold glow.
 | `apps/darkgrade.com/public` | the ten brand files | source of truth |
 | `apps/darkgrade.com/app/press-kit` | draws every social image live | regenerate here, never hand-edit a PNG |
 | `apps/darkgrade.com/scripts/make-lockups.ts` | the wordmark in every ink | `bun run lockups`; writes into all three folders at once |
+| `apps/darkgrade.com/scripts/make-favicons.ts` | favicon.ico, PNG icons 16–512, apple-touch-icon | `bun run favicons`; from `darkgrade_favicon_dark.svg` into `public` and `apps/docs/assets/favicons` (Google reads ICO/PNG, not SVG) |
 | `apps/darkgrade.com/drkgrd.co/public` | copies of the brand files | its card is drawn by `app/opengraph-image.tsx`, not committed |
 | `apps/docs/assets` | copies, plus `ks_*` for kevinschaich.com | `docs.json` carries `fonts` and `colors` of its own |
 | `toolbench`, `voicebench`, `cambench` (separate repos) | `scripts/prerender.ts` | draws a card per route with satori, from the shared component |
@@ -310,9 +311,10 @@ batch can be finished rather than half-applied.
 
 ## Agent discoverability
 
-The public docs are at darkgrade.com/docs, served by Mintlify through the rewrites in
-`apps/darkgrade.com/vercel.json`; Mintlify serves its own `/docs/robots.txt`, `/docs/sitemap.xml`
-and `llms.txt`. Crawlers read only the root `darkgrade.com/robots.txt`, which is
+The public docs are at darkgrade.com/docs, reached through the rewrites in `apps/darkgrade.com/vercel.json`:
+`apps/docs` is our own Next.js app (it replaced Mintlify on 2026-12-04 and keeps its `docs.json` format), on the
+Vercel project `docs`, deployed from `main`. It serves its own `/docs/robots.txt`, `/docs/sitemap.xml`,
+`llms.txt` and MCP server (`apps/docs/README.md`). Crawlers read only the root `darkgrade.com/robots.txt`, which is
 `apps/darkgrade.com/app/robots.txt/route.ts` (a route handler, because `MetadataRoute.Robots` cannot
 write a `Content-Signal` line). Keep its Content-Signal equal to the one in `/docs/robots.txt` and
 its sitemap list complete; a signal declared only under `/docs` is not seen. The docs describe a

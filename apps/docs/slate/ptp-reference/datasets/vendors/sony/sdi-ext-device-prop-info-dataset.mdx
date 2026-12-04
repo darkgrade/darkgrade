@@ -1,33 +1,37 @@
 ---
-title: "Sony Sdi Ext Device Prop Info Dataset"
-description: "PTP Sony Sdi Ext Device Prop Info Dataset dataset structures"
+title: "Sony extended device property dataset"
+seoTitle: "Sony PTP extended device property dataset"
+sidebarTitle: "SonyDevicePropDesc"
+description: "A standard DevicePropDesc with Sony's flags and its two value lists: the values the camera accepts now, and every value it can report."
+eyebrow: "For developers"
 ---
 
-# Sony Sdi Ext Device Prop Info Dataset
+Slate offers the choices of the first list when the camera sends it: a value that is only in the second is one the camera reports but ignores when written.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `SonyDevicePropDesc` object below.
+
+**Used by** [SDIO_GetAllExtDevicePropInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [SDIO_GetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251)
 
 ## SonyDevicePropDesc
 
-### Properties
+A standard DevicePropDesc with Sony's flags and its two value lists: display (Set) and Get/Set.
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **sonyDescriptorKind** | `"property" | "control"` | ✓ |
-| **sonyGetSetFlag** | `number` | ✓ |
-| **sonyEnabledFlag** | `number` | ✓ |
-| **vendorExtensions** | `object` | ✓ |
-
----
+| Field | Type |
+| --- | --- |
+| `sonyDescriptorKind` | `'property' \| 'control'` |
+| `sonyGetSetFlag` | `number` |
+| `sonyEnabledFlag` | `number` |
+| `vendorExtensions` | `{ enabled: boolean; enumValuesSet?: SonyEnumValues; enumValuesGetSet?: SonyEnumValues }` |
 
 ## SDIDevicePropInfoArray
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `numOfElements` | `number` |
+| `properties` | `SonyDevicePropDesc[]`<br />See [SonyDevicePropDesc](#sonydevicepropdesc). |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **numOfElements** | `number` | ✓ |
-| **properties** | `SonyDevicePropDesc[]` | ✓ |
+## Codec
 
----
+`SDIExtDevicePropInfoCodec` decodes `SonyDevicePropDesc`.
 
+`SDIDevicePropInfoArrayCodec` decodes `SDIDevicePropInfoArray`.

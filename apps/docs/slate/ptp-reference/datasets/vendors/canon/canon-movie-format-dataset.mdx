@@ -1,25 +1,29 @@
 ---
-title: "Canon Canon Movie Format Dataset"
-description: "PTP Canon Canon Movie Format Dataset dataset structures"
+title: "Canon movie format dataset"
+seoTitle: "Canon PTP movie format dataset: fields and types"
+sidebarTitle: "CanonMovieFormat"
+description: "The value of the Canon EOS property CanonMovieFormat (0xd1cd): one recording format with its resolution, frame rate, container (MOV or MP4) and compression."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Movie Format Dataset
+A combination Slate cannot name keeps its complete wire record in `wireValues`.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonMovieFormat` object below.
+
+**Used by** [CanonMovieFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd)
 
 ## CanonMovieFormat
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `key` | `string`<br />Stable identifier made from the exact record advertised by the camera. |
+| `label` | `string` |
+| `resolution` | `string` |
+| `frameRate` | `number` |
+| `container` | `'MOV' \| 'MP4' \| 'unknown'` |
+| `compression` | `'ALL-I' \| 'IPB (Standard)' \| 'IPB (Light)' \| 'unknown'` |
+| `wireValues` | `number[]` |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **key** | `string` | ✓ |
-| **label** | `string` | ✓ |
-| **resolution** | `string` | ✓ |
-| **frameRate** | `number` | ✓ |
-| **container** | `"MOV" | "MP4" | "unknown"` | ✓ |
-| **compression** | `"ALL-I" | "IPB (Standard)" | "IPB (Light)" | "unknown"` | ✓ |
-| **wireValues** | `number[]` | ✓ |
+## Codec
 
----
-
+`CanonMovieFormatCodec` decodes `CanonMovieFormat`.

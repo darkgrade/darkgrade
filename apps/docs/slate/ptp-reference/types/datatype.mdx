@@ -1,26 +1,36 @@
 ---
-title: "Datatype"
-description: "PTP Datatype type definitions"
+title: "Datatype types"
+seoTitle: "PTP datatype definition types in Slate (TypeScript)"
+sidebarTitle: "Datatype"
+description: "The TypeScript shape of a PTP datatype definition in Slate: a code and the codec that reads and writes values of that type, as in UINT16 (0x4)."
+eyebrow: "For developers"
 ---
 
-# Datatype
+These are the TypeScript types in `ptp/types/datatype.ts` of Slate's source. Every definition in the [PTP reference](/slate/ptp-reference) is written with them.
+
+```typescript
+import type { DatatypeDefinition } from '@darkgrade/slate/protocol'
+```
+
+Every entry on the [Datatypes](/slate/ptp-reference/datatype-definitions) page is one `DatatypeDefinition`. A [device property](/slate/ptp-reference/types/property) names its datatype by `code`, and a [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) carries the same code as `dataType`: that is how Slate knows how many bytes the current value, the default and each allowed value take. `codec` reads and writes one value of the type: an integer of a fixed width, an array of them, or a string. The type parameter `T` is what a value decodes to in TypeScript: a number, a bigint, a string, or an array of one of them. `DatatypeCode` is a plain `number`.
+
+For example, [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) (`0x4`) has a codec that reads `uint16`, and [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005) names it as its `datatype`.
 
 ## DatatypeDefinition
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **name** | `string` | ✓ |
-| **description** | `string` | ✓ |
-| **codec** | `CodecDefinition&lt;T&gt;` | ✓ |
-
----
+```typescript
+interface DatatypeDefinition<
+    T = number | bigint | string | number[] | bigint[] | string[],
+> {
+    code: number
+    name: string
+    description: string
+    codec: CodecDefinition<T>
+}
+```
 
 ## DatatypeCode
 
-**Type:** `number`
-
----
-
+```typescript
+type DatatypeCode = number
+```

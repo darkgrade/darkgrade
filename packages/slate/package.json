@@ -2,7 +2,9 @@
     "name": "@darkgrade/slate",
     "version": "0.1.0",
     "type": "module",
-    "description": "Connect to & control your camera via PTP with 2 lines of TypeScript",
+    "description": "Darkgrade Slate: control Sony, Canon and Nikon cameras from TypeScript over USB and PTP/IP. Settings, focus, photos, live view, video and files.",
+    "homepage": "https://darkgrade.com/docs/slate",
+    "bugs": { "url": "https://github.com/darkgrade/darkgrade/issues" },
     "repository": {
         "type": "git",
         "url": "git+https://github.com/darkgrade/darkgrade.git",
@@ -148,9 +150,18 @@
         "usb",
         "webusb",
         "nodejs",
-        "iso15740"
+        "iso15740",
+        "sony",
+        "canon",
+        "nikon",
+        "tethering",
+        "camera-control",
+        "live-view",
+        "mcp",
+        "typescript",
+        "darkgrade"
     ],
-    "author": "darkgrade",
+    "author": "Darkgrade (https://darkgrade.com)",
     "license": "FCL-1.0-ALv2",
     "dependencies": {
         "@types/node": "^20.11.0",

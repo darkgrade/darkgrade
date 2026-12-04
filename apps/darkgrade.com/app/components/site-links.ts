@@ -2,7 +2,7 @@ export const LINKS = {
     github: 'https://github.com/darkgrade/darkgrade',
     discord: 'https://discord.gg/fbDbdJv9dX',
     youtube: 'https://www.youtube.com/watch?v=tsNWxj-pmU4',
-    docs: 'https://darkgrade.com/docs/slate',
+    docs: 'https://darkgrade.com/docs/overview',
     commits: 'https://github.com/darkgrade/darkgrade/commits/main',
     x: 'https://x.com/darkgradehq',
     linkedin: 'https://www.linkedin.com/company/darkgrade',
@@ -14,7 +14,20 @@ export const LINKS = {
     yCombinator: 'https://www.ycombinator.com/companies/darkgrade',
 } as const
 
-export const NPM_INSTALL = 'npm i @darkgrade/slate'
+/** Pages of the documentation, which is served under this site at /docs. */
+export const DOCS = {
+    studio: '/docs/studio',
+    mcp: '/docs/ai',
+    cli: '/docs/cli',
+    slate: '/docs/slate',
+    cameras: '/docs/slate/getting_started/camera-compatibility',
+    ptp: '/docs/slate/getting_started/what-is-ptp',
+    wifi: '/docs/slate/getting_started/ptp-ip',
+    mcpCommand: '/docs/cli/mcp',
+} as const
+
+/** The first command of the CLI quickstart: it is on npm, so it runs with nothing installed. */
+export const NPM_INSTALL = 'npx darkgrade doctor'
 
 /** The two pill buttons, shared by the hero and the closing CTA. */
 export const BTN =

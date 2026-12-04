@@ -1,26 +1,30 @@
 ---
-title: "Storage Info Dataset"
-description: "PTP Storage Info Dataset dataset structures"
+title: "StorageInfo dataset"
+seoTitle: "PTP StorageInfo dataset (GetStorageInfo 0x1005)"
+sidebarTitle: "StorageInfo"
+description: "One store described (a memory card): its capacity, free space in bytes and in images, and its label. Returned by GetStorageInfo (0x1005)."
+eyebrow: "For developers"
 ---
 
-# Storage Info Dataset
+A store is addressed by its [StorageID](/slate/ptp-reference#storageid).
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `StorageInfo` object below.
+
+**Used by** [GetStorageInfo](/slate/ptp-reference/operation-definitions#getstorageinfo-0x1005)
 
 ## StorageInfo
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `storageType` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `filesystemType` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `accessCapability` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `maxCapacity` | `bigint`<br />On the wire: [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8). |
+| `freeSpaceInBytes` | `bigint`<br />On the wire: [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8). |
+| `freeSpaceInImages` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `storageDescription` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `volumeLabel` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **storageType** | `number` | ✓ |
-| **filesystemType** | `number` | ✓ |
-| **accessCapability** | `number` | ✓ |
-| **maxCapacity** | `bigint` | ✓ |
-| **freeSpaceInBytes** | `bigint` | ✓ |
-| **freeSpaceInImages** | `number` | ✓ |
-| **storageDescription** | `string` | ✓ |
-| **volumeLabel** | `string` | ✓ |
+## Codec
 
----
-
+`StorageInfoCodec` decodes `StorageInfo`.

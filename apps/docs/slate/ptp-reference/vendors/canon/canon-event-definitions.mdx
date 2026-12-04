@@ -1,34 +1,82 @@
 ---
-title: "Canon Events"
+title: "Canon EOS PTP event codes"
+seoTitle: "Canon EOS PTP event codes (0xc181–0xc1b6)"
+sidebarTitle: "Canon"
+description: "The 5 Canon PTP event codes (0xc181–0xc1b6), with what each means and carries: CanonObjectAddedEx 0xc181, CanonValueChanged 0xc189 and 3 more."
+eyebrow: "For developers"
 ---
 
-## CanonValueChanged (`0xc189`)
+The 5 events Slate defines for Canon cameras, beside the [standard ones](/slate/ptp-reference/event-definitions). An [event](/slate/ptp-reference#events) is a message the camera sends on its own, with up to three parameters, when something changes.
 
-Canon property value changed event
+Slate turns them into two [`Camera` events](/slate/getting_started/camera#events), `settingsChanged` and `mediaAdded`, so you rarely handle these codes yourself.
 
----
+**Other events** [Standard PTP](/slate/ptp-reference/event-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-event-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-event-definitions)
 
-## CanonAllowedValuesChanged (`0xc18a`)
-
-Canon property allowed values changed event
-
----
+| Event | Description |
+| --- | --- |
+| [`CanonObjectAddedEx`](#canonobjectaddedex-0xc181) | `0xc181` Canon EOS object added to the card. |
+| [`CanonValueChanged`](#canonvaluechanged-0xc189) | `0xc189` Canon property value changed event. |
+| [`CanonAllowedValuesChanged`](#canonallowedvalueschanged-0xc18a) | `0xc18a` Canon property allowed values changed event. |
+| [`CanonObjectAddedEx64`](#canonobjectaddedex64-0xc1a7) | `0xc1a7` Canon EOS object added to the card (64-bit size). |
+| [`CanonObjectAddedEx64LFN`](#canonobjectaddedex64lfn-0xc1b6) | `0xc1b6` Canon EOS object added to the card (long file name). |
 
 ## CanonObjectAddedEx (`0xc181`)
 
-Canon EOS object added to the card
+Canon EOS object added to the card.
 
----
+**Also known as** [`PTP_EC_CANON_EOS_ObjectAddedEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1278) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
+
+## CanonValueChanged (`0xc189`)
+
+Canon property value changed event.
+
+**Also known as** [`PTP_EC_CANON_EOS_PropValueChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1286) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code that changed. |
+| `Value`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | New property value. |
+
+## CanonAllowedValuesChanged (`0xc18a`)
+
+Canon property allowed values changed event.
+
+**Also known as** [`PTP_EC_CANON_EOS_AvailListChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1287) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code whose allowed values changed. |
 
 ## CanonObjectAddedEx64 (`0xc1a7`)
 
-Canon EOS object added to the card (64-bit size)
+Canon EOS object added to the card (64-bit size).
 
----
+**Also known as** [`PTP_EC_CANON_EOS_ObjectAddedEx64`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1310) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |
 
 ## CanonObjectAddedEx64LFN (`0xc1b6`)
 
-Canon EOS object added to the card (long file name)
+Canon EOS object added to the card (long file name).
 
----
+**Also known as** [`PTP_EC_CANON_EOS_ObjectAddedEx64LFN`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1323) in libgphoto2
 
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of the new object. |

@@ -13,13 +13,12 @@ const LINKS = [
     { label: 'Watch it in action', detail: 'YouTube', href: 'https://www.youtube.com/watch?v=tsNWxj-pmU4' },
     { label: 'Read the code', detail: 'GitHub', href: 'https://github.com/darkgrade/darkgrade' },
     { label: 'Talk to us', detail: 'Discord', href: 'https://discord.gg/fbDbdJv9dX' },
-    { label: 'Read the docs', detail: 'darkgrade.com/docs', href: 'https://darkgrade.com/docs/link' },
+    { label: 'Read the docs', detail: 'darkgrade.com/docs', href: 'https://darkgrade.com/docs/overview' },
 ]
 
 export default function Home() {
     return (
         <>
-
             <Dust />
 
             <main className="relative z-[2] flex min-h-dvh flex-col">

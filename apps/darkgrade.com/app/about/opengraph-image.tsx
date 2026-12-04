@@ -7,7 +7,7 @@ export const contentType = CARD_CONTENT_TYPE
 export default function OpenGraphImage() {
     return drawPageCard({
         main: 'About',
-        sub: 'A small team in Denver, Colorado, building local-first AI for creative pros',
+        sub: 'A small team in Denver, Colorado, making software that runs Sony, Canon and Nikon cameras',
         path: '/about',
     })
 }

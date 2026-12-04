@@ -1,0 +1,147 @@
+---
+title: "PTP reference"
+seoTitle: "PTP reference: operation, property and event codes"
+sidebarTitle: "Overview"
+description: "Every PTP operation, property, event, response, format, datatype and dataset Slate defines, for the standard and for each camera maker."
+eyebrow: "For developers"
+---
+
+Look up any PTP code Slate knows: what it means, how its value is laid out, and which [`Camera`](/slate/getting_started/camera) method or setting uses it. The pages are generated from Slate's own definitions, so they match what the code sends.
+
+You do not need this reference to use Slate: `Camera` covers every supported operation by name. Use it when you read a protocol trace, see a raw code in an error, or send commands yourself. New to the protocol? Start with [What is PTP?](/slate/getting_started/what-is-ptp).
+
+## Find a code
+
+| Maker | Definitions |
+| --- | --- |
+| **Standard** | [45 properties](/slate/ptp-reference/property-definitions) · [42 operations](/slate/ptp-reference/operation-definitions) · [15 events](/slate/ptp-reference/event-definitions) · [36 responses](/slate/ptp-reference/response-definitions) · [31 formats](/slate/ptp-reference/format-definitions) |
+| **Canon** | [51 properties](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [31 operations](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [5 events](/slate/ptp-reference/vendors/canon/canon-event-definitions) · [1 response](/slate/ptp-reference/vendors/canon/canon-response-definitions) |
+| **Sony** | [64 properties](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [14 operations](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [41 events](/slate/ptp-reference/vendors/sony/sony-event-definitions) · [6 responses](/slate/ptp-reference/vendors/sony/sony-response-definitions) · [4 formats](/slate/ptp-reference/vendors/sony/sony-format-definitions) |
+| **Nikon** | [11 properties](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [22 format properties](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [26 shooting properties](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions) · [35 operations](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [9 events](/slate/ptp-reference/vendors/nikon/nikon-event-definitions) · [8 responses](/slate/ptp-reference/vendors/nikon/nikon-response-definitions) |
+| **Fujifilm** | [39 properties](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions) · [1 operation](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) |
+| **Panasonic** | [10 operations](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) |
+| **Olympus** | [7 operations](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) |
+| **Leica** | [2 operations](/slate/ptp-reference/vendors/leica/leica-operation-definitions) |
+| **Sigma** | [5 operations](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions) |
+
+Slate has drivers for Sony, Canon and Nikon. For Fujifilm, Panasonic, Olympus, Leica and Sigma, these are the codes Slate knows by name: a camera from any other brand opens with the standard PTP driver, which sends none of them. See [Other brands](/slate/getting_started/camera-compatibility#other-brands).
+
+Have only a number from a trace or an error? The [PTP code lookup](/slate/ptp-reference/code-index) lists all 532 codes in numeric order, with every maker's meaning of each.
+
+Also: [Datatypes](/slate/ptp-reference/datatype-definitions) · [Vendor IDs](/slate/ptp-reference/vendor-ids) · [Datasets](#datasets) · [Types](#types)
+
+Each kind of code has its own range, so a code's first digit usually says what it is:
+
+| Kind | Codes |
+| --- | --- |
+| Operation | `0x1000`–`0x1fff` standard, `0x9000`–`0x9fff` vendor |
+| Response | `0x2000`–`0x2fff` standard, `0xa000`–`0xafff` vendor |
+| Format | `0x3000`–`0x3fff` standard, `0xb000`–`0xbfff` vendor |
+| Event | `0x4000`–`0x4fff` standard, `0xc000`–`0xcfff` vendor |
+| Property | `0x5000`–`0x5fff` standard, `0xd000`–`0xdfff` vendor |
+
+Vendor codes overlap between makers, which is why each maker has its own pages. A few codes sit outside these ranges: the MTP object-property operations (`0x9801`–`0x9805`) are listed with the standard operations, Sony has properties at `0xe0xx`, and some Nikon properties have 32-bit codes from `0x1d000`, read with [GetDevicePropDescEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a).
+
+## Send a command yourself
+
+Raw commands go through `protocolSession(camera)`, which shares the camera's open session. See [Protocol access](/slate/getting_started/camera#protocol-access).
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import {
+    genericOperationRegistry,
+    protocolSession,
+} from '@darkgrade/slate/protocol'
+
+const camera = new Camera()
+await camera.connect()
+
+const session = protocolSession(camera)
+const reply = await session.send(genericOperationRegistry.GetDeviceInfo, {})
+console.log(reply.code, reply.data)
+```
+
+## The pieces
+
+### Operations
+
+An operation is one command from the computer to the camera: an operation code and up to five parameters, an optional data phase in one direction, then a response code with up to five parameters. [GetDeviceInfo](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001) asks the camera what it is; [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009) downloads a file.
+
+### Responses
+
+A response code ends every operation. `OK` is `0x2001`; anything else says why the operation did not happen. See [Standard responses](/slate/ptp-reference/response-definitions).
+
+### Properties
+
+A device property is one numbered value on the camera, such as ISO or battery level. [GetDevicePropDesc](/slate/ptp-reference/operation-definitions#getdevicepropdesc-0x1014) describes one (its datatype, current value and allowed values) as a [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset); [GetDevicePropValue](/slate/ptp-reference/operation-definitions#getdevicepropvalue-0x1015) and [SetDevicePropValue](/slate/ptp-reference/operation-definitions#setdevicepropvalue-0x1016) read and write it. Makers add their own operations for their own properties.
+
+### Events
+
+An event is a message the camera sends on its own: [ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002) when a file is written, [DevicePropChanged](/slate/ptp-reference/event-definitions#devicepropchanged-0x4006) when a setting changes. Each carries up to three parameters.
+
+### Formats
+
+An object format code says what kind of file an object is: a JPEG, a movie, a folder. See [Standard formats](/slate/ptp-reference/format-definitions).
+
+### Datatypes
+
+A datatype code says how a value is laid out in bytes: signed and unsigned integers of 8 to 128 bits, arrays of them, and strings. See [Datatypes](/slate/ptp-reference/datatype-definitions).
+
+### Datasets
+
+A dataset is a structured block of bytes in an operation's data phase. Slate decodes each one into an object.
+
+| Dataset | What it holds |
+| --- | --- |
+| [VariableValue](/slate/ptp-reference/datasets/codecs/variable-value-codec) | A value whose layout depends on a datatype code, as the default, current and allowed values of a DevicePropDesc are. |
+| [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset) | What a camera says about itself: its model, firmware version, and the operations, events, properties and formats it supports. |
+| [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) | One device property described in full: its datatype, access, current and default value, and the values the camera accepts now. |
+| [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset) | One object on the card described: its format, size, pixel dimensions, file name, capture date and parent folder. |
+| [StorageInfo](/slate/ptp-reference/datasets/storage-info-dataset) | One store described (a memory card): its capacity, free space in bytes and in images, and its label. |
+
+<Accordion title="Vendor datasets (12)">
+
+| Dataset | Used by |
+| --- | --- |
+| [`CanonEventRecord`](/slate/ptp-reference/datasets/vendors/canon/canon-event-data-dataset) | [`CanonGetEventData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116) |
+| [`CanonExtendedDeviceInfo`](/slate/ptp-reference/datasets/vendors/canon/canon-extended-device-info-dataset) | [`CanonGetExtendedDeviceInfo`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108) |
+| [`CanonImageFormat`](/slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset) | [`CanonImageFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120), [`CanonImageFormatSd`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122) |
+| [`CanonLiveViewFrame`](/slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset) | [`CanonGetViewfinderData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153) |
+| [`CanonMovieFormat`](/slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset) | [`CanonMovieFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieformat-0xd1cd) |
+| [`CanonMovieRecordValue`](/slate/ptp-reference/datasets/vendors/canon/canon-movie-record-dataset) | [`CanonMovieRecord`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e) |
+| [`SonyExtendedDeviceInfo`](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-info-dataset) | [`SDIO_GetExtDeviceInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202) |
+| [`SonyDevicePropDesc`](/slate/ptp-reference/datasets/vendors/sony/sdi-ext-device-prop-info-dataset) | [`SDIO_GetAllExtDevicePropInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209), [`SDIO_GetExtDevicePropValue`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdevicepropvalue-0x9251) |
+| [`Sony LiveViewDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-live-view-dataset) | [`GetObject`](/slate/ptp-reference/operation-definitions#getobject-0x1009) |
+| [`Sony OsdImageDataset`](/slate/ptp-reference/datasets/vendors/sony/sony-osd-image-dataset) | [`SDIO_GetOsdImage`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getosdimage-0x9238) |
+| [`NikonQueuedEvent`](/slate/ptp-reference/datasets/vendors/nikon/nikon-event-list-dataset) | [`GetEvent`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7) |
+| [`NikonLiveViewDataset`](/slate/ptp-reference/datasets/vendors/nikon/nikon-live-view-dataset) | [`GetLiveViewImageEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428) |
+
+</Accordion>
+
+### Types
+
+The TypeScript shapes the definitions are written in: [codec](/slate/ptp-reference/types/codec), [datatype](/slate/ptp-reference/types/datatype), [event](/slate/ptp-reference/types/event), [format](/slate/ptp-reference/types/format), [operation](/slate/ptp-reference/types/operation), [parameter](/slate/ptp-reference/types/parameter), [property](/slate/ptp-reference/types/property), [response](/slate/ptp-reference/types/response), [type-helpers](/slate/ptp-reference/types/type-helpers).
+
+## Identifiers
+
+Parameters with these names mean the same thing in every operation and event.
+
+### StorageID
+
+A `uint32` that names one store on the camera, such as a memory card. [GetStorageIDs](/slate/ptp-reference/operation-definitions#getstorageids-0x1004) lists the valid ones and [GetStorageInfo](/slate/ptp-reference/operation-definitions#getstorageinfo-0x1005) describes one as a [StorageInfo](/slate/ptp-reference/datasets/storage-info-dataset). [StoreAdded](/slate/ptp-reference/event-definitions#storeadded-0x4004) and [StoreRemoved](/slate/ptp-reference/event-definitions#storeremoved-0x4005) carry the StorageID of a store that was added or removed. Where an operation filters by store, `0xFFFFFFFF` means all stores. In Slate, [`getCardStatus()`](/functionality/media#card-space) reads the stores for you.
+
+### ObjectHandle
+
+A `uint32` that names one object on the camera: a photo, a clip or a folder. [GetObjectHandles](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007) lists them, [GetObjectInfo](/slate/ptp-reference/operation-definitions#getobjectinfo-0x1008) describes one as an [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset), and [GetThumb](/slate/ptp-reference/operation-definitions#getthumb-0x100a), [GetObject](/slate/ptp-reference/operation-definitions#getobject-0x1009) and [GetPartialObject](/slate/ptp-reference/operation-definitions#getpartialobject-0x101b) read its bytes. [ObjectAdded](/slate/ptp-reference/event-definitions#objectadded-0x4002) carries the handle of a new file. An ObjectInfo's `parentObject` is the handle of the folder it is in. In Slate, [`listMedia()`](/functionality/media#list-photos-and-clips) and [`downloadMedia()`](/functionality/media#download-a-file) do this for you.
+
+### ObjectFormatCode
+
+A [format code](/slate/ptp-reference/format-definitions) used as a filter or a description: [GetObjectHandles](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007) takes it as an optional filter (default `0`), and an [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset) carries its object's format as `objectFormat`.
+
+### DevicePropCode
+
+The code of a device property: one from the [standard properties](/slate/ptp-reference/property-definitions) or from the camera maker's own pages. [DevicePropChanged](/slate/ptp-reference/event-definitions#devicepropchanged-0x4006) carries the code of the property that changed.
+
+### SessionID and TransactionID
+
+[OpenSession](/slate/ptp-reference/operation-definitions#opensession-0x1002) starts a session with a SessionID the computer chooses; every operation after it is one transaction, numbered by a TransactionID that the data phase and the response repeat. Slate opens the session in `connect()` and numbers transactions for you.

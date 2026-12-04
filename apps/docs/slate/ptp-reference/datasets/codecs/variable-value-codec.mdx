@@ -1,20 +1,22 @@
 ---
-title: "Variable Value Codec"
-description: "PTP Variable Value Codec dataset structures"
+title: "VariableValue dataset"
+seoTitle: "PTP VariableValue dataset: fields and types"
+sidebarTitle: "VariableValue"
+description: "A value whose layout depends on a datatype code, as the default, current and allowed values of a DevicePropDesc are."
+eyebrow: "For developers"
 ---
 
-# Variable Value Codec
+Slate keeps the decoded value and the exact bytes it came from.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `VariableValue` object below.
 
 ## VariableValue
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `value` | `number \| bigint \| string` |
+| `rawBytes` | `Uint8Array` |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **value** | `number | bigint | string` | ✓ |
-| **rawBytes** | `Uint8Array` | ✓ |
+## Codec
 
----
-
+`VariableValueCodec` decodes `VariableValue`.

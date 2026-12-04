@@ -1,14 +1,21 @@
-import type { Metadata } from 'next'
-
+import { JsonLd, webPageGraph } from '@/app/components/jsonld'
+import { pageMetadata } from '@/app/components/page-metadata'
 import { PressKit } from '@/app/press-kit/press-kit'
 
-export const metadata: Metadata = {
+const PAGE = {
     title: 'Press kit · Darkgrade',
     description:
         'Darkgrade logos and images, drawn by the site itself at the size each platform asks for. Take one, or the whole set as a zip.',
-    alternates: { canonical: '/press-kit' },
+    path: '/press-kit',
 }
 
+export const metadata = pageMetadata(PAGE)
+
 export default function PressKitPage() {
-    return <PressKit />
+    return (
+        <>
+            <JsonLd data={webPageGraph({ ...PAGE, name: 'Press kit' })} />
+            <PressKit />
+        </>
+    )
 }

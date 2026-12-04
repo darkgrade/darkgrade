@@ -1,0 +1,120 @@
+---
+title: "Live view settings"
+sidebarTitle: "Live view"
+seoTitle: "Slate camera live view settings: setLiveViewQuality"
+description: "Slate's live view setting with its getter, setter and values: live-view quality (getLiveViewQuality, setLiveViewQuality) and the vendor properties behind it."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+The one setting of the live picture: its quality. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Live view](/functionality/live-view) shows it at work in Studio, MCP, the CLI and Slate.
+
+Read and write it with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of it: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+
+| Setting | Id | Getter and setter |
+| --- | --- | --- |
+| [Live-view quality](#live-view-quality) | `liveViewQuality` | [`getLiveViewQuality`](#getliveviewquality) [`setLiveViewQuality`](#setliveviewquality) |
+
+## Live-view quality
+
+The size and quality of live-view pictures: sharper, or faster.
+
+The live-view picture's quality: High is sharper, Low lighter on the connection.
+
+| | |
+| --- | --- |
+| Id | `liveViewQuality`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.liveViewQuality` |
+| Value type | [`LiveViewQuality`](/slate/reference/types-setting-values#liveviewquality) |
+| How to use it | [Live view: Live-view quality](/functionality/live-view#live-view-quality) |
+| Search words | *live view quality*, *preview quality*, *live view image quality*, *live view image size*, *live view size*, *live view resolution* |
+
+**Values** 3 named values. A camera offers only some of them: `getCapabilities().controls.liveViewQuality.allowedValues` lists which, right now.
+
+`Medium` `Low` `High`
+
+<Accordion title="How the names are chosen">
+
+Each brand's own property and value, and the name Slate gives it:
+
+| Vendor value | Slate value |
+| --- | --- |
+| `LiveViewImageQuality` LOW | `Low` |
+| `LiveViewImageQuality` HIGH | `High` |
+| `NikonLiveViewImageSize` QVGA | `Low` |
+| `NikonLiveViewImageSize` VGA | `Medium` |
+| `NikonLiveViewImageSize` XGA | `High` |
+
+</Accordion>
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | `CanonLiveViewQuality` |
+| Nikon | [`NikonLiveViewImageSize`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonliveviewimagesize-0xd1ac) (`0xd1ac`) |
+| Sony | [`LiveViewImageQuality`](/slate/ptp-reference/vendors/sony/sony-property-definitions#liveviewimagequality-0xd26a) (`0xd26a`) |
+
+</Accordion>
+
+### getLiveViewQuality
+
+`getLiveViewQuality(): Promise<LiveViewQuality>` · MCP `camera_get_live_view_quality` · CLI `darkgrade camera get-live-view-quality`
+
+### setLiveViewQuality
+
+MCP `camera_set_live_view_quality` · CLI `darkgrade camera set-live-view-quality`
+
+```typescript
+setLiveViewQuality(
+    value: LiveViewQuality,
+): Promise<LiveViewQuality>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Other settings
+
+<CardGroup cols={2}>
+<Card title="Exposure settings" icon="sliders-horizontal" href="/slate/reference/settings-exposure">
+How bright the picture is: shutter speed, ISO, aperture and the modes around them.
+</Card>
+<Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
+What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+</Card>
+<Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
+What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+</Card>
+<Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
+The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+</Card>
+<Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
+How the camera finds and follows a subject: focus mode and area, and subject detection.
+</Card>
+<Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
+The two settings beside the zoom operations: image stabilisation and digital zoom.
+</Card>
+</CardGroup>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

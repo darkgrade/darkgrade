@@ -1,21 +1,23 @@
 ---
-title: "Sony Sdi Ext Device Info Dataset"
-description: "PTP Sony Sdi Ext Device Info Dataset dataset structures"
+title: "Sony extended device info dataset"
+seoTitle: "Sony PTP extended device info dataset"
+sidebarTitle: "SonyExtendedDeviceInfo"
+description: "What a Sony camera supports: its protocol version, then its property codes and control codes. Returned by SDIO_GetExtDeviceInfo (0x9202)."
+eyebrow: "For developers"
 ---
 
-# Sony Sdi Ext Device Info Dataset
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `SonyExtendedDeviceInfo` object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202)
 
 ## SonyExtendedDeviceInfo
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `protocolVersion` | `number`<br />The camera's SDIO protocol version in hundredths: 300 is 3.00, 200 is 2.00. |
+| `propertyCodes` | `number[]` |
+| `controlCodes` | `number[]` |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **protocolVersion** | `number` | ✓ |
-| **propertyCodes** | `number[]` | ✓ |
-| **controlCodes** | `number[]` | ✓ |
+## Codec
 
----
-
+`SonyExtendedDeviceInfoCodec` decodes `SonyExtendedDeviceInfo`. Sony 0x9202: a UINT16 protocol version followed by counted UINT16 property codes and control codes. Either array may be absent (older bodies end after the property codes); a partly present array is truncated and rejected.

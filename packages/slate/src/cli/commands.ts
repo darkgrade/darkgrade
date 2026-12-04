@@ -1,5 +1,5 @@
-import { CONTACT_CONFIRMATION_HOURS } from '@contribute/schema'
 import { findCameraTerm } from '@camera/vocabulary'
+import { CONTACT_CONFIRMATION_HOURS } from '@contribute/schema'
 import { fileRoles, kebabCase, surfaceOperations, type SurfaceOperation } from '@runtime/operations'
 
 /** The one description of the command tree. Help, the manual page, shell completions,
@@ -51,7 +51,11 @@ export const globalFlags: readonly FlagDefinition[] = [
 ]
 
 const json: FlagDefinition = { name: 'json', summary: 'Print the result as one JSON document' }
-const camera: FlagDefinition = { name: 'camera', value: 'VID:PID', summary: 'Use this USB device; DARKGRADE_CAMERA does the same' }
+const camera: FlagDefinition = {
+    name: 'camera',
+    value: 'VID:PID',
+    summary: 'Use this USB device; DARKGRADE_CAMERA does the same',
+}
 
 const telemetry: CommandDefinition = {
     name: 'telemetry',
@@ -93,7 +97,10 @@ const telemetry: CommandDefinition = {
             description:
                 'Reads the saved preference without contacting the service. Prints JSON when piped or with --json.',
             section: 'Sharing',
-            flags: [{ name: 'email', summary: 'Also read the linked email from the service (a network request)' }, json],
+            flags: [
+                { name: 'email', summary: 'Also read the linked email from the service (a network request)' },
+                json,
+            ],
             examples: ['darkgrade telemetry status', 'darkgrade telemetry status --email --json'],
         },
         {
@@ -143,12 +150,23 @@ const telemetry: CommandDefinition = {
     ],
 }
 
-const output: FlagDefinition = { name: 'output', value: 'path', summary: 'Write the file it returns here (default: its own name in this folder)' }
+const output: FlagDefinition = {
+    name: 'output',
+    value: 'path',
+    summary: 'Write the file it returns here (default: its own name in this folder)',
+}
 
-const duration: FlagDefinition = { name: 'duration', value: 'duration', summary: 'Stop after this long, for example 10s; otherwise stops on Ctrl-C' }
+const duration: FlagDefinition = {
+    name: 'duration',
+    value: 'duration',
+    summary: 'Stop after this long, for example 10s; otherwise stops on Ctrl-C',
+}
 
 /** Operations held in the foreground until Ctrl-C or --duration, then stopped by their counterpart. */
-export const heldOperations: Readonly<Record<string, string>> = { startRecording: 'stopRecording', startZoom: 'stopZoom' }
+export const heldOperations: Readonly<Record<string, string>> = {
+    startRecording: 'stopRecording',
+    startZoom: 'stopZoom',
+}
 
 /** What each `darkgrade camera` command adds to its generated description: longer help and examples. */
 const commandHelp: Partial<Record<string, Pick<CommandDefinition, 'description' | 'examples'>>> = {
@@ -171,8 +189,15 @@ const commandHelp: Partial<Record<string, Pick<CommandDefinition, 'description' 
     setFocusPoint: { examples: ['darkgrade camera set-focus-point 0.5 0.4'] },
     nudgeFocus: { examples: ['darkgrade camera nudge-focus near small'] },
     zoomTo: { examples: ['darkgrade camera zoom-to 35'] },
-    takePhoto: { examples: ['darkgrade camera take-photo', 'darkgrade camera take-photo --destination computer --output photo.jpg'] },
-    downloadMedia: { examples: ['darkgrade camera list-media --json', 'darkgrade camera download-media <id> --output clip.mp4'] },
+    takePhoto: {
+        examples: [
+            'darkgrade camera take-photo',
+            'darkgrade camera take-photo --destination computer --output photo.jpg',
+        ],
+    },
+    downloadMedia: {
+        examples: ['darkgrade camera list-media --json', 'darkgrade camera download-media <id> --output clip.mp4'],
+    },
 }
 
 /** One public operation's `darkgrade camera <kebab>` command, named, described and given its inputs from Camera. */
@@ -182,7 +207,10 @@ function cameraOperationCommand(operation: SurfaceOperation, line: string): Comm
     const parameterFlags: FlagDefinition[] = optional.flatMap(parameter => {
         const name = kebabCase(parameter.name)
         if (parameter.type === 'switch')
-            return [{ name, summary: parameter.description }, { name: `no-${name}`, summary: `the opposite of --${name}` }]
+            return [
+                { name, summary: parameter.description },
+                { name: `no-${name}`, summary: `the opposite of --${name}` },
+            ]
         const value = parameter.choices?.join('|') ?? (parameter.type === 'time' ? 'ISO 8601' : parameter.type)
         return [{ name, value, summary: parameter.description }]
     })
@@ -192,7 +220,11 @@ function cameraOperationCommand(operation: SurfaceOperation, line: string): Comm
         section: 'Camera',
         ...commandHelp[operation.name],
         ...(required.length && {
-            arguments: required.map(parameter => ({ name: kebabCase(parameter.name), required: true, choices: parameter.choices })),
+            arguments: required.map(parameter => ({
+                name: kebabCase(parameter.name),
+                required: true,
+                choices: parameter.choices,
+            })),
         }),
         flags: [
             ...parameterFlags,
@@ -228,7 +260,9 @@ const cameraCommands: CommandDefinition = {
         'darkgrade camera watch',
     ],
     commands: [
-        ...[...cameraCommandOperations].map(([line, operation]) => cameraOperationCommand(operation, `darkgrade camera ${line}`)),
+        ...[...cameraCommandOperations].map(([line, operation]) =>
+            cameraOperationCommand(operation, `darkgrade camera ${line}`)
+        ),
         {
             name: 'watch',
             summary: 'Prints a line each time a setting changes on the camera or a new photo or clip lands',
@@ -271,6 +305,27 @@ export const rootCommand: CommandDefinition = {
             examples: ['darkgrade doctor', 'darkgrade doctor --json'],
         },
         cameraCommands,
+        {
+            name: 'mcp',
+            summary: 'Serve the camera tools to an AI app over MCP',
+            description:
+                'Runs an MCP server on standard input and output that holds the attached camera itself, so Claude, ' +
+                'Cursor or any MCP app can run it without Studio. The camera is opened on first use and closed when ' +
+                'the app disconnects. Photos sent to the computer and downloads are saved in --output.',
+            section: 'Camera',
+            flags: [
+                camera,
+                {
+                    name: 'output',
+                    value: 'folder',
+                    summary: 'Save photos and downloads here (default: Pictures/Darkgrade in your home folder)',
+                },
+            ],
+            examples: [
+                'claude mcp add darkgrade -- npx -y darkgrade mcp',
+                'darkgrade mcp --camera 054c:0e78 --output ~/shoot',
+            ],
+        },
         telemetry,
         {
             name: 'completions',
@@ -351,7 +406,11 @@ function editDistance(left: string, right: string): number {
     for (let row = 1; row <= left.length; row++) {
         const current = [row]
         for (let column = 1; column <= right.length; column++)
-            current[column] = Math.min(previous[column] + 1, current[column - 1] + 1, previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1))
+            current[column] = Math.min(
+                previous[column] + 1,
+                current[column - 1] + 1,
+                previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1)
+            )
         previous = current
     }
     return previous[right.length]

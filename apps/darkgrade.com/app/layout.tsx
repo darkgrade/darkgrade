@@ -1,5 +1,6 @@
 import { DEV_FONT_BOOTSTRAP_SCRIPT } from '@/app/components/dev-font-chooser/dev-fonts'
 import { DevTools } from '@/app/components/dev-font-chooser/dev-tools'
+import { SITE_DESCRIPTION, SITE_TITLE } from '@/app/components/page-metadata'
 import type { Metadata, Viewport } from 'next'
 import { Fragment_Mono, Public_Sans } from 'next/font/google'
 import './globals.css'
@@ -13,44 +14,37 @@ const IS_DEVELOPMENT = process.env.NODE_ENV === 'development'
 const siteSans = Public_Sans({ subsets: ['latin'], variable: '--font-site-sans', display: 'swap' })
 const siteMono = Fragment_Mono({ subsets: ['latin'], weight: '400', variable: '--font-site-mono', display: 'swap' })
 
-const TITLE = 'Darkgrade — Shoot more. Edit less.'
-const DESCRIPTION = 'Local-first AI for creative professionals.'
-const OG_IMAGE = 'https://darkgrade.com/darkgrade_opengraph_dark.png'
-
 export const metadata: Metadata = {
     metadataBase: new URL('https://darkgrade.com'),
-    title: TITLE,
-    description: DESCRIPTION,
+    // What a page without its own says: each page states its own title, address and share text with pageMetadata,
+    // because Next replaces openGraph and twitter whole in each segment. No canonical here, so the 404 has none.
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     applicationName: 'Darkgrade',
-    keywords: [
-        'camera control',
-        'local-first AI',
-        'video editing',
-        'automatic first cut',
-        'tethered capture',
-        'Sony',
-        'Nikon',
-        'Canon',
-        'open source',
-    ],
-    alternates: { canonical: '/' },
+    // Search results may show a large picture from a page; without this rule Google keeps to a thumbnail.
+    robots: { 'max-image-preview': 'large', googleBot: { 'max-image-preview': 'large' } },
+    // Ownership tags for Search Console and Bing Webmaster Tools, present only when their values are set.
+    verification: {
+        google: process.env.GOOGLE_SITE_VERIFICATION,
+        other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
+    },
+    // Google picks the search-result icon from this page and lists PNG and ICO, not SVG, so a PNG leads; iOS reads
+    // the touch icon. `bun run favicons` draws the set from darkgrade_favicon_dark.svg.
     icons: {
-        icon: [{ url: '/darkgrade_favicon_dark.svg', type: 'image/svg+xml' }],
+        icon: [
+            { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+            { url: '/darkgrade_favicon_dark.svg', sizes: 'any', type: 'image/svg+xml' },
+            { url: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+            { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+            { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+        ],
+        shortcut: '/favicon.ico',
+        apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
     },
-    openGraph: {
-        title: TITLE,
-        siteName: TITLE,
-        description: DESCRIPTION,
-        images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: 'Darkgrade' }],
-        type: 'website',
-        url: 'https://darkgrade.com',
-    },
-    twitter: {
-        card: 'summary_large_image',
-        title: TITLE,
-        description: DESCRIPTION,
-        images: [OG_IMAGE],
-    },
+    // The site's name, which Google reads (with the WebSite data on the home page) to name it in results. The
+    // share picture is app/opengraph-image.tsx, or a page's own.
+    openGraph: { siteName: 'Darkgrade', type: 'website' },
+    twitter: { card: 'summary_large_image', site: '@darkgradehq' },
 }
 
 export const viewport: Viewport = {

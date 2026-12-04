@@ -2,9 +2,8 @@ import { backdropDataURI, CARD_SIZE, darkgradeMark, OgCard } from '@kevinschaich
 import { ImageResponse } from 'next/og'
 
 /**
- * A link preview card for one of the site's sheet pages. The home page keeps its own card — the
- * camera from its scene, which Satori cannot draw — so this is for everything else: About, Blog,
- * Careers, Changelog, Press kit and Privacy, each naming itself instead of inheriting the camera.
+ * A link preview card for one of the site's pages: the home page and About, Blog, Careers, Changelog,
+ * Press kit and Privacy, each naming itself. All are 1200 by 630 and well under the 600 KB some apps stop at.
  */
 export const CARD_CONTENT_TYPE = 'image/png'
 export const CARD_SIZE_PIXELS = CARD_SIZE
@@ -17,11 +16,11 @@ async function face(family: string, weight: 400 | 500 | 600, name: 'body' | 'hea
     const stylesheet = await fetch(
         `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}`,
         // An old user agent makes Google serve TTF, which is what Satori reads.
-        { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 6.1) AppleWebKit/534.30' }, cache: 'no-store' }
+        { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 6.1) AppleWebKit/534.30' }, cache: 'force-cache' }
     ).then(response => response.text())
     const source = stylesheet.match(/src: url\((.+?)\)/)?.[1]
     if (!source) throw new Error(`No font file for ${family} ${weight}`)
-    const data = await fetch(source).then(response => response.arrayBuffer())
+    const data = await fetch(source, { cache: 'force-cache' }).then(response => response.arrayBuffer())
     return { name, weight, style: 'normal' as const, data }
 }
 
@@ -33,7 +32,8 @@ export async function drawPageCard({ main, sub, path }: { main: string; sub: str
             face('Public Sans', 500, 'heading'),
             face('Public Sans', 600, 'heading'),
             face('Fragment Mono', 400, 'mono'),
-        ]),
+            // Without the faces the card still draws in the renderer's own: a link-preview crawler never gets a 500.
+        ]).catch(() => undefined),
         backdropDataURI(),
     ])
 

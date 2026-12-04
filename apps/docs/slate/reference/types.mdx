@@ -1,0 +1,109 @@
+---
+title: "Types reference"
+sidebarTitle: "Types"
+seoTitle: "Slate camera library: TypeScript types reference"
+description: "Every type exported by @darkgrade/slate, on five pages: options, results, capabilities, setting values and workflow types. Find any type by name here."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+Every type you can import from `@darkgrade/slate`, as its source declares it, on 5 pages. This page names every one and links to where it is documented field by field.
+
+```typescript
+import type { CameraCapabilities, Photo } from '@darkgrade/slate'
+```
+
+| Page | Types | What is on it |
+| --- | --- | --- |
+| [Option types](/slate/reference/types-options) | 14 | The types you pass to `Camera`: its constructor options, and the options and choices of its methods. |
+| [Result types](/slate/reference/types-results) | 18 | The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports. |
+| [Capability types](/slate/reference/types-capabilities) | 12 | The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified. |
+| [Setting value types](/slate/reference/types-setting-values) | 38 | One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with. |
+| [Workflow, protocol and runtime types](/slate/reference/types-workflow) | 30 | The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers. |
+
+A field ending in `?` may be absent: Slate leaves out what a camera does not report, and never guesses it.
+
+<span id="options-and-results" />
+
+## Option types
+
+The types you pass to `Camera`: its constructor options, and the options and choices of its methods. [Open option types](/slate/reference/types-options).
+
+### Options
+
+<span id="focusdirection">[`FocusDirection`](/slate/reference/types-options#focusdirection)</span> · <span id="focusstepsize">[`FocusStepSize`](/slate/reference/types-options#focusstepsize)</span> · <span id="photodestination">[`PhotoDestination`](/slate/reference/types-options#photodestination)</span> · <span id="takephotooptions">[`TakePhotoOptions`](/slate/reference/types-options#takephotooptions)</span> · <span id="liveviewframeoptions">[`LiveViewFrameOptions`](/slate/reference/types-options#liveviewframeoptions)</span> · <span id="zoomdirection">[`ZoomDirection`](/slate/reference/types-options#zoomdirection)</span> · <span id="zoomoptions">[`ZoomOptions`](/slate/reference/types-options#zoomoptions)</span> · <span id="zoomspeed">[`ZoomSpeed`](/slate/reference/types-options#zoomspeed)</span> · <span id="mediadownloadoptions">[`MediaDownloadOptions`](/slate/reference/types-options#mediadownloadoptions)</span> · <span id="mediapreviewsize">[`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize)</span> · <span id="cameraeventhandler">[`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler)</span> · <span id="cameraeventname">[`CameraEventName`](/slate/reference/types-options#cameraeventname)</span> · <span id="cameraoptions">[`CameraOptions`](/slate/reference/types-options#cameraoptions)</span> · <span id="connectoptions">[`ConnectOptions`](/slate/reference/types-options#connectoptions)</span>
+
+## Result types
+
+The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports. [Open result types](/slate/reference/types-results).
+
+### Results
+
+<span id="focusnudge">[`FocusNudge`](/slate/reference/types-results#focusnudge)</span> · <span id="focusresult">[`FocusResult`](/slate/reference/types-results#focusresult)</span> · <span id="cardphoto">[`CardPhoto`](/slate/reference/types-results#cardphoto)</span> · <span id="computerphoto">[`ComputerPhoto`](/slate/reference/types-results#computerphoto)</span> · <span id="photo">[`Photo`](/slate/reference/types-results#photo)</span> · <span id="clip">[`Clip`](/slate/reference/types-results#clip)</span> · <span id="focusframe">[`FocusFrame`](/slate/reference/types-results#focusframe)</span> · <span id="liveviewframe">[`LiveViewFrame`](/slate/reference/types-results#liveviewframe)</span> · <span id="liveviewoverlay">[`LiveViewOverlay`](/slate/reference/types-results#liveviewoverlay)</span> · <span id="cardstatus">[`CardStatus`](/slate/reference/types-results#cardstatus)</span> · <span id="mediaitem">[`MediaItem`](/slate/reference/types-results#mediaitem)</span> · <span id="battery">[`Battery`](/slate/reference/types-results#battery)</span> · <span id="camerainfo">[`CameraInfo`](/slate/reference/types-results#camerainfo)</span> · <span id="discoveredcamera">[`DiscoveredCamera`](/slate/reference/types-results#discoveredcamera)</span> · <span id="recoveryreport">[`RecoveryReport`](/slate/reference/types-results#recoveryreport)</span>
+
+### Recovery
+
+<span id="camerarecoveryoptions">[`CameraRecoveryOptions`](/slate/reference/types-results#camerarecoveryoptions)</span> · <span id="camerarecoveryreport">[`CameraRecoveryReport`](/slate/reference/types-results#camerarecoveryreport)</span> · <span id="camerarecoverystep">[`CameraRecoveryStep`](/slate/reference/types-results#camerarecoverystep)</span>
+
+## Capability types
+
+The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified. [Open capability types](/slate/reference/types-capabilities).
+
+### Capabilities and controls
+
+<span id="camerarecordingstate">[`CameraRecordingState`](/slate/reference/types-capabilities#camerarecordingstate)</span> · <span id="operationavailability">[`OperationAvailability`](/slate/reference/types-capabilities#operationavailability)</span> · <span id="cameracapabilities">[`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities)</span> · <span id="cameracontrolid">[`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid)</span> · <span id="cameracontrolinputs">[`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs)</span> · <span id="cameracontrolstate">[`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate)</span> · <span id="cameracontrolsession">[`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession)</span> · <span id="unrecognizedvalues">[`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues)</span> · <span id="cameralens">[`CameraLens`](/slate/reference/types-capabilities#cameralens)</span>
+
+### Identification
+
+<span id="verifiedfeature">[`VerifiedFeature`](/slate/reference/types-capabilities#verifiedfeature)</span> · <span id="cameraidentification">[`CameraIdentification`](/slate/reference/types-capabilities#cameraidentification)</span> · <span id="cameraidentitycandidate">[`CameraIdentityCandidate`](/slate/reference/types-capabilities#cameraidentitycandidate)</span>
+
+## Setting value types
+
+One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with. [Open setting value types](/slate/reference/types-setting-values).
+
+### Setting values
+
+<span id="aperture">[`Aperture`](/slate/reference/types-setting-values#aperture)</span> · <span id="aspectratio">[`AspectRatio`](/slate/reference/types-setting-values#aspectratio)</span> · <span id="audiorecording">[`AudioRecording`](/slate/reference/types-setting-values#audiorecording)</span> · <span id="colortemperature">[`ColorTemperature`](/slate/reference/types-setting-values#colortemperature)</span> · <span id="detectionsubject">[`DetectionSubject`](/slate/reference/types-setting-values#detectionsubject)</span> · <span id="digitalzoom">[`DigitalZoom`](/slate/reference/types-setting-values#digitalzoom)</span> · <span id="drivemode">[`DriveMode`](/slate/reference/types-setting-values#drivemode)</span> · <span id="exposurecompensation">[`ExposureCompensation`](/slate/reference/types-setting-values#exposurecompensation)</span> · <span id="exposuremode">[`ExposureMode`](/slate/reference/types-setting-values#exposuremode)</span> · <span id="exposuremodealias">[`ExposureModeAlias`](/slate/reference/types-setting-values#exposuremodealias)</span> · <span id="eyeselection">[`EyeSelection`](/slate/reference/types-setting-values#eyeselection)</span> · <span id="flashmode">[`FlashMode`](/slate/reference/types-setting-values#flashmode)</span> · <span id="focusarea">[`FocusArea`](/slate/reference/types-setting-values#focusarea)</span> · <span id="focusmode">[`FocusMode`](/slate/reference/types-setting-values#focusmode)</span> · <span id="framerate">[`FrameRate`](/slate/reference/types-setting-values#framerate)</span> · <span id="iso">[`Iso`](/slate/reference/types-setting-values#iso)</span> · <span id="jpegquality">[`JpegQuality`](/slate/reference/types-setting-values#jpegquality)</span> · <span id="liveviewquality">[`LiveViewQuality`](/slate/reference/types-setting-values#liveviewquality)</span> · <span id="meteringmode">[`MeteringMode`](/slate/reference/types-setting-values#meteringmode)</span> · <span id="photoformat">[`PhotoFormat`](/slate/reference/types-setting-values#photoformat)</span> · <span id="photosize">[`PhotoSize`](/slate/reference/types-setting-values#photosize)</span> · <span id="photovideomode">[`PhotoVideoMode`](/slate/reference/types-setting-values#photovideomode)</span> · <span id="pictureprofile">[`PictureProfile`](/slate/reference/types-setting-values#pictureprofile)</span> · <span id="picturestyle">[`PictureStyle`](/slate/reference/types-setting-values#picturestyle)</span> · <span id="rawcompression">[`RawCompression`](/slate/reference/types-setting-values#rawcompression)</span> · <span id="shutterspeed">[`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed)</span> · <span id="subjectdetection">[`SubjectDetection`](/slate/reference/types-setting-values#subjectdetection)</span> · <span id="continuousautofocus">[`ContinuousAutofocus`](/slate/reference/types-setting-values#continuousautofocus)</span> · <span id="videoformat">[`VideoFormat`](/slate/reference/types-setting-values#videoformat)</span> · <span id="videoquality">[`VideoQuality`](/slate/reference/types-setting-values#videoquality)</span> · <span id="whitebalance">[`WhiteBalance`](/slate/reference/types-setting-values#whitebalance)</span>
+
+### Typed settings
+
+<span id="settinginput">[`SettingInput`](/slate/reference/types-setting-values#settinginput)</span> · <span id="settingvalue">[`SettingValue`](/slate/reference/types-setting-values#settingvalue)</span> · <span id="typedsettingid">[`TypedSettingId`](/slate/reference/types-setting-values#typedsettingid)</span> · <span id="typedsettingmethods">[`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods)</span>
+
+### Exposure time
+
+<span id="exposuretime">[`ExposureTime`](/slate/reference/types-setting-values#exposuretime)</span> · <span id="exposuretimeinput">[`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput)</span> · <span id="exposurecontext">[`ExposureContext`](/slate/reference/types-setting-values#exposurecontext)</span>
+
+## Workflow, protocol and runtime types
+
+The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers. [Open workflow, protocol and runtime types](/slate/reference/types-workflow).
+
+### Workflows
+
+<span id="benchmarkcheck">[`BenchmarkCheck`](/slate/reference/types-workflow#benchmarkcheck)</span> · <span id="benchmarkoptions">[`BenchmarkOptions`](/slate/reference/types-workflow#benchmarkoptions)</span> · <span id="qualificationcamera">[`QualificationCamera`](/slate/reference/types-workflow#qualificationcamera)</span> · <span id="qualificationsetting">[`QualificationSetting`](/slate/reference/types-workflow#qualificationsetting)</span> · <span id="videotakestate">[`VideoTakeState`](/slate/reference/types-workflow#videotakestate)</span> · <span id="takecamera">[`TakeCamera`](/slate/reference/types-workflow#takecamera)</span> · <span id="takecamerastate">[`TakeCameraState`](/slate/reference/types-workflow#takecamerastate)</span> · <span id="takemedia">[`TakeMedia`](/slate/reference/types-workflow#takemedia)</span> · <span id="shotanalysis">[`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis)</span> · <span id="shotmetrics">[`ShotMetrics`](/slate/reference/types-workflow#shotmetrics)</span> · <span id="shotsetupreport">[`ShotSetupReport`](/slate/reference/types-workflow#shotsetupreport)</span> · <span id="shotproperty">[`ShotProperty`](/slate/reference/types-workflow#shotproperty)</span> · <span id="camerapower">[`CameraPower`](/slate/reference/types-workflow#camerapower)</span> · <span id="camerapowerassessment">[`CameraPowerAssessment`](/slate/reference/types-workflow#camerapowerassessment)</span>
+
+### Protocol and transport
+
+<span id="objectinfo">[`ObjectInfo`](/slate/reference/types-workflow#objectinfo)</span> · <span id="devicedescriptor">[`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor)</span> · <span id="transportinterface">[`TransportInterface`](/slate/reference/types-workflow#transportinterface)</span> · <span id="operationparams">[`OperationParams`](/slate/reference/types-workflow#operationparams)</span> · <span id="operationresponse">[`OperationResponse`](/slate/reference/types-workflow#operationresponse)</span> · <span id="eventparams">[`EventParams`](/slate/reference/types-workflow#eventparams)</span> · <span id="transactionpolicy">[`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy)</span> · <span id="ptpprotocolviolation">[`PTPProtocolViolation`](/slate/reference/types-workflow#ptpprotocolviolation)</span> · <span id="loggerconfig">[`LoggerConfig`](/slate/reference/types-workflow#loggerconfig)</span>
+
+### Runtime
+
+<span id="cameraclient">[`CameraClient`](/slate/reference/types-workflow#cameraclient)</span> · <span id="cameraprovider">[`CameraProvider`](/slate/reference/types-workflow#cameraprovider)</span> · <span id="operationreply">[`OperationReply`](/slate/reference/types-workflow#operationreply)</span> · <span id="operationfile">[`OperationFile`](/slate/reference/types-workflow#operationfile)</span> · <span id="operationinput">[`OperationInput`](/slate/reference/types-workflow#operationinput)</span> · <span id="surfaceoperation">[`SurfaceOperation`](/slate/reference/types-workflow#surfaceoperation)</span> · <span id="ownershipstore">[`OwnershipStore`](/slate/reference/types-workflow#ownershipstore)</span>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

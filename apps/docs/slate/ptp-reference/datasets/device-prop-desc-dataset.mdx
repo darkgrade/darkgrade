@@ -1,37 +1,43 @@
 ---
-title: "Device Prop Desc Dataset"
-description: "PTP Device Prop Desc Dataset dataset structures"
+title: "DevicePropDesc dataset"
+seoTitle: "PTP DevicePropDesc dataset: fields and types"
+sidebarTitle: "DevicePropDesc"
+description: "One device property described in full: its datatype, access, current and default value, and the values the camera accepts now."
+eyebrow: "For developers"
 ---
 
-# Device Prop Desc Dataset
+On the wire it is the property code (`uint16`; `uint32` in Nikon's GetDevicePropDescEx), the datatype (`uint16`), the access flag (`uint8`: 0 read only, 1 read and write), the factory default and current value (each in the property's datatype), then a form flag (`uint8`): 0 for no form, 1 for a range (minimum, maximum, step), 2 for an enumeration (a `uint16` count, then that many values).
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes the current value and each allowed value with the property's own codec. A value the codec does not know keeps its raw number and is marked unrecognized, so one new firmware value never breaks the whole descriptor.
+
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `DevicePropDesc` object below.
+
+**Used by** [GetDevicePropDesc](/slate/ptp-reference/operation-definitions#getdevicepropdesc-0x1014), [GetDevicePropDescEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a)
 
 ## DevicePropDesc
 
-### Properties
+| Field | Type |
+| --- | --- |
+| [`devicePropertyCode`](/slate/ptp-reference#devicepropcode) | `number` |
+| `devicePropertyName` | `string` |
+| `devicePropertyDescription` | `string` |
+| [`dataType`](/slate/ptp-reference/datatype-definitions) | `DatatypeCode` |
+| `getSet` | `'GET' \| 'GET_SET'` |
+| `factoryDefaultValue` | `number \| bigint \| string` |
+| `currentValueRaw` | `number \| bigint \| string` |
+| `currentValueBytes` | `Uint8Array` |
+| `currentValueDecoded` | `number \| bigint \| string`<br />Added by Slate. |
+| `formFlag` | `number` |
+| `minimumValue`<br />optional | `number \| bigint \| string` |
+| `maximumValue`<br />optional | `number \| bigint \| string` |
+| `stepSize`<br />optional | `number \| bigint \| string` |
+| `numberOfValues`<br />optional | `number` |
+| `supportedValuesRaw`<br />optional | `(number \| bigint \| string)[]` |
+| `supportedValuesDecoded`<br />optional | `(number \| bigint \| string)[]`<br />Added by Slate. |
+| `currentValueUnrecognized`<br />optional | `true`<br />The property codec rejected the current value; `currentValueDecoded` then holds the raw value. |
+| `unrecognizedSupportedValues`<br />optional | `(number \| bigint \| string)[]`<br />Raw choices the property codec rejected; each keeps its raw value and index in `supportedValuesDecoded`. |
+| `vendorExtensions`<br />optional | `{ [key: string]: number \| bigint \| string \| boolean \| object }` |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **devicePropertyCode** | `number` | ✓ |
-| **devicePropertyName** | `string` | ✓ |
-| **devicePropertyDescription** | `string` | ✓ |
-| **dataType** | `DatatypeCode` | ✓ |
-| **getSet** | `"GET" | "GET_SET"` | ✓ |
-| **factoryDefaultValue** | `number | bigint | string` | ✓ |
-| **currentValueRaw** | `number | bigint | string` | ✓ |
-| **currentValueBytes** | `Uint8Array` | ✓ |
-| **currentValueDecoded** | `number | bigint | string` | ✓ |
-| **formFlag** | `number` | ✓ |
-| **minimumValue** | `number | bigint | string` |  |
-| **maximumValue** | `number | bigint | string` |  |
-| **stepSize** | `number | bigint | string` |  |
-| **numberOfValues** | `number` |  |
-| **supportedValuesRaw** | `(number | bigint | string)[]` |  |
-| **supportedValuesDecoded** | `(number | bigint | string)[]` |  |
-| **currentValueUnrecognized** | `true` |  |
-| **unrecognizedSupportedValues** | `(number | bigint | string)[]` |  |
-| **vendorExtensions** | `Record&lt;string, number | bigint | string | boolean | object&gt;` |  |
+## Codec
 
----
-
+`DevicePropDescCodec` decodes `DevicePropDesc`.

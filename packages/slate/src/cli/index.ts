@@ -1,12 +1,11 @@
-import { kebabCase, OperationInputError, surfaceOperation } from '@runtime/operations'
 import {
     cameraCommandOperations,
-    commandsFor,
-    heldOperations,
     closestMatch,
     commandLine,
+    commandsFor,
     completionShells,
     globalFlags,
+    heldOperations,
     programName,
     resolveCommand,
     visibleFlags,
@@ -17,6 +16,7 @@ import { renderHelp, usageLine } from '@cli/help'
 import { createTerminal, type GlobalFlags, type Terminal, type TerminalStreams } from '@cli/terminal'
 import { CONTACT_CONFIRMATION_HOURS, installationIdOf } from '@contribute/schema'
 import { closeNodeDiagnostics, nodeDiagnostics, settingsDirectory, sharedSettings } from '@contribute/settings'
+import { kebabCase, OperationInputError, surfaceOperation } from '@runtime/operations'
 import { randomUUID } from 'node:crypto'
 
 /** What the embedding executable knows and Slate does not. */
@@ -29,15 +29,30 @@ export interface DarkgradeCliHost {
 
 /** The arguments were not understood. Reported with the command's usage line and a pointer to its help. */
 class UsageError extends Error {
-    constructor(message: string, readonly path: readonly CommandDefinition[]) {
+    constructor(
+        message: string,
+        readonly path: readonly CommandDefinition[]
+    ) {
         super(message)
     }
 }
 
 /** Global flags are taken from anywhere before `--`; everything else is left in order for the command. */
 function separateGlobalFlags(argumentsList: readonly string[]): { flags: GlobalFlags; words: string[] } {
-    const flags: GlobalFlags = { help: false, version: false, noColor: false, noInput: false, noProgress: false, quiet: false }
-    const keys: Record<string, keyof GlobalFlags> = { help: 'help', version: 'version', quiet: 'quiet', 'no-color': 'noColor' }
+    const flags: GlobalFlags = {
+        help: false,
+        version: false,
+        noColor: false,
+        noInput: false,
+        noProgress: false,
+        quiet: false,
+    }
+    const keys: Record<string, keyof GlobalFlags> = {
+        help: 'help',
+        version: 'version',
+        quiet: 'quiet',
+        'no-color': 'noColor',
+    }
     Object.assign(keys, { 'no-input': 'noInput', 'no-progress': 'noProgress' } satisfies typeof keys)
     const words: string[] = []
     const terminator = argumentsList.indexOf('--')
@@ -64,9 +79,14 @@ function parseCommandArguments(path: readonly CommandDefinition[], words: readon
             positionals.push(word)
             continue
         }
-        const flag = (command.flags ?? []).find(candidate => word === `--${candidate.name}` || word === `-${candidate.short}`)
+        const flag = (command.flags ?? []).find(
+            candidate => word === `--${candidate.name}` || word === `-${candidate.short}`
+        )
         if (!flag) {
-            const suggestion = closestMatch(word, visibleFlags(command).map(candidate => `--${candidate.name}`))
+            const suggestion = closestMatch(
+                word,
+                visibleFlags(command).map(candidate => `--${candidate.name}`)
+            )
             throw new UsageError(
                 `Unknown option "${word}" for ${commandLine(path)}.${suggestion ? ` Did you mean "${suggestion}"?` : ''}`,
                 path
@@ -79,7 +99,8 @@ function parseCommandArguments(path: readonly CommandDefinition[], words: readon
         else throw new UsageError(`--${flag.name} needs a value: --${flag.name} <${flag.value}>.`, path)
     }
     const expected = command.arguments ?? []
-    if (positionals.length > expected.length) throw new UsageError(`Unexpected "${positionals[expected.length]}".`, path)
+    if (positionals.length > expected.length)
+        throw new UsageError(`Unexpected "${positionals[expected.length]}".`, path)
     expected.forEach((argument, index) => {
         const value = positionals[index]
         const choices = argument.choices
@@ -96,9 +117,15 @@ function parseCommandArguments(path: readonly CommandDefinition[], words: readon
 
 function unknownCommand(path: readonly CommandDefinition[], word: string): UsageError {
     const parent = path[path.length - 1]
-    const suggestion = closestMatch(word, (parent.commands ?? []).map(command => command.name))
+    const suggestion = closestMatch(
+        word,
+        (parent.commands ?? []).map(command => command.name)
+    )
     if (suggestion)
-        return new UsageError(`Unknown command "${word}". Did you mean "${[...path.slice(1).map(command => command.name), suggestion].join(' ')}"?`, path)
+        return new UsageError(
+            `Unknown command "${word}". Did you mean "${[...path.slice(1).map(command => command.name), suggestion].join(' ')}"?`,
+            path
+        )
     // Another word for an existing command (`shoot`, `capture`, `evf`) names the one command for it.
     const commands = commandsFor(word)
     return new UsageError(
@@ -109,7 +136,11 @@ function unknownCommand(path: readonly CommandDefinition[], word: string): Usage
 
 const validEmail = (value: string) => value.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value)
 
-async function runTelemetryCommand(path: readonly CommandDefinition[], words: readonly string[], terminal: Terminal): Promise<number> {
+async function runTelemetryCommand(
+    path: readonly CommandDefinition[],
+    words: readonly string[],
+    terminal: Terminal
+): Promise<number> {
     const action = path[path.length - 1].name
     if (action === 'benchmark') {
         parseCommandArguments(path, words, terminal)
@@ -137,13 +168,18 @@ async function runTelemetryCommand(path: readonly CommandDefinition[], words: re
         const status = {
             installationId,
             sharing: saved.enabled,
-            effectiveSharing: saved.enabled && !saved.withdrawalPending &&
-                process.env.DARKGRADE_CONTRIBUTIONS !== '0' && process.env.DO_NOT_TRACK !== '1',
+            effectiveSharing:
+                saved.enabled &&
+                !saved.withdrawalPending &&
+                process.env.DARKGRADE_CONTRIBUTIONS !== '0' &&
+                process.env.DO_NOT_TRACK !== '1',
             configured: true,
             deletionPending: saved.withdrawalPending,
             settings: settingsDirectory(),
             ...(flags.has('email') && {
-                contact: await during('Reading the linked email…', async () => (await nodeDiagnostics()).contactStatus()),
+                contact: await during('Reading the linked email…', async () =>
+                    (await nodeDiagnostics()).contactStatus()
+                ),
             }),
         }
         if (flags.has('json') || !terminal.readable) terminal.print(JSON.stringify(status))
@@ -152,7 +188,11 @@ async function runTelemetryCommand(path: readonly CommandDefinition[], words: re
         if (action === 'opt-in' && saved.withdrawalPending)
             throw new Error('Finish pending deletion before enabling sharing')
         const freshIdentity = action === 'opt-in' && !saved.installKey && !saved.enrollmentKey
-        await store.write({ ...saved, enabled: action === 'opt-in', ...(freshIdentity && { installationId: randomUUID() }) })
+        await store.write({
+            ...saved,
+            enabled: action === 'opt-in',
+            ...(freshIdentity && { installationId: randomUUID() }),
+        })
         terminal.print(action === 'opt-out' ? 'Sharing disabled.' : 'Sharing enabled.')
     } else if (action === 'login') {
         await during('Requesting a confirmation email…', async () => (await nodeDiagnostics()).requestContact(email!))
@@ -170,7 +210,11 @@ async function runTelemetryCommand(path: readonly CommandDefinition[], words: re
             return 1
         }
         // Disable locally before touching network, including when the service is not configured.
-        await store.write({ ...saved, enabled: false, withdrawalPending: !!saved.installKey || !!saved.registrationPending })
+        await store.write({
+            ...saved,
+            enabled: false,
+            withdrawalPending: !!saved.installKey || !!saved.registrationPending,
+        })
         if (saved.installKey || saved.registrationPending) {
             const pending = await during('Deleting cloud data…', async () => {
                 const client = await nodeDiagnostics()
@@ -195,7 +239,9 @@ function describeStatus(
     terminal: Terminal
 ): string {
     const { out } = terminal
-    const paused = status.deletionPending ? 'on, paused until deletion finishes' : 'on, but stopped by DO_NOT_TRACK or DARKGRADE_CONTRIBUTIONS'
+    const paused = status.deletionPending
+        ? 'on, paused until deletion finishes'
+        : 'on, but stopped by DO_NOT_TRACK or DARKGRADE_CONTRIBUTIONS'
     const sharing = !status.sharing ? out.yellow('off') : status.effectiveSharing ? out.green('on') : out.yellow(paused)
     const contact = status.contact
     const rows = [
@@ -251,7 +297,11 @@ async function openManual(version: string | undefined, terminal: Terminal): Prom
 }
 
 /** `darkgrade camera <operation>`: the camera operations, loaded only when one runs. */
-async function runCameraCommand(path: readonly CommandDefinition[], words: readonly string[], terminal: Terminal): Promise<number> {
+async function runCameraCommand(
+    path: readonly CommandDefinition[],
+    words: readonly string[],
+    terminal: Terminal
+): Promise<number> {
     const command = path[path.length - 1]
     const operation = cameraCommandOperations.get(command.name)
     if (!operation && command.name !== 'watch') throw unknownCommand(path.slice(0, -1), command.name)
@@ -284,7 +334,10 @@ async function runCameraCommand(path: readonly CommandDefinition[], words: reado
     required.forEach((parameter, index) => {
         const value = positionals[index]
         if (value === undefined)
-            throw new UsageError(`${command.name} needs <${kebabCase(parameter.name)}>: ${parameter.description}.`, path)
+            throw new UsageError(
+                `${command.name} needs <${kebabCase(parameter.name)}>: ${parameter.description}.`,
+                path
+            )
         input[parameter.name] = value
     })
     for (const parameter of operation.parameters.filter(candidate => !candidate.required)) {
@@ -308,7 +361,12 @@ async function runCameraCommand(path: readonly CommandDefinition[], words: reado
     }
 }
 
-async function runCommand(words: readonly string[], flags: GlobalFlags, host: DarkgradeCliHost, terminal: Terminal): Promise<number> {
+async function runCommand(
+    words: readonly string[],
+    flags: GlobalFlags,
+    host: DarkgradeCliHost,
+    terminal: Terminal
+): Promise<number> {
     const help = (path: readonly CommandDefinition[]) => {
         terminal.print(renderHelp(path, terminal.out, { version: host.version, columns: terminal.columns }))
         return 0
@@ -334,6 +392,16 @@ async function runCommand(words: readonly string[], flags: GlobalFlags, host: Da
     if (path[1].name === 'telemetry') return runTelemetryCommand(path, remaining, terminal)
     if (path[1].name === 'camera') return runCameraCommand(path, remaining, terminal)
     const { flags: commandFlags, argument } = parseCommandArguments(path, remaining)
+    if (command.name === 'mcp') {
+        const { parseCameraId } = await import('@cli/camera-selection')
+        const { runMcpCommand } = await import('@cli/mcp')
+        const chosen = commandFlags.get('camera')
+        const folder = commandFlags.get('output')
+        return runMcpCommand({
+            ...(typeof chosen === 'string' && { camera: parseCameraId(chosen) }),
+            ...(typeof folder === 'string' && { folder }),
+        })
+    }
     const run = Object.hasOwn(leafCommands, command.name) ? leafCommands[command.name] : undefined
     if (!run) throw unknownCommand(path.slice(0, -1), command.name)
     return run({ path, argument, json: commandFlags.has('json'), host, terminal, versionLine })
@@ -353,7 +421,14 @@ const leafCommands: Record<string, (context: LeafCommandContext) => Promise<numb
     version({ json, host, terminal, versionLine }) {
         const { node } = process.versions
         terminal.print(
-            json ? JSON.stringify({ version: host.version ?? null, node, platform: process.platform, architecture: process.arch }) : versionLine
+            json
+                ? JSON.stringify({
+                      version: host.version ?? null,
+                      node,
+                      platform: process.platform,
+                      architecture: process.arch,
+                  })
+                : versionLine
         )
         return 0
     },
@@ -365,7 +440,8 @@ const leafCommands: Record<string, (context: LeafCommandContext) => Promise<numb
     },
     man: ({ host, terminal }) => openManual(host.version, terminal),
     cameras: async ({ json, terminal }) => (await import('@cli/cameras')).runCamerasCommand({ json }, terminal),
-    doctor: async ({ json, host, terminal }) => (await import('@cli/doctor')).runDoctorCommand({ json, version: host.version }, terminal),
+    doctor: async ({ json, host, terminal }) =>
+        (await import('@cli/doctor')).runDoctorCommand({ json, version: host.version }, terminal),
 }
 
 /** Terminal command behavior shared by the thin darkgrade executable and other Node hosts. */

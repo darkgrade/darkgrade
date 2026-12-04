@@ -1,0 +1,110 @@
+---
+title: "Olympus PTP operation codes"
+seoTitle: "Olympus PTP operation codes (0x9101–0x9487)"
+sidebarTitle: "Olympus"
+description: "The 7 Olympus PTP operation codes Slate names (0x9101–0x9487), with parameters and data phase: OlympusCapture 0x9101, OlympusSetCameraControlMode 0x910b."
+eyebrow: "For developers"
+---
+
+Slate names 7 Olympus operation codes, `0x9101` to `0x9487`: `OlympusCapture`, `OlympusSetCameraControlMode`, `OlympusGetDeviceInfo`, `OlympusOpenSession`, `OlympusOmdCapture` and 2 more. Of these, 3 return data and 4 have no data phase. Each is an [operation](/slate/ptp-reference#operations) with its own parameters, listed below beside the [standard ones](/slate/ptp-reference/operation-definitions).
+
+Olympus has no driver in Slate: an Olympus camera opens with the standard driver, which never sends them. To send one to an Olympus camera yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access). None of the 7 has been checked on an Olympus camera; [Other brands](/slate/getting_started/camera-compatibility#other-brands) says what one can do.
+
+**Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
+
+| Operation | Description |
+| --- | --- |
+| [`OlympusCapture`](#olympuscapture-0x9101) | `0x9101` E-series capture control; Not hardware-verified. |
+| [`OlympusSetCameraControlMode`](#olympussetcameracontrolmode-0x910b) | `0x910b` Selects the E-series camera control mode. Not hardware-verified. |
+| [`OlympusGetDeviceInfo`](#olympusgetdeviceinfo-0x9301) | `0x9301` E-series XML-wrapped DeviceInfo; returned undecoded. Not hardware-verified. |
+| [`OlympusOpenSession`](#olympusopensession-0x9302) | `0x9302` E-series vendor session open; answers with a data phase, returned undecoded. Not hardware-verified. |
+| [`OlympusOmdCapture`](#olympusomdcapture-0x9481) | `0x9481` OM-D capture control; Not hardware-verified. |
+| [`OlympusGetLiveViewImage`](#olympusgetliveviewimage-0x9484) | `0x9484` Gets one OM-D live-view frame; returned undecoded. Not hardware-verified. |
+| [`OlympusOmdMfDrive`](#olympusomdmfdrive-0x9487) | `0x9487` Drives manual focus by direction and step size. Not hardware-verified. |
+
+## OlympusCapture (`0x9101`)
+
+E-series capture control; Not hardware-verified.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_OLYMPUS_Capture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L867) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Stage`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 3 start, 0 end. |
+
+## OlympusSetCameraControlMode (`0x910b`)
+
+Selects the E-series camera control mode. Not hardware-verified.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_OLYMPUS_SetCameraControlMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L873) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Mode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Control mode. |
+
+## OlympusGetDeviceInfo (`0x9301`)
+
+E-series XML-wrapped DeviceInfo; returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_OLYMPUS_GetDeviceInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L875) in libgphoto2
+
+## OlympusOpenSession (`0x9302`)
+
+E-series vendor session open; answers with a data phase, returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_OLYMPUS_OpenSession`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L876) in libgphoto2
+
+## OlympusOmdCapture (`0x9481`)
+
+OM-D capture control; Not hardware-verified.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_OLYMPUS_OMD_Capture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L816) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Stage`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 3 press, 6 release. |
+
+## OlympusGetLiveViewImage (`0x9484`)
+
+Gets one OM-D live-view frame; returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_OLYMPUS_GetLiveViewImage`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L819) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Parameter`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Frame request parameter. |
+
+## OlympusOmdMfDrive (`0x9487`)
+
+Drives manual focus by direction and step size. Not hardware-verified.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_OLYMPUS_OMD_MFDrive`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L822) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Direction`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Focus direction. |
+| `StepSize`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Step size. |

@@ -1,62 +1,68 @@
 ---
-title: "Nikon Nikon Live View Dataset"
-description: "PTP Nikon Nikon Live View Dataset dataset structures"
+title: "Nikon live view dataset"
+seoTitle: "Nikon PTP live view dataset: fields and types"
+sidebarTitle: "NikonLiveViewDataset"
+description: "What Nikon GetLiveViewImageEx (0x9428) returns with each live view JPEG: picture and display sizes, focus state, the AF frame, and video time and audio levels."
+eyebrow: "For developers"
 ---
 
-# Nikon Nikon Live View Dataset
+The JPEG follows this header in the same data phase.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `NikonLiveViewDataset` object below.
+
+**Used by** [GetLiveViewImageEx](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428)
 
 ## NikonLiveViewDataset
 
-### Properties
+Nikon LiveViewObject DataSet (with version), Nikon PTP Reference §9.7.1. All multi-byte values are big-endian on every transport; the specification does not say so, but it was determined empirically.
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **majorVersion** | `number` | ✓ |
-| **minorVersion** | `number` | ✓ |
-| **displayInfoSize** | `number` | ✓ |
-| **liveViewImageSize** | `number` | ✓ |
-| **wholeSize** | `object` | ✓ |
-| **displayAreaSize** | `object` | ✓ |
-| **displayCenterCoords** | `object` | ✓ |
-| **liveViewImageImageSize** | `object` | ✓ |
-| **liveViewImageQuality** | `number` | ✓ |
-| **afDrivingEnabled** | `number` | ✓ |
-| **focusDrivingStatus** | `number` | ✓ |
-| **focusingJudgementResult** | `number` | ✓ |
-| **afModeState** | `number` | ✓ |
-| **afAreaNumber** | `number` | ✓ |
-| **selectedSubjectIndex** | `number` | ✓ |
-| **trackingState** | `number` | ✓ |
-| **afFrameSize** | `object` | ✓ |
-| **afFrameCenterCoords** | `object` | ✓ |
-| **remainingVideoTime** | `number` |  |
-| **elapsedVideoTime** | `number` |  |
-| **soundIndicatorPeakL** | `number` |  |
-| **soundIndicatorPeakR** | `number` |  |
-| **soundIndicatorCurrentL** | `number` |  |
-| **soundIndicatorCurrentR** | `number` |  |
-| **videoRecordingInfo** | `number` |  |
-| **syncRecordingState** | `number` |  |
-| **timecodeStatus** | `number` |  |
-| **timecodeHour** | `number` |  |
-| **timecodeMinute** | `number` |  |
-| **timecodeSecond** | `number` |  |
-| **timecodeFrame** | `number` |  |
-| **countdownTime** | `number` |  |
-| **spotWbCondition** | `number` |  |
-| **rotation** | `number` |  |
-| **levelAngleRolling** | `number` |  |
-| **levelAnglePitching** | `number` |  |
-| **levelAngleYawing** | `number` |  |
-| **usingWhiteBalanceForPhotoLv** | `number` |  |
-| **imagingTemperatureStatus** | `number` |  |
-| **reserved** | `Uint8Array` | ✓ |
-| **afFrameData** | `Uint8Array` | ✓ |
-| **autoCaptureSubjectDetection** | `Uint8Array` | ✓ |
-| **reservedEnd** | `Uint8Array` | ✓ |
-| **liveViewImage** | `Uint8Array` | ✓ |
+| Field | Type |
+| --- | --- |
+| `majorVersion` | `number` |
+| `minorVersion` | `number` |
+| `displayInfoSize` | `number` |
+| `liveViewImageSize` | `number` |
+| `wholeSize` | `{ horizontal: number; vertical: number }` |
+| `displayAreaSize` | `{ horizontal: number; vertical: number }` |
+| `displayCenterCoords` | `{ horizontal: number; vertical: number }` |
+| `liveViewImageImageSize` | `{ horizontal: number; vertical: number }` |
+| `liveViewImageQuality` | `number` |
+| `afDrivingEnabled` | `number` |
+| `focusDrivingStatus` | `number` |
+| `focusingJudgementResult` | `number` |
+| `afModeState` | `number` |
+| `afAreaNumber` | `number` |
+| `selectedSubjectIndex` | `number` |
+| `trackingState` | `number` |
+| `afFrameSize` | `{ horizontal: number; vertical: number }` |
+| `afFrameCenterCoords` | `{ horizontal: number; vertical: number }` |
+| `remainingVideoTime`<br />optional | `number` |
+| `elapsedVideoTime`<br />optional | `number` |
+| `soundIndicatorPeakL`<br />optional | `number` |
+| `soundIndicatorPeakR`<br />optional | `number` |
+| `soundIndicatorCurrentL`<br />optional | `number` |
+| `soundIndicatorCurrentR`<br />optional | `number` |
+| `videoRecordingInfo`<br />optional | `number` |
+| `syncRecordingState`<br />optional | `number` |
+| `timecodeStatus`<br />optional | `number` |
+| `timecodeHour`<br />optional | `number` |
+| `timecodeMinute`<br />optional | `number` |
+| `timecodeSecond`<br />optional | `number` |
+| `timecodeFrame`<br />optional | `number` |
+| `countdownTime`<br />optional | `number` |
+| `spotWbCondition`<br />optional | `number` |
+| `rotation`<br />optional | `number` |
+| `levelAngleRolling`<br />optional | `number` |
+| `levelAnglePitching`<br />optional | `number` |
+| `levelAngleYawing`<br />optional | `number` |
+| `usingWhiteBalanceForPhotoLv`<br />optional | `number` |
+| `imagingTemperatureStatus`<br />optional | `number` |
+| `reserved` | `Uint8Array` |
+| `afFrameData` | `Uint8Array` |
+| `autoCaptureSubjectDetection` | `Uint8Array` |
+| `reservedEnd` | `Uint8Array` |
+| `liveViewImage` | `Uint8Array` |
 
----
+## Codec
 
+`NikonLiveViewDatasetCodec` decodes `NikonLiveViewDataset`.

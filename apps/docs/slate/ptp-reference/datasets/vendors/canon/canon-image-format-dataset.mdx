@@ -1,21 +1,23 @@
 ---
-title: "Canon Canon Image Format Dataset"
-description: "PTP Canon Canon Image Format Dataset dataset structures"
+title: "Canon image format dataset"
+seoTitle: "Canon PTP image format dataset: fields and types"
+sidebarTitle: "CanonImageFormat"
+description: "A Canon photo format: one file type, or a RAW and a JPEG recorded together, each with its size and compression."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Image Format Dataset
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonImageFormat` object below.
 
-Dataset structures define the format of complex data returned by PTP operations.
+**Used by** [CanonImageFormat](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120), [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122)
 
 ## CanonImageFormat
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `packed` | `number` |
+| `label` | `string` |
+| `entries` | `Array<{ type: 'jpeg' \| 'raw'; size: number; compression: number; code: number; label: string }>` |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **packed** | `number` | ✓ |
-| **label** | `string` | ✓ |
-| **entries** | `Array&lt;object&gt;` | ✓ |
+## Codec
 
----
-
+`CanonImageFormatCodec` decodes `CanonImageFormat`.

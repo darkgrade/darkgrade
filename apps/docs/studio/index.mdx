@@ -1,42 +1,81 @@
 ---
-title: "Darkgrade Studio"
-description: "Desktop camera control with local AI voice"
+title: "Studio quickstart"
+sidebarTitle: "Quickstart"
+description: "Get Darkgrade Studio on your Mac, plug in a Sony, Canon or Nikon camera, and take your first photo from the desktop in a couple of minutes."
+seoTitle: "Darkgrade Studio quickstart: run your camera from a Mac"
 ---
 
-Darkgrade Studio is a desktop app (Electron + React) that puts everything in [Darkgrade Slate](/slate) behind a UI and a fully local voice assistant.
+Darkgrade Studio is a Mac app for tethered shooting: it controls a Sony, Canon or Nikon camera over USB, with live view, every setting, photos, video and the card on one screen, by mouse, keyboard or voice. Plug the camera in and you see what it sees, from your desk.
 
-## Run it
+<Button href="https://darkgrade.com/studio" note="Apple silicon Mac">Get Studio (alpha: ask on Discord)</Button>
+
+Studio is in alpha and the download is not public yet. Ask for a build on [Discord](https://discord.gg/fbDbdJv9dX).
+
+<AgentSetup product="studio" />
+
+<span id="run-it" />
+
+<Steps>
+  <Step title="Get Studio and open it">
+    Ask for a build on [Discord](https://discord.gg/fbDbdJv9dX), then open Studio. It needs a Mac with Apple silicon.
+  </Step>
+  <Step title="Plug in your camera">
+    Connect a Sony, Canon or Nikon camera to your Mac with a USB cable and switch it on. Studio finds it and connects by itself, then shows the camera's live picture.
+
+    On a Sony camera, set **USB Connection Mode** to **PC Remote** first. [Connect a camera](/studio/connect) says what to check on each brand.
+  </Step>
+  <Step title="Take a photo">
+    Press <kbd>Return</kbd>, or click the shutter button under the picture. Studio focuses, takes the photo and saves it to the **Darkgrade Studio** folder in your Pictures folder. The photo is on the camera's card too.
+  </Step>
+  <Step title="Change a setting">
+    The sidebar on the left has the camera's settings: **Shutter**, **Aperture**, **ISO**, **White balance** and more. Click one and pick a value. The camera changes straight away and the picture follows.
+  </Step>
+  <Step title="Say it instead">
+    <span id="voice-control" />Click the microphone under the picture and say *“set ISO to 800”* or *“a bit brighter”*. The first time, click **Set up voice** for a one-time download. [Voice control](/studio/voice) lists what you can say.
+  </Step>
+</Steps>
+
+<span id="features" />
+
+## What you can do in Studio
+
+| To | Studio gives you |
+| --- | --- |
+| [See what the camera sees](/studio/live-view) | Live view with a histogram, waveform or vectorscope, zebras, focus peaking and click to focus. |
+| [Change settings](/studio/window#the-sidebar) | Exposure, focus, lens, and photo and video formats, from one sidebar. |
+| [Take photos and record video](/studio/shooting) | One key for a photo, one button to record, with the take's running time on screen. |
+| [Copy files off the card](/studio/card) | Browse the card, preview a photo or clip, download one file or all of them. |
+| [Run the camera by voice](/studio/voice) | Say what you want; Studio carries it out and answers under your words. |
+| [Hand the camera to Claude](/studio/claude) | Let Claude or another AI app set, focus and shoot while you watch. |
+
+Coming from your camera maker's app? See [how Studio compares](/studio/compared) with Imaging Edge Desktop, EOS Utility and NX Tether.
+
+<Accordion title="Build from source (developers)">
+
+Studio is in the [Darkgrade repository](https://github.com/darkgrade/darkgrade) under `apps/studio`. You need an Apple silicon Mac and [Bun](https://bun.sh).
 
 ```bash
+git clone https://github.com/darkgrade/darkgrade
+cd darkgrade
 bun install
 bun run studio
 ```
 
-Plug in a PTP camera over USB — Studio auto-connects on launch.
+`bun run studio:bundle` builds the Mac app and opens the folder it was built into.
 
-<Warning>
-    **macOS** spawns `ptpcamerad` (older versions: `PTPCamera`; mass-storage mode: `mscamerad`) the moment a camera
-    enumerates, and it claims the PTP interface before anything else can. A single kill is not enough — launchd
-    respawns the daemon and macOS clobbers camera access again. Studio kills these daemons **every second for the
-    entire app lifetime**, plus immediately before each connection attempt (with one retry). If a connection still
-    fails with an access or busy error, use the **Free camera** button — or say *"fix the camera"*.
-</Warning>
+With more than one camera attached, `DARKGRADE_CAMERA=VID:PID` picks the one Studio connects to, as it does for the [CLI](/cli#several-cameras):
 
-## Features
+```bash
+DARKGRADE_CAMERA=054c:0e78 bun run studio
+```
 
-- Connect / disconnect, with vendor auto-detection (Sony ⍺, Nikon Z, Canon EOS R, generic PTP)
-- ISO, shutter speed, and aperture — read and set
-- Image capture with instant preview, saved to a folder you choose
-- Live view streaming
-- Video recording
-- Camera storage browser with per-file and bulk download
-- Live PTP event log
+</Accordion>
 
-## Voice control
+## Next
 
-Speech recognition (Whisper via transformers.js), intent parsing, and spoken replies all run **on-device**. The model (~80 MB) downloads once on first launch and is cached offline afterwards.
-
-- **Push-to-talk:** hold <kbd>Space</kbd>, speak, release
-- **Always listening:** toggle on and prefix commands with the wake word — *"hey darkgrade, take a photo"*
-
-Example commands: *"set ISO to 800"*, *"ISO sixty four hundred"*, *"shutter to 1/250"*, *"shutter to two seconds"*, *"aperture to f/2.8"*, *"take a photo"*, *"start live view"*, *"start recording"*, *"cut"*, *"list files"*, *"download everything"*, *"what are my settings"*.
+<CardGroup cols={2}>
+  <Card title="Connect a camera" icon="cable" href="/studio/connect">Get each brand ready, and read the camera's status.</Card>
+  <Card title="The Studio window" icon="layout-panel-left" href="/studio/window">Every part of the screen and every control.</Card>
+  <Card title="Voice control" icon="mic" href="/studio/voice">What you can say, and what Studio does with it.</Card>
+  <Card title="Is my camera supported?" icon="camera" href="/slate/getting_started/camera-compatibility">97 Sony, Canon and Nikon cameras, and what each brand supports.</Card>
+</CardGroup>

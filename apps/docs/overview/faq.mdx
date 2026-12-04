@@ -1,0 +1,112 @@
+---
+title: "Frequently asked questions"
+seoTitle: "Darkgrade FAQ: cameras, platforms, Wi-Fi, npm, SDKs"
+sidebarTitle: "FAQ"
+description: "Darkgrade in short: 97 Sony, Canon and Nikon cameras over USB, on macOS and Linux (not Windows), no camera maker's SDK, and Claude or Cursor through MCP."
+---
+
+Short answers to the questions people ask before they try Darkgrade. Each one links to the page with the detail.
+
+## What is Darkgrade?
+
+Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos, live view, video and the files on the card. It comes as four products: Studio, a Mac app for creatives; MCP, camera tools for Claude, Cursor and other AI apps; the CLI, the `darkgrade` command; and Slate, a TypeScript library for developers. See the [introduction](/overview).
+
+## Which cameras does Darkgrade support?
+
+Darkgrade works with 97 Sony, Canon and Nikon cameras over USB: 30 Sony, 52 Canon and 15 Nikon, the same list in all four products. [Camera compatibility](/slate/getting_started/camera-compatibility) lists every model with a search box, and there is a page for each brand: [Sony](/cameras/sony), [Canon](/cameras/canon) and [Nikon](/cameras/nikon).
+
+## Does Darkgrade work with Fujifilm, Panasonic or other brands?
+
+Only for the basics. Fujifilm, Panasonic, OM System (Olympus), Leica, Sigma and other cameras that speak PTP get the standard exposure settings, photos, card files, battery and clock where the camera offers them, with no live view, video, autofocus or zoom, and Darkgrade has not tested them. See [Other brands](/slate/getting_started/camera-compatibility#other-brands).
+
+## Does Darkgrade work on Windows?
+
+Not today. Studio needs a Mac with Apple silicon, and the CLI and Slate run on macOS or Linux with Node.js 22.18 or later; neither has been tested on Windows. See [What you need](/overview#what-you-need).
+
+## Does Darkgrade run on Linux?
+
+Yes, the CLI, Slate and the `darkgrade mcp` server run on Linux with Node.js 22.18 or later. Your user needs permission to open the camera's USB device, which a udev rule grants. Studio is a Mac app. See [Linux: USB permission](/slate/getting_started/installation#prepare-your-computer).
+
+## Does Darkgrade run on a Raspberry Pi?
+
+It has not been tested by Darkgrade on a Pi. The CLI, Slate and the `darkgrade mcp` server run on Linux with Node.js 22.18 or later, so a Raspberry Pi that runs both is the setup to try, with the same udev rule for the camera's USB device as any Linux computer. See [Linux: USB permission](/slate/getting_started/installation#prepare-your-computer).
+
+## Does it work on an iPhone, iPad or Android?
+
+No. Darkgrade has no app for iPhone, iPad or Android. Studio is a Mac app, and the CLI, the `darkgrade mcp` server and Slate run on macOS or Linux with Node.js 22.18 or later. See [What you need](/overview#what-you-need).
+
+## Does Darkgrade work over Wi-Fi?
+
+Studio, MCP and the CLI connect over USB only. Slate can also connect over Wi-Fi or Ethernet, with partial support on every brand: Canon and Nikon over PTP/IP, and a Sony through Sony's own SDK. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip#what-works-on-each-brand).
+
+## Is Slate on npm?
+
+Not yet: `npm install @darkgrade/slate` does not work today. Until it is published you build the package from the repository and install the tarball, which takes a few minutes. The `darkgrade` CLI is on npm, so `npx darkgrade` works now. See [Install Slate](/slate/getting_started/installation).
+
+## Does Slate run in a browser?
+
+Not the part that connects to a camera: `@darkgrade/slate`, with `Camera`, needs Node.js, and so does `IPTransport` for Wi-Fi. Two parts do run in a web page: `@darkgrade/slate/controls`, the setting names and value types for a settings UI, and `HttpCameraClient`, which calls a Node.js host that holds the camera. See [In a browser](/slate/guides/runtime#in-a-browser).
+
+## Do I need the manufacturer's SDK?
+
+No. Over USB, Darkgrade speaks the camera's own protocol, PTP, and each brand's extensions to it, so nothing from Sony, Canon or Nikon is installed. The one exception is a Sony over Wi-Fi from Slate, which goes through a bridge to Sony's Camera Remote SDK that you install yourself. See [How Slate compares](/slate/getting_started/compared).
+
+## How is Darkgrade different from gphoto2, EOS Utility or Imaging Edge?
+
+gphoto2 is a C library and command-line tool whose list has thousands of cameras from many makers; Darkgrade covers 97 Sony, Canon and Nikon cameras, with one name for each setting on all three brands, and adds a Mac app and tools for AI apps. EOS Utility is Canon's own tethering app, for Canon cameras, and Imaging Edge Desktop is Sony's, for Sony cameras; both run on Windows or a Mac and connect over USB or Wi-Fi, while Studio runs all three brands in one Mac app over USB. See [How Slate compares](/slate/getting_started/compared) and [How Studio compares](/studio/compared), which also say when the other tool is the better choice.
+
+## Can I control a Canon without EOS Utility, a Sony without Imaging Edge, a Nikon without NX Tether?
+
+Yes. Darkgrade talks to the camera directly over USB, so none of the makers' apps has to be installed. If one is open, quit it first: only one program can hold a camera over USB. See the page for your brand: [Canon](/cameras/canon), [Sony](/cameras/sony) or [Nikon](/cameras/nikon).
+
+## Can I control more than one camera at once?
+
+With Slate, yes: each `Camera` holds its own connection, so several run side by side, and `VideoTake` records one take on all of them. The CLI names one camera for each command with `--camera`, so a script can work through several, one after another. Studio and `npx darkgrade mcp` work with one camera at a time. See [Run multiple cameras](/slate/guides/multiple-cameras#run-multiple-cameras).
+
+## Can Studio and the CLI run at the same time?
+
+Not on the same camera. Only one program can hold a camera's USB connection, so quit Studio before you run a `darkgrade camera` command, and the other way round. To let an AI app work alongside Studio, use the camera tools Studio itself serves. See [One camera, several programs](/slate/guides/multiple-cameras#one-camera-several-programs).
+
+## Can Claude or Cursor control my camera?
+
+Yes. Darkgrade MCP gives Claude, Cursor or any MCP app a tool for every camera operation, served one of three ways: by Studio on a Mac with no code, by one CLI command (`npx darkgrade mcp`) without Studio, or by your own server written with Slate. See the [MCP quickstart](/ai).
+
+## Can Home Assistant, Node-RED or a Stream Deck trigger my camera?
+
+Yes, if it can run a command on the computer the camera is plugged into. Taking a photo is one command, `darkgrade camera take-photo`, so a home-automation rule, a flow or a button that runs it fires the camera. Darkgrade has no plugin of its own for these tools. See [A photo when something happens](/cli/scripting#a-photo-when-something-happens).
+
+## Is Darkgrade tethering software?
+
+Yes. Tethered shooting means the camera is connected to a computer that controls it and receives each photo as it is taken, and that is what all four products do. Studio is the tethering app: live view, every setting, photos, video and the card on one screen. See the [Studio quickstart](/studio).
+
+## Where do my photos go?
+
+To the camera's card, always in Studio and by default everywhere else. Studio also copies each photo you take to the **Darkgrade Studio** folder in your Pictures folder, unless you change it. With MCP, the CLI and Slate, ask for the destination `computer` to get the file as well: `npx darkgrade mcp` saves it in `Pictures/Darkgrade` in your home folder, the CLI in the folder you run it from, and Slate hands your code the bytes. See [Take a photo](/functionality/photos#take-a-photo).
+
+## Can I use my camera as a webcam or in OBS?
+
+Not today. Darkgrade does not make a virtual camera, so the camera does not show up as a webcam in OBS or a video-call app. Live view reaches the computer as JPEG frames, which Studio shows and MCP, the CLI and Slate read one at a time. See [Read a live-view frame](/functionality/live-view#read-a-live-view-frame).
+
+## Do I need to write code?
+
+No. Studio needs no code, and neither does asking Claude or Cursor through MCP. The CLI is one command per operation in a terminal, and Slate is the library for your own TypeScript. See [Which one are you?](/overview#which-one-are-you)
+
+## How do I get Studio?
+
+Studio is in alpha and its download is not public yet. Ask for a build on [Discord](https://discord.gg/fbDbdJv9dX). It needs a Mac with Apple silicon. See the [Studio quickstart](/studio).
+
+## Why does my Mac say the camera is busy?
+
+macOS starts its own camera service when a camera is plugged in, and that service claims the camera before other programs can. Studio and `darkgrade mcp` stop it for you; with the CLI or Slate you stop it yourself. See [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device).
+
+## What was Link?
+
+Link was Slate's earlier name. Slate was previously called Link (`@darkgrade/link`); the library is now `@darkgrade/slate`, and old `/docs/link` addresses lead to the Slate pages. See [Darkgrade Slate](/slate).
+
+## How do I ask for a camera to be supported?
+
+Try it first: a camera that isn't on the list is never refused, and a Sony, Canon or Nikon gets its brand's driver whatever the model. Then open an issue on GitHub or ask in Discord with the model, its firmware version and what did or didn't work. See [Request a camera](/overview/help#request-a-camera).
+
+## Where do I get help?
+
+Ask a question in [Discord](https://discord.gg/fbDbdJv9dX), or open an [issue on GitHub](https://github.com/darkgrade/darkgrade/issues) for a bug or a camera that doesn't work. [Get help](/overview/help#what-to-include) says what to include, and [Error messages](/overview/errors) explains the common ones.

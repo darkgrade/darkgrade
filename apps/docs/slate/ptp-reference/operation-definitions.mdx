@@ -1,725 +1,703 @@
 ---
-title: "Generic Operations"
+title: "Standard PTP operation codes"
+seoTitle: "Standard PTP operation codes (ISO 15740)"
+sidebarTitle: "Standard"
+description: "The 42 standard PTP operation codes (0x1000–0x9805), with parameters and data phase: GetDeviceInfo 0x1001, OpenSession 0x1002, CloseSession 0x1003 and 39 more."
+eyebrow: "For developers"
 ---
+
+The 42 operations of the PTP standard that Slate defines, with the MTP object-property queries. An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
+
+[`Camera`](/slate/getting_started/camera) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
+
+```typescript
+import { genericOperationRegistry } from '@darkgrade/slate/protocol'
+
+genericOperationRegistry.GetDeviceInfo.code // 0x1001
+```
+
+**Other operations** [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
+
+<Accordion title="All 42 operations">
+
+| Operation | Description |
+| --- | --- |
+| [`Undefined`](#undefined-0x1000) | `0x1000` Undefined operation. |
+| [`GetDeviceInfo`](#getdeviceinfo-0x1001) | `0x1001` Returns information and capabilities about the responder device. |
+| [`OpenSession`](#opensession-0x1002) | `0x1002` Opens a session with the device. |
+| [`CloseSession`](#closesession-0x1003) | `0x1003` Closes the current session. |
+| [`GetStorageIDs`](#getstorageids-0x1004) | `0x1004` Returns list of currently valid StorageIDs. |
+| [`GetStorageInfo`](#getstorageinfo-0x1005) | `0x1005` Returns StorageInfo data set for a storage area. |
+| [`GetNumObjects`](#getnumobjects-0x1006) | `0x1006` Returns number of objects in storage. |
+| [`GetObjectHandles`](#getobjecthandles-0x1007) | `0x1007` Returns array of ObjectHandles in storage. |
+| [`GetObjectInfo`](#getobjectinfo-0x1008) | `0x1008` Returns ObjectInfo data set for an object. |
+| [`GetObject`](#getobject-0x1009) | `0x1009` Retrieves one object from the device. |
+| [`GetThumb`](#getthumb-0x100a) | `0x100a` Retrieves thumbnail for an object. |
+| [`DeleteObject`](#deleteobject-0x100b) | `0x100b` Deletes an object from the device. |
+| [`SendObjectInfo`](#sendobjectinfo-0x100c) | `0x100c` Sends ObjectInfo before sending object. |
+| [`SendObject`](#sendobject-0x100d) | `0x100d` Sends object data to the device. |
+| [`InitiateCapture`](#initiatecapture-0x100e) | `0x100e` Initiates capture of new data objects. |
+| [`FormatStore`](#formatstore-0x100f) | `0x100f` Formats a storage device. |
+| [`ResetDevice`](#resetdevice-0x1010) | `0x1010` Resets device to default state. |
+| [`SelfTest`](#selftest-0x1011) | `0x1011` Performs device self-test. |
+| [`SetObjectProtection`](#setobjectprotection-0x1012) | `0x1012` Sets object protection status. |
+| [`PowerDown`](#powerdown-0x1013) | `0x1013` Powers down the device. |
+| [`GetDevicePropDesc`](#getdevicepropdesc-0x1014) | `0x1014` Gets device property descriptor. |
+| [`GetDevicePropValue`](#getdevicepropvalue-0x1015) | `0x1015` Gets device property value. |
+| [`SetDevicePropValue`](#setdevicepropvalue-0x1016) | `0x1016` Sets device property value. |
+| [`ResetDevicePropValue`](#resetdevicepropvalue-0x1017) | `0x1017` Resets device property to default. |
+| [`TerminateOpenCapture`](#terminateopencapture-0x1018) | `0x1018` Terminates an open capture. |
+| [`MoveObject`](#moveobject-0x1019) | `0x1019` Moves object to new location. |
+| [`CopyObject`](#copyobject-0x101a) | `0x101a` Copies object to new location. |
+| [`GetPartialObject`](#getpartialobject-0x101b) | `0x101b` Gets partial object data. |
+| [`InitiateOpenCapture`](#initiateopencapture-0x101c) | `0x101c` Initiates open-ended capture. |
+| [`StartEnumHandles`](#startenumhandles-0x101d) | `0x101d` Initiates an enumeration process for retrieving object handles in chunks (PTP v1.1). |
+| [`EnumHandles`](#enumhandles-0x101e) | `0x101e` Returns a chunk of object handles from an active enumeration (PTP v1.1). |
+| [`StopEnumHandles`](#stopenumhandles-0x101f) | `0x101f` Closes an active enumeration process (PTP v1.1). |
+| [`GetVendorExtensionMaps`](#getvendorextensionmaps-0x1020) | `0x1020` Retrieves mapping of vendor extensions (PTP v1.1). |
+| [`GetVendorDeviceInfo`](#getvendordeviceinfo-0x1021) | `0x1021` Retrieves DeviceInfo for a specific vendor extension (PTP v1.1). |
+| [`GetResizedImageObject`](#getresizedimageobject-0x1022) | `0x1022` Retrieves an image object at arbitrary resolution (PTP v1.1). |
+| [`GetFilesystemManifest`](#getfilesystemmanifest-0x1023) | `0x1023` Retrieves filesystem information in a single transaction (PTP v1.1). |
+| [`GetStreamInfo`](#getstreaminfo-0x1024) | `0x1024` Retrieves information about a stream (PTP v1.1). |
+| [`GetStream`](#getstream-0x1025) | `0x1025` Retrieves streaming content (PTP v1.1). |
+| [`MtpGetObjectPropsSupported`](#mtpgetobjectpropssupported-0x9801) | `0x9801` MTP object property query; returns the original dataset bytes. |
+| [`MtpGetObjectPropDesc`](#mtpgetobjectpropdesc-0x9802) | `0x9802` MTP object property query; returns the original dataset bytes. |
+| [`MtpGetObjectPropValue`](#mtpgetobjectpropvalue-0x9803) | `0x9803` MTP object property query; returns the original dataset bytes. |
+| [`MtpGetObjectPropList`](#mtpgetobjectproplist-0x9805) | `0x9805` MTP object property query; returns the original dataset bytes. |
+
+</Accordion>
 
 ## Undefined (`0x1000`)
 
-Undefined operation
+Undefined operation.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
-
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_Undefined`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L223) in libgphoto2
 
 ## GetDeviceInfo (`0x1001`)
 
-Returns information and capabilities about the responder device
+Returns information and capabilities about the responder device.
 
-**Data Direction:** out
+**Data direction** camera → computer, [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset) dataset
 
-**Codec Type:** Custom Codec
+**Camera API** [`getInfo()`](/slate/getting_started/camera#getinfo) ([Camera info](/functionality/connection#camera-info))
 
-### Operation Parameters
-
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_GetDeviceInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L224) in libgphoto2
 
 ## OpenSession (`0x1002`)
 
-Opens a session with the device
+Opens a session with the device.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Camera API** [`connect()`](/slate/getting_started/camera#connect) ([Connect](/functionality/connection#connect))
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **SessionID** | ✓ | Session identifier |
+**Also known as** [`PTP_OC_OpenSession`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L225) in libgphoto2
 
-### Response Parameters
+**Parameters**
 
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`SessionID`](/slate/ptp-reference#sessionid-and-transactionid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Session identifier. |
 
 ## CloseSession (`0x1003`)
 
-Closes the current session
+Closes the current session.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Camera API** [`disconnect()`](/slate/getting_started/camera#disconnect) ([Disconnect](/functionality/connection#disconnect))
 
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_CloseSession`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L226) in libgphoto2
 
 ## GetStorageIDs (`0x1004`)
 
-Returns list of currently valid StorageIDs
+Returns list of currently valid StorageIDs.
 
-**Data Direction:** out
+**Data direction** camera → computer, array of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Codec Type:** Array Codec
+**Camera API** [`getCardStatus()`](/slate/getting_started/camera#getcardstatus) ([Card space](/functionality/media#card-space))
 
-### Operation Parameters
-
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_GetStorageIDs`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L227) in libgphoto2
 
 ## GetStorageInfo (`0x1005`)
 
-Returns StorageInfo data set for a storage area
+Returns StorageInfo data set for a storage area.
 
-**Data Direction:** out
+**Data direction** camera → computer, [StorageInfo](/slate/ptp-reference/datasets/storage-info-dataset) dataset
 
-**Codec Type:** Custom Codec
+**Camera API** [`getCardStatus()`](/slate/getting_started/camera#getcardstatus) ([Card space](/functionality/media#card-space))
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetStorageInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L228) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** | ✓ | Storage identifier |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Storage identifier. |
 
 ## GetNumObjects (`0x1006`)
 
-Returns number of objects in storage
+Returns number of objects in storage.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetNumObjects`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L229) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** | ✓ | Storage identifier (0xFFFFFFFF for all) |
-| **ObjectFormatCode** |  | Filter by format code (default: `0`) |
-| **ParentObject** |  | Parent association handle (default: `0`) |
+**Parameters**
 
-### Response Parameters
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Storage identifier (0xFFFFFFFF for all). |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Filter by format code. Default `0`. |
+| [`ParentObject`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Parent association handle. Default `0`. |
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **NumObjects** | ✓ | Number of objects |
+**Response parameters**
 
----
+| Parameter | Description |
+| --- | --- |
+| `NumObjects`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Number of objects. |
 
 ## GetObjectHandles (`0x1007`)
 
-Returns array of ObjectHandles in storage
+Returns array of ObjectHandles in storage.
 
-**Data Direction:** out
+**Data direction** camera → computer, array of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Codec Type:** Array Codec
+**Camera API** [`listMedia()`](/slate/getting_started/camera#listmedia) ([List photos and clips](/functionality/media#list-photos-and-clips))
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetObjectHandles`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L230) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** | ✓ | Storage identifier (0xFFFFFFFF for all) |
-| **ObjectFormatCode** |  | Filter by format code (default: `0`) |
-| **ParentObject** |  | Parent association handle (default: `0`) |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Storage identifier (0xFFFFFFFF for all). |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Filter by format code. Default `0`. |
+| [`ParentObject`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Parent association handle. Default `0`. |
 
 ## GetObjectInfo (`0x1008`)
 
-Returns ObjectInfo data set for an object
+Returns ObjectInfo data set for an object.
 
-**Data Direction:** out
+**Data direction** camera → computer, [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset) dataset
 
-**Codec Type:** Custom Codec
+**Also known as** [`PTP_OC_GetObjectInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L231) in libgphoto2
 
-### Operation Parameters
+**Parameters**
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object handle |
-
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
 
 ## GetObject (`0x1009`)
 
-Retrieves one object from the device
+Retrieves one object from the device.
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Camera API** [`downloadMedia()`](/slate/getting_started/camera#downloadmedia) ([Download a file](/functionality/media#download-a-file))
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object handle |
+**Also known as** [`PTP_OC_GetObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L232) in libgphoto2
 
-### Response Parameters
+**Parameters**
 
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
 
 ## GetThumb (`0x100a`)
 
-Retrieves thumbnail for an object
+Retrieves thumbnail for an object.
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Camera API** [`getMediaPreview()`](/slate/getting_started/camera#getmediapreview) ([Preview a file](/functionality/media#preview-a-file))
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object handle |
+**Also known as** [`PTP_OC_GetThumb`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L233) in libgphoto2
 
-### Response Parameters
+**Parameters**
 
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
 
 ## DeleteObject (`0x100b`)
 
-Deletes an object from the device
+Deletes an object from the device.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_DeleteObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L234) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object handle (0xFFFFFFFF for all) |
-| **ObjectFormatCode** |  | Filter by format code (default: `0`) |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle (0xFFFFFFFF for all). |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Filter by format code. |
 
 ## SendObjectInfo (`0x100c`)
 
-Sends ObjectInfo before sending object
+Sends ObjectInfo before sending object.
 
-**Data Direction:** in
+**Data direction** computer → camera
 
-### Operation Parameters
+**Also known as** [`PTP_OC_SendObjectInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L235) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** |  | Destination storage (default: `0`) |
-| **ParentObjectHandle** |  | Parent object handle (default: `0`) |
+**Parameters**
 
-### Response Parameters
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Destination storage. Default `0`. |
+| [`ParentObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Parent object handle. Default `0`. |
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** | ✓ | Actual storage ID |
-| **ParentObjectHandle** | ✓ | Actual parent handle |
-| **ObjectHandle** | ✓ | Reserved handle for object |
+**Response parameters**
 
----
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual storage ID. |
+| [`ParentObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual parent handle. |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Reserved handle for object. |
 
 ## SendObject (`0x100d`)
 
-Sends object data to the device
+Sends object data to the device.
 
-**Data Direction:** in
+**Data direction** computer → camera
 
-### Operation Parameters
-
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_SendObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L236) in libgphoto2
 
 ## InitiateCapture (`0x100e`)
 
-Initiates capture of new data objects
+Initiates capture of new data objects.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** |  | Storage for capture (default: `0`) |
-| **ObjectFormatCode** |  | Format for capture (default: `0`) |
+**Also known as** [`PTP_OC_InitiateCapture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L237) in libgphoto2
 
-### Response Parameters
+**Parameters**
 
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Storage for capture. Default `0`. |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Format for capture. Default `0`. |
 
 ## FormatStore (`0x100f`)
 
-Formats a storage device
+Formats a storage device.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_FormatStore`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L238) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** | ✓ | Storage to format |
-| **FilesystemType** |  | Filesystem type (default: `0`) |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Storage to format. |
+| `FilesystemType`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Filesystem type. Default `0`. |
 
 ## ResetDevice (`0x1010`)
 
-Resets device to default state
+Resets device to default state.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Camera API** [`recover()`](/slate/getting_started/camera#recover) ([Recover a stuck camera](/functionality/connection#recover-a-stuck-camera))
 
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_ResetDevice`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L239) in libgphoto2
 
 ## SelfTest (`0x1011`)
 
-Performs device self-test
+Performs device self-test.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_SelfTest`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L240) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **SelfTestType** |  | Type of self-test (default: `0`) |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| `SelfTestType`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Type of self-test. Default `0`. |
 
 ## SetObjectProtection (`0x1012`)
 
-Sets object protection status
+Sets object protection status.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_SetObjectProtection`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L241) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object handle |
-| **ProtectionStatus** | ✓ | Protection status |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
+| `ProtectionStatus`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Protection status. |
 
 ## PowerDown (`0x1013`)
 
-Powers down the device
+Powers down the device.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
-
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_PowerDown`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L242) in libgphoto2
 
 ## GetDevicePropDesc (`0x1014`)
 
-Gets device property descriptor
+Gets device property descriptor.
 
-**Data Direction:** out
+**Data direction** camera → computer, [DevicePropDesc](/slate/ptp-reference/datasets/device-prop-desc-dataset) dataset
 
-**Codec Type:** Custom Codec
+**Camera API** [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) ([What the camera can do](/functionality/connection#what-the-camera-can-do))
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetDevicePropDesc`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L243) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **DevicePropCode** | ✓ | Property code |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code. |
 
 ## GetDevicePropValue (`0x1015`)
 
-Gets device property value
+Gets device property value.
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetDevicePropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L244) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **DevicePropCode** | ✓ | Property code |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code. |
 
 ## SetDevicePropValue (`0x1016`)
 
-Sets device property value
+Sets device property value.
 
-**Data Direction:** in
+**Data direction** computer → camera
 
-### Operation Parameters
+**Camera API** [`setControl()`](/slate/getting_started/camera#setcontrol) ([Set any setting](/functionality/connection#set-any-setting))
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **DevicePropCode** | ✓ | Property code |
+**Also known as** [`PTP_OC_SetDevicePropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L245) in libgphoto2
 
-### Response Parameters
+**Parameters**
 
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code. |
 
 ## ResetDevicePropValue (`0x1017`)
 
-Resets device property to default
+Resets device property to default.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_ResetDevicePropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L246) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **DevicePropCode** | ✓ | Property code |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`DevicePropCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Property code. |
 
 ## TerminateOpenCapture (`0x1018`)
 
-Terminates an open capture
+Terminates an open capture.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_TerminateOpenCapture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L247) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **TransactionID** | ✓ | Transaction ID of capture |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`TransactionID`](/slate/ptp-reference#sessionid-and-transactionid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Transaction ID of capture. |
 
 ## MoveObject (`0x1019`)
 
-Moves object to new location
+Moves object to new location.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_MoveObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L248) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object to move |
-| **StorageID** | ✓ | Destination storage |
-| **ParentObjectHandle** | ✓ | New parent object |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object to move. |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Destination storage. |
+| [`ParentObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | New parent object. |
 
 ## CopyObject (`0x101a`)
 
-Copies object to new location
+Copies object to new location.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_CopyObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L249) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object to copy |
-| **StorageID** | ✓ | Destination storage |
-| **ParentObjectHandle** | ✓ | New parent object |
+**Parameters**
 
-### Response Parameters
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object to copy. |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Destination storage. |
+| [`ParentObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | New parent object. |
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Handle of new copy |
+**Response parameters**
 
----
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Handle of new copy. |
 
 ## GetPartialObject (`0x101b`)
 
-Gets partial object data
+Gets partial object data.
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Camera API** [`downloadMedia()`](/slate/getting_started/camera#downloadmedia) ([Download a file](/functionality/media#download-a-file))
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Object handle |
-| **Offset** | ✓ | Offset in bytes |
-| **MaxBytes** | ✓ | Maximum bytes to return |
+**Also known as** [`PTP_OC_GetPartialObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L250) in libgphoto2
 
-### Response Parameters
+**Parameters**
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ActualBytes** | ✓ | Actual bytes returned |
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Object handle. |
+| `Offset`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Offset in bytes. |
+| `MaxBytes`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum bytes to return. |
 
----
+**Response parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `ActualBytes`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual bytes returned. |
 
 ## InitiateOpenCapture (`0x101c`)
 
-Initiates open-ended capture
+Initiates open-ended capture.
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_InitiateOpenCapture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L251) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** | ✓ | Storage for capture |
-| **ObjectFormatCode** | ✓ | Format for capture |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Storage for capture. |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Format for capture. |
 
 ## StartEnumHandles (`0x101d`)
 
-Initiates an enumeration process for retrieving object handles in chunks (PTP v1.1)
+Initiates an enumeration process for retrieving object handles in chunks (PTP v1.1).
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_StartEnumHandles`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L253) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** |  | Storage ID or 0xFFFFFFFF for all stores |
-| **ObjectFormatCode** |  | Filter by format or 0xFFFFFFFF for images only |
-| **ParentObjectHandle** |  | Parent association or 0xFFFFFFFF for root |
+**Parameters**
 
-### Response Parameters
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Storage ID or 0xFFFFFFFF for all stores. |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Filter by format or 0xFFFFFFFF for images only. |
+| [`ParentObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Parent association or 0xFFFFFFFF for root. |
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **EnumID** | ✓ | Unique enumeration identifier |
+**Response parameters**
 
----
+| Parameter | Description |
+| --- | --- |
+| `EnumID`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Unique enumeration identifier. |
 
 ## EnumHandles (`0x101e`)
 
-Returns a chunk of object handles from an active enumeration (PTP v1.1)
+Returns a chunk of object handles from an active enumeration (PTP v1.1).
 
-**Data Direction:** out
+**Data direction** camera → computer, array of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Codec Type:** Array Codec
+**Also known as** [`PTP_OC_EnumHandles`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L254) in libgphoto2
 
-### Operation Parameters
+**Parameters**
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **EnumID** | ✓ | Enumeration identifier from StartEnumHandles |
-| **MaxNumberHandles** | ✓ | Maximum number of handles to return |
-
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| `EnumID`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Enumeration identifier from StartEnumHandles. |
+| `MaxNumberHandles`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Maximum number of handles to return. |
 
 ## StopEnumHandles (`0x101f`)
 
-Closes an active enumeration process (PTP v1.1)
+Closes an active enumeration process (PTP v1.1).
 
-**Data Direction:** none
+**Data direction** no data phase
 
-### Operation Parameters
+**Also known as** [`PTP_OC_StopEnumHandles`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L255) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **EnumID** | ✓ | Enumeration identifier to close |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| `EnumID`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Enumeration identifier to close. |
 
 ## GetVendorExtensionMaps (`0x1020`)
 
-Retrieves mapping of vendor extensions (PTP v1.1)
+Retrieves mapping of vendor extensions (PTP v1.1).
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
-
-None
-
-### Response Parameters
-
-None
-
----
+**Also known as** [`PTP_OC_GetVendorExtensionMaps`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L256) in libgphoto2
 
 ## GetVendorDeviceInfo (`0x1021`)
 
-Retrieves DeviceInfo for a specific vendor extension (PTP v1.1)
+Retrieves DeviceInfo for a specific vendor extension (PTP v1.1).
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetVendorDeviceInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L257) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **VendorExtensionID** | ✓ | Vendor extension ID |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| `VendorExtensionID`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Vendor extension ID. |
 
 ## GetResizedImageObject (`0x1022`)
 
-Retrieves an image object at arbitrary resolution (PTP v1.1)
+Retrieves an image object at arbitrary resolution (PTP v1.1).
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetResizedImageObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L258) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ObjectHandle** | ✓ | Image object handle |
-| **ImageWidth** | ✓ | Desired width in pixels |
-| **ImageHeight** |  | Desired height in pixels (0 to maintain aspect ratio) |
+**Parameters**
 
-### Response Parameters
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Image object handle. |
+| `ImageWidth`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Desired width in pixels. |
+| `ImageHeight`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Desired height in pixels (0 to maintain aspect ratio). |
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **ActualBytes** | ✓ | Number of bytes sent |
-| **ActualWidth** | ✓ | Actual width in pixels |
-| **ActualHeight** | ✓ | Actual height in pixels |
+**Response parameters**
 
----
+| Parameter | Description |
+| --- | --- |
+| `ActualBytes`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Number of bytes sent. |
+| `ActualWidth`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual width in pixels. |
+| `ActualHeight`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Actual height in pixels. |
 
 ## GetFilesystemManifest (`0x1023`)
 
-Retrieves filesystem information in a single transaction (PTP v1.1)
+Retrieves filesystem information in a single transaction (PTP v1.1).
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetFilesystemManifest`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L259) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StorageID** | ✓ | Storage ID or 0xFFFFFFFF for all stores |
-| **ObjectFormatCode** |  | Filter by format |
-| **ParentObjectHandle** |  | Parent association handle |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Storage ID or 0xFFFFFFFF for all stores. |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Filter by format. |
+| [`ParentObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. Parent association handle. |
 
 ## GetStreamInfo (`0x1024`)
 
-Retrieves information about a stream (PTP v1.1)
+Retrieves information about a stream (PTP v1.1).
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetStreamInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L260) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StreamType** | ✓ | Type of stream |
+**Parameters**
 
-### Response Parameters
-
-None
-
----
+| Parameter | Description |
+| --- | --- |
+| `StreamType`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Type of stream. |
 
 ## GetStream (`0x1025`)
 
-Retrieves streaming content (PTP v1.1)
+Retrieves streaming content (PTP v1.1).
 
-**Data Direction:** out
+**Data direction** camera → computer
 
-### Operation Parameters
+**Also known as** [`PTP_OC_GetStream`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L261) in libgphoto2
 
-| Parameter | Required | Description |
-| --------- | -------- | ----------- |
-| **StreamType** | ✓ | Type of stream |
+**Parameters**
 
-### Response Parameters
+| Parameter | Description |
+| --- | --- |
+| `StreamType`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Type of stream. |
 
-None
+## MtpGetObjectPropsSupported (`0x9801`)
 
----
+MTP object property query; returns the original dataset bytes.
 
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_MTP_GetObjectPropsSupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L736) in libgphoto2
+
+**Parameters**
+
+| Parameter |
+| --- |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+
+## MtpGetObjectPropDesc (`0x9802`)
+
+MTP object property query; returns the original dataset bytes.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_MTP_GetObjectPropDesc`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L737) in libgphoto2
+
+**Parameters**
+
+| Parameter |
+| --- |
+| `ObjectPropertyCode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+
+## MtpGetObjectPropValue (`0x9803`)
+
+MTP object property query; returns the original dataset bytes.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_MTP_GetObjectPropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L738) in libgphoto2
+
+**Parameters**
+
+| Parameter |
+| --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+| `ObjectPropertyCode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+
+## MtpGetObjectPropList (`0x9805`)
+
+MTP object property query; returns the original dataset bytes.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_MTP_GetObjPropList`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L740) in libgphoto2
+
+**Parameters**
+
+| Parameter |
+| --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+| `ObjectPropertyCode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+| `GroupCode`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |
+| `Depth`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) |

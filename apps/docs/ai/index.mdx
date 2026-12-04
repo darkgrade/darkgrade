@@ -1,0 +1,125 @@
+---
+title: "MCP quickstart"
+seoTitle: "Camera MCP server for Claude and Cursor: quickstart"
+sidebarTitle: "Quickstart"
+description: "Darkgrade MCP lets Claude, Cursor or any MCP app control a Sony, Canon or Nikon camera, through Studio or one command: set exposure, focus and shoot by asking."
+eyebrow: "For AI directors"
+---
+
+Darkgrade MCP is a Model Context Protocol server that gives Claude, Cursor or any MCP app a [tool](/overview/glossary#tool) for every camera operation on a Sony, Canon or Nikon camera: set the ISO, focus on a point, take a photo, start recording, list the card. You describe the shot and Claude runs the camera. It is for interchangeable-lens and compact cameras from Sony, Canon and Nikon (mirrorless, DSLR, cinema), not webcams or security cameras.
+
+[MCP](/overview/glossary#mcp) (the Model Context Protocol) is the standard way AI apps call tools, so Claude Code, Claude Desktop, Cursor, VS Code and any other MCP app can connect. There are three ways to serve the tools:
+
+| Way | Choose it when | You need |
+| --- | --- | --- |
+| [**Studio**](#with-studio) | You are on a Mac and want no code, with the live picture and every change on screen | [Darkgrade Studio](/studio) |
+| [**One command**](#without-studio-one-command): `npx darkgrade mcp` | You have no Studio, or you are not on a Mac | [Node.js](https://nodejs.org) 22.18 or newer |
+| [**Your own server**](/ai/server#write-the-server) | You want several cameras, HTTP or your own rules | [Slate](/slate/getting_started/quickstart), the TypeScript library |
+
+**You need** a Sony, Canon or Nikon camera on a USB cable (Darkgrade works with [97 Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility)) and an AI app on the same computer. For the first way you also need a Mac with [Darkgrade Studio](/studio) (in alpha: ask for a build on [Discord](https://discord.gg/fbDbdJv9dX)).
+
+<AgentSetup product="mcp" />
+
+## With Studio
+
+<Steps>
+  <Step title="Open Studio with your camera">
+    Open Studio (in alpha: ask for a build on [Discord](https://discord.gg/fbDbdJv9dX)), plug in your camera and switch it on (steps 1 and 2 of the [Studio quickstart](/studio)). Studio connects to it by itself and shows its live picture.
+  </Step>
+  <Step title="Turn on the camera tools">
+    In Studio, open **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>) and turn on **Let AI apps control the camera** under **Integrations**. Studio shows **Running** and the **Server address**:
+
+    ```text
+    http://127.0.0.1:7461/mcp
+    ```
+  </Step>
+  <Step title="Add Darkgrade to your AI app">
+    For Claude Code, run this once in a terminal. Studio shows the same command under **Add to Claude Code**, ready to copy.
+
+    ```bash
+    claude mcp add --transport http darkgrade-studio \
+      http://127.0.0.1:7461/mcp
+    ```
+
+    Using Claude Desktop, Cursor or VS Code? [Connect your AI app](/ai/clients#claude-desktop) has the steps for each.
+  </Step>
+  <Step title="Ask">
+    Start with a question, so you can see it working before anything changes:
+
+    > What camera is connected, and what are its settings right now?
+
+    Then direct:
+
+    > Set ISO to 800 and take a photo.
+
+    Claude calls [`camera_set_iso`](/functionality/exposure#iso), then [`camera_take_photo`](/functionality/photos#take-a-photo), and tells you the ISO the camera [read back](/overview/glossary#read-back) and the new photo's file name. Every change shows in Studio as it happens.
+  </Step>
+</Steps>
+
+## Without Studio: one command
+
+No Studio, or not on a Mac? The [Darkgrade CLI](/cli) serves the same camera tools itself. `npx darkgrade mcp` runs an MCP server that holds the attached camera, with no Studio and no code. It needs [Node.js](https://nodejs.org) 22.18 or newer and runs on macOS and Linux.
+
+<Steps>
+  <Step title="Plug in your camera">
+    Connect the camera over USB and switch it on. A Sony needs its USB mode set to [**PC Remote**](/cameras/sony#where-the-setting-is-by-model); [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) has every brand. Quit Studio and the maker's own utility first: only one program can hold a camera.
+  </Step>
+  <Step title="Add Darkgrade to your AI app">
+    For Claude Code, run this once in a terminal:
+
+    ```bash
+    claude mcp add darkgrade -- npx -y darkgrade mcp
+    ```
+
+    In any other app that starts MCP servers as a command, the command is `npx` and its arguments are `-y darkgrade mcp`. [Connect your AI app](/ai/clients#claude-desktop) has the entry for Claude Desktop, Cursor and VS Code.
+  </Step>
+  <Step title="Ask">
+    > What camera is connected, and what are its settings right now?
+
+    The server opens the camera the first time a tool needs it, and closes it when your app disconnects. A photo taken to the computer, or a file downloaded from the card, is saved in `Pictures/Darkgrade` in your home folder.
+  </Step>
+</Steps>
+
+This server has the camera's own tools and not [Studio's own tools](/ai/studio-tools), such as `get_frame`, `analyze_frame` and undo. [Serve your camera to an AI app](/cli/mcp) has its flags, for choosing one of several cameras and the folder files are saved in.
+
+<Tip>
+  Building your own app or rig? Developers can [serve the camera tools from their own process](/ai/server#write-the-server) with Slate.
+</Tip>
+
+## What Claude can do
+
+| Ask | Tools Claude uses |
+| --- | --- |
+| “What can this camera do right now?” | [`camera_get_capabilities`](/functionality/connection#what-the-camera-can-do) |
+| “Manual, 1/250, f/2.8, ISO 400.” | [`camera_set_exposure_mode`](/functionality/exposure#exposure-mode), [`camera_set_shutter_speed`](/functionality/exposure#shutter-speed), [`camera_set_aperture`](/functionality/exposure#aperture), [`camera_set_iso`](/functionality/exposure#iso) |
+| “Daylight white balance and the Neutral look.” | [`camera_set_white_balance`](/functionality/color#white-balance), [`camera_set_picture_style`](/functionality/color#look) |
+| “Focus on the face on the left.” | [`get_frame`](/ai/studio-tools#get_frame), [`camera_set_focus_point`](/functionality/focus#focus-on-a-point) |
+| “Take a photo.” | [`camera_take_photo`](/functionality/photos#take-a-photo) |
+| “Start recording.” “Cut.” | [`camera_start_recording`](/functionality/video#start-recording), [`camera_stop_recording`](/functionality/video#stop-recording) |
+| “Show me the last three shots.” | [`camera_list_media`](/functionality/media#list-photos-and-clips), [`camera_get_media_preview`](/functionality/media#preview-a-file) |
+| “Is this overexposed?” | [`analyze_frame`](/ai/studio-tools#analyze_frame) |
+
+The tools named `camera_…` are served all three ways. `get_frame` and `analyze_frame` are [Studio's own tools](/ai/studio-tools): without Studio, Claude reads the live picture with [`camera_get_live_view_frame`](/functionality/live-view#read-a-live-view-frame).
+
+Tools adapt to the camera that is plugged in: Claude reads what it offers first, and sets only values the camera lists. [What to ask](/ai/prompts) has prompts for each part of a shoot, and the [tool reference](/ai/tools) lists every tool.
+
+## How it differs from other camera MCP servers
+
+Most MCP servers with “camera” in the name run a different kind of camera. Their own READMEs say which:
+
+| Kind | What it runs | Examples, in their words |
+| --- | --- | --- |
+| Webcam servers | The webcam or video source your computer already sees, through OpenCV or a browser page | [mcp-webcam](https://github.com/evalstate/mcp-webcam) “provides access to your WebCam”. [Video Still Capture MCP](https://github.com/13rac1/videocapture-mcp) is “for accessing and controlling webcams via OpenCV”. |
+| IP-camera servers | Network and security cameras, over ONVIF and RTSP | [ipcam-mcp](https://github.com/aidev-iprokszin/ipcam-mcp) lets an MCP client “see through and control the IP cameras on your local network (ONVIF + RTSP)”. |
+| One maker or a few bodies | A photo camera through libgphoto2 or Canon's CCAPI | [Canon MCP](https://github.com/linkacam/canon-client) helps you “control Canon cameras that support CCAPI”. [Camera Autopilot](https://github.com/zohartito/camera-autopilot) runs “a Sony mirrorless camera tethered to a Mac by USB” through gphoto2, tested on “two bodies only”. |
+
+Darkgrade MCP runs the cameras photographers and filmmakers shoot with: [97 Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility) over USB, with one tool for each camera operation, named and shaped the same on every brand. Each tool lists its inputs, and takes only the values the connected camera offers right now. To have Claude look through a webcam or a security camera, use a server of the first two kinds.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="What to ask" icon="message-circle" href="/ai/prompts">Prompts for setting a look, focusing, shooting, recording and reviewing the card.</Card>
+  <Card title="Connect your AI app" icon="plug" href="/ai/clients">Exact setup for Claude Code, Claude Desktop, Cursor and VS Code, with Studio or with one command.</Card>
+  <Card title="Results and safety" icon="shield-check" href="/ai/results">What comes back from a tool, and which tools change the camera.</Card>
+  <Card title="Troubleshooting" icon="life-buoy" href="/ai/troubleshooting">The app can't connect, a tool fails, or a value is refused.</Card>
+</CardGroup>

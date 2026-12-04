@@ -266,6 +266,7 @@ const surfaceTerms: Record<string, SurfaceEntry & { names?: readonly string[] }>
     },
     camera: { summary: 'The CLI group of camera operations', aliases: [] },
     doctor: { summary: 'Checks this computer and any attached camera', aliases: ['diagnose', 'check setup', 'health check'] },
+    mcp: { summary: 'Serves the camera tools to an AI app over MCP', aliases: ['mcp server', 'serve tools', 'model context protocol'] },
     telemetry: { summary: 'The CLI group of diagnostics sharing commands', aliases: ['diagnostics sharing'] },
     'telemetry status': { summary: 'Shows the sharing preference', aliases: ['sharing status'] },
     'telemetry opt-in': { summary: 'Shares diagnostics', aliases: ['enable sharing', 'start sharing'] },

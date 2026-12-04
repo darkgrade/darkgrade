@@ -1,0 +1,403 @@
+---
+title: "Photos: take a photo from your computer"
+seoTitle: "Take a photo from your computer (tethered capture)"
+sidebarTitle: "Photos"
+description: "Take a photo on a Sony, Canon or Nikon camera from your computer, to the card or the computer, and set drive mode, shutter type, flash, format and quality."
+---
+
+{/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
+
+Take a photo on a Sony, Canon or Nikon camera from your computer and get its file name back once the camera has saved it. This is tethered shooting: the computer fires the shutter and can receive the file. The settings below decide what the file is.
+
+Your camera takes only the values it offers right now and refuses the rest: [what the camera can do](/functionality/connection#what-the-camera-can-do) lists them. Every change answers with the value the camera reports afterwards, so you know it took.
+
+| What | Does |
+| --- | --- |
+| [Take a photo](#take-a-photo) | Take one photo and get its file name. |
+| [Drive mode](#drive-mode) | Single, burst, self-timer or bracket. |
+| [Shutter type](#shutter-type) | Mechanical, electronic or first curtain. |
+| [Flash](#flash) | Whether and how the flash fires. |
+| [Photo format](#photo-format) | RAW, JPEG, HEIF, or RAW with a JPEG. |
+| [Photo size](#photo-size) | The pixel size of JPEG and HEIF photos. |
+| [Aspect ratio](#aspect-ratio) | The shape of the photo. |
+| [JPEG quality](#jpeg-quality) | How much a JPEG is compressed. |
+| [RAW compression](#raw-compression) | How RAW files are compressed. |
+
+Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
+
+## Take a photo
+
+Takes one photo and returns once the camera has saved it, with its file name and size.
+
+<CodeGroup>
+```text Studio
+Click Take photo under the picture, or press Return. The photo is copied to your Mac too.
+Or click the microphone and say “Take a photo”.
+A photo taken by voice stays on the card.
+```
+
+```text MCP
+Ask Claude: “Take a photo.”
+→ camera_take_photo {}
+```
+
+```bash CLI
+npx darkgrade camera take-photo
+```
+
+```typescript Slate
+const photo = await camera.takePhoto()
+// { destination: 'card', mediaId, name, sizeBytes }
+```
+</CodeGroup>
+
+**Get the photo on your computer.** Ask for the photo to come to the computer too. It is still saved on the card, unless you choose `computerOnly`.
+
+<CodeGroup>
+```text Studio
+The Take photo button does this every time: the photo is also copied to Darkgrade Studio in your Pictures folder.
+```
+
+```text MCP
+→ camera_take_photo {"destination": "computer"}
+
+Studio's server does not save the file; your own server saves it where its saveFile says.
+```
+
+```bash CLI
+# Saved in this folder under the camera's own file name.
+# --output picks another name.
+npx darkgrade camera take-photo --destination computer
+```
+
+```typescript Slate
+import { writeFile } from 'node:fs/promises'
+
+const photo = await camera.takePhoto({ destination: 'computer' })
+await writeFile(photo.name, photo.data) // photo.data: the bytes
+```
+</CodeGroup>
+
+<Accordion title="Inputs">
+
+- **`autofocus`** · true or false · CLI `--[no-]autofocus`<br/>Default true: focus before the shutter. False takes the photo without waiting for focus.
+- **`destination`** · `card` `computer` `computerOnly` · CLI `--destination`<br/>Default `card`. `computer` saves the photo to the card and also returns its bytes. `computerOnly` sends it to the computer without saving it to the card.
+- **`download`** · true or false · CLI `--[no-]download`<br/>Default true. False keeps every byte of the photo on the camera. Only with destination `card`.
+- **`rawCompression`** · `Compressed` `Lossless` `High efficiency★` `High efficiency` · CLI `--raw-compression`<br/>[RAW compression](/functionality/photos#raw-compression) for this photo only, put back afterwards, such as `Lossless`.
+- **`includeInfo`** · true or false · CLI `--[no-]include-info`<br/>Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset)), as `info`.
+
+</Accordion>
+
+<Accordion title="What you get back">
+
+Slate returns a [`Photo`](/slate/reference/types-results#photo). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+
+- **`destination`** · `"card"` `"computer"` `"computerOnly"`<br/>Where the photo went.
+- **`mediaId`** · `string` · optional<br/>The photo's id on the card, the same one [the file list](/functionality/media#list-photos-and-clips) gives it. Left out for `computerOnly`, and on a camera that cannot list its card.
+- **`name`** · `string`<br/>The file name the camera gave the photo, such as `DSC01234.JPG`.
+- **`sizeBytes`** · `number`<br/>The size of the file, in bytes.
+- **`info`** · `ObjectInfo` · optional<br/>With `includeInfo`: the camera's own description of the photo, a PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset).
+- **`data`** · `Uint8Array` · optional<br/>The photo's bytes, for `computer` and `computerOnly`.
+
+A photo sent to the computer is never inside the JSON: `data` becomes `{ file, bytes }`. The CLI saves the photo in the current folder under the camera's own file name, unless `--output` names a file. Over MCP the photo is not attached.
+
+</Accordion>
+
+- The shutter command is sent once. If the camera never confirms the photo, you get an error, never a second photo.
+- Refused while the camera is recording.
+- A camera in video mode is switched to photo mode for the shot, and switched back afterwards.
+- Over MCP, Claude gets the file name and size, never the picture. To show Claude a photo, ask for its [preview](/functionality/media#preview-a-file).
+
+Also called *capture*, *capture photo*, *shoot*, *snap*, *release shutter*, *shutter*, *press shutter*, *S2*, *remote release*. Slate reference: [`takePhoto`](/slate/getting_started/camera#takephoto)
+
+## Drive mode
+
+What one press of the shutter does: one photo, a burst, a self-timer, or an exposure bracket.
+
+<CodeGroup>
+```text Studio
+Click the microphone and say “Drive mode to continuous high”, or ask “What's the drive mode?”
+```
+
+```text MCP
+Ask Claude: “Drive mode to continuous high.”
+→ camera_set_drive_mode {"value": "Continuous high"}
+
+Ask Claude: “What's the drive mode?”
+→ camera_get_drive_mode {}
+```
+
+```bash CLI
+npx darkgrade camera set-drive-mode 'Continuous high'
+npx darkgrade camera get-drive-mode
+```
+
+```typescript Slate
+await camera.setDriveMode('Continuous high')
+const driveMode = await camera.getDriveMode() // 'Continuous high'
+```
+</CodeGroup>
+
+**Values** `Single` `Continuous high` `Continuous low` `Self-timer 10 s` `Self-timer 2 s` and more. Brackets are named by step and frame count, such as `Continuous bracket 1.0 EV 3 frames`. The [settings reference](/slate/reference/settings-photos#drive-mode) lists all 191.
+
+Also called *release mode*, *burst*, *continuous shooting*, *still capture mode*. Slate reference: [Drive mode](/slate/reference/settings-photos#drive-mode)
+
+## Shutter type
+
+Which shutter takes the photo: mechanical, electronic (silent), or electronic first curtain.
+
+<CodeGroup>
+```text Studio
+Click the microphone and say “Use the electronic shutter”, or ask “Which shutter is it using?”
+```
+
+```text MCP
+Ask Claude: “Use the electronic shutter.”
+→ camera_set_shutter_type {"value": "Electronic"}
+
+Ask Claude: “Which shutter is it using?”
+→ camera_get_shutter_type {}
+```
+
+```bash CLI
+npx darkgrade camera set-shutter-type Electronic
+npx darkgrade camera get-shutter-type
+```
+
+```typescript Slate
+await camera.setShutterType('Electronic')
+const shutterType = await camera.getShutterType() // 'Electronic'
+```
+</CodeGroup>
+
+**Values** `Auto` `Mechanical` `Electronic` `Electronic front curtain`.
+
+Also called *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS*. Slate reference: [Shutter type](/slate/reference/settings-photos#shutter-type)
+
+## Flash
+
+Whether and how the flash fires.
+
+<CodeGroup>
+```text Studio
+Click the microphone and say “Turn the flash off”, or ask “What's the flash set to?”
+```
+
+```text MCP
+Ask Claude: “Turn the flash off.”
+→ camera_set_flash_mode {"value": "Off"}
+
+Ask Claude: “What's the flash set to?”
+→ camera_get_flash_mode {}
+```
+
+```bash CLI
+npx darkgrade camera set-flash-mode Off
+npx darkgrade camera get-flash-mode
+```
+
+```typescript Slate
+await camera.setFlashMode('Off')
+const flashMode = await camera.getFlashMode() // 'Off'
+```
+</CodeGroup>
+
+**Values** `Off` `Auto` `Fill` `Rear sync` and more.
+
+<Accordion title="All values (8)">
+
+`Off` `Auto` `Fill` `Rear sync` `Red-eye auto` `Red-eye fill` `External sync` `Slow sync`
+
+</Accordion>
+
+Also called *flash mode*. Slate reference: [Flash](/slate/reference/settings-photos#flash)
+
+## Photo format
+
+What a photo is saved as: RAW, JPEG, HEIF, or RAW with a JPEG or HEIF beside it.
+
+<CodeGroup>
+```text Studio
+In the sidebar, choose Recording › Photo › Format.
+Or click the microphone and say “Shoot RAW plus JPEG”, or ask “What format are photos saved in?”
+```
+
+```text MCP
+Ask Claude: “Shoot RAW plus JPEG.”
+→ camera_set_photo_format {"value": "RAW+JPEG"}
+
+Ask Claude: “What format are photos saved in?”
+→ camera_get_photo_format {}
+```
+
+```bash CLI
+npx darkgrade camera set-photo-format RAW+JPEG
+npx darkgrade camera get-photo-format
+```
+
+```typescript Slate
+await camera.setPhotoFormat('RAW+JPEG')
+const photoFormat = await camera.getPhotoFormat() // 'RAW+JPEG'
+```
+</CodeGroup>
+
+**Values** `RAW` `JPEG` `HEIF` `RAW+JPEG` `RAW+HEIF` `JPEG Fine` and more. Canon sizes combine, as in `RAW+L` or `cRAW+M1`. The [settings reference](/slate/reference/settings-photos#photo-format) lists all 440.
+
+Also called *still format*, *image format*, *file format*, *file type*, *image quality*. Slate reference: [Photo format](/slate/reference/settings-photos#photo-format)
+
+## Photo size
+
+The pixel size of JPEG and HEIF photos.
+
+<CodeGroup>
+```text Studio
+In the sidebar, choose Recording › Photo › Size.
+Or click the microphone and say “Large photos”, or ask “What size are the photos?”
+```
+
+```text MCP
+Ask Claude: “Large photos.”
+→ camera_set_photo_size {"value": "Large"}
+
+Ask Claude: “What size are the photos?”
+→ camera_get_photo_size {}
+```
+
+```bash CLI
+npx darkgrade camera set-photo-size Large
+npx darkgrade camera get-photo-size
+```
+
+```typescript Slate
+await camera.setPhotoSize('Large')
+const photoSize = await camera.getPhotoSize() // 'Large'
+```
+</CodeGroup>
+
+**Values** `Large` `Medium` `Small` and more. Some cameras name a size by its width and height in pixels instead.
+
+<Accordion title="All values (3, plus patterns)">
+
+Written as `<number>x<number>`, or one of:
+
+`Large` `Medium` `Small`
+
+</Accordion>
+
+Also called *image size*, *jpeg size*. Slate reference: [Photo size](/slate/reference/settings-photos#photo-size)
+
+## Aspect ratio
+
+The shape of the photo, or a crop of the sensor.
+
+<CodeGroup>
+```text Studio
+In the sidebar, choose Recording › Photo › Aspect.
+Or click the microphone and say “Aspect ratio sixteen by nine”, or ask “What's the aspect ratio?”
+```
+
+```text MCP
+Ask Claude: “Aspect ratio sixteen by nine.”
+→ camera_set_aspect_ratio {"value": "16:9"}
+
+Ask Claude: “What's the aspect ratio?”
+→ camera_get_aspect_ratio {}
+```
+
+```bash CLI
+npx darkgrade camera set-aspect-ratio 16:9
+npx darkgrade camera get-aspect-ratio
+```
+
+```typescript Slate
+await camera.setAspectRatio('16:9')
+const aspectRatio = await camera.getAspectRatio() // '16:9'
+```
+</CodeGroup>
+
+**Values** `3:2` `16:9` `4:3` `1:1` and more.
+
+<Accordion title="All values (5)">
+
+`3:2` `16:9` `4:3` `1:1` `3:2 (APS-C crop)`
+
+</Accordion>
+
+Also called *image area*, *cropping*. Slate reference: [Aspect ratio](/slate/reference/settings-photos#aspect-ratio)
+
+## JPEG quality
+
+How much a JPEG is compressed: finer keeps more detail in a bigger file.
+
+<CodeGroup>
+```text Studio
+In the sidebar, choose Recording › Photo › JPEG quality.
+Or click the microphone and say “Fine JPEG quality”, or ask “What's the JPEG quality?”
+```
+
+```text MCP
+Ask Claude: “Fine JPEG quality.”
+→ camera_set_jpeg_quality {"value": "Fine"}
+
+Ask Claude: “What's the JPEG quality?”
+→ camera_get_jpeg_quality {}
+```
+
+```bash CLI
+npx darkgrade camera set-jpeg-quality Fine
+npx darkgrade camera get-jpeg-quality
+```
+
+```typescript Slate
+await camera.setJpegQuality('Fine')
+const jpegQuality = await camera.getJpegQuality() // 'Fine'
+```
+</CodeGroup>
+
+**Values** `Extra Fine` `Fine` `Standard` `Normal` and more.
+
+<Accordion title="All values (9)">
+
+`Extra Fine` `Fine` `Standard` `Normal` `Light` `Basic` `Basic★` `Normal★` `Fine★`
+
+</Accordion>
+
+Also called *jpeg compression*. Slate reference: [JPEG quality](/slate/reference/settings-photos#jpeg-quality)
+
+## RAW compression
+
+How RAW files are compressed: lossless, compressed, or high efficiency.
+
+<CodeGroup>
+```text Studio
+Click the microphone and say “Lossless RAW”, or ask “How are RAW files compressed?”
+```
+
+```text MCP
+Ask Claude: “Lossless RAW.”
+→ camera_set_raw_compression {"value": "Lossless"}
+
+Ask Claude: “How are RAW files compressed?”
+→ camera_get_raw_compression {}
+```
+
+```bash CLI
+npx darkgrade camera set-raw-compression Lossless
+npx darkgrade camera get-raw-compression
+```
+
+```typescript Slate
+await camera.setRawCompression('Lossless')
+const rawCompression = await camera.getRawCompression() // 'Lossless'
+```
+</CodeGroup>
+
+**Values** `Lossless` `Compressed` `High efficiency` and more.
+
+<Accordion title="All values (4)">
+
+`Lossless` `Compressed` `High efficiency` `High efficiency★`
+
+</Accordion>
+
+Also called *NEF compression*, *raw file type*, *ARW compression*. Slate reference: [RAW compression](/slate/reference/settings-photos#raw-compression)

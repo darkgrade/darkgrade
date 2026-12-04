@@ -1,46 +1,163 @@
 ---
-title: "Installation"
-description: "Install Darkgrade Slate in your project"
+title: "Install Slate"
+seoTitle: "Install Slate (@darkgrade/slate)"
+sidebarTitle: "Install Slate"
+description: "Install Slate (@darkgrade/slate) in a Node.js project: build it from source until it is on npm, then prepare your camera and computer for USB control."
+eyebrow: "For developers"
 ---
 
-Install Slate, then go to the [quickstart](/slate/getting_started/quickstart) to take your first photo.
+Slate (`@darkgrade/slate`) is not on npm yet, so `npm install @darkgrade/slate` does not work today. Until it is, you build the package from the repository and install the tarball, which takes a few minutes: the commands are under [Install](#install). Then check that your computer sees the camera and take your first photo in the [quickstart](/slate/getting_started/quickstart).
 
-<Card title="Will this work on my camera?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
-  100+ cameras from Canon, Sony and Nikon, plus Fujifilm and OM System. Search for your model.
+<Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility" horizontal>
+  Darkgrade works with 97 Sony, Canon and Nikon cameras. Find yours.
 </Card>
-
-## Install
-
-<Note>
-  `@darkgrade/slate` is not on npm yet; `npm i @darkgrade/slate` is coming soon. Until then, build it from the repository and install the tarball.
-</Note>
-
-```bash
-git clone https://github.com/darkgrade/darkgrade.git && cd darkgrade
-bun install --frozen-lockfile --ignore-scripts
-bun run --cwd packages/slate build
-cd packages/slate && npm pack   # writes darkgrade-slate-0.1.0.tgz
-
-# then, in your project:
-npm install /path/to/darkgrade/packages/slate/darkgrade-slate-0.1.0.tgz
-```
-
-The `darkgrade` command is already published: `npx darkgrade cameras` lists attached cameras and `npx darkgrade camera take-photo` takes a picture, with no install.
 
 ## Requirements
 
-- **Node.js** 22.18 or later. The camera API uses Node's USB and network access.
-- A camera with a PTP connection over USB (most Sony, Canon and Nikon bodies), or over Wi-Fi with PTP/IP.
-- **Bun**, to build from source until the npm release.
-- **TypeScript** is optional, but every setting and value is typed.
+| You need | Detail |
+| -------- | ------ |
+| **Node.js 22.18 or later** | Slate runs in Node.js. TypeScript is optional: Slate ships its own types. |
+| **A camera and a USB data cable** | A Sony, Canon or Nikon. Canon and Nikon can also connect over [Wi-Fi](/slate/getting_started/ptp-ip). |
+| **Git and Bun** | Only to build the package from source, until it is on npm. |
+
+## Install
+
+<Steps>
+  <Step title="Build the package">
+    Clone the repository, install its dependencies and build Slate. `npm pack` writes the tarball.
+
+    ```bash
+    git clone https://github.com/darkgrade/darkgrade.git
+    cd darkgrade
+    bun install --frozen-lockfile --ignore-scripts
+    bun run --cwd packages/slate build
+    cd packages/slate
+    npm pack   # writes darkgrade-slate-0.1.0.tgz
+    ```
+  </Step>
+  <Step title="Add it to your project">
+    Install the tarball by its path. npm also installs Slate's dependencies, including the `usb` package it uses to reach the camera.
+
+    ```bash
+    cd ~/your-project
+    npm install \
+      /path/to/darkgrade/packages/slate/darkgrade-slate-0.1.0.tgz
+    ```
+  </Step>
+  <Step title="Check that your computer sees the camera">
+    Plug the camera in, switch it on and run the [`darkgrade` command](/cli)'s doctor. The command is on npm, so `npx` runs it without an install.
+
+    ```bash
+    npx darkgrade doctor
+    ```
+
+    It checks your Node.js version, that the USB driver loads, and that a camera is attached and ready. Each check that fails says what to do. If no camera is found, see [Prepare the camera](#prepare-the-camera).
+  </Step>
+</Steps>
+
+Now import it. Slate ships as ES modules and CommonJS, both with types.
+
+<CodeGroup>
+```typescript ESM
+import { Camera } from '@darkgrade/slate'
+
+// Attached cameras, without opening them
+console.log(await Camera.discover())
+```
+
+```javascript CommonJS
+const { Camera } = require('@darkgrade/slate')
+
+// Attached cameras, without opening them
+Camera.discover().then(console.log)
+```
+</CodeGroup>
+
+## Prepare the camera
+
+Connect the camera with a USB data cable, switch it on, and set its USB mode for computer control.
+
+On a Sony, that is **USB Connection Mode** at **PC Remote** (or **Remote Shooting**), not Mass Storage. Canon and Nikon usually need nothing. [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) has every brand.
+
+Only one program can hold a camera's USB connection. Before you connect, close other apps that use the camera, including the maker's own utility (EOS Utility, NX Tether) and [Studio](/studio).
+
+## Prepare your computer
+
+<AccordionGroup>
+  <Accordion title="macOS: stop the system's camera service">
+    macOS starts its own camera service the moment a camera is plugged in (`ptpcamerad`; `PTPCamera` on older versions; `mscamerad` for cameras in mass-storage mode). It claims the camera's USB interface, so `connect()` fails with an access or busy error.
+
+    For a one-off script, stop the service from a shell and run the script straight away:
+
+    ```bash
+    killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null
+    node first-photo.mts
+    ```
+
+    macOS starts the service again, so a program that keeps or reopens a camera stops it from code. [`killMacCameraDaemons()`](/slate/reference/entry-points#darkgradeslateruntime) stops the ones that are running and returns their names. Repeat it about once a second for as long as you use the camera:
+
+    ```typescript
+    import { Camera } from '@darkgrade/slate'
+    import {
+        killMacCameraDaemons,
+    } from '@darkgrade/slate/runtime'
+
+    // Does nothing on other platforms.
+    await killMacCameraDaemons()
+    const keepFree = setInterval(
+        () => void killMacCameraDaemons(),
+        1_000,
+    )
+    const camera = new Camera()
+    try {
+        await camera.connect()
+        // ... use the camera ...
+    } finally {
+        clearInterval(keepFree)
+        await camera.disconnect()
+    }
+    ```
+
+    [Studio](/studio) does this for you while it runs. The exact messages this produces, and the fix in each product, are in [Error messages](/overview/errors).
+  </Accordion>
+  <Accordion title="Linux: USB permission">
+    Your user needs permission to open the camera's USB device. Grant it with a udev rule for your camera maker's USB vendor ID (Sony `054c`, Canon `04a9`, Nikon `04b0`). Save this as `/etc/udev/rules.d/70-camera.rules`:
+
+    ```text
+    SUBSYSTEM=="usb", ATTR{idVendor}=="054c", TAG+="uaccess"
+    ```
+
+    `uaccess` lets the person logged in at the computer open the camera. For a service or an SSH session, write `MODE="0660", GROUP="plugdev"` in its place, with a group your user belongs to. Then load the rule and replug the camera:
+
+    ```bash
+    sudo udevadm control --reload-rules
+    ```
+
+    On a desktop, the file manager's volume monitor (`gvfs-gphoto2-volume-monitor`) may also hold the camera. Unmount the camera in the file manager, then replug it: see [The cause on Linux](/overview/errors#the-cause-on-linux).
+  </Accordion>
+</AccordionGroup>
 
 ## Entry points
 
+Slate is one package with several import paths. Most projects need only the first.
+
 | Import | Use it for |
 | ------ | ---------- |
-| `@darkgrade/slate` | `Camera` and its types (Node) |
-| `@darkgrade/slate/controls` | Setting names, labels and aliases, safe in a browser |
-| `@darkgrade/slate/runtime`, `/runtime/mcp` | Hosting cameras for other processes, and the MCP tools |
-| `@darkgrade/slate/cli` | The `darkgrade` command's runner |
-| `@darkgrade/slate/telemetry` | The optional diagnostics client |
-| `@darkgrade/slate/protocol` | Raw PTP and vendor drivers (unsupported, for experts) |
+| `@darkgrade/slate` | [`Camera`](/slate/getting_started/camera), its errors and every type. Node.js only. |
+| `@darkgrade/slate/controls` | [Setting names, labels and value types](/slate/getting_started/controls#use-the-types-in-a-browser) with no camera code, for a settings UI in a browser. |
+| `@darkgrade/slate/runtime` | [`CameraRuntime`](/slate/guides/runtime): one process holds the camera and serves it to others. |
+| `@darkgrade/slate/runtime/mcp` | [Serve the MCP tools yourself](/ai/server). Also install `@modelcontextprotocol/server@2.3.0` and `zod@4.6.6`. |
+| `@darkgrade/slate/protocol` | [Raw PTP](/slate/guides/protocol) and `IPTransport`. Unsupported: its names can change in any release. |
+
+[Entry points](/slate/reference/entry-points) lists every import path and every export.
+
+## Telemetry
+
+Slate shares camera diagnostics with Darkgrade by default. Turn it off with `npx darkgrade telemetry opt-out`, or set `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1` in the environment. [Telemetry](/slate/guides/telemetry) covers the switches for an application you ship.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Slate quickstart" icon="rocket" href="/slate/getting_started/quickstart">Take your first photo, then tour the Camera class.</Card>
+  <Card title="Build with an AI coding agent" icon="sparkles" href="/ai/docs">Give Claude Code or Cursor these docs while it writes your Slate code.</Card>
+</CardGroup>

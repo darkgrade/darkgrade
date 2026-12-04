@@ -1,3 +1,4 @@
+import { CAMERAS, PRODUCTS } from '@/app/components/about/facts'
 import { ABOUT, type Person, TEAM } from '@/app/components/about/team'
 import { BACKERS, LINKS } from '@/app/components/home/content'
 import {
@@ -7,6 +8,7 @@ import {
     SheetClosing,
     SheetHeadline,
     SheetPage,
+    SheetRows,
     SheetSection,
 } from '@/app/components/sheet-page'
 import { BTN_GHOST, BTN_SOLID } from '@/app/components/site-links'
@@ -87,6 +89,23 @@ export function About() {
         <SheetPage name="About" title="The people behind Darkgrade" document={DOCUMENT_NUMBER}>
             <SheetHeadline {...ABOUT.headline} lede={ABOUT.lede} />
             <FactStrip facts={ABOUT.company} />
+
+            <SheetSection name="Products" title="What we make">
+                <SheetRows
+                    rows={[
+                        ...PRODUCTS.map(product => ({
+                            name: product.name,
+                            detail: `${product.audience}. ${product.line}`,
+                            href: product.href,
+                        })),
+                        {
+                            name: 'Supported cameras',
+                            detail: `All four work with ${CAMERAS.count} ${CAMERAS.brands} cameras (${CAMERAS.byBrand}).`,
+                            href: CAMERAS.href,
+                        },
+                    ]}
+                />
+            </SheetSection>
 
             <SheetSection name="Team" title="Who makes it">
                 <div className="grid grid-cols-2 gap-x-[clamp(40px,7vw,130px)] gap-y-[72px] pt-[clamp(36px,6vh,64px)] max-[900px]:grid-cols-1">

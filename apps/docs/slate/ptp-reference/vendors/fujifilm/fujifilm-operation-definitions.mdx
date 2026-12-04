@@ -1,0 +1,27 @@
+---
+title: "Fujifilm PTP operation codes"
+seoTitle: "Fujifilm PTP operation codes"
+sidebarTitle: "Fujifilm"
+description: "The one Fujifilm PTP operation code Slate names, with parameters and data phase: FujiGetDeviceInfo 0x902b."
+eyebrow: "For developers"
+---
+
+Slate names one Fujifilm operation code, `0x902b`: `FujiGetDeviceInfo`. It returns data, and is an [operation](/slate/ptp-reference#operations) like the [standard ones](/slate/ptp-reference/operation-definitions).
+
+Fujifilm has no driver in Slate: a Fujifilm camera opens with the standard driver, which never sends it. To send it to a Fujifilm camera yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access). It has not been checked on a Fujifilm camera; [Other brands](/slate/getting_started/camera-compatibility#other-brands) says what one can do.
+
+**Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
+
+| Operation | Description |
+| --- | --- |
+| [`FujiGetDeviceInfo`](#fujigetdeviceinfo-0x902b) | `0x902b` Fujifilm vendor device-information list; returned undecoded. Not hardware-verified. |
+
+## FujiGetDeviceInfo (`0x902b`)
+
+Fujifilm vendor device-information list; returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Same code, other vendors** Sigma [SigmaGetCamViewFrame](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcamviewframe-0x902b)
+
+**Also known as** [`PTP_OC_FUJI_GetDeviceInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1063) in libgphoto2

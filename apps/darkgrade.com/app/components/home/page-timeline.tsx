@@ -308,7 +308,10 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
 
     let startsAt = 0
     return (
-        <div className="fixed inset-x-0 bottom-0 z-[70] [translate:0_calc(var(--drop,var(--timeline-h))-var(--lift,0px))] border-t border-hair bg-[rgba(9,9,10,.82)] backdrop-blur-[18px]">
+        <div
+            data-nosnippet
+            className="fixed inset-x-0 bottom-0 z-[70] [translate:0_calc(var(--drop,var(--timeline-h))-var(--lift,0px))] border-t border-hair bg-[rgba(9,9,10,.82)] backdrop-blur-[18px]"
+        >
             <nav
                 aria-label="Chapters"
                 className="shell grid h-[var(--timeline-h)] grid-cols-[auto_minmax(0,1fr)] items-stretch gap-x-[clamp(14px,2vw,28px)] select-none"

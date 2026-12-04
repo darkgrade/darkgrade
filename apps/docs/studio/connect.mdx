@@ -1,0 +1,78 @@
+---
+title: "Connect a camera"
+sidebarTitle: "Connect a camera"
+description: "Plug a Sony, Canon or Nikon camera into Darkgrade Studio over USB, get each brand ready, read the camera's status, and disconnect cleanly."
+seoTitle: "How to tether a Sony, Canon or Nikon camera to a Mac"
+---
+
+Darkgrade Studio connects to your camera by itself, ready for tethered shooting. Plug the camera into your Mac with a USB cable, switch it on, and Studio opens it, starts live view and reads its settings. There is no Connect button to press.
+
+To tether a camera to a Mac you need four things: a cable that carries data, the camera's USB setting, nothing else on the Mac holding the camera, and Studio open.
+
+<Steps>
+  <Step title="Use a USB cable that carries data">
+    Some USB cables only charge. Use one that carries data, and plug it straight into the Mac where you can.
+  </Step>
+  <Step title="Set the camera's USB setting">
+    | Brand | Before you plug in |
+    | --- | --- |
+    | Sony | In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. On older bodies the setting is **USB Connection**, and smartphone control (**Ctrl w/ Smartphone**) must be **Off** first: the [Sony page](/cameras/sony#where-the-setting-is-by-model) has Sony's menu path for each model. |
+    | Canon | Usually nothing to set. On bodies with a photo/movie lever, put the lever at Photo to take photos. On a DSLR with a Wi-Fi setting, disable it: see the [Canon page](/cameras/canon#before-you-plug-in-a-canon). |
+    | Nikon | Usually nothing to set. The photo/movie switch on the body decides which of the two Studio can fully control. On a body with a USB setting in the network menu, choose MTP/PTP: see the [Nikon page](/cameras/nikon#before-you-plug-in-a-nikon). |
+
+    [Camera compatibility](/slate/getting_started/camera-compatibility) lists the [97 Sony, Canon and Nikon cameras](/overview/glossary#supported-camera) Studio works with, and what each brand supports.
+  </Step>
+  <Step title="Let the Mac give up the camera">
+    Only one program can hold a camera over USB. Quit the maker's own app if it is open: Sony's Imaging Edge Desktop, Canon's EOS Utility or Nikon's NX Tether. macOS also starts its own camera service when a camera is plugged in, the one Photos and Image Capture use. Studio stops that service for as long as it is open, so you do nothing; if Photos or Image Capture opened by itself, quit it. See [macOS takes the camera](/studio/troubleshooting#macos-takes-the-camera).
+  </Step>
+  <Step title="Open Studio, plug in and switch on">
+    Studio shows **Connecting to camera…**, then the live picture. Once the camera is connected, the pill at the top of the picture shows its name.
+  </Step>
+</Steps>
+
+Studio connects over USB only. If you unplug the camera, Studio lets go of it; plug it back in and Studio connects again.
+
+## The camera pill
+
+The pill at the top of the picture is the camera's status at a glance. Click it for the details.
+
+| In the pill | What it tells you |
+| --- | --- |
+| Name | The camera's make and model. **No camera** when nothing is connected, **Connecting…** or **Reconnecting…** while Studio opens it. The dot beside it is green once connected and pulses red while the camera records. |
+| Lens | The lens's name and its current focal length, when the camera reports them. |
+| Battery | The charge as a percentage, or a level such as *Low* when the camera gives no number. A plug icon means the camera runs on external power. |
+| Card | Space left on the card: gigabytes when the camera reports them, otherwise the number of shots left, or the recording time left in movie mode. |
+
+Clicking the pill opens these details:
+
+| Row | Shows |
+| --- | --- |
+| **Connection** | How the camera is connected: USB. |
+| **Battery**, **Time left** | The charge, and the camera's own estimate of the time it has left, when it gives one. |
+| **Card space**, **Photos left**, **Video left** | What still fits on the card. |
+| **Clock** | When Studio last [set the camera's clock](#the-cameras-clock), for example *Set from this Mac at 2:41 PM*. |
+| **Live view** | **On** or **Paused**. |
+| **Recording** | **Yes**, **No**, or [**Unconfirmed**](/overview/glossary#unconfirmed) when the camera has not confirmed a start or stop. |
+| **Show camera display** | A switch that draws the camera's own on-screen display over the picture. It appears only on cameras that can send it. See [Live view](/studio/live-view#the-cameras-own-display). |
+
+At the bottom is **Disconnect**. With no camera connected, the pill opens to **No camera connected** and a **Connect** button instead.
+
+## The camera's clock
+
+Studio sets the camera's clock from your Mac when it connects, once an hour after that, and when your Mac wakes from sleep. Your files carry the right capture time without you setting it on the camera.
+
+Studio skips a turn while the camera records or the card is being read. The **Clock** row says when the clock was last set, or [**Not set**](/studio/troubleshooting#the-clock-row-says-not-set) with the reason. Cameras that do not let Studio set their clock have no **Clock** row.
+
+## Disconnect
+
+Unplug the camera, or click the camera pill and choose **Disconnect**. If the camera is recording, **Disconnect** stops the take first. To connect again without replugging, click the pill and choose **Connect**.
+
+Quitting Studio lets go of the camera too, which can take a few seconds.
+
+<Note>
+  Studio works with one camera at a time. With several cameras plugged in, it picks one of them, a Sony, Canon or Nikon first. Leave only the camera you want plugged in.
+</Note>
+
+## Camera not found?
+
+[Troubleshooting](/studio/troubleshooting#camera-not-found) walks through the usual causes: the camera's USB mode, the cable, and other apps holding the camera.

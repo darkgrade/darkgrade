@@ -1,0 +1,162 @@
+---
+title: "Panasonic PTP operation codes"
+seoTitle: "Panasonic PTP operation codes (0x9108–0x9706)"
+sidebarTitle: "Panasonic"
+description: "The 10 Panasonic PTP operation codes Slate names (0x9108–0x9706), with parameters and data phase: PanasonicListProperty 0x9108, PanasonicGetProperty 0x9402."
+eyebrow: "For developers"
+---
+
+Slate names 10 Panasonic operation codes, `0x9108` to `0x9706`: `PanasonicListProperty`, `PanasonicGetProperty`, `PanasonicSetProperty`, `PanasonicInitiateCapture`, `PanasonicSetCaptureTarget` and 5 more. Of these, 4 return data, 3 send data and 3 have no data phase. Each is an [operation](/slate/ptp-reference#operations) with its own parameters, listed below beside the [standard ones](/slate/ptp-reference/operation-definitions).
+
+Panasonic has no driver in Slate: a Panasonic camera opens with the standard driver, which never sends them. To send one to a Panasonic camera yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access). None of the 10 has been checked on a Panasonic camera; [Other brands](/slate/getting_started/camera-compatibility#other-brands) says what one can do.
+
+**Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Fujifilm](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
+
+| Operation | Description |
+| --- | --- |
+| [`PanasonicListProperty`](#panasoniclistproperty-0x9108) | `0x9108` Lists the descriptor of a Panasonic property (or all); returned undecoded. Not hardware-verified. |
+| [`PanasonicGetProperty`](#panasonicgetproperty-0x9402) | `0x9402` Reads a Panasonic property value block; returned undecoded. Not hardware-verified. |
+| [`PanasonicSetProperty`](#panasonicsetproperty-0x9403) | `0x9403` Writes a Panasonic property value block (code, size, value). Not hardware-verified. |
+| [`PanasonicInitiateCapture`](#panasonicinitiatecapture-0x9404) | `0x9404` Rec Ctrl Release; Not hardware-verified. |
+| [`PanasonicSetCaptureTarget`](#panasonicsetcapturetarget-0x940b) | `0x940b` Selects card or RAM as capture target (data: 0x08000091, size 2, UINT16 mode). Not hardware-verified. |
+| [`PanasonicMovieRecControl`](#panasonicmoviereccontrol-0x940c) | `0x940c` Starts (0x07000011) or stops (0x07000012) movie recording. Not hardware-verified. |
+| [`PanasonicLiveview`](#panasonicliveview-0x9412) | `0x9412` Starts (0x0D000010) or stops (0x0D000011) live view. Not hardware-verified. |
+| [`PanasonicGetLiveViewParameters`](#panasonicgetliveviewparameters-0x9414) | `0x9414` Reads live-view size parameters (0x0D800012 all, 0x0D800011 current); returned undecoded. Not hardware-verified. |
+| [`PanasonicSetLiveViewParameters`](#panasonicsetliveviewparameters-0x9415) | `0x9415` Sets the current live-view size (data: 0x0D800011, 8, height, width, x, freq). Not hardware-verified. |
+| [`PanasonicLiveviewImage`](#panasonicliveviewimage-0x9706) | `0x9706` Gets one live-view frame; returned undecoded. Not hardware-verified. |
+
+## PanasonicListProperty (`0x9108`)
+
+Lists the descriptor of a Panasonic property (or all); returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Same code, other vendors** Canon [CanonGetExtendedDeviceInfo](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108)
+
+**Also known as** [`PTP_OC_PANASONIC_ListProperty`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L979) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Panasonic property code. |
+| `Reserved1`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0. |
+| `Reserved2`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0. |
+
+## PanasonicGetProperty (`0x9402`)
+
+Reads a Panasonic property value block; returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_PANASONIC_GetProperty`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L985) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Panasonic property code. |
+
+## PanasonicSetProperty (`0x9403`)
+
+Writes a Panasonic property value block (code, size, value). Not hardware-verified.
+
+**Data direction** computer → camera
+
+**Also known as** [`PTP_OC_PANASONIC_SetProperty`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L986) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`PropertyCode`](/slate/ptp-reference#devicepropcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Panasonic property code. |
+
+## PanasonicInitiateCapture (`0x9404`)
+
+Rec Ctrl Release; Not hardware-verified.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_PANASONIC_InitiateCapture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L987) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Action`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Release action (0x03000011 capture). |
+
+## PanasonicSetCaptureTarget (`0x940b`)
+
+Selects card or RAM as capture target (data: 0x08000091, size 2, UINT16 mode). Not hardware-verified.
+
+**Data direction** computer → camera
+
+**Also known as** [`PTP_OC_PANASONIC_SetCaptureTarget`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L993) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Reserved`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Optional. 0. |
+
+## PanasonicMovieRecControl (`0x940c`)
+
+Starts (0x07000011) or stops (0x07000012) movie recording. Not hardware-verified.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_PANASONIC_MovieRecControl`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L994) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Action`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x07000011 start, 0x07000012 stop. |
+
+## PanasonicLiveview (`0x9412`)
+
+Starts (0x0D000010) or stops (0x0D000011) live view. Not hardware-verified.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_PANASONIC_Liveview`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1000) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Action`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x0D000010 start, 0x0D000011 stop. |
+
+## PanasonicGetLiveViewParameters (`0x9414`)
+
+Reads live-view size parameters (0x0D800012 all, 0x0D800011 current); returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Selector`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x0D800012 all formats, 0x0D800011 current. |
+
+## PanasonicSetLiveViewParameters (`0x9415`)
+
+Sets the current live-view size (data: 0x0D800011, 8, height, width, x, freq). Not hardware-verified.
+
+**Data direction** computer → camera
+
+**Also known as** [`PTP_OC_PANASONIC_SetLiveViewParameters`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1003) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Selector`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 0x0D800011. |
+
+## PanasonicLiveviewImage (`0x9706`)
+
+Gets one live-view frame; returned undecoded. Not hardware-verified.
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_PANASONIC_LiveviewImage`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1014) in libgphoto2

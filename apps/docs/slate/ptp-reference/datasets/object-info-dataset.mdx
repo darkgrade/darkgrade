@@ -1,39 +1,43 @@
 ---
-title: "Object Info Dataset"
-description: "PTP Object Info Dataset dataset structures"
+title: "ObjectInfo dataset"
+seoTitle: "PTP ObjectInfo dataset (GetObjectInfo 0x1008)"
+sidebarTitle: "ObjectInfo"
+description: "One object on the card described: its format, size, pixel dimensions, file name, capture date and parent folder. Returned by GetObjectInfo (0x1008)."
+eyebrow: "For developers"
 ---
 
-# Object Info Dataset
+An object is a file or a folder, addressed by its [ObjectHandle](/slate/ptp-reference#objecthandle). `objectCompressedSize` is `0xffffffff` for a file of 4 GiB or more, whose real size needs a 64-bit query.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `ObjectInfo` object below.
+
+**Used by** [GetObjectInfo](/slate/ptp-reference/operation-definitions#getobjectinfo-0x1008)
 
 ## ObjectInfo
 
-### Properties
+| Field | Type |
+| --- | --- |
+| [`storageID`](/slate/ptp-reference#storageid) | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| [`objectFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `objectFormatDecoded` | `string`<br />Added by Slate. |
+| `protectionStatus` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `objectCompressedSize` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| [`thumbFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `thumbFormatDecoded` | `string`<br />Added by Slate. |
+| `thumbCompressedSize` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `thumbPixWidth` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `thumbPixHeight` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `imagePixWidth` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `imagePixHeight` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `imageBitDepth` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| [`parentObject`](/slate/ptp-reference#objecthandle) | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `associationType` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `associationDesc` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `sequenceNumber` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
+| `filename` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `captureDate` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `modificationDate` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `keywords` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **storageID** | `number` | ✓ |
-| **objectFormat** | `number` | ✓ |
-| **objectFormatDecoded** | `string` | ✓ |
-| **protectionStatus** | `number` | ✓ |
-| **objectCompressedSize** | `number` | ✓ |
-| **thumbFormat** | `number` | ✓ |
-| **thumbFormatDecoded** | `string` | ✓ |
-| **thumbCompressedSize** | `number` | ✓ |
-| **thumbPixWidth** | `number` | ✓ |
-| **thumbPixHeight** | `number` | ✓ |
-| **imagePixWidth** | `number` | ✓ |
-| **imagePixHeight** | `number` | ✓ |
-| **imageBitDepth** | `number` | ✓ |
-| **parentObject** | `number` | ✓ |
-| **associationType** | `number` | ✓ |
-| **associationDesc** | `number` | ✓ |
-| **sequenceNumber** | `number` | ✓ |
-| **filename** | `string` | ✓ |
-| **captureDate** | `string` | ✓ |
-| **modificationDate** | `string` | ✓ |
-| **keywords** | `string` | ✓ |
+## Codec
 
----
-
+`ObjectInfoCodec` decodes `ObjectInfo`.

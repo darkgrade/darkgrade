@@ -1,40 +1,68 @@
 ---
-title: "Sony Responses"
+title: "Sony PTP response codes"
+seoTitle: "Sony PTP response codes (0xa101–0xa106)"
+sidebarTitle: "Sony"
+description: "The 6 Sony PTP response codes (0xa101–0xa106) and what each means: AuthenticationFailed 0xa101, PasswordLengthOverMax 0xa102 and 4 more."
+eyebrow: "For developers"
 ---
+
+The 6 response codes Sony cameras add to the [standard ones](/slate/ptp-reference/response-definitions). A [response code](/slate/ptp-reference#responses) ends every operation and says how it went.
+
+[`Camera`](/slate/getting_started/camera#errors) methods read these for you and throw one of Slate's errors when the camera refuses. [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) returns the code as `reply.code`.
+
+```typescript
+import { sonyResponseRegistry } from '@darkgrade/slate/protocol'
+
+sonyResponseRegistry.AuthenticationFailed.code // 0xa101
+```
+
+**Other responses** [Standard PTP](/slate/ptp-reference/response-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-response-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-response-definitions)
+
+| Response | Description |
+| --- | --- |
+| [`AuthenticationFailed`](#authenticationfailed-0xa101) | `0xa101` Indicates that the major version of the connected host is less than that of the camera. It also indicates that authentication fails due to some other factor. |
+| [`PasswordLengthOverMax`](#passwordlengthovermax-0xa102) | `0xa102` Indicates that the password length is over max. |
+| [`PasswordIncludesInvalidCharacter`](#passwordincludesinvalidcharacter-0xa103) | `0xa103` Indicates that the password includes invalid character. |
+| [`FeatureVersionInvalidValue`](#featureversioninvalidvalue-0xa104) | `0xa104` Indicates that the feature version is invalid value. |
+| [`TemporaryStorageFull`](#temporarystoragefull-0xa105) | `0xa105` Indicates that the temporary storage is full. |
+| [`CameraStatusError`](#camerastatuserror-0xa106) | `0xa106` Indicates that a camera status error occurred. |
 
 ## AuthenticationFailed (`0xa101`)
 
 Indicates that the major version of the connected host is less than that of the camera. It also indicates that authentication fails due to some other factor.
 
----
+**Cause.** The camera refused the connect handshake ([SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201) and [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202)). Sony defines the code as: the computer's major protocol version is lower than the camera's, or authentication failed for another reason. **What to do.** Nothing in your code: Slate announces version 3.00 first and repeats the handshake with 2.00 if the camera refuses, and `connect()` fails only when both are refused. If it does, check [how the camera is set up](/slate/getting_started/camera-compatibility#set-up-the-camera) and connect again. See [Errors and recovery](/slate/guides/errors).
+
+**Also known as** [`PTP_RC_Sony_AuthenticationFailed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1228) in libgphoto2
 
 ## PasswordLengthOverMax (`0xa102`)
 
 Indicates that the password length is over max.
 
----
+**Same code, other vendors** Canon [ObjectNotReady](/slate/ptp-reference/vendors/canon/canon-response-definitions#objectnotready-0xa102)
+
+**Also known as** [`PTP_RC_Sony_PasswordLengthOverMax`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1229) in libgphoto2
 
 ## PasswordIncludesInvalidCharacter (`0xa103`)
 
 Indicates that the password includes invalid character.
 
----
+**Also known as** [`PTP_RC_Sony_PasswordIncludesInvalidChar`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1230) in libgphoto2
 
 ## FeatureVersionInvalidValue (`0xa104`)
 
 Indicates that the feature version is invalid value.
 
----
+**Also known as** [`PTP_RC_Sony_FeatureVersionInvalidValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1231) in libgphoto2
 
 ## TemporaryStorageFull (`0xa105`)
 
 Indicates that the temporary storage is full.
 
----
+**Also known as** [`PTP_RC_Sony_TemporaryStorageFull`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1232) in libgphoto2
 
 ## CameraStatusError (`0xa106`)
 
 Indicates that a camera status error occurred.
 
----
-
+**Also known as** [`PTP_RC_Sony_CameraStatusError`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1233) in libgphoto2

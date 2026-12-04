@@ -1,36 +1,48 @@
 ---
-title: "Sony Formats"
+title: "Sony PTP object format codes"
+seoTitle: "Sony PTP object format codes (0xb101–0xb982)"
+sidebarTitle: "Sony"
+description: "The 4 Sony PTP object format codes (0xb101–0xb982), by kind of file: RAW 0xb101, HEIF 0xb110, MPO 0xb301 and 1 more."
+eyebrow: "For developers"
 ---
+
+The 4 object formats Sony cameras add to the [standard ones](/slate/ptp-reference/format-definitions). A [format](/slate/ptp-reference#formats) code says what kind of file an object on the card is.
+
+```typescript
+import { sonyFormatRegistry } from '@darkgrade/slate/protocol'
+
+sonyFormatRegistry.RAW.code // 0xb101
+```
+
+**Other formats** [Standard PTP](/slate/ptp-reference/format-definitions)
+
+| Format | Description |
+| --- | --- |
+| [`RAW`](#raw-0xb101) | `0xb101` For RAW File. |
+| [`HEIF`](#heif-0xb110) | `0xb110` For HEIF File. |
+| [`MPO`](#mpo-0xb301) | `0xb301` For MPO File. |
+| [`MP4`](#mp4-0xb982) | `0xb982` For MP4 File. |
 
 ## RAW (`0xb101`)
 
-For RAW File
+For RAW File.
 
-**Category:** image
-
----
+**Category** image
 
 ## HEIF (`0xb110`)
 
-For HEIF File
+For HEIF File.
 
-**Category:** image
-
----
+**Category** image
 
 ## MPO (`0xb301`)
 
-For MPO File
+For MPO File.
 
-**Category:** image
-
----
+**Category** image
 
 ## MP4 (`0xb982`)
 
-For MP4 File
+For MP4 File.
 
-**Category:** video
-
----
-
+**Category** video

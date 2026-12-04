@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { EXPERIMENTS, LINKS } from '@/app/components/home/content'
+import { CAMERAS, EXPERIMENTS, LINKS, PRODUCTS } from '@/app/components/home/content'
 import { Lockup } from '@/app/components/wordmark'
 
 const TEXT = {
@@ -78,7 +78,12 @@ export function HomeHeader({ className = '', overScrollingWords = false }: HomeH
                 />
             )}
             <div className="shell relative flex h-[76px] items-center justify-between max-[900px]:h-[38px]">
-                <Link href="/#top" aria-label="Darkgrade" className={`pointer-events-auto block ${text.strong}`}>
+                <Link
+                    href="/#top"
+                    prefetch={false}
+                    aria-label="Darkgrade"
+                    className={`pointer-events-auto block ${text.strong}`}
+                >
                     <Lockup className="text-[21px] max-[900px]:text-[18px]" />
                 </Link>
                 <nav className="pointer-events-auto flex items-center gap-[32px] max-[900px]:hidden">
@@ -101,8 +106,8 @@ const COLUMNS = [
     {
         head: 'Product',
         links: [
-            { label: 'Slate', href: '/#link' },
-            { label: 'Studio', href: '/#studio' },
+            ...PRODUCTS.map(product => ({ label: product.name, href: product.href })),
+            { label: 'Supported cameras', href: CAMERAS.href },
             { label: 'Docs', href: LINKS.docs },
             { label: 'Changelog', href: LINKS.changelog },
         ],
@@ -141,7 +146,7 @@ export function HomeFooter({ className = '' }: { className?: string }) {
                     <div className="mb-[18px]">
                         <Lockup className={`text-[25px] ${text.strong}`} />
                     </div>
-                    Local-first AI for creative professionals.
+                    Camera control for Sony, Canon and Nikon.
                 </div>
                 {COLUMNS.map(column => (
                     <div key={column.head}>

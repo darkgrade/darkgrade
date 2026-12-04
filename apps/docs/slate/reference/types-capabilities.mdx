@@ -1,0 +1,488 @@
+---
+title: "Capability types"
+sidebarTitle: "Capabilities"
+seoTitle: "Slate camera capability types: CameraCapabilities"
+description: "The TypeScript types behind getCapabilities() and setControl in Slate: CameraCapabilities, CameraControlState, CameraControlId and camera identification."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified. This is one of the 5 pages of the [types reference](/slate/reference/types), which names every type. A field ending in `?` may be absent: Slate leaves out what a camera does not report, and never guesses it.
+
+```typescript
+import type { CameraCapabilities, CameraControlState } from '@darkgrade/slate'
+```
+
+| Group | Types |
+| --- | --- |
+| [Capabilities and controls](#capabilities-and-controls) | [`CameraRecordingState`](#camerarecordingstate) [`OperationAvailability`](#operationavailability) [`CameraCapabilities`](#cameracapabilities) [`CameraControlId`](#cameracontrolid) [`CameraControlInputs`](#cameracontrolinputs) [`CameraControlState`](#cameracontrolstate) [`CameraControlSession`](#cameracontrolsession) [`UnrecognizedValues`](#unrecognizedvalues) [`CameraLens`](#cameralens) |
+| [Identification](#identification) | [`VerifiedFeature`](#verifiedfeature) [`CameraIdentification`](#cameraidentification) [`CameraIdentityCandidate`](#cameraidentitycandidate) |
+
+## Capabilities and controls
+
+What [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) returns and [`setControl`](/slate/getting_started/camera#setcontrol) takes.
+
+### CameraRecordingState
+
+What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. `unknown` never counts as idle.
+
+```typescript
+type CameraRecordingState =
+    | 'idle'
+    | 'recording'
+    | 'starting'
+    | 'stopping'
+    | 'unknown'
+```
+
+### OperationAvailability
+
+One operation's availability now: an unsupported one says why, in words a user can act on. `options` covers optional parts of an operation, such as a live-view overlay.
+
+```typescript
+interface OperationAvailability {
+    supported: boolean
+    reason?: string
+    options?: Partial<Record<string, OperationAvailability>>
+}
+```
+
+<Expandable title="OperationAvailability fields" defaultOpen>
+
+<ResponseField name="supported" type="boolean">
+
+Whether the operation can run now.
+
+</ResponseField>
+
+<ResponseField name="reason?" type="string">
+
+Why not, when it cannot.
+
+</ResponseField>
+
+<ResponseField name="options?" type="Partial<Record<string, OperationAvailability>>">
+
+The same for the operation's optional parts, by name.
+
+</ResponseField>
+
+</Expandable>
+
+### CameraCapabilities
+
+What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now.
+
+```typescript
+interface CameraCapabilities {
+    observedAt: number
+    controls: Partial<Record<CameraControlId, CameraControlState>>
+    advertisedOperations: number[] | null
+    lens?: CameraLens
+    operations?: Partial<
+        Record<CameraOperationName, OperationAvailability>
+    >
+}
+```
+
+<Expandable title="CameraCapabilities fields">
+
+<ResponseField name="observedAt" type="number">
+
+When the camera was read, in milliseconds since the Unix epoch (`Date.now()`).
+
+</ResponseField>
+
+<ResponseField name="controls" type="Partial<Record<CameraControlId, CameraControlState>>">
+
+Every setting the camera has now, by id. It is what the camera reports at this moment, not a promise for the model: a mode, lens or card change can add or remove one.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid), [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate).
+
+</ResponseField>
+
+<ResponseField name="advertisedOperations" type="number[] | null">
+
+The PTP operation codes the camera lists in its DeviceInfo, or `null` when it gives none. A listed code does not prove the operation works: `operations` says what does.
+
+</ResponseField>
+
+<ResponseField name="lens?" type="CameraLens">
+
+The attached lens, from the same observation as `controls`; absent when the camera reports neither field.
+
+See [`CameraLens`](/slate/reference/types-capabilities#cameralens).
+
+</ResponseField>
+
+<ResponseField name="operations?" type="Partial<Record<CameraOperationName, OperationAvailability>>">
+
+Whether each public operation is possible right now, with the reason when it is not. Camera fills this from its driver's capability groups; an operation absent here has no availability report yet, and a call still answers [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror) when it cannot run.
+
+See [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability).
+
+</ResponseField>
+
+</Expandable>
+
+### CameraControlId
+
+A setting id, such as `iso` or `shutterSpeed`. The [settings reference](/slate/reference/settings) lists every one.
+
+```typescript
+type CameraControlId = keyof typeof cameraControlDefinitions
+```
+
+<Accordion title="Every value (33)">
+
+`shutterSpeed` `aperture` `iso` `exposureMode` `exposureCompensation` `meteringMode` `photoVideoMode` `driveMode` `whiteBalance` `colorTemperature` `pictureStyle` `pictureProfile` `focusMode` `focusArea` `subjectDetection` `continuousAutofocus` `imageStabilization` `audioLevel` `shutterType` `detectionSubject` `eyeSelection` `photoFormat` `photoSize` `aspectRatio` `jpegQuality` `rawCompression` `flashMode` `videoFormat` `videoQuality` `frameRate` `audioRecording` `digitalZoom` `liveViewQuality`
+
+</Accordion>
+
+### CameraControlInputs
+
+What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting.
+
+```typescript
+type CameraControlInputs = {
+    [Id in CameraControlId]: Id extends 'shutterSpeed'
+        ? ExposureTimeInput
+        : Id extends NumericControlId
+        ? number
+        : string
+}
+```
+
+Uses [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+### CameraControlState
+
+One setting as the camera reports it now: its value, the values it offers, and whether it can be written.
+
+```typescript
+interface CameraControlState {
+    id: CameraControlId
+    label: string
+    aliases: readonly string[]
+    source: {
+        name: string
+        code: number
+        protocol: 'ptp' | 'sony-sdk'
+    }
+    value?: string
+    allowedValues?: string[]
+    writable: boolean
+    enabled: boolean
+    range?: {
+        minimum: number
+        maximum: number
+        step: number
+    }
+    exposureTime?: ExposureTime
+    unrecognized?: UnrecognizedValues
+}
+```
+
+<Expandable title="CameraControlState fields">
+
+<ResponseField name="id" type="CameraControlId">
+
+The setting's id.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ResponseField>
+
+<ResponseField name="label" type="string">
+
+Its name for a person, such as `Shutter speed`.
+
+</ResponseField>
+
+<ResponseField name="aliases" type="readonly string[]">
+
+Other words for it, for search.
+
+</ResponseField>
+
+<ResponseField name="source" type="{ name: string; code: number; protocol: 'ptp' | 'sony-sdk' }">
+
+The protocol property behind this setting on the connected camera, kept for diagnostics. Write by `id`, never by this.
+
+</ResponseField>
+
+<ResponseField name="value?" type="string">
+
+The current value in Slate's spelling. Absent when the control does not apply now (`enabled: false`, no choices, the raw reading in `unrecognized.value`): colour temperature under a white balance preset, Sony drive mode in movie mode.
+
+</ResponseField>
+
+<ResponseField name="allowedValues?" type="string[]">
+
+The values the camera offers now, in Slate's spelling. Only these can be written.
+
+</ResponseField>
+
+<ResponseField name="writable" type="boolean">
+
+Whether the camera accepts a write to it now.
+
+</ResponseField>
+
+<ResponseField name="enabled" type="boolean">
+
+Whether it applies in the camera's current mode.
+
+</ResponseField>
+
+<ResponseField name="range?" type="{ minimum: number; maximum: number; step: number }">
+
+For a numeric setting: the lowest and highest value and the step between them.
+
+</ResponseField>
+
+<ResponseField name="exposureTime?" type="ExposureTime">
+
+Shutter speed only: the value as a duration or an angle.
+
+See [`ExposureTime`](/slate/reference/types-setting-values#exposuretime).
+
+</ResponseField>
+
+<ResponseField name="unrecognized?" type="UnrecognizedValues">
+
+Raw values the camera reported that Slate has no name for.
+
+See [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues).
+
+</ResponseField>
+
+</Expandable>
+
+### CameraControlSession
+
+The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...).
+
+```typescript
+interface CameraControlSession extends TypedSettingMethods {
+    getCapabilities: () => Promise<CameraCapabilities>
+    setControl: <Id extends CameraControlId>(
+        id: Id,
+        value: CameraControlInputs[Id],
+        context?: ExposureContext,
+    ) => Promise<CameraControlState>
+}
+```
+
+<Expandable title="CameraControlSession fields" defaultOpen>
+
+<ResponseField name="getCapabilities" type="() => Promise<CameraCapabilities>">
+
+The same read as [`Camera.getCapabilities`](/slate/getting_started/camera#getcapabilities).
+
+See [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities).
+
+</ResponseField>
+
+<ResponseField name="setControl" type="<Id extends CameraControlId>(id: Id, value: CameraContro…">
+
+The same write as [`Camera.setControl`](/slate/getting_started/camera#setcontrol).
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid), [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs), [`ExposureContext`](/slate/reference/types-setting-values#exposurecontext), [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate).
+
+</ResponseField>
+
+</Expandable>
+
+Extends [`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods).
+
+### UnrecognizedValues
+
+Raw values the camera reported that Slate has no name for. They are shown and never written.
+
+```typescript
+interface UnrecognizedValues {
+    value?: string
+    choices?: string[]
+}
+```
+
+<Expandable title="UnrecognizedValues fields" defaultOpen>
+
+<ResponseField name="value?" type="string">
+
+The current raw value. The control is then read-only and its `value` reads `Unrecognized (<raw>)`, or, when it does not apply now, has no `value` at all.
+
+</ResponseField>
+
+<ResponseField name="choices?" type="string[]">
+
+Advertised choices left out of `allowedValues`; they are never writable.
+
+</ResponseField>
+
+</Expandable>
+
+### CameraLens
+
+The attached lens as the camera reports it. Each field is null when the camera does not report it.
+
+```typescript
+interface CameraLens {
+    name: string | null
+    focalLengthMillimetres: number | null
+}
+```
+
+<Expandable title="CameraLens fields" defaultOpen>
+
+<ResponseField name="name" type="string | null">
+
+The lens's name.
+
+</ResponseField>
+
+<ResponseField name="focalLengthMillimetres" type="number | null">
+
+The current focal length, in millimetres.
+
+</ResponseField>
+
+</Expandable>
+
+## Identification
+
+Which model a camera is, and whether Slate has validated it.
+
+### VerifiedFeature
+
+A vendor feature confirmed on specific bodies on Darkgrade's benches, for `isVerifiedFeature`.
+
+```typescript
+type VerifiedFeature = keyof typeof verifiedFeatureModels
+```
+
+<Accordion title="Every value (3)">
+
+`sony-wireless` `sony-card-fallback` `nikon-wireless-status`
+
+</Accordion>
+
+### CameraIdentification
+
+What `identifyCamera` makes of a USB vendor and product ID, without opening the device. Recognising an ID proves no control.
+
+```typescript
+interface CameraIdentification {
+    usb: { vendorId: number; productId: number }
+  status: 'unknown'
+    | 'matched'
+    | 'ambiguous'
+    | 'identity-mismatch'
+    candidates: CameraIdentityCandidate[]
+}
+```
+
+<Expandable title="CameraIdentification fields" defaultOpen>
+
+<ResponseField name="usb" type="{ vendorId: number; productId: number }">
+
+The USB vendor and product ID that were asked about.
+
+</ResponseField>
+
+<ResponseField name="status" type="'unknown' | 'matched' | 'ambiguous' | 'identity-mismatch'">
+
+`matched`: one camera line is known for the ID. `ambiguous`: several share it. `identity-mismatch`: a model was given and none of them names it. `unknown`: the ID is not in Slate's list.
+
+</ResponseField>
+
+<ResponseField name="candidates" type="CameraIdentityCandidate[]">
+
+The camera lines known for the ID; when a model was given and matched, only those that name it.
+
+See [`CameraIdentityCandidate`](/slate/reference/types-capabilities#cameraidentitycandidate).
+
+</ResponseField>
+
+</Expandable>
+
+### CameraIdentityCandidate
+
+A camera line and model aliases that a cited source associates with one USB vendor/product ID.
+
+```typescript
+interface CameraIdentityCandidate {
+    manufacturer: string
+    line: string
+    models: string[]
+    sources: string[]
+}
+```
+
+<Expandable title="CameraIdentityCandidate fields">
+
+<ResponseField name="manufacturer" type="string">
+
+The make.
+
+</ResponseField>
+
+<ResponseField name="line" type="string">
+
+The camera line, as the source names it.
+
+</ResponseField>
+
+<ResponseField name="models" type="string[]">
+
+The model names and aliases of the line.
+
+</ResponseField>
+
+<ResponseField name="sources" type="string[]">
+
+The sources that associate the line with the USB ID.
+
+</ResponseField>
+
+</Expandable>
+
+## Other types
+
+<CardGroup cols={2}>
+<Card title="Option types" icon="braces" href="/slate/reference/types-options">
+The types you pass to `Camera`: its constructor options, and the options and choices of its methods.
+</Card>
+<Card title="Result types" icon="braces" href="/slate/reference/types-results">
+The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports.
+</Card>
+<Card title="Setting value types" icon="braces" href="/slate/reference/types-setting-values">
+One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with.
+</Card>
+<Card title="Workflow, protocol and runtime types" icon="braces" href="/slate/reference/types-workflow">
+The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers.
+</Card>
+</CardGroup>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

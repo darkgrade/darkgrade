@@ -1,35 +1,37 @@
 ---
-title: "Canon Canon Event Data Dataset"
-description: "PTP Canon Canon Event Data Dataset dataset structures"
+title: "Canon event dataset"
+seoTitle: "Canon PTP event dataset (CanonGetEventData 0x9116)"
+sidebarTitle: "CanonEventRecord"
+description: "What Canon EOS CanonGetEventData (0x9116) returns: a list of records, each a size, an event code and its payload, such as a changed property or a new file."
+eyebrow: "For developers"
 ---
 
-# Canon Canon Event Data Dataset
+Each record starts with a `uint32` size and a `uint32` event code, unlike a USB event container. `rawData` keeps the complete body of a record, including fields whose meaning is not known.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonEventRecord` object below.
+
+**Used by** [CanonGetEventData](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116)
 
 ## CanonEventRecord
 
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **code** | `number` | ✓ |
-| **parameters** | `(number | bigint)[]` | ✓ |
-| **rawData** | `Uint8Array` |  |
-| **valueData** | `Uint8Array` |  |
-| **allowedValues** | `number[]` |  |
-| **allowedValueData** | `Uint8Array[]` |  |
-| **object** | `CanonAddedObject` |  |
-
----
+| Field | Type |
+| --- | --- |
+| `code` | `number` |
+| `parameters` | `(number \| bigint)[]` |
+| `rawData`<br />optional | `Uint8Array`<br />Complete record body, including fields whose vendor meaning is not yet known. |
+| `valueData`<br />optional | `Uint8Array` |
+| `allowedValues`<br />optional | `number[]` |
+| `allowedValueData`<br />optional | `Uint8Array[]` |
+| `object`<br />optional | `CanonAddedObject`<br />The file an ObjectAddedEx, ObjectAddedEx64 or ObjectAddedEx64LFN record announces. See [CanonAddedObject](#canonaddedobject). |
 
 ## CanonAddedObject
 
-### Properties
+Only the handle is relied on: ObjectInfo is read for the file's name, format and real size.
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **handle** | `number` | ✓ |
+| Field | Type |
+| --- | --- |
+| `handle` | `number` |
 
----
+## Codec
 
+`CanonEventDataCodec` decodes `CanonEventRecord[]`.

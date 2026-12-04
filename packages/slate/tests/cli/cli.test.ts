@@ -64,7 +64,13 @@ test('Slate command identity persists, preferences work offline, and delete disa
 
 test('help, version, completions and the manual page answer in every standard form', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'darkgrade-cli-surface-'))
-    const env = { ...process.env, DARKGRADE_HOME: directory, DARKGRADE_TELEMETRY_URL: '', NO_COLOR: '', FORCE_COLOR: '' }
+    const env = {
+        ...process.env,
+        DARKGRADE_HOME: directory,
+        DARKGRADE_TELEMETRY_URL: '',
+        NO_COLOR: '',
+        FORCE_COLOR: '',
+    }
     const run = (...args: string[]) => promisify(execFile)(process.execPath, command(...args), { env })
     const fails = async (args: string[], message: RegExp) =>
         assert.rejects(run(...args), (error: unknown) => {
@@ -110,5 +116,58 @@ test('help, version, completions and the manual page answer in every standard fo
         assert.match((await run('telemetry', 'delete')).stdout, /Sharing is off/)
     } finally {
         await rm(directory, { recursive: true, force: true })
+    }
+})
+
+test('mcp serves the camera tools on stdio, holding the camera itself, and exits when the app disconnects', async () => {
+    const { spawn } = await import('node:child_process')
+    const child = spawn(process.execPath, command('mcp'), { stdio: ['pipe', 'pipe', 'ignore'] })
+    type Message = { id?: number; result?: { tools?: { name: string; inputSchema: { properties?: object } }[] } }
+    let output = ''
+    const waiting = new Set<() => void>()
+    child.stdout.on('data', chunk => {
+        output += String(chunk)
+        for (const wake of waiting) wake()
+    })
+    // Only whole lines are messages: a long reply arrives in several chunks.
+    const replies = () =>
+        output
+            .slice(0, output.lastIndexOf('\n') + 1)
+            .split('\n')
+            .filter(Boolean)
+            .map(line => JSON.parse(line) as Message)
+    const reply = async (id: number) => {
+        for (;;) {
+            const found = replies().find(message => message.id === id)
+            if (found) return found
+            await new Promise<void>(resolve => waiting.add(resolve))
+        }
+    }
+    const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`)
+    try {
+        send({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+        })
+        await reply(1)
+        send({ jsonrpc: '2.0', method: 'notifications/initialized' })
+        send({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+        const tools = (await reply(2)).result?.tools ?? []
+        const names = tools.map(tool => tool.name)
+        assert.ok(names.includes('camera_take_photo') && names.includes('camera_discover'))
+        assert.ok(
+            !names.includes('camera_connect') && !names.includes('camera_disconnect'),
+            'the host owns the connection'
+        )
+        assert.ok(
+            tools.every(tool => !Object.hasOwn(tool.inputSchema.properties ?? {}, 'camera')),
+            'a host with one camera asks for no camera argument'
+        )
+        child.stdin.end()
+        assert.equal(await new Promise(resolve => child.once('exit', resolve)), 0)
+    } finally {
+        child.kill()
     }
 })

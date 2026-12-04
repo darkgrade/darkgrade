@@ -1,0 +1,117 @@
+---
+title: "How it works"
+seoTitle: "How Darkgrade works: your request to the camera over PTP"
+description: "How a request travels from you to your camera: Studio, MCP, the CLI or your own code ask Slate, and Slate speaks the camera's own protocol, PTP."
+---
+
+Darkgrade runs a Sony, Canon or Nikon camera from a computer, and everything in it goes through **Slate**, the TypeScript library that talks to your camera in the camera's own language. [Studio](/studio), [MCP](/ai) and the [CLI](/cli) are built on it, so what you learn in one product works in the other three, on every supported brand.
+
+## What this means for you
+
+- **One name per idea.** Sony's Creative Look, Canon's Picture Style and Nikon's Picture Control are all one setting, [Look](/functionality/color#look). The [vocabulary](/slate/getting_started/vocabulary) lists every brand's own word for each.
+- **One spelling per value.** `f/4`, `ISO 1600` and `Daylight` are written the same on every brand.
+- **Modes are handled for you.** If a photo needs the camera in photo mode, Darkgrade switches, takes it, and switches back.
+- **Sent once, then confirmed.** A shutter press or a record command is never sent twice. If a result can't be confirmed, you are told so.
+- **The camera says what it can do.** One question, [what the camera can do](/functionality/connection#what-the-camera-can-do), returns every setting, its current choices, and which operations work right now.
+
+## Four products, one path
+
+```mermaid
+flowchart LR
+  studio["Studio"] --> slate
+  mcp["MCP"] --> slate
+  cli["CLI"] --> slate
+  code["Your code"] --> slate
+  slate(["Slate"]) --> camera["Your camera (PTP over USB)"]
+```
+
+You ask for something in the product that suits you. That product passes the request to Slate. Slate turns it into your camera brand's commands, sends them, and confirms the camera did it.
+
+- **Studio** holds the camera while it's open. Its controls, [live view](/studio/live-view), recording and [card browser](/studio/card) call Slate directly, and its [voice control](/studio/voice) turns what you say into the same operations.
+- **MCP** is a set of [tools](/ai/tools), one per operation, that an AI app such as Claude can call. There are three ways to serve them. Studio serves them when you turn on **Let AI apps control the camera** in its [Settings](/studio/claude), so Claude runs the camera Studio has open. The CLI serves them from one command, [`darkgrade mcp`](/cli/mcp), which holds the camera itself with no Studio and no code. Developers can [write their own server](/ai/server#write-the-server) with Slate.
+- **The CLI** opens the camera, runs one operation and closes it again, so each command stands alone in a script.
+- **Your code** imports [Slate](/slate) and calls [`Camera`](/slate/getting_started/camera) itself.
+
+Every product connects over USB. Slate can also open a camera [over Wi-Fi](/slate/getting_started/ptp-ip); the other three cannot.
+
+## Follow one request
+
+Here is what happens when you set the ISO, from the moment you ask.
+
+<Steps>
+  <Step title="You ask, in your product's way">
+    All four are the same request:
+
+    <CodeGroup>
+    ```text Studio
+    Click the microphone and say:
+    “Set ISO to 800”
+    ```
+
+    ```text MCP
+    Ask Claude: “Set ISO to 800”
+
+    → camera_set_iso { "value": "ISO 800" }
+    ```
+
+    ```bash CLI
+    npx darkgrade camera set-iso 'ISO 800'
+    ```
+
+    ```typescript Slate
+    await camera.setIso('ISO 800')
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="Slate checks it against the camera">
+    Slate asks the camera what it offers right now: its mode, lens and firmware all change the choices. A value the camera isn't offering is refused here, with the reason, and the setting is never written.
+  </Step>
+  <Step title="Slate says it in your brand's words">
+    ISO is a different code on every brand. Slate picks the right one for your camera and sends it once.
+  </Step>
+  <Step title="The camera answers, and Slate confirms">
+    Slate reads the setting back from the camera. You get the value the camera now reports, so *done* means the camera really changed.
+  </Step>
+</Steps>
+
+Taking a photo, recording and downloading a file follow the same path. A photo is confirmed by its new file, and a recording by the finished clip on the card.
+
+## Your camera speaks PTP
+
+Cameras talk to computers in a standard protocol called **PTP**, the Picture Transfer Protocol (ISO 15740). It is how a computer imports photos over USB, and it can do much more:
+
+- **Operations** tell the camera to do something: take a picture, send a file.
+- **Properties** are its settings: ISO, aperture, white balance.
+- **Events** are the camera telling the computer something changed: a new file is on the card.
+
+Each manufacturer adds its own codes on top for live view, focus, video and most settings. That is why camera software is usually made for one brand. Slate has a driver for Sony, one for Canon and one for Nikon, and picks the right one when it connects.
+
+You never need to know PTP to use Darkgrade. If you're curious, [What is PTP?](/slate/getting_started/what-is-ptp) explains the protocol, and the [glossary](/overview/glossary) has the other words these docs use.
+
+<Accordion title="For developers: drivers, errors and raw protocol access">
+
+- **Drivers.** `Camera` chooses a Sony, Canon or Nikon driver from the USB device it opens. Other brands Slate knows (Fujifilm, Panasonic, Olympus and OM System, Leica, Sigma) open with a driver for standard PTP plus that brand's codes, and any other PTP camera with the standard driver alone. [Camera compatibility](/slate/getting_started/camera-compatibility#other-brands) says what that covers.
+- **Capabilities.** [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) returns `controls` (each setting's value and `allowedValues`) and `operations` (whether each can run now, with a `reason` when it can't). Read it instead of checking the model name.
+- **Errors.** Every failure is one of three types: `CameraUnsupportedError` (nothing was sent), `CameraRefusedError` (the camera said no) or `CameraOutcomeUnknownError` (sent, not confirmed, never resent). See [Errors and recovery](/slate/guides/errors).
+- **Events.** `camera.on('settingsChanged' | 'mediaAdded', handler)` fires when a setting changes on the camera or a new file lands. See [Events](/slate/guides/events).
+- **Wi-Fi.** Canon, Nikon and other PTP cameras connect over a network with PTP/IP; Sony uses its own SDK. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
+- **Under `Camera`.** Raw PTP commands and property codes are on `protocolSession(camera)`. See [Raw protocol access](/slate/guides/protocol) and the [PTP reference](/slate/ptp-reference).
+
+</Accordion>
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Find your product" icon="compass" href="/overview#which-one-are-you">
+    Studio, MCP, the CLI or Slate: which one fits you.
+  </Card>
+  <Card title="What you can do" icon="lightbulb" href="/overview/use-cases">
+    Ideas for each product, with the page that gets you started.
+  </Card>
+  <Card title="Everything a camera can do" icon="sliders" href="/functionality/connection">
+    Every setting and operation, shown in all four products.
+  </Card>
+  <Card title="Is my camera supported?" icon="magnifying-glass" href="/slate/getting_started/camera-compatibility">
+    Find your camera and what it supports.
+  </Card>
+</CardGroup>

@@ -1,15 +1,51 @@
 ---
 title: "Camera API"
-description: "Every Camera method: connection, settings, focus, zoom, photos, live view, video, files, battery and events."
+sidebarTitle: "Camera"
+seoTitle: "Slate Camera API reference (TypeScript)"
+description: "Every method of Slate's Camera class, from connect and takePhoto to downloadMedia: signature, parameters, result, errors, MCP tool and CLI command."
+eyebrow: "For developers"
 ---
 
-Everything a camera can do from your code, in one class: connect, change settings, focus, zoom, take photos, read live view, record and browse the card.
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
 
-`Camera` picks the right driver when it connects; no method is named after a vendor. Each method is also an MCP tool (`camera_` plus the method in snake_case) and a command (`darkgrade camera` plus the method in kebab-case). `getCapabilities().operations` says whether the connected camera can do an operation now, and why not.
+Everything a camera can do from your code is a method of one class, `Camera`. This page lists each one with its exact signature, what it takes, what it resolves to and how it fails.
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
+
+const camera = new Camera()
+await camera.connect()
 ```
+
+`Camera` picks the right driver when it connects, so no method is named after a vendor. Every method except `on` and `off` is also an MCP tool (`camera_` plus the method in snake_case) and a CLI command (`darkgrade camera` plus the method in kebab-case), with the same inputs and result. [`getCapabilities()`](#getcapabilities) says whether the connected camera can do an operation now, and why not.
+
+| Group | Methods |
+| --- | --- |
+| [Constructor](#constructor) | `new Camera(options?)` |
+| [Connection](#connection) | [`Camera.discover`](#cameradiscover) [`connect`](#connect) [`getInfo`](#getinfo) [`recover`](#recover) [`disconnect`](#disconnect) |
+| [Settings](#settings) | [`getCapabilities`](#getcapabilities) [`setControl`](#setcontrol) and a [typed getter and setter](#typed-getters-and-setters) per setting |
+| [Focus](#focus) | [`autofocus`](#autofocus) [`setFocusPoint`](#setfocuspoint) [`resetFocusPoint`](#resetfocuspoint) [`nudgeFocus`](#nudgefocus) |
+| [Zoom](#zoom) | [`zoomTo`](#zoomto) [`startZoom`](#startzoom) [`stopZoom`](#stopzoom) |
+| [Photos and live view](#photos-and-live-view) | [`takePhoto`](#takephoto) [`getLiveViewFrame`](#getliveviewframe) |
+| [Video](#video) | [`startRecording`](#startrecording) [`stopRecording`](#stoprecording) [`getRecordingState`](#getrecordingstate) |
+| [Files on the card](#files-on-the-card) | [`getCardStatus`](#getcardstatus) [`listMedia`](#listmedia) [`getMediaPreview`](#getmediapreview) [`downloadMedia`](#downloadmedia) |
+| [Battery and clock](#battery-and-clock) | [`getBattery`](#getbattery) [`setClock`](#setclock) |
+| [Events](#events) | [`on`](#on) [`off`](#off) |
+
+<CardGroup cols={2}>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
 
 ## Constructor
 
@@ -17,184 +53,1729 @@ import { Camera } from '@darkgrade/slate'
 new Camera(options?: CameraOptions)
 ```
 
-| Option | Type | Description |
-| ------ | ---- | ----------- |
-| **device** | `DeviceDescriptor` | Which camera to open, such as a USB filter when several are attached. |
-| **transport** | `TransportInterface` | A transport other than USB, such as `IPTransport` for [PTP/IP](/slate/getting_started/ptp-ip). |
-| **vendorId** | `number` | Which vendor's driver to use when the transport can't tell (PTP/IP). |
-| **transactionPolicy** | `Partial<TransactionPolicy>` | Timeouts and busy retries for every command. |
-| **keepAlive** | `boolean` | Default `true`: keeps Canon bodies from sleeping during a session. |
-| **logger** | `Partial<LoggerConfig>` | Logging; off by default. |
-| **usb** | `USB` | A WebUSB implementation to use under Node. |
-| **firstContact** | `boolean` | Default `true`: a model Slate hasn't seen gets one read-only inventory, shared unless telemetry is off. |
+Makes a camera without opening it: nothing is sent until [`connect()`](#connect). Every option is optional.
+
+<Expandable title="CameraOptions fields" defaultOpen>
+
+<ParamField path="logger" type="Partial<LoggerConfig>" default="off">
+
+Logging. Off unless you turn it on: nothing is drawn in the terminal and the console is left alone.
+
+See [`LoggerConfig`](/slate/reference/types-workflow#loggerconfig).
+
+</ParamField>
+
+<ParamField path="device" type="DeviceDescriptor" default="the one attached camera">
+
+Which camera to open, such as a USB filter when several are attached. Without it, Slate opens the one attached camera.
+
+See [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor).
+
+</ParamField>
+
+<ParamField path="transport" type="TransportInterface" default="USB">
+
+A transport other than the built-in USB one, such as `IPTransport` from `@darkgrade/slate/protocol` for [PTP/IP](/slate/getting_started/ptp-ip).
+
+See [`TransportInterface`](/slate/reference/types-workflow#transportinterface).
+
+</ParamField>
+
+<ParamField path="usb" type="USB">
+
+A WebUSB implementation for the built-in USB transport to use under Node.
+
+</ParamField>
+
+<ParamField path="transactionPolicy" type="Partial<TransactionPolicy>" default="DEFAULT_TRANSACTION_POLICY">
+
+Timeouts and DeviceBusy retries for every transaction. A field you leave out keeps its default.
+
+See [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy).
+
+</ParamField>
+
+<ParamField path="keepAlive" type="boolean" default="true">
+
+Send the advertised Canon session heartbeat without changing saved body settings.
+
+</ParamField>
+
+<ParamField path="vendorId" type="number">
+
+Which vendor's driver to use when the transport cannot tell, as over PTP/IP. On USB the attached camera's own vendor ID decides, and a different `vendorId` here makes [`connect()`](/slate/getting_started/camera#connect) fail with [CameraRefusedError](/slate/reference/errors#camerarefusederror).
+
+</ParamField>
+
+<ParamField path="firstContact" type="boolean" default="true">
+
+On Node, a body outside Slate's validated list gets one read-only inventory per model+firmware per installation, shared as a `first-contact` profile unless telemetry is off.
+
+</ParamField>
+
+</Expandable>
+
+Guides: [Choose a camera](/slate/guides/multiple-cameras) · [Timeouts and logging](/slate/guides/timeouts-and-logging)
 
 ## Errors
 
-| Error | Meaning |
-| ----- | ------- |
-| `CameraUnsupportedError` | This camera can't do it right now; `getCapabilities()` says why. Nothing was sent. |
-| `CameraRefusedError` | The camera said no, or doesn't offer that value now. Nothing changed. |
-| `CameraOutcomeUnknownError` | Sent but not confirmed, and never resent. `CameraConfirmationError` (a setting didn't read back) and `CameraClipNotFoundError` (no new clip after Stop) are kinds of it. |
+Every operation fails in one of three ways, and the class says what happened to the camera:
 
-An input no camera could take (a malformed option, a compensation that isn't a number of stops) throws `TypeError` or `RangeError` before anything is sent.
+| Error | Meaning |
+| --- | --- |
+| [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. Nothing was sent. |
+| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | The camera said no, or the value is not one it offers now. Nothing changed. |
+| [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) | The command was sent but its result could not be confirmed. It is never resent, so a photo, a stop or a setting write is never repeated by accident; read the camera again before retrying. |
+
+`CameraConfirmationError` (a setting did not read back) and `CameraClipNotFoundError` (no new clip after Stop) are kinds of `CameraOutcomeUnknownError`. Each error carries `operation`, the method name or setting id that failed. A malformed argument is refused before anything is sent: `connect()` and `on()` throw `TypeError`, and `takePhoto`, `getMediaPreview` and `setClock` throw `CameraRefusedError`. The [errors reference](/slate/reference/errors) has every class, its fields and how to handle it.
+
+Guide: [Errors and recovery](/slate/guides/errors)
 
 ## Connection
 
+Find the attached cameras, open one, read what it is, and close it. `recover()` is for a camera that stopped answering.
+
+Guides: [Choose a camera](/slate/guides/multiple-cameras) · [Errors and recovery](/slate/guides/errors) · [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip)
+
+### Camera.discover
+
+MCP `camera_discover` · CLI `darkgrade cameras` · [Connection: Find cameras](/functionality/connection#find-cameras)
+
 ```typescript
-static discover(): Promise<DiscoveredCamera[]>          // attached USB cameras, without opening them
-connect(options?: { observeOnly?: boolean; device?: DeviceDescriptor }): Promise<void>
-disconnect(): Promise<void>                              // puts the camera back the way it was
-getInfo(): Promise<CameraInfo>                           // manufacturer, model, firmware, connection
+static discover(): Promise<DiscoveredCamera[]>
+```
+
+Enumerate USB PTP devices without opening a camera session.
+
+**Returns** [`Promise<DiscoveredCamera[]>`](/slate/reference/types-results#discoveredcamera)
+
+<Expandable title="DiscoveredCamera fields">
+
+<ResponseField name="vendorId" type="number">
+
+The USB vendor ID, such as `0x054c` for Sony.
+
+</ResponseField>
+
+<ResponseField name="productId" type="number">
+
+The USB product ID of the model.
+
+</ResponseField>
+
+<ResponseField name="serialNumber?" type="string">
+
+The USB serial number, when the device reports one.
+
+</ResponseField>
+
+<ResponseField name="manufacturer?" type="string">
+
+The USB manufacturer string, as the device reports it.
+
+</ResponseField>
+
+<ResponseField name="model?" type="string">
+
+The USB product string, as the device reports it.
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+Also called *list cameras*, *find cameras*, *scan for cameras*, *detect cameras*, *enumerate devices*.
+
+</Accordion>
+
+### connect
+
+MCP `camera_connect` · CLI `darkgrade camera connect` · [Connection: Connect](/functionality/connection#connect)
+
+```typescript
+connect(options?: ConnectOptions): Promise<void>
+```
+
+Opens the camera: selects the attached body, its vendor driver and a session. With `observeOnly`, reads work but no setting is changed.
+
+**Parameters**
+
+<ParamField path="options" type="ConnectOptions">
+
+How to open the camera.
+
+See [`ConnectOptions`](/slate/reference/types-options#connectoptions).
+
+<Expandable title="ConnectOptions fields" defaultOpen>
+
+<ParamField path="observeOnly" type="boolean" default="false">
+
+Read without changing any setting. Slate still opens the vendor's control session (Canon's remote and event modes, Sony's authenticated remote session) because nothing can be read without it, but it writes no host preference: Sony keeps its dial priority and saved image destination.
+
+</ParamField>
+
+<ParamField path="device" type="DeviceDescriptor">
+
+The body to open, when it differs from the `device` given to the constructor.
+
+See [`DeviceDescriptor`](/slate/reference/types-workflow#devicedescriptor).
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** `Promise<void>`
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| `TypeError` | The argument is not `{ observeOnly?, device? }`, for example a device descriptor passed directly. Nothing is sent. |
+| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | The camera refused the session, or the selected USB camera is not of the `vendorId` given to the constructor. |
+| [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) | A timeout, a lost connection or an unreadable reply while opening: the session was not confirmed. |
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Canon** [`CanonSetRemoteMode`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonsetremotemode-0x9114) (`0x9114`) · **Sony** [`SDIO_Connect`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201) (`0x9201`).
+
+Also called *open camera*, *start session*, *attach camera*.
+
+</Accordion>
+
+### getInfo
+
+MCP `camera_get_info` · CLI `darkgrade camera get-info` · [Connection: Camera info](/functionality/connection#camera-info)
+
+```typescript
+getInfo(): Promise<CameraInfo>
+```
+
+What the body reports about itself: make, model, firmware and the connection type.
+
+**Returns** [`Promise<CameraInfo>`](/slate/reference/types-results#camerainfo)
+
+<Expandable title="CameraInfo fields">
+
+<ResponseField name="manufacturer" type="string">
+
+The make, such as `Sony`.
+
+</ResponseField>
+
+<ResponseField name="model" type="string">
+
+As the camera names itself, such as `ILCE-7M5`.
+
+</ResponseField>
+
+<ResponseField name="firmware" type="string">
+
+The firmware version, as the camera reports it.
+
+</ResponseField>
+
+<ResponseField name="serialNumber?" type="string">
+
+The body's serial number, when it reports one.
+
+</ResponseField>
+
+<ResponseField name="lensMount?" type="string">
+
+Present only for model families whose mount follows from the name (E, A, Z, F, RF).
+
+</ResponseField>
+
+<ResponseField name="connection" type="'usb' | 'wifi' | 'ip'">
+
+`ip` is PTP/IP, over Wi-Fi or Ethernet; `wifi` is a vendor's own Wi-Fi session.
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`GetDeviceInfo`](/slate/ptp-reference/operation-definitions#getdeviceinfo-0x1001) (`0x1001`) · **Canon** [`CanonGetExtendedDeviceInfo`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108) (`0x9108`) · **Sony** [`SDIO_GetExtDeviceInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202) (`0x9202`).
+
+Also called *device info*, *identify*, *model name*, *firmware version*.
+
+</Accordion>
+
+### recover
+
+MCP `camera_recover` · CLI `darkgrade camera recover` · [Connection: Recover a stuck camera](/functionality/connection#recover-a-stuck-camera)
+
+```typescript
 recover(options?: CameraRecoveryOptions): Promise<RecoveryReport>
 ```
 
-With `observeOnly`, Slate reads without changing any setting. `recover()` unsticks a camera that stopped answering: a fresh session, a PTP reset, then a USB port reset. Call `connect()` again afterwards.
+Software-only recovery for a camera that stopped answering: a fresh session, then a PTP Device Reset, then a USB port reset, each proven by GetDeviceInfo. The transport is closed afterwards; call connect() to use the camera.
+
+**Parameters**
+
+<ParamField path="options" type="CameraRecoveryOptions">
+
+Limits for the recovery.
+
+See [`CameraRecoveryOptions`](/slate/reference/types-results#camerarecoveryoptions).
+
+<Expandable title="CameraRecoveryOptions fields" defaultOpen>
+
+<ParamField path="stepTimeoutMilliseconds" type="number" default="8 s">
+
+Upper bound for each transaction and reset during recovery.
+
+</ParamField>
+
+<ParamField path="waitForDeviceMilliseconds" type="number" default="20 s">
+
+How long to wait for the camera to (re)appear on USB.
+
+</ParamField>
+
+<ParamField path="allowPortReset" type="boolean" default="true">
+
+Disable when recovery must preserve USB enumeration and other consumers.
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** [`Promise<RecoveryReport>`](/slate/reference/types-results#recoveryreport)
+
+<Expandable title="CameraRecoveryReport fields">
+
+<ResponseField name="recovered" type="boolean">
+
+The camera answered GetDeviceInfo after one of the steps.
+
+</ResponseField>
+
+<ResponseField name="needsPhysicalAction" type="boolean">
+
+Software recovery could not bring the camera back: only now are power or hub cycling warranted.
+
+</ResponseField>
+
+<ResponseField name="steps" type="CameraRecoveryStep[]">
+
+Each step tried, in order.
+
+See [`CameraRecoveryStep`](/slate/reference/types-results#camerarecoverystep).
+
+</ResponseField>
+
+<ResponseField name="durationMilliseconds" type="number">
+
+How long the whole recovery took.
+
+</ResponseField>
+
+<ResponseField name="identity?" type="{ manufacturer: string; model: string; firmware: string }">
+
+What the camera answered to GetDeviceInfo, when it recovered.
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`ResetDevice`](/slate/ptp-reference/operation-definitions#resetdevice-0x1010) (`0x1010`).
+
+Also called *reset camera*, *unstick*, *reconnect*, *repair connection*.
+
+</Accordion>
+
+### disconnect
+
+MCP `camera_disconnect` · CLI `darkgrade camera disconnect` · [Connection: Disconnect](/functionality/connection#disconnect)
+
+```typescript
+disconnect(): Promise<void>
+```
+
+Closes the camera and puts it back the way it was.
+
+**Returns** `Promise<void>`
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`CloseSession`](/slate/ptp-reference/operation-definitions#closesession-0x1003) (`0x1003`).
+
+Also called *close camera*, *end session*.
+
+</Accordion>
 
 ## Settings
 
+`getCapabilities()` is the one read behind every setting: each value, its choices now, and which operations work. `setControl` writes any setting by id; each setting also has a typed getter and setter.
+
+Guide: [Settings and values](/slate/getting_started/controls)
+
+### getCapabilities
+
+MCP `camera_get_capabilities` · CLI `darkgrade camera get-capabilities` · [Connection: What the camera can do](/functionality/connection#what-the-camera-can-do)
+
 ```typescript
 getCapabilities(): Promise<CameraCapabilities>
-setControl(id: CameraControlId, value, context?: { framesPerSecond: number }): Promise<CameraControlState>
 ```
 
-`getCapabilities()` returns every setting's value and choices (`controls`), which operations work now (`operations`) and the lens (`lens`). `setControl` sets any setting by id for UIs that list them all; see [Camera controls](/slate/getting_started/controls).
+Every setting's current value and choices, which operations this camera supports right now (with the reason when not), and the lens and its focal length.
 
-Each setting also has a typed getter and setter. The setter accepts only canonical values, refuses one the camera doesn't offer before sending anything, and resolves to the value read back.
+**Returns** [`Promise<CameraCapabilities>`](/slate/reference/types-capabilities#cameracapabilities)
 
-| Setting | Methods | Example values |
-| ------- | ------- | -------------- |
-| Shutter speed | `getShutterSpeed` / `setShutterSpeed` | `'1/250'` `'30"'` `'180°'` `'Bulb'` |
-| Aperture | `getAperture` / `setAperture` | `'f/2.8'` `'Auto'` |
-| ISO | `getIso` / `setIso` | `'ISO 800'` `'Auto'` |
-| Exposure mode | `getExposureMode` / `setExposureMode` | `'Manual'` `'Aperture priority'`; `M` `A` `S` `P` `Av` `Tv` accepted |
-| Exposure compensation | `getExposureCompensation` / `setExposureCompensation` | `'+0.7'` `'-1.0'` `'0.0'` |
-| Metering | `getMeteringMode` / `setMeteringMode` | `'Multi'` `'Spot'` |
-| Photo / video | `getPhotoVideoMode` / `setPhotoVideoMode` | `'photo'` `'video'` |
-| Drive mode | `getDriveMode` / `setDriveMode` | `'Single'` `'Continuous high'` |
-| White balance | `getWhiteBalance` / `setWhiteBalance` | `'Daylight'` `'Shade'` |
-| Colour temperature | `getColorTemperature` / `setColorTemperature` | `5600` (Kelvin, a number) |
-| Look | `getPictureStyle` / `setPictureStyle` | `'Standard'` `'Portrait'` |
-| Picture profile | `getPictureProfile` / `setPictureProfile` | `'PP8'` |
-| Focus mode | `getFocusMode` / `setFocusMode` | `'AF-S'` `'AF-C'` `'MF'` |
-| Focus area | `getFocusArea` / `setFocusArea` | `'Wide'` `'Zone'` `'Spot M'` |
-| Subject detection | `getSubjectDetection` / `setSubjectDetection` | `'On'` `'Off'` |
-| Continuous AF | `getContinuousAutofocus` / `setContinuousAutofocus` | `'On'` `'Off'` |
-| Detection subject | `getDetectionSubject` / `setDetectionSubject` | `'People'` `'Animals'` |
-| Eye selection | `getEyeSelection` / `setEyeSelection` | `'Auto'` `'Left'` |
-| Photo format | `getPhotoFormat` / `setPhotoFormat` | `'RAW'` `'RAW+JPEG'` `'HEIF'` |
-| Photo size | `getPhotoSize` / `setPhotoSize` | `'Large'` |
-| Aspect ratio | `getAspectRatio` / `setAspectRatio` | `'3:2'` `'16:9'` |
-| JPEG quality | `getJpegQuality` / `setJpegQuality` | `'Fine'` |
-| RAW compression | `getRawCompression` / `setRawCompression` | `'Lossless'` |
-| Flash | `getFlashMode` / `setFlashMode` | `'Off'` `'Fill'` |
-| Video format | `getVideoFormat` / `setVideoFormat` | `'XAVC S'` `'H.265'` |
-| Video quality | `getVideoQuality` / `setVideoQuality` | resolution and bit rate |
-| Frame rate | `getFrameRate` / `setFrameRate` | `'24p'` `'60p'` |
-| Audio recording | `getAudioRecording` / `setAudioRecording` | `'On'` `'Off'` |
-| Digital zoom | `getDigitalZoom` / `setDigitalZoom` | `'Off'` `'Clear Image Zoom'` |
-| Live-view quality | `getLiveViewQuality` / `setLiveViewQuality` | `'High'` `'Low'` |
+<Expandable title="CameraCapabilities fields">
 
-`getCapabilities().controls.<setting>.allowedValues` lists what this camera offers now.
+<ResponseField name="observedAt" type="number">
+
+When the camera was read, in milliseconds since the Unix epoch (`Date.now()`).
+
+</ResponseField>
+
+<ResponseField name="controls" type="Partial<Record<CameraControlId, CameraControlState>>">
+
+Every setting the camera has now, by id. It is what the camera reports at this moment, not a promise for the model: a mode, lens or card change can add or remove one.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid), [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate).
+
+</ResponseField>
+
+<ResponseField name="advertisedOperations" type="number[] | null">
+
+The PTP operation codes the camera lists in its DeviceInfo, or `null` when it gives none. A listed code does not prove the operation works: `operations` says what does.
+
+</ResponseField>
+
+<ResponseField name="lens?" type="CameraLens">
+
+The attached lens, from the same observation as `controls`; absent when the camera reports neither field.
+
+See [`CameraLens`](/slate/reference/types-capabilities#cameralens).
+
+</ResponseField>
+
+<ResponseField name="operations?" type="Partial<Record<CameraOperationName, OperationAvailability>>">
+
+Whether each public operation is possible right now, with the reason when it is not. Camera fills this from its driver's capability groups; an operation absent here has no availability report yet, and a call still answers [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror) when it cannot run.
+
+See [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability).
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`GetDevicePropDesc`](/slate/ptp-reference/operation-definitions#getdevicepropdesc-0x1014) (`0x1014`) · **Nikon** [`GetDevicePropDescEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getdevicepropdescex-0x943a) (`0x943a`) · **Sony** [`SDIO_GetAllExtDevicePropInfo`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getallextdevicepropinfo-0x9209) (`0x9209`).
+
+Also called *get settings*, *list settings*, *get controls*, *list controls*, *list properties*, *supported operations*, *controls*.
+
+</Accordion>
+
+### setControl
+
+MCP `camera_set_control` · CLI `darkgrade camera set-control` · [Connection: Set any setting](/functionality/connection#set-any-setting)
+
+```typescript
+setControl<Id extends CameraControlId>(
+    id: Id,
+    value: CameraControlInputs[Id],
+    context?: ExposureContext,
+): Promise<CameraControlState>
+```
+
+Sets any setting by id, after a fresh read of what the camera offers, and resolves to the value read back. Shutter speed also accepts a duration or angle; cross-unit conversion requires the frame rate in `context`.
+
+**Parameters**
+
+<ParamField path="id" type="CameraControlId" required>
+
+A setting id, as [getCapabilities](/slate/getting_started/camera#getcapabilities) lists them.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ParamField>
+
+<ParamField path="value" type="CameraControlInputs[Id]" required>
+
+One of the setting's allowed values.
+
+See [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs).
+
+</ParamField>
+
+<ParamField path="context" type="ExposureContext">
+
+The actual frame rate, needed only to convert between a shutter angle and a duration.
+
+See [`ExposureContext`](/slate/reference/types-setting-values#exposurecontext).
+
+<Expandable title="ExposureContext fields" defaultOpen>
+
+<ParamField path="framesPerSecond" type="number" required>
+
+Actual capture rate, including fractional rates such as 24000/1001. Never inferred from a label.
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** [`Promise<CameraControlState>`](/slate/reference/types-capabilities#cameracontrolstate)
+
+<Expandable title="CameraControlState fields">
+
+<ResponseField name="id" type="CameraControlId">
+
+The setting's id.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ResponseField>
+
+<ResponseField name="label" type="string">
+
+Its name for a person, such as `Shutter speed`.
+
+</ResponseField>
+
+<ResponseField name="aliases" type="readonly string[]">
+
+Other words for it, for search.
+
+</ResponseField>
+
+<ResponseField name="source" type="{ name: string; code: number; protocol: 'ptp' | 'sony-sdk' }">
+
+The protocol property behind this setting on the connected camera, kept for diagnostics. Write by `id`, never by this.
+
+</ResponseField>
+
+<ResponseField name="value?" type="string">
+
+The current value in Slate's spelling. Absent when the control does not apply now (`enabled: false`, no choices, the raw reading in `unrecognized.value`): colour temperature under a white balance preset, Sony drive mode in movie mode.
+
+</ResponseField>
+
+<ResponseField name="allowedValues?" type="string[]">
+
+The values the camera offers now, in Slate's spelling. Only these can be written.
+
+</ResponseField>
+
+<ResponseField name="writable" type="boolean">
+
+Whether the camera accepts a write to it now.
+
+</ResponseField>
+
+<ResponseField name="enabled" type="boolean">
+
+Whether it applies in the camera's current mode.
+
+</ResponseField>
+
+<ResponseField name="range?" type="{ minimum: number; maximum: number; step: number }">
+
+For a numeric setting: the lowest and highest value and the step between them.
+
+</ResponseField>
+
+<ResponseField name="exposureTime?" type="ExposureTime">
+
+Shutter speed only: the value as a duration or an angle.
+
+See [`ExposureTime`](/slate/reference/types-setting-values#exposuretime).
+
+</ResponseField>
+
+<ResponseField name="unrecognized?" type="UnrecognizedValues">
+
+Raw values the camera reported that Slate has no name for.
+
+See [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues).
+
+</ResponseField>
+
+</Expandable>
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | The connected camera has no such setting in its current mode. Nothing was sent. |
+| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | The value is not one the camera offers now, or the camera refused the write. Nothing changed. |
+| [`CameraConfirmationError`](/slate/reference/errors#cameraconfirmationerror) | The camera acknowledged the write, but the value did not read back in time. |
+
+Any other failure is one of the [public errors](#errors).
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`SetDevicePropValue`](/slate/ptp-reference/operation-definitions#setdevicepropvalue-0x1016) (`0x1016`) · **Canon** `CanonSetDevicePropValue` · **Nikon** [`SetDevicePropValueEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#setdevicepropvalueex-0x943c) (`0x943c`) · **Sony** [`SDIO_SetExtDevicePropValue`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_setextdevicepropvalue-0x9205) (`0x9205`).
+
+Also called *set setting*, *set property*, *set value*.
+
+</Accordion>
+
+### Typed getters and setters
+
+Each setting has a getter and a setter named after its id. The getter reads the current value; the setter accepts only that setting's values, refuses one the camera does not offer before sending anything, and resolves to the value read back. Both are `setControl` and `getCapabilities()` underneath, and each is an MCP tool and a CLI command of the same name.
+
+```typescript
+const speed = await camera.setShutterSpeed('1/250') // read back
+const iso = await camera.getIso() // 'ISO 800'
+```
+
+The [settings reference](/slate/reference/settings) has every value each one takes.
+
+<Accordion title="Every typed getter and setter (33 settings)">
+
+| Setting | Getter and setter |
+| --- | --- |
+| [Shutter speed](/slate/reference/settings-exposure#shutter-speed) | [`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed) [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed) |
+| [ISO](/slate/reference/settings-exposure#iso) | [`getIso`](/slate/reference/settings-exposure#getiso) [`setIso`](/slate/reference/settings-exposure#setiso) |
+| [Aperture](/slate/reference/settings-exposure#aperture) | [`getAperture`](/slate/reference/settings-exposure#getaperture) [`setAperture`](/slate/reference/settings-exposure#setaperture) |
+| [Exposure mode](/slate/reference/settings-exposure#exposure-mode) | [`getExposureMode`](/slate/reference/settings-exposure#getexposuremode) [`setExposureMode`](/slate/reference/settings-exposure#setexposuremode) |
+| [Exposure compensation](/slate/reference/settings-exposure#exposure-compensation) | [`getExposureCompensation`](/slate/reference/settings-exposure#getexposurecompensation) [`setExposureCompensation`](/slate/reference/settings-exposure#setexposurecompensation) |
+| [Metering](/slate/reference/settings-exposure#metering) | [`getMeteringMode`](/slate/reference/settings-exposure#getmeteringmode) [`setMeteringMode`](/slate/reference/settings-exposure#setmeteringmode) |
+| [Photo / video](/slate/reference/settings-video#photo--video) | [`getPhotoVideoMode`](/slate/reference/settings-video#getphotovideomode) [`setPhotoVideoMode`](/slate/reference/settings-video#setphotovideomode) |
+| [Audio level](/slate/reference/settings-video#audio-level) | [`getAudioLevel`](/slate/reference/settings-video#getaudiolevel) [`setAudioLevel`](/slate/reference/settings-video#setaudiolevel) |
+| [Video format](/slate/reference/settings-video#video-format) | [`getVideoFormat`](/slate/reference/settings-video#getvideoformat) [`setVideoFormat`](/slate/reference/settings-video#setvideoformat) |
+| [Video quality](/slate/reference/settings-video#video-quality) | [`getVideoQuality`](/slate/reference/settings-video#getvideoquality) [`setVideoQuality`](/slate/reference/settings-video#setvideoquality) |
+| [Frame rate](/slate/reference/settings-video#frame-rate) | [`getFrameRate`](/slate/reference/settings-video#getframerate) [`setFrameRate`](/slate/reference/settings-video#setframerate) |
+| [Audio recording](/slate/reference/settings-video#audio-recording) | [`getAudioRecording`](/slate/reference/settings-video#getaudiorecording) [`setAudioRecording`](/slate/reference/settings-video#setaudiorecording) |
+| [Drive mode](/slate/reference/settings-photos#drive-mode) | [`getDriveMode`](/slate/reference/settings-photos#getdrivemode) [`setDriveMode`](/slate/reference/settings-photos#setdrivemode) |
+| [Photo format](/slate/reference/settings-photos#photo-format) | [`getPhotoFormat`](/slate/reference/settings-photos#getphotoformat) [`setPhotoFormat`](/slate/reference/settings-photos#setphotoformat) |
+| [Photo size](/slate/reference/settings-photos#photo-size) | [`getPhotoSize`](/slate/reference/settings-photos#getphotosize) [`setPhotoSize`](/slate/reference/settings-photos#setphotosize) |
+| [Aspect ratio](/slate/reference/settings-photos#aspect-ratio) | [`getAspectRatio`](/slate/reference/settings-photos#getaspectratio) [`setAspectRatio`](/slate/reference/settings-photos#setaspectratio) |
+| [JPEG quality](/slate/reference/settings-photos#jpeg-quality) | [`getJpegQuality`](/slate/reference/settings-photos#getjpegquality) [`setJpegQuality`](/slate/reference/settings-photos#setjpegquality) |
+| [RAW compression](/slate/reference/settings-photos#raw-compression) | [`getRawCompression`](/slate/reference/settings-photos#getrawcompression) [`setRawCompression`](/slate/reference/settings-photos#setrawcompression) |
+| [Flash](/slate/reference/settings-photos#flash) | [`getFlashMode`](/slate/reference/settings-photos#getflashmode) [`setFlashMode`](/slate/reference/settings-photos#setflashmode) |
+| [Shutter type](/slate/reference/settings-photos#shutter-type) | [`getShutterType`](/slate/reference/settings-photos#getshuttertype) [`setShutterType`](/slate/reference/settings-photos#setshuttertype) |
+| [White balance](/slate/reference/settings-color#white-balance) | [`getWhiteBalance`](/slate/reference/settings-color#getwhitebalance) [`setWhiteBalance`](/slate/reference/settings-color#setwhitebalance) |
+| [Colour temperature](/slate/reference/settings-color#colour-temperature) | [`getColorTemperature`](/slate/reference/settings-color#getcolortemperature) [`setColorTemperature`](/slate/reference/settings-color#setcolortemperature) |
+| [Look](/slate/reference/settings-color#look) | [`getPictureStyle`](/slate/reference/settings-color#getpicturestyle) [`setPictureStyle`](/slate/reference/settings-color#setpicturestyle) |
+| [Picture profile](/slate/reference/settings-color#picture-profile) | [`getPictureProfile`](/slate/reference/settings-color#getpictureprofile) [`setPictureProfile`](/slate/reference/settings-color#setpictureprofile) |
+| [Focus mode](/slate/reference/settings-focus#focus-mode) | [`getFocusMode`](/slate/reference/settings-focus#getfocusmode) [`setFocusMode`](/slate/reference/settings-focus#setfocusmode) |
+| [Focus area](/slate/reference/settings-focus#focus-area) | [`getFocusArea`](/slate/reference/settings-focus#getfocusarea) [`setFocusArea`](/slate/reference/settings-focus#setfocusarea) |
+| [Subject detection](/slate/reference/settings-focus#subject-detection) | [`getSubjectDetection`](/slate/reference/settings-focus#getsubjectdetection) [`setSubjectDetection`](/slate/reference/settings-focus#setsubjectdetection) |
+| [Detection subject](/slate/reference/settings-focus#detection-subject) | [`getDetectionSubject`](/slate/reference/settings-focus#getdetectionsubject) [`setDetectionSubject`](/slate/reference/settings-focus#setdetectionsubject) |
+| [Eye selection](/slate/reference/settings-focus#eye-selection) | [`getEyeSelection`](/slate/reference/settings-focus#geteyeselection) [`setEyeSelection`](/slate/reference/settings-focus#seteyeselection) |
+| [Continuous AF](/slate/reference/settings-focus#continuous-af) | [`getContinuousAutofocus`](/slate/reference/settings-focus#getcontinuousautofocus) [`setContinuousAutofocus`](/slate/reference/settings-focus#setcontinuousautofocus) |
+| [Image stabilisation](/slate/reference/settings-zoom#image-stabilisation) | [`getImageStabilization`](/slate/reference/settings-zoom#getimagestabilization) [`setImageStabilization`](/slate/reference/settings-zoom#setimagestabilization) |
+| [Digital zoom](/slate/reference/settings-zoom#digital-zoom) | [`getDigitalZoom`](/slate/reference/settings-zoom#getdigitalzoom) [`setDigitalZoom`](/slate/reference/settings-zoom#setdigitalzoom) |
+| [Live-view quality](/slate/reference/settings-live-view#live-view-quality) | [`getLiveViewQuality`](/slate/reference/settings-live-view#getliveviewquality) [`setLiveViewQuality`](/slate/reference/settings-live-view#setliveviewquality) |
+
+</Accordion>
 
 ## Focus
 
+Focus once, focus on a point of the picture, or move manual focus a step. Only `'acquired'` means the camera confirmed focus.
+
+### autofocus
+
+MCP `camera_autofocus` · CLI `darkgrade camera autofocus` · [Focus: Autofocus](/functionality/focus#autofocus)
+
 ```typescript
-autofocus(): Promise<'acquired' | 'not-acquired' | 'unknown'>
-setFocusPoint(x: number, y: number, options?: { autofocus?: boolean }): Promise<void>
-resetFocusPoint(): Promise<void>
-nudgeFocus(direction: 'near' | 'far', size: 'small' | 'medium' | 'large'): Promise<{ atLimit: boolean }>
+autofocus(): Promise<FocusResult>
 ```
 
-Only `'acquired'` means the camera confirmed focus. `setFocusPoint` takes 0–1 from the top-left and focuses there unless `autofocus: false`; `resetFocusPoint()` or `disconnect()` puts back what it changed. `nudgeFocus` moves manual focus a step, and `atLimit` says the lens reached the end of its travel.
+Focuses once with the camera's own focus area and says whether the camera confirmed focus: `acquired`, `not-acquired`, or `unknown` when the camera reports nothing either way (Canon's timed hold, Sony in movie mode).
+
+**Returns** [`Promise<FocusResult>`](/slate/reference/types-results#focusresult)
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Canon** [`CanonDoAutofocus`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canondoautofocus-0x9154) (`0x9154`) · **Nikon** [`AfDrive`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afdrive-0x90c1) (`0x90c1`) · **Sony** [`ShutterHalfReleaseButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterhalfreleasebutton-0xd2c1) (`0xd2c1`).
+
+Also called *focus*, *focus once*, *half press*, *half-press shutter*, *AF on*, *S1*.
+
+</Accordion>
+
+### setFocusPoint
+
+MCP `camera_set_focus_point` · CLI `darkgrade camera set-focus-point` · [Focus: Focus on a point](/functionality/focus#focus-on-a-point)
+
+```typescript
+setFocusPoint(
+    x: number,
+    y: number,
+    options?: { autofocus?: boolean },
+): Promise<void>
+```
+
+Focuses on a point in the picture, 0–1 from the top-left. Where the focus area has no position (Sony Wide, Zone, Center, Canon Wide, Nikon Auto Area), Slate switches to a spot or single point; on Sony it also pauses subject detection so eye tracking does not pull focus back to a face. [`resetFocusPoint`](/slate/getting_started/camera#resetfocuspoint) and [`disconnect`](/slate/getting_started/camera#disconnect) put both back, also from a later Camera on the same body. An area chosen with a setter or on the camera since the point stays. [`autofocus: false`](/slate/getting_started/camera#autofocus) only moves the point.
+
+**Parameters**
+
+<ParamField path="x" type="number" required>
+
+0 (left) to 1 (right).
+
+</ParamField>
+
+<ParamField path="y" type="number" required>
+
+0 (top) to 1 (bottom).
+
+</ParamField>
+
+<ParamField path="options" type="{ autofocus?: boolean }">
+
+Whether to focus after moving the point.
+
+<Expandable title="options fields" defaultOpen>
+
+<ParamField path="autofocus" type="boolean" default="true">
+
+Focus once at the point after moving it. `false` only moves the point.
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** `Promise<void>`
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Canon** [`CanonTouchFramePoint`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canontouchframepoint-0x915b) (`0x915b`) · **Nikon** [`ChangeAfArea`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changeafarea-0x9205) (`0x9205`).
+
+Also called *focus position*, *tap to focus*, *touch focus*, *touch AF*, *move focus point*.
+
+</Accordion>
+
+### resetFocusPoint
+
+MCP `camera_reset_focus_point` · CLI `darkgrade camera reset-focus-point` · [Focus: Reset the focus point](/functionality/focus#reset-the-focus-point)
+
+```typescript
+resetFocusPoint(): Promise<void>
+```
+
+Back to the centre and the focus area and subject detection from before. Never refused because of state.
+
+**Returns** `Promise<void>`
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+Also called *centre focus point*, *center focus point*, *clear focus point*.
+
+</Accordion>
+
+### nudgeFocus
+
+MCP `camera_nudge_focus` · CLI `darkgrade camera nudge-focus` · [Focus: Nudge manual focus](/functionality/focus#nudge-manual-focus)
+
+```typescript
+nudgeFocus(
+    direction: FocusDirection,
+    size: FocusStepSize,
+): Promise<FocusNudge>
+```
+
+Moves manual focus a small, medium or large step nearer or farther. Resolves with `atLimit` true when the lens reached the end of its travel that way (a completed nudge, not an error).
+
+**Parameters**
+
+<ParamField path="direction" type="FocusDirection" required>
+
+`near` moves focus towards the camera, `far` away from it.
+
+See [`FocusDirection`](/slate/reference/types-options#focusdirection).
+
+</ParamField>
+
+<ParamField path="size" type="FocusStepSize" required>
+
+How big a step to take.
+
+See [`FocusStepSize`](/slate/reference/types-options#focusstepsize).
+
+</ParamField>
+
+**Returns** [`Promise<FocusNudge>`](/slate/reference/types-results#focusnudge)
+
+<Expandable title="FocusNudge fields">
+
+<ResponseField name="atLimit" type="boolean">
+
+The lens stopped at the end of its focus travel that way: it moved less than the step, or not at all when it was already there. Another nudge the same way will not move it.
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Canon** `DriveLensEvf` · **Nikon** [`MfDrive`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#mfdrive-0x9204) (`0x9204`) · **Sony** `NearFar`.
+
+Also called *manual focus*, *focus near*, *focus far*, *focus by step*.
+
+</Accordion>
 
 ## Zoom
 
+These need a power-zoom lens. `getCapabilities().operations.zoomTo` says whether the lens on the camera has one.
+
+### zoomTo
+
+MCP `camera_zoom_to` · CLI `darkgrade camera zoom-to` · [Zoom and stabilisation: Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length)
+
 ```typescript
 zoomTo(focalLengthMillimetres: number): Promise<number>
-startZoom(direction: 'in' | 'out', options: { speed: 'slow' | 'medium' | 'fast' }): Promise<void>
+```
+
+Zooms to a focal length ("go to 35") and resolves to the focal length, in millimetres, where the lens landed, read back from the camera. Needs a power-zoom lens that reports its focal length. Asked for a focal length beyond the lens's range, it stops at the end; one the lens cannot be brought within a millimetre of fails with [CameraOutcomeUnknownError](/slate/reference/errors#cameraoutcomeunknownerror) naming where it is.
+
+**Parameters**
+
+<ParamField path="focalLengthMillimetres" type="number" required>
+
+The focal length to go to, such as 35.
+
+</ParamField>
+
+**Returns** `Promise<number>`
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) | The command was sent but its result could not be confirmed. |
+
+Any other failure is one of the [public errors](#errors).
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Sony** [`ZoomPosition`](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomposition-0xd214) (`0xd214`).
+
+Also called *go to focal length*, *set focal length*, *zoom position*, *set zoom*.
+
+</Accordion>
+
+### startZoom
+
+MCP `camera_start_zoom` · CLI `darkgrade camera start-zoom` · [Zoom and stabilisation: Start zooming](/functionality/zoom#start-zooming)
+
+```typescript
+startZoom(
+    direction: ZoomDirection,
+    options: ZoomOptions,
+): Promise<void>
+```
+
+Zooms until [stopZoom](/slate/getting_started/camera#stopzoom), like holding a zoom rocker, and returns once the camera accepted the command. Slate stops the zoom by itself after 10 seconds.
+
+**Parameters**
+
+<ParamField path="direction" type="ZoomDirection" required>
+
+`in` zooms towards the long end of the lens, `out` towards the wide end.
+
+See [`ZoomDirection`](/slate/reference/types-options#zoomdirection).
+
+</ParamField>
+
+<ParamField path="options" type="ZoomOptions" required>
+
+How fast to zoom.
+
+See [`ZoomOptions`](/slate/reference/types-options#zoomoptions).
+
+<Expandable title="ZoomOptions fields" defaultOpen>
+
+<ParamField path="speed" type="ZoomSpeed" required>
+
+How fast the lens zooms.
+
+See [`ZoomSpeed`](/slate/reference/types-options#zoomspeed).
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** `Promise<void>`
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+Also called *zoom in*, *zoom out*, *hold zoom rocker*, *power zoom*.
+
+</Accordion>
+
+### stopZoom
+
+MCP `camera_stop_zoom` · CLI `darkgrade camera stop-zoom` · [Zoom and stabilisation: Stop zooming](/functionality/zoom#stop-zooming)
+
+```typescript
 stopZoom(): Promise<void>
 ```
 
-`zoomTo` resolves to where the lens landed. `startZoom` zooms until `stopZoom` (or 10 seconds), like holding a zoom rocker. Needs a power-zoom lens.
+Stops zooming. Always allowed: it never waits behind another operation. It resolves once the lens has come to rest where the camera reads its focal length (Sony: up to 2.5 s, as the lens coasts on and its reading trails it), so the next [getCapabilities](/slate/getting_started/camera#getcapabilities) or [zoomTo](/slate/getting_started/camera#zoomto) starts from where it is. On a camera without zoom it is [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror), as getCapabilities says, and sends nothing.
+
+**Returns** `Promise<void>`
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. |
+
+Any other failure is one of the [public errors](#errors).
+
+<Accordion title="Protocol and other names">
+
+Also called *zoom stop*.
+
+</Accordion>
 
 ## Photos and live view
 
+One photo, confirmed by its new file, and the live picture as JPEG frames.
+
+Guide: [Analyse and set up a shot](/slate/guides/shot-setup)
+
+### takePhoto
+
+MCP `camera_take_photo` · CLI `darkgrade camera take-photo` · [Photos: Take a photo](/functionality/photos#take-a-photo)
+
 ```typescript
-takePhoto(options?: {
-    autofocus?: boolean
-    destination?: 'card' | 'computer' | 'computerOnly'
-    download?: boolean
-    rawCompression?: RawCompression
-    includeInfo?: boolean
-}): Promise<Photo>
-getLiveViewFrame(options?: { overlay?: boolean }): Promise<LiveViewFrame>
+takePhoto(
+    options?: TakePhotoOptions & { destination?: 'card' },
+): Promise<CardPhoto>
+takePhoto(
+    options: TakePhotoOptions & {
+        destination: 'computer' | 'computerOnly'
+    },
+): Promise<ComputerPhoto>
+takePhoto(options?: TakePhotoOptions): Promise<Photo>
 ```
 
-`takePhoto` resolves once the camera shows the new file. `'card'` and `'computer'` save to the card and return its `mediaId`, `name` and `sizeBytes`; `'computer'` also returns the bytes as `data`. `'computerOnly'` sends the photo to the computer without saving it to the card (Nikon bodies with InitiateCaptureRecInMedia, Sony), so it has `data` and no `mediaId`. Autofocus is on by default, and the shutter is never sent twice.
+Takes one photo and resolves only once the camera shows the new file: its media id, name and size, and for `destination: 'computer'` its bytes. Photo or video mode preparation happens inside and is undone afterwards, as is a `rawCompression` set for this photo. The shutter command is never resent: an unconfirmed release is [CameraOutcomeUnknownError](/slate/reference/errors#cameraoutcomeunknownerror), a release the camera refuses is [CameraRefusedError](/slate/reference/errors#camerarefusederror), and a camera that cannot take one now, or cannot do an option asked for ([`getCapabilities().operations.takePhoto.options`](/slate/getting_started/camera#getcapabilities) says which), is [CameraUnsupportedError](/slate/reference/errors#cameraunsupportederror) with nothing sent. It is refused while the camera reports a recording, so Stop never waits behind a photo's confirmation.
 
-The other options are for one photo only:
+**Parameters**
 
-| Option | What it does | Where |
-| --- | --- | --- |
-| `download: false` | No byte of the photo reaches the computer, not even the copy a Sony sends to name a new file; the card's own listing confirms it. Card only. | Every brand; Sony needs a card index (SDIE_ContentInfoListChanged) |
-| `rawCompression` | Sets the RAW compression (`'Lossless'`, `'High efficiency★'`, `'High efficiency'`) for this photo and puts the camera's own back afterwards | Nikon |
-| `includeInfo: true` | Also returns the camera's ObjectInfo for the photo as `info` (on Sony, of the copy it sends the computer) | Every brand, except Sony with `download: false` |
+<ParamField path="options" type="TakePhotoOptions">
 
-`getCapabilities().operations.takePhoto.options` says which of `withoutAutofocus`, `computerOnly`, `withoutDownload`, `rawCompression` and `includeInfo` this camera can do. An option it cannot do is `CameraUnsupportedError`, with nothing sent.
+What happens to this one photo. Every field is optional.
 
-`getLiveViewFrame` waits for the camera's next frame and returns a JPEG with the camera's focus frames (0–1 from the top-left). With `overlay`, it also returns the camera's on-screen display as a PNG, where supported.
+See [`TakePhotoOptions`](/slate/reference/types-options#takephotooptions).
+
+<Expandable title="TakePhotoOptions fields" defaultOpen>
+
+<ParamField path="autofocus" type="boolean" default="true">
+
+Focus before the shutter. False releases without waiting for focus.
+
+</ParamField>
+
+<ParamField path="destination" type="PhotoDestination" default="'card'">
+
+With 'computer' the photo is still saved to the card, and its bytes are returned. With 'computerOnly' the camera sends it to the computer and does not save it to the card, so it has no media id.
+
+See [`PhotoDestination`](/slate/reference/types-options#photodestination).
+
+</ParamField>
+
+<ParamField path="download" type="boolean" default="true">
+
+False keeps every byte of the photo on the camera, even the copy some cameras send the computer to name a new file (Sony); the card's own listing confirms it. Only with destination 'card'.
+
+</ParamField>
+
+<ParamField path="rawCompression" type="RawCompression">
+
+RAW compression for this photo only, put back afterwards, such as 'Lossless'.
+
+See [`RawCompression`](/slate/reference/types-setting-values#rawcompression).
+
+</ParamField>
+
+<ParamField path="includeInfo" type="boolean" default="false">
+
+Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo)) as `info`.
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** [`Promise<Photo>`](/slate/reference/types-results#photo)
+
+<Expandable title="CardPhoto fields">
+
+<ResponseField name="destination" type="'card'">
+
+Where the photo went.
+
+</ResponseField>
+
+<ResponseField name="mediaId?" type="string">
+
+The card file's media id, the same id [`listMedia()`](/slate/getting_started/camera#listmedia) gives it, for [`getMediaPreview()`](/slate/getting_started/camera#getmediapreview) and [`downloadMedia()`](/slate/getting_started/camera#downloadmedia). Absent only when the camera offers no card listing over this connection (`listMedia` is unsupported), so no id can name the file.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name the camera gave the photo, such as `DSC01234.JPG`.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes" type="number">
+
+The size of the card file, as [`listMedia()`](/slate/getting_started/camera#listmedia) reports it.
+
+</ResponseField>
+
+<ResponseField name="info?" type="ObjectInfo">
+
+With `includeInfo`: the [ObjectInfo](/slate/reference/types-workflow#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
+
+See [`ObjectInfo`](/slate/reference/types-workflow#objectinfo).
+
+</ResponseField>
+
+</Expandable>
+
+<Expandable title="ComputerPhoto fields">
+
+<ResponseField name="destination" type="'computer' | 'computerOnly'">
+
+Where the photo went.
+
+</ResponseField>
+
+<ResponseField name="data" type="Uint8Array">
+
+The photo's bytes.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name the camera gave the photo, such as `DSC01234.JPG`.
+
+</ResponseField>
+
+<ResponseField name="mediaId?" type="string">
+
+The card file's media id, the same id [`listMedia()`](/slate/getting_started/camera#listmedia) gives it, for [`getMediaPreview()`](/slate/getting_started/camera#getmediapreview) and [`downloadMedia()`](/slate/getting_started/camera#downloadmedia). Absent only when the camera offers no card listing over this connection (`listMedia` is unsupported), so no id can name the file.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes" type="number">
+
+The size of the card file, as [`listMedia()`](/slate/getting_started/camera#listmedia) reports it.
+
+</ResponseField>
+
+<ResponseField name="info?" type="ObjectInfo">
+
+With `includeInfo`: the [ObjectInfo](/slate/reference/types-workflow#objectinfo) the camera sent for the photo. On Sony it describes the copy the camera sends the computer, whose size can be smaller than the card file's `sizeBytes`.
+
+See [`ObjectInfo`](/slate/reference/types-workflow#objectinfo).
+
+</ResponseField>
+
+</Expandable>
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | The camera refused the release, the camera is recording (or its recording state could not be read), or an option is malformed: `download: false` with a destination other than `'card'`, a destination that is not one of the three. |
+| [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) | The command was sent but its result could not be confirmed. |
+| [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | This camera cannot do it right now; [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) says why. |
+
+Which options a camera can do depends on its brand:
+
+| Option | Where |
+| --- | --- |
+| `autofocus: false` | Canon, Nikon and Sony |
+| `destination: 'computerOnly'` | Nikon bodies with InitiateCaptureRecInMedia, and Sony |
+| `download: false` | Every brand; Sony needs a card index (SDIE_ContentInfoListChanged) |
+| `rawCompression` | Nikon |
+| `includeInfo: true` | Every brand, except Sony with `download: false` |
+
+`getCapabilities().operations.takePhoto.options` says which of `withoutAutofocus`, `computerOnly`, `withoutDownload`, `rawCompression` and `includeInfo` the connected camera can do. An option it cannot do is CameraUnsupportedError, with nothing sent.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`InitiateCapture`](/slate/ptp-reference/operation-definitions#initiatecapture-0x100e) (`0x100e`) · **Canon** [`CanonRemoteReleaseOn`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremotereleaseon-0x9128) (`0x9128`), [`CanonRemoteReleaseOff`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremotereleaseoff-0x9129) (`0x9129`), [`CanonRemoteRelease`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canonremoterelease-0x910f) (`0x910f`) · **Nikon** [`InitiateCaptureRecInMedia`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinmedia-0x9207) (`0x9207`), [`InitiateCaptureRecInSdram`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinsdram-0x90c0) (`0x90c0`), [`AfCaptureSDRAM`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afcapturesdram-0x90cb) (`0x90cb`) · **Sony** [`ShutterReleaseButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterreleasebutton-0xd2c2) (`0xd2c2`), [`S1S2Button`](/slate/ptp-reference/vendors/sony/sony-property-definitions#s1s2button-0xd2e6) (`0xd2e6`).
+
+Also called *capture*, *capture photo*, *shoot*, *snap*, *release shutter*, *shutter*, *press shutter*, *S2*, *remote release*.
+
+</Accordion>
+
+### getLiveViewFrame
+
+MCP `camera_get_live_view_frame` · CLI `darkgrade camera get-live-view-frame` · [Live view: Read a live-view frame](/functionality/live-view#read-a-live-view-frame)
+
+```typescript
+getLiveViewFrame(
+    options?: LiveViewFrameOptions,
+): Promise<LiveViewFrame>
+```
+
+The current picture as a JPEG, with the camera's focus frames (0–1 from the top-left) and, with `overlay`, the camera's on-screen info as a PNG to lay over it. Waits for the camera's next frame first, so calling it in a loop never asks faster than the camera makes frames.
+
+**Parameters**
+
+<ParamField path="options" type="LiveViewFrameOptions">
+
+What to read besides the picture.
+
+See [`LiveViewFrameOptions`](/slate/reference/types-options#liveviewframeoptions).
+
+<Expandable title="LiveViewFrameOptions fields" defaultOpen>
+
+<ParamField path="overlay" type="boolean" default="false">
+
+Also read the camera's on-screen info.
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** [`Promise<LiveViewFrame>`](/slate/reference/types-results#liveviewframe)
+
+<Expandable title="LiveViewFrame fields">
+
+<ResponseField name="jpeg" type="Uint8Array">
+
+The current picture as a JPEG.
+
+</ResponseField>
+
+<ResponseField name="focusFrames" type="FocusFrame[]">
+
+The camera's focus frames in this picture.
+
+See [`FocusFrame`](/slate/reference/types-results#focusframe).
+
+</ResponseField>
+
+<ResponseField name="overlay?" type="LiveViewOverlay">
+
+Present when the overlay was requested.
+
+See [`LiveViewOverlay`](/slate/reference/types-results#liveviewoverlay).
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Canon** [`CanonGetViewfinderData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetviewfinderdata-0x9153) (`0x9153`), [`CanonInitiateViewfinder`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canoninitiateviewfinder-0x9151) (`0x9151`) · **Nikon** [`StartLiveView`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startliveview-0x9201) (`0x9201`), [`GetLiveViewImageEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimageex-0x9428) (`0x9428`), [`GetLiveViewImg`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getliveviewimg-0x9203) (`0x9203`).
+
+Also called *live view*, *live preview*, *get frame*, *preview frame*, *monitor feed*, *on-screen display*, *OSD*.
+
+</Accordion>
 
 ## Video
 
+`startRecording` resolves once the camera reports recording. `stopRecording` is always allowed and resolves to the finished clip.
+
+Guide: [Record a take on several cameras](/slate/guides/video-takes)
+
+### startRecording
+
+MCP `camera_start_recording` · CLI `darkgrade camera start-recording` · [Video: Start recording](/functionality/video#start-recording)
+
 ```typescript
 startRecording(): Promise<void>
-stopRecording(): Promise<Clip>
-getRecordingState(): Promise<'idle' | 'starting' | 'recording' | 'stopping' | 'unknown'>
 ```
 
-`startRecording` prepares video mode and the card, and resolves once the camera reports recording. `stopRecording` is always allowed: it waits for the finished clip, puts the camera back and resolves to the clip. `'unknown'` never counts as idle.
+Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording. Record is sent once and never repeated. Audio is recorded as [`setAudioRecording`](/slate/reference/settings-video#setaudiorecording) (or the camera's own menu) left it; startRecording never changes it.
+
+**Returns** `Promise<void>`
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Nikon** [`StartMovieRecord`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#startmovierecord-0x920a) (`0x920a`) · **Sony** [`MovieRecButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecbutton-0xd2c8) (`0xd2c8`).
+
+Also called *record*, *start video*, *start movie*, *roll*.
+
+</Accordion>
+
+### stopRecording
+
+MCP `camera_stop_recording` · CLI `darkgrade camera stop-recording` · [Video: Stop recording](/functionality/video#stop-recording)
+
+```typescript
+stopRecording(): Promise<Clip>
+```
+
+Stops, waits until a finished clip is on the card, puts the camera back, and resolves to the clip. Always allowed. Throws [CameraClipNotFoundError](/slate/reference/errors#cameraclipnotfounderror) when the camera stopped but no new clip appeared; called again after a failed restore, it retries only the restore.
+
+**Returns** [`Promise<Clip>`](/slate/reference/types-results#clip)
+
+<Expandable title="Clip fields">
+
+<ResponseField name="mediaId" type="string">
+
+The clip's media id: the one [`listMedia()`](/slate/getting_started/camera#listmedia) gives it, or its PTP object handle in decimal on a camera that names card files only by handle.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name on the card, such as `C0001.MP4`.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes?" type="number">
+
+Bytes on the card; absent when the camera reports a size it cannot state (over 4 GiB).
+
+</ResponseField>
+
+</Expandable>
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| [`CameraClipNotFoundError`](/slate/reference/errors#cameraclipnotfounderror) | The camera confirmed it stopped recording, but no new finished clip appeared on the card in time. |
+
+Any other failure is one of the [public errors](#errors).
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Nikon** [`EndMovieRecord`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#endmovierecord-0x920b) (`0x920b`) · **Sony** [`MovieRecButton`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecbutton-0xd2c8) (`0xd2c8`).
+
+Also called *stop video*, *stop movie*, *cut*.
+
+</Accordion>
+
+### getRecordingState
+
+MCP `camera_get_recording_state` · CLI `darkgrade camera get-recording-state` · [Video: Recording state](/functionality/video#recording-state)
+
+```typescript
+getRecordingState(): Promise<CameraRecordingState>
+```
+
+What the camera reports now: `idle`, `starting`, `recording`, `stopping` or `unknown`. Unknown never counts as idle.
+
+**Returns** [`Promise<CameraRecordingState>`](/slate/reference/types-capabilities#camerarecordingstate)
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Sony** [`MovieRecordingState`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingstate-0xd21d) (`0xd21d`).
+
+Also called *is recording*, *recording status*.
+
+</Accordion>
 
 ## Files on the card
 
-```typescript
-getCardStatus(): Promise<CardStatus[]>      // free space, photos and recording time left, per slot
-listMedia(): Promise<MediaItem[]>           // newest first
-getMediaPreview(id: string, size?: 'thumbnail' | 'preview'): Promise<Uint8Array>
-downloadMedia(id: string, options?: { onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<Uint8Array>
-```
-
 Media ids survive a reconnect. Nothing on the card is ever deleted or changed.
 
-The first `listMedia()` on a full card is slow: the camera describes each file separately. Nikon bodies don't offer a bulk file list in PTP mode, and a Z6 III answers in about 45 ms per file, so 945 files take about 42 seconds. An R6 Mark III took 31 seconds for 775 files, and a second `listMedia()` in the same connection took no time.
+### getCardStatus
+
+MCP `camera_get_card_status` · CLI `darkgrade camera get-card-status` · [Card and files: Card space](/functionality/media#card-space)
+
+```typescript
+getCardStatus(): Promise<CardStatus[]>
+```
+
+Per card slot: free space, photos left and recording time left, as the camera reports them now.
+
+**Returns** [`Promise<CardStatus[]>`](/slate/reference/types-results#cardstatus)
+
+<Expandable title="CardStatus fields">
+
+<ResponseField name="slot" type="number">
+
+1 for the first slot.
+
+</ResponseField>
+
+<ResponseField name="state" type="'ready' | 'absent' | 'error' | 'unknown'">
+
+`ready`: a card is in and readable. `unknown`: the camera did not say.
+
+</ResponseField>
+
+<ResponseField name="writable?" type="boolean">
+
+Whether the camera says it can record to this card; absent when it does not say.
+
+</ResponseField>
+
+<ResponseField name="capacityBytes?" type="number">
+
+The card's size.
+
+</ResponseField>
+
+<ResponseField name="freeBytes?" type="number">
+
+The space left on it.
+
+</ResponseField>
+
+<ResponseField name="photosRemaining?" type="number">
+
+The photos that still fit, as the camera counts them at its current settings.
+
+</ResponseField>
+
+<ResponseField name="recordingSecondsRemaining?" type="number">
+
+The recording time left, as the camera counts it at its current settings.
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`GetStorageIDs`](/slate/ptp-reference/operation-definitions#getstorageids-0x1004) (`0x1004`), [`GetStorageInfo`](/slate/ptp-reference/operation-definitions#getstorageinfo-0x1005) (`0x1005`).
+
+Also called *card info*, *free space*, *photos remaining*, *recording time left*, *storage info*.
+
+</Accordion>
+
+### listMedia
+
+MCP `camera_list_media` · CLI `darkgrade camera list-media` · [Card and files: List photos and clips](/functionality/media#list-photos-and-clips)
+
+```typescript
+listMedia(): Promise<MediaItem[]>
+```
+
+Photos and clips on the card, newest first, with ids that survive a reconnect.
+
+**Returns** [`Promise<MediaItem[]>`](/slate/reference/types-results#mediaitem)
+
+<Expandable title="MediaItem fields">
+
+<ResponseField name="id" type="string">
+
+Opaque; survives a reconnect while the file stays on the card.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+The file name on the card, such as `DSC01234.ARW`.
+
+</ResponseField>
+
+<ResponseField name="kind" type="'photo' | 'clip' | 'other'">
+
+Whether the file is a photo, a clip or something else.
+
+</ResponseField>
+
+<ResponseField name="slot" type="number">
+
+The card slot it is on; 1 for the first.
+
+</ResponseField>
+
+<ResponseField name="sizeBytes?" type="number">
+
+Bytes on the card, when the camera reports the size.
+
+</ResponseField>
+
+<ResponseField name="capturedAt?" type="string">
+
+The camera's local wall time, ISO 8601 without an offset (`2026-11-24T14:05:09`).
+
+</ResponseField>
+
+<ResponseField name="widthPixels?" type="number">
+
+The width of the picture, when the camera reports it.
+
+</ResponseField>
+
+<ResponseField name="heightPixels?" type="number">
+
+The height of the picture, when the camera reports it.
+
+</ResponseField>
+
+<ResponseField name="previews" type="readonly MediaPreviewSize[]">
+
+The preview sizes [`getMediaPreview`](/slate/getting_started/camera#getmediapreview) can return for this file.
+
+See [`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize).
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+The first `listMedia()` on a full card can take a while: over standard PTP the camera describes each file in a transaction of its own. Later calls in the same session read only the files that are new.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`GetObjectHandles`](/slate/ptp-reference/operation-definitions#getobjecthandles-0x1007) (`0x1007`) · **Sony** [`SDIO_GetContentInfoList`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontentinfolist-0x923c) (`0x923c`).
+
+Also called *list photos*, *list clips*, *gallery*, *card index*, *browse card*.
+
+</Accordion>
+
+### getMediaPreview
+
+MCP `camera_get_media_preview` · CLI `darkgrade camera get-media-preview` · [Card and files: Preview a file](/functionality/media#preview-a-file)
+
+```typescript
+getMediaPreview(
+    id: string,
+    size?: MediaPreviewSize,
+): Promise<Uint8Array>
+```
+
+A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers for it.
+
+**Parameters**
+
+<ParamField path="id" type="string" required>
+
+A media id from [listMedia](/slate/getting_started/camera#listmedia).
+
+</ParamField>
+
+<ParamField path="size" type="MediaPreviewSize" default="'thumbnail'">
+
+`thumbnail` is the small one every file has; `item.previews` lists the sizes this file offers.
+
+See [`MediaPreviewSize`](/slate/reference/types-options#mediapreviewsize).
+
+</ParamField>
+
+**Returns** `Promise<Uint8Array>`
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | `size` is not `thumbnail` or `preview`. |
+
+Any other failure is one of the [public errors](#errors).
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`GetThumb`](/slate/ptp-reference/operation-definitions#getthumb-0x100a) (`0x100a`) · **Sony** [`SDIO_GetContentCompressedData`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontentcompresseddata-0x923e) (`0x923e`).
+
+Also called *thumbnail*, *get thumbnail*, *media thumbnail*, *preview photo*.
+
+</Accordion>
+
+### downloadMedia
+
+MCP `camera_download_media` · CLI `darkgrade camera download-media` · [Card and files: Download a file](/functionality/media#download-a-file)
+
+```typescript
+downloadMedia(
+    id: string,
+    options?: MediaDownloadOptions,
+): Promise<Uint8Array>
+```
+
+Copies a file off the card, with progress and cancel. Never deletes or changes the card.
+
+**Parameters**
+
+<ParamField path="id" type="string" required>
+
+A media id from [listMedia](/slate/getting_started/camera#listmedia).
+
+</ParamField>
+
+<ParamField path="options" type="MediaDownloadOptions">
+
+Progress and cancel.
+
+See [`MediaDownloadOptions`](/slate/reference/types-options#mediadownloadoptions).
+
+<Expandable title="MediaDownloadOptions fields" defaultOpen>
+
+<ParamField path="onProgress" type="(receivedBytes: number, totalBytes: number) => void">
+
+Called after each chunk with the bytes received so far.
+
+</ParamField>
+
+<ParamField path="signal" type="AbortSignal">
+
+Cancels between chunks; the download rejects with the signal's reason.
+
+</ParamField>
+
+</Expandable>
+
+</ParamField>
+
+**Returns** `Promise<Uint8Array>`
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **PTP** [`GetObject`](/slate/ptp-reference/operation-definitions#getobject-0x1009) (`0x1009`), [`GetPartialObject`](/slate/ptp-reference/operation-definitions#getpartialobject-0x101b) (`0x101b`) · **Nikon** [`GetPartialObjectEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getpartialobjectex-0x9431) (`0x9431`) · **Sony** [`SDIO_GetPartialLargeObject`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getpartiallargeobject-0x9211) (`0x9211`).
+
+Also called *download*, *get media*, *save to computer*.
+
+</Accordion>
 
 ## Battery and clock
 
+What powers the camera, and the camera's date and time.
+
+Guide: [Checks before a shoot](/slate/guides/preflight)
+
+### getBattery
+
+MCP `camera_get_battery` · CLI `darkgrade camera get-battery` · [Battery and clock: Battery](/functionality/power#battery)
+
 ```typescript
-getBattery(): Promise<Battery>              // level, minutes left, and battery, USB or DC power
-setClock(moment?: Date): Promise<void>      // now by default
+getBattery(): Promise<Battery>
 ```
+
+Level, minutes left, and whether the camera runs on battery, USB or DC power.
+
+**Returns** [`Promise<Battery>`](/slate/reference/types-results#battery)
+
+<Expandable title="Battery fields">
+
+<ResponseField name="percent?" type="number">
+
+0–100, when the camera reports a percentage.
+
+</ResponseField>
+
+<ResponseField name="level?" type="'empty' | 'low' | 'medium' | 'high' | 'full'">
+
+The camera's coarse level, when it reports one (Canon reports only this).
+
+</ResponseField>
+
+<ResponseField name="minutesRemaining?" type="number">
+
+The camera's own estimate for current conditions; never derived from the percentage.
+
+</ResponseField>
+
+<ResponseField name="powerSource" type="'battery' | 'usb' | 'dc' | 'poe' | 'unknown'">
+
+`unknown` unless the camera says; a USB cable or an outlet is not evidence.
+
+</ResponseField>
+
+<ResponseField name="batteryPresent?" type="boolean">
+
+Present only when the camera reports it.
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+Also called *battery level*, *power level*, *power source*, *charge*.
+
+</Accordion>
+
+### setClock
+
+MCP `camera_set_clock` · CLI `darkgrade camera set-clock` · [Battery and clock: Set the clock](/functionality/power#set-the-clock)
+
+```typescript
+setClock(moment?: Date): Promise<void>
+```
+
+Sets the camera's date and time (default: now) and resolves once the camera confirms it.
+
+**Parameters**
+
+<ParamField path="moment" type="Date" default="now">
+
+The date and time to set. Now when not given.
+
+</ParamField>
+
+**Returns** `Promise<void>`
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) | `moment` is not a valid `Date`. |
+
+Any other failure is one of the [public errors](#errors).
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Canon** `UTCTime` · **Sony** [`DateTimeSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#datetimesetting-0xd223) (`0xd223`).
+
+Also called *sync clock*, *set camera time*.
+
+</Accordion>
 
 ## Events
 
+Two named events say when to read again: read `getCapabilities()` after `settingsChanged` and `listMedia()` after `mediaAdded`. Events are Slate only; the CLI streams them with `darkgrade camera watch`.
+
+Guide: [Camera events](/slate/guides/events)
+
+### on
+
+CLI `darkgrade camera watch` · No MCP tool
+
 ```typescript
-on(event: 'settingsChanged' | 'mediaAdded', handler: () => void): void
-off(event: 'settingsChanged' | 'mediaAdded', handler?: () => void): void
+on(event: CameraEventName, handler: CameraEventHandler): void
 ```
 
-Read `getCapabilities()` or `listMedia()` when one fires. Events are library only; the CLI streams them with `darkgrade camera watch`.
+Called when a setting changes on the camera (`settingsChanged`) or a new photo or clip lands (`mediaAdded`).
+
+**Parameters**
+
+<ParamField path="event" type="CameraEventName" required>
+
+`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+
+See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
+
+</ParamField>
+
+<ParamField path="handler" type="CameraEventHandler" required>
+
+Called with no arguments each time the event fires.
+
+See [`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler).
+
+</ParamField>
+
+**Returns** `void`
+
+**Throws**
+
+| Error | When |
+| --- | --- |
+| `TypeError` | The event is not a name. Raw PTP events are subscribed through `protocolSession(camera).on`. |
+| [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) | Reserved for a driver without named events: every current driver delivers them. |
+
+<Accordion title="Protocol and other names">
+
+What Slate sends, by brand: **Nikon** [`GetEvent`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#getevent-0x90c7) (`0x90c7`), [`GetEventEx`](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#geteventex-0x941c) (`0x941c`) · **Canon** [`CanonGetEventData`](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongeteventdata-0x9116) (`0x9116`).
+
+Also called *listen*, *add listener*, *events*, *event stream*.
+
+</Accordion>
+
+### off
+
+No MCP tool
+
+```typescript
+off(event: CameraEventName, handler?: CameraEventHandler): void
+```
+
+Stops `handler`, or every handler of the event when none is given.
+
+**Parameters**
+
+<ParamField path="event" type="CameraEventName" required>
+
+`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+
+See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
+
+</ParamField>
+
+<ParamField path="handler" type="CameraEventHandler">
+
+The handler to stop. Without it, every handler of the event stops.
+
+See [`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler).
+
+</ParamField>
+
+**Returns** `void`
+
+**Throws** nothing: stopping a handler that is not there does nothing.
+
+<Accordion title="Protocol and other names">
+
+Also called *unsubscribe*, *remove listener*, *stop listening*.
+
+</Accordion>
 
 ## Telemetry
 
-With telemetry on, each `Camera` call is recorded as one `call` entry with a `callId`, and the protocol commands it sent carry the same `callId`, so a failed call can be read with the exact exchange behind it. `darkgrade telemetry status` and `darkgrade telemetry opt-out` control it; the [privacy policy](https://darkgrade.com/privacy) says what is collected.
+With telemetry on, each `Camera` call is recorded as one `call` entry with a `callId`, and the protocol commands it sent carry the same `callId`, so a failed call can be read with the exact exchange behind it. `darkgrade telemetry status` shows whether it is on, and `darkgrade telemetry opt-out` turns it off.
+
+Guide: [Telemetry](/slate/guides/telemetry)
 
 ## Protocol access
 
-Raw PTP commands, property reads and writes, registries and vendor drivers live outside `Camera`, on `protocolSession(camera)` from the unsupported `@darkgrade/slate/protocol` entry. They share the camera's session but aren't confirmed the way `Camera` operations are.
+Raw PTP commands, property reads and writes, registries and vendor drivers live outside `Camera`, on `protocolSession(camera)` from the unsupported [`@darkgrade/slate/protocol`](/slate/reference/entry-points#darkgradeslateprotocol) entry. They share the camera's session but are not confirmed the way `Camera` operations are. The [PTP reference](/slate/ptp-reference) lists every operation, property and event by brand.
+
+Guides: [Raw protocol access](/slate/guides/protocol) · [Host cameras for other processes](/slate/guides/runtime)
 
 ```typescript
-import { genericOperationRegistry, protocolSession } from '@darkgrade/slate/protocol'
+import {
+    genericOperationRegistry,
+    protocolSession,
+} from '@darkgrade/slate/protocol'
 
 const session = protocolSession(camera)
-const reply = await session.send(genericOperationRegistry.GetDeviceInfo, {})
+const { GetDeviceInfo } = genericOperationRegistry
+const reply = await session.send(GetDeviceInfo, {})
 console.log(session.vendorId, reply.data)
 ```
+

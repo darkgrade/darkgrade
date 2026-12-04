@@ -1,10 +1,25 @@
 ---
-title: "Canon Responses"
+title: "Canon EOS PTP response codes"
+seoTitle: "Canon EOS PTP response codes"
+sidebarTitle: "Canon"
+description: "The one Canon PTP response code and what it means: ObjectNotReady 0xa102. The requested object or live-view frame is not ready yet; read it again shortly."
+eyebrow: "For developers"
 ---
+
+The 1 response code Canon cameras add to the [standard ones](/slate/ptp-reference/response-definitions). A [response code](/slate/ptp-reference#responses) ends every operation and says how it went.
+
+[`Camera`](/slate/getting_started/camera#errors) methods read these for you and throw one of Slate's errors when the camera refuses. [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) returns the code as `reply.code`.
+
+**Other responses** [Standard PTP](/slate/ptp-reference/response-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-response-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-response-definitions)
+
+| Response | Description |
+| --- | --- |
+| [`ObjectNotReady`](#objectnotready-0xa102) | `0xa102` The requested object or live-view frame is not ready yet; read it again shortly. |
 
 ## ObjectNotReady (`0xa102`)
 
 The requested object or live-view frame is not ready yet; read it again shortly.
 
----
+**Same code, other vendors** Sony [PasswordLengthOverMax](/slate/ptp-reference/vendors/sony/sony-response-definitions#passwordlengthovermax-0xa102)
 
+**Also known as** [`PTP_RC_CANON_EOS_ObjectNotReady`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1200) in libgphoto2

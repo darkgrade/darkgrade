@@ -1,0 +1,110 @@
+---
+title: "Troubleshooting Studio"
+sidebarTitle: "Troubleshooting"
+description: "Fix common problems in Darkgrade Studio: a camera that is not found, paused live view, a greyed-out setting or an unconfirmed shot."
+seoTitle: "Camera not found? Troubleshooting Darkgrade Studio"
+---
+
+Find what you see in Darkgrade Studio below. Most problems come down to one of three things: the camera's USB mode, another app holding the camera, or a setting the camera does not allow in its current mode.
+
+## Camera not found
+
+Your camera is not showing up or not detected: the picture area says **Plug in a camera** and the camera pill says **No camera**.
+
+<Steps>
+  <Step title="Check the camera">
+    Make sure it is switched on and awake. On a Sony camera, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models).
+  </Step>
+  <Step title="Check the cable">
+    Use a USB cable that carries data, not a charge-only cable, and plug it straight into the Mac where you can.
+  </Step>
+  <Step title="Quit other camera apps">
+    Only one app can control a camera over USB at a time. Quit anything else that talks to cameras, such as your camera maker's remote app or a [tethering](/overview/glossary#tethering) app.
+  </Step>
+  <Step title="Connect again">
+    Unplug the camera and plug it back in. Or click the camera pill and choose **Connect**.
+  </Step>
+  <Step title="Check that your camera is supported">
+    [Camera compatibility](/slate/getting_started/camera-compatibility) lists the 97 Sony, Canon and Nikon cameras Studio works with.
+  </Step>
+</Steps>
+
+## macOS takes the camera
+
+macOS starts its own camera service whenever a camera is plugged in, and that service claims the camera before other apps can. Studio stops it for as long as Studio is open, so you do not have to do anything.
+
+If Photos or Image Capture opens when you plug the camera in, quit it, then unplug the camera and plug it back in.
+
+Outside Studio, the same conflict shows up as a message that the USB device could not be claimed. [Error messages](/overview/errors#could-not-claim-the-usb-device) explains it for every product.
+
+## The camera pill says Reconnecting…
+
+Studio lost touch with the camera and is opening it again by itself. If the pill goes back to **No camera**, unplug the camera and plug it back in.
+
+## A notice says The camera didn't respond
+
+The camera refused or missed a request, and the notice gives the reason. Common ones:
+
+| Reason | Fix |
+| --- | --- |
+| The camera does not offer that value in its current mode | Change the mode first (the **Mode** menu under **Exposure**, or **Photo** / **Movie** under **Recording**). |
+| *The camera is reading its card. Try again when the transfer finishes.* | Wait for the preview or download to finish. |
+| The camera is busy | Wait a moment and try again. |
+| The camera could not focus | Give it something with contrast to focus on, or switch **Focus → Mode** to manual focus. |
+| *Stop and confirm the recording before disconnecting* | Click **Stop recording** first. |
+
+## A setting is greyed out or missing
+
+Studio shows what the camera reports, moment by moment.
+
+| You see | Why |
+| --- | --- |
+| A greyed-out setting | The camera does not let it change in its current mode, or offers no other value right now. For example, a camera in an automatic mode chooses the shutter speed itself. |
+| Video settings greyed out | The camera is recording. They come back when you stop. |
+| A setting that is not listed | Your camera does not have it, or does not report it over USB. [Settings by brand](/slate/getting_started/camera-compatibility#settings-by-brand) shows what each brand supports. |
+| **This camera doesn’t report its focus settings yet.** | Studio connected, but the camera gave it no focus settings to show. |
+| Everything greyed out, with **Live view paused while the card is read** | Studio is reading the card. The controls come back when it is done. |
+
+## Photo or Movie is greyed out
+
+The camera offers no switch from the mode it is in. Hover over the button for what to do: choose M, A, S or P on the camera, or switch between photo and movie on the camera itself.
+
+## Live view is paused
+
+| You see | Do this |
+| --- | --- |
+| **Live view paused** | Click **Resume live view**. Taking photos still works without it. |
+| **Live view paused while the card is read** | Wait. It resumes when Studio has finished listing, previewing or downloading the card's files. |
+
+## The zoom buttons are greyed out
+
+The camera cannot drive the zoom on this lens, or not in this mode. Hover over the buttons for the reason. Zooming from Studio needs a [power-zoom](/overview/glossary#power-zoom) lens. See [Zoom](/functionality/zoom).
+
+## A photo could not be confirmed
+
+A **The camera didn't respond** notice appeared where **Photo saved** should have. The shutter may have fired without the camera confirming it. Open the [Card](/studio/card) section and look for the photo before taking it again.
+
+## Recording unconfirmed
+
+The picture says **Recording unconfirmed — use Stop** when the camera did not confirm a start or a stop. Click **Stop recording**, then check the camera's own screen. If the picture says **Recording stopped — retry Stop to restore setup**, click **Stop recording** once more to put the camera back in the mode it was in.
+
+## No REC or Stop button during a take
+
+You started the take by [voice](/studio/voice) or from an [AI app](/studio/claude). Studio shows **REC** and **Stop recording** only for a take started with its own **Record video** button. Say *“cut”*, ask the AI app to stop, or press the record button on the camera.
+
+## A photo did not arrive on your Mac
+
+Photos taken with <kbd>Return</kbd> or the **Take photo** button are copied to your download folder. A photo taken by voice or by an AI app stays on the camera's card: [download it](/studio/card#download-files) from the **Card** section.
+
+## The clock row says Not set
+
+Click the camera pill: the **Clock** row gives the reason. Studio tries again within the hour, and whenever the camera reconnects. Until then, set the clock on the camera.
+
+## Voice or Claude does not work
+
+- Voice problems: [If voice does not work](/studio/voice#if-voice-does-not-work).
+- AI app problems: [If your AI app cannot connect](/studio/claude#if-your-ai-app-cannot-connect).
+
+## Still stuck?
+
+[Get help](/overview/help#what-to-include) says where to ask and what to send.

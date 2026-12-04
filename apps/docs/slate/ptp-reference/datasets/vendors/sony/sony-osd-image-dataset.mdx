@@ -1,42 +1,40 @@
 ---
-title: "Sony Sony Osd Image Dataset"
-description: "PTP Sony Sony Osd Image Dataset dataset structures"
+title: "Sony on-screen display image dataset"
+seoTitle: "Sony PTP on-screen display image dataset"
+sidebarTitle: "Sony OsdImageDataset"
+description: "The Sony on-screen display as a picture, and where it sits over the live view frame. Returned by SDIO_GetOsdImage (0x9238)."
+eyebrow: "For developers"
 ---
 
-# Sony Sony Osd Image Dataset
+The camera returns it once [OsdImageMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#osdimagemode-0xd207) is on. It starts with two pairs of `uint32` (an offset from the start of the dataset, then a size): the first pair finds the PNG, the second its placement.
 
-Dataset structures define the format of complex data returned by PTP operations.
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `OsdImageDataset` object below.
 
-## OsdImageMetaInfo
-
-### Properties
-
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **leadingValue** | `number` | ✓ |
-| **liveViewPositionExists** | `boolean` | ✓ |
-| **osdWidth** | `number` | ✓ |
-| **osdHeight** | `number` | ✓ |
-| **liveViewPositionX** | `number` | ✓ |
-| **liveViewPositionY** | `number` | ✓ |
-| **liveViewWidth** | `number` | ✓ |
-| **liveViewHeight** | `number` | ✓ |
-| **degree** | `number` | ✓ |
-
----
+**Used by** [SDIO_GetOsdImage](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getosdimage-0x9238)
 
 ## OsdImageDataset
 
-### Properties
+| Field | Type |
+| --- | --- |
+| `offsetToImage` | `number` |
+| `imageSize` | `number` |
+| `offsetToMetaInfo` | `number` |
+| `metaInfoSize` | `number` |
+| `image` | `Uint8Array`<br />RGBA PNG of the camera's on-screen display; transparent where live view shows through. |
+| `metaInfo` | `OsdImageMetaInfo \| null`<br />See [OsdImageMetaInfo](#osdimagemetainfo). |
 
-| Property | Type | Required |
-| -------- | ---- | -------- |
-| **offsetToImage** | `number` | ✓ |
-| **imageSize** | `number` | ✓ |
-| **offsetToMetaInfo** | `number` | ✓ |
-| **metaInfoSize** | `number` | ✓ |
-| **image** | `Uint8Array` | ✓ |
-| **metaInfo** | `OsdImageMetaInfo | null` | ✓ |
+## OsdImageMetaInfo
 
----
+Placement of the OSD over the live-view frame: nine uint32 LE values. Fields two to nine match the Camera Remote SDK's CrOSDImageMetaInfo on an ILCE-6700 (osd 720x480, live view at 360,240 sized 720x480, rotation 0). The leading value was a constant 0x65 across frames and menus; its meaning is unknown, so it is passed through raw.
 
+| Field | Type |
+| --- | --- |
+| `leadingValue` | `number` |
+| `liveViewPositionExists` | `boolean` |
+| `osdWidth` | `number` |
+| `osdHeight` | `number` |
+| `liveViewPositionX` | `number` |
+| `liveViewPositionY` | `number` |
+| `liveViewWidth` | `number` |
+| `liveViewHeight` | `number` |
+| `degree` | `number` |

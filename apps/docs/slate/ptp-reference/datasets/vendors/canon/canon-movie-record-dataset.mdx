@@ -1,0 +1,29 @@
+---
+title: "Canon movie record dataset"
+seoTitle: "Canon PTP movie record dataset: fields and types"
+sidebarTitle: "CanonMovieRecordValue"
+description: "The recording format of current EOS R cameras: a 32-byte record naming frame size, frame rate, container and compression."
+eyebrow: "For developers"
+---
+
+The record is eight `uint32` fields, the first its own length (32). A field Slate cannot name keeps its number.
+
+Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `CanonMovieRecordValue` object below.
+
+**Used by** [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e)
+
+## CanonMovieRecordValue
+
+| Field | Type |
+| --- | --- |
+| `key` | `string`<br />The exact advertised fields, joined; what a write chooses by. |
+| `label` | `string`<br />`3840x2160 29.97 fps · MP4 · IPB (Standard)`, or with the record's numbers where Slate has no name. |
+| `frameSize`<br />optional | `string`<br />`3840x2160`, with `(option 16)` when the record carries it; undefined for a size code Slate cannot name. |
+| `frameRate`<br />optional | `string`<br />`29.97p`; undefined for a rate Slate cannot name. |
+| `container` | `'MP4' \| 'unknown'` |
+| `compression` | `'IPB (Standard)' \| 'unknown'` |
+| `wireValues` | `number[]` |
+
+## Codec
+
+`CanonMovieRecordCodec` decodes `CanonMovieRecordValue`.

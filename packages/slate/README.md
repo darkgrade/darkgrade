@@ -1,9 +1,16 @@
-# <a href="https://darkgrade.com" target="_blank"><picture><source media="(prefers-color-scheme: dark)" srcset="../../apps/darkgrade.com/public/darkgrade_combo_dark.svg"><img style="height:30px;" src="../../apps/darkgrade.com/public/darkgrade_combo_light.svg"></picture></a>
+# <a href="https://darkgrade.com" target="_blank"><picture><source media="(prefers-color-scheme: dark)" srcset="../../apps/darkgrade.com/public/darkgrade_combo_dark.svg"><img alt="Darkgrade" height="30" style="height:30px;" src="../../apps/darkgrade.com/public/darkgrade_combo_light.svg"></picture></a>
 
-**Darkgrade Slate: control real cameras from TypeScript over USB. Native PTP, no vendor SDK.**
+**Darkgrade Slate (`@darkgrade/slate`) is a TypeScript library that controls Sony, Canon and Nikon
+cameras over PTP, on USB or PTP/IP, with no manufacturer SDK to install.**
 
-Plug in a Sony, Canon or Nikon and change its settings, take photos, read live view, record video
-and pull files off the card, with the same code for every brand.
+Plug in a camera and change its settings, focus, take photos, read live view, record video and pull
+files off the card, with the same code for every brand. Slate works with
+[97 Sony, Canon and Nikon cameras](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
+and is the library the other three Darkgrade products are built on:
+[Studio](https://darkgrade.com/docs/studio) (a Mac app, for creatives),
+[MCP](https://darkgrade.com/docs/ai) (camera tools for Claude and Cursor, for AI directors) and the
+[CLI](https://darkgrade.com/docs/cli) (the `darkgrade` command, for hackers).
+Slate was previously called Link (`@darkgrade/link`).
 
 [Docs](https://darkgrade.com/docs/slate) ·
 [Will it work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility) ·
@@ -39,11 +46,12 @@ npx darkgrade camera take-photo
 ## Will it work on my camera?
 
 Search the [camera compatibility page](https://darkgrade.com/docs/slate/getting_started/camera-compatibility)
-for your model. It lists **100+ cameras**: 52 Canon, 30 Sony and 18 Nikon bodies, plus Fujifilm and OM
-System, and what each brand supports side by side.
+for your model. Slate works with **97 Sony, Canon and Nikon cameras** (30 Sony, 52 Canon, 15 Nikon),
+and the page shows what each brand supports side by side.
 
-A camera that isn't listed may still work: every camera that speaks PTP over USB opens with the
-standard driver, and `getCapabilities()` tells you exactly what it offers. If yours doesn't work,
+A camera that isn't listed may still work: a Sony, Canon or Nikon gets its brand's driver, every other
+camera that speaks PTP over USB opens with the standard driver for the basics, and
+`getCapabilities()` tells you exactly what it offers. If yours doesn't work,
 [open an issue](https://github.com/darkgrade/darkgrade/issues) or ask in
 [Discord](https://discord.gg/fbDbdJv9dX).
 
@@ -59,7 +67,7 @@ standard driver, and `getCapabilities()` tells you exactly what it offers. If yo
   the scene.
 - **Agents that drive a camera.** Every operation is also an MCP tool, so an agent can set, focus
   and shoot with the same calls your code makes.
-- **A camera app of your own.** [Darkgrade Studio](https://darkgrade.com) is built on Slate.
+- **A camera app of your own.** [Darkgrade Studio](https://darkgrade.com/docs/studio) is built on Slate.
 
 A timelapse is a loop:
 
@@ -186,10 +194,24 @@ doc comments:
 | `camera.takePhoto()` | `camera_take_photo` | `darkgrade camera take-photo` |
 | `camera.setIso('ISO 800')` | `camera_set_iso` | `darkgrade camera set-iso 'ISO 800'` |
 
-The MCP tools come from `createCameraMcpServer` in `@darkgrade/slate/runtime/mcp`, served by the
-process that holds the camera (`CameraRuntime` from `@darkgrade/slate/runtime`); Darkgrade Studio's
-assistant uses the same tools. The `darkgrade` command is on npm, and `npx darkgrade doctor` checks
-that your computer and camera are ready.
+The MCP tools can be served three ways:
+
+- **Studio** (Mac, no code): turn on **Let AI apps control the camera** in its settings.
+- **One command**, with no Studio and no code: `darkgrade mcp` serves the tools over stdio and holds
+  the attached camera itself. Add it to Claude Code with
+
+  ```sh
+  claude mcp add darkgrade -- npx -y darkgrade mcp
+  ```
+
+  [Serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp) has the flags.
+- **Your own server**: `createCameraMcpServer` from `@darkgrade/slate/runtime/mcp`, served by the
+  process that holds the camera (`CameraRuntime` from `@darkgrade/slate/runtime`), for several cameras,
+  HTTP or your own rules. [Serve the tools yourself](https://darkgrade.com/docs/ai/server) walks
+  through it.
+
+The `darkgrade` command is on npm, and `npx darkgrade doctor` checks that your computer and camera
+are ready.
 
 Each operation has one name on every brand; a brand's own word (Canon's RemoteRelease, Nikon's
 InitiateCapture, "shoot") is an alias of it, listed in the tool's description and on the
