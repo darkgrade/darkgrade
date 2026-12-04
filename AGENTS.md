@@ -70,7 +70,7 @@ hidden, deprecated alias. An alias never creates support, writable choices or ha
   `packages/slate` and `packages/cli` (what npmjs.com shows), this file and `LICENSE` (plus the docs'
   `skill.md`, which the docs site serves). No harness-specific files (commands, rules, skills). A README is short and for users, like
   the root one: what it is, a quickstart, links to darkgrade.com/docs. Never write contributor notes,
-  flags tables or privacy claims in one; users get the docs site, contributors this file. A README
+  flags tables, license or privacy statements, or links to either, in one; users get the docs site, contributors this file. A README
   links with absolute URLs (npm cannot resolve repository paths).
   Don't add audit reports, plans, previews or per-commit notes as files, and don't publish size or
   dependency counts without a dated measurement.
@@ -213,7 +213,7 @@ directly as `bun run --cwd packages/slate bench:probe -- --camera 04a9:32f5`.
 ### Studio
 
 `bun run studio` runs it (Apple silicon only); `bun run studio:bundle` builds the Mac app. Voice
-downloads its speech model, Underdog Bark 3.0 Plus (CC BY-NC 4.0), on first use. The end-to-end walk,
+downloads its speech model, Underdog Bark 3.0 Plus, on first use. The end-to-end walk,
 `bun run --cwd apps/studio e2e` after `bun run --cwd apps/studio build`, runs the built app with
 Playwright's Electron support once per attached camera inside the camera lease. It changes, reads back
 and restores every setting row, and exercises focus, photo, recording, the card browser, the sidebar,
@@ -352,8 +352,8 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
 
 - **Identity.** Node apps and the CLI share one random installation id and scoped secret in
   `~/.darkgrade/settings.json` (mode 0600). Body fingerprints are versioned hashes of
-  manufacturer, model and serial; the raw serial is never kept. Sharing is on by default with no
-  first-run notice; opt-out stops uploads but keeps bounded local logs; delete disables sharing first.
+  manufacturer, model and serial: never store the raw serial. Opt-out stops uploads but keeps
+  bounded local logs; delete disables sharing first.
   A connection that fails before identifying is attributed to the camera last seen at that USB
   identity (`known-cameras.json`), model only.
 - **Email.** Linking uses single-use challenges (two hours). Resend credentials stay in the server's
@@ -420,15 +420,20 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   in the Terraform inputs. Production reaches Cloud SQL through its Unix socket; no Postgres port is
   ever public.
 
-## The privacy policy is the source of truth
+## The license and the privacy policy: one place each, never restated or linked
 
-What Darkgrade collects, why, which services receive it and people's controls are stated only in the
-privacy policy, `apps/darkgrade.com/app/components/privacy/privacy.tsx` (darkgrade.com/privacy). No
-README, docs page, help text, interface string, email or notice says what is or is not collected,
-kept, shared or deleted; link to the policy. Instructions (which command opts out) and internal
-mechanics in this file are fine. A change to what is collected, where it goes, why, or a control
-changes the policy in the same pull request, with its Effective date. If code and policy disagree,
-fix one of them. Only an explicit user request changes the policy's wording: propose and wait.
+Restating either in a second place exposes Darkgrade to liability, because the copies drift. The
+license is `LICENSE` (plus the SPDX `license` field npm requires in each `package.json`). The privacy
+policy is `apps/darkgrade.com/app/components/privacy/privacy.tsx`.
+- No README, docs page, `skill.md`, help text, interface string, email, code comment or this file
+  restates, summarizes, names the terms of, or links to either one. That includes "on by default",
+  "never collected", "anonymous", what is kept or for how long, and "each version becomes …".
+- Third-party licences are not restated either: name the model or package, not its licence.
+- Instructions are fine: which command or switch turns sharing off, opts out or deletes, and the
+  strings the product prints.
+- A change to what is collected, where it goes, why, or a control changes the policy in the same
+  pull request, with its Effective date. Only an explicit user request changes the wording of either
+  document: propose and wait.
 
 ## Sites, brand and metrics
 

@@ -253,7 +253,7 @@ Also: [introduction](https://darkgrade.com/docs/overview), [how it works](https:
 - **`Camera` and `IPTransport` are Node.js only.** In a browser, import `@darkgrade/slate/controls`, or talk to a `CameraRuntime` with `HttpCameraClient`.
 - **Wi-Fi is set up in Slate.** Canon and Nikon use PTP/IP through `IPTransport` from `@darkgrade/slate/protocol`; Sony does not speak PTP/IP and goes through its own SDK instead. Studio and the CLI connect over USB. See the [PTP/IP guide](https://darkgrade.com/docs/slate/getting_started/ptp-ip) for pairing and limits.
 - **Several cameras: one `Camera` each**, selected with a USB filter (`new Camera({ device: { usb: { filters: [{ vendorId, serialNumber }] } } })`). A filter must match exactly one camera.
-- **Diagnostics sharing is on by default** in Slate and the CLI. `darkgrade telemetry opt-out`, `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1` turn it off. What is collected: https://darkgrade.com/privacy.
+- **Diagnostics sharing** in Slate and the CLI is turned off with `darkgrade telemetry opt-out`, `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1`.
 
 ## Checklist before you hand over code or instructions
 

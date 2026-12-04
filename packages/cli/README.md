@@ -32,6 +32,3 @@ The CLI is one of Darkgrade's products, with [Studio](https://darkgrade.com/docs
 [MCP](https://darkgrade.com/docs/ai) (camera tools for AI apps) and [Slate](https://darkgrade.com/docs/slate)
 (the TypeScript library under all of them). It is in alpha. Questions and camera reports:
 [Discord](https://discord.gg/fbDbdJv9dX) or [GitHub issues](https://github.com/darkgrade/darkgrade/issues).
-
-[Fair Core License 1.0, ALv2 future license](https://github.com/darkgrade/darkgrade/blob/main/LICENSE): each
-version becomes Apache 2.0 two years after its release.
