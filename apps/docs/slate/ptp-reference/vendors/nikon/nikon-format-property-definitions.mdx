@@ -1,5 +1,5 @@
 ---
-title: "Nikon format properties"
+title: "Nikon PTP format property codes"
 seoTitle: "Nikon PTP format property codes"
 sidebarTitle: "Nikon format"
 description: "The 22 Nikon PTP format property codes (0xd030–0x1d033), with datatype, access and values: NikonCaptureAreaCrop 0xd030, NikonStillFocusMeteringMode 0xd05d."
@@ -43,7 +43,7 @@ Photo image area.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`aspectRatio`](/slate/reference/settings#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
+**Camera API** [`aspectRatio`](/slate/reference/settings-photos#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
 
 **Same code, other vendors** Fujifilm [FujiColorChromeFxBlue](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolorchromefxblue-0xd030)
 
@@ -62,7 +62,7 @@ Photo AF-area mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`focusArea`](/slate/reference/settings#focus-area) setting ([Focus area](/functionality/focus#focus-area))
+**Camera API** [`focusArea`](/slate/reference/settings-focus#focus-area) setting ([Focus area](/functionality/focus#focus-area))
 
 <Accordion title="Values (11)">
 
@@ -88,13 +88,17 @@ Video frame size and frame rate, packed; choices depend on the video file type.
 
 **Datatype** [UINT64](/slate/ptp-reference/datatype-definitions#uint64-0x8) · **Access** read and write
 
+**Also known as** [`PTP_DPC_NIKON_MovScreenSize`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2467) in libgphoto2
+
 ## NikonMovieMicrophoneLevel (`0xd0a2`)
 
 Video audio input sensitivity.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`audioRecording`](/slate/reference/settings#audio-recording) setting ([Audio recording](/functionality/video#audio-recording))
+**Camera API** [`audioRecording`](/slate/reference/settings-video#audio-recording) setting ([Audio recording](/functionality/video#audio-recording))
+
+**Also known as** [`PTP_DPC_NIKON_MovMicrophone`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2469) in libgphoto2
 
 **Values**
 
@@ -110,7 +114,9 @@ Video manual audio input sensitivity, 1 to 20.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
-**Camera API** [`audioLevel`](/slate/reference/settings#audio-level) setting ([Audio level](/functionality/video#audio-level))
+**Camera API** [`audioLevel`](/slate/reference/settings-video#audio-level) setting ([Audio level](/functionality/video#audio-level))
+
+**Also known as** [`PTP_DPC_NIKON_MovRecordMicrophoneLevelValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2474) in libgphoto2
 
 ## NikonMovieFileType (`0xd0af`)
 
@@ -118,7 +124,9 @@ Video file type: codec, bit depth and container.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** open enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`videoFormat`](/slate/reference/settings#video-format) setting ([Video format](/functionality/video#video-format))
+**Camera API** [`videoFormat`](/slate/reference/settings-video#video-format) setting ([Video format](/functionality/video#video-format))
+
+**Also known as** [`PTP_DPC_NIKON_MovFileType`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2479) in libgphoto2
 
 **Values**
 
@@ -137,15 +145,19 @@ Attached Z-mount lens type bits.
 
 **Datatype** [UINT64](/slate/ptp-reference/datatype-definitions#uint64-0x8) · **Access** read and write
 
+**Also known as** [`PTP_DPC_NIKON_LensTypeML`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2509) in libgphoto2
+
 ## NikonVibrationReduction (`0xd138`)
 
 Photo vibration reduction.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`imageStabilization`](/slate/reference/settings#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+**Camera API** [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
 
 **Same code, other vendors** Canon [CanonAeModeDial](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaemodedial-0xd138)
+
+**Also known as** [`PTP_DPC_NIKON_VibrationReduction`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2560) in libgphoto2
 
 **Values**
 
@@ -161,7 +173,9 @@ Video exposure compensation (thousandths of a stop).
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write
 
-**Camera API** [`exposureCompensation`](/slate/reference/settings#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+**Camera API** [`exposureCompensation`](/slate/reference/settings-exposure#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+
+**Also known as** [`PTP_DPC_NIKON_MovieExposureBiasCompensation`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2641) in libgphoto2
 
 ## NikonLiveViewImageSize (`0xd1ac`)
 
@@ -169,7 +183,7 @@ Live-view image size.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`liveViewQuality`](/slate/reference/settings#live-view-quality) setting ([Live-view quality](/functionality/live-view#live-view-quality))
+**Camera API** [`liveViewQuality`](/slate/reference/settings-live-view#live-view-quality) setting ([Live-view quality](/functionality/live-view#live-view-quality))
 
 **Values**
 
@@ -185,9 +199,11 @@ Video exposure metering mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`meteringMode`](/slate/reference/settings#metering) setting ([Metering](/functionality/exposure#metering))
+**Camera API** [`meteringMode`](/slate/reference/settings-exposure#metering) setting ([Metering](/functionality/exposure#metering))
 
 **Same code, other vendors** Sony [PreAF](/slate/ptp-reference/vendors/sony/sony-property-definitions#preaf-0xd1af)
+
+**Also known as** [`PTP_DPC_NIKON_MovieExposureMeteringMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2645) in libgphoto2
 
 ## NikonMovieFocusMeteringMode (`0xd1f8`)
 
@@ -195,7 +211,7 @@ Video AF-area mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`focusArea`](/slate/reference/settings#focus-area) setting ([Focus area](/functionality/focus#focus-area))
+**Camera API** [`focusArea`](/slate/reference/settings-focus#focus-area) setting ([Focus area](/functionality/focus#focus-area))
 
 **Values**
 
@@ -215,7 +231,9 @@ Video vibration reduction.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`imageStabilization`](/slate/reference/settings#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+**Camera API** [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+
+**Also known as** [`PTP_DPC_NIKON_MovieVibrationReduction`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2696) in libgphoto2
 
 **Values**
 
@@ -232,9 +250,11 @@ Shutter type.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`shutterType`](/slate/reference/settings#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
+**Camera API** [`shutterType`](/slate/reference/settings-photos#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
 
 **Same code, other vendors** Sony [ShutterSpeed](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterspeed-0xd20d)
+
+**Also known as** [`PTP_DPC_NIKON_ElectronicFrontCurtainShutter`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2704) in libgphoto2
 
 **Values**
 
@@ -251,7 +271,9 @@ ProRes 422 HQ video tone mode.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`pictureProfile`](/slate/reference/settings#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+**Camera API** [`pictureProfile`](/slate/reference/settings-color#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+
+**Also known as** [`PTP_DPC_NIKON_MovieProResToneMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2804) in libgphoto2
 
 **Values**
 
@@ -267,7 +289,9 @@ H.265 10-bit video tone mode.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`pictureProfile`](/slate/reference/settings#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+**Camera API** [`pictureProfile`](/slate/reference/settings-color#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+
+**Also known as** [`PTP_DPC_NIKON_MovieH265ToneMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2805) in libgphoto2
 
 **Values**
 
@@ -282,6 +306,8 @@ H.265 10-bit video tone mode.
 Photo subject detection: off or the subject to detect.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Also known as** [`PTP_DPC_NIKON_AFSubjectDetection`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2807) in libgphoto2
 
 **Values**
 
@@ -300,6 +326,8 @@ Video subject detection: off or the subject to detect.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
+**Also known as** [`PTP_DPC_NIKON_MovieAFSubjectDetection`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2808) in libgphoto2
+
 **Values**
 
 | Value | Name |
@@ -317,7 +345,9 @@ Photo tone mode.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`pictureProfile`](/slate/reference/settings#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+**Camera API** [`pictureProfile`](/slate/reference/settings-color#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+
+**Also known as** [`PTP_DPC_NIKON_ToneMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2828) in libgphoto2
 
 **Values**
 
@@ -333,7 +363,9 @@ N-RAW 12-bit video tone mode.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`pictureProfile`](/slate/reference/settings#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+**Camera API** [`pictureProfile`](/slate/reference/settings-color#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+
+**Also known as** [`PTP_DPC_NIKON_MovieNRaw12bitToneMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2834) in libgphoto2
 
 **Values**
 
@@ -349,7 +381,7 @@ ProRes RAW HQ video tone mode.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`pictureProfile`](/slate/reference/settings#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+**Camera API** [`pictureProfile`](/slate/reference/settings-color#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
 
 **Values**
 
@@ -365,7 +397,9 @@ Video Hi-Res Zoom.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`digitalZoom`](/slate/reference/settings#digital-zoom) setting ([Digital zoom](/functionality/zoom#digital-zoom))
+**Camera API** [`digitalZoom`](/slate/reference/settings-zoom#digital-zoom) setting ([Digital zoom](/functionality/zoom#digital-zoom))
+
+**Also known as** [`PTP_DPC_NIKON_HiResZoom`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2839) in libgphoto2
 
 **Values**
 

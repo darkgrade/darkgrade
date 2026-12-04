@@ -1,7 +1,8 @@
 ---
-title: "Exposure"
+title: "Exposure: shutter speed, aperture and ISO"
 seoTitle: "Set shutter speed, aperture and ISO from your computer"
-description: "Shutter speed, aperture, ISO, exposure mode, exposure compensation and metering, read and set the same way on every brand."
+sidebarTitle: "Exposure"
+description: "Set shutter speed, aperture, ISO, exposure mode, compensation and metering on a Sony, Canon or Nikon camera, with the MCP tool, CLI command and Slate method."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
@@ -58,7 +59,7 @@ const exposureMode = await camera.getExposureMode() // 'Manual'
 
 </Accordion>
 
-Also called *exposure program*, *shooting mode*, *PASM*, *mode dial*. Slate reference: [Exposure mode](/slate/reference/settings#exposure-mode)
+Also called *exposure program*, *shooting mode*, *PASM*, *mode dial*. Slate reference: [Exposure mode](/slate/reference/settings-exposure#exposure-mode)
 
 ## Shutter speed
 
@@ -101,7 +102,7 @@ Written as `<number>/<number>` `<number>"` `<number>°`, or one of:
 
 - In a shell, quote a value in seconds: `npx darkgrade camera set-shutter-speed '30"'`.
 
-Also called *shutter angle*, *exposure time*. Slate reference: [Shutter speed](/slate/reference/settings#shutter-speed)
+Also called *shutter angle*, *exposure time*. Slate reference: [Shutter speed](/slate/reference/settings-exposure#shutter-speed)
 
 ## Aperture
 
@@ -142,7 +143,7 @@ Written as `f/<number>`, or one of:
 
 </Accordion>
 
-Also called *f number*, *f-stop*, *iris*, *T-stop*. Slate reference: [Aperture](/slate/reference/settings#aperture)
+Also called *f number*, *f-stop*, *iris*, *T-stop*. Slate reference: [Aperture](/slate/reference/settings-exposure#aperture)
 
 ## ISO
 
@@ -183,7 +184,7 @@ Written as `ISO <number>` `ISO <number> (extended)` `Multi Frame NR ISO <number>
 
 </Accordion>
 
-Also called *sensitivity*, *exposure index*, *gain*, *EI*. Slate reference: [ISO](/slate/reference/settings#iso)
+Also called *sensitivity*, *exposure index*, *gain*, *EI*. Slate reference: [ISO](/slate/reference/settings-exposure#iso)
 
 ## Exposure compensation
 
@@ -227,7 +228,7 @@ Written as `+<number>` `-<number>`, or one of:
 
 - The CLI reads a value that starts with `-` as a flag, so a negative value cannot be set from the CLI today. Use MCP or Slate for those.
 
-Also called *EV*, *exposure comp*, *exposure bias*. Slate reference: [Exposure compensation](/slate/reference/settings#exposure-compensation)
+Also called *EV*, *exposure comp*, *exposure bias*. Slate reference: [Exposure compensation](/slate/reference/settings-exposure#exposure-compensation)
 
 ## Metering
 
@@ -266,4 +267,4 @@ const meteringMode = await camera.getMeteringMode() // 'Spot'
 
 </Accordion>
 
-Also called *metering mode*. Slate reference: [Metering](/slate/reference/settings#metering)
+Also called *metering mode*. Slate reference: [Metering](/slate/reference/settings-exposure#metering)

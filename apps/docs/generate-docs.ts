@@ -2,7 +2,7 @@ import GithubSlugger from 'github-slugger'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import ts from 'typescript'
-import { PTP_NOTES } from './ptp-notes'
+import { LIBGPHOTO2_DEFINE, LIBGPHOTO2_REVISION, libgphoto2Alias, PTP_NOTES, ptpH, type Libgphoto2Name, type PtpAlias } from './ptp-notes'
 
 /**
  * Writes the PTP reference (`slate/ptp-reference/**`) from Slate itself.
@@ -19,9 +19,16 @@ import { PTP_NOTES } from './ptp-notes'
  * lower-case hex, and a page is never removed.
  *
  * Search titles and descriptions are written from the registry too: `seoTitle` (read by the page for its
- * <title>; the visible title and sidebar are unchanged) names the brand, "PTP" and the kind of code, and a
+ * <title>) names the brand, "PTP" and the kind of code, the page's heading (`title`) is the same noun phrase
+ * without the range ("Sony PTP operation codes"), the sidebar keeps the short name (`sidebarTitle`), and a
  * description gives the count, the range and the first entries with their codes, so no two pages share one.
  * `ptp-notes.ts` holds the few hand-kept notes merged into entries; `code-index` lists every code by number.
+ *
+ * An operation, response, event or property that libgphoto2 names too says so ("Also known as … in
+ * libgphoto2", linked to the line): the names are in `ptp-libgphoto2.json`, read from libgphoto2's ptp.h at
+ * one pinned revision and joined by kind, maker and code (`libgphoto2Alias` in `ptp-notes.ts`). Names only.
+ *
+ *     bun run generate-docs.ts --libgphoto2 <path to ptp.h>   rewrites that list from a checkout
  */
 
 /**
@@ -53,6 +60,23 @@ function publicText(content: string): string {
             return cells.map(uncited).join(' | ') + (closed ? ' |' : '')
         })
         .join('\n')
+}
+
+const LIBGPHOTO2_FILE = join(__dirname, 'ptp-libgphoto2.json')
+/** Rewrites the vendored list of libgphoto2's constants from its ptp.h (a checkout at `LIBGPHOTO2_REVISION`). */
+function vendorLibgphoto2(header: string) {
+    const names: Libgphoto2Name[] = []
+    readFileSync(header, 'utf-8')
+        .split('\n')
+        .forEach((line, index) => {
+            const match = LIBGPHOTO2_DEFINE.exec(line)
+            if (match) names.push([match[1]!, Number.parseInt(match[2]!, 16), index + 1])
+        })
+    if (names.length < 2000) throw new Error(`${header}: only ${names.length} constants; is this libgphoto2's camlibs/ptp2/ptp.h?`)
+    const rows = names.map(row => `        ${JSON.stringify(row)}`).join(',\n')
+    const source = `https://github.com/gphoto/libgphoto2/blob/${LIBGPHOTO2_REVISION}/camlibs/ptp2/ptp.h`
+    writeFileSync(LIBGPHOTO2_FILE, `{\n    "revision": ${quoted(LIBGPHOTO2_REVISION)},\n    "source": ${quoted(source)},\n    "names": [\n${rows}\n    ]\n}\n`)
+    console.log(`ptp-libgphoto2.json: ${names.length} constants`)
 }
 
 const SLATE = join(__dirname, '../../packages/slate/src')
@@ -195,8 +219,8 @@ function frontmatter(fields: Record<string, string | undefined>): string {
     return `---\n${lines.join('\n')}\n---\n\n`
 }
 
-/** A search description is 90 to 160 characters: the first candidate that fits, else the shortest long enough. */
-const DESCRIPTION = { min: 90, max: 160 }
+/** A search description is 90 to 159 characters: the first candidate that fits, else the shortest long enough. */
+const DESCRIPTION = { min: 90, max: 159 }
 function fitted(candidates: string[], page: string): string {
     const fits = candidates.find(text => text.length >= DESCRIPTION.min && text.length <= DESCRIPTION.max)
     if (fits) return fits
@@ -534,6 +558,15 @@ async function main() {
     const byCode = new Map<number, Entry[]>()
     for (const entry of allEntries) byCode.set(entry.def.code, [...(byCode.get(entry.def.code) ?? []), entry])
     const notesUsed = new Set<string>()
+    // ----- the names libgphoto2 gives the same codes ------------------------------------------------------
+    const libgphoto2 = JSON.parse(readFileSync(LIBGPHOTO2_FILE, 'utf-8')) as { revision: string; names: Libgphoto2Name[] }
+    if (libgphoto2.revision !== LIBGPHOTO2_REVISION) throw new Error(`ptp-libgphoto2.json is of ${libgphoto2.revision}, not ${LIBGPHOTO2_REVISION}`)
+    /** An entry's names elsewhere: the hand-kept ones first, then libgphoto2's for the same kind, maker and code. */
+    const aliasesOf = (entry: Entry): PtpAlias[] => {
+        const kept = PTP_NOTES[`${entry.brand}:${entry.kind}:${entry.def.name}`]?.aliases ?? []
+        const joined = entry.def.code === 0 ? undefined : libgphoto2Alias(libgphoto2.names, entry.brand, entry.kind, entry.def.code)
+        return joined && !kept.some(alias => alias.name === joined.name) ? [...kept, joined] : kept
+    }
     const standard = (kind: Kind, match: (def: any) => boolean) => allEntries.find(entry => entry.kind === kind && entry.brand === 'ptp' && match(entry.def))
     const pageOf = (kind: Kind, brand: string) => pages.find(page => page.kind === kind && page.brand === brand && !page.part) ?? pages.find(page => page.kind === kind && page.brand === 'ptp')!
     const link = (entry: Entry, label = entry.def.name) => `[${label}](${entry.href})`
@@ -683,7 +716,8 @@ async function main() {
             const href = `/functionality/${file.replace(/\.mdx$/, '')}#${slug(title)}`
             const references = section.split('Slate reference:')[1]?.split('\n')[0] ?? ''
             for (const [, page, anchor] of references.matchAll(/\]\((\/slate\/[^)#]+)#([\w-]+)\)/g)) {
-                const setting = page === '/slate/reference/settings' ? settingOfAnchor.get(anchor!) : undefined
+                // A setting is on its area's page of the settings reference: `/slate/reference/settings-exposure#iso`.
+                const setting = /^\/slate\/reference\/settings(-[a-z-]+)?$/.test(page!) ? settingOfAnchor.get(anchor!) : undefined
                 if (setting && settingNames.has(setting) && !functionality.has(setting))
                     functionality.set(setting, { title, href, reference: `${page}#${anchor}` })
                 if (page !== '/slate/getting_started/camera') continue
@@ -820,8 +854,9 @@ async function main() {
                 : (byCode.get(def.code) ?? []).filter(other => other.brand !== brand && other.brand !== 'ptp')
         if (elsewhere.length)
             out += `**Same code, other vendors** ${elsewhere.map(other => `${capital(other.brand)}${other.kind === kind ? '' : ` ${KINDS[other.kind].one.replace(' code', '')}`} ${link(other)}`).join(' · ')}\n\n`
-        if (note?.aliases?.length)
-            out += `${KEEP}**Also known as** ${note.aliases.map(alias => `[\`${alias.name}\`](${alias.href}) in ${alias.where}`).join(', ')}\n\n`
+        const aliases = aliasesOf(entry)
+        if (aliases.length)
+            out += `${KEEP}**Also known as** ${aliases.map(alias => `[\`${alias.name}\`](${alias.href}) in ${alias.where}`).join(', ')}\n\n`
         if (kind === 'property' && def.code === 0)
             out += `Slate defines this name with the placeholder code \`0x0\`. No camera reports a property with that code, and nothing in Slate reads or writes it.\n\n`
         return out + details
@@ -958,11 +993,16 @@ async function main() {
         datatype: ' and how each lays a value out in bytes',
     }
     const searchKind = (page: DefinitionPage) => (page.part ? `${page.part.replace(/-/g, ' ')} property` : SEARCH_KIND[page.kind])
+    /** The page's heading, the noun phrase its search title starts with: "Sony PTP operation codes". */
+    function pageHeading(page: DefinitionPage): string {
+        if (page.kind === 'datatype') return 'PTP datatype codes'
+        // Canon's codes are those of its EOS protocol, the name they are searched by.
+        return `${page.brand === 'canon' ? 'Canon EOS' : brandName(page.brand)} PTP ${searchKind(page)} codes`.replace('Standard PTP PTP', 'Standard PTP')
+    }
     function searchTitle(page: DefinitionPage): string {
         if (page.kind === 'datatype') return 'PTP datatype codes'
         if (page.kind === 'response' && page.brand === 'ptp') return 'PTP response codes and what they mean'
-        // Canon's codes are those of its EOS protocol, the name they are searched by.
-        const base = `${page.brand === 'canon' ? 'Canon EOS' : brandName(page.brand)} PTP ${searchKind(page)} codes`.replace('Standard PTP PTP', 'Standard PTP')
+        const base = pageHeading(page)
         const { low, high, oneBlock } = span(page)
         const tag =
             page.brand === 'ptp' && page.kind === 'operation'
@@ -1000,9 +1040,9 @@ async function main() {
 
     function renderDefinitionPage(page: DefinitionPage): string {
         let out = frontmatter({
-            title: page.title,
+            title: pageHeading(page),
             seoTitle: searchTitle(page),
-            sidebarTitle: page.kind === 'datatype' ? undefined : `${brandName(page.brand).replace('Standard PTP', 'Standard')}${page.part ? ` ${page.part.replace(/-/g, ' ')}` : ''}`,
+            sidebarTitle: page.kind === 'datatype' ? page.title : `${brandName(page.brand).replace('Standard PTP', 'Standard')}${page.part ? ` ${page.part.replace(/-/g, ' ')}` : ''}`,
             description: searchDescription(page),
             eyebrow: 'For developers',
         })
@@ -1424,8 +1464,9 @@ async function main() {
     write(
         'vendor-ids',
         frontmatter({
-            title: 'Vendor IDs',
+            title: 'PTP USB vendor IDs',
             seoTitle: 'PTP USB vendor IDs: Sony, Canon, Nikon and more',
+            sidebarTitle: 'Vendor IDs',
             description: described(
                 'vendor-ids',
                 fitted(
@@ -1457,6 +1498,13 @@ async function main() {
                 a.def.name.localeCompare(b.def.name)
         )
     const codeIndexTotal = new Set(indexed.map(entry => entry.def.code)).size
+    const codeIndexAliases = indexed.filter(entry => aliasesOf(entry).length).length
+    /** The example of a libgphoto2 name: Canon's event read (`0x9116`), which a Canon session sends over and over. */
+    const codeIndexAlias = (() => {
+        const entry = indexed.find(candidate => candidate.brand === 'canon' && candidate.kind === 'operation' && candidate.def.code === 0x9116 && aliasesOf(candidate).length)
+        if (!entry) throw new Error('code-index: Canon operation 0x9116 has no libgphoto2 name; choose another example')
+        return { entry, alias: aliasesOf(entry)[0]! }
+    })()
     /** Codes are read in blocks of 0x1000: a kind and whether it is the standard's or a maker's. */
     const blockOf = (code: number) => (code > 0xffff ? 0x10 : code >> 12)
     const blocks = [...new Set(indexed.map(entry => blockOf(entry.def.code)))]
@@ -1467,7 +1515,10 @@ async function main() {
         const makers = entries.some(entry => entry.brand === 'ptp') ? (entries.every(entry => entry.brand === 'ptp') ? 'standard' : 'standard and vendor') : 'vendor'
         const range = block === 0x10 ? 'Above 0xffff' : `${hex(block << 12)} to ${hex((block << 12) | 0xfff)}`
         const heading = `${range}: ${makers} ${list(kinds.map(kind => KINDS[kind].plural))}`
-        const rows = entries.map(entry => [`\`${hex(entry.def.code)}\``, `${brandName(entry.brand).replace('Standard PTP', 'Standard')} ${KINDS[entry.kind].one.replace(' code', '')} ${link(entry)}`])
+        const rows = entries.map(entry => [
+            `\`${hex(entry.def.code)}\``,
+            `${brandName(entry.brand).replace('Standard PTP', 'Standard')} ${KINDS[entry.kind].one.replace(' code', '')} ${link(entry)}${aliasesOf(entry).map(alias => `<br />\`${alias.name}\``).join('')}`,
+        ])
         return { heading, entries, text: `## ${heading}\n\n${table(['Code', 'What it is'], rows)}` }
     })
     const indexSlug = slugger()
@@ -1494,6 +1545,7 @@ async function main() {
         }) +
             `Every code Slate defines, in numeric order: ${indexed.length} definitions of ${codeIndexTotal} numbers. Search this page for the number you have (your browser's find works on the whole list), then follow the name to its entry for parameters, values and the [\`Camera\`](${CAMERA}) method that uses it.\n\n` +
             `Codes are written as Slate writes them: lower-case hexadecimal without leading zeros, so \`0x201E\` is listed as \`0x201e\`.\n\n` +
+            `${KEEP}Have a constant from a libgphoto2 log instead, such as \`${codeIndexAlias.alias.name}\`? Where [libgphoto2's ptp.h](${ptpH(1).replace(/#L1$/, '')}) names the same code of the same maker, its constant is on the row under Slate's name (${codeIndexAliases} of the ${indexed.length} rows), and the entry links to the line that defines it.\n\n` +
             `${shared} numbers have more than one meaning. A standard code means the same on every camera, though a maker may give it its own values. A vendor code belongs to the maker${collision ? `: \`${hex(collision[0]!.def.code)}\` is ${list(collision.map(entry => `${capital(entry.brand)}'s ${link(entry)}`))}` : ''}. Which one applies depends on the camera you are talking to: over USB its [vendor ID](${REF}/vendor-ids) says so. Rows for one number sit together.\n\n` +
             `**Jump to** ${blockSections.map(section => `[${section.heading.split(':')[0]}](#${indexSlug(section.heading)})`).join(' · ')}\n\n` +
             blockSections.map(section => section.text).join('') +
@@ -1608,6 +1660,11 @@ async function main() {
     if (unmatched.length) console.log(`\nVocabulary protocol words with no definition here (${unmatched.length}): ${unmatched.join(', ')}`)
 }
 
+const header = process.argv.indexOf('--libgphoto2')
+if (header > 0) {
+    if (!process.argv[header + 1]) throw new Error('--libgphoto2 takes the path to ptp.h')
+    vendorLibgphoto2(process.argv[header + 1]!)
+}
 main().catch(error => {
     console.error(error)
     process.exit(1)

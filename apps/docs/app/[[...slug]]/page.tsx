@@ -63,8 +63,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
             description: page.description,
             images: [{ url: og, width: 1200, height: 630, alt: title }],
         },
-        // Google shows a large image beside a result only when a page says it may.
-        robots: { googleBot: { 'max-image-preview': 'large' } },
+        // A search engine shows a large image beside a result only when a page says it may: Google reads its own
+        // tag, the others the plain one.
+        robots: { 'max-image-preview': 'large', googleBot: { 'max-image-preview': 'large' } },
     }
 }
 

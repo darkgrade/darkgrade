@@ -1,8 +1,8 @@
 ---
-title: "Sigma operations"
+title: "Sigma PTP operation codes"
 seoTitle: "Sigma PTP operation codes (0x9012–0x902b)"
 sidebarTitle: "Sigma"
-description: "The 5 Sigma PTP operation codes Slate names (0x9012–0x902b), with parameters and data phase: SigmaGetDataGroup1 0x9012, SigmaGetCaptureStatus 0x9015 and 3 more."
+description: "The 5 Sigma PTP operation codes Slate names (0x9012–0x902b), with parameters and data phase: SigmaGetDataGroup1 0x9012, SigmaGetCaptureStatus 0x9015."
 eyebrow: "For developers"
 ---
 
@@ -26,11 +26,15 @@ Reads Sigma fp settings data group 1; returned undecoded. Not hardware-verified.
 
 **Data direction** camera → computer
 
+**Also known as** [`PTP_OC_SIGMA_FP_GetDataGroup1`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1076) in libgphoto2
+
 ## SigmaGetCaptureStatus (`0x9015`)
 
 Reads the capture status for an image id; returned undecoded. Not hardware-verified.
 
 **Data direction** camera → computer
+
+**Also known as** [`PTP_OC_SIGMA_FP_GetCaptureStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1079) in libgphoto2
 
 **Parameters**
 
@@ -44,11 +48,15 @@ Writes Sigma fp settings data group 1 (checksummed block). Not hardware-verified
 
 **Data direction** computer → camera
 
+**Also known as** [`PTP_OC_SIGMA_FP_SetDataGroup1`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1080) in libgphoto2
+
 ## SigmaSnap (`0x901b`)
 
 Releases the shutter (data: count 2, mode, amount, checksum). Not hardware-verified.
 
 **Data direction** computer → camera
+
+**Also known as** [`PTP_OC_SIGMA_FP_Snap`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1084) in libgphoto2
 
 ## SigmaGetCamViewFrame (`0x902b`)
 
@@ -57,3 +65,5 @@ Gets one live-view frame; returned undecoded. Not hardware-verified.
 **Data direction** camera → computer
 
 **Same code, other vendors** Fujifilm [FujiGetDeviceInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetdeviceinfo-0x902b)
+
+**Also known as** [`PTP_OC_SIGMA_FP_GetCamViewFrame`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1098) in libgphoto2

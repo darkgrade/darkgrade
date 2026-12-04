@@ -1,7 +1,8 @@
 ---
-title: "Video"
+title: "Video: start and stop recording from your computer"
 seoTitle: "Start and stop camera video recording from your computer"
-description: "Start and stop recording with the finished clip confirmed on the card, and the video format, quality, frame rate and sound settings."
+sidebarTitle: "Video"
+description: "Start and stop video recording on a Sony, Canon or Nikon camera from your computer, with the clip confirmed on the card, and set format, frame rate and sound."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
@@ -170,7 +171,7 @@ const photoVideoMode = await camera.getPhotoVideoMode() // 'video'
 
 **Values** `photo` `video`.
 
-Also called *photo video*, *photo/video*, *still/movie*, *Still/Movie/S&Q*, *S&Q*, *movie mode*, *video mode*, *stills*, *motion*. Slate reference: [Photo / video](/slate/reference/settings#photo--video)
+Also called *photo video*, *photo/video*, *still/movie*, *Still/Movie/S&Q*, *S&Q*, *movie mode*, *video mode*, *stills*, *motion*. Slate reference: [Photo / video](/slate/reference/settings-video#photo--video)
 
 ## Video format
 
@@ -211,7 +212,7 @@ Written as `<size> <rate> fps · MOV\|MP4 · ALL-I\|IPB (Standard)\|IPB (Light)`
 
 </Accordion>
 
-Also called *codec*, *movie format*, *recording format*, *video file type*, *movie file type*. Slate reference: [Video format](/slate/reference/settings#video-format)
+Also called *codec*, *movie format*, *recording format*, *video file type*, *movie file type*. Slate reference: [Video format](/slate/reference/settings-video#video-format)
 
 ## Video quality
 
@@ -242,9 +243,9 @@ const videoQuality = await camera.getVideoQuality() // '3840x2160'
 ```
 </CodeGroup>
 
-**Values** `3840x2160` `1920x1080` `100M 4:2:0 10-bit` and more. A frame size on Canon and Nikon; a bit rate with its sampling on Sony. The [settings reference](/slate/reference/settings#video-quality) lists all 94.
+**Values** `3840x2160` `1920x1080` `100M 4:2:0 10-bit` and more. A frame size on Canon and Nikon; a bit rate with its sampling on Sony. The [settings reference](/slate/reference/settings-video#video-quality) lists all 94.
 
-Also called *resolution*, *bit rate*, *bitrate*, *record setting*, *movie setting*, *movie quality*, *movie rec size*, *frame size*, *video size*, *movie size*. Slate reference: [Video quality](/slate/reference/settings#video-quality)
+Also called *resolution*, *bit rate*, *bitrate*, *record setting*, *movie setting*, *movie quality*, *movie rec size*, *frame size*, *video size*, *movie size*. Slate reference: [Video quality](/slate/reference/settings-video#video-quality)
 
 ## Frame rate
 
@@ -283,7 +284,7 @@ const frameRate = await camera.getFrameRate() // '23.98p'
 
 </Accordion>
 
-Also called *fps*, *movie frame rate*, *recording frame rate*. Slate reference: [Frame rate](/slate/reference/settings#frame-rate)
+Also called *fps*, *movie frame rate*, *recording frame rate*. Slate reference: [Frame rate](/slate/reference/settings-video#frame-rate)
 
 ## Audio recording
 
@@ -316,7 +317,7 @@ const audioRecording = await camera.getAudioRecording() // 'On'
 
 **Values** `On` `Off` `On (manual level)`.
 
-Also called *sound*, *movie audio*, *movie sound*, *sound recording*. Slate reference: [Audio recording](/slate/reference/settings#audio-recording)
+Also called *sound*, *movie audio*, *movie sound*, *sound recording*. Slate reference: [Audio recording](/slate/reference/settings-video#audio-recording)
 
 ## Audio level
 
@@ -348,4 +349,4 @@ const audioLevel = await camera.getAudioLevel() // 15
 
 **Values** a number on the camera's own scale, such as `15`. See [what the camera can do](/functionality/connection#what-the-camera-can-do) for the range (minimum, maximum and step) or the list your camera takes.
 
-Also called *audio input level*, *recording level*, *record level*, *mic level*, *microphone level*, *audio input sensitivity*. Slate reference: [Audio level](/slate/reference/settings#audio-level)
+Also called *audio input level*, *recording level*, *record level*, *mic level*, *microphone level*, *audio input sensitivity*. Slate reference: [Audio level](/slate/reference/settings-video#audio-level)

@@ -1,6 +1,11 @@
+import { GET as mcpGet } from '@/app/mcp/route'
+import { GET as serverCard } from '@/app/mcp/server-card/route'
 import { GET as markdown } from '@/app/md/[...slug]/route'
 import { GET as robots } from '@/app/robots.txt/route'
 import { GET as sitemap } from '@/app/sitemap.xml/route'
+import { GET as agentSkill } from '@/app/well-known/agent-skills/[name]/skill.md/route'
+import { GET as skillFile } from '@/app/well-known/skills/[name]/skill.md/route'
+import { AGENT_PROMPTS, pagePrompt } from '@/lib/agent-prompts'
 import { ORIGIN, SITE } from '@/lib/config'
 import { resolve } from '@/lib/content'
 import { DISCOVERY, middleware } from '@/middleware'
@@ -10,7 +15,7 @@ import { getRedirectStatus } from 'next/dist/lib/redirect-status'
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match'
 import { prepareDestination } from 'next/dist/shared/lib/router/utils/prepare-destination'
 import { NextRequest } from 'next/server'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import nextConfig from '../next.config'
 
 // What answers an address, worked out as Next does it and without a server: next.config.ts's redirects and headers
@@ -65,6 +70,10 @@ const matcher = (source: string) => getPathMatch(source, { removeUnnamedParams: 
 const redirects = routes.redirects
     .filter(r => !(r as { internal?: boolean }).internal)
     .map(r => ({ ...r, match: matcher(r.source) }))
+// The exact (no wildcard) redirects of docs.json, as next.config.ts was given them.
+const nextConfigRedirects = (
+    JSON.parse(readFileSync('docs.json', 'utf8')) as { redirects: { source: string; destination: string }[] }
+).redirects
 const headerRules = routes.headers.map(r => ({ ...r, match: matcher(r.source) }))
 
 /** The first redirect of next.config.ts that matches a full path (with /docs), as Next applies it. */
@@ -107,7 +116,10 @@ function run(path: string, headers: Record<string, string> = {}, host = 'darkgra
 function served(path: string): boolean {
     if (['/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/search.json', '/mcp'].includes(path))
         return true
+    // A markdown copy is built as text/plain, and as text/markdown under /md/as-markdown.
+    if (path.startsWith('/md/as-markdown/')) path = `/md/${path.slice(16)}`
     if (path === '/md/skill') return true
+    if (path.startsWith('/mcp/')) return existsSync(`app${path}/route.ts`)
     if (path.startsWith('/md/')) return resolve(path.slice(4).split('/')) !== null
     if (path.startsWith('/llms-full/')) return ['studio', 'ai', 'cli', 'slate'].includes(path.slice(11))
     if (path.startsWith('/well-known/')) {
@@ -246,7 +258,13 @@ describe('who gets markdown', () => {
         expect(follow('/nope/nothing.md')).toMatchObject({ ok: false, at: '/md/nope/nothing' })
         const res = await markdown(new Request('http://x'), { params: Promise.resolve({ slug: ['nope', 'nothing'] }) })
         expect(res.status).toBe(404)
-        expect(res.headers.get('content-type')).toContain('text/markdown')
+        expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+        const typed = await markdown(new Request('http://x'), {
+            params: Promise.resolve({ slug: ['as-markdown', 'nope', 'nothing'] }),
+        })
+        expect(typed.status).toBe(404)
+        expect(typed.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+        expect(await typed.clone().text()).toContain('`/nope/nothing`')
         const body = await res.text()
         expect(body).toContain(`${ORIGIN}/llms.txt`)
         expect(body.match(/^- \[/gm)?.length).toBeGreaterThanOrEqual(1)
@@ -254,6 +272,155 @@ describe('who gets markdown', () => {
             params: Promise.resolve({ slug: ['link', 'camera-compatibility'] }),
         })
         expect(await near.text()).toContain(`(${ORIGIN}/slate/getting_started/camera-compatibility.md)`)
+    })
+})
+
+describe('what a markdown copy is sent as', () => {
+    // ChatGPT's fetcher sends this and refuses a text/markdown answer ("400 Unsupported content-type").
+    const BROWSER = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+    const at = (path: string, accept?: string) => follow(path, accept ? { accept } : {})
+    const copy = async (slug: string[]) => {
+        const res = await markdown(new Request('http://x'), { params: Promise.resolve({ slug }) })
+        return { type: res.headers.get('content-type'), body: await res.text() }
+    }
+
+    test('text/plain, and text/markdown only for a client whose Accept names markdown', async () => {
+        for (const accept of [undefined, '*/*', BROWSER, 'text/plain', 'application/json']) {
+            expect([accept, at('/studio.md', accept).at]).toEqual([accept, '/md/studio'])
+            expect([accept, at('/skill.md', accept).at]).toEqual([accept, '/md/skill'])
+        }
+        for (const accept of ['text/markdown', 'text/x-markdown', 'text/html, text/markdown;q=0.5']) {
+            expect([accept, at('/studio.md', accept)]).toMatchObject([
+                accept,
+                { ok: true, at: '/md/as-markdown/studio' },
+            ])
+            expect([accept, at('/skill.md', accept).at]).toEqual([accept, '/md/as-markdown/skill'])
+        }
+        expect(at('/studio.md').res?.headers.get('vary')).toBe('Accept')
+        const plain = await copy(['studio'])
+        const typed = await copy(['as-markdown', 'studio'])
+        expect(plain.type).toBe('text/plain; charset=utf-8')
+        expect(typed.type).toBe('text/markdown; charset=utf-8')
+        expect(typed.body).toBe(plain.body)
+        expect(plain.body.length).toBeGreaterThan(500)
+        expect((await copy(['skill'])).type).toBe('text/plain; charset=utf-8')
+        expect((await copy(['as-markdown', 'skill'])).type).toBe('text/markdown; charset=utf-8')
+        // Still marked as the page's markdown alternate, whatever it is sent as.
+        expect(configHeaders('/docs/studio').link).toContain('</docs/studio.md>; rel="alternate"; type="text/markdown"')
+    })
+
+    test('a page answered in markdown at its own address follows the same rule', () => {
+        const agent = { 'user-agent': 'ChatGPT-User/1.0' }
+        expect(follow('/studio', agent).at).toBe('/md/studio')
+        expect(follow('/studio', { ...agent, accept: '*/*' }).at).toBe('/md/studio')
+        expect(follow('/studio', { accept: 'text/plain' }).at).toBe('/md/studio')
+        expect(follow('/studio', { accept: 'text/markdown' })).toMatchObject({ ok: true, at: '/md/as-markdown/studio' })
+        expect(follow('/studio', { ...agent, accept: BROWSER }).at).toBe('/studio')
+    })
+
+    test('the skill files under /.well-known do too', async () => {
+        for (const path of ['/.well-known/agent-skills/darkgrade/skill.md', '/.well-known/skills/darkgrade/SKILL.md']) {
+            expect(follow(path, { accept: BROWSER }).at).toBe(path.replace('/.', '/').replace('SKILL', 'skill'))
+            expect(follow(path, { accept: 'text/markdown' })).toMatchObject({ ok: true, at: '/md/as-markdown/skill' })
+            expect(follow(path).res?.headers.get('vary')).toBe('Accept')
+        }
+        // Only the one skill has a markdown copy; any other name is left to its route, which has nothing.
+        expect(follow('/.well-known/skills/other/SKILL.md', { accept: 'text/markdown' }).at).toBe(
+            '/well-known/skills/other/skill.md'
+        )
+        const plain = await copy(['skill'])
+        for (const file of [agentSkill(), skillFile()]) {
+            expect(file.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+            expect(await file.text()).toBe(plain.body)
+        }
+    })
+})
+
+describe('addresses agents are handed', () => {
+    test('an address copied with the punctuation after it arrives in one redirect', () => {
+        for (const [asked, to] of [
+            ['/cli/commands.md.', '/cli/commands.md'],
+            ['/cli/commands.md,', '/cli/commands.md'],
+            ['/cli/commands.md)', '/cli/commands.md'],
+            ['/cli/commands.md;', '/cli/commands.md'],
+            ['/cli/commands.md).', '/cli/commands.md'],
+            ['/CLI/Commands.md.', '/cli/commands.md'],
+            ['/llms.txt.', '/llms.txt'],
+        ]) {
+            const res = run(asked)!
+            expect([asked, res.status, res.headers.get('location')]).toEqual([asked, 308, `${SITE}/docs${to}`])
+            expect([asked, follow(asked)]).toMatchObject([asked, { hops: 1, ok: true }])
+        }
+        // Nothing else is touched: a page whose address ends in a full stop is simply not there.
+        expect(run('/cli/commands.')?.status).not.toBe(308)
+        expect(run('/cli/commands.md')?.status).not.toBe(308)
+    })
+
+    test('no prompt on the agent card has an address followed by punctuation', () => {
+        for (const [product, { prompt }] of Object.entries(AGENT_PROMPTS)) {
+            const addresses = prompt.match(/https?:\/\/\S+/g) ?? []
+            expect([product, addresses.length]).not.toEqual([product, 0])
+            for (const address of addresses) {
+                expect([product, address, /[a-z0-9]$/i.test(address)]).toEqual([product, address, true])
+                const path = address.slice(ORIGIN.length)
+                expect([product, address, address.startsWith(ORIGIN) && follow(path).ok]).toEqual([
+                    product,
+                    address,
+                    true,
+                ])
+                expect([product, address, follow(path).hops]).toEqual([product, address, 0])
+            }
+            // ChatGPT is handed each page's own address, never its .md copy; llms.txt stays.
+            const pages = pagePrompt(prompt).match(/https?:\/\/\S+/g) ?? []
+            expect(pages.length).toBe(addresses.length)
+            expect(pages.filter(a => a.endsWith('.md'))).toEqual([])
+            for (const address of pages) {
+                expect([product, address, follow(address.slice(ORIGIN.length)).ok]).toEqual([product, address, true])
+            }
+        }
+    })
+
+    test('a page that moved takes its markdown copy with it', () => {
+        expect(redirectOf('/docs/link.md')).toEqual({ status: 308, to: '/docs/slate.md' })
+        const moved = nextConfigRedirects.filter(r => /^\/[a-z0-9/_-]+$/i.test(r.source))
+        expect(moved.length).toBeGreaterThan(20)
+        const bad = moved
+            .map(r => ({ a: `${r.source}.md`, ...follow(`${r.source}.md`) }))
+            .filter(r => !r.ok || r.hops !== 1 || !r.at?.startsWith('/md/'))
+        expect(bad.map(r => `${r.a}: ${r.hops} redirects, ${r.ok ? 'served' : 'not served'} at ${r.path}`)).toEqual([])
+    })
+})
+
+describe('the MCP server card', () => {
+    test('is at <server>/server-card with the media type, CORS and caching the extension asks for', async () => {
+        expect(follow('/mcp/server-card')).toMatchObject({ hops: 0, ok: true, at: '/mcp/server-card' })
+        // Never answered as a page's markdown copy, whoever asks.
+        const agent = { 'user-agent': 'ChatGPT-User/1.0', accept: 'text/markdown' }
+        expect(run('/mcp/server-card', agent)?.headers.get('x-middleware-rewrite') ?? null).toBeNull()
+        expect(run('/mcp', agent)?.headers.get('x-middleware-rewrite') ?? null).toBeNull()
+        const res = serverCard(new Request('http://x'))
+        expect(res.status).toBe(200)
+        expect(res.headers.get('content-type')).toBe('application/mcp-server-card+json')
+        expect(res.headers.get('access-control-allow-origin')).toBe('*')
+        expect(res.headers.get('access-control-allow-methods')).toBe('GET')
+        expect(res.headers.get('access-control-allow-headers')).toBe('Content-Type, If-None-Match')
+        expect(res.headers.get('access-control-expose-headers')).toBe('ETag')
+        expect(res.headers.get('cache-control')).toBe('public, max-age=3600')
+        const card = await res.json()
+        expect(card.$schema).toBe('https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json')
+        expect(card.name).toMatch(/^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/)
+        expect(card.description.length).toBeLessThanOrEqual(100)
+        expect(card.remotes).toMatchObject([{ type: 'streamable-http', url: `${ORIGIN}/mcp` }])
+        // A card names how to connect, never what the server offers.
+        expect(Object.keys(card).filter(k => ['tools', 'resources', 'prompts'].includes(k))).toEqual([])
+        const etag = res.headers.get('etag')!
+        const again = serverCard(new Request('http://x', { headers: { 'if-none-match': etag } }))
+        expect(again.status).toBe(304)
+        expect(await again.text()).toBe('')
+    })
+
+    test('a GET of the server itself is still refused', () => {
+        expect(mcpGet().status).toBe(405)
     })
 })
 

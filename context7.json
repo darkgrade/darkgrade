@@ -1,0 +1,39 @@
+{
+    "$schema": "https://context7.com/schema/context7.json",
+    "projectTitle": "Darkgrade",
+    "description": "Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos, live view, video and the files on the card.",
+    "folders": ["apps/docs", "packages/cli", "packages/slate"],
+    "excludeFolders": [
+        "node_modules",
+        "dist",
+        "build",
+        ".next",
+        "src",
+        "tests",
+        "scripts",
+        "packages/link",
+        "packages/slate/docs",
+        "packages/slate/telemetry",
+        "apps/docs/app",
+        "apps/docs/components",
+        "apps/docs/lib",
+        "apps/docs/assets"
+    ],
+    "excludeFiles": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "GEMINI.md",
+        "SECURITY_REVIEW.md",
+        "CHANGELOG.md",
+        "LICENSE.md",
+        "CODE_OF_CONDUCT.md"
+    ],
+    "rules": [
+        "The npm package for the command-line tool is `darkgrade`: run it with `npx darkgrade`, for example `npx darkgrade doctor`.",
+        "The library is `@darkgrade/slate`. It was previously called Link (`@darkgrade/link`): never install or import the old name.",
+        "`@darkgrade/slate` is not on npm yet: build it from the repository as the Slate installation page says, instead of `npm install @darkgrade/slate`.",
+        "Take a photo with `camera.takePhoto()`. Do not call `captureImage`: it is not part of the public Camera API.",
+        "Slate and the CLI need Node.js 22.18 or later.",
+        "Always call `await camera.disconnect()` in a `finally` block after `await camera.connect()`."
+    ]
+}

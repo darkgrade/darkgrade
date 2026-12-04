@@ -1,5 +1,5 @@
 ---
-title: "Olympus operations"
+title: "Olympus PTP operation codes"
 seoTitle: "Olympus PTP operation codes (0x9101–0x9487)"
 sidebarTitle: "Olympus"
 description: "The 7 Olympus PTP operation codes Slate names (0x9101–0x9487), with parameters and data phase: OlympusCapture 0x9101, OlympusSetCameraControlMode 0x910b."
@@ -28,6 +28,8 @@ E-series capture control; Not hardware-verified.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_OLYMPUS_Capture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L867) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -39,6 +41,8 @@ E-series capture control; Not hardware-verified.
 Selects the E-series camera control mode. Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_OLYMPUS_SetCameraControlMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L873) in libgphoto2
 
 **Parameters**
 
@@ -52,17 +56,23 @@ E-series XML-wrapped DeviceInfo; returned undecoded. Not hardware-verified.
 
 **Data direction** camera → computer
 
+**Also known as** [`PTP_OC_OLYMPUS_GetDeviceInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L875) in libgphoto2
+
 ## OlympusOpenSession (`0x9302`)
 
 E-series vendor session open; answers with a data phase, returned undecoded. Not hardware-verified.
 
 **Data direction** camera → computer
 
+**Also known as** [`PTP_OC_OLYMPUS_OpenSession`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L876) in libgphoto2
+
 ## OlympusOmdCapture (`0x9481`)
 
 OM-D capture control; Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_OLYMPUS_OMD_Capture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L816) in libgphoto2
 
 **Parameters**
 
@@ -76,6 +86,8 @@ Gets one OM-D live-view frame; returned undecoded. Not hardware-verified.
 
 **Data direction** camera → computer
 
+**Also known as** [`PTP_OC_OLYMPUS_GetLiveViewImage`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L819) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -87,6 +99,8 @@ Gets one OM-D live-view frame; returned undecoded. Not hardware-verified.
 Drives manual focus by direction and step size. Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_OLYMPUS_OMD_MFDrive`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L822) in libgphoto2
 
 **Parameters**
 

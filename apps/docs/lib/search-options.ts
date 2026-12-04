@@ -103,9 +103,37 @@ export function namesHeading(query: string[], heading?: string): boolean {
 }
 
 /**
+ * A product's own word, or the protocol's, and the page that says what it is: "what is Slate" is asking for Slate's
+ * first page, not for every section with Slate in its heading.
+ */
+const NAMES: Record<string, string> = {
+    slate: 'slate/index',
+    studio: 'studio/index',
+    cli: 'cli/index',
+    mcp: 'ai/index',
+    ptp: 'slate/getting_started/what-is-ptp',
+}
+
+/** Every word of a text as the index holds it, filler words included. */
+const words = (text: string): string[] => [...new Set((indexOptions.tokenize?.(text) ?? []).map(canonical))]
+
+/**
+ * A page's lead (its description and opening, before any heading) that the query names: the query is the page's
+ * title word for word ("what is PTP", "Photos"), or all it asks is a product's word ("what is the CLI").
+ */
+export function namesPage(query: string, doc: Pick<SearchDoc, 'id' | 'page' | 'heading'>): boolean {
+    if (doc.heading) return false
+    const asked = [...new Set(meaning(query))]
+    if (asked.length === 1 && NAMES[asked[0]] === doc.id) return true
+    const said = words(query)
+    const title = words(doc.page)
+    return said.length > 0 && said.length === title.length && said.every(w => title.includes(w))
+}
+
+/**
  * Words readers arrive with that no page is named after, and the pages that answer them: someone typing "tethering"
  * wants to take photos from a computer, and someone typing another tool's name wants to know how Darkgrade compares.
- * Page paths, best first; one that does not exist is skipped.
+ * Page paths (or a section's, as `page#heading-id`), best first; one that does not exist is skipped.
  */
 const POINTERS: { when: string[]; to: string[] }[] = [
     {
@@ -130,13 +158,33 @@ const POINTERS: { when: string[]; to: string[] }[] = [
         to: ['slate/getting_started/quickstart', 'slate/getting_started/installation'],
     },
     { when: ['terminal', 'command line', 'commandline', 'shell', 'bash'], to: ['cli/index', 'cli/commands'] },
+    { when: ['mcp server', 'mcp servers'], to: ['ai/index', 'ai/server'] },
+    {
+        when: ['install studio', 'download studio', 'get studio'],
+        to: ['studio/index', 'overview/faq#how-do-i-get-studio'],
+    },
+    { when: ['what is ptp', 'ptp used for'], to: ['slate/getting_started/what-is-ptp'] },
 ]
+
+const phrase = (query: string) => ` ${(query.toLowerCase().match(/[\p{L}\p{N}.]+/gu) ?? []).join(' ')} `
 
 /** The pages a query's own words point to, best first. */
 export function pointers(query: string): string[] {
-    const text = ` ${(query.toLowerCase().match(/[\p{L}\p{N}.]+/gu) ?? []).join(' ')} `
+    const text = phrase(query)
     const found = POINTERS.filter(p => p.when.some(w => text.includes(` ${w} `))).flatMap(p => p.to)
     return [...new Set(found)]
+}
+
+/** Whether a pointer's words are all the query asks ("install Studio", "what is tethering"), not part of it. */
+export function pointsOnly(query: string): boolean {
+    const text = phrase(query)
+    const asked = [...new Set(meaning(query))]
+    return POINTERS.some(p =>
+        p.when.some(w => {
+            const said = new Set(meaning(w))
+            return text.includes(` ${w} `) && said.size === asked.length && asked.every(a => said.has(a))
+        })
+    )
 }
 
 export const terms = (query: string) => query.toLowerCase().match(/0x[0-9a-f]+|[\p{L}\p{N}_]+/giu) ?? []

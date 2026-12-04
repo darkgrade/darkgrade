@@ -1,8 +1,8 @@
 ---
 title: "Setting value types"
 sidebarTitle: "Setting values"
-seoTitle: "Slate setting value types"
-description: "One TypeScript type per Slate setting, with the values it allows: Iso, ShutterSpeed, Aperture, WhiteBalance, ExposureMode and more, plus ExposureTime and the typed-setting helpers."
+seoTitle: "Slate camera setting value types: Iso, ShutterSpeed"
+description: "One TypeScript type per Slate setting, with the values it allows: Iso, ShutterSpeed, Aperture, WhiteBalance, ExposureMode and more, plus the helpers."
 eyebrow: "For developers"
 ---
 
@@ -32,7 +32,7 @@ An aperture in Slate's one spelling: `f/` and the f-number without trailing zero
 type Aperture = `f/${number}` | 'Auto'
 ```
 
-The value of the [Aperture](/slate/reference/settings#aperture) setting.
+The value of the [Aperture](/slate/reference/settings-exposure#aperture) setting.
 
 ### AspectRatio
 
@@ -48,7 +48,7 @@ type AspectRatio = CodecValue<'aspectRatio'>
 
 </Accordion>
 
-The value of the [Aspect ratio](/slate/reference/settings#aspect-ratio) setting.
+The value of the [Aspect ratio](/slate/reference/settings-photos#aspect-ratio) setting.
 
 ### AudioRecording
 
@@ -64,7 +64,7 @@ type AudioRecording = CodecValue<'audioRecording'>
 
 </Accordion>
 
-The value of the [Audio recording](/slate/reference/settings#audio-recording) setting.
+The value of the [Audio recording](/slate/reference/settings-video#audio-recording) setting.
 
 ### ColorTemperature
 
@@ -74,7 +74,7 @@ A colour temperature in kelvin.
 type ColorTemperature = number
 ```
 
-The value of the [Colour temperature](/slate/reference/settings#colour-temperature) setting.
+The value of the [Colour temperature](/slate/reference/settings-color#colour-temperature) setting.
 
 ### DetectionSubject
 
@@ -90,7 +90,7 @@ type DetectionSubject = NamedControlValue<'detectionSubject'>
 
 </Accordion>
 
-The value of the [Detection subject](/slate/reference/settings#detection-subject) setting.
+The value of the [Detection subject](/slate/reference/settings-focus#detection-subject) setting.
 
 ### DigitalZoom
 
@@ -106,7 +106,7 @@ type DigitalZoom = NameValues<typeof videoValueNames>
 
 </Accordion>
 
-The value of the [Digital zoom](/slate/reference/settings#digital-zoom) setting.
+The value of the [Digital zoom](/slate/reference/settings-zoom#digital-zoom) setting.
 
 ### DriveMode
 
@@ -122,7 +122,7 @@ type DriveMode = CodecValue<'driveMode'>
 
 </Accordion>
 
-The value of the [Drive mode](/slate/reference/settings#drive-mode) setting.
+The value of the [Drive mode](/slate/reference/settings-photos#drive-mode) setting.
 
 ### ExposureCompensation
 
@@ -132,7 +132,7 @@ Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0
 type ExposureCompensation = `+${number}` | `-${number}` | '0.0'
 ```
 
-The value of the [Exposure compensation](/slate/reference/settings#exposure-compensation) setting.
+The value of the [Exposure compensation](/slate/reference/settings-exposure#exposure-compensation) setting.
 
 ### ExposureMode
 
@@ -148,11 +148,11 @@ type ExposureMode = (typeof exposureModes)[number]
 
 </Accordion>
 
-The value of the [Exposure mode](/slate/reference/settings#exposure-mode) setting.
+The value of the [Exposure mode](/slate/reference/settings-exposure#exposure-mode) setting.
 
 ### ExposureModeAlias
 
-The short forms [`setExposureMode`](/slate/reference/settings#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv.
+The short forms [`setExposureMode`](/slate/reference/settings-exposure#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv.
 
 ```typescript
 type ExposureModeAlias = keyof typeof exposureModeAliases
@@ -178,7 +178,7 @@ type EyeSelection = NamedControlValue<'eyeSelection'>
 
 </Accordion>
 
-The value of the [Eye selection](/slate/reference/settings#eye-selection) setting.
+The value of the [Eye selection](/slate/reference/settings-focus#eye-selection) setting.
 
 ### FlashMode
 
@@ -194,7 +194,7 @@ type FlashMode = CodecValue<'flashMode'>
 
 </Accordion>
 
-The value of the [Flash](/slate/reference/settings#flash) setting.
+The value of the [Flash](/slate/reference/settings-photos#flash) setting.
 
 ### FocusArea
 
@@ -210,7 +210,7 @@ type FocusArea = NamedControlValue<'focusArea'>
 
 </Accordion>
 
-The value of the [Focus area](/slate/reference/settings#focus-area) setting.
+The value of the [Focus area](/slate/reference/settings-focus#focus-area) setting.
 
 ### FocusMode
 
@@ -226,7 +226,7 @@ type FocusMode = NamedControlValue<'focusMode'>
 
 </Accordion>
 
-The value of the [Focus mode](/slate/reference/settings#focus-mode) setting.
+The value of the [Focus mode](/slate/reference/settings-focus#focus-mode) setting.
 
 ### FrameRate
 
@@ -242,7 +242,7 @@ type FrameRate = CodecValue<'frameRate'>
 
 </Accordion>
 
-The value of the [Frame rate](/slate/reference/settings#frame-rate) setting.
+The value of the [Frame rate](/slate/reference/settings-video#frame-rate) setting.
 
 ### Iso
 
@@ -257,7 +257,7 @@ type Iso =
     | 'Auto'
 ```
 
-The value of the [ISO](/slate/reference/settings#iso) setting.
+The value of the [ISO](/slate/reference/settings-exposure#iso) setting.
 
 ### JpegQuality
 
@@ -273,7 +273,7 @@ type JpegQuality = CodecValue<'jpegQuality'>
 
 </Accordion>
 
-The value of the [JPEG quality](/slate/reference/settings#jpeg-quality) setting.
+The value of the [JPEG quality](/slate/reference/settings-photos#jpeg-quality) setting.
 
 ### LiveViewQuality
 
@@ -289,7 +289,7 @@ type LiveViewQuality = NameValues<typeof liveViewValueNames>
 
 </Accordion>
 
-The value of the [Live-view quality](/slate/reference/settings#live-view-quality) setting.
+The value of the [Live-view quality](/slate/reference/settings-live-view#live-view-quality) setting.
 
 ### MeteringMode
 
@@ -305,7 +305,7 @@ type MeteringMode = (typeof meteringModes)[number]
 
 </Accordion>
 
-The value of the [Metering](/slate/reference/settings#metering) setting.
+The value of the [Metering](/slate/reference/settings-exposure#metering) setting.
 
 ### PhotoFormat
 
@@ -323,7 +323,7 @@ type PhotoFormat =
 
 </Accordion>
 
-The value of the [Photo format](/slate/reference/settings#photo-format) setting.
+The value of the [Photo format](/slate/reference/settings-photos#photo-format) setting.
 
 ### PhotoSize
 
@@ -344,7 +344,7 @@ Patterns: `<number>x<number>`
 
 </Accordion>
 
-The value of the [Photo size](/slate/reference/settings#photo-size) setting.
+The value of the [Photo size](/slate/reference/settings-photos#photo-size) setting.
 
 ### PhotoVideoMode
 
@@ -354,7 +354,7 @@ Whether the camera is set up to take photos or record video. One view of each ve
 type PhotoVideoMode = 'photo' | 'video'
 ```
 
-The value of the [Photo / video](/slate/reference/settings#photo--video) setting.
+The value of the [Photo / video](/slate/reference/settings-video#photo--video) setting.
 
 ### PictureProfile
 
@@ -370,7 +370,7 @@ type PictureProfile = CodecValue<'pictureProfile'>
 
 </Accordion>
 
-The value of the [Picture profile](/slate/reference/settings#picture-profile) setting.
+The value of the [Picture profile](/slate/reference/settings-color#picture-profile) setting.
 
 ### PictureStyle
 
@@ -386,7 +386,7 @@ type PictureStyle = CodecValue<'pictureStyle'>
 
 </Accordion>
 
-The value of the [Look](/slate/reference/settings#look) setting.
+The value of the [Look](/slate/reference/settings-color#look) setting.
 
 ### RawCompression
 
@@ -403,7 +403,7 @@ type RawCompression =
 
 </Accordion>
 
-The value of the [RAW compression](/slate/reference/settings#raw-compression) setting.
+The value of the [RAW compression](/slate/reference/settings-photos#raw-compression) setting.
 
 ### ShutterSpeed
 
@@ -420,7 +420,7 @@ type ShutterSpeed =
     | 'Auto'
 ```
 
-The value of the [Shutter speed](/slate/reference/settings#shutter-speed) setting.
+The value of the [Shutter speed](/slate/reference/settings-exposure#shutter-speed) setting.
 
 ### SubjectDetection
 
@@ -436,7 +436,7 @@ type SubjectDetection = NamedControlValue<'subjectDetection'>
 
 </Accordion>
 
-The value of the [Subject detection](/slate/reference/settings#subject-detection) setting.
+The value of the [Subject detection](/slate/reference/settings-focus#subject-detection) setting.
 
 ### ContinuousAutofocus
 
@@ -453,7 +453,7 @@ type ContinuousAutofocus =
 
 </Accordion>
 
-The value of the [Continuous AF](/slate/reference/settings#continuous-af) setting.
+The value of the [Continuous AF](/slate/reference/settings-focus#continuous-af) setting.
 
 ### VideoFormat
 
@@ -476,7 +476,7 @@ Patterns: `<text> fps · MOV · unknown` `<text> fps · MOV · ALL-I` `<text> fp
 
 </Accordion>
 
-The value of the [Video format](/slate/reference/settings#video-format) setting.
+The value of the [Video format](/slate/reference/settings-video#video-format) setting.
 
 ### VideoQuality
 
@@ -492,7 +492,7 @@ type VideoQuality = CodecValue<'videoQuality'>
 
 </Accordion>
 
-The value of the [Video quality](/slate/reference/settings#video-quality) setting.
+The value of the [Video quality](/slate/reference/settings-video#video-quality) setting.
 
 ### WhiteBalance
 
@@ -508,7 +508,7 @@ type WhiteBalance = CodecValue<'whiteBalance'>
 
 </Accordion>
 
-The value of the [White balance](/slate/reference/settings#white-balance) setting.
+The value of the [White balance](/slate/reference/settings-color#white-balance) setting.
 
 ## Typed settings
 
@@ -550,7 +550,7 @@ Uses [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
 
 ### TypedSettingMethods
 
-One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value.
+One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value.
 
 ```typescript
 type TypedSettingMethods = {

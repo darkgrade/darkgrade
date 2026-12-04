@@ -1,7 +1,7 @@
 ---
 title: "Scripts and automations"
-seoTitle: "Camera automation with the CLI: cron timelapse and backup"
-description: "Copy-and-adapt darkgrade recipes: a cron timelapse, a photo on a trigger, shoot setup, card backups, timed recordings and bash + jq patterns."
+seoTitle: "Camera timelapse with cron and other command-line recipes"
+description: "Copy-and-adapt darkgrade recipes: a cron timelapse, focus stacking, HDR brackets, a photo on a trigger, card backups and bash + jq patterns."
 eyebrow: "For hackers"
 ---
 
@@ -19,7 +19,7 @@ The recipes use the `darkgrade` command from a [global install](/cli/install#run
 
 ## A timelapse from cron
 
-One frame a minute, copied to this computer under the camera's own file name, with a log of every frame.
+The computer is the intervalometer: cron takes one frame a minute, copied to this computer under the camera's own file name, with a log of every frame.
 
 ```bash
 #!/bin/bash
@@ -45,6 +45,7 @@ PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin
 - `--destination computer` also keeps each photo on the card. `computerOnly` sends it to the computer without saving it to the card.
 - Not every camera can release without autofocus or skip the card. `darkgrade camera get-capabilities --json | jq '.operations.takePhoto.options'` shows what yours supports. See [Take a photo](/functionality/photos#take-a-photo).
 - Cron runs with a short `PATH`. It must include the folders that `command -v darkgrade` and `command -v node` print.
+- Between frames nothing has the camera open, so its own power saving applies. For a long job, set the camera's auto power off to its longest time, or off, in the camera's menu, and run it from mains power.
 
 For an interval under a minute, loop instead:
 
@@ -60,7 +61,7 @@ Each command opens and closes the camera, which takes a moment, so leave a few s
 
 ## A photo when something happens
 
-Any tool that can run a command can take a photo: a doorbell or motion sensor in a home-automation hub, a button on a stream deck, a webhook handler.
+Any tool that can run a command can take a photo: a doorbell or motion sensor in a home-automation hub such as Home Assistant (its [`shell_command`](https://www.home-assistant.io/integrations/shell_command/) integration exposes a shell command as an action), a button on a stream deck, a webhook handler.
 
 ```bash
 #!/bin/sh
@@ -70,6 +71,50 @@ exec darkgrade camera take-photo --destination computer \
 ```
 
 `--output` writes the path you give it and nothing else; the format is whatever the camera shoots. Set the camera to JPEG before saving as `.jpg` ([Photo format](/functionality/photos#photo-format)).
+
+The command runs where the tool runs it, so `darkgrade` and Node.js must be installed there and the camera plugged into that machine. On Home Assistant OS, Home Assistant says a shell command runs inside its own container and is stopped after 60 seconds.
+
+## Focus stacking (a focus bracket)
+
+Take a run of photos with focus stepped a little farther each time, to merge in a stacking program. Focus on the nearest part of the subject first, by hand or with [`autofocus`](/functionality/focus#autofocus).
+
+```bash
+#!/bin/bash
+set -euo pipefail
+frames=20
+for _ in $(seq "$frames"); do
+  darkgrade camera take-photo --no-autofocus --json >> stack.jsonl
+  step=$(darkgrade camera nudge-focus far small --json)
+  if [ "$(jq '.atLimit' <<<"$step")" = true ]; then break; fi
+done
+```
+
+- [`nudge-focus`](/functionality/focus#nudge-manual-focus) moves focus one `small`, `medium` or `large` step `near` or `far`. How far a step moves depends on the lens, so try a few frames and pick the size and the count.
+- `atLimit` is true when the lens reached the end of its travel, and the loop stops there. A Canon never reports the end, so on a Canon the frame count ends the loop.
+- **Sony** steps focus only with the [focus mode](/functionality/focus#focus-mode) at `MF` or `DMF`: run `darkgrade camera set-focus-mode MF` first.
+- **Nikon** steps focus only in an autofocus mode such as `AF-S`, not `MF`.
+- **Canon** steps focus in live view, which the command turns on itself.
+- `--no-autofocus` keeps the photo from refocusing. Not every camera can release without autofocus: see the [timelapse notes](#a-timelapse-from-cron).
+
+## Exposure bracketing for HDR
+
+Take the same frame at several shutter speeds, to merge into one HDR picture. In Manual mode with a fixed ISO, only the exposure time changes. These three are two [stops](/overview/glossary#stop) apart.
+
+```bash
+#!/bin/bash
+set -euo pipefail
+darkgrade camera set-exposure-mode Manual
+for speed in 1/1000 1/250 1/60; do
+  darkgrade camera set-shutter-speed "$speed"
+  darkgrade camera take-photo --no-autofocus --json >> bracket.jsonl
+done
+```
+
+- Each speed must be one your camera offers right now. List them with `darkgrade camera get-capabilities --json | jq '.controls.shutterSpeed.allowedValues'`.
+- Set a fixed ISO first, such as `darkgrade camera set-iso 'ISO 100'`. With ISO on `Auto` the camera makes up the difference and the frames come out alike.
+- Use a tripod and focus once before you start, so the frames line up.
+- In a mode where the camera sets the exposure, [`set-exposure-compensation`](/functionality/exposure#exposure-compensation) brackets the same way with `0.0`, `+1.0` and `+2.0`. A negative value cannot be passed from the CLI today ([why](/cli#limits-to-know)).
+- The camera's own bracket is a [drive mode](/functionality/photos#drive-mode), such as `Single bracket 1.0 EV 3 frames`, where the camera offers one. This recipe does not use it: it changes the shutter speed itself, so each frame is one `take-photo`.
 
 ## Set up a shoot in one go
 
@@ -203,6 +248,8 @@ if grep -q mediaAdded events.jsonl; then
   darkgrade camera list-media --json | jq '.[0]'   # the newest file
 fi
 ```
+
+To copy each photo to a folder the moment it is taken, for Lightroom's Auto Import or Capture One's Hot Folder, keep the camera open in one program instead: Slate's [save each photo to a folder as you shoot](/slate/guides/events#save-each-photo-to-a-folder-as-you-shoot-for-lightroom-auto-import-or-capture-one) recipe does that.
 
 ## Several cameras
 

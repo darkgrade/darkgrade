@@ -1,5 +1,5 @@
 ---
-title: "Sony properties"
+title: "Sony PTP device property codes"
 seoTitle: "Sony PTP device property codes"
 sidebarTitle: "Sony"
 description: "The 64 Sony PTP device property codes (0x5004–0xe050), with datatype, access and values: CompressionSetting 0x5004, WhiteBalance 0x5005, Aperture 0x5007."
@@ -95,7 +95,7 @@ Sony still-image recording format and JPEG/HEIF quality.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Overrides** standard [CompressionSetting](/slate/ptp-reference/property-definitions#compressionsetting-0x5004)
 
-**Camera API** [`photoFormat`](/slate/reference/settings#photo-format) setting ([Photo format](/functionality/photos#photo-format))
+**Camera API** [`photoFormat`](/slate/reference/settings-photos#photo-format) setting ([Photo format](/functionality/photos#photo-format))
 
 <Accordion title="Values (17)">
 
@@ -127,7 +127,7 @@ Sony white-balance mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005)
 
-**Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
+**Camera API** [`whiteBalance`](/slate/reference/settings-color#white-balance) setting ([White balance](/functionality/color#white-balance))
 
 **Same code, other vendors** Nikon [WhiteBalance](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#whitebalance-0x5005)
 
@@ -160,7 +160,7 @@ Get/Set the aperture value.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string · **Overrides** standard [FNumber](/slate/ptp-reference/property-definitions#fnumber-0x5007)
 
-**Camera API** [`aperture`](/slate/reference/settings#aperture) setting ([Aperture](/functionality/exposure#aperture))
+**Camera API** [`aperture`](/slate/reference/settings-exposure#aperture) setting ([Aperture](/functionality/exposure#aperture))
 
 ## FocusMode (`0x500a`)
 
@@ -168,7 +168,7 @@ Sony focus mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [FocusMode](/slate/ptp-reference/property-definitions#focusmode-0x500a)
 
-**Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+**Camera API** [`focusMode`](/slate/reference/settings-focus#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
 
 **Same code, other vendors** Nikon [FocusMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmode-0x500a)
 
@@ -191,7 +191,7 @@ Sony exposure metering mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string · **Overrides** standard [ExposureMeteringMode](/slate/ptp-reference/property-definitions#exposuremeteringmode-0x500b)
 
-**Camera API** [`meteringMode`](/slate/reference/settings#metering) setting ([Metering](/functionality/exposure#metering))
+**Camera API** [`meteringMode`](/slate/reference/settings-exposure#metering) setting ([Metering](/functionality/exposure#metering))
 
 **Values Slate names**
 
@@ -210,7 +210,7 @@ Sony flash mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [FlashMode](/slate/ptp-reference/property-definitions#flashmode-0x500c)
 
-**Camera API** [`flashMode`](/slate/reference/settings#flash) setting ([Flash](/functionality/photos#flash))
+**Camera API** [`flashMode`](/slate/reference/settings-photos#flash) setting ([Flash](/functionality/photos#flash))
 
 **Same code, other vendors** Nikon [FlashMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#flashmode-0x500c)
 
@@ -230,7 +230,7 @@ AKA Exposure Bias Compensation - Get/Set the exposure bias compensation.
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write · **Decoded as** custom codec, read as a string · **Overrides** standard [ExposureBiasCompensation](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010) · **Also defined as** [ExposureBiasCompensation](#exposurebiascompensation-0x5010) on this page
 
-**Camera API** [`exposureCompensation`](/slate/reference/settings#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+**Camera API** [`exposureCompensation`](/slate/reference/settings-exposure#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
 
 ## ExposureBiasCompensation (`0x5010`)
 
@@ -238,7 +238,7 @@ Exposure bias compensation, decoded as EV.
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write · **Decoded as** custom codec, read as a string · **Overrides** standard [ExposureBiasCompensation](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010) · **Also defined as** [ExposureCompensation](#exposurecompensation-0x5010) on this page
 
-**Camera API** [`exposureCompensation`](/slate/reference/settings#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+**Camera API** [`exposureCompensation`](/slate/reference/settings-exposure#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
 
 ## StillCaptureMode (`0x5013`)
 
@@ -246,7 +246,7 @@ Get/Set the drive mode.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Overrides** standard [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)
 
-**Camera API** [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+**Camera API** [`driveMode`](/slate/reference/settings-photos#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
 
 **Same code, other vendors** Nikon [StillCaptureMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#stillcapturemode-0x5013)
 
@@ -444,7 +444,7 @@ Sony movie audio recording.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`audioRecording`](/slate/reference/settings#audio-recording) setting ([Audio recording](/functionality/video#audio-recording))
+**Camera API** [`audioRecording`](/slate/reference/settings-video#audio-recording) setting ([Audio recording](/functionality/video#audio-recording))
 
 **Values**
 
@@ -459,7 +459,9 @@ Sony SteadyShot (photo).
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`imageStabilization`](/slate/reference/settings#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+**Camera API** [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+
+**Also known as** [`PTP_DPC_SONY_ImageStabilization`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3517) in libgphoto2
 
 **Values**
 
@@ -474,7 +476,7 @@ Sony SteadyShot (movie).
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`imageStabilization`](/slate/reference/settings#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+**Camera API** [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
 
 **Values**
 
@@ -491,7 +493,9 @@ Sony shutter type.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`shutterType`](/slate/reference/settings#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
+**Camera API** [`shutterType`](/slate/reference/settings-photos#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
+
+**Also known as** [`PTP_DPC_SONY_ShutterType`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3519) in libgphoto2
 
 **Values**
 
@@ -507,7 +511,7 @@ Sony Creative Look.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`pictureStyle`](/slate/reference/settings#look) setting ([Look](/functionality/color#look))
+**Camera API** [`pictureStyle`](/slate/reference/settings-color#look) setting ([Look](/functionality/color#look))
 
 <Accordion title="Values (18)">
 
@@ -556,7 +560,7 @@ Sony subject recognition (face and eye detection) in AF.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`subjectDetection`](/slate/reference/settings#subject-detection) setting ([Subject detection](/functionality/focus#subject-detection))
+**Camera API** [`subjectDetection`](/slate/reference/settings-focus#subject-detection) setting ([Subject detection](/functionality/focus#subject-detection))
 
 **Same code, other vendors** Canon [CanonPictureStyleExStandard](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonpicturestyleexstandard-0xd157)
 
@@ -573,7 +577,7 @@ Sony subject recognition target.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`detectionSubject`](/slate/reference/settings#detection-subject) setting ([Detection subject](/functionality/focus#detection-subject))
+**Camera API** [`detectionSubject`](/slate/reference/settings-focus#detection-subject) setting ([Detection subject](/functionality/focus#detection-subject))
 
 **Values**
 
@@ -594,7 +598,7 @@ Sony right/left eye select for subject recognition.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`eyeSelection`](/slate/reference/settings#eye-selection) setting ([Eye selection](/functionality/focus#eye-selection))
+**Camera API** [`eyeSelection`](/slate/reference/settings-focus#eye-selection) setting ([Eye selection](/functionality/focus#eye-selection))
 
 **Values**
 
@@ -610,7 +614,7 @@ Sony Pre-AF: focus before a half-press.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`continuousAutofocus`](/slate/reference/settings#continuous-af) setting ([Continuous AF](/functionality/focus#continuous-af))
+**Camera API** [`continuousAutofocus`](/slate/reference/settings-focus#continuous-af) setting ([Continuous AF](/functionality/focus#continuous-af))
 
 **Same code, other vendors** Nikon [NikonMovieExposureMeteringMode](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposuremeteringmode-0xd1af)
 
@@ -648,7 +652,9 @@ Sony still-image size.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`photoSize`](/slate/reference/settings#photo-size) setting ([Photo size](/functionality/photos#photo-size))
+**Camera API** [`photoSize`](/slate/reference/settings-photos#photo-size) setting ([Photo size](/functionality/photos#photo-size))
+
+**Also known as** [`PTP_DPC_SONY_ImageSize`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3524) in libgphoto2
 
 **Values**
 
@@ -677,9 +683,11 @@ Get/Set the shutter speed.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec, read as a string
 
-**Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+**Camera API** [`shutterSpeed`](/slate/reference/settings-exposure#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
 
 **Same code, other vendors** Nikon [NikonShutterType](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonshuttertype-0xd20d)
+
+**Also known as** [`PTP_DPC_SONY_ShutterSpeed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3525) in libgphoto2
 
 ## ColorTemperature (`0xd20f`)
 
@@ -687,7 +695,9 @@ Sony white-balance color temperature in kelvin.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`colorTemperature`](/slate/reference/settings#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+**Camera API** [`colorTemperature`](/slate/reference/settings-color#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+
+**Also known as** [`PTP_DPC_SONY_ColorTemp`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3527) in libgphoto2
 
 ## AspectRatio (`0xd211`)
 
@@ -695,7 +705,9 @@ Sony still-image aspect ratio.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`aspectRatio`](/slate/reference/settings#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
+**Camera API** [`aspectRatio`](/slate/reference/settings-photos#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
+
+**Also known as** [`PTP_DPC_SONY_AspectRatio`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3529) in libgphoto2
 
 **Values**
 
@@ -711,6 +723,8 @@ Sony still-image aspect ratio.
 Get the focus indication.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Also known as** [`PTP_DPC_SONY_FocusFound`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3530) in libgphoto2
 
 <Accordion title="Values (9)">
 
@@ -736,11 +750,15 @@ Sony lens zoom/focal position reported in millimetres.
 
 **Camera API** [`zoomTo()`](/slate/getting_started/camera#zoomto) ([Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length))
 
+**Also known as** [`PTP_DPC_SONY_Zoom`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3531) in libgphoto2
+
 ## ShootingFileInfo (`0xd215`)
 
 Get the shooting file info. 0x0000 indicates no files are available, 0x0001 - 0x7FFF indicate files exist. 0x8001 and over indicate the files are ready for transfer.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read only
+
+**Also known as** [`PTP_DPC_SONY_ObjectInMemory`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3532) in libgphoto2
 
 ## MovieRecordingState (`0xd21d`)
 
@@ -749,6 +767,8 @@ Sony movie-recording state.
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
 **Camera API** [`getRecordingState()`](/slate/getting_started/camera#getrecordingstate) ([Recording state](/functionality/video#recording-state))
+
+**Also known as** [`PTP_DPC_SONY_MovieRecordingState`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3539) in libgphoto2
 
 **Values**
 
@@ -765,13 +785,17 @@ Get/Set the ISO sensitivity.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec, read as a string
 
-**Camera API** [`iso`](/slate/reference/settings#iso) setting ([ISO](/functionality/exposure#iso))
+**Camera API** [`iso`](/slate/reference/settings-exposure#iso) setting ([ISO](/functionality/exposure#iso))
+
+**Also known as** [`PTP_DPC_SONY_ISO`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3540) in libgphoto2
 
 ## LiveViewStatus (`0xd221`)
 
 Get the live view status.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Also known as** [`PTP_DPC_SONY_LiveViewStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3542) in libgphoto2
 
 **Values**
 
@@ -786,6 +810,8 @@ Get the live view status.
 Get the information of still image save destination.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Also known as** [`PTP_DPC_SONY_StillImageStoreDestination`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3543) in libgphoto2
 
 **Values**
 
@@ -803,13 +829,17 @@ Sets the camera clock (write-only). ISO 8601 "YYYYMMDDThhmmss.s±hhmm"; valid fr
 
 **Camera API** [`setClock()`](/slate/getting_started/camera#setclock) ([Set the clock](/functionality/power#set-the-clock))
 
+**Also known as** [`PTP_DPC_SONY_DateTimeSet`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3544) in libgphoto2
+
 ## FocusArea (`0xd22c`)
 
 Sony autofocus area mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string
 
-**Camera API** [`focusArea`](/slate/reference/settings#focus-area) setting ([Focus area](/functionality/focus#focus-area))
+**Camera API** [`focusArea`](/slate/reference/settings-focus#focus-area) setting ([Focus area](/functionality/focus#focus-area))
+
+**Also known as** [`PTP_DPC_SONY_FocusArea`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3550) in libgphoto2
 
 <Accordion title="Values Slate names (30)">
 
@@ -854,7 +884,9 @@ Sony Picture Profile.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`pictureProfile`](/slate/reference/settings#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+**Camera API** [`pictureProfile`](/slate/reference/settings-color#picture-profile) setting ([Picture profile](/functionality/color#picture-profile))
+
+**Also known as** [`PTP_DPC_SONY_PictureProfile`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3561) in libgphoto2
 
 <Accordion title="Values (16)">
 
@@ -885,7 +917,9 @@ Sony Creative Style.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`pictureStyle`](/slate/reference/settings#look) setting ([Look](/functionality/color#look))
+**Camera API** [`pictureStyle`](/slate/reference/settings-color#look) setting ([Look](/functionality/color#look))
+
+**Also known as** [`PTP_DPC_SONY_CreativeStyle`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3562) in libgphoto2
 
 <Accordion title="Values (19)">
 
@@ -919,7 +953,9 @@ Sony movie codec/container family.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`videoFormat`](/slate/reference/settings#video-format) setting ([Video format](/functionality/video#video-format))
+**Camera API** [`videoFormat`](/slate/reference/settings-video#video-format) setting ([Video format](/functionality/video#video-format))
+
+**Also known as** [`PTP_DPC_SONY_FileFormatMovie`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3563) in libgphoto2
 
 <Accordion title="Values (9)">
 
@@ -943,7 +979,9 @@ Sony movie recording setting (bitrate, chroma sampling and bit depth), per the C
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`videoQuality`](/slate/reference/settings#video-quality) setting ([Video quality](/functionality/video#video-quality))
+**Camera API** [`videoQuality`](/slate/reference/settings-video#video-quality) setting ([Video quality](/functionality/video#video-quality))
+
+**Also known as** [`PTP_DPC_SONY_RecordingSettingMovie`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3564) in libgphoto2
 
 <Accordion title="Values (69)">
 
@@ -1027,6 +1065,8 @@ Whether the body is approaching or at its thermal shutdown.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
+**Also known as** [`PTP_DPC_SONY_DeviceOverheatStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3572) in libgphoto2
+
 **Values**
 
 | Value | Name |
@@ -1041,7 +1081,9 @@ Sony JPEG quality for protocol-v3 bodies.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`jpegQuality`](/slate/reference/settings#jpeg-quality) setting ([JPEG quality](/functionality/photos#jpeg-quality))
+**Camera API** [`jpegQuality`](/slate/reference/settings-photos#jpeg-quality) setting ([JPEG quality](/functionality/photos#jpeg-quality))
+
+**Also known as** [`PTP_DPC_SONY_JpegQuality`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3573) in libgphoto2
 
 **Values**
 
@@ -1058,7 +1100,9 @@ Sony still-image file format used by current protocol-v3 bodies.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`photoFormat`](/slate/reference/settings#photo-format) setting ([Photo format](/functionality/photos#photo-format))
+**Camera API** [`photoFormat`](/slate/reference/settings-photos#photo-format) setting ([Photo format](/functionality/photos#photo-format))
+
+**Also known as** [`PTP_DPC_SONY_CompressionSetting`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3574) in libgphoto2
 
 **Values**
 
@@ -1074,6 +1118,8 @@ Get/Set the position key setting (controls which setting takes priority between 
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
+**Also known as** [`PTP_DPC_SONY_PriorityMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3580) in libgphoto2
+
 **Values**
 
 | Value | Name |
@@ -1086,6 +1132,8 @@ Get/Set the position key setting (controls which setting takes priority between 
 Whether the attached lens/configuration accepts remote zoom.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Also known as** [`PTP_DPC_SONY_ZoomEnableStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3581) in libgphoto2
 
 **Values**
 
@@ -1100,11 +1148,15 @@ Sony zoom scale in thousandths.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
 
+**Also known as** [`PTP_DPC_SONY_ZoomScale`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3582) in libgphoto2
+
 ## ZoomBarInfo (`0xd25d`)
 
 Sony packed zoom-bar position information.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+**Also known as** [`PTP_DPC_SONY_ZoomBarInformation`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3583) in libgphoto2
 
 ## ZoomSpeed (`0xd25e`)
 
@@ -1114,13 +1166,17 @@ Current Sony remote zoom direction/speed.
 
 **Same code, other vendors** Canon [CanonMovieRecVolumeIntMic](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecvolumeintmic-0xd25e)
 
+**Also known as** [`PTP_DPC_SONY_ZoomSpeedRange`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3584) in libgphoto2
+
 ## ZoomSetting (`0xd25f`)
 
 Sony zoom range/type setting.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`digitalZoom`](/slate/reference/settings#digital-zoom) setting ([Digital zoom](/functionality/zoom#digital-zoom))
+**Camera API** [`digitalZoom`](/slate/reference/settings-zoom#digital-zoom) setting ([Digital zoom](/functionality/zoom#digital-zoom))
+
+**Also known as** [`PTP_DPC_SONY_ZoomSetting`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3585) in libgphoto2
 
 **Values**
 
@@ -1135,6 +1191,8 @@ Sony zoom range/type setting.
 Active Sony zoom type.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Also known as** [`PTP_DPC_SONY_ZoomTypeStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3586) in libgphoto2
 
 **Values**
 
@@ -1151,7 +1209,9 @@ Get/Set the live view image quality.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`liveViewQuality`](/slate/reference/settings#live-view-quality) setting ([Live-view quality](/functionality/live-view#live-view-quality))
+**Camera API** [`liveViewQuality`](/slate/reference/settings-live-view#live-view-quality) setting ([Live-view quality](/functionality/live-view#live-view-quality))
+
+**Also known as** [`PTP_DPC_SONY_LiveViewImageQuality`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3593) in libgphoto2
 
 **Values**
 
@@ -1166,7 +1226,7 @@ Sony movie recording frame rate, per the Camera Control PTP 3 reference.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`frameRate`](/slate/reference/settings#frame-rate) setting ([Frame rate](/functionality/video#frame-rate))
+**Camera API** [`frameRate`](/slate/reference/settings-video#frame-rate) setting ([Frame rate](/functionality/video#frame-rate))
 
 <Accordion title="Values (29)">
 
@@ -1210,7 +1270,7 @@ Sony RAW file type (compression).
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`rawCompression`](/slate/reference/settings#raw-compression) setting ([RAW compression](/functionality/photos#raw-compression))
+**Camera API** [`rawCompression`](/slate/reference/settings-photos#raw-compression) setting ([RAW compression](/functionality/photos#raw-compression))
 
 **Values**
 
@@ -1242,6 +1302,8 @@ Control shutter half-release (S1) (focus) button.
 
 **Camera API** [`autofocus()`](/slate/getting_started/camera#autofocus) ([Autofocus](/functionality/focus#autofocus))
 
+**Also known as** [`PTP_DPC_SONY_ShutterHalfRelease`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3607) in libgphoto2
+
 **Values**
 
 | Value | Name |
@@ -1257,6 +1319,8 @@ Control shutter release (S2) button.
 
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
+**Also known as** [`PTP_DPC_SONY_ShutterRelease`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3608) in libgphoto2
+
 **Values**
 
 | Value | Name |
@@ -1271,6 +1335,8 @@ Control movie record button (hold).
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
 **Camera API** [`startRecording()`](/slate/getting_started/camera#startrecording) ([Start recording](/functionality/video#start-recording)), [`stopRecording()`](/slate/getting_started/camera#stoprecording) ([Stop recording](/functionality/video#stop-recording))
+
+**Also known as** [`PTP_DPC_SONY_MovieRecButtonHold`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3613) in libgphoto2
 
 **Values**
 
@@ -1332,7 +1398,7 @@ Sony audio recording level.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`audioLevel`](/slate/reference/settings#audio-level) setting ([Audio level](/functionality/video#audio-level))
+**Camera API** [`audioLevel`](/slate/reference/settings-video#audio-level) setting ([Audio level](/functionality/video#audio-level))
 
 ## Exposure (`0x0`)
 

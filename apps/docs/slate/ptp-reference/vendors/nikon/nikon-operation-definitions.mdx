@@ -1,5 +1,5 @@
 ---
-title: "Nikon operations"
+title: "Nikon PTP operation codes"
 seoTitle: "Nikon PTP operation codes"
 sidebarTitle: "Nikon"
 description: "The 35 Nikon PTP operation codes (0x90c0–0xd054), with parameters and data phase: InitiateCaptureRecInSdram 0x90c0, AfDrive 0x90c1, ChangeCameraMode 0x90c2."
@@ -68,6 +68,8 @@ Captures into camera SDRAM (the image is not written to the card). Not hardware-
 
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
+**Also known as** [`PTP_OC_NIKON_InitiateCaptureRecInSdram`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L581) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -82,11 +84,15 @@ Starts autofocus (activation-type command; poll DeviceReady). Not hardware-verif
 
 **Camera API** [`autofocus()`](/slate/getting_started/camera#autofocus) ([Autofocus](/functionality/focus#autofocus))
 
+**Also known as** [`PTP_OC_NIKON_AfDrive`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L582) in libgphoto2
+
 ## ChangeCameraMode (`0x90c2`)
 
 Switch between PC camera mode and remote mode.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_NIKON_ChangeCameraMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L583) in libgphoto2
 
 **Parameters**
 
@@ -107,6 +113,8 @@ Deletes an image held in SDRAM after capture. Not hardware-verified.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_NIKON_DelImageSDRAM`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L584) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -121,17 +129,23 @@ Reads and clears the queued events (polled event delivery). Not hardware-verifie
 
 **Camera API** [`on()`](/slate/getting_started/camera#on) ([Events](/functionality/connection#events))
 
+**Also known as** [`PTP_OC_NIKON_GetEvent`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L588) in libgphoto2
+
 ## DeviceReady (`0x90c8`)
 
 Check status of activation-type command (e.g. StartLiveView, AfDrive).
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_NIKON_DeviceReady`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L589) in libgphoto2
+
 ## GetVendorPropCodes (`0x90ca`)
 
 Lists vendor property codes not advertised in DeviceInfo. Not hardware-verified.
 
 **Data direction** camera → computer, array of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
+
+**Also known as** [`PTP_OC_NIKON_GetVendorPropCodes`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L591) in libgphoto2
 
 ## AfCaptureSDRAM (`0x90cb`)
 
@@ -140,6 +154,8 @@ Autofocuses, then captures into SDRAM. Not hardware-verified.
 **Data direction** no data phase
 
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
+
+**Also known as** [`PTP_OC_NIKON_AfCaptureSDRAM`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L592) in libgphoto2
 
 ## WirelessAuthenticate (`0x90e8`)
 
@@ -157,6 +173,8 @@ Start remote live view mode (activation-type command).
 
 **Same code, other vendors** Sony [SDIO_Connect](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201)
 
+**Also known as** [`PTP_OC_NIKON_StartLiveView`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L600) in libgphoto2
+
 ## EndLiveView (`0x9202`)
 
 End remote live view mode.
@@ -164,6 +182,8 @@ End remote live view mode.
 **Data direction** no data phase
 
 **Same code, other vendors** Sony [SDIO_GetExtDeviceInfo](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getextdeviceinfo-0x9202)
+
+**Also known as** [`PTP_OC_NIKON_EndLiveView`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L601) in libgphoto2
 
 ## GetLiveViewImg (`0x9203`)
 
@@ -173,6 +193,8 @@ Gets one live-view frame (legacy, before GetLiveViewImageEx). Not hardware-verif
 
 **Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
+**Also known as** [`PTP_OC_NIKON_GetLiveViewImg`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L602) in libgphoto2
+
 ## MfDrive (`0x9204`)
 
 Drive manual focus by bounded lens steps in live view.
@@ -180,6 +202,8 @@ Drive manual focus by bounded lens steps in live view.
 **Data direction** no data phase
 
 **Camera API** [`nudgeFocus()`](/slate/getting_started/camera#nudgefocus) ([Nudge manual focus](/functionality/focus#nudge-manual-focus))
+
+**Also known as** [`PTP_OC_NIKON_MfDrive`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L603) in libgphoto2
 
 **Parameters**
 
@@ -198,6 +222,8 @@ Place the autofocus area in Nikon live-view whole-size coordinates.
 
 **Same code, other vendors** Sony [SDIO_SetExtDevicePropValue](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_setextdevicepropvalue-0x9205)
 
+**Also known as** [`PTP_OC_NIKON_ChangeAfArea`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L604) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -213,6 +239,8 @@ Cancel autofocus drive.
 
 **Same code, other vendors** Sony [SDIO_GetControlDeviceDesc](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_getcontroldevicedesc-0x9206)
 
+**Also known as** [`PTP_OC_NIKON_AfDriveCancel`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L605) in libgphoto2
+
 ## InitiateCaptureRecInMedia (`0x9207`)
 
 Captures to the memory card. Not hardware-verified.
@@ -222,6 +250,8 @@ Captures to the memory card. Not hardware-verified.
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
 **Same code, other vendors** Sony [SDIO_ControlDevice](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_controldevice-0x9207)
+
+**Also known as** [`PTP_OC_NIKON_InitiateCaptureRecInMedia`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L610) in libgphoto2
 
 **Parameters**
 
@@ -238,6 +268,8 @@ Start video recording (only accepted during live view).
 
 **Camera API** [`startRecording()`](/slate/getting_started/camera#startrecording) ([Start recording](/functionality/video#start-recording))
 
+**Also known as** [`PTP_OC_NIKON_StartMovieRecInCard`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L614) in libgphoto2
+
 ## EndMovieRecord (`0x920b`)
 
 End video recording.
@@ -245,6 +277,8 @@ End video recording.
 **Data direction** no data phase
 
 **Camera API** [`stopRecording()`](/slate/getting_started/camera#stoprecording) ([Stop recording](/functionality/video#stop-recording))
+
+**Also known as** [`PTP_OC_NIKON_EndMovieRec`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L615) in libgphoto2
 
 ## CompleteWirelessPairing (`0x935a`)
 
@@ -290,6 +324,8 @@ Read Nikon extended events; retain with parameter 1, otherwise drain the queue.
 
 **Camera API** [`on()`](/slate/getting_started/camera#on) ([Events](/functionality/connection#events))
 
+**Also known as** [`PTP_OC_NIKON_GetEventEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L637) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -309,11 +345,15 @@ Cancels mirror-up. Not hardware-verified.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_NIKON_MirrorUpCancel`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L638) in libgphoto2
+
 ## GetObjectSize (`0x9421`)
 
 Returns the 64-bit size of an object. Not hardware-verified.
 
 **Data direction** camera → computer, [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8)
+
+**Also known as** [`PTP_OC_NIKON_GetObjectSize`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L642) in libgphoto2
 
 **Parameters**
 
@@ -326,6 +366,8 @@ Returns the 64-bit size of an object. Not hardware-verified.
 Select the detected subject at, or start tracking from, a live-view point.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_NIKON_StartTracking`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L645) in libgphoto2
 
 **Parameters**
 
@@ -340,6 +382,8 @@ End tracking in auto-area AF, 3D-tracking or target tracking AF.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_NIKON_EndTracking`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L646) in libgphoto2
+
 ## GetLiveViewImageEx (`0x9428`)
 
 Get live view image with metadata (LiveViewObject with version).
@@ -348,6 +392,8 @@ Get live view image with metadata (LiveViewObject with version).
 
 **Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
+**Also known as** [`PTP_OC_NIKON_GetLiveViewImageEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L648) in libgphoto2
+
 ## GetPartialObjectEx (`0x9431`)
 
 Get partial object with 64-bit offset support (extension of GetPartialObject).
@@ -355,6 +401,8 @@ Get partial object with 64-bit offset support (extension of GetPartialObject).
 **Data direction** camera → computer
 
 **Camera API** [`downloadMedia()`](/slate/getting_started/camera#downloadmedia) ([Download a file](/functionality/media#download-a-file))
+
+**Also known as** [`PTP_OC_NIKON_GetPartialObjectEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L649) in libgphoto2
 
 **Parameters**
 
@@ -379,6 +427,8 @@ Switch application mode on/off.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_NIKON_ChangeApplicationMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L653) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -397,6 +447,8 @@ Switch application mode on/off.
 Enumerate Nikon extended vendor codes (kind 13 selects device properties).
 
 **Data direction** camera → computer
+
+**Also known as** [`PTP_OC_NIKON_GetVendorCodes`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L656) in libgphoto2
 
 **Parameters**
 
@@ -463,6 +515,8 @@ Start or stop power zoom on a power-zoom lens.
 ISO sensitivity settings – Auto ISO sensitivity control.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Also known as** [`PTP_DPC_NIKON_ISOAuto`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2397) in libgphoto2
 
 **Values**
 

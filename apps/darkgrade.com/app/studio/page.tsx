@@ -51,6 +51,10 @@ const WORDS: ProductSheetWords = {
             href: `${DOCS}/claude`,
         },
     ],
+    compared: {
+        text: 'Using Imaging Edge Desktop, EOS Utility or NX Tether today? Studio is one app for all three brands.',
+        link: { label: 'See how they compare', href: `${DOCS}/compared` },
+    },
     start: {
         name: 'Start',
         title: 'Your first photo',
@@ -91,6 +95,11 @@ const WORDS: ProductSheetWords = {
             name: 'Troubleshooting',
             detail: 'A camera that is not found, paused live view, a greyed-out setting or an unconfirmed shot.',
             href: `${DOCS}/troubleshooting`,
+        },
+        {
+            name: 'Studio compared: Imaging Edge, EOS Utility, NX Tether',
+            detail: 'Studio beside each camera maker’s own tethering app, and when the maker’s app is the better choice.',
+            href: `${DOCS}/compared`,
         },
     ],
     closing: {

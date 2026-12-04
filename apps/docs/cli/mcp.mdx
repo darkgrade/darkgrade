@@ -1,21 +1,18 @@
 ---
 title: "Serve your camera to an AI app"
 sidebarTitle: "Serve to AI apps"
+seoTitle: "npx darkgrade mcp: a camera MCP server from one command"
 description: "Run npx darkgrade mcp to give Claude, Cursor or any MCP app tools for your camera from the terminal, with no Studio and no code."
 eyebrow: "For hackers"
 ---
 
-`darkgrade mcp` gives an AI app the camera tools from one command. It runs an [MCP](/overview/glossary#mcp) server that holds the attached camera itself, so it needs no Studio and no code, and it works anywhere the CLI does.
+`darkgrade mcp` runs a camera MCP server from one command: it gives Claude, Cursor or any MCP app the camera tools for a Sony, Canon or Nikon over USB, with no Studio and no code. The [MCP](/overview/glossary#mcp) server holds the attached camera itself, and it works anywhere the CLI does.
 
 ```bash
 claude mcp add darkgrade -- npx -y darkgrade mcp
 ```
 
 That line adds it to Claude Code. Then ask: *“What camera is connected?”*
-
-<Note>
-  `darkgrade mcp` ships in the next release of the CLI. Until then, run it from the repository: [Install Slate](/slate/getting_started/installation) builds it.
-</Note>
 
 ## Add it to your app
 
@@ -43,7 +40,10 @@ claude mcp add darkgrade -- npx -y darkgrade mcp
 ```
 </CodeGroup>
 
-[Connect your AI app](/ai/clients) says where each app keeps this file.
+[Connect your AI app](/ai/clients) says where each app keeps this file. Cursor and VS Code can also add it from a link, and ask you to confirm the server first:
+
+<Button href="https://cursor.com/en/install-mcp?name=darkgrade&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhcmtncmFkZSIsIm1jcCJdfQ%3D%3D" icon="plus">Add to Cursor</Button>
+<Button href="https://insiders.vscode.dev/redirect/mcp/install?name=darkgrade&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22darkgrade%22%2C%22mcp%22%5D%7D" icon="plus" secondary>Add to VS Code</Button>
 
 ## What it does
 

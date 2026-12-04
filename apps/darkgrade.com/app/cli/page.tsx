@@ -46,10 +46,14 @@ const WORDS: ProductSheetWords = {
         },
         {
             name: 'Serve an AI app',
-            detail: 'darkgrade mcp gives Claude, Cursor or any MCP app the camera tools from one command. It ships in the next release of the CLI.',
+            detail: 'darkgrade mcp gives Claude, Cursor or any MCP app the camera tools from one command.',
             href: `${DOCS}/mcp`,
         },
     ],
+    compared: {
+        text: 'Coming from gphoto2? The CLI covers only Sony, Canon and Nikon cameras, and gives each setting one name and one spelling on all three.',
+        link: { label: 'How they compare', href: '/docs/slate/getting_started/compared' },
+    },
     start: {
         name: 'Start',
         title: 'Your first photo',
@@ -96,6 +100,16 @@ const WORDS: ProductSheetWords = {
             name: 'Serve your camera to an AI app',
             detail: 'darkgrade mcp: the camera tools for Claude and Cursor, with no Studio and no code.',
             href: `${DOCS}/mcp`,
+        },
+        {
+            name: 'Slate compared: gphoto2 and the makers’ SDKs',
+            detail: 'Slate beside gphoto2, Sony’s Camera Remote SDK, Canon’s EDSDK and CCAPI and Nikon’s SDKs, and when to choose each.',
+            href: '/docs/slate/getting_started/compared',
+        },
+        {
+            name: 'Errors and fixes',
+            detail: 'What each camera error means and how to fix it, from a camera that is not found to PTP Device Busy.',
+            href: '/docs/overview/errors',
         },
     ],
     closing: {

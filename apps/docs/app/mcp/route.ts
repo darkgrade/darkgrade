@@ -1,10 +1,9 @@
+import { VERSIONS } from '@/app/mcp/versions'
 import { OLD_SKILL_URI, SERVER_NAME, SKILL_URI, TOOLS } from '@/lib/mcp'
 import { INSTRUCTIONS, runQuery, runSearch, skillDescription, skillMarkdown, SLUG, submitFeedback } from '@/lib/tools'
 
 // The docs' MCP server, stateless over streamable HTTP: the tools Mintlify's had, under the same names, and the skill
 // as a resource.
-
-const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 interface Rpc {
     jsonrpc: '2.0'
@@ -113,7 +112,7 @@ export async function POST(req: Request) {
 }
 
 // This server keeps no stream open for a client to listen on, so a GET is answered 405, as the specification asks of
-// a server without one. What the server offers is in /.well-known/mcp/server-card.json.
+// a server without one. Its card is at /mcp/server-card (and, in an older shape, /.well-known/mcp/server-card.json).
 export function GET() {
     return Response.json(fail(null, -32000, 'Method not allowed: send JSON-RPC requests with POST'), {
         status: 405,

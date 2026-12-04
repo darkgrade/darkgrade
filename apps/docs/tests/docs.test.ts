@@ -83,7 +83,13 @@ describe('pages for LLMs', () => {
             params: Promise.resolve({ slug: ['slate', 'getting_started', 'installation'] }),
         })
         const text = await res.text()
-        expect(res.headers.get('content-type')).toContain('text/markdown')
+        // Plain text unless the client asked for markdown (middleware sends those to the typed copy).
+        expect(res.headers.get('content-type')).toContain('text/plain')
+        const typed = await markdown(new Request('http://x'), {
+            params: Promise.resolve({ slug: ['as-markdown', 'slate', 'getting_started', 'installation'] }),
+        })
+        expect(typed.headers.get('content-type')).toContain('text/markdown')
+        expect(await typed.clone().text()).toStartWith('---\n')
         expect(text).toStartWith('---\ntitle: "Install Slate"\n')
         expect(text).toContain('\nurl: https://darkgrade.com/docs/slate/getting_started/installation\n')
         expect(text).toContain('\ndocs_index: https://darkgrade.com/docs/llms.txt\n---\n\n# Install Slate\n')
@@ -137,6 +143,13 @@ describe('pages for LLMs', () => {
         expect(text).not.toContain('/index.md')
         expect(text).toContain('97 Sony, Canon and Nikon cameras')
         expect(text).toContain('npx -y darkgrade mcp')
+        // The true state: Studio's download is not public, and nothing here is said to be unreleased.
+        expect(text.split('not public').length).toBe(2)
+        expect(text).not.toMatch(/next release/i)
+        // The docs' MCP endpoint answers POST only, so it is code, and the page about it is the link.
+        expect(text).toContain('`https://darkgrade.com/docs/mcp`')
+        expect(text).not.toMatch(/\]\(https:\/\/darkgrade\.com\/docs\/mcp\)/)
+        expect(text).toContain('(https://darkgrade.com/docs/ai/docs.md)')
         expect(text).toContain('https://darkgrade.com/docs/cli/mcp.md')
         for (const product of ['studio', 'ai', 'cli', 'slate'])
             expect(text).toContain(`https://darkgrade.com/docs/${product}/llms-full.txt`)
@@ -157,12 +170,13 @@ describe('pages for LLMs', () => {
 })
 
 describe('search', () => {
-    const first = (q: string) => runSearch(q).text.split('\n')[0]
+    const first = (q: string) => runSearch(q).text.split('\n')[1]
+    const at = (anchor: string) => `Link: https://darkgrade.com/docs/${anchor}`
 
     test('a question in the reader’s own words leads with the section it names', () => {
-        expect(first('how do I change ISO from the terminal')).toBe('Title: Exposure › ISO')
-        expect(first('shutter speed')).toBe('Title: Exposure › Shutter speed')
-        expect(first('tethered shooting')).toMatch(/^Title: (Photos|Connect a camera|Studio quickstart)/)
+        expect(first('how do I change ISO from the terminal')).toBe(at('functionality/exposure#iso'))
+        expect(first('shutter speed')).toBe(at('functionality/exposure#shutter-speed'))
+        expect(first('tethered shooting')).toMatch(/\/docs\/(functionality\/photos|studio\/connect|studio)$/)
     })
 
     test('no result still says where cameras and help are', () => {

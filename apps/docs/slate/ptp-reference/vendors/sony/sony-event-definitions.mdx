@@ -1,5 +1,5 @@
 ---
-title: "Sony events"
+title: "Sony PTP event codes"
 seoTitle: "Sony PTP event codes (0xc201–0xc240)"
 sidebarTitle: "Sony"
 description: "The 41 Sony PTP event codes (0xc201–0xc240), with what each means and carries: SDIE_ObjectAdded 0xc201, SDIE_ObjectRemoved 0xc202 and 39 more."
@@ -70,6 +70,8 @@ sonyEventRegistry.SDIE_ObjectAdded.code // 0xc201
 
 Notify that a shot file is ready to transfer.
 
+**Also known as** [`PTP_EC_Sony_ObjectAdded`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1351) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -80,6 +82,8 @@ Notify that a shot file is ready to transfer.
 
 Notify that a shot file is deleted.
 
+**Also known as** [`PTP_EC_Sony_ObjectRemoved`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1352) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -89,6 +93,8 @@ Notify that a shot file is deleted.
 ## SDIE_DevicePropChanged (`0xc203`)
 
 Notify that the DevicePropValue is changed.
+
+**Also known as** [`PTP_EC_Sony_DevicePropChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1353) in libgphoto2
 
 **Parameters**
 
@@ -110,9 +116,13 @@ Notify Date/Time Setting result.
 
 Notify a captured event.
 
+**Also known as** [`PTP_EC_Sony_CapturedEvent`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1354) in libgphoto2
+
 ## SDIE_CWBCapturedResult (`0xc208`)
 
 Notify the result of Custom WB capture.
+
+**Also known as** [`PTP_EC_Sony_CWBCaptureResult`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1355) in libgphoto2
 
 **Parameters**
 
@@ -124,6 +134,8 @@ Notify the result of Custom WB capture.
 
 Notify the result of camera-setting read.
 
+**Also known as** [`PTP_EC_Sony_CameraSettingReadResult`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1356) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -133,6 +145,8 @@ Notify the result of camera-setting read.
 ## SDIE_FTPSettingReadResult (`0xc20a`)
 
 Notify the result of FTP-setting read.
+
+**Also known as** [`PTP_EC_Sony_FTPSettingReadResult`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1357) in libgphoto2
 
 **Parameters**
 
@@ -144,6 +158,8 @@ Notify the result of FTP-setting read.
 
 Notify the result of media format.
 
+**Also known as** [`PTP_EC_Sony_MediaFormatResult`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1358) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -153,6 +169,8 @@ Notify the result of media format.
 ## SDIE_ContentsTransferEvent (`0xc20d`)
 
 Notify that the ContentTransferEvent.
+
+**Also known as** [`PTP_EC_Sony_ContentsTransferEvent`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1360) in libgphoto2
 
 **Parameters**
 
@@ -173,6 +191,8 @@ Notify the Zoom and Focus Position Event.
 ## SDIE_DisplayListChangedEvent (`0xc20f`)
 
 Notify an update of DisplayStringList.
+
+**Also known as** [`PTP_EC_Sony_DisplayListChangedEvent`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1361) in libgphoto2
 
 **Parameters**
 
@@ -235,6 +255,8 @@ Notify the zoom position result.
 
 Notify the focus position result.
 
+**Also known as** [`PTP_EC_Sony_FocusPositionResult`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1362) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -252,6 +274,8 @@ Firmware update check result (older version).
 ## SDIE_LensInformationChanged (`0xc21b`)
 
 Notify that the lens information is changed.
+
+**Also known as** [`PTP_EC_Sony_LensInformationChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1363) in libgphoto2
 
 ## SDIE_FirmwareUpdateEventOld (`0xc21c`)
 
@@ -298,6 +322,8 @@ Notify the operation results (older version).
 
 Notify the operation results.
 
+**Also known as** [`PTP_EC_Sony_OperationResult`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1364) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -309,6 +335,8 @@ Notify the operation results.
 ## SDIE_AFStatus (`0xc223`)
 
 Notify the AF status.
+
+**Also known as** [`PTP_EC_Sony_AFStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1365) in libgphoto2
 
 **Parameters**
 
@@ -335,6 +363,8 @@ Notify the AF status.
 ## SDIE_MovieRecOperationResults (`0xc224`)
 
 Notify the execution results of Movie Rec Operation.
+
+**Also known as** [`PTP_EC_Sony_MovieRecOperationsResult`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1366) in libgphoto2
 
 **Parameters**
 

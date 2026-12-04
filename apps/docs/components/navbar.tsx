@@ -2,6 +2,7 @@
 
 import { Icon } from '@/components/icon'
 import { IntentLink } from '@/components/intent-link'
+import { warmSearch } from '@/components/panels'
 import { AssistantButton, currentProduct, NavList, SearchButton } from '@/components/sidebar'
 import { useUI } from '@/components/state'
 import { ThemeToggle } from '@/components/theme'
@@ -204,6 +205,9 @@ export function Navbar({ tree, logo, links, primary }: Props) {
                             id="search-bar-entry-mobile"
                             aria-label="Search"
                             onClick={() => setSearchOpen(true)}
+                            onPointerEnter={warmSearch}
+                            onPointerDown={warmSearch}
+                            onFocus={warmSearch}
                             className="flex size-8 items-center justify-center rounded-lg text-gray-500 hover:text-gray-700 dark:text-gray-400"
                         >
                             <Search className="size-[18px]" />

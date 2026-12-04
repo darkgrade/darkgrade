@@ -1,7 +1,8 @@
 ---
-title: "Focus"
+title: "Focus: autofocus and manual focus"
 seoTitle: "Autofocus and manual focus from your computer"
-description: "Autofocus once, focus on a point in the frame, nudge manual focus, and the focus mode, area and subject detection settings."
+sidebarTitle: "Focus"
+description: "Autofocus a Sony, Canon or Nikon camera from your computer, focus on a point in the frame, nudge manual focus, and set focus mode, area and subject detection."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
@@ -169,6 +170,9 @@ Slate returns a [`FocusNudge`](/slate/reference/types-results#focusnudge). [MCP]
 </Accordion>
 
 - `atLimit` is true when the lens reached the end of its travel. That is not an error.
+- Sony: only with focus mode MF or DMF.
+- Nikon: only in an autofocus mode such as AF-S, not MF.
+- Canon: never reports `atLimit`.
 
 Also called *manual focus*, *focus near*, *focus far*, *focus by step*. Slate reference: [`nudgeFocus`](/slate/getting_started/camera#nudgefocus)
 
@@ -209,7 +213,7 @@ const focusMode = await camera.getFocusMode() // 'AF-C'
 
 </Accordion>
 
-Also called *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*, *movie servo autofocus*. Slate reference: [Focus mode](/slate/reference/settings#focus-mode)
+Also called *One-Shot*, *AI Servo*, *AF-S*, *AF-C*, *AF-F*, *DMF*, *Movie Servo AF*, *movie servo autofocus*. Slate reference: [Focus mode](/slate/reference/settings-focus#focus-mode)
 
 ## Focus area
 
@@ -240,9 +244,9 @@ const focusArea = await camera.getFocusArea() // 'Zone'
 ```
 </CodeGroup>
 
-**Values** `Wide` `Zone` `Center` `Spot M` `Tracking` and more. The [settings reference](/slate/reference/settings#focus-area) lists all 57.
+**Values** `Wide` `Zone` `Center` `Spot M` `Tracking` and more. The [settings reference](/slate/reference/settings-focus#focus-area) lists all 57.
 
-Also called *AF area*, *AF method*, *AF-area mode*. Slate reference: [Focus area](/slate/reference/settings#focus-area)
+Also called *AF area*, *AF method*, *AF-area mode*. Slate reference: [Focus area](/slate/reference/settings-focus#focus-area)
 
 ## Subject detection
 
@@ -275,7 +279,7 @@ const subjectDetection = await camera.getSubjectDetection() // 'On'
 
 **Values** `On` `Off`.
 
-Also called *subject recognition*, *eye tracking*, *eye AF*, *face detection*, *face and eye detection*. Slate reference: [Subject detection](/slate/reference/settings#subject-detection)
+Also called *subject recognition*, *eye tracking*, *eye AF*, *face detection*, *face and eye detection*. Slate reference: [Subject detection](/slate/reference/settings-focus#subject-detection)
 
 ## Detection subject
 
@@ -314,7 +318,7 @@ const detectionSubject = await camera.getDetectionSubject() // 'Animals'
 
 </Accordion>
 
-Also called *recognition target*, *subject to detect*, *tracking object*. Slate reference: [Detection subject](/slate/reference/settings#detection-subject)
+Also called *recognition target*, *subject to detect*, *tracking object*. Slate reference: [Detection subject](/slate/reference/settings-focus#detection-subject)
 
 ## Eye selection
 
@@ -353,7 +357,7 @@ const eyeSelection = await camera.getEyeSelection() // 'Left'
 
 </Accordion>
 
-Also called *eye select*, *eye detection*. Slate reference: [Eye selection](/slate/reference/settings#eye-selection)
+Also called *eye select*, *eye detection*. Slate reference: [Eye selection](/slate/reference/settings-focus#eye-selection)
 
 ## Continuous AF
 
@@ -385,4 +389,4 @@ const continuousAutofocus = await camera.getContinuousAutofocus() // 'On'
 
 **Values** `On` `Off`.
 
-Also called *continuous autofocus*, *Pre-AF*, *pre AF*. Slate reference: [Continuous AF](/slate/reference/settings#continuous-af)
+Also called *continuous autofocus*, *Pre-AF*, *pre AF*. Slate reference: [Continuous AF](/slate/reference/settings-focus#continuous-af)

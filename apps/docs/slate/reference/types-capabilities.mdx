@@ -1,8 +1,8 @@
 ---
 title: "Capability types"
 sidebarTitle: "Capabilities"
-seoTitle: "Slate capability types"
-description: "The TypeScript types behind getCapabilities() and setControl in Slate, field by field: CameraCapabilities, CameraControlState, CameraControlId, and camera identification."
+seoTitle: "Slate camera capability types: CameraCapabilities"
+description: "The TypeScript types behind getCapabilities() and setControl in Slate: CameraCapabilities, CameraControlState, CameraControlId and camera identification."
 eyebrow: "For developers"
 ---
 
@@ -262,7 +262,7 @@ See [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalue
 
 ### CameraControlSession
 
-The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings#setshutterspeed), ...).
+The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...).
 
 ```typescript
 interface CameraControlSession extends TypedSettingMethods {

@@ -1,5 +1,5 @@
 ---
-title: "Nikon shooting properties"
+title: "Nikon PTP shooting property codes"
 seoTitle: "Nikon PTP shooting property codes"
 sidebarTitle: "Nikon shooting"
 description: "The 26 Nikon PTP shooting property codes (0x5005–0x1d016), with datatype, access and values: WhiteBalance 0x5005, StillCaptureMode 0x5013 and 24 more."
@@ -47,7 +47,7 @@ Photo white balance (Nikon values).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005)
 
-**Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
+**Camera API** [`whiteBalance`](/slate/reference/settings-color#white-balance) setting ([White balance](/functionality/color#white-balance))
 
 **Same code, other vendors** Sony [WhiteBalance](/slate/ptp-reference/vendors/sony/sony-property-definitions#whitebalance-0x5005)
 
@@ -74,7 +74,7 @@ Release mode (Nikon values).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Overrides** standard [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)
 
-**Camera API** [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+**Camera API** [`driveMode`](/slate/reference/settings-photos#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
 
 **Same code, other vendors** Sony [StillCaptureMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillcapturemode-0x5013)
 
@@ -94,7 +94,9 @@ NEF compression: 0 lossless, 3 high efficiency star, 4 high efficiency.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** open enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`rawCompression`](/slate/reference/settings#raw-compression) setting ([RAW compression](/functionality/photos#raw-compression))
+**Camera API** [`rawCompression`](/slate/reference/settings-photos#raw-compression) setting ([RAW compression](/functionality/photos#raw-compression))
+
+**Also known as** [`PTP_DPC_NIKON_RawCompression`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2330) in libgphoto2
 
 **Values**
 
@@ -110,7 +112,9 @@ Photo white balance temperature in kelvin.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`colorTemperature`](/slate/reference/settings#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+**Camera API** [`colorTemperature`](/slate/reference/settings-color#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+
+**Also known as** [`PTP_DPC_NIKON_WhiteBalanceColorTemperature`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2338) in libgphoto2
 
 ## NikonPhotoAutoISO (`0xd054`)
 
@@ -118,19 +122,23 @@ Photo Auto ISO: 0 off, 1 on.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_NIKON_ISOAuto`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2397) in libgphoto2
+
 ## NikonStillFocusMode (`0xd061`)
 
 Photo focus mode: 0 AF-S, 1 AF-C, 4 manual, 5 AF-A.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
-**Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+**Camera API** [`focusMode`](/slate/reference/settings-focus#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
 
 ## NikonBracketingType (`0xd078`)
 
 Auto bracketing set, §6.5.8.2.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
+
+**Also known as** [`PTP_DPC_NIKON_BracketSet`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2435) in libgphoto2
 
 **Values**
 
@@ -148,11 +156,15 @@ Movie Auto ISO in manual exposure mode: 0 off, 1 on.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_NIKON_MovISOAutoControl`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2477) in libgphoto2
+
 ## NikonEnableBracketing (`0xd0c0`)
 
 Auto bracketing on (1) or off (0), §6.5.8.1.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+**Also known as** [`PTP_DPC_NIKON_Bracketing`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2492) in libgphoto2
 
 ## NikonAEBracketingStep (`0xd0c1`)
 
@@ -160,11 +172,15 @@ AE bracketing step, §6.5.8.4.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_NIKON_AutoExposureBracketStep`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2493) in libgphoto2
+
 ## NikonAEBracketingPattern (`0xd0c2`)
 
 AE bracketing number of shots, §6.5.8.3.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_NIKON_AutoExposureBracketProgram`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2494) in libgphoto2
 
 ## NikonPhotoShutterSpeed (`0xd100`)
 
@@ -172,7 +188,9 @@ Exact photo shutter: upper 16 bits numerator, lower 16 bits denominator; 0xfffff
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
-**Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+**Camera API** [`shutterSpeed`](/slate/reference/settings-exposure#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+
+**Also known as** [`PTP_DPC_NIKON_ExposureTime`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2522) in libgphoto2
 
 ## NikonSecondarySlotMode (`0xd148`)
 
@@ -180,11 +198,15 @@ Secondary card use: 0 overflow, 1 backup, 2 RAW/JPEG split; other choices are mo
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_NIKON_Slot2SaveMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2568) in libgphoto2
+
 ## NikonPrimarySlot (`0xd156`)
 
 Primary memory card slot.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+**Also known as** [`PTP_DPC_NIKON_PrimarySlot`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2578) in libgphoto2
 
 ## NikonMovieShutterSpeed (`0xd1a8`)
 
@@ -192,7 +214,9 @@ Movie exposure time: upper 16 bits numerator, lower 16 bits denominator.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
-**Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+**Camera API** [`shutterSpeed`](/slate/reference/settings-exposure#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+
+**Also known as** [`PTP_DPC_NIKON_MovieShutterSpeed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2638) in libgphoto2
 
 ## NikonMovieFNumber (`0xd1a9`)
 
@@ -200,7 +224,9 @@ Movie aperture in hundredths of an f-number.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`aperture`](/slate/reference/settings#aperture) setting ([Aperture](/functionality/exposure#aperture))
+**Camera API** [`aperture`](/slate/reference/settings-exposure#aperture) setting ([Aperture](/functionality/exposure#aperture))
+
+**Also known as** [`PTP_DPC_NIKON_MovieFNumber`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2639) in libgphoto2
 
 ## NikonMovieISO (`0xd1aa`)
 
@@ -208,7 +234,9 @@ Movie ISO sensitivity in manual exposure mode; raw camera value.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
-**Camera API** [`iso`](/slate/reference/settings#iso) setting ([ISO](/functionality/exposure#iso))
+**Camera API** [`iso`](/slate/reference/settings-exposure#iso) setting ([ISO](/functionality/exposure#iso))
+
+**Also known as** [`PTP_DPC_NIKON_MovieISO`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2640) in libgphoto2
 
 ## NikonExposureRemaining (`0xd1f1`)
 
@@ -216,11 +244,15 @@ Remaining still exposures.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
 
+**Also known as** [`PTP_DPC_NIKON_ExposureRemaining`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2689) in libgphoto2
+
 ## NikonActiveSlot (`0xd1f2`)
 
 Active memory card slot: 0 none.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only
+
+**Also known as** [`PTP_DPC_NIKON_ActiveSlot`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2690) in libgphoto2
 
 ## NikonMovieFocusMode (`0xd1fa`)
 
@@ -228,7 +260,9 @@ Movie focus mode: 0 AF-S, 1 AF-C, 2 AF-F, 4 manual.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
-**Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+**Camera API** [`focusMode`](/slate/reference/settings-focus#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+
+**Also known as** [`PTP_DPC_NIKON_MovieFocusMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2697) in libgphoto2
 
 ## NikonPictureControl (`0xd200`)
 
@@ -236,7 +270,9 @@ Photo Picture Control.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`pictureStyle`](/slate/reference/settings#look) setting ([Look](/functionality/color#look))
+**Camera API** [`pictureStyle`](/slate/reference/settings-color#look) setting ([Look](/functionality/color#look))
+
+**Also known as** [`PTP_DPC_NIKON_ActivePicCtrlItem`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2702) in libgphoto2
 
 <Accordion title="Values (38)">
 
@@ -289,9 +325,11 @@ Movie white balance temperature in kelvin.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`colorTemperature`](/slate/reference/settings#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+**Camera API** [`colorTemperature`](/slate/reference/settings-color#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
 
 **Same code, other vendors** Canon [CanonShutterType](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshuttertype-0xd21a)
+
+**Also known as** [`PTP_DPC_NIKON_MovieWbColorTemp`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2716) in libgphoto2
 
 ## NikonMoviePictureControl (`0xd237`)
 
@@ -299,7 +337,9 @@ Movie Picture Control.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`pictureStyle`](/slate/reference/settings#look) setting ([Look](/functionality/color#look))
+**Camera API** [`pictureStyle`](/slate/reference/settings-color#look) setting ([Look](/functionality/color#look))
+
+**Also known as** [`PTP_DPC_NIKON_MovieActivePicCtrlItem`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2745) in libgphoto2
 
 <Accordion title="Values (39)">
 
@@ -353,7 +393,9 @@ Movie white balance selection.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
+**Camera API** [`whiteBalance`](/slate/reference/settings-color#white-balance) setting ([White balance](/functionality/color#white-balance))
+
+**Also known as** [`PTP_DPC_NIKON_MovieWhiteBalance`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2748) in libgphoto2
 
 <Accordion title="Values (10)">
 
@@ -378,8 +420,12 @@ Photo focus-point lock: 0 off, 1 on.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_NIKON_FocusPointLock`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2821) in libgphoto2
+
 ## NikonMovieFocusPointLock (`0x1d016`)
 
 Movie focus-point lock: 0 off, 1 on.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+**Also known as** [`PTP_DPC_NIKON_MovieFocusPointLock`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2822) in libgphoto2

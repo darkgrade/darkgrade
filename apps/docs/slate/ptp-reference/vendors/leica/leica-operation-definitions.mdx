@@ -1,5 +1,5 @@
 ---
-title: "Leica operations"
+title: "Leica PTP operation codes"
 seoTitle: "Leica PTP operation codes (0x9005–0x9006)"
 sidebarTitle: "Leica"
 description: "The 2 Leica PTP operation codes Slate names (0x9005–0x9006), with parameters and data phase: LeicaLEOpenSession 0x9005 and LeicaLECloseSession 0x9006."
@@ -23,6 +23,8 @@ Opens the Leica extended session used for remote control. Not hardware-verified.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_LEICA_LEOpenSession`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L905) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -34,3 +36,5 @@ Opens the Leica extended session used for remote control. Not hardware-verified.
 Closes the Leica extended session. Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_LEICA_LECloseSession`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L906) in libgphoto2

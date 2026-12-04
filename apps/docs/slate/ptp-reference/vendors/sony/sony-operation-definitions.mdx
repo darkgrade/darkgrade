@@ -1,5 +1,5 @@
 ---
-title: "Sony operations"
+title: "Sony PTP operation codes"
 seoTitle: "Sony PTP operation codes (SDIO, 0x9201–0x9251)"
 sidebarTitle: "Sony"
 description: "The 14 Sony PTP operation codes (0x9201–0x9251), with parameters and data phase: SDIO_Connect 0x9201, SDIO_GetExtDeviceInfo 0x9202 and 12 more."
@@ -122,6 +122,8 @@ Set a DevicePropValue for a device property.
 
 **Same code, other vendors** Nikon [ChangeAfArea](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changeafarea-0x9205)
 
+**Also known as** [`PTP_OC_SONY_SDIO_SetExtDevicePropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L711) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -144,6 +146,8 @@ Read the descriptor and accepted values for a Sony momentary control.
 
 **Same code, other vendors** Nikon [AfDriveCancel](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afdrivecancel-0x9206)
 
+**Also known as** [`PTP_OC_SONY_GetControlDeviceDesc`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L712) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -157,6 +161,8 @@ Set the SDIControl value for the SDIControlCode.
 **Data direction** computer → camera
 
 **Same code, other vendors** Nikon [InitiateCaptureRecInMedia](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinmedia-0x9207)
+
+**Also known as** [`PTP_OC_SONY_SDIO_ControlDevice`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L714) in libgphoto2
 
 **Parameters**
 
@@ -180,6 +186,8 @@ Obtain all support DevicePropDescs at one time. The host will send this operatio
 
 **Camera API** [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) ([What the camera can do](/functionality/connection#what-the-camera-can-do))
 
+**Also known as** [`PTP_OC_SONY_SDIO_GetAllExtDevicePropInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L716) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -201,6 +209,8 @@ Open Session with Function Mode.
 **Data direction** no data phase
 
 **Camera API** [`connect()`](/slate/getting_started/camera#connect) ([Connect](/functionality/connection#connect))
+
+**Also known as** [`PTP_OC_SONY_SDIO_OpenSession`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L717) in libgphoto2
 
 **Parameters**
 
@@ -225,6 +235,8 @@ Get partial object from the device. Same as GetPartialObject on PIMA 15740 but w
 
 **Camera API** [`downloadMedia()`](/slate/getting_started/camera#downloadmedia) ([Download a file](/functionality/media#download-a-file))
 
+**Also known as** [`PTP_OC_SONY_SDIO_GetPartialLargeObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L718) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -245,6 +257,8 @@ Get partial object from the device. Same as GetPartialObject on PIMA 15740 but w
 Enable content transfer mode to access memory card content.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_SONY_SDIO_SetContentsTransferMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L719) in libgphoto2
 
 **Parameters**
 

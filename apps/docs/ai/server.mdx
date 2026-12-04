@@ -1,5 +1,5 @@
 ---
-title: "Serve the tools yourself"
+title: "Run the camera MCP server without Studio"
 seoTitle: "Run a camera MCP server without Studio: npx or Node.js"
 sidebarTitle: "Serve the tools yourself"
 description: "Serve Darkgrade's camera MCP tools without Studio: one command, npx darkgrade mcp, or your own Node.js server written with Slate."
@@ -23,10 +23,6 @@ claude mcp add darkgrade -- npx -y darkgrade mcp
 ```
 
 In any other app that starts MCP servers as a command, the command is `npx` with the arguments `-y darkgrade mcp`. The server holds the one attached camera, opens it on first use, and saves photos and downloads in `Pictures/Darkgrade`. [Serve your camera to an AI app](/cli/mcp) has the flags and each app's configuration.
-
-<Note>
-  `darkgrade mcp` ships in the next release of the CLI. Until then, run it from the repository: [Install Slate](/slate/getting_started/installation) builds it.
-</Note>
 
 ## Write the server
 

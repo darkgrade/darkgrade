@@ -2,7 +2,7 @@
 title: "Camera API"
 sidebarTitle: "Camera"
 seoTitle: "Slate Camera API reference (TypeScript)"
-description: "Every method of Slate's Camera class, from connect and takePhoto to startRecording and downloadMedia: signature, parameters, result, errors, MCP tool and CLI command."
+description: "Every method of Slate's Camera class, from connect and takePhoto to downloadMedia: signature, parameters, result, errors, MCP tool and CLI command."
 eyebrow: "For developers"
 ---
 
@@ -650,39 +650,39 @@ The [settings reference](/slate/reference/settings) has every value each one tak
 
 | Setting | Getter and setter |
 | --- | --- |
-| [Shutter speed](/slate/reference/settings#shutter-speed) | [`getShutterSpeed`](/slate/reference/settings#getshutterspeed) [`setShutterSpeed`](/slate/reference/settings#setshutterspeed) |
-| [ISO](/slate/reference/settings#iso) | [`getIso`](/slate/reference/settings#getiso) [`setIso`](/slate/reference/settings#setiso) |
-| [Aperture](/slate/reference/settings#aperture) | [`getAperture`](/slate/reference/settings#getaperture) [`setAperture`](/slate/reference/settings#setaperture) |
-| [Exposure mode](/slate/reference/settings#exposure-mode) | [`getExposureMode`](/slate/reference/settings#getexposuremode) [`setExposureMode`](/slate/reference/settings#setexposuremode) |
-| [Exposure compensation](/slate/reference/settings#exposure-compensation) | [`getExposureCompensation`](/slate/reference/settings#getexposurecompensation) [`setExposureCompensation`](/slate/reference/settings#setexposurecompensation) |
-| [Metering](/slate/reference/settings#metering) | [`getMeteringMode`](/slate/reference/settings#getmeteringmode) [`setMeteringMode`](/slate/reference/settings#setmeteringmode) |
-| [Photo / video](/slate/reference/settings#photo--video) | [`getPhotoVideoMode`](/slate/reference/settings#getphotovideomode) [`setPhotoVideoMode`](/slate/reference/settings#setphotovideomode) |
-| [Audio level](/slate/reference/settings#audio-level) | [`getAudioLevel`](/slate/reference/settings#getaudiolevel) [`setAudioLevel`](/slate/reference/settings#setaudiolevel) |
-| [Video format](/slate/reference/settings#video-format) | [`getVideoFormat`](/slate/reference/settings#getvideoformat) [`setVideoFormat`](/slate/reference/settings#setvideoformat) |
-| [Video quality](/slate/reference/settings#video-quality) | [`getVideoQuality`](/slate/reference/settings#getvideoquality) [`setVideoQuality`](/slate/reference/settings#setvideoquality) |
-| [Frame rate](/slate/reference/settings#frame-rate) | [`getFrameRate`](/slate/reference/settings#getframerate) [`setFrameRate`](/slate/reference/settings#setframerate) |
-| [Audio recording](/slate/reference/settings#audio-recording) | [`getAudioRecording`](/slate/reference/settings#getaudiorecording) [`setAudioRecording`](/slate/reference/settings#setaudiorecording) |
-| [Drive mode](/slate/reference/settings#drive-mode) | [`getDriveMode`](/slate/reference/settings#getdrivemode) [`setDriveMode`](/slate/reference/settings#setdrivemode) |
-| [Photo format](/slate/reference/settings#photo-format) | [`getPhotoFormat`](/slate/reference/settings#getphotoformat) [`setPhotoFormat`](/slate/reference/settings#setphotoformat) |
-| [Photo size](/slate/reference/settings#photo-size) | [`getPhotoSize`](/slate/reference/settings#getphotosize) [`setPhotoSize`](/slate/reference/settings#setphotosize) |
-| [Aspect ratio](/slate/reference/settings#aspect-ratio) | [`getAspectRatio`](/slate/reference/settings#getaspectratio) [`setAspectRatio`](/slate/reference/settings#setaspectratio) |
-| [JPEG quality](/slate/reference/settings#jpeg-quality) | [`getJpegQuality`](/slate/reference/settings#getjpegquality) [`setJpegQuality`](/slate/reference/settings#setjpegquality) |
-| [RAW compression](/slate/reference/settings#raw-compression) | [`getRawCompression`](/slate/reference/settings#getrawcompression) [`setRawCompression`](/slate/reference/settings#setrawcompression) |
-| [Flash](/slate/reference/settings#flash) | [`getFlashMode`](/slate/reference/settings#getflashmode) [`setFlashMode`](/slate/reference/settings#setflashmode) |
-| [Shutter type](/slate/reference/settings#shutter-type) | [`getShutterType`](/slate/reference/settings#getshuttertype) [`setShutterType`](/slate/reference/settings#setshuttertype) |
-| [White balance](/slate/reference/settings#white-balance) | [`getWhiteBalance`](/slate/reference/settings#getwhitebalance) [`setWhiteBalance`](/slate/reference/settings#setwhitebalance) |
-| [Colour temperature](/slate/reference/settings#colour-temperature) | [`getColorTemperature`](/slate/reference/settings#getcolortemperature) [`setColorTemperature`](/slate/reference/settings#setcolortemperature) |
-| [Look](/slate/reference/settings#look) | [`getPictureStyle`](/slate/reference/settings#getpicturestyle) [`setPictureStyle`](/slate/reference/settings#setpicturestyle) |
-| [Picture profile](/slate/reference/settings#picture-profile) | [`getPictureProfile`](/slate/reference/settings#getpictureprofile) [`setPictureProfile`](/slate/reference/settings#setpictureprofile) |
-| [Focus mode](/slate/reference/settings#focus-mode) | [`getFocusMode`](/slate/reference/settings#getfocusmode) [`setFocusMode`](/slate/reference/settings#setfocusmode) |
-| [Focus area](/slate/reference/settings#focus-area) | [`getFocusArea`](/slate/reference/settings#getfocusarea) [`setFocusArea`](/slate/reference/settings#setfocusarea) |
-| [Subject detection](/slate/reference/settings#subject-detection) | [`getSubjectDetection`](/slate/reference/settings#getsubjectdetection) [`setSubjectDetection`](/slate/reference/settings#setsubjectdetection) |
-| [Detection subject](/slate/reference/settings#detection-subject) | [`getDetectionSubject`](/slate/reference/settings#getdetectionsubject) [`setDetectionSubject`](/slate/reference/settings#setdetectionsubject) |
-| [Eye selection](/slate/reference/settings#eye-selection) | [`getEyeSelection`](/slate/reference/settings#geteyeselection) [`setEyeSelection`](/slate/reference/settings#seteyeselection) |
-| [Continuous AF](/slate/reference/settings#continuous-af) | [`getContinuousAutofocus`](/slate/reference/settings#getcontinuousautofocus) [`setContinuousAutofocus`](/slate/reference/settings#setcontinuousautofocus) |
-| [Image stabilisation](/slate/reference/settings#image-stabilisation) | [`getImageStabilization`](/slate/reference/settings#getimagestabilization) [`setImageStabilization`](/slate/reference/settings#setimagestabilization) |
-| [Digital zoom](/slate/reference/settings#digital-zoom) | [`getDigitalZoom`](/slate/reference/settings#getdigitalzoom) [`setDigitalZoom`](/slate/reference/settings#setdigitalzoom) |
-| [Live-view quality](/slate/reference/settings#live-view-quality) | [`getLiveViewQuality`](/slate/reference/settings#getliveviewquality) [`setLiveViewQuality`](/slate/reference/settings#setliveviewquality) |
+| [Shutter speed](/slate/reference/settings-exposure#shutter-speed) | [`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed) [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed) |
+| [ISO](/slate/reference/settings-exposure#iso) | [`getIso`](/slate/reference/settings-exposure#getiso) [`setIso`](/slate/reference/settings-exposure#setiso) |
+| [Aperture](/slate/reference/settings-exposure#aperture) | [`getAperture`](/slate/reference/settings-exposure#getaperture) [`setAperture`](/slate/reference/settings-exposure#setaperture) |
+| [Exposure mode](/slate/reference/settings-exposure#exposure-mode) | [`getExposureMode`](/slate/reference/settings-exposure#getexposuremode) [`setExposureMode`](/slate/reference/settings-exposure#setexposuremode) |
+| [Exposure compensation](/slate/reference/settings-exposure#exposure-compensation) | [`getExposureCompensation`](/slate/reference/settings-exposure#getexposurecompensation) [`setExposureCompensation`](/slate/reference/settings-exposure#setexposurecompensation) |
+| [Metering](/slate/reference/settings-exposure#metering) | [`getMeteringMode`](/slate/reference/settings-exposure#getmeteringmode) [`setMeteringMode`](/slate/reference/settings-exposure#setmeteringmode) |
+| [Photo / video](/slate/reference/settings-video#photo--video) | [`getPhotoVideoMode`](/slate/reference/settings-video#getphotovideomode) [`setPhotoVideoMode`](/slate/reference/settings-video#setphotovideomode) |
+| [Audio level](/slate/reference/settings-video#audio-level) | [`getAudioLevel`](/slate/reference/settings-video#getaudiolevel) [`setAudioLevel`](/slate/reference/settings-video#setaudiolevel) |
+| [Video format](/slate/reference/settings-video#video-format) | [`getVideoFormat`](/slate/reference/settings-video#getvideoformat) [`setVideoFormat`](/slate/reference/settings-video#setvideoformat) |
+| [Video quality](/slate/reference/settings-video#video-quality) | [`getVideoQuality`](/slate/reference/settings-video#getvideoquality) [`setVideoQuality`](/slate/reference/settings-video#setvideoquality) |
+| [Frame rate](/slate/reference/settings-video#frame-rate) | [`getFrameRate`](/slate/reference/settings-video#getframerate) [`setFrameRate`](/slate/reference/settings-video#setframerate) |
+| [Audio recording](/slate/reference/settings-video#audio-recording) | [`getAudioRecording`](/slate/reference/settings-video#getaudiorecording) [`setAudioRecording`](/slate/reference/settings-video#setaudiorecording) |
+| [Drive mode](/slate/reference/settings-photos#drive-mode) | [`getDriveMode`](/slate/reference/settings-photos#getdrivemode) [`setDriveMode`](/slate/reference/settings-photos#setdrivemode) |
+| [Photo format](/slate/reference/settings-photos#photo-format) | [`getPhotoFormat`](/slate/reference/settings-photos#getphotoformat) [`setPhotoFormat`](/slate/reference/settings-photos#setphotoformat) |
+| [Photo size](/slate/reference/settings-photos#photo-size) | [`getPhotoSize`](/slate/reference/settings-photos#getphotosize) [`setPhotoSize`](/slate/reference/settings-photos#setphotosize) |
+| [Aspect ratio](/slate/reference/settings-photos#aspect-ratio) | [`getAspectRatio`](/slate/reference/settings-photos#getaspectratio) [`setAspectRatio`](/slate/reference/settings-photos#setaspectratio) |
+| [JPEG quality](/slate/reference/settings-photos#jpeg-quality) | [`getJpegQuality`](/slate/reference/settings-photos#getjpegquality) [`setJpegQuality`](/slate/reference/settings-photos#setjpegquality) |
+| [RAW compression](/slate/reference/settings-photos#raw-compression) | [`getRawCompression`](/slate/reference/settings-photos#getrawcompression) [`setRawCompression`](/slate/reference/settings-photos#setrawcompression) |
+| [Flash](/slate/reference/settings-photos#flash) | [`getFlashMode`](/slate/reference/settings-photos#getflashmode) [`setFlashMode`](/slate/reference/settings-photos#setflashmode) |
+| [Shutter type](/slate/reference/settings-photos#shutter-type) | [`getShutterType`](/slate/reference/settings-photos#getshuttertype) [`setShutterType`](/slate/reference/settings-photos#setshuttertype) |
+| [White balance](/slate/reference/settings-color#white-balance) | [`getWhiteBalance`](/slate/reference/settings-color#getwhitebalance) [`setWhiteBalance`](/slate/reference/settings-color#setwhitebalance) |
+| [Colour temperature](/slate/reference/settings-color#colour-temperature) | [`getColorTemperature`](/slate/reference/settings-color#getcolortemperature) [`setColorTemperature`](/slate/reference/settings-color#setcolortemperature) |
+| [Look](/slate/reference/settings-color#look) | [`getPictureStyle`](/slate/reference/settings-color#getpicturestyle) [`setPictureStyle`](/slate/reference/settings-color#setpicturestyle) |
+| [Picture profile](/slate/reference/settings-color#picture-profile) | [`getPictureProfile`](/slate/reference/settings-color#getpictureprofile) [`setPictureProfile`](/slate/reference/settings-color#setpictureprofile) |
+| [Focus mode](/slate/reference/settings-focus#focus-mode) | [`getFocusMode`](/slate/reference/settings-focus#getfocusmode) [`setFocusMode`](/slate/reference/settings-focus#setfocusmode) |
+| [Focus area](/slate/reference/settings-focus#focus-area) | [`getFocusArea`](/slate/reference/settings-focus#getfocusarea) [`setFocusArea`](/slate/reference/settings-focus#setfocusarea) |
+| [Subject detection](/slate/reference/settings-focus#subject-detection) | [`getSubjectDetection`](/slate/reference/settings-focus#getsubjectdetection) [`setSubjectDetection`](/slate/reference/settings-focus#setsubjectdetection) |
+| [Detection subject](/slate/reference/settings-focus#detection-subject) | [`getDetectionSubject`](/slate/reference/settings-focus#getdetectionsubject) [`setDetectionSubject`](/slate/reference/settings-focus#setdetectionsubject) |
+| [Eye selection](/slate/reference/settings-focus#eye-selection) | [`getEyeSelection`](/slate/reference/settings-focus#geteyeselection) [`setEyeSelection`](/slate/reference/settings-focus#seteyeselection) |
+| [Continuous AF](/slate/reference/settings-focus#continuous-af) | [`getContinuousAutofocus`](/slate/reference/settings-focus#getcontinuousautofocus) [`setContinuousAutofocus`](/slate/reference/settings-focus#setcontinuousautofocus) |
+| [Image stabilisation](/slate/reference/settings-zoom#image-stabilisation) | [`getImageStabilization`](/slate/reference/settings-zoom#getimagestabilization) [`setImageStabilization`](/slate/reference/settings-zoom#setimagestabilization) |
+| [Digital zoom](/slate/reference/settings-zoom#digital-zoom) | [`getDigitalZoom`](/slate/reference/settings-zoom#getdigitalzoom) [`setDigitalZoom`](/slate/reference/settings-zoom#setdigitalzoom) |
+| [Live-view quality](/slate/reference/settings-live-view#live-view-quality) | [`getLiveViewQuality`](/slate/reference/settings-live-view#getliveviewquality) [`setLiveViewQuality`](/slate/reference/settings-live-view#setliveviewquality) |
 
 </Accordion>
 
@@ -1224,7 +1224,7 @@ MCP `camera_start_recording` · CLI `darkgrade camera start-recording` · [Video
 startRecording(): Promise<void>
 ```
 
-Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording. Record is sent once and never repeated. Audio is recorded as [`setAudioRecording`](/slate/reference/settings#setaudiorecording) (or the camera's own menu) left it; startRecording never changes it.
+Gets the camera ready (video mode, card destination), checks the card, starts, and resolves once the camera reports recording. Record is sent once and never repeated. Audio is recorded as [`setAudioRecording`](/slate/reference/settings-video#setaudiorecording) (or the camera's own menu) left it; startRecording never changes it.
 
 **Returns** `Promise<void>`
 

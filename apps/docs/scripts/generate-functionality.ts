@@ -666,7 +666,12 @@ const operations: Record<string, Example> = {
             direction: '`near` moves focus towards the camera, `far` away from it.',
             size: 'How far to move.',
         },
-        notes: ['`atLimit` is true when the lens reached the end of its travel. That is not an error.'],
+        notes: [
+            '`atLimit` is true when the lens reached the end of its travel. That is not an error.',
+            'Sony: only with focus mode MF or DMF.',
+            'Nikon: only in an autofocus mode such as AF-S, not MF.',
+            'Canon: never reports `atLimit`.',
+        ],
     },
     zoomTo: {
         title: 'Zoom to a focal length',
@@ -1043,9 +1048,11 @@ const eventsSection: CustomSection = {
 
 interface Category {
     slug: string
+    /** The page's heading: its name, then the task where the name alone shares no word with `seoTitle`. */
     title: string
+    /** The short name: the sidebar, the last breadcrumb step and this category's heading in the two references. */
     sidebar?: string
-    /** The page's title in search results: the task in the words people search. The heading and sidebar keep `title`. */
+    /** The page's title in search results: the task in the words people search. */
     seoTitle: string
     description: string
     intro: string
@@ -1062,26 +1069,28 @@ const categories: Category[] = [
         seoTitle: 'Connect a camera to your computer and read what it can do',
         sidebar: 'Connection',
         description:
-            'Find attached cameras, open one, ask what it can do right now, set any setting by id, and recover a camera that stopped answering.',
+            'Find a Sony, Canon or Nikon camera attached to your computer, open it, read what it can do right now, set any setting by id, and recover it.',
         intro: 'Remote control starts here: find the Sony, Canon or Nikon camera attached to your computer, open it, and ask what it offers. What a camera can do depends on its model, its mode and its lens, so read [What the camera can do](#what-the-camera-can-do) before changing anything.',
         operations: ['discover', 'connect', 'getInfo', 'getCapabilities', 'setControl', 'recover', 'disconnect'],
         custom: [{ after: 'disconnect', section: eventsSection }],
     },
     {
         slug: 'exposure',
-        title: 'Exposure',
+        title: 'Exposure: shutter speed, aperture and ISO',
+        sidebar: 'Exposure',
         seoTitle: 'Set shutter speed, aperture and ISO from your computer',
         description:
-            'Shutter speed, aperture, ISO, exposure mode, exposure compensation and metering, read and set the same way on every brand.',
+            'Set shutter speed, aperture, ISO, exposure mode, compensation and metering on a Sony, Canon or Nikon camera, with the MCP tool, CLI command and Slate method.',
         intro: 'Set and read shutter speed, aperture, ISO and the modes around them from your computer. Values are written the same on Sony, Canon and Nikon: `1/250`, `f/2.8`, `ISO 800`.',
         settings: ['exposureMode', 'shutterSpeed', 'aperture', 'iso', 'exposureCompensation', 'meteringMode'],
     },
     {
         slug: 'focus',
-        title: 'Focus',
+        title: 'Focus: autofocus and manual focus',
+        sidebar: 'Focus',
         seoTitle: 'Autofocus and manual focus from your computer',
         description:
-            'Autofocus once, focus on a point in the frame, nudge manual focus, and the focus mode, area and subject detection settings.',
+            'Autofocus a Sony, Canon or Nikon camera from your computer, focus on a point in the frame, nudge manual focus, and set focus mode, area and subject detection.',
         intro: 'Focus a Sony, Canon or Nikon camera from your computer: autofocus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.',
         operations: ['autofocus', 'setFocusPoint', 'resetFocusPoint', 'nudgeFocus'],
         settings: ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus'],
@@ -1092,17 +1101,18 @@ const categories: Category[] = [
         seoTitle: 'Power zoom and image stabilisation from your computer',
         sidebar: 'Zoom and stabilisation',
         description:
-            'Zoom a power-zoom lens to a focal length or like a zoom rocker, digital zoom, and lens and in-body stabilisation.',
+            'Zoom a power-zoom lens on a Sony, Canon or Nikon camera from your computer, to a focal length or like a zoom rocker, and set digital zoom and stabilisation.',
         intro: `Zoom a Sony, Canon or Nikon camera from your computer. Zooming needs a [power-zoom lens](/overview/glossary#power-zoom): see ${capabilitiesLink} for whether zoom is available. Digital zoom and stabilisation are settings, set like any other.`,
         operations: ['zoomTo', 'startZoom', 'stopZoom'],
         settings: ['digitalZoom', 'imageStabilization'],
     },
     {
         slug: 'photos',
-        title: 'Photos',
+        title: 'Photos: take a photo from your computer',
+        sidebar: 'Photos',
         seoTitle: 'Take a photo from your computer (tethered capture)',
         description:
-            'Take a photo to the card or the computer, and the drive mode, shutter type, flash, format, size, aspect ratio and quality settings.',
+            'Take a photo on a Sony, Canon or Nikon camera from your computer, to the card or the computer, and set drive mode, shutter type, flash, format and quality.',
         intro: 'Take a photo on a Sony, Canon or Nikon camera from your computer and get its file name back once the camera has saved it. This is tethered shooting: the computer fires the shutter and can receive the file. The settings below decide what the file is.',
         operations: ['takePhoto'],
         settings: [
@@ -1121,27 +1131,29 @@ const categories: Category[] = [
         title: 'Live view',
         seoTitle: 'Camera live view on your computer',
         description:
-            "Read the camera's live picture as JPEG frames with its focus frames and on-screen display, and set live-view quality.",
+            'Read the live view of a Sony, Canon or Nikon camera on your computer as JPEG frames, with its focus frames and on-screen display, and set live-view quality.',
         intro: 'Live view is what a Sony, Canon or Nikon camera sees right now, sent to your computer one JPEG at a time: for a monitor, a focus aid, or an AI model that looks at the shot.',
         operations: ['getLiveViewFrame'],
         settings: ['liveViewQuality'],
     },
     {
         slug: 'video',
-        title: 'Video',
+        title: 'Video: start and stop recording from your computer',
+        sidebar: 'Video',
         seoTitle: 'Start and stop camera video recording from your computer',
         description:
-            'Start and stop recording with the finished clip confirmed on the card, and the video format, quality, frame rate and sound settings.',
+            'Start and stop video recording on a Sony, Canon or Nikon camera from your computer, with the clip confirmed on the card, and set format, frame rate and sound.',
         intro: 'Start a recording on a Sony, Canon or Nikon camera from your computer, stop it, and get the finished clip from the card. The settings below decide what is recorded.',
         operations: ['startRecording', 'stopRecording', 'getRecordingState'],
         settings: ['photoVideoMode', 'videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'audioLevel'],
     },
     {
         slug: 'color',
-        title: 'Colour and look',
+        title: 'Colour and look: white balance and picture style',
+        sidebar: 'Colour and look',
         seoTitle: 'Set white balance and picture style from your computer',
         description:
-            'White balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profiles.',
+            'Set white balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profile on a Sony, Canon or Nikon camera.',
         intro: 'Set the colour of a Sony, Canon or Nikon camera from your computer: white balance sets the colour of the light; the look and the picture profile set how the camera renders colour and contrast.',
         settings: ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile'],
     },
@@ -1150,7 +1162,7 @@ const categories: Category[] = [
         title: 'Card and files',
         seoTitle: "List and download files from the camera's card",
         description:
-            'Free space per card slot, the photos and clips on the card, previews and downloads. Nothing on the card is changed.',
+            'Read free space per card slot on a Sony, Canon or Nikon camera, list its photos and clips, preview one and download it. Nothing on the card is changed.',
         intro: 'See how much space the card in a Sony, Canon or Nikon camera has, list the photos and clips on it, look at one, and copy it to your computer. Nothing on the card is ever deleted or changed.',
         operations: ['getCardStatus', 'listMedia', 'getMediaPreview', 'downloadMedia'],
     },
@@ -1158,11 +1170,23 @@ const categories: Category[] = [
         slug: 'power',
         title: 'Battery and clock',
         seoTitle: 'Read camera battery level and set its clock',
-        description: "The battery level, minutes left and power source, and setting the camera's date and time.",
+        description:
+            'Read the battery level, minutes left and power source of a Sony, Canon or Nikon camera from your computer, and set its date and time.',
         intro: "What powers a Sony, Canon or Nikon camera and how long it will last, and the camera's clock, read and set from your computer.",
         operations: ['getBattery', 'setClock'],
     },
 ]
+
+/**
+ * A setting's entry in Slate's settings reference: the page of the area that shows it here
+ * (`/slate/reference/settings-` and this category's slug; generate-slate-reference.ts writes those pages from
+ * this table), at the setting's label.
+ */
+function settingReference(id: ControlId): string {
+    const category = categories.find(c => c.settings?.includes(id))
+    if (!category) throw new Error(`The setting ${id} is on no Functionality page`)
+    return `/slate/reference/settings-${category.slug}#${slug(cameraControlDefinitions[id].label)}`
+}
 
 const settingsIntro = `Your camera takes only the values it offers right now and refuses the rest: ${capabilitiesLink} lists them. Every change answers with the value the camera reports afterwards, so you know it took.`
 const readingNote =
@@ -1507,7 +1531,7 @@ function valuesBlock(id: ControlId): string {
     const { named, patterns, accepts } = valuesOf(id)
     for (const value of [example.value, ...(example.common ?? [])])
         if (!accepts(value)) throw new Error(`${id}: ${JSON.stringify(value)} is not a value set${pascal(id)} accepts`)
-    const reference = `/slate/reference/settings#${slug(cameraControlDefinitions[id].label)}`
+    const reference = settingReference(id)
     if (isNumericControl(id))
         return `**Values** ${example.explain}. See ${capabilitiesLink} for the range (minimum, maximum and step) or the list your camera takes.`
     const common = example.common ?? named.slice(0, 4)
@@ -1884,7 +1908,7 @@ function settingSection(id: ControlId): string {
         '',
         ...(example.notes ?? []).map(note => `- ${note}`),
         '',
-        closing(aliasLine(id, label), [`[${label}](/slate/reference/settings#${slug(label)})`]),
+        closing(aliasLine(id, label), [`[${label}](${settingReference(id)})`]),
     ])
 }
 

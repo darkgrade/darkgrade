@@ -32,9 +32,11 @@ To let Claude Code run the camera, with no Studio and no code:
 claude mcp add darkgrade -- npx -y darkgrade mcp
 ```
 
-`darkgrade mcp` ships in the next release of the CLI; until then, build it from this repository
-([Serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp)). The MCP tools can be served three
-ways: by Studio (Mac, no code), by that one command, or by
+One click adds the same server to an editor: [add to Cursor](https://cursor.com/en/install-mcp?name=darkgrade&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhcmtncmFkZSIsIm1jcCJdfQ%3D%3D) ·
+[add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522darkgrade%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522darkgrade%2522%252C%2522mcp%2522%255D%257D).
+[Serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp) has each app's configuration.
+
+The MCP tools can be served three ways: by Studio (Mac, no code), by that one command, or by
 [your own server](https://darkgrade.com/docs/ai/server) written with Slate.
 
 ## The four products

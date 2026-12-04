@@ -204,7 +204,6 @@ The MCP tools can be served three ways:
   claude mcp add darkgrade -- npx -y darkgrade mcp
   ```
 
-  It ships in the next release of the CLI; until then, run it from a build of this repository.
   [Serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp) has the flags.
 - **Your own server**: `createCameraMcpServer` from `@darkgrade/slate/runtime/mcp`, served by the
   process that holds the camera (`CameraRuntime` from `@darkgrade/slate/runtime`), for several cameras,

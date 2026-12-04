@@ -1,5 +1,5 @@
 ---
-title: "Sony responses"
+title: "Sony PTP response codes"
 seoTitle: "Sony PTP response codes (0xa101–0xa106)"
 sidebarTitle: "Sony"
 description: "The 6 Sony PTP response codes (0xa101–0xa106) and what each means: AuthenticationFailed 0xa101, PasswordLengthOverMax 0xa102 and 4 more."
@@ -41,18 +41,28 @@ Indicates that the password length is over max.
 
 **Same code, other vendors** Canon [ObjectNotReady](/slate/ptp-reference/vendors/canon/canon-response-definitions#objectnotready-0xa102)
 
+**Also known as** [`PTP_RC_Sony_PasswordLengthOverMax`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1229) in libgphoto2
+
 ## PasswordIncludesInvalidCharacter (`0xa103`)
 
 Indicates that the password includes invalid character.
+
+**Also known as** [`PTP_RC_Sony_PasswordIncludesInvalidChar`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1230) in libgphoto2
 
 ## FeatureVersionInvalidValue (`0xa104`)
 
 Indicates that the feature version is invalid value.
 
+**Also known as** [`PTP_RC_Sony_FeatureVersionInvalidValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1231) in libgphoto2
+
 ## TemporaryStorageFull (`0xa105`)
 
 Indicates that the temporary storage is full.
 
+**Also known as** [`PTP_RC_Sony_TemporaryStorageFull`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1232) in libgphoto2
+
 ## CameraStatusError (`0xa106`)
 
 Indicates that a camera status error occurred.
+
+**Also known as** [`PTP_RC_Sony_CameraStatusError`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1233) in libgphoto2

@@ -1,0 +1,22 @@
+{
+    "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+    "name": "io.github.darkgrade/darkgrade",
+    "title": "Darkgrade",
+    "description": "Control Sony, Canon and Nikon cameras over USB: settings, focus, photos, live view, video, files.",
+    "websiteUrl": "https://darkgrade.com/docs/cli/mcp",
+    "repository": {
+        "url": "https://github.com/darkgrade/darkgrade",
+        "source": "github",
+        "subfolder": "packages/cli"
+    },
+    "version": "0.1.0-alpha.1",
+    "packages": [
+        {
+            "registryType": "npm",
+            "identifier": "darkgrade",
+            "version": "0.1.0-alpha.1",
+            "transport": { "type": "stdio" },
+            "packageArguments": [{ "type": "positional", "value": "mcp" }]
+        }
+    ]
+}

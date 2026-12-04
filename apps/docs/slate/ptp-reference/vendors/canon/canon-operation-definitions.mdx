@@ -1,5 +1,5 @@
 ---
-title: "Canon operations"
+title: "Canon EOS PTP operation codes"
 seoTitle: "Canon EOS PTP operation codes (0x9108–0x9195)"
 sidebarTitle: "Canon"
 description: "The 31 Canon PTP operation codes (0x9108–0x9195), with parameters and data phase: CanonGetExtendedDeviceInfo 0x9108, CanonRemoteRelease 0x910f and 29 more."
@@ -60,6 +60,8 @@ Read Canon EOS extended event, property and remote-mode capabilities.
 
 **Same code, other vendors** Panasonic [PanasonicListProperty](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions#panasoniclistproperty-0x9108)
 
+**Also known as** [`PTP_OC_CANON_EOS_GetDeviceInfoEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L382) in libgphoto2
+
 ## CanonRemoteRelease (`0x910f`)
 
 EOS one-shot remote release. Not hardware-verified.
@@ -67,6 +69,8 @@ EOS one-shot remote release. Not hardware-verified.
 **Data direction** no data phase
 
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
+
+**Also known as** [`PTP_OC_CANON_EOS_RemoteRelease`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L414) in libgphoto2
 
 **Response parameters**
 
@@ -82,6 +86,8 @@ Set Property Value (Canon-specific).
 
 **Camera API** [`setControl()`](/slate/getting_started/camera#setcontrol) ([Set any setting](/functionality/connection#set-any-setting))
 
+**Also known as** [`PTP_OC_CANON_EOS_SetDevicePropValueEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L421) in libgphoto2
+
 ## CanonSetRemoteMode (`0x9114`)
 
 Set Remote Mode.
@@ -89,6 +95,8 @@ Set Remote Mode.
 **Data direction** no data phase
 
 **Camera API** [`connect()`](/slate/getting_started/camera#connect) ([Connect](/functionality/connection#connect))
+
+**Also known as** [`PTP_OC_CANON_EOS_SetRemoteMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L424) in libgphoto2
 
 **Parameters**
 
@@ -113,6 +121,8 @@ Set Event Mode.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_SetEventMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L426) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -134,11 +144,15 @@ Get Event Data (Canon-specific event polling).
 
 **Camera API** [`on()`](/slate/getting_started/camera#on) ([Events](/functionality/connection#events))
 
+**Also known as** [`PTP_OC_CANON_EOS_GetEvent`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L428) in libgphoto2
+
 ## CanonTransferComplete (`0x9117`)
 
 Ends a direct object transfer from an EOS camera. Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_TransferComplete`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L429) in libgphoto2
 
 **Parameters**
 
@@ -151,6 +165,8 @@ Ends a direct object transfer from an EOS camera. Not hardware-verified.
 Reports host storage capacity so the EOS body allows capture to the host. Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_PCHDDCapacity`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L435) in libgphoto2
 
 **Parameters**
 
@@ -166,6 +182,8 @@ Locks the camera body controls while the host is in control.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_SetUILock`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L438) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -178,17 +196,23 @@ Unlocks the camera body controls.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_ResetUILock`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L440) in libgphoto2
+
 ## CanonKeepDeviceOn (`0x911d`)
 
 Reset the Canon EOS automatic power-off timer.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_KeepDeviceOn`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L441) in libgphoto2
+
 ## CanonRequestDevicePropValue (`0x9127`)
 
 Request Property Value (Canon-specific). This operation requests the camera to send a property value via an event, it does not return the value directly.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_RequestDevicePropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L451) in libgphoto2
 
 **Parameters**
 
@@ -203,6 +227,8 @@ Remote Release On. First parameter: 1=half press, 2=full press, 3=half+full pres
 **Data direction** no data phase
 
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
+
+**Also known as** [`PTP_OC_CANON_EOS_RemoteReleaseOn`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L454) in libgphoto2
 
 **Parameters**
 
@@ -234,6 +260,8 @@ Remote Release Off. Parameter: 1=release half, 2=release full, 3=release all.
 
 **Camera API** [`takePhoto()`](/slate/getting_started/camera#takephoto) ([Take a photo](/functionality/photos#take-a-photo))
 
+**Also known as** [`PTP_OC_CANON_EOS_RemoteReleaseOff`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L456) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -253,17 +281,23 @@ Switch a Canon EOS body into its movie-select mode; this does not start recordin
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_MovieSelectSWOn`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L464) in libgphoto2
+
 ## CanonMovieSelectSwitchOff (`0x9134`)
 
 Leave Canon EOS movie-select mode; this does not stop an active recording.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_MovieSelectSWOff`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L465) in libgphoto2
+
 ## CanonSetRequestOLCInfoGroup (`0x913d`)
 
 Selects which OLC information groups the camera reports in its events. Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_SetRequestOLCInfoGroup`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L475) in libgphoto2
 
 **Parameters**
 
@@ -276,6 +310,8 @@ Selects which OLC information groups the camera reports in its events. Not hardw
 EDSDK capability query (selector, property code) answered with a support value.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_GetCameraSupport`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L482) in libgphoto2
 
 **Parameters**
 
@@ -298,6 +334,8 @@ Start or stop power zoom (power-zoom lens or adapter only).
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_DrivePowerZoom`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L496) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -312,11 +350,15 @@ Starts the EOS viewfinder (live view) session. Not hardware-verified in darkgrad
 
 **Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
 
+**Also known as** [`PTP_OC_CANON_EOS_InitiateViewfinder`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L500) in libgphoto2
+
 ## CanonTerminateViewfinder (`0x9152`)
 
 Ends the EOS viewfinder (live view) session. Not hardware-verified in darkgrade.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_TerminateViewfinder`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L501) in libgphoto2
 
 ## CanonGetViewfinderData (`0x9153`)
 
@@ -325,6 +367,8 @@ Read EOS USB live-view image and metadata segments.
 **Data direction** camera → computer, [CanonLiveViewFrame](/slate/ptp-reference/datasets/vendors/canon/canon-live-view-dataset) dataset
 
 **Camera API** [`getLiveViewFrame()`](/slate/getting_started/camera#getliveviewframe) ([Read a live-view frame](/functionality/live-view#read-a-live-view-frame))
+
+**Also known as** [`PTP_OC_CANON_EOS_GetViewFinderData`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L503) in libgphoto2
 
 **Parameters**
 
@@ -342,6 +386,8 @@ Drive Canon EOS autofocus without releasing the shutter.
 
 **Camera API** [`autofocus()`](/slate/getting_started/camera#autofocus) ([Autofocus](/functionality/focus#autofocus))
 
+**Also known as** [`PTP_OC_CANON_EOS_DoAf`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L504) in libgphoto2
+
 ## CanonDriveLens (`0x9155`)
 
 Move the lens focus one step near or far (live view only).
@@ -349,6 +395,8 @@ Move the lens focus one step near or far (live view only).
 **Data direction** no data phase
 
 **Camera API** [`nudgeFocus()`](/slate/getting_started/camera#nudgefocus) ([Nudge manual focus](/functionality/focus#nudge-manual-focus))
+
+**Also known as** [`PTP_OC_CANON_EOS_DriveLens`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L505) in libgphoto2
 
 **Parameters**
 
@@ -362,6 +410,8 @@ Set live-view magnification (not optical or recorded-image zoom).
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_Zoom`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L508) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -373,6 +423,8 @@ Set live-view magnification (not optical or recorded-image zoom).
 Move the magnified live-view viewport in camera sensor coordinates.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_ZoomPosition`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L509) in libgphoto2
 
 **Parameters**
 
@@ -389,6 +441,8 @@ Set the live-view frame center, as sent by EDSDK EdsSetFramePoint.
 
 **Camera API** [`setFocusPoint()`](/slate/getting_started/camera#setfocuspoint) ([Focus on a point](/functionality/focus#focus-on-a-point))
 
+**Also known as** [`PTP_OC_CANON_EOS_TouchAfPosition`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L511) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -404,11 +458,15 @@ Release a Canon EOS autofocus drive.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_CANON_EOS_AfCancel`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L515) in libgphoto2
+
 ## CanonGetRemoteErrLogMode (`0x917c`)
 
 Reads the remote error-log mode.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_GetRemoteErrLogMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L533) in libgphoto2
 
 **Response parameters**
 
@@ -421,6 +479,8 @@ Reads the remote error-log mode.
 Debug-log query; on the R6 Mark III it answers with a response parameter, not a log file.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_CANON_EOS_GetDebugLogEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L534) in libgphoto2
 
 **Parameters**
 

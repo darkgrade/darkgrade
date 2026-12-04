@@ -1,0 +1,14 @@
+{
+    "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+    "name": "io.github.darkgrade/docs",
+    "title": "Darkgrade Docs",
+    "description": "Search and read the Darkgrade documentation. The docs only: this server has no camera tools.",
+    "websiteUrl": "https://darkgrade.com/docs/ai/docs",
+    "repository": {
+        "url": "https://github.com/darkgrade/darkgrade",
+        "source": "github",
+        "subfolder": "apps/docs"
+    },
+    "version": "1.0.0",
+    "remotes": [{ "type": "streamable-http", "url": "https://darkgrade.com/docs/mcp" }]
+}

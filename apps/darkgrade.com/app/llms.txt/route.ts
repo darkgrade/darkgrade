@@ -15,7 +15,7 @@ Darkgrade works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nik
 
 ## Products
 
-- [Studio](${DOCS}/studio): For creatives. A Mac app: plug in a camera, watch its live picture, change settings, take photos, record video and download the card, by hand or by voice.
+- [Studio](${DOCS}/studio): For creatives. A Mac app: plug in a camera, watch its live picture, change settings, take photos, record video and download the card, by hand or by voice. In alpha: the download is not public yet, ask for a build on Discord.
 - [MCP](${DOCS}/ai): For AI directors. Camera tools that let Claude, Cursor or any MCP app set, focus, shoot and record. Three ways to serve them: Studio (no code), one CLI command, or your own server written with Slate.
 - [CLI](${DOCS}/cli): For hackers. The \`darkgrade\` command runs a camera from the terminal, with JSON output for scripts and cron.
 - [Slate](${DOCS}/slate): For developers. The TypeScript library, \`@darkgrade/slate\`, for building your own camera apps, automations and rigs.
@@ -24,7 +24,7 @@ Darkgrade works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nik
 
 - [Documentation index](${DOCS}/llms.txt): Every documentation page with a one-line summary; each page is also served as markdown.
 - [Full documentation](${DOCS}/llms-full.txt): The documentation as one text file.
-- [Documentation MCP server](${DOCS}/mcp): Search and read the documentation from an AI coding agent.
+- [Documentation MCP server](${DOCS}/ai/docs): Search and read the documentation from an AI coding agent. The MCP endpoint is \`${DOCS}/mcp\`.
 - [Camera compatibility](${DOCS}/slate/getting_started/camera-compatibility): The 97 cameras by brand, what each brand supports, and how to check your own camera.
 - [How it works](${DOCS}/overview/how-it-works): How a request travels from Studio, MCP, the CLI or your own code through Slate to the camera.
 - [Connect your AI app](${DOCS}/ai/clients): Setup for Claude Code, Claude Desktop, Cursor, VS Code or any MCP app.

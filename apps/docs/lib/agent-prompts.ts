@@ -3,6 +3,9 @@ import { ORIGIN } from './config-client'
 /**
  * The prompt behind each "set up with your agent" button: what to read, and how to walk the person through it.
  * One per product, and one for someone who has not chosen yet. Shared by the page and its markdown export.
+ *
+ * No address is followed by punctuation: a fetcher that keeps a sentence's full stop asks for `/cli/commands.md.`
+ * (tests/routing.test.ts checks every prompt).
  */
 export const AGENT_PROMPTS = {
     darkgrade: {
@@ -18,18 +21,25 @@ export const AGENT_PROMPTS = {
     mcp: {
         title: 'Have Claude set itself up',
         blurb: 'Open Claude with this guide loaded. It works out which app you use and gives you the exact steps to connect it to your camera.',
-        prompt: `Set up Darkgrade's camera tools so you can run my camera over MCP. Read ${ORIGIN}/ai.md and ${ORIGIN}/ai/clients.md first. Ask me which AI app I use and whether I have Darkgrade Studio, then give me the exact steps for that app, one at a time. If I have no Studio or am not on a Mac, use the one-command server, npx -y darkgrade mcp, from ${ORIGIN}/cli/mcp.md. When it is connected, check it by asking the camera what it can do.`,
+        prompt: `Set up Darkgrade's camera tools so you can run my camera over MCP. Read ${ORIGIN}/ai.md and ${ORIGIN}/ai/clients.md first. Ask me which AI app I use and whether I have Darkgrade Studio, then give me the exact steps for that app, one at a time. If I have no Studio or am not on a Mac, use the one-command server (npx -y darkgrade mcp) that ${ORIGIN}/cli/mcp.md describes. When it is connected, check it by asking the camera what it can do.`,
     },
     cli: {
         title: 'Have your agent set it up',
         blurb: 'Open Claude or ChatGPT with this guide loaded, or paste the prompt into the coding agent in your terminal.',
-        prompt: `Help me run my camera from the terminal with the darkgrade CLI. Read ${ORIGIN}/cli.md and ${ORIGIN}/cli/install.md first. Check my setup with npx darkgrade doctor, list my cameras, then take a first photo. After that, ask what I want to automate and write the script, using only commands from ${ORIGIN}/cli/commands.md.`,
+        prompt: `Help me run my camera from the terminal with the darkgrade CLI. Read ${ORIGIN}/cli.md and ${ORIGIN}/cli/install.md first. Check my setup with npx darkgrade doctor, list my cameras, then take a first photo. After that, ask what I want to automate and write the script. Use only the commands that ${ORIGIN}/cli/commands.md lists.`,
     },
     slate: {
         title: 'Have your agent set it up',
         blurb: 'Open Claude or ChatGPT with this guide loaded, or paste the prompt into your coding agent to add Slate to your project.',
-        prompt: `Add camera control to my project with Darkgrade Slate (@darkgrade/slate). Read ${ORIGIN}/llms.txt and ${ORIGIN}/slate/getting_started/quickstart.md first. Install Slate as ${ORIGIN}/slate/getting_started/installation.md says, then write a script that connects to my camera over USB, prints what it can do, sets ISO to a value the camera offers, and takes a photo to the computer. Use only methods from ${ORIGIN}/slate/getting_started/camera.md.`,
+        prompt: `Add camera control to my project with Darkgrade Slate (@darkgrade/slate). Read ${ORIGIN}/llms.txt and ${ORIGIN}/slate/getting_started/quickstart.md first. Install Slate as ${ORIGIN}/slate/getting_started/installation.md says, then write a script that connects to my camera over USB, prints what it can do, sets ISO to a value the camera offers, and takes a photo to the computer. Use only the methods that ${ORIGIN}/slate/getting_started/camera.md lists.`,
     },
 } as const
+
+/**
+ * The same prompt naming each page's own address in place of its `.md` copy, for ChatGPT: its fetcher has refused
+ * text/markdown ("400 Unsupported content-type"), and at a page's address it is answered in markdown as text/plain
+ * (middleware.ts). llms.txt is text/plain already and stays.
+ */
+export const pagePrompt = (prompt: string) => prompt.replaceAll(/(https?:\/\/\S+?)\.md(?=\s|$)/g, '$1')
 
 export type AgentProduct = keyof typeof AGENT_PROMPTS

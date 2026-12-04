@@ -2,26 +2,31 @@
 title: "Connect a camera"
 sidebarTitle: "Connect a camera"
 description: "Plug a Sony, Canon or Nikon camera into Darkgrade Studio over USB, get each brand ready, read the camera's status, and disconnect cleanly."
-seoTitle: "Connect a Sony, Canon or Nikon camera to your Mac over USB"
+seoTitle: "How to tether a Sony, Canon or Nikon camera to a Mac"
 ---
 
 Darkgrade Studio connects to your camera by itself, ready for tethered shooting. Plug the camera into your Mac with a USB cable, switch it on, and Studio opens it, starts live view and reads its settings. There is no Connect button to press.
 
+To tether a camera to a Mac you need four things: a cable that carries data, the camera's USB setting, nothing else on the Mac holding the camera, and Studio open.
+
 <Steps>
-  <Step title="Get the camera ready">
+  <Step title="Use a USB cable that carries data">
+    Some USB cables only charge. Use one that carries data, and plug it straight into the Mac where you can.
+  </Step>
+  <Step title="Set the camera's USB setting">
     | Brand | Before you plug in |
     | --- | --- |
-    | Sony | In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. |
-    | Canon | Nothing to set. Quit Canon's EOS Utility if it is open. On bodies with a photo/movie lever, put the lever at Photo to take photos. |
-    | Nikon | Nothing to set. Quit Nikon's NX Tether if it is open. The photo/movie switch on the body decides which of the two Studio can fully control. |
+    | Sony | In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. On older bodies the setting is **USB Connection**, and smartphone control (**Ctrl w/ Smartphone**) must be **Off** first: the [Sony page](/cameras/sony#where-the-setting-is-by-model) has Sony's menu path for each model. |
+    | Canon | Usually nothing to set. On bodies with a photo/movie lever, put the lever at Photo to take photos. On a DSLR with a Wi-Fi setting, disable it: see the [Canon page](/cameras/canon#before-you-plug-in-a-canon). |
+    | Nikon | Usually nothing to set. The photo/movie switch on the body decides which of the two Studio can fully control. On a body with a USB setting in the network menu, choose MTP/PTP: see the [Nikon page](/cameras/nikon#before-you-plug-in-a-nikon). |
 
     [Camera compatibility](/slate/getting_started/camera-compatibility) lists the [97 Sony, Canon and Nikon cameras](/overview/glossary#supported-camera) Studio works with, and what each brand supports.
   </Step>
-  <Step title="Plug it in and switch it on">
-    Use a USB cable that carries data, straight into the Mac where you can. Studio shows **Connecting to camera…**, then the live picture.
+  <Step title="Let the Mac give up the camera">
+    Only one program can hold a camera over USB. Quit the maker's own app if it is open: Sony's Imaging Edge Desktop, Canon's EOS Utility or Nikon's NX Tether. macOS also starts its own camera service when a camera is plugged in, the one Photos and Image Capture use. Studio stops that service for as long as it is open, so you do nothing; if Photos or Image Capture opened by itself, quit it. See [macOS takes the camera](/studio/troubleshooting#macos-takes-the-camera).
   </Step>
-  <Step title="Check the camera pill">
-    Once the camera is connected, the pill at the top of the picture shows its name.
+  <Step title="Open Studio, plug in and switch on">
+    Studio shows **Connecting to camera…**, then the live picture. Once the camera is connected, the pill at the top of the picture shows its name.
   </Step>
 </Steps>
 

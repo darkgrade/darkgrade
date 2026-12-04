@@ -275,7 +275,11 @@ export function vocabularyPageSource(): string {
         const reference = label ? `${settingsPage}#${headingIds()(label)}` : `${cameraPage}#${method.replace('.', '').toLowerCase()}`
         const section = sections.get(reference)
         const title = label ?? section?.title ?? pascal(term.name.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`))
-        return { title, name: link(code(label ? term.name : method), reference), section: link(title, section?.href) }
+        // A setting is documented on the settings reference's page for its Functionality area:
+        // `/functionality/exposure#iso` is on `/slate/reference/settings-exposure#iso`.
+        const area = label ? /^\/functionality\/([a-z-]+)#/.exec(section?.href ?? '')?.[1] : undefined
+        const documented = area ? `${settingsPage}-${area}#${headingIds()(label!)}` : reference
+        return { title, name: link(code(label ? term.name : method), documented), section: link(title, section?.href) }
     }
 
     /** A term's protocol names by brand, each linked to its PTP reference entry where the reference has one. */
@@ -332,8 +336,10 @@ export function vocabularyPageSource(): string {
     const [operationNames, getterNames, setterNames] = [example.operation, `get${pascal(example.setting)}`, `set${pascal(example.setting)}`].map(spelled)
     return [
         '---',
-        'title: "Vocabulary"',
-        'description: "Find the MCP tool, CLI command and Slate method for any camera word, including each brand\'s own."',
+        'title: "Camera vocabulary"',
+        'sidebarTitle: "Vocabulary"',
+        'seoTitle: "Camera terms by brand: Sony, Canon and Nikon names"',
+        'description: "Look up a camera word, including Sony, Canon and Nikon\'s own (SteadyShot, picture style, picture control), and get its MCP tool, CLI command and Slate method."',
         '---',
         '',
         "{/* Generated from packages/slate/src/camera/vocabulary.ts by `bun run --cwd packages/slate generate:operations`. Do not edit. */}",

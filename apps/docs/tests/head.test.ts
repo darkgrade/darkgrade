@@ -2,7 +2,20 @@ import { generateMetadata, generateStaticParams } from '@/app/[[...slug]]/page'
 import { ORIGIN } from '@/lib/config'
 import { allPaths, loadPage, orderedPages, type Page } from '@/lib/content'
 import { firstPublished, lastModified, longDate } from '@/lib/dates'
-import { documentTitle, headTitle, ORGANIZATION, pageGraph, PRODUCTS, scriptJson, trail } from '@/lib/jsonld'
+import {
+    CARD_ROOM,
+    cardHeight,
+    cardText,
+    documentTitle,
+    fitsResult,
+    headTitle,
+    ORGANIZATION,
+    pageGraph,
+    PRODUCTS,
+    scriptJson,
+    TITLE_MAX,
+    trail,
+} from '@/lib/jsonld'
 import { describe, expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -27,7 +40,7 @@ const typed = (graph: Node[], type: string) => graph.find(n => [n['@type']].flat
 /** @ids stated on darkgrade.com's home page, which a docs page may point at without restating. */
 const ELSEWHERE = new Set(['https://darkgrade.com/#website', ...PRODUCTS.map(p => p.node['@id'])])
 const HOME = 'overview/index'
-const MAX_TITLE = 75
+const SUFFIX = ' | Darkgrade Docs'
 const MAX_BYTES = 1_500_000
 
 /** Every `{"@id": …}` that is only a pointer (nothing but the @id) anywhere in a graph. */
@@ -87,19 +100,26 @@ function checkGraph(page: Page, graph: Node[]) {
 }
 
 describe('every page, as the code writes its head', () => {
-    test('titles are unique, say what the page is about and whose docs these are', () => {
+    test('titles are unique, say what the page is about, and whose docs these are where that fits', () => {
         const seen = new Map<string, string>()
         const long: string[] = []
         for (const page of pages) {
             const title = documentTitle(page)
             expect(seen.get(title), `${page.path} shares its title "${title}"`).toBeUndefined()
             seen.set(title, page.path)
-            expect(/( \| Darkgrade Docs$|Darkgrade docs)/i.test(title), title).toBe(true)
-            if (title.length > MAX_TITLE) long.push(`${page.path} (${title.length}): ${title}`)
+            // A search result cuts a title off after about 60 characters: one that has room says whose docs
+            // these are, and one that has not (a name over 43 characters) stands alone, never cut mid-suffix.
+            const own = headTitle(page)
+            const roomy = fitsResult(`${own}${SUFFIX}`)
+            if (/Darkgrade docs/i.test(own)) expect(title, page.path).toBe(own)
+            else expect(title, page.path).toBe(roomy ? `${own}${SUFFIX}` : own)
+            // 43 characters of its own is the most a title with the suffix has; a wide one has fewer.
+            if (title.endsWith(SUFFIX)) expect(own.length, page.path).toBeLessThanOrEqual(TITLE_MAX - SUFFIX.length)
+            if (title.length > TITLE_MAX) long.push(`${page.path} (${title.length}): ${title}`)
             // "Focus | Darkgrade Docs" names neither a product nor a topic.
-            expect(headTitle(page).trim().split(/\s+/).length, `${page.path}: "${title}"`).toBeGreaterThan(1)
+            expect(own.trim().split(/\s+/).length, `${page.path}: "${title}"`).toBeGreaterThan(1)
         }
-        // With " | Darkgrade Docs" a title has 58 characters of its own: shorten the page's seoTitle.
+        // A title has 60 characters: shorten the page's seoTitle.
         expect(long).toEqual([])
     })
 
@@ -126,7 +146,11 @@ describe('every page, as the code writes its head', () => {
             expect(meta.openGraph?.title, page.path).toBe(headTitle(page))
             expect(meta.openGraph, page.path).toMatchObject({ type: 'article', siteName: 'Darkgrade Docs' })
             expect(meta.twitter, page.path).toMatchObject({ site: '@darkgradehq', title: headTitle(page) })
-            expect(meta.robots, page.path).toEqual({ googleBot: { 'max-image-preview': 'large' } })
+            // The plain tag for every engine, and Google's own beside it.
+            expect(meta.robots, page.path).toEqual({
+                'max-image-preview': 'large',
+                googleBot: { 'max-image-preview': 'large' },
+            })
         }
     })
 
@@ -136,7 +160,8 @@ describe('every page, as the code writes its head', () => {
 
     test('a trail step is a page: a product, a folder with a page of its own, then the page', () => {
         const names = (path: string) => trail(loadPage(path)!).map(c => c.name)
-        expect(names('studio/connect')).toEqual(['Docs', 'Studio', loadPage('studio/connect')!.title])
+        const called = (path: string) => loadPage(path)!.sidebarTitle ?? loadPage(path)!.title
+        expect(names('studio/connect')).toEqual(['Docs', 'Studio', called('studio/connect')])
         expect(names('studio/index')).toEqual(['Docs', 'Studio'])
         expect(names('slate/ptp-reference/datatype-definitions')).toEqual([
             'Docs',
@@ -151,13 +176,75 @@ describe('every page, as the code writes its head', () => {
         }
     })
 
+    test('a trail names one product at most, by its short name, and the page as the sidebar does', () => {
+        const landings = new Set(PRODUCTS.map(p => `${ORIGIN}${loadPage(p.landing.find(loadPage)!)!.href}`))
+        for (const page of pages) {
+            const crumbs = trail(page)
+            expect(crumbs.filter(c => landings.has(c.item)).length, page.path).toBeLessThanOrEqual(1)
+            // A product's step is "Slate", never its first page's heading.
+            for (const product of PRODUCTS)
+                expect(
+                    crumbs.map(c => c.name),
+                    page.path
+                ).not.toContain(product.node.name)
+        }
+        const names = (path: string) => trail(loadPage(path)!).map(c => c.name)
+        // A page for all four products that lives in Slate's folder is not filed under Slate.
+        expect(names('slate/getting_started/camera-compatibility')).toEqual(['Docs', 'Camera compatibility'])
+        expect(names('slate/getting_started/vocabulary')).toEqual(['Docs', 'Vocabulary'])
+        // A page in MCP's folder that Slate's sidebar lists is under Slate alone.
+        const agents = loadPage('ai/docs')!
+        expect(names('ai/docs')).toEqual(['Docs', 'Slate', agents.sidebarTitle ?? agents.title])
+        // The last step is the sidebar's name for the page, so a longer heading does not lengthen the trail;
+        // a page named for its group there ("Standard" under Events) keeps its title.
+        for (const page of pages) {
+            // The first page is the root, and a product's first page is the product's step.
+            const last = trail(page).at(-1)?.name
+            if (!last || page.path === HOME || PRODUCTS.some(p => p.name === last)) continue
+            expect([page.sidebarTitle, page.title], page.path).toContain(last)
+        }
+        const standard = loadPage('slate/ptp-reference/event-definitions')!
+        expect(names(standard.path).at(-1)).toBe(standard.title)
+    })
+
+    test('the share card has room for its words: the title, and the description cut to what fits under it', () => {
+        for (const page of pages) {
+            const { main, sub } = cardText(page)
+            // Taller than this and the logo and the address line are pushed off the card (app/og/route.tsx).
+            expect(cardHeight(main, sub), `${page.path}: "${main}" + ${sub?.length ?? 0}`).toBeLessThanOrEqual(
+                CARD_ROOM
+            )
+            expect([page.title, page.sidebarTitle], page.path).toContain(main)
+            if (!sub) continue
+            // What is kept is the description's own words from its start, cut between words.
+            const kept = sub.replace(/…$/, '')
+            expect(page.description!.startsWith(kept), `${page.path}: ${sub}`).toBe(true)
+            if (sub !== page.description) expect(/[\s.,;:!?]/.test(page.description![kept.length]), sub).toBe(true)
+        }
+        // The estimate counts lines: a long title leaves less room, and a description is never cut mid-word.
+        const long = 'Set shutter speed, aperture and ISO on a Sony, Canon or Nikon camera from your computer. '
+        const page = { ...loadPage('studio/connect')!, title: 'Connect', description: long.repeat(4).trim() }
+        const short = cardText(page).sub!
+        const under = cardText({ ...page, title: 'Control a Canon camera from your own computer today' }).sub!
+        expect(short.length).toBeLessThan(page.description.length)
+        expect(under.length).toBeLessThan(short.length)
+        const four = 'Darkgrade Studio compared with Imaging Edge, EOS Utility and NX Tether'
+        expect(cardText({ ...page, title: four }).sub).toBeUndefined()
+        // A title too long for the card by itself gives way to the sidebar's name for the page.
+        expect(cardText({ ...page, title: `${four} for tethered shooting on a Mac` }).main).toBe(page.sidebarTitle!)
+    })
+
     test('the company and the products are stated exactly as on darkgrade.com', () => {
         expect(ORGANIZATION).toEqual(SITE_ORGANIZATION as typeof ORGANIZATION)
         expect(PRODUCTS.map(p => p.node)).toEqual(SITE_SOFTWARE as never)
         for (const product of PRODUCTS) {
             const path = product.landing.find(loadPage)!
             const graph = graphOf(loadPage(path)!)
-            expect(typed(graph, 'WebPage')!.mainEntity, path).toEqual({ '@id': product.node['@id'] })
+            // The product's own page on darkgrade.com is where it is the main entity: the docs page that
+            // introduces it is about it, and the node says where that page is.
+            expect(typed(graph, 'WebPage')!.about, path).toEqual({ '@id': product.node['@id'] })
+            expect(typed(graph, 'WebPage')!.mainEntity, path).toBeUndefined()
+            expect(product.node.url, path).toMatch(/^https:\/\/darkgrade\.com\/(studio|mcp|cli|slate)$/)
             expect(
                 graph.find(n => n['@id'] === product.node['@id']),
                 path
@@ -166,8 +253,9 @@ describe('every page, as the code writes its head', () => {
             const other = pages.find(p => p.path.startsWith(`${product.folder}/`) && p.path !== path)!
             const others = graphOf(other)
             if (typed(others, 'Article')!.about) {
+                // Named where it is pointed at, so the pointer says something by itself.
                 expect(typed(others, 'Article'), other.path).toMatchObject({
-                    about: { '@id': product.node['@id'] },
+                    about: { '@id': product.node['@id'], name: product.node.name },
                     articleSection: product.name,
                 })
                 expect(

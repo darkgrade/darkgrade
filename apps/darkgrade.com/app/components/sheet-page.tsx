@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+
 import { CAMERAS, DOCS_HOME, PRODUCTS, productFact, type ProductId } from '@/app/components/about/facts'
 import { HomeFooter, HomeHeader } from '@/app/components/home/home-chrome'
 import { JsonLd, SOFTWARE, webPageGraph } from '@/app/components/jsonld'
@@ -202,6 +204,12 @@ export interface SheetStep {
     link?: { label: string; href: string }
 }
 
+/** Each brand's count as the facts write it ('30 Sony'), with that brand's page of the docs. */
+const BRAND_COUNTS = CAMERAS.byBrand.split(', ').map(count => ({
+    count,
+    href: `/docs/cameras/${count.split(' ')[1].toLowerCase()}`,
+}))
+
 /** The words of one product's page. Every sentence is checked against the product's docs. */
 export interface ProductSheetWords {
     id: ProductId
@@ -213,6 +221,8 @@ export interface ProductSheetWords {
     definition: string
     facts: readonly Fact[]
     does: readonly SheetRow[]
+    /** One sentence naming what a reader may use today, and the docs page that sets the two side by side. */
+    compared?: { text: string; link: { label: string; href: string } }
     start: { name: string; title: string; steps: readonly SheetStep[]; note?: string }
     /** A few more sentences under their own slate line. */
     notes?: { name: string; title: string; lines: readonly string[] }
@@ -235,6 +245,7 @@ export function ProductSheet({ words }: { words: ProductSheetWords }) {
                 data={webPageGraph({
                     path: product.href,
                     name: words.title,
+                    crumb: product.short,
                     description: words.description,
                     mainEntity: softwareId,
                     extra: SOFTWARE.filter(node => node['@id'] === softwareId),
@@ -245,10 +256,18 @@ export function ProductSheet({ words }: { words: ProductSheetWords }) {
 
             <SheetSection name="Today" title={`What ${product.short === 'CLI' ? 'the CLI' : product.short} does`}>
                 <SheetRows rows={words.does} />
+                {words.compared ? (
+                    <p className="mt-[clamp(22px,3.4vh,34px)] max-w-[78ch] text-body leading-[1.6] text-ink-66">
+                        {words.compared.text}{' '}
+                        <a href={words.compared.link.href} className={`text-ink ${TEXT_LINK}`}>
+                            {words.compared.link.label}
+                        </a>
+                    </p>
+                ) : null}
             </SheetSection>
 
             <SheetSection name={words.start.name} title={words.start.title}>
-                <ol className="mt-[clamp(20px,3vh,32px)] grid max-w-[78ch] gap-y-[clamp(22px,3.4vh,34px)]">
+                <ol className="mt-[clamp(20px,3vh,32px)] grid max-w-[78ch] grid-cols-[minmax(0,1fr)] gap-y-[clamp(22px,3.4vh,34px)]">
                     {words.start.steps.map((step, index) => (
                         <li key={step.text}>
                             {step.name ? (
@@ -299,8 +318,16 @@ export function ProductSheet({ words }: { words: ProductSheetWords }) {
 
             <SheetSection name="Cameras" title="What it works with">
                 <p className="mt-[clamp(20px,3vh,32px)] max-w-[78ch] text-body leading-[1.6] text-ink-66">
-                    Darkgrade works with {CAMERAS.count} {CAMERAS.brands} cameras ({CAMERAS.byBrand}), the same in
-                    Studio, MCP, the CLI and Slate.{' '}
+                    Darkgrade works with {CAMERAS.count} {CAMERAS.brands} cameras (
+                    {BRAND_COUNTS.map((brand, index) => (
+                        <Fragment key={brand.href}>
+                            {index ? ', ' : null}
+                            <a href={brand.href} className={`text-ink ${TEXT_LINK}`}>
+                                {brand.count}
+                            </a>
+                        </Fragment>
+                    ))}
+                    ), the same in Studio, MCP, the CLI and Slate.{' '}
                     <a href={CAMERAS.href} className={`text-ink ${TEXT_LINK}`}>
                         Find your camera in the list
                     </a>

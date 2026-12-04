@@ -75,6 +75,8 @@ Every setting has a `get-` and a `set-` command. Values are spelled the way [Fun
 
 The commands are [Slate](/slate/getting_started/quickstart)'s operations under another name: `camera.takePhoto()` there is `darkgrade camera take-photo` here, with the same inputs and the same result. The [command reference](/cli/commands) lists them all.
 
+[Coming from gphoto2?](/slate/getting_started/compared#gphoto2-commands-and-their-darkgrade-equivalents) The comparison page maps its commands to these.
+
 ### Limits to know
 
 - **Each command opens the camera, does one thing and closes it.** Settings you change stay changed. A focus point does not: [`set-focus-point`](/functionality/focus#focus-on-a-point) focuses there, then the focus area goes back as the command ends.
@@ -134,7 +136,7 @@ One command serves the camera to Claude, Cursor or any [MCP](/overview/glossary#
 claude mcp add darkgrade -- npx -y darkgrade mcp
 ```
 
-[Serve your camera to an AI app](/cli/mcp) has the other apps, the flags and where photos are saved. `darkgrade mcp` ships in the next release of the CLI.
+[Serve your camera to an AI app](/cli/mcp) has the other apps, the flags and where photos are saved.
 
 ## Next
 

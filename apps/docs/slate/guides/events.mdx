@@ -46,6 +46,49 @@ camera.off('settingsChanged') // stop every handler of the event
 
 You can call [`on`](/slate/getting_started/camera#on) before `connect()`: the handlers start when the camera connects.
 
+## Save each photo to a folder as you shoot (for Lightroom Auto Import or Capture One)
+
+To see each photo in your editor moments after you take it, copy every new file off the card into a folder the editor watches: a watched folder, which Capture One calls a hot folder. `mediaAdded` says a file landed, [`listMedia()`](/slate/getting_started/camera#listmedia) names it and [`downloadMedia()`](/slate/getting_started/camera#downloadmedia) copies it:
+
+```typescript
+import fs from 'node:fs'
+import path from 'node:path'
+import { Camera } from '@darkgrade/slate'
+
+const folder = '/Users/me/Pictures/Tethered'
+fs.mkdirSync(folder, { recursive: true })
+
+const camera = new Camera()
+await camera.connect()
+
+// Files already on the card are not copied.
+const seen = new Set((await camera.listMedia()).map(item => item.id))
+
+async function saveNew() {
+    for (const item of await camera.listMedia()) {
+        if (seen.has(item.id)) continue
+        const bytes = await camera.downloadMedia(item.id)
+        // Write under another name, then rename, so the
+        // editor never opens half a file.
+        const partial = path.join(folder, `.${item.name}.part`)
+        fs.writeFileSync(partial, bytes)
+        fs.renameSync(partial, path.join(folder, item.name))
+        seen.add(item.id)
+    }
+}
+
+// One run at a time: a camera can send several events
+// for one photo.
+let work = Promise.resolve()
+camera.on('mediaAdded', () => {
+    work = work.then(saveNew).catch(console.error)
+})
+```
+
+The camera must be saving to its card: the event is about files on the card. Clips are copied too; skip them with `item.kind`. A file whose name is already in the folder is replaced.
+
+Then point the editor at the folder. In Lightroom Classic, [Auto Import](https://helpx.adobe.com/lightroom-classic/help/import-photos-automatically.html) takes it as its watched folder; Adobe says the folder must be empty when you choose it, and that Lightroom moves each photo out of it into a destination folder. In Capture One, [Hot Folder](https://support.captureone.com/hc/en-us/articles/360002562437-Attaching-an-unsupported-camera-Hot-Folder) monitors a folder for image files.
+
 ## Cases that bite
 
 - **`disconnect()` drops every handler.** Subscribe again after you reconnect.

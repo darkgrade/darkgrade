@@ -1,6 +1,6 @@
 ---
 title: "Darkgrade Slate"
-seoTitle: "Darkgrade Slate: control cameras from TypeScript"
+seoTitle: "Darkgrade Slate: TypeScript library for camera control"
 sidebarTitle: "What is Slate?"
 description: "Slate (@darkgrade/slate) is a TypeScript library that controls Sony, Canon and Nikon cameras over PTP, on USB or PTP/IP, with no manufacturer SDK to install."
 eyebrow: "For developers"
@@ -49,6 +49,8 @@ Slate is the library that [Studio](/studio), [MCP](/ai) and the [CLI](/cli) are 
   </Card>
 </CardGroup>
 
+<span id="how-it-works" />
+
 ## What you get
 
 - **One API for three brands.** `takePhoto`, `getLiveViewFrame`, `startRecording`, `listMedia` and the rest of the [`Camera`](/slate/getting_started/camera) class, plus 33 [typed settings](/slate/reference/settings), each with a getter and a setter. A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all `setPictureStyle`, and a value has one spelling everywhere: `'f/4'`, `'ISO 1600'`, `'Daylight'`.
@@ -89,6 +91,8 @@ Slate is in alpha, and it is not on npm yet: `npm install @darkgrade/slate` does
 No code yet? The `darkgrade` command is on npm. With a camera plugged in, `npx darkgrade camera take-photo` takes a picture from your terminal: see the [CLI quickstart](/cli).
 
 Slate was previously called Link (`@darkgrade/link`).
+
+<span id="next-steps" />
 
 ## Next
 

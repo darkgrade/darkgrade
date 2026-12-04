@@ -4,17 +4,25 @@ import { skillMarkdown } from '@/lib/tools'
 
 export const dynamic = 'force-static'
 
+// Every copy is built twice: as text/plain at /md/<page>, and as text/markdown under this first folder. A route
+// built ahead of time cannot read the request, so middleware.ts picks: text/markdown for a client whose Accept names
+// it, text/plain for everyone else. ChatGPT's fetcher refuses text/markdown ("400 Unsupported content-type").
+const TYPED = 'as-markdown'
+
 export function generateStaticParams() {
-    return [
-        { slug: ['skill'] },
+    const slugs = [
+        ['skill'],
         ...allPaths().flatMap(path => {
             const slug = path.split('/')
-            return path.endsWith('/index') ? [{ slug }, { slug: slug.slice(0, -1) }] : [{ slug }]
+            return path.endsWith('/index') ? [slug, slug.slice(0, -1)] : [slug]
         }),
     ]
+    return [...slugs, ...slugs.map(slug => [TYPED, ...slug])].map(slug => ({ slug }))
 }
 
-const MARKDOWN = { 'content-type': 'text/markdown; charset=utf-8' }
+const type = (typed: boolean) => ({
+    'content-type': `${typed ? 'text/markdown' : 'text/plain'}; charset=utf-8`,
+})
 
 const words = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) ?? []
 
@@ -41,7 +49,7 @@ function suggestions(slug: string[]) {
 }
 
 /** An address with no page: say so in markdown, with where the index is and the nearest pages, as Mintlify does. */
-function notFound(slug: string[]) {
+function notFound(slug: string[], typed: boolean) {
     const near = suggestions(slug).map(p => `- [${p.title}](${ORIGIN}${p.href}.md)`)
     const body = [
         '# Page not found',
@@ -50,14 +58,16 @@ function notFound(slug: string[]) {
         '## Pages to try',
         near.join('\n'),
     ].join('\n\n')
-    return new Response(`${body}\n`, { status: 404, headers: MARKDOWN })
+    return new Response(`${body}\n`, { status: 404, headers: type(typed) })
 }
 
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string[] }> }) {
-    const { slug } = await params
-    if (slug.join('/') === 'skill') return new Response(skillMarkdown(), { headers: MARKDOWN })
+    const { slug: asked } = await params
+    const typed = asked[0] === TYPED
+    const slug = typed ? asked.slice(1) : asked
+    if (slug.join('/') === 'skill') return new Response(skillMarkdown(), { headers: type(typed) })
     const path = resolve(slug)
     const page = path && loadPage(path)
-    if (!page) return notFound(slug)
-    return new Response(pageMarkdown(page), { headers: MARKDOWN })
+    if (!page) return notFound(slug, typed)
+    return new Response(pageMarkdown(page), { headers: type(typed) })
 }

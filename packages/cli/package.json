@@ -1,6 +1,7 @@
 {
     "name": "darkgrade",
     "version": "0.1.0-alpha.1",
+    "mcpName": "io.github.darkgrade/darkgrade",
     "description": "Darkgrade CLI: run a Sony, Canon or Nikon camera from the terminal. Settings, focus, photos, live view, video and card files over USB, and `darkgrade mcp` to serve the camera to Claude or Cursor.",
     "keywords": [
         "camera",

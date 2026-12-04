@@ -1,7 +1,7 @@
 ---
 title: "Entry points"
 sidebarTitle: "Entry points"
-seoTitle: "@darkgrade/slate entry points"
+seoTitle: "@darkgrade/slate entry points: camera, protocol, runtime"
 description: "Every import path of the @darkgrade/slate package and what each exports: the camera API, controls, runtime, MCP server, protocol access, the CLI and telemetry."
 eyebrow: "For developers"
 ---
@@ -128,7 +128,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
 | [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
 | [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
-| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings#setshutterspeed), ...). |
+| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...). |
 | [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
 | [`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler) | A handler for [`on`](/slate/getting_started/camera#on): called with no arguments each time the event fires. |
 | [`CameraEventName`](/slate/reference/types-options#cameraeventname) | The events [`on`](/slate/getting_started/camera#on) delivers: `settingsChanged` and `mediaAdded`. |
@@ -159,7 +159,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`ExposureCompensation`](/slate/reference/types-setting-values#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
 | [`ExposureContext`](/slate/reference/types-setting-values#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
 | [`ExposureMode`](/slate/reference/types-setting-values#exposuremode) | Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority). |
-| [`ExposureModeAlias`](/slate/reference/types-setting-values#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
+| [`ExposureModeAlias`](/slate/reference/types-setting-values#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings-exposure#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
 | [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) | A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`). |
 | [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types-setting-values#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
 | [`EyeSelection`](/slate/reference/types-setting-values#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
@@ -214,7 +214,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy) | How long and how often Slate waits for a camera before giving up on a transaction. |
 | [`TransportInterface`](/slate/reference/types-workflow#transportinterface) | What a transport implements to carry PTP for a [`Camera`](/slate/getting_started/camera). |
 | [`TypedSettingId`](/slate/reference/types-setting-values#typedsettingid) | The settings with a typed getter and setter. |
-| [`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
+| [`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
 | [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
 | [`VerifiedFeature`](/slate/reference/types-capabilities#verifiedfeature) | A vendor feature confirmed on specific bodies on Darkgrade's benches, for `isVerifiedFeature`. |
 | [`VideoFormat`](/slate/reference/types-setting-values#videoformat) | A video format: Sony's codec names (`XAVC S 4K`), Nikon's file type (`H.265 10-bit (MOV)`) or Canon's complete movie record. |
@@ -312,7 +312,7 @@ Guide: [Settings and values](/slate/getting_started/controls)
 | [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
 | [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
 | [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
-| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings#setshutterspeed), ...). |
+| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...). |
 | [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
 | [`CameraLens`](/slate/reference/types-capabilities#cameralens) | The attached lens as the camera reports it. |
 | [`CameraRecordingState`](/slate/reference/types-capabilities#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
@@ -324,7 +324,7 @@ Guide: [Settings and values](/slate/getting_started/controls)
 | [`ExposureCompensation`](/slate/reference/types-setting-values#exposurecompensation) | Exposure compensation in stops with one decimal and a sign: `+0.7`, `-1.0`, `0.0`. |
 | [`ExposureContext`](/slate/reference/types-setting-values#exposurecontext) | The frame rate that converting between a shutter angle and a duration needs. |
 | [`ExposureMode`](/slate/reference/types-setting-values#exposuremode) | Who picks the exposure: you (Manual), the camera (Program, Auto), or the two of you (aperture or shutter priority). |
-| [`ExposureModeAlias`](/slate/reference/types-setting-values#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
+| [`ExposureModeAlias`](/slate/reference/types-setting-values#exposuremodealias) | The short forms [`setExposureMode`](/slate/reference/settings-exposure#setexposuremode) also accepts: the mode-dial letters, and Canon's Av, Tv and Fv. |
 | [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) | A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`). |
 | [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) | An [`ExposureTime`](/slate/reference/types-setting-values#exposuretime), or text that `parseExposureTime` reads, such as `1/250`, `0.5"` or `180°`. |
 | [`EyeSelection`](/slate/reference/types-setting-values#eyeselection) | Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon). |
@@ -342,7 +342,7 @@ Guide: [Settings and values](/slate/getting_started/controls)
 | [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) | A shutter speed in Slate's one spelling, whatever the vendor calls it: `'1/250'`, `'30"'`, `'0.3"'`, `'180°'`, `'Bulb'`. |
 | [`SubjectDetection`](/slate/reference/types-setting-values#subjectdetection) | Whether the camera looks for faces, eyes and other subjects to focus on. |
 | [`TypedSettingId`](/slate/reference/types-setting-values#typedsettingid) | The settings with a typed getter and setter. |
-| [`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
+| [`TypedSettingMethods`](/slate/reference/types-setting-values#typedsettingmethods) | One getter and one setter per typed setting, declared once over [`setControl`](/slate/getting_started/camera#setcontrol): [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed) is `setControl('shutterSpeed', …)` and resolves to the value the camera read back; the getter reads the current value. |
 | [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalues) | Raw values the camera reported that Slate has no name for. |
 | [`WhiteBalance`](/slate/reference/types-setting-values#whitebalance) | A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "Sunny" is `'Daylight'`, Canon's kebab-case codes are `'Auto'`, `'Shade'`, `'Color Temperature'` and so on. |
 
@@ -722,7 +722,7 @@ import {
 
 | Export | What it is |
 | --- | --- |
-| `ApiCall` | A public Camera operation as the caller asked for it: the operation table's name ([`setShutterSpeed`](/slate/reference/settings#setshutterspeed)) with its MCP tool and CLI command, where it came from, and how it ended. |
+| `ApiCall` | A public Camera operation as the caller asked for it: the operation table's name ([`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed)) with its MCP tool and CLI command, where it came from, and how it ended. |
 | `ApiCallArgument` | One input of a public call. |
 | `ApiCallError` | A failed call's typed error. |
 

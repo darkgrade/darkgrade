@@ -1,27 +1,52 @@
 ---
 title: "Control a Sony camera from your computer"
-seoTitle: "Control a Sony α, FX or ZV camera from a computer over USB"
+seoTitle: "Control a Sony Alpha (α), FX or ZV camera from a computer"
 sidebarTitle: "Sony"
-description: "How to control a Sony α, FX or ZV camera from a computer with Darkgrade: set USB to PC Remote, the 30 supported models, what Sony cameras can do that others cannot, Wi-Fi, and Sony's own words for each setting."
+description: "Control a Sony Alpha (α), FX or ZV camera from a computer: set USB to PC Remote, the 30 supported models, what only Sony cameras can do, and Wi-Fi."
 ---
 
-Darkgrade controls 30 Sony cameras from a computer over USB, from the α7 and α6000 series to the FX2, FX3 and ZV-E10: settings, focus, photos, live view, video and the files on the card. A Sony needs one menu setting first, and it is the brand with the most to offer once connected.
+Darkgrade controls 30 Sony cameras from a Mac or Linux computer over USB, from the α7 and α6000 series to the FX2, FX3 and ZV-E10: settings, focus, photos, live view, video and the files on the card. This is tethered shooting, which Sony calls PC Remote or Remote Shooting. From code, that is one command (`npx darkgrade camera take-photo`) or a few lines of TypeScript with [Slate](/slate); on a Mac, [Studio](/studio) does it with no code. A Sony needs one menu setting first, and it is the brand with the most to offer once connected.
+
+Sony Alpha (α) cameras are often written a7, a7R, a7S and a6000 series: the α7 IV is the a7 IV, the α7R V the a7R V, the α7S III the a7S III, the α6700 the a6700, the α1 the a1 and the α9 the a9.
 
 ## Set USB to PC Remote
 
-A Sony ships with its USB port set for copying files. Before a computer can control it:
+A Sony ships with its USB port set for copying files. Before a computer can control it, put the camera in the USB mode Sony calls **PC Remote** on older bodies and **Remote Shooting** on newer ones. Do not leave it at Mass Storage, in which the camera acts as a card reader.
 
 <Steps>
-  <Step title="Open the camera's menu">
-    Find **USB Connection Mode** in the setup pages.
-  </Step>
-  <Step title="Choose PC Remote">
-    Some models call it **Remote Shooting**. Do not leave it at Mass Storage, in which the camera acts as a card reader.
+  <Step title="Set the camera for remote control">
+    The setting has moved from one menu generation to the next. Find your model in [the table below](#where-the-setting-is-by-model) and follow its row.
   </Step>
   <Step title="Plug in">
     Use a USB cable that carries data, and switch the camera on. If it was already plugged in, unplug it and plug it back in.
   </Step>
+  <Step title="Choose remote shooting if the camera asks">
+    A body whose USB mode is set to ask on each connection shows a list when you plug in. Choose the remote shooting entry named in your model's row.
+  </Step>
 </Steps>
+
+### Where the setting is, by model
+
+The menu words in this table are Sony's own, brackets and all, from the page linked in each row. They are Sony's steps for connecting its own app, Imaging Edge Desktop, over USB, and Darkgrade needs the camera in the same mode. The icon Sony prints before a menu tab's name is left out.
+
+| Model | On the camera, in Sony's words | Sony's page |
+| --- | --- | --- |
+| α1 (ILCE-1), α1 II (ILCE-1M2), α9 III (ILCE-9M3) | Plug in, then select [Remote Shooting] on the camera. Or first set MENU → (Setup) → [USB] → [USB Connection Mode] → [Remote Shooting]. | [ILCE-1M2/1/9M3](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt1) |
+| α7S III (ILCE-7SM3), α7R V (ILCE-7RM5), α7 IV (ILCE-7M4), FX3 (ILME-FX3) | Plug in, then select [Remote Shoot (PC Remote)] or [Remote Shooting] on the camera. Or first set MENU → (Setup) → [USB] → [USB Connection Mode] → [Remote Shooting]. | [ILCE-7SM3/7RM5/7M4, ILME-FX3](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt3) |
+| α7 V (ILCE-7M5) | Plug in, then select [Remote Shoot/Trn.] on the camera. Or first set MENU → (Setup) → [USB] → [USB Cnct Mode (PORT1)] / [USB Cnct Mode (PORT2)] → [Remote Shoot/Trn.]. | [ILCE-7RM6/7M5](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt11) |
+| α6700 (ILCE-6700) | Plug in, then select [Remote Shoot (PC Remote)] on the camera. Or first set MENU → (Setup) → [USB] → [USB Connection Mode] → [PC Remote]. | [ILCE-7CR/7CM2/6700](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt5) |
+| FX2 (ILME-FX2) | Plug in, then select [Remote Shoot/Trn.] on the camera. Or first set MENU → (Setup) → [USB] → [USB Connection Mode] → [Remote Shoot/Trn.]. | [ILME-FX2](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt4) |
+| ILX-LR1 | Plug in, then select [Remote Shoot (PC Remote)] on the camera. Or first set MENU → (Setup) → [USB] → [USB Connection Mode] → [PC Remote]. | [ILX-LR1](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt9) |
+| α7R IV (ILCE-7RM4), α7R IVA (ILCE-7RM4A), α7C (ILCE-7C) | Three settings, all under MENU → (Network): [Ctrl w/ Smartphone] → [Ctrl w/ Smartphone] → [Off]; [PC Remote Function] → [PC Remote Cnct Method] → [USB]; [PC Remote Function] → [PC Remote] → [On]. | [ILCE-9M2/7RM4A/7RM4/7C](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt2) |
+| ZV-E10 | Three settings, all under MENU → (Network): [Smartphone Connect] → [Smartphone Connection] → [Off]; [PC Remote Function] → [PC Remote Cnct Method] → [USB]; [PC Remote Function] → [PC Remote] → [On]. | [ZV-E10](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt6) |
+| ZV-1 | Two settings, both under MENU → (Network): [Ctrl w/ Smartphone] → [Ctrl w/ Smartphone] → [Off]; [PC Remote Function] → [PC Remote] → [On]. | [ZV-1A/1](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt8) |
+| α9 (ILCE-9), α7 II (ILCE-7M2), α7 III (ILCE-7M3), α7R II (ILCE-7RM2), α7R III (ILCE-7RM3), α7R IIIA (ILCE-7RM3A), α7S (ILCE-7S), α7S II (ILCE-7SM2), α5100 (ILCE-5100), α6100 (ILCE-6100), α6300 (ILCE-6300), α6400 (ILCE-6400), α6500 (ILCE-6500), α6600 (ILCE-6600) | MENU → (Network) / (Wireless) → [Ctrl w/ Smartphone] → [Ctrl w/ Smartphone] → [Off], on a model that has [Ctrl w/ Smartphone]. Then MENU → (Setup) → [USB Connection] → [PC Remote]. Sony notes that the displayed terms may differ depending on the camera. | [When using another camera](https://support.d-imaging.sony.co.jp/app/imagingedge/en/instruction/4_1_connection.php#cnt10) |
+
+Three things to know, from Sony's pages:
+
+- **Switch off smartphone control first.** On the bodies in the last four rows, Sony's steps set [Ctrl w/ Smartphone] (on the ZV-E10, [Smartphone Connection]) to [Off] before the USB setting. The α7 III Help Guide says the same on its [USB Connection](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001629775.html) page.
+- **A camera connected to a smartphone cannot be controlled from a computer.** Sony's [α7 IV Help Guide](https://helpguide.sony.net/ilc/2110/v1/en/contents/TP1000656591.html) says so, and tells you to make sure the camera is not connected to a smartphone beforehand.
+- **Only one USB mode is remote control.** On the α7 IV, [USB Connection Mode](https://helpguide.sony.net/ilc/2110/v1/en/contents/TP1000616544.html) offers [Sel. When Connect], [USB Streaming], [MassStorage(MSC)], [MTP] and [Remote Shooting]. With [Sel. When Connect] the camera asks each time you plug in the cable; choose [Remote Shooting], not [Live Stream(USB Streaming)], [Image Transfer (MSC)] or [Image Transfer (MTP)]. Those three are for streaming and copying files.
 
 A Sony left in Mass Storage shows in the CLI as **attached, not in PTP mode**. [Sony camera not detected](/overview/errors#sony-camera-not-detected-set-usb-to-pc-remote) has the symptoms in each product.
 
@@ -120,7 +145,7 @@ Each product has a quickstart: [Studio](/studio), [MCP](/ai), [CLI](/cli) and [S
 
 ## If a Sony will not connect
 
-- **Not detected:** the USB mode is not PC Remote. See [above](#set-usb-to-pc-remote).
+- **Not detected:** the USB mode is not PC Remote or Remote Shooting, or smartphone control is still on. See [where the setting is, by model](#where-the-setting-is-by-model).
 - **Busy on a Mac:** macOS has claimed the camera. See [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device).
 - **Authentication failed (`0xA101`):** the camera refused Sony's remote-control handshake. See [Sony: authentication failed](/overview/errors#sony-authentication-failed-0xa101).
 

@@ -78,7 +78,12 @@ export function HomeHeader({ className = '', overScrollingWords = false }: HomeH
                 />
             )}
             <div className="shell relative flex h-[76px] items-center justify-between max-[900px]:h-[38px]">
-                <Link href="/#top" aria-label="Darkgrade" className={`pointer-events-auto block ${text.strong}`}>
+                <Link
+                    href="/#top"
+                    prefetch={false}
+                    aria-label="Darkgrade"
+                    className={`pointer-events-auto block ${text.strong}`}
+                >
                     <Lockup className="text-[21px] max-[900px]:text-[18px]" />
                 </Link>
                 <nav className="pointer-events-auto flex items-center gap-[32px] max-[900px]:hidden">

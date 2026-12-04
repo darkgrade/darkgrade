@@ -1,5 +1,5 @@
 ---
-title: "Standard PTP properties"
+title: "Standard PTP device property codes"
 seoTitle: "Standard PTP device property codes"
 sidebarTitle: "Standard"
 description: "The 45 standard PTP device property codes (0x5000–0x502c), with datatype, access and values: BatteryLevel 0x5001, FunctionalMode 0x5002, ImageSize 0x5003."
@@ -76,11 +76,15 @@ Undefined property.
 
 **Datatype** [UNDEF](/slate/ptp-reference/datatype-definitions#undef-0x0) · **Access** read only · **Decoded as** [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
+**Also known as** [`PTP_DPC_Undefined`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1940) in libgphoto2
+
 ## BatteryLevel (`0x5001`)
 
 Battery level percentage.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only
+
+**Also known as** [`PTP_DPC_BatteryLevel`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1941) in libgphoto2
 
 ## FunctionalMode (`0x5002`)
 
@@ -88,13 +92,17 @@ Functional mode of device.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FunctionalMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1942) in libgphoto2
+
 ## ImageSize (`0x5003`)
 
 Image dimensions.
 
 **Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
 
-**Camera API** [`photoSize`](/slate/reference/settings#photo-size) setting ([Photo size](/functionality/photos#photo-size))
+**Camera API** [`photoSize`](/slate/reference/settings-photos#photo-size) setting ([Photo size](/functionality/photos#photo-size))
+
+**Also known as** [`PTP_DPC_ImageSize`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1943) in libgphoto2
 
 ## CompressionSetting (`0x5004`)
 
@@ -102,13 +110,17 @@ Compression level.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CompressionSetting`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1944) in libgphoto2
+
 ## WhiteBalance (`0x5005`)
 
 White balance setting.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
+**Camera API** [`whiteBalance`](/slate/reference/settings-color#white-balance) setting ([White balance](/functionality/color#white-balance))
+
+**Also known as** [`PTP_DPC_WhiteBalance`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1945) in libgphoto2
 
 **Values**
 
@@ -128,13 +140,17 @@ RGB gain values.
 
 **Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
 
+**Also known as** [`PTP_DPC_RGBGain`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1946) in libgphoto2
+
 ## FNumber (`0x5007`)
 
 F-stop number (aperture).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string
 
-**Camera API** [`aperture`](/slate/reference/settings#aperture) setting ([Aperture](/functionality/exposure#aperture))
+**Camera API** [`aperture`](/slate/reference/settings-exposure#aperture) setting ([Aperture](/functionality/exposure#aperture))
+
+**Also known as** [`PTP_DPC_FNumber`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1947) in libgphoto2
 
 ## FocalLength (`0x5008`)
 
@@ -142,11 +158,15 @@ Focal length in mm.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FocalLength`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1948) in libgphoto2
+
 ## FocusDistance (`0x5009`)
 
 Focus distance in mm.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FocusDistance`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1949) in libgphoto2
 
 ## FocusMode (`0x500a`)
 
@@ -154,7 +174,9 @@ Focus mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+**Camera API** [`focusMode`](/slate/reference/settings-focus#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+
+**Also known as** [`PTP_DPC_FocusMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1950) in libgphoto2
 
 **Values**
 
@@ -170,7 +192,9 @@ Exposure metering mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`meteringMode`](/slate/reference/settings#metering) setting ([Metering](/functionality/exposure#metering))
+**Camera API** [`meteringMode`](/slate/reference/settings-exposure#metering) setting ([Metering](/functionality/exposure#metering))
+
+**Also known as** [`PTP_DPC_ExposureMeteringMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1951) in libgphoto2
 
 ## FlashMode (`0x500c`)
 
@@ -178,7 +202,9 @@ Flash mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`flashMode`](/slate/reference/settings#flash) setting ([Flash](/functionality/photos#flash))
+**Camera API** [`flashMode`](/slate/reference/settings-photos#flash) setting ([Flash](/functionality/photos#flash))
+
+**Also known as** [`PTP_DPC_FlashMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1952) in libgphoto2
 
 **Values**
 
@@ -197,7 +223,9 @@ Exposure time (shutter speed).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec
 
-**Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+**Camera API** [`shutterSpeed`](/slate/reference/settings-exposure#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+
+**Also known as** [`PTP_DPC_ExposureTime`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1953) in libgphoto2
 
 ## ExposureProgramMode (`0x500e`)
 
@@ -205,7 +233,9 @@ Exposure program mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string
 
-**Camera API** [`exposureMode`](/slate/reference/settings#exposure-mode) setting ([Exposure mode](/functionality/exposure#exposure-mode))
+**Camera API** [`exposureMode`](/slate/reference/settings-exposure#exposure-mode) setting ([Exposure mode](/functionality/exposure#exposure-mode))
+
+**Also known as** [`PTP_DPC_ExposureProgramMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1954) in libgphoto2
 
 <Accordion title="Values Slate names (9)">
 
@@ -229,7 +259,9 @@ ISO speed.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string
 
-**Camera API** [`iso`](/slate/reference/settings#iso) setting ([ISO](/functionality/exposure#iso))
+**Camera API** [`iso`](/slate/reference/settings-exposure#iso) setting ([ISO](/functionality/exposure#iso))
+
+**Also known as** [`PTP_DPC_ExposureIndex`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1955) in libgphoto2
 
 ## ExposureBiasCompensation (`0x5010`)
 
@@ -237,7 +269,9 @@ Exposure bias compensation.
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write
 
-**Camera API** [`exposureCompensation`](/slate/reference/settings#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+**Camera API** [`exposureCompensation`](/slate/reference/settings-exposure#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+
+**Also known as** [`PTP_DPC_ExposureBiasCompensation`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1956) in libgphoto2
 
 ## DateTime (`0x5011`)
 
@@ -245,11 +279,15 @@ Device date and time.
 
 **Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
 
+**Also known as** [`PTP_DPC_DateTime`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1957) in libgphoto2
+
 ## CaptureDelay (`0x5012`)
 
 Capture delay in milliseconds.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CaptureDelay`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1958) in libgphoto2
 
 ## StillCaptureMode (`0x5013`)
 
@@ -257,7 +295,9 @@ Still capture mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+**Camera API** [`driveMode`](/slate/reference/settings-photos#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+
+**Also known as** [`PTP_DPC_StillCaptureMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1959) in libgphoto2
 
 **Values**
 
@@ -273,11 +313,15 @@ Contrast setting.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_Contrast`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1960) in libgphoto2
+
 ## Sharpness (`0x5015`)
 
 Sharpness setting.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
+**Also known as** [`PTP_DPC_Sharpness`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1961) in libgphoto2
 
 ## DigitalZoom (`0x5016`)
 
@@ -285,11 +329,15 @@ Digital zoom factor.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
 
+**Also known as** [`PTP_DPC_DigitalZoom`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1962) in libgphoto2
+
 ## EffectMode (`0x5017`)
 
 Effect mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_EffectMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1963) in libgphoto2
 
 ## BurstNumber (`0x5018`)
 
@@ -297,11 +345,15 @@ Number of burst shots.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_BurstNumber`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1964) in libgphoto2
+
 ## BurstInterval (`0x5019`)
 
 Burst interval in milliseconds.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_BurstInterval`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1965) in libgphoto2
 
 ## TimelapseNumber (`0x501a`)
 
@@ -309,11 +361,15 @@ Number of timelapse shots.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_TimelapseNumber`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1966) in libgphoto2
+
 ## TimelapseInterval (`0x501b`)
 
 Timelapse interval in milliseconds.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_TimelapseInterval`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1967) in libgphoto2
 
 ## FocusMeteringMode (`0x501c`)
 
@@ -321,11 +377,15 @@ Focus metering mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FocusMeteringMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1968) in libgphoto2
+
 ## UploadURL (`0x501d`)
 
 Upload URL.
 
 **Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
+
+**Also known as** [`PTP_DPC_UploadURL`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1969) in libgphoto2
 
 ## Artist (`0x501e`)
 
@@ -333,11 +393,15 @@ Artist name.
 
 **Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
 
+**Also known as** [`PTP_DPC_Artist`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1970) in libgphoto2
+
 ## CopyrightInfo (`0x501f`)
 
 Copyright information.
 
 **Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CopyrightInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1971) in libgphoto2
 
 ## SupportedStreams (`0x5020`)
 
@@ -345,11 +409,15 @@ Supported streams bitmask (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
 
+**Also known as** [`PTP_DPC_SupportedStreams`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1973) in libgphoto2
+
 ## EnabledStreams (`0x5021`)
 
 Enabled streams bitmask (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_EnabledStreams`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1974) in libgphoto2
 
 ## VideoFormat (`0x5022`)
 
@@ -357,11 +425,15 @@ Video format (FOURCC code) (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
+**Also known as** [`PTP_DPC_VideoFormat`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1975) in libgphoto2
+
 ## VideoResolution (`0x5023`)
 
 Video resolution (e.g., "320x240") (PTP v1.1).
 
 **Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read and write
+
+**Also known as** [`PTP_DPC_VideoResolution`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1976) in libgphoto2
 
 ## VideoQuality (`0x5024`)
 
@@ -369,11 +441,15 @@ Video quality level (PTP v1.1).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_VideoQuality`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1977) in libgphoto2
+
 ## VideoFrameRate (`0x5025`)
 
 Video frame interval in microseconds (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_VideoFrameRate`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1978) in libgphoto2
 
 ## VideoContrast (`0x5026`)
 
@@ -381,11 +457,15 @@ Video contrast level (PTP v1.1).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_VideoContrast`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1979) in libgphoto2
+
 ## VideoBrightness (`0x5027`)
 
 Video brightness level (PTP v1.1).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_VideoBrightness`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1980) in libgphoto2
 
 ## AudioFormat (`0x5028`)
 
@@ -393,11 +473,15 @@ Audio format code from RIFF specification (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
+**Also known as** [`PTP_DPC_AudioFormat`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1981) in libgphoto2
+
 ## AudioBitrate (`0x5029`)
 
 Audio bitrate in bits per second (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_AudioBitrate`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1982) in libgphoto2
 
 ## AudioSamplingRate (`0x502a`)
 
@@ -405,14 +489,20 @@ Audio sampling rate in hertz (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
+**Also known as** [`PTP_DPC_AudioSamplingRate`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1983) in libgphoto2
+
 ## AudioBitPerSample (`0x502b`)
 
 Audio bits per sample (PTP v1.1).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_AudioBitPerSample`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1984) in libgphoto2
+
 ## AudioVolume (`0x502c`)
 
 Audio volume level (PTP v1.1).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_AudioVolume`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1985) in libgphoto2

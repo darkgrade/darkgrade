@@ -436,7 +436,7 @@ const PRODUCTS: { name: string; folder: string; line: string }[] = [
     {
         name: 'Studio',
         folder: 'studio',
-        line: 'for creatives: the Mac app, with the live picture, every setting, the shutter and voice control.',
+        line: 'for creatives: the Mac app, with the live picture, every setting, the shutter and voice control. In alpha: the download is not public yet, ask for a build on Discord (https://discord.gg/fbDbdJv9dX).',
     },
     {
         name: 'MCP',
@@ -496,8 +496,7 @@ function parts(): { title: string; pages: NavPage[] }[] {
 export function llmsTxt(): string {
     const summary = [DEFINITION, CAMERAS, 'Four products:', ...PRODUCTS.map(p => `- ${p.name}, ${p.line}`)]
     const notes = [
-        `Every page has a markdown copy: add \`.md\` to its address, or ask for the page with \`Accept: text/markdown\`. The docs' own MCP server (search and read these pages; it does not run a camera) is at ${ORIGIN}/mcp. The guides in one file: ${ORIGIN}/llms-full.txt. One product in full: ${PRODUCTS.map(p => `${ORIGIN}/${p.folder}/llms-full.txt`).join(', ')}.`,
-        `\`darkgrade mcp\` ships in the next release of the CLI; until then it runs from the repository, as ${ORIGIN}/cli/mcp says.`,
+        `Every page has a markdown copy: add \`.md\` to its address, or ask for the page with \`Accept: text/markdown\`. The docs' own MCP server searches and reads these pages and does not run a camera: its endpoint is \`${ORIGIN}/mcp\` (an MCP client posts to it; it is not a page), and [Build with an AI coding agent](${ORIGIN}/ai/docs.md) says how to add it. The guides in one file: ${ORIGIN}/llms-full.txt. One product in full: ${PRODUCTS.map(p => `${ORIGIN}/${p.folder}/llms-full.txt`).join(', ')}.`,
     ]
     const sections = parts().map(part => {
         const note =
@@ -604,7 +603,8 @@ export function sections(page: Page): Section[] {
     const tree = parse(page.body)
     tree.children = lower(tree.children, { depth: 1, step: 0, flat: true })
     const slug = slugger()
-    const out: Section[] = [{ id: page.path, href: page.href, page: page.title, trail, text: page.description ?? '' }]
+    const description = page.description ?? ''
+    const out: Section[] = [{ id: page.path, href: page.href, page: page.title, trail, text: description }]
     for (const node of tree.children) {
         if (node.type === 'heading') {
             const text = toString(node)
@@ -624,6 +624,10 @@ export function sections(page: Page): Section[] {
         const last = out[out.length - 1]
         if (node.type !== 'code') last.text += ' ' + plain(node)
     }
-    for (const s of out) s.text = s.text.replace(/\s+/g, ' ').trim().slice(0, 1200)
+    for (const s of out) s.text = s.text.replace(/\s+/g, ' ').trim()
+    // A page that opens with its own description says it once.
+    const opening = out[0].text.slice(description.length).trim()
+    if (description && opening.startsWith(description)) out[0].text = opening
+    for (const s of out) s.text = s.text.slice(0, 1200)
     return out
 }

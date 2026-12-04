@@ -1,6 +1,17 @@
 'use client'
 
-import { Children, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import {
+    Children,
+    createElement,
+    isValidElement,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    type ReactElement,
+    type ReactNode,
+    type RefObject,
+} from 'react'
 import { CodeBlock, metaTitle } from './code-block'
 
 interface TabProps {
@@ -14,9 +25,58 @@ export function Tab({ children }: TabProps) {
 }
 
 /*
- * Every panel of a tab set is in the page's HTML, the ones not showing marked `hidden`: a crawler, a coding agent
- * or find-in-page's source reads the CLI command and the MCP tool as well as the first tab, without running a script.
+ * Every panel of a tab set is in the page's HTML: a crawler or a coding agent reads the CLI command and the MCP tool
+ * as well as the first tab, without running a script. The panels not showing are `hidden="until-found"`, so the
+ * browser's find-in-page and a link to a piece of text (#:~:text=) reach into them: the browser shows the panel
+ * and tells the page (`beforematch`), which makes that tab the chosen one. A browser that does not know
+ * until-found treats the panel as plainly hidden.
+ *
+ * React knows `hidden` only as a yes or no and would write `hidden=""`. It writes a custom element's attributes as
+ * given, in the HTML and in the browser, so a panel is a <tab-panel>: an element of no behaviour, set as a block
+ * in globals.css.
  */
+const PANEL = 'tab-panel'
+
+function Panel({
+    id,
+    index,
+    showing,
+    className,
+    children,
+}: {
+    id: string
+    index: number
+    showing: boolean
+    className?: string
+    children: ReactNode
+}) {
+    // No padding or border on the panel itself: a panel hidden until found keeps its own box, and must take no room.
+    return createElement(
+        PANEL,
+        {
+            role: 'tabpanel',
+            id: `${id}-panel-${index}`,
+            'aria-labelledby': `${id}-tab-${index}`,
+            hidden: showing ? undefined : 'until-found',
+        },
+        <div className={className}>{children}</div>
+    )
+}
+
+/** The browser found text in (or was sent to) a panel that is not showing: make its tab the one showing. */
+function useFound(box: RefObject<HTMLElement | null>, show: (i: number) => void) {
+    useEffect(() => {
+        const el = box.current
+        if (!el) return
+        const found = (event: Event) => {
+            const panels = [...el.querySelectorAll(':scope > [role=tabpanel]')]
+            const i = panels.findIndex(panel => panel === event.target)
+            if (i >= 0) show(i)
+        }
+        el.addEventListener('beforematch', found)
+        return () => el.removeEventListener('beforematch', found)
+    }, [])
+}
 
 function TabBar({
     id,
@@ -74,20 +134,14 @@ export function Tabs({ children }: { children: ReactNode }) {
         window.addEventListener('hashchange', reveal)
         return () => window.removeEventListener('hashchange', reveal)
     }, [])
+    useFound(box, setActive)
     return (
         <div ref={box} className="tabs mt-5 mb-8">
             <TabBar id={id} titles={tabs.map(t => t.props.title)} active={active} onSelect={setActive} />
             {tabs.map((tab, i) => (
-                <div
-                    key={i}
-                    role="tabpanel"
-                    id={`${id}-panel-${i}`}
-                    aria-labelledby={`${id}-tab-${i}`}
-                    hidden={i !== active}
-                    className="mdx-body pt-4"
-                >
+                <Panel key={i} id={id} index={i} showing={i === active} className="mdx-body pt-4">
                     {tab.props.children}
-                </div>
+                </Panel>
             ))}
         </div>
     )
@@ -99,7 +153,7 @@ const CHOSEN = 'docs:code-tab'
 const CHOSEN_EVENT = 'docs:code-tab'
 
 /** The tab a reader last picked in any code group (TypeScript, CLI, MCP…), kept across pages. */
-function useChosenTab(titles: string[]): [number, (i: number) => void] {
+function useChosenTab(titles: string[]): [number, (i: number) => void, (i: number) => void] {
     const [active, setActive] = useState(0)
     useEffect(() => {
         const follow = (title: string | null) => {
@@ -122,7 +176,8 @@ function useChosenTab(titles: string[]): [number, (i: number) => void] {
         } catch {}
         window.dispatchEvent(new CustomEvent(CHOSEN_EVENT, { detail: title }))
     }
-    return [active, choose]
+    // The third sets this group alone: text found in a tab shows it here without changing the reader's choice.
+    return [active, choose, setActive]
 }
 
 /**
@@ -132,10 +187,12 @@ function useChosenTab(titles: string[]): [number, (i: number) => void] {
 export function CodeGroup({ children }: { children: ReactNode }) {
     const blocks = Children.toArray(children).filter(isValidElement) as Pre[]
     const titles = blocks.map(b => metaTitle(b.props['data-meta']) ?? b.props['data-language'] ?? 'Code')
-    const [active, setActive] = useChosenTab(titles)
+    const [active, setActive, show] = useChosenTab(titles)
     const id = useId()
+    const box = useRef<HTMLDivElement>(null)
+    useFound(box, show)
     return (
-        <div data-slot="code-group" className="mt-5 mb-8 overflow-hidden rounded-2xl border border-hair">
+        <div ref={box} data-slot="code-group" className="mt-5 mb-8 overflow-hidden rounded-2xl border border-hair">
             <div
                 role="tablist"
                 className="flex gap-1 overflow-x-auto border-b border-hair px-2 pt-1 text-xs font-medium"
@@ -159,15 +216,9 @@ export function CodeGroup({ children }: { children: ReactNode }) {
                 ))}
             </div>
             {blocks.map((block, i) => (
-                <div
-                    key={i}
-                    role="tabpanel"
-                    id={`${id}-panel-${i}`}
-                    aria-labelledby={`${id}-tab-${i}`}
-                    hidden={i !== active}
-                >
+                <Panel key={i} id={id} index={i} showing={i === active}>
                     <CodeBlock {...(block.props as object)} inGroup />
-                </div>
+                </Panel>
             ))}
         </div>
     )

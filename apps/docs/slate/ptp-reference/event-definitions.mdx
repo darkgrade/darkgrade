@@ -1,5 +1,5 @@
 ---
-title: "Standard PTP events"
+title: "Standard PTP event codes"
 seoTitle: "Standard PTP event codes (0x4000–0x400e)"
 sidebarTitle: "Standard"
 description: "The 15 standard PTP event codes (0x4000–0x400e), with what each means and carries: CancelTransaction 0x4001, ObjectAdded 0x4002, ObjectRemoved 0x4003."
@@ -40,13 +40,19 @@ genericEventRegistry.CancelTransaction.code // 0x4001
 
 Undefined event.
 
+**Also known as** [`PTP_EC_Undefined`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1246) in libgphoto2
+
 ## CancelTransaction (`0x4001`)
 
 Cancel a transaction.
 
+**Also known as** [`PTP_EC_CancelTransaction`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1247) in libgphoto2
+
 ## ObjectAdded (`0x4002`)
 
 New data object added to device.
+
+**Also known as** [`PTP_EC_ObjectAdded`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1248) in libgphoto2
 
 **Parameters**
 
@@ -58,6 +64,8 @@ New data object added to device.
 
 Data object removed from device.
 
+**Also known as** [`PTP_EC_ObjectRemoved`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1249) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -67,6 +75,8 @@ Data object removed from device.
 ## StoreAdded (`0x4004`)
 
 New store added to device.
+
+**Also known as** [`PTP_EC_StoreAdded`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1250) in libgphoto2
 
 **Parameters**
 
@@ -78,6 +88,8 @@ New store added to device.
 
 Store removed from device.
 
+**Also known as** [`PTP_EC_StoreRemoved`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1251) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -87,6 +99,8 @@ Store removed from device.
 ## DevicePropChanged (`0x4006`)
 
 Device property value changed.
+
+**Also known as** [`PTP_EC_DevicePropChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1252) in libgphoto2
 
 **Parameters**
 
@@ -98,6 +112,8 @@ Device property value changed.
 
 Object information changed.
 
+**Also known as** [`PTP_EC_ObjectInfoChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1253) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -108,9 +124,13 @@ Object information changed.
 
 Device information or capabilities changed.
 
+**Also known as** [`PTP_EC_DeviceInfoChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1254) in libgphoto2
+
 ## RequestObjectTransfer (`0x4009`)
 
 Responder requests object transfer.
+
+**Also known as** [`PTP_EC_RequestObjectTransfer`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1255) in libgphoto2
 
 **Parameters**
 
@@ -122,6 +142,8 @@ Responder requests object transfer.
 
 Store is full.
 
+**Also known as** [`PTP_EC_StoreFull`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1256) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -132,9 +154,13 @@ Store is full.
 
 Device has been reset.
 
+**Also known as** [`PTP_EC_DeviceReset`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1257) in libgphoto2
+
 ## StorageInfoChanged (`0x400c`)
 
 Storage information changed.
+
+**Also known as** [`PTP_EC_StorageInfoChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1258) in libgphoto2
 
 **Parameters**
 
@@ -146,6 +172,10 @@ Storage information changed.
 
 Capture operation completed.
 
+**Also known as** [`PTP_EC_CaptureComplete`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1259) in libgphoto2
+
 ## UnreportedStatus (`0x400e`)
 
 Unreported status change occurred.
+
+**Also known as** [`PTP_EC_UnreportedStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1260) in libgphoto2

@@ -11,7 +11,7 @@ const WORDS: ProductSheetWords = {
     description:
         'Darkgrade MCP is a camera MCP server: Claude, Cursor or any MCP app gets a tool for every operation on a Sony, Canon or Nikon camera, from Studio or one command.',
     definition:
-        'Darkgrade MCP is a Model Context Protocol server that gives Claude, Cursor or any MCP app a tool for every camera operation on a Sony, Canon or Nikon camera over USB: set the ISO, focus on a point, take a photo, start recording, list the card. You describe the shot and the AI app runs the camera.',
+        'Darkgrade MCP is a Model Context Protocol server that gives Claude, Cursor or any MCP app a tool for every camera operation on a Sony, Canon or Nikon camera over USB: set the ISO, focus on a point, take a photo, start recording, list the card. You describe the shot and the AI app runs the camera. It is for the photo and video cameras Sony, Canon and Nikon make (mirrorless, DSLR and cinema), not webcams or security cameras.',
     facts: [
         { name: 'For', value: 'AI directors' },
         { name: 'Works with', value: 'Claude, Cursor, any MCP app' },
@@ -57,7 +57,7 @@ const WORDS: ProductSheetWords = {
             },
             {
                 name: 'One CLI command',
-                text: 'No Studio and no code: the darkgrade command serves the tools itself and holds the attached camera, anywhere the CLI runs. It ships in the next release of the CLI; until then it runs from the repository.',
+                text: 'No Studio and no code: the darkgrade command serves the tools itself and holds the attached camera, anywhere the CLI runs.',
                 code: 'claude mcp add darkgrade -- npx -y darkgrade mcp',
                 link: { label: 'Serve your camera to an AI app', href: '/docs/cli/mcp' },
             },
@@ -95,6 +95,11 @@ const WORDS: ProductSheetWords = {
             name: 'Troubleshooting',
             detail: 'The app can’t connect, tools don’t appear, or a tool fails or refuses a value.',
             href: `${DOCS}/troubleshooting`,
+        },
+        {
+            name: 'Errors and fixes',
+            detail: 'What each camera error means and how to fix it, from a camera that is not found to PTP Device Busy.',
+            href: '/docs/overview/errors',
         },
     ],
     closing: {

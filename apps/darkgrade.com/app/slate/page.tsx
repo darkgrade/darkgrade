@@ -72,6 +72,10 @@ const WORDS: ProductSheetWords = {
             href: `${DOCS}/ptp-reference`,
         },
     ],
+    compared: {
+        text: 'Over USB, Slate talks to the camera itself: there is no Sony Camera Remote SDK, no Canon EDSDK and no libgphoto2 to install.',
+        link: { label: 'How Slate compares', href: `${START}/compared` },
+    },
     start: {
         name: 'Start',
         title: 'Your first photo',
@@ -131,6 +135,11 @@ const WORDS: ProductSheetWords = {
             name: 'PTP reference',
             detail: 'Operations, properties, events and responses for the standard and for Sony, Canon and Nikon.',
             href: `${DOCS}/ptp-reference`,
+        },
+        {
+            name: 'Slate compared: gphoto2 and the makers’ SDKs',
+            detail: 'Slate beside gphoto2, Sony’s Camera Remote SDK, Canon’s EDSDK and CCAPI and Nikon’s SDKs, and when to choose each.',
+            href: `${START}/compared`,
         },
     ],
     closing: {

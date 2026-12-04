@@ -1,5 +1,5 @@
 ---
-title: "Standard PTP responses"
+title: "Standard PTP response codes"
 seoTitle: "PTP response codes and what they mean"
 sidebarTitle: "Standard"
 description: "The 36 standard PTP response codes (0x2000–0x2023) and what each means: OK 0x2001, GeneralError 0x2002, SessionNotOpen 0x2003 and 33 more."
@@ -65,61 +65,91 @@ responseRegistry.OK.code // 0x2001
 
 Undefined response.
 
+**Also known as** [`PTP_RC_Undefined`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1118) in libgphoto2
+
 ## OK (`0x2001`)
 
 Operation completed successfully.
+
+**Also known as** [`PTP_RC_OK`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1119) in libgphoto2
 
 ## GeneralError (`0x2002`)
 
 Operation did not complete, unknown error.
 
+**Also known as** [`PTP_RC_GeneralError`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1120) in libgphoto2
+
 ## SessionNotOpen (`0x2003`)
 
 Session handle is not a currently open session.
+
+**Also known as** [`PTP_RC_SessionNotOpen`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1121) in libgphoto2
 
 ## InvalidTransactionID (`0x2004`)
 
 TransactionID is zero or does not refer to a valid transaction.
 
+**Also known as** [`PTP_RC_InvalidTransactionID`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1122) in libgphoto2
+
 ## OperationNotSupported (`0x2005`)
 
 OperationCode appears valid but responder does not support it.
+
+**Also known as** [`PTP_RC_OperationNotSupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1123) in libgphoto2
 
 ## ParameterNotSupported (`0x2006`)
 
 Non-zero parameter specified but not used for this operation.
 
+**Also known as** [`PTP_RC_ParameterNotSupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1124) in libgphoto2
+
 ## IncompleteTransfer (`0x2007`)
 
 Transfer did not complete, data should be discarded.
+
+**Also known as** [`PTP_RC_IncompleteTransfer`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1125) in libgphoto2
 
 ## InvalidStorageID (`0x2008`)
 
 StorageID does not refer to a valid store on the device.
 
+**Also known as** [`PTP_RC_InvalidStorageId`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1126) in libgphoto2
+
 ## InvalidObjectHandle (`0x2009`)
 
 ObjectHandle does not refer to a valid object on the device.
+
+**Also known as** [`PTP_RC_InvalidObjectHandle`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1127) in libgphoto2
 
 ## DevicePropNotSupported (`0x200a`)
 
 DevicePropCode appears valid but not supported by device.
 
+**Also known as** [`PTP_RC_DevicePropNotSupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1128) in libgphoto2
+
 ## InvalidObjectFormatCode (`0x200b`)
 
 Device does not support the ObjectFormatCode in this context.
+
+**Also known as** [`PTP_RC_InvalidObjectFormatCode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1129) in libgphoto2
 
 ## StoreFull (`0x200c`)
 
 Store referred to by operation is full.
 
+**Also known as** [`PTP_RC_StoreFull`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1130) in libgphoto2
+
 ## ObjectWriteProtected (`0x200d`)
 
 Object referred to by operation is write-protected.
 
+**Also known as** [`PTP_RC_ObjectWriteProtected`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1131) in libgphoto2
+
 ## StoreReadOnly (`0x200e`)
 
 Store referred to by operation is read-only.
+
+**Also known as** [`PTP_RC_StoreReadOnly`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1132) in libgphoto2
 
 ## AccessDenied (`0x200f`)
 
@@ -133,37 +163,55 @@ Access to data has been denied.
 
 Object exists but contains no producible thumbnail.
 
+**Also known as** [`PTP_RC_NoThumbnailPresent`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1134) in libgphoto2
+
 ## SelfTestFailed (`0x2011`)
 
 Device failed internal self-test.
+
+**Also known as** [`PTP_RC_SelfTestFailed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1135) in libgphoto2
 
 ## PartialDeletion (`0x2012`)
 
 Only a subset of objects were deleted.
 
+**Also known as** [`PTP_RC_PartialDeletion`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1136) in libgphoto2
+
 ## StoreNotAvailable (`0x2013`)
 
 Store is not physically available.
+
+**Also known as** [`PTP_RC_StoreNotAvailable`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1137) in libgphoto2
 
 ## SpecificationByFormatUnsupported (`0x2014`)
 
 Operation cannot specify action by format.
 
+**Also known as** [`PTP_RC_SpecificationByFormatUnsupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1138) in libgphoto2
+
 ## NoValidObjectInfo (`0x2015`)
 
 SendObject attempted without successful SendObjectInfo.
+
+**Also known as** [`PTP_RC_NoValidObjectInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1139) in libgphoto2
 
 ## InvalidCodeFormat (`0x2016`)
 
 Data code does not have correct format.
 
+**Also known as** [`PTP_RC_InvalidCodeFormat`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1140) in libgphoto2
+
 ## UnknownVendorCode (`0x2017`)
 
 Vendor-extended code not supported by device.
 
+**Also known as** [`PTP_RC_UnknownVendorCode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1141) in libgphoto2
+
 ## CaptureAlreadyTerminated (`0x2018`)
 
 Capture session already terminated.
+
+**Also known as** [`PTP_RC_CaptureAlreadyTerminated`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1142) in libgphoto2
 
 ## DeviceBusy (`0x2019`)
 
@@ -177,17 +225,25 @@ Device or store is busy.
 
 Object is not of type Association.
 
+**Also known as** [`PTP_RC_InvalidParentObject`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1144) in libgphoto2
+
 ## InvalidDevicePropFormat (`0x201b`)
 
 DevicePropDesc data set is incorrect size or format.
+
+**Also known as** [`PTP_RC_InvalidDevicePropFormat`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1145) in libgphoto2
 
 ## InvalidDevicePropValue (`0x201c`)
 
 DeviceProperty value not permitted by device.
 
+**Also known as** [`PTP_RC_InvalidDevicePropValue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1146) in libgphoto2
+
 ## InvalidParameter (`0x201d`)
 
 Parameter value is not legal.
+
+**Also known as** [`PTP_RC_InvalidParameter`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1147) in libgphoto2
 
 ## SessionAlreadyOpen (`0x201e`)
 
@@ -201,18 +257,28 @@ Session is already open.
 
 Operation interrupted by manual cancellation.
 
+**Also known as** [`PTP_RC_TransactionCanceled`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1149) in libgphoto2
+
 ## SpecificationOfDestinationUnsupported (`0x2020`)
 
 Responder does not support initiator-specified destination.
+
+**Also known as** [`PTP_RC_SpecificationOfDestinationUnsupported`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1150) in libgphoto2
 
 ## InvalidEnumHandle (`0x2021`)
 
 EnumID parameter is invalid.
 
+**Also known as** [`PTP_RC_InvalidEnumHandle`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1152) in libgphoto2
+
 ## NoStreamEnabled (`0x2022`)
 
 Streaming operation started without enabled streams.
 
+**Also known as** [`PTP_RC_NoStreamEnabled`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1153) in libgphoto2
+
 ## InvalidDataset (`0x2023`)
 
 Data set is malformed or has incorrect size.
+
+**Also known as** [`PTP_RC_InvalidDataSet`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1154) in libgphoto2

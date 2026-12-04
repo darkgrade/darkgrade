@@ -1,6 +1,6 @@
 ---
 title: "Settings and values"
-seoTitle: "Slate settings and values"
+seoTitle: "Camera settings and values in Slate"
 sidebarTitle: "Settings and values"
 eyebrow: "For developers"
 description: "How Slate models camera settings: setting ids, one spelling per value, what a camera offers now, typed setters and setControl."
@@ -33,6 +33,8 @@ try {
 ```
 
 Both write once, wait for the camera to confirm, and resolve to what the camera read back.
+
+<span id="setting-ids" />
 
 ## The model
 
@@ -135,7 +137,7 @@ Values are spelled the way people say them: `'1/250'`, `'f/2.8'`, `'ISO 800'`, `
 
 ### Numeric settings
 
-[`colorTemperature`](/slate/reference/settings#colour-temperature) (in kelvin) and [`audioLevel`](/slate/reference/settings#audio-level) are numbers in the typed API and in `setControl`. Their state still lists `value` and `allowedValues` as strings (`'5600'`).
+[`colorTemperature`](/slate/reference/settings-color#colour-temperature) (in kelvin) and [`audioLevel`](/slate/reference/settings-video#audio-level) are numbers in the typed API and in `setControl`. Their state still lists `value` and `allowedValues` as strings (`'5600'`).
 
 ```typescript
 const kelvin = await camera.setColorTemperature(5600) // 5600
@@ -216,9 +218,9 @@ Some cameras keep two settings in one menu item. Slate gives each its own id, an
 
 | Camera menu item | Setting ids |
 | --- | --- |
-| Nikon "Image size/frame rate" | [`videoQuality`](/slate/reference/settings#video-quality) and [`frameRate`](/slate/reference/settings#frame-rate) |
-| Nikon "Image quality" | [`photoFormat`](/slate/reference/settings#photo-format) and [`jpegQuality`](/slate/reference/settings#jpeg-quality) |
-| Canon "Subject to detect", Nikon subject detection | [`subjectDetection`](/slate/reference/settings#subject-detection) and [`detectionSubject`](/slate/reference/settings#detection-subject) |
+| Nikon "Image size/frame rate" | [`videoQuality`](/slate/reference/settings-video#video-quality) and [`frameRate`](/slate/reference/settings-video#frame-rate) |
+| Nikon "Image quality" | [`photoFormat`](/slate/reference/settings-photos#photo-format) and [`jpegQuality`](/slate/reference/settings-photos#jpeg-quality) |
+| Canon "Subject to detect", Nikon subject detection | [`subjectDetection`](/slate/reference/settings-focus#subject-detection) and [`detectionSubject`](/slate/reference/settings-focus#detection-subject) |
 
 ```typescript
 const { controls } = await camera.getCapabilities()
@@ -232,9 +234,9 @@ Other settings go the other way, with several camera properties behind one id:
 
 | Setting | What it combines |
 | --- | --- |
-| [`driveMode`](/slate/reference/settings#drive-mode) | The drive mode and exposure bracketing. Sony and Nikon values name the step and frame count (`Single bracket 1.0 EV 3 frames`). Canon values name the step only (`Single bracket 1.0 EV`), because the camera does not report its frame count. |
-| [`pictureProfile`](/slate/reference/settings#picture-profile) on Nikon | The tone mode of the current file type: `SDR`, `N-Log` or `HLG`. Photos and each 10-bit video file type have their own. 8-bit video has none, so the setting is absent there. |
-| [`imageStabilization`](/slate/reference/settings#image-stabilisation) | Lens and in-body stabilisation together, as each camera's menu offers it. |
+| [`driveMode`](/slate/reference/settings-photos#drive-mode) | The drive mode and exposure bracketing. Sony and Nikon values name the step and frame count (`Single bracket 1.0 EV 3 frames`). Canon values name the step only (`Single bracket 1.0 EV`), because the camera does not report its frame count. |
+| [`pictureProfile`](/slate/reference/settings-color#picture-profile) on Nikon | The tone mode of the current file type: `SDR`, `N-Log` or `HLG`. Photos and each 10-bit video file type have their own. 8-bit video has none, so the setting is absent there. |
+| [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation) | Lens and in-body stabilisation together, as each camera's menu offers it. |
 
 Two consequences on Nikon: changing `videoFormat` changes which tone mode `pictureProfile` shows, and with the photo tone mode at `HLG` the camera records HEIF instead of JPEG, so `photoFormat` reads `HEIF` or `RAW+HEIF`.
 
@@ -243,7 +245,7 @@ Two consequences on Nikon: changing `videoFormat` changes which tone mode `pictu
 A value has one name on every brand, as a setting does.
 
 - **Frame rates are named by frequency.** A Canon or Nikon menu's "30p" is `29.97p` and its "24p" is `23.98p`. A true 24.00 fps is `24.00p`. The [Vocabulary](/slate/getting_started/vocabulary#values) lists every frame-rate name.
-- **Crops share a name.** Canon's "1.6x crop" and Nikon's "DX crop" are both `3:2 (APS-C crop)` in [`aspectRatio`](/slate/reference/settings#aspect-ratio).
+- **Crops share a name.** Canon's "1.6x crop" and Nikon's "DX crop" are both `3:2 (APS-C crop)` in [`aspectRatio`](/slate/reference/settings-photos#aspect-ratio).
 - **Exposure and metering modes are words.** Canon `Tv` is `Shutter priority`. Canon Evaluative and Nikon Matrix are `Multi`.
 - **Digital zoom starts at `Off`.** Sony's "Optical Zoom Only" and Canon's "x1.0" are both `Off`.
 
@@ -256,6 +258,8 @@ Some values keep their brand's name on purpose, because they are not the same th
 | `videoFormat` | Sony names a codec family (`XAVC S 4K`), Nikon a file type (`H.265 10-bit (MOV)`), Canon the whole movie record (`4K 23.98 fps · MP4 · IPB (Standard)`). |
 
 For these, read `allowedValues` instead of assuming a form.
+
+<span id="types-and-availability" />
 
 ## Values Slate can't name
 

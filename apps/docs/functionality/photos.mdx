@@ -1,7 +1,8 @@
 ---
-title: "Photos"
+title: "Photos: take a photo from your computer"
 seoTitle: "Take a photo from your computer (tethered capture)"
-description: "Take a photo to the card or the computer, and the drive mode, shutter type, flash, format, size, aspect ratio and quality settings."
+sidebarTitle: "Photos"
+description: "Take a photo on a Sony, Canon or Nikon camera from your computer, to the card or the computer, and set drive mode, shutter type, flash, format and quality."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
@@ -137,9 +138,9 @@ const driveMode = await camera.getDriveMode() // 'Continuous high'
 ```
 </CodeGroup>
 
-**Values** `Single` `Continuous high` `Continuous low` `Self-timer 10 s` `Self-timer 2 s` and more. Brackets are named by step and frame count, such as `Continuous bracket 1.0 EV 3 frames`. The [settings reference](/slate/reference/settings#drive-mode) lists all 191.
+**Values** `Single` `Continuous high` `Continuous low` `Self-timer 10 s` `Self-timer 2 s` and more. Brackets are named by step and frame count, such as `Continuous bracket 1.0 EV 3 frames`. The [settings reference](/slate/reference/settings-photos#drive-mode) lists all 191.
 
-Also called *release mode*, *burst*, *continuous shooting*, *still capture mode*. Slate reference: [Drive mode](/slate/reference/settings#drive-mode)
+Also called *release mode*, *burst*, *continuous shooting*, *still capture mode*. Slate reference: [Drive mode](/slate/reference/settings-photos#drive-mode)
 
 ## Shutter type
 
@@ -171,7 +172,7 @@ const shutterType = await camera.getShutterType() // 'Electronic'
 
 **Values** `Auto` `Mechanical` `Electronic` `Electronic front curtain`.
 
-Also called *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS*. Slate reference: [Shutter type](/slate/reference/settings#shutter-type)
+Also called *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS*. Slate reference: [Shutter type](/slate/reference/settings-photos#shutter-type)
 
 ## Flash
 
@@ -209,7 +210,7 @@ const flashMode = await camera.getFlashMode() // 'Off'
 
 </Accordion>
 
-Also called *flash mode*. Slate reference: [Flash](/slate/reference/settings#flash)
+Also called *flash mode*. Slate reference: [Flash](/slate/reference/settings-photos#flash)
 
 ## Photo format
 
@@ -240,9 +241,9 @@ const photoFormat = await camera.getPhotoFormat() // 'RAW+JPEG'
 ```
 </CodeGroup>
 
-**Values** `RAW` `JPEG` `HEIF` `RAW+JPEG` `RAW+HEIF` `JPEG Fine` and more. Canon sizes combine, as in `RAW+L` or `cRAW+M1`. The [settings reference](/slate/reference/settings#photo-format) lists all 440.
+**Values** `RAW` `JPEG` `HEIF` `RAW+JPEG` `RAW+HEIF` `JPEG Fine` and more. Canon sizes combine, as in `RAW+L` or `cRAW+M1`. The [settings reference](/slate/reference/settings-photos#photo-format) lists all 440.
 
-Also called *still format*, *image format*, *file format*, *file type*, *image quality*. Slate reference: [Photo format](/slate/reference/settings#photo-format)
+Also called *still format*, *image format*, *file format*, *file type*, *image quality*. Slate reference: [Photo format](/slate/reference/settings-photos#photo-format)
 
 ## Photo size
 
@@ -283,7 +284,7 @@ Written as `<number>x<number>`, or one of:
 
 </Accordion>
 
-Also called *image size*, *jpeg size*. Slate reference: [Photo size](/slate/reference/settings#photo-size)
+Also called *image size*, *jpeg size*. Slate reference: [Photo size](/slate/reference/settings-photos#photo-size)
 
 ## Aspect ratio
 
@@ -322,7 +323,7 @@ const aspectRatio = await camera.getAspectRatio() // '16:9'
 
 </Accordion>
 
-Also called *image area*, *cropping*. Slate reference: [Aspect ratio](/slate/reference/settings#aspect-ratio)
+Also called *image area*, *cropping*. Slate reference: [Aspect ratio](/slate/reference/settings-photos#aspect-ratio)
 
 ## JPEG quality
 
@@ -361,7 +362,7 @@ const jpegQuality = await camera.getJpegQuality() // 'Fine'
 
 </Accordion>
 
-Also called *jpeg compression*. Slate reference: [JPEG quality](/slate/reference/settings#jpeg-quality)
+Also called *jpeg compression*. Slate reference: [JPEG quality](/slate/reference/settings-photos#jpeg-quality)
 
 ## RAW compression
 
@@ -399,4 +400,4 @@ const rawCompression = await camera.getRawCompression() // 'Lossless'
 
 </Accordion>
 
-Also called *NEF compression*, *raw file type*, *ARW compression*. Slate reference: [RAW compression](/slate/reference/settings#raw-compression)
+Also called *NEF compression*, *raw file type*, *ARW compression*. Slate reference: [RAW compression](/slate/reference/settings-photos#raw-compression)

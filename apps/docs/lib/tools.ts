@@ -29,7 +29,7 @@ export function runSearch(q: string): ToolResult {
             .map(sourceOf)
             .filter((x): x is Source => !!x)
         return {
-            text: `No results for "${q}". Try other words, or rg -il "<word>" / with the filesystem tool.\n\nIs it about whether a camera works? ${config.name} works with 97 Sony, Canon and Nikon cameras: ${ORIGIN}/slate/getting_started/camera-compatibility\nIs it not covered in the docs? Ask or report it: ${ORIGIN}/overview/help`,
+            text: `No results for "${q}". Try other words, or rg -il "<word>" / with query_docs_filesystem_darkgrade.\n\nIs it about whether a camera works? ${config.name} works with 97 Sony, Canon and Nikon cameras: ${ORIGIN}/slate/getting_started/camera-compatibility\nIs it not covered in the docs? Ask or report it: ${ORIGIN}/overview/help`,
             sources: pointers,
         }
     }
@@ -52,7 +52,7 @@ export function runQuery(command: string): ToolResult {
     return { text: output || '(no output)', sources }
 }
 
-export const SEARCH_DESCRIPTION = `Search across the ${config.name} knowledge base to find relevant information, code examples, API references, and guides. Use this tool when you need to answer questions about ${config.name}, find specific documentation, understand how features work, or locate implementation details. The search returns contextual content with titles and direct links to the documentation pages. If you need the full content of a specific page, use the query_docs_filesystem tool to \`head\` or \`cat\` the page path (append \`.mdx\` to the path returned from search — e.g. a result at \`/some/page\` is read with \`head -200 /some/page.mdx\`).`
+export const SEARCH_DESCRIPTION = `Search across the ${config.name} knowledge base to find relevant information, code examples, API references, and guides. Use this tool when you need to answer questions about ${config.name}, find specific documentation, understand how features work, or locate implementation details. The search returns contextual content with titles and direct links to the documentation pages. If you need the full content of a specific page, use the query_docs_filesystem_darkgrade tool to \`head\` or \`cat\` the page path (append \`.mdx\` to the path returned from search — e.g. a result at \`/some/page\` is read with \`head -200 /some/page.mdx\`).`
 
 export const QUERY_DESCRIPTION = `Run a read-only shell-like query against a virtualized, in-memory filesystem rooted at \`/\` that contains ONLY the ${config.name} documentation pages. This is NOT a shell on any real machine — nothing runs on the user's computer, the server host, or any network. The filesystem is a sandbox backed by documentation pages.
 

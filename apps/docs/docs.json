@@ -126,6 +126,14 @@
         {
             "source": "/slate/reference",
             "destination": "/slate/getting_started/camera"
+        },
+        {
+            "source": "/api/camera",
+            "destination": "/slate/getting_started/camera"
+        },
+        {
+            "source": "/favicon.svg",
+            "destination": "/assets/darkgrade_favicon_dark.svg"
         }
     ],
     "logo": {
@@ -238,7 +246,7 @@
             {
                 "product": "Studio",
                 "icon": "laptop",
-                "description": "For creatives: the all-in-one desktop app",
+                "description": "For creatives: the Mac app",
                 "groups": [
                     {
                         "group": "Get started",
@@ -342,7 +350,19 @@
                         "group": "API reference",
                         "pages": [
                             "slate/getting_started/camera",
-                            "slate/reference/settings",
+                            {
+                                "group": "Settings",
+                                "pages": [
+                                    "slate/reference/settings",
+                                    "slate/reference/settings-exposure",
+                                    "slate/reference/settings-video",
+                                    "slate/reference/settings-photos",
+                                    "slate/reference/settings-color",
+                                    "slate/reference/settings-focus",
+                                    "slate/reference/settings-zoom",
+                                    "slate/reference/settings-live-view"
+                                ]
+                            },
                             {
                                 "group": "Types",
                                 "pages": [

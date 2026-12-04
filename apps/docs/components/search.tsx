@@ -10,13 +10,26 @@ import { useRouter } from 'next/navigation'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 let loading: Promise<MiniSearch<SearchDoc>> | undefined
-function loadIndex() {
+/**
+ * The index, fetched and built once. It starts when the reader points at the search button or first holds ⌘ or
+ * Ctrl (components/panels.tsx), so it is usually ready by the time the box opens; the box never waits for it.
+ * It is built a few hundred sections at a time, so typing stays smooth while it builds.
+ */
+export function loadIndex() {
     loading ??= fetch(`${BASE_PATH}/search.json`)
-        .then(r => r.json() as Promise<SearchDoc[]>)
-        .then(docs => {
+        .then(r => {
+            if (!r.ok) throw new Error(`search.json: ${r.status}`)
+            return r.json() as Promise<SearchDoc[]>
+        })
+        .then(async docs => {
             const idx = new MiniSearch<SearchDoc>(indexOptions)
-            idx.addAll(docs)
+            await idx.addAllAsync(docs, { chunkSize: 400 })
             return idx
+        })
+        .catch(error => {
+            // A failed fetch is tried again the next time search is opened.
+            loading = undefined
+            throw error
         })
     return loading
 }
@@ -61,7 +74,10 @@ export function Search() {
     const [selected, setSelected] = useState('')
 
     useEffect(() => {
-        if (searchOpen) void loadIndex().then(setIndex)
+        if (searchOpen)
+            void loadIndex()
+                .then(setIndex)
+                .catch(() => {})
         else setQuery('')
     }, [searchOpen])
 

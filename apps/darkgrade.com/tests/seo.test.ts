@@ -1,9 +1,9 @@
 // What a search engine reads on each page the sitemap lists: the head and the JSON-LD. By default the pages are the
 // prerendered HTML of the last `next build` (.next/server/app); with SEO_ORIGIN=http://localhost:3335 they are fetched
 // from a running server instead, as a crawler that does not run JavaScript. Without either there is nothing to read
-// and the tests are skipped: run `bun run build` first.
+// and the tests are skipped: run `bun run build` first. A build older than the source is not read either.
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,10 +22,19 @@ process.chdir(ROOT)
 const urls = sitemap().map(entry => entry.url)
 const path = (url: string) => url.slice(SITE.length) || '/'
 const built = (url: string) => join(BUILT, path(url) === '/' ? 'index.html' : `${path(url).slice(1)}.html`)
-// A build that lacks a listed page is older than the sitemap: nothing to judge.
-const available = Boolean(ORIGIN) || urls.every(url => existsSync(built(url)))
+/** A build says something about the pages only if it holds every listed page and is newer than the site's source. */
+function fresh(): boolean {
+    const id = join(ROOT, '.next', 'BUILD_ID')
+    if (!existsSync(id) || !urls.every(url => existsSync(built(url)))) return false
+    const at = statSync(id).mtimeMs
+    const sources = (readdirSync(join(ROOT, 'app'), { recursive: true }) as string[])
+        .filter(file => /\.tsx?$/.test(file))
+        .map(file => join('app', file))
+    return [...sources, 'next.config.js'].every(file => statSync(join(ROOT, file)).mtimeMs <= at)
+}
+const available = Boolean(ORIGIN) || fresh()
 if (!available)
-    console.warn('seo: no SEO_ORIGIN and no build holding every listed page; run `bun run build` first. Skipping.')
+    console.warn('seo: no SEO_ORIGIN and no build newer than the source; run `bun run build` first. Skipping.')
 
 async function read(url: string): Promise<string> {
     if (ORIGIN) {
@@ -58,6 +67,9 @@ function* nodes(value: unknown): Generator<Record<string, unknown>> {
     }
 }
 const isReference = (node: Record<string, unknown>) => Object.keys(node).length === 1 && typeof node['@id'] === 'string'
+
+/** The four product pages, each the main entity's own page. */
+const PRODUCT_PAGES = ['/studio', '/mcp', '/cli', '/slate']
 
 const pages = new Map<string, string>()
 /** Every @id some listed page describes (more than a bare reference to it). */
@@ -114,6 +126,34 @@ describe.skipIf(!available).each(urls)('%s', url => {
         const references = [...nodes(JSON.parse(blocks[0]))].filter(isReference).map(node => node['@id'] as string)
         expect(references.filter(id => !described.has(id))).toEqual([])
     })
+
+    test('states every node its JSON-LD points at, the site and the organization by name', () => {
+        const graph = [...nodes(JSON.parse(jsonLd(html())[0]))]
+        const stated = new Map(graph.filter(node => !isReference(node)).map(node => [node['@id'], node]))
+        const pointers = graph.filter(isReference).map(node => node['@id'])
+        expect(pointers.filter(id => !stated.has(id))).toEqual([])
+        expect(stated.get(`${SITE}/#organization`)).toMatchObject({ '@type': 'Organization', name: 'Darkgrade' })
+        expect(stated.get(`${SITE}/#website`)).toMatchObject({ '@type': 'WebSite', name: 'Darkgrade' })
+    })
+
+    // The home page is the trail's root and has none of its own.
+    if (url !== SITE)
+        test('names itself in a word or two as the second step of its breadcrumb', () => {
+            const trails = [...nodes(JSON.parse(jsonLd(html())[0]))].filter(node => node['@type'] === 'BreadcrumbList')
+            expect(trails).toHaveLength(1)
+            const [first, second] = trails[0].itemListElement as { name: string; item: string }[]
+            expect(first).toMatchObject({ name: 'Darkgrade', item: `${SITE}/` })
+            expect(second.item).toBe(url)
+            expect(second.name.split(/\s+/).length).toBeLessThanOrEqual(2)
+        })
+
+    if (PRODUCT_PAGES.includes(path(url)))
+        test('is the page its product node gives as its url', () => {
+            const id = `${SITE}/#${path(url).slice(1)}`
+            const graph = [...nodes(JSON.parse(jsonLd(html())[0]))]
+            expect(graph.find(node => node['@id'] === id && !isReference(node))?.url).toBe(url)
+            expect(graph.find(node => node['@id'] === `${url}#webpage`)?.mainEntity).toEqual({ '@id': id })
+        })
 
     test(`is under ${MAX_BYTES.toLocaleString('en-US')} bytes`, () => {
         expect(Buffer.byteLength(html())).toBeLessThan(MAX_BYTES)

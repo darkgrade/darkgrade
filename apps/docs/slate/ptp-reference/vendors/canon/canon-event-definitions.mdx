@@ -1,5 +1,5 @@
 ---
-title: "Canon events"
+title: "Canon EOS PTP event codes"
 seoTitle: "Canon EOS PTP event codes (0xc181–0xc1b6)"
 sidebarTitle: "Canon"
 description: "The 5 Canon PTP event codes (0xc181–0xc1b6), with what each means and carries: CanonObjectAddedEx 0xc181, CanonValueChanged 0xc189 and 3 more."
@@ -24,6 +24,8 @@ Slate turns them into two [`Camera` events](/slate/getting_started/camera#events
 
 Canon EOS object added to the card.
 
+**Also known as** [`PTP_EC_CANON_EOS_ObjectAddedEx`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1278) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -33,6 +35,8 @@ Canon EOS object added to the card.
 ## CanonValueChanged (`0xc189`)
 
 Canon property value changed event.
+
+**Also known as** [`PTP_EC_CANON_EOS_PropValueChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1286) in libgphoto2
 
 **Parameters**
 
@@ -45,6 +49,8 @@ Canon property value changed event.
 
 Canon property allowed values changed event.
 
+**Also known as** [`PTP_EC_CANON_EOS_AvailListChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1287) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -55,6 +61,8 @@ Canon property allowed values changed event.
 
 Canon EOS object added to the card (64-bit size).
 
+**Also known as** [`PTP_EC_CANON_EOS_ObjectAddedEx64`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1310) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -64,6 +72,8 @@ Canon EOS object added to the card (64-bit size).
 ## CanonObjectAddedEx64LFN (`0xc1b6`)
 
 Canon EOS object added to the card (long file name).
+
+**Also known as** [`PTP_EC_CANON_EOS_ObjectAddedEx64LFN`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1323) in libgphoto2
 
 **Parameters**
 

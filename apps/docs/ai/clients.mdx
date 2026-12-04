@@ -1,5 +1,6 @@
 ---
-title: "Connect your AI app"
+title: "Add the camera MCP server to your AI app"
+sidebarTitle: "Connect your AI app"
 seoTitle: "Add the camera MCP server to Claude, Cursor or VS Code"
 description: "Add Darkgrade's camera MCP server to Claude Code, Claude Desktop, Cursor, VS Code or any MCP app, with Studio or one command, and check the connection."
 eyebrow: "For AI directors"
@@ -43,10 +44,6 @@ Plug the camera in over USB, switch it on, and quit Studio and the maker's own u
 | **Sign-in** | None |
 | **Files** | Photos sent to the computer and downloads are saved in `Pictures/Darkgrade` in your home folder. `--output <folder>` changes it. |
 | **Several cameras** | Add `--camera VID:PID` to choose one. [Serve your camera to an AI app](/cli/mcp#flags) has both flags. |
-
-<Note>
-  `darkgrade mcp` ships in the next release of the CLI. Until then, run it from the repository: [Install Slate](/slate/getting_started/installation) builds it.
-</Note>
 
 ## Add Darkgrade
 
@@ -142,7 +139,9 @@ The button opens Cursor, which asks you to confirm the server. To add it by hand
 }
 ```
 
-Without Studio, use this entry in the same file:
+Without Studio, use this button, or this entry in the same file:
+
+<Button href="https://cursor.com/en/install-mcp?name=darkgrade&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhcmtncmFkZSIsIm1jcCJdfQ%3D%3D" icon="plus" secondary>Add to Cursor, without Studio</Button>
 
 ```json
 {
@@ -159,7 +158,10 @@ Check it in Cursor's settings, under MCP: `darkgrade-studio` (or `darkgrade`) sh
 
 ### VS Code
 
-Add it from a terminal:
+<Button href="https://insiders.vscode.dev/redirect/mcp/install?name=darkgrade-studio&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22http%3A%2F%2F127.0.0.1%3A7461%2Fmcp%22%7D" icon="plus">Add to VS Code</Button>
+<Button href="https://insiders.vscode.dev/redirect/mcp/install?name=darkgrade&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22darkgrade%22%2C%22mcp%22%5D%7D" icon="plus" secondary>Add to VS Code, without Studio</Button>
+
+Each button opens VS Code, which shows the server for you to confirm. The first adds Studio's address; the second adds the one-command server. To add Studio's from a terminal:
 
 ```bash
 code --add-mcp '{"name":"darkgrade-studio","type":"http",

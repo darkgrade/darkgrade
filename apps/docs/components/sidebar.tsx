@@ -163,7 +163,11 @@ export function Sidebar({ tree, footer }: { tree: ProductTree[]; footer?: ReactN
         if (a.top < b.top || a.bottom > b.bottom) active.scrollIntoView({ block: 'center' })
     }, [pathname])
     return (
-        <aside id="sidebar" className="fixed top-14 bottom-0 left-0 z-20 hidden w-[264px] flex-col lg:flex">
+        <aside
+            id="sidebar"
+            aria-label="Docs navigation"
+            className="fixed top-14 bottom-0 left-0 z-20 hidden w-[264px] flex-col lg:flex"
+        >
             <div className="flex gap-2.5 pt-2 pr-4 pl-6">
                 <SearchButton />
                 <AssistantButton />

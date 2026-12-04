@@ -1,5 +1,5 @@
 ---
-title: "Canon properties"
+title: "Canon EOS PTP device property codes"
 seoTitle: "Canon EOS PTP device property codes"
 sidebarTitle: "Canon"
 description: "The 51 Canon PTP device property codes (0xd101–0xd29e), with datatype, access and values: CanonAperture 0xd101, CanonShutterSpeed 0xd102, CanonIso 0xd103."
@@ -76,9 +76,11 @@ Canon Aperture (f-stop).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`aperture`](/slate/reference/settings#aperture) setting ([Aperture](/functionality/exposure#aperture))
+**Camera API** [`aperture`](/slate/reference/settings-exposure#aperture) setting ([Aperture](/functionality/exposure#aperture))
 
 **Same code, other vendors** Nikon [ExternalDCIn](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#externaldcin-0xd101)
+
+**Also known as** [`PTP_DPC_CANON_EOS_Aperture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2092) in libgphoto2
 
 <Accordion title="Values (56)">
 
@@ -149,9 +151,11 @@ Canon Shutter Speed.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`shutterSpeed`](/slate/reference/settings#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
+**Camera API** [`shutterSpeed`](/slate/reference/settings-exposure#shutter-speed) setting ([Shutter speed](/functionality/exposure#shutter-speed))
 
 **Same code, other vendors** Nikon [NikonWarningStatus](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#nikonwarningstatus-0xd102)
+
+**Also known as** [`PTP_DPC_CANON_EOS_ShutterSpeed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2093) in libgphoto2
 
 <Accordion title="Values (77)">
 
@@ -243,7 +247,9 @@ Canon ISO Sensitivity.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`iso`](/slate/reference/settings#iso) setting ([ISO](/functionality/exposure#iso))
+**Camera API** [`iso`](/slate/reference/settings-exposure#iso) setting ([ISO](/functionality/exposure#iso))
+
+**Also known as** [`PTP_DPC_CANON_EOS_ISOSpeed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2094) in libgphoto2
 
 <Accordion title="Values (43)">
 
@@ -301,7 +307,9 @@ Canon Exposure Compensation.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`exposureCompensation`](/slate/reference/settings#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+**Camera API** [`exposureCompensation`](/slate/reference/settings-exposure#exposure-compensation) setting ([Exposure compensation](/functionality/exposure#exposure-compensation))
+
+**Also known as** [`PTP_DPC_CANON_EOS_ExpCompensation`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2095) in libgphoto2
 
 ## CanonAutoExposureMode (`0xd105`)
 
@@ -309,7 +317,9 @@ Canon Auto Exposure Mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`exposureMode`](/slate/reference/settings#exposure-mode) setting ([Exposure mode](/functionality/exposure#exposure-mode))
+**Camera API** [`exposureMode`](/slate/reference/settings-exposure#exposure-mode) setting ([Exposure mode](/functionality/exposure#exposure-mode))
+
+**Also known as** [`PTP_DPC_CANON_EOS_AutoExposureMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2096) in libgphoto2
 
 ## CanonDriveMode (`0xd106`)
 
@@ -317,7 +327,9 @@ Canon Drive Mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+**Camera API** [`driveMode`](/slate/reference/settings-photos#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode))
+
+**Also known as** [`PTP_DPC_CANON_EOS_DriveMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2097) in libgphoto2
 
 <Accordion title="Values (13)">
 
@@ -345,7 +357,9 @@ Canon Metering Mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
-**Camera API** [`meteringMode`](/slate/reference/settings#metering) setting ([Metering](/functionality/exposure#metering))
+**Camera API** [`meteringMode`](/slate/reference/settings-exposure#metering) setting ([Metering](/functionality/exposure#metering))
+
+**Also known as** [`PTP_DPC_CANON_EOS_MeteringMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2098) in libgphoto2
 
 ## CanonFocusMode (`0xd108`)
 
@@ -353,7 +367,9 @@ Canon Focus Mode.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+**Camera API** [`focusMode`](/slate/reference/settings-focus#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+
+**Also known as** [`PTP_DPC_CANON_EOS_FocusMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2099) in libgphoto2
 
 **Values**
 
@@ -370,7 +386,9 @@ Canon White Balance.
 
 **Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write · **Decoded as** enumeration of [`uint8`](/slate/ptp-reference/datatype-definitions#uint8-0x2)
 
-**Camera API** [`whiteBalance`](/slate/reference/settings#white-balance) setting ([White balance](/functionality/color#white-balance))
+**Camera API** [`whiteBalance`](/slate/reference/settings-color#white-balance) setting ([White balance](/functionality/color#white-balance))
+
+**Also known as** [`PTP_DPC_CANON_EOS_WhiteBalance`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2100) in libgphoto2
 
 <Accordion title="Values (19)">
 
@@ -404,7 +422,9 @@ White-balance color temperature in kelvin.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
-**Camera API** [`colorTemperature`](/slate/reference/settings#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+**Camera API** [`colorTemperature`](/slate/reference/settings-color#colour-temperature) setting ([Colour temperature](/functionality/color#colour-temperature))
+
+**Also known as** [`PTP_DPC_CANON_EOS_ColorTemperature`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2101) in libgphoto2
 
 ## CanonWhiteBalanceAdjustA (`0xd10b`)
 
@@ -412,11 +432,15 @@ Canon White Balance Adjust A.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_WhiteBalanceAdjustA`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2102) in libgphoto2
+
 ## CanonWhiteBalanceAdjustB (`0xd10c`)
 
 Canon White Balance Adjust B.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CANON_EOS_WhiteBalanceAdjustB`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2103) in libgphoto2
 
 ## CanonWhiteBalanceXA (`0xd10d`)
 
@@ -424,11 +448,15 @@ Canon White Balance X A.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_WhiteBalanceXA`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2104) in libgphoto2
+
 ## CanonWhiteBalanceXB (`0xd10e`)
 
 Canon White Balance X B.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CANON_EOS_WhiteBalanceXB`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2105) in libgphoto2
 
 ## CanonColorSpace (`0xd10f`)
 
@@ -436,13 +464,17 @@ Canon Color Space.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_ColorSpace`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2106) in libgphoto2
+
 ## CanonPictureStyle (`0xd110`)
 
 Canon Picture Style.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
-**Camera API** [`pictureStyle`](/slate/reference/settings#look) setting ([Look](/functionality/color#look))
+**Camera API** [`pictureStyle`](/slate/reference/settings-color#look) setting ([Look](/functionality/color#look))
+
+**Also known as** [`PTP_DPC_CANON_EOS_PictureStyle`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2107) in libgphoto2
 
 <Accordion title="Values (14)">
 
@@ -471,11 +503,15 @@ Canon Auto Power Off.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_AutoPowerOff`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2111) in libgphoto2
+
 ## CanonModelId (`0xd116`)
 
 Canon Model ID.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+**Also known as** [`PTP_DPC_CANON_EOS_ModelID`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2113) in libgphoto2
 
 ## CanonAvailableShots (`0xd11b`)
 
@@ -483,11 +519,15 @@ Canon Available Shots.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read only
 
+**Also known as** [`PTP_DPC_CANON_EOS_AvailableShots`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2116) in libgphoto2
+
 ## CanonCaptureDestination (`0xd11c`)
 
 Capture storage target (camera-advertised card values or host memory).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CANON_EOS_CaptureDestination`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2118) in libgphoto2
 
 ## CanonImageFormat (`0xd120`)
 
@@ -495,7 +535,9 @@ Canon still-image recording format.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** [CanonImageFormat](/slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset) dataset
 
-**Camera API** [`photoFormat`](/slate/reference/settings#photo-format) setting ([Photo format](/functionality/photos#photo-format))
+**Camera API** [`photoFormat`](/slate/reference/settings-photos#photo-format) setting ([Photo format](/functionality/photos#photo-format))
+
+**Also known as** [`PTP_DPC_CANON_EOS_ImageFormat`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2122) in libgphoto2
 
 ## CanonImageFormatSd (`0xd122`)
 
@@ -503,7 +545,9 @@ Canon still-image recording format for the SD card.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** [CanonImageFormat](/slate/ptp-reference/datasets/vendors/canon/canon-image-format-dataset) dataset
 
-**Camera API** [`photoFormat`](/slate/reference/settings#photo-format) setting ([Photo format](/functionality/photos#photo-format))
+**Camera API** [`photoFormat`](/slate/reference/settings-photos#photo-format) setting ([Photo format](/functionality/photos#photo-format))
+
+**Also known as** [`PTP_DPC_CANON_EOS_ImageFormatSD`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2124) in libgphoto2
 
 ## CanonEyeDetection (`0xd12c`)
 
@@ -511,7 +555,9 @@ Eye detection.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`eyeSelection`](/slate/reference/settings#eye-selection) setting ([Eye selection](/functionality/focus#eye-selection))
+**Camera API** [`eyeSelection`](/slate/reference/settings-focus#eye-selection) setting ([Eye selection](/functionality/focus#eye-selection))
+
+**Also known as** [`PTP_DPC_CANON_EOS_LV_AF_EyeDetect`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2132) in libgphoto2
 
 **Values**
 
@@ -530,11 +576,15 @@ Canon AE Mode Dial.
 
 **Same code, other vendors** Nikon [NikonVibrationReduction](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonvibrationreduction-0xd138)
 
+**Also known as** [`PTP_DPC_CANON_EOS_AEModeDial`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2144) in libgphoto2
+
 ## CanonNetworkServerRegion (`0xd14a`)
 
 Canon network server region.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read only
+
+**Also known as** [`PTP_DPC_CANON_EOS_NetworkServerRegion`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2160) in libgphoto2
 
 ## CanonPictureStyleExStandard (`0xd157`)
 
@@ -544,11 +594,15 @@ Canon Picture Style Ex Standard.
 
 **Same code, other vendors** Sony [SubjectRecognitionInAF](/slate/ptp-reference/vendors/sony/sony-property-definitions#subjectrecognitioninaf-0xd157)
 
+**Also known as** [`PTP_DPC_CANON_EOS_PictureStyleExStandard`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2171) in libgphoto2
+
 ## CanonNetworkCommunicationMode (`0xd175`)
 
 Canon network communication mode.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CANON_EOS_NetworkCommunicationMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2195) in libgphoto2
 
 ## CanonMovieServoAutofocus (`0xd179`)
 
@@ -556,7 +610,9 @@ Canon Movie Servo AF.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`focusMode`](/slate/reference/settings#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+**Camera API** [`focusMode`](/slate/reference/settings-focus#focus-mode) setting ([Focus mode](/functionality/focus#focus-mode))
+
+**Also known as** [`PTP_DPC_CANON_EOS_MovieServoAF`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2199) in libgphoto2
 
 **Values**
 
@@ -573,15 +629,19 @@ Canon clock, seconds since 1970 UTC.
 
 **Camera API** [`setClock()`](/slate/getting_started/camera#setclock) ([Set the clock](/functionality/power#set-the-clock))
 
+**Also known as** [`PTP_DPC_CANON_EOS_UTCTime`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2202) in libgphoto2
+
 ## CanonMultiAspect (`0xd194`)
 
 Still crop/aspect ratio.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`aspectRatio`](/slate/reference/settings#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
+**Camera API** [`aspectRatio`](/slate/reference/settings-photos#aspect-ratio) setting ([Aspect ratio](/functionality/photos#aspect-ratio))
 
 **Same code, other vendors** Fujifilm [FujiPresetMonochromeMagentaGreen](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetmonochromemagentagreen-0xd194)
+
+**Also known as** [`PTP_DPC_CANON_EOS_MultiAspect`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2227) in libgphoto2
 
 **Values**
 
@@ -599,9 +659,11 @@ Sound recorded in the camera movie.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`audioRecording`](/slate/reference/settings#audio-recording) setting ([Audio recording](/functionality/video#audio-recording))
+**Camera API** [`audioRecording`](/slate/reference/settings-video#audio-recording) setting ([Audio recording](/functionality/video#audio-recording))
 
 **Same code, other vendors** Fujifilm [FujiPresetGrainEffect](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetgraineffect-0xd195)
+
+**Also known as** [`PTP_DPC_CANON_EOS_MovieSoundRecord`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2228) in libgphoto2
 
 **Values**
 
@@ -620,11 +682,15 @@ Canon wireless file transmitter status.
 
 **Same code, other vendors** Fujifilm [FujiPresetLongExposureNoiseReduction](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujipresetlongexposurenoisereduction-0xd1a3)
 
+**Also known as** [`PTP_DPC_CANON_EOS_WftStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2240) in libgphoto2
+
 ## CanonLiveViewMode (`0xd1b0`)
 
 Set live view mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
+
+**Also known as** [`PTP_DPC_CANON_EOS_EVFOutputDevice`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2253) in libgphoto2
 
 **Values**
 
@@ -645,6 +711,8 @@ Canon Exposure Simulation Mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_ExposureSimMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2260) in libgphoto2
+
 ## CanonRecordStatus (`0xd1b8`)
 
 Movie Record command and status: 4 records to the card, 0 stops.
@@ -652,6 +720,8 @@ Movie Record command and status: 4 records to the card, 0 stops.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** enumeration of [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4)
 
 **Same code, other vendors** Sony [FaceEyeFrameDisplay](/slate/ptp-reference/vendors/sony/sony-property-definitions#faceeyeframedisplay-0xd1b8) · Nikon [LiveViewStatus](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewstatus-0xd1b8)
+
+**Also known as** [`PTP_DPC_CANON_EOS_EVFRecordStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2261) in libgphoto2
 
 **Values**
 
@@ -667,7 +737,9 @@ Live-view AF area/system (EDSDK Evf_AFMode).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`focusArea`](/slate/reference/settings#focus-area) setting ([Focus area](/functionality/focus#focus-area))
+**Camera API** [`focusArea`](/slate/reference/settings-focus#focus-area) setting ([Focus area](/functionality/focus#focus-area))
+
+**Also known as** [`PTP_DPC_CANON_EOS_LvAfSystem`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2262) in libgphoto2
 
 <Accordion title="Values (19)">
 
@@ -701,11 +773,15 @@ Canon movie recording size/format (camera-specific raw value).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_MovSize`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2263) in libgphoto2
+
 ## CanonLvViewTypeSelect (`0xd1bc`)
 
 Canon Live View Type Select.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CANON_EOS_LvViewTypeSelect`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2264) in libgphoto2
 
 ## CanonFlashChargingState (`0xd1c0`)
 
@@ -713,11 +789,15 @@ Canon Flash Charging State.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read only
 
+**Also known as** [`PTP_DPC_CANON_EOS_FlashChargingState`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2268) in libgphoto2
+
 ## CanonAloMode (`0xd1c1`)
 
 Canon ALO Mode.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CANON_EOS_AloMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2269) in libgphoto2
 
 ## CanonOneShotRawOn (`0xd1c3`)
 
@@ -725,13 +805,17 @@ Canon One Shot RAW On.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_OneShotRawOn`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2271) in libgphoto2
+
 ## CanonContinuousAutofocus (`0xd1c9`)
 
 Canon continuous autofocus mode.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`continuousAutofocus`](/slate/reference/settings#continuous-af) setting ([Continuous AF](/functionality/focus#continuous-af))
+**Camera API** [`continuousAutofocus`](/slate/reference/settings-focus#continuous-af) setting ([Continuous AF](/functionality/focus#continuous-af))
+
+**Also known as** [`PTP_DPC_CANON_EOS_ContinousAFMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2277) in libgphoto2
 
 **Values**
 
@@ -746,7 +830,9 @@ Canon movie resolution, frame rate, container, and compression.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** [CanonMovieFormat](/slate/ptp-reference/datasets/vendors/canon/canon-movie-format-dataset) dataset
 
-**Camera API** [`videoFormat`](/slate/reference/settings#video-format) setting ([Video format](/functionality/video#video-format))
+**Camera API** [`videoFormat`](/slate/reference/settings-video#video-format) setting ([Video format](/functionality/video#video-format))
+
+**Also known as** [`PTP_DPC_CANON_EOS_MovieParam4`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2281) in libgphoto2
 
 ## CanonBrightness (`0xd1d5`)
 
@@ -754,11 +840,15 @@ Canon Brightness.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_CANON_EOS_Brightness`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2288) in libgphoto2
+
 ## CanonAeb (`0xd1d9`)
 
 Canon Auto Exposure Bracketing.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_CANON_EOS_AEB`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2292) in libgphoto2
 
 ## CanonShutterType (`0xd21a`)
 
@@ -766,9 +856,11 @@ Shutter mode.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`shutterType`](/slate/reference/settings#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
+**Camera API** [`shutterType`](/slate/reference/settings-photos#shutter-type) setting ([Shutter type](/functionality/photos#shutter-type))
 
 **Same code, other vendors** Nikon [NikonMovieWhiteBalanceKelvin](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalancekelvin-0xd21a)
+
+**Also known as** [`PTP_DPC_CANON_EOS_ShutterType`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2319) in libgphoto2
 
 **Values**
 
@@ -800,7 +892,7 @@ Digital zoom (teleconverter).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`digitalZoom`](/slate/reference/settings#digital-zoom) setting ([Digital zoom](/functionality/zoom#digital-zoom))
+**Camera API** [`digitalZoom`](/slate/reference/settings-zoom#digital-zoom) setting ([Digital zoom](/functionality/zoom#digital-zoom))
 
 **Values**
 
@@ -816,7 +908,7 @@ Built-in microphone recording level, 0 to 63.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
 
-**Camera API** [`audioLevel`](/slate/reference/settings#audio-level) setting ([Audio level](/functionality/video#audio-level))
+**Camera API** [`audioLevel`](/slate/reference/settings-video#audio-level) setting ([Audio level](/functionality/video#audio-level))
 
 **Same code, other vendors** Sony [ZoomSpeed](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomspeed-0xd25e)
 
@@ -826,7 +918,7 @@ Lens image stabiliser.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6)
 
-**Camera API** [`imageStabilization`](/slate/reference/settings#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
+**Camera API** [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation) setting ([Image stabilisation](/functionality/zoom#image-stabilisation))
 
 **Same code, other vendors** Sony [ContentTransferEnable](/slate/ptp-reference/vendors/sony/sony-property-definitions#contenttransferenable-0xd295)
 
@@ -843,7 +935,7 @@ Canon movie frame size, frame rate, container and compression (EOS R).
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** [CanonMovieRecordValue](/slate/ptp-reference/datasets/vendors/canon/canon-movie-record-dataset) dataset
 
-**Camera API** [`videoFormat`](/slate/reference/settings#video-format) setting ([Video format](/functionality/video#video-format))
+**Camera API** [`videoFormat`](/slate/reference/settings-video#video-format) setting ([Video format](/functionality/video#video-format))
 
 ## Setting views
 
@@ -851,15 +943,15 @@ Some Canon settings are one part of a property, or two properties read together:
 
 | View | What it is |
 | --- | --- |
-| `CanonDriveBracket` | Drive mode with auto exposure bracketing: part of [CanonDriveMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondrivemode-0xd106), `0xd106`. Used by the [`driveMode`](/slate/reference/settings#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode)). |
-| `CanonJpegQuality` | JPEG quality: part of [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122), `0xd122`. Used by the [`jpegQuality`](/slate/reference/settings#jpeg-quality) setting ([JPEG quality](/functionality/photos#jpeg-quality)). |
-| `CanonPhotoSize` | JPEG size: part of [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122), `0xd122`. Used by the [`photoSize`](/slate/reference/settings#photo-size) setting ([Photo size](/functionality/photos#photo-size)). |
-| `CanonRawCompression` | RAW compression: part of [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122), `0xd122`. Used by the [`rawCompression`](/slate/reference/settings#raw-compression) setting ([RAW compression](/functionality/photos#raw-compression)). |
-| `CanonLiveViewQuality` | Live-view picture size: part of [CanonLiveViewMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonliveviewmode-0xd1b0), `0xd1b0`. Used by the [`liveViewQuality`](/slate/reference/settings#live-view-quality) setting ([Live-view quality](/functionality/live-view#live-view-quality)). |
-| `CanonDetectionSubject` | Subject to detect, when detection is on: part of [CanonSubjectToDetect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonsubjecttodetect-0xd229), `0xd229`. Used by the [`detectionSubject`](/slate/reference/settings#detection-subject) setting ([Detection subject](/functionality/focus#detection-subject)). |
-| `CanonSubjectDetection` | Subject detection on or off: part of [CanonSubjectToDetect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonsubjecttodetect-0xd229), `0xd229`. Used by the [`subjectDetection`](/slate/reference/settings#subject-detection) setting ([Subject detection](/functionality/focus#subject-detection)). |
-| `CanonMovieFrameRate` | Movie frame rate: part of [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e), `0xd29e`. Used by the [`frameRate`](/slate/reference/settings#frame-rate) setting ([Frame rate](/functionality/video#frame-rate)). |
-| `CanonMovieFrameSize` | Movie frame size: part of [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e), `0xd29e`. Used by the [`videoQuality`](/slate/reference/settings#video-quality) setting ([Video quality](/functionality/video#video-quality)). |
+| `CanonDriveBracket` | Drive mode with auto exposure bracketing: part of [CanonDriveMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondrivemode-0xd106), `0xd106`. Used by the [`driveMode`](/slate/reference/settings-photos#drive-mode) setting ([Drive mode](/functionality/photos#drive-mode)). |
+| `CanonJpegQuality` | JPEG quality: part of [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122), `0xd122`. Used by the [`jpegQuality`](/slate/reference/settings-photos#jpeg-quality) setting ([JPEG quality](/functionality/photos#jpeg-quality)). |
+| `CanonPhotoSize` | JPEG size: part of [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122), `0xd122`. Used by the [`photoSize`](/slate/reference/settings-photos#photo-size) setting ([Photo size](/functionality/photos#photo-size)). |
+| `CanonRawCompression` | RAW compression: part of [CanonImageFormatSd](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122), `0xd122`. Used by the [`rawCompression`](/slate/reference/settings-photos#raw-compression) setting ([RAW compression](/functionality/photos#raw-compression)). |
+| `CanonLiveViewQuality` | Live-view picture size: part of [CanonLiveViewMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonliveviewmode-0xd1b0), `0xd1b0`. Used by the [`liveViewQuality`](/slate/reference/settings-live-view#live-view-quality) setting ([Live-view quality](/functionality/live-view#live-view-quality)). |
+| `CanonDetectionSubject` | Subject to detect, when detection is on: part of [CanonSubjectToDetect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonsubjecttodetect-0xd229), `0xd229`. Used by the [`detectionSubject`](/slate/reference/settings-focus#detection-subject) setting ([Detection subject](/functionality/focus#detection-subject)). |
+| `CanonSubjectDetection` | Subject detection on or off: part of [CanonSubjectToDetect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonsubjecttodetect-0xd229), `0xd229`. Used by the [`subjectDetection`](/slate/reference/settings-focus#subject-detection) setting ([Subject detection](/functionality/focus#subject-detection)). |
+| `CanonMovieFrameRate` | Movie frame rate: part of [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e), `0xd29e`. Used by the [`frameRate`](/slate/reference/settings-video#frame-rate) setting ([Frame rate](/functionality/video#frame-rate)). |
+| `CanonMovieFrameSize` | Movie frame size: part of [CanonMovieRecord](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovierecord-0xd29e), `0xd29e`. Used by the [`videoQuality`](/slate/reference/settings-video#video-quality) setting ([Video quality](/functionality/video#video-quality)). |
 
 ## Codes Slate names but does not decode
 

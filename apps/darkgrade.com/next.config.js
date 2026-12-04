@@ -11,6 +11,13 @@ const PAGES = ['about', 'blog', 'careers', 'changelog', 'press-kit', 'privacy', 
 /** Docs pages that were merged into the camera compatibility page. */
 const MERGED = 'vendor-features|feature-compatibility|sony-wifi-wip'
 
+/** PTP reference pages renamed to <vendor>-property-definitions: the vendor's folder and the page's old name. */
+const RENAMED_PROPERTY_PAGES = [
+    ['sony', 'sony-device-property-definitions'],
+    ['sony', 'sony-device-properties'],
+    ['nikon', 'nikon-device-properties'],
+]
+
 /**
  * Crawlers that do not run JavaScript get each page's metadata inside <head> (never streamed into the body).
  * Setting this replaces Next's own list, so that list (next/dist/shared/lib/router/utils/html-bots.js, 15.5) comes
@@ -47,6 +54,21 @@ const nextConfig = {
                     permanent: true,
                 },
             ]),
+            // Pages that moved again inside the docs (apps/docs/docs.json): straight to where they are now.
+            { source: '/docs/link/guides', destination: '/docs/slate/getting_started/controls', permanent: true },
+            {
+                source: '/docs/link/guides/entry-points',
+                destination: '/docs/slate/reference/entry-points',
+                permanent: true,
+            },
+            { source: '/docs/link/reference', destination: '/docs/slate/getting_started/camera', permanent: true },
+            ...['/docs/link', '/docs'].flatMap(prefix =>
+                RENAMED_PROPERTY_PAGES.map(([vendor, was]) => ({
+                    source: `${prefix}/ptp-reference/vendors/${vendor}/${was}`,
+                    destination: `/docs/slate/ptp-reference/vendors/${vendor}/${vendor}-property-definitions`,
+                    permanent: true,
+                }))
+            ),
             { source: '/docs/link/:page*', destination: '/docs/slate/:page*', permanent: true },
             ...['getting_started', 'ptp-reference'].map(section => ({
                 source: `/docs/${section}/:page*`,
@@ -77,6 +99,8 @@ const nextConfig = {
                 has: [{ type: 'host', value: '.*\\.vercel\\.app' }],
                 headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
             },
+            // The site in brief for AI apps is read by them, never listed as a search result (as the docs' own is).
+            { source: '/llms.txt', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
             {
                 source: '/models/:path*',
                 headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],

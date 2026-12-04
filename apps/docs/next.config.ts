@@ -147,11 +147,14 @@ const nextConfig: NextConfig = {
             { source: '/:path*/index', destination: '/:path*', permanent: true },
             // The app lives under /docs; a deployment's bare address (a Vercel preview) goes there too.
             { source: '/', destination: '/docs', basePath: false, permanent: false },
-            ...(docs.redirects ?? []).map(r => ({
-                source: r.source,
-                destination: r.destination,
-                permanent: r.permanent ?? true,
-            })),
+            // A page that moved took its markdown copy with it: /link.md goes to /slate.md. (A rule with a wildcard
+            // already carries the .md along.)
+            ...(docs.redirects ?? []).flatMap(r => {
+                const rule = { source: r.source, destination: r.destination, permanent: r.permanent ?? true }
+                const exact = (s: string) => /^\/[a-z0-9/_-]+$/i.test(s)
+                if (!exact(r.source) || !exact(r.destination)) return [rule]
+                return [rule, { ...rule, source: `${r.source}.md`, destination: `${r.destination}.md` }]
+            }),
         ]
     },
 }

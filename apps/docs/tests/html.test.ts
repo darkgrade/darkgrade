@@ -1,3 +1,4 @@
+import { knownIcon } from '@/components/icon'
 import { redirected, ROOT } from '@/lib/config'
 import { allPaths, loadPage, resolve } from '@/lib/content'
 import { describe, expect, test } from 'bun:test'
@@ -113,17 +114,61 @@ describe.skipIf(!available)('the HTML a crawler reads', () => {
         expect(missing).toEqual([])
     }, 120_000)
 
-    test('marks every tab panel but one as hidden, and names each for its tab', async () => {
+    test('hides every tab panel but one until found, and names each for its tab', async () => {
         const wrong = await each(tabbed, (path, page) => {
             const served = markup(page)
             const lists = served.match(/role="tablist"/g)?.length ?? 0
             const tabs = served.match(/role="tab"/g)?.length ?? 0
-            const panels = served.match(/<div[^>]*role="tabpanel"[^>]*>/g) ?? []
-            const showing = panels.filter(panel => !/\shidden(=""|\s|>)/.test(panel)).length
+            const panels = served.match(/<[a-z-]+\b[^>]*role="tabpanel"[^>]*>/g) ?? []
+            // `hidden="until-found"` and nothing else: a plain `hidden` is out of reach of find-in-page and of a
+            // link to a piece of text, and a class or style on the panel could give a hidden panel a box.
+            const hidden = panels.filter(panel => /\shidden="until-found"/.test(panel)).length
+            const showing = panels.filter(panel => !/\shidden\b/.test(panel)).length
+            const bare = panels.every(panel => !/\s(class|style)=/.test(panel))
             const labelled = panels.every(panel => /aria-labelledby="[^"]+"/.test(panel))
-            return tabs === panels.length && showing === lists && labelled
+            return tabs === panels.length && showing === lists && hidden === panels.length - lists && bare && labelled
                 ? undefined
-                : `${path}: ${lists} tab lists, ${tabs} tabs, ${panels.length} panels, ${showing} showing`
+                : `${path}: ${lists} tab lists, ${tabs} tabs, ${panels.length} panels, ${showing} showing, ${hidden} hidden until found`
+        })
+        expect(wrong).toEqual([])
+    }, 120_000)
+
+    test('writes steps as a numbered list, each titled step a heading with its own address', async () => {
+        const stepped = allPaths().filter(path => /<Steps\b/.test(loadPage(path)?.body ?? ''))
+        expect(stepped.length).toBeGreaterThan(0)
+        const wrong = await each(stepped, (path, page) => {
+            const body = loadPage(path)!.body
+            const lists = body.match(/<Steps\b/g)?.length ?? 0
+            const steps = body.match(/<Step\b/g)?.length ?? 0
+            const titled = body.match(/<Step\b[^>]*\stitle=/g)?.length ?? 0
+            const served = markup(page)
+            const ols = served.match(/<ol\b[^>]*class="steps\b/g)?.length ?? 0
+            const items = served.match(/<li\b[^>]*class="step\b/g)?.length ?? 0
+            const headings = served.match(/<h[2-6]\b(?=[^>]*\sid="[^"]+")[^>]*class="step-title\b/g)?.length ?? 0
+            return ols === lists && items === steps && headings === titled
+                ? undefined
+                : `${path}: ${lists} <Steps> as ${ols} <ol>, ${steps} <Step> as ${items} <li>, ${titled} titles as ${headings} headings`
+        })
+        expect(wrong).toEqual([])
+    }, 120_000)
+
+    test('gives no two elements of a page the same id', async () => {
+        const twice = await each(allPaths(), (path, page) => {
+            const seen = new Set<string>()
+            const again = new Set<string>()
+            for (const [, id] of markup(page).matchAll(/<[a-z][^>]*\sid="([^"]*)"/g))
+                (seen.has(id) ? again : seen).add(id)
+            return again.size ? `${path}: ${[...again].join(', ')}` : undefined
+        })
+        expect(twice).toEqual([])
+    }, 120_000)
+
+    test('breaks no name with a tag, and heads no column with an empty header cell', async () => {
+        const wrong = await each(allPaths(), (path, page) => {
+            const served = markup(page)
+            const breaks = served.match(/<wbr\b/g)?.length ?? 0
+            const empty = served.match(/<th\b[^>]*>\s*<\/th>/g)?.length ?? 0
+            return breaks || empty ? `${path}: ${breaks} <wbr>, ${empty} empty <th>` : undefined
         })
         expect(wrong).toEqual([])
     }, 120_000)
@@ -161,4 +206,29 @@ describe.skipIf(!available)('the HTML a crawler reads', () => {
         })
         expect([...bad].map(([href, why]) => `${href} (${why})`)).toEqual([])
     }, 120_000)
+})
+
+/*
+ * Icons are drawn from a short list (components/icon.tsx), not from all of Lucide, so a name outside it would draw
+ * a plain circle. This reads the sources, so it runs with or without a build.
+ */
+describe('the icons the pages name', () => {
+    const named = new Map<string, string>()
+    const collect = (value: unknown, where: string) => {
+        if (Array.isArray(value)) value.forEach(item => collect(item, where))
+        else if (value && typeof value === 'object')
+            for (const [key, inner] of Object.entries(value))
+                if (key === 'icon' && typeof inner === 'string') named.set(inner, where)
+                else collect(inner, where)
+    }
+    collect(JSON.parse(readFileSync(join(ROOT, 'docs.json'), 'utf8')), 'docs.json')
+    for (const path of allPaths())
+        for (const [, name] of (loadPage(path)?.body ?? '').matchAll(/<[A-Z]\w*\b[^>]*?\sicon="([^"]+)"/g))
+            named.set(name, `${path}.mdx`)
+
+    test('are all drawn', () => {
+        expect(named.size).toBeGreaterThan(0)
+        const unknown = [...named].filter(([name]) => !knownIcon(name)).map(([name, where]) => `${name} (${where})`)
+        expect(unknown).toEqual([])
+    })
 })

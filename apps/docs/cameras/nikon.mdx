@@ -2,14 +2,17 @@
 title: "Control a Nikon camera from your computer"
 seoTitle: "Control a Nikon Z camera from a computer over USB"
 sidebarTitle: "Nikon"
-description: "How to control a Nikon Z camera from a computer with Darkgrade, without NX Tether: the 15 supported Z bodies, how photo mode and movie mode change what you can set, Wi-Fi pairing, and Nikon's own words for each setting."
+description: "Control a Nikon Z camera from a computer without NX Tether: the 15 supported Z bodies, how photo and movie mode change what you can set, and Wi-Fi pairing."
 ---
 
-Darkgrade controls 15 Nikon Z cameras from a computer over USB, from the Z30 and Z50 to the Z8, Z9 and ZR. On a Nikon, what you can set follows the photo/movie switch on the body more than on any other brand, so this page starts there.
+Darkgrade controls 15 Nikon Z cameras from a Mac or Linux computer over USB, from the Z30 and Z50 to the Z8, Z9 and ZR. This is tethered shooting. From code, that is one command (`npx darkgrade camera take-photo`) or a few lines of TypeScript with [Slate](/slate); on a Mac, [Studio](/studio) does it with no code. On a Nikon, what you can set follows the photo/movie switch on the body more than on any other brand, so this page starts there.
 
 ## Before you plug in a Nikon
 
-A Nikon has no USB mode to set. Quit NX Tether if it is open, since only one program can hold a camera over USB. Then connect it with a USB cable that carries data and switch it on.
+A Nikon usually has no USB mode to set. Quit NX Tether if it is open, since only one program can hold a camera over USB. Then connect it with a USB cable that carries data and switch it on.
+
+- **Choose MTP/PTP on a body that has the setting.** Some bodies have a USB item in the network menu: [USB data connection] on the [Z8](https://onlinemanual.nikonimglib.com/z8/en/nwm_usb_%20data_connection_357.html), [USB] on the [Zf](https://onlinemanual.nikonimglib.com/zf/en/nwm_usb_336.html). Nikon's manuals for both say to select [MTP/PTP] when connecting to computers, and that [iPhone] is only for an iPhone running NX MobileAir.
+- **On a Z8, use the USB data connector.** The Z8 has two USB sockets, and its manual says [the computer will not detect a camera](https://onlinemanual.nikonimglib.com/z8/en/computers_connecting_via_usb_89.html) connected via the USB Power Delivery connector.
 
 **Check the photo/movie switch.** A Nikon shows its photo settings in photo mode and its video settings in movie mode:
 

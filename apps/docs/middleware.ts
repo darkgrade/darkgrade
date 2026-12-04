@@ -1,6 +1,9 @@
 import { ORIGIN, SITE } from '@/lib/config-client'
 import { NextResponse, type NextRequest } from 'next/server'
 
+// The one skill's folder name under /.well-known (SLUG in lib/tools.ts, which reads files and cannot be loaded here).
+const SKILL = 'darkgrade'
+
 // Mintlify's addresses that a folder in app/ cannot name: `<page>.md`, `/.well-known/…`, and files beside the pages.
 const ROUTES = new Set(['/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml', '/search.json'])
 const FILE = /\.[a-z0-9]{2,5}$/i
@@ -19,6 +22,10 @@ export const DISCOVERY = [
 ].join(', ')
 
 const MARKDOWN = ['text/markdown', 'text/x-markdown']
+// The first folder of a markdown copy sent as text/markdown (app/md/[...slug]/route.ts); without it, text/plain.
+const TYPED = 'as-markdown'
+// An address copied out of a sentence with the punctuation that followed it: /cli/commands.md. or /llms.txt,
+const TRAILING = /(\.md|\.txt)[.,);]+$/
 const HTML = ['text/html', 'application/xhtml+xml']
 
 /** The media types of an Accept header with their q-values, in the order the client listed them. */
@@ -49,6 +56,11 @@ function asksForHtml(accept: string) {
     return types.some(t => HTML.includes(t)) && !types.some(t => MARKDOWN.includes(t))
 }
 
+/** Where a markdown copy is: the text/markdown one for a client whose Accept names markdown, else the text/plain
+ *  one. ChatGPT's fetcher refuses text/markdown ("400 Unsupported content-type") and never asks for it. */
+const namesMarkdown = (accept: string) => accepted(accept).some(r => MARKDOWN.includes(r.type))
+const copy = (path: string, accept: string) => (namesMarkdown(accept) ? `/md/${TYPED}${path}` : `/md${path}`)
+
 // Programs that fetch one page because a person asked them something get its markdown, unless they ask for HTML.
 // Crawlers that build an index (Googlebot, bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, DuckAssistBot)
 // and training crawlers (GPTBot, ClaudeBot) are not listed: they get the page itself, with its title, canonical,
@@ -59,35 +71,48 @@ const USER_AGENTS =
 function route(req: NextRequest): NextResponse | undefined {
     const url = req.nextUrl.clone()
     const path = url.pathname
+    const accept = req.headers.get('accept') ?? ''
     if (path.startsWith('/.well-known/')) {
-        // Skill files are asked for as SKILL.md and skill.md alike.
-        url.pathname = path.replace('/.well-known/', '/well-known/').replace(/\/SKILL\.md$/, '/skill.md')
-        return NextResponse.rewrite(url)
+        // Skill files are asked for as SKILL.md and skill.md alike. They are sent as text/plain; a client that asks
+        // for markdown by name gets the same text as text/markdown (the skill's copy under /md).
+        const skill = new RegExp(`^/\\.well-known/(agent-skills|skills)/${SKILL}/skill\\.md$`, 'i').test(path)
+        url.pathname =
+            skill && namesMarkdown(accept)
+                ? `/md/${TYPED}/skill`
+                : path.replace('/.well-known/', '/well-known/').replace(/\/SKILL\.md$/, '/skill.md')
+        const res = NextResponse.rewrite(url)
+        if (skill) res.headers.set('Vary', 'Accept')
+        return res
     }
     if (TARGETS.some(p => path.startsWith(p))) return new NextResponse('Not found', { status: 404 })
-    // One address per page: /docs/Slate/Getting_Started goes to /docs/slate/getting_started, as on Mintlify. Behind
-    // darkgrade.com's proxy this app sees its own deployment's name, and a permanent redirect must never send anyone
-    // there, so the Location is on the site's own address whatever host asked. (Next refuses a Location without a
-    // host from middleware.) A local server keeps its own address, which Next then sends as a bare path.
-    if (/[A-Z]/.test(path) && (!FILE.test(path) || path.endsWith('.md'))) {
-        const to = `${url.basePath}${path.toLowerCase()}${url.search}`
+    // The site's own address for a permanent redirect. Behind darkgrade.com's proxy this app sees its own
+    // deployment's name, and a permanent redirect must never send anyone there, so the Location is on the site's
+    // address whatever host asked. (Next refuses a Location without a host from middleware.) A local server keeps
+    // its own address, which Next then sends as a bare path.
+    const permanent = (to: string) => {
         const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-        return NextResponse.redirect(local ? new URL(to, url) : new URL(to, SITE), 308)
+        const full = `${url.basePath}${to}${url.search}`
+        return NextResponse.redirect(local ? new URL(full, url) : new URL(full, SITE), 308)
     }
+    // /cli/commands.md. goes to /cli/commands.md: a fetcher that kept a sentence's full stop still arrives.
+    if (TRAILING.test(path)) return permanent(path.replace(TRAILING, '$1').toLowerCase())
+    // One address per page: /docs/Slate/Getting_Started goes to /docs/slate/getting_started, as on Mintlify.
+    if (/[A-Z]/.test(path) && (!FILE.test(path) || path.endsWith('.md'))) return permanent(path.toLowerCase())
     const product = path.match(PRODUCT_FULL)
     if (product) {
         url.pathname = `/llms-full/${product[1]}`
         return NextResponse.rewrite(url)
     }
     const internal = ['/api/', '/og'].some(p => path.startsWith(p))
-    const page = path !== '/' && !FILE.test(path) && !internal && path !== '/mcp' && !ROUTES.has(path)
+    // /mcp is the docs' MCP server and /mcp/server-card its card: neither is a page with a markdown copy.
+    const mcp = path === '/mcp' || path.startsWith('/mcp/')
+    const page = path !== '/' && !FILE.test(path) && !internal && !mcp && !ROUTES.has(path)
     if (page) {
-        const accept = req.headers.get('accept') ?? ''
         const agent = USER_AGENTS.test(req.headers.get('user-agent') ?? '')
         if (prefersMarkdown(accept) || (agent && !asksForHtml(accept))) {
             // The page's own address answered in markdown: it names the page as its canonical; only the .md address
             // is marked noindex (next.config.ts).
-            url.pathname = `/md${path}`
+            url.pathname = copy(path, accept)
             const res = NextResponse.rewrite(url)
             // Never stored by a shared cache under the page's address: a browser or Googlebot must never get it there.
             res.headers.set('Vary', 'Accept, User-Agent')
@@ -96,16 +121,21 @@ function route(req: NextRequest): NextResponse | undefined {
             res.headers.set('Link', `<${ORIGIN}${path}>; rel="canonical", ${DISCOVERY}`)
             return res
         }
-        // The same address answers HTML or markdown by Accept and User-Agent: caches must keep them apart. (Next sets
-        // its own Vary on pages, so this is added here rather than in next.config.ts.)
+        // The same address answers HTML or markdown by Accept and User-Agent, and a cache should keep them apart.
+        // Next's own server does not send this on a page: its page handler sets Vary itself (the router headers) and
+        // replaces what middleware and next.config.ts set (next/dist/build/templates/app-page.js). It is kept for a
+        // host that merges the two; what keeps a shared cache from mixing them up is the proxy's own rule.
         const res = NextResponse.next()
         res.headers.set('Vary', 'Accept, User-Agent')
         return res
     }
     if (ROUTES.has(path) || path.startsWith('/api/')) return
     if (path.endsWith('.md')) {
-        url.pathname = `/md${path.slice(0, -3)}`
-        return NextResponse.rewrite(url)
+        // One address, two media types: text/plain unless markdown is asked for by name.
+        url.pathname = copy(path.slice(0, -3), accept)
+        const res = NextResponse.rewrite(url)
+        res.headers.set('Vary', 'Accept')
+        return res
     }
     if (FILE.test(path)) {
         url.pathname = `/files${path}`

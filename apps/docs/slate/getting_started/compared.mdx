@@ -1,12 +1,12 @@
 ---
 title: "Slate compared with gphoto2 and the camera makers' SDKs"
-seoTitle: "Slate vs gphoto2, Sony Camera Remote SDK and Canon EDSDK"
+seoTitle: "Slate vs gphoto2, Sony Camera Remote SDK, Canon EDSDK"
 sidebarTitle: "How Slate compares"
-description: "How Darkgrade Slate differs from gphoto2 and libgphoto2, Sony's Camera Remote SDK, Canon's EDSDK and CCAPI, and Nikon's SDK: language, what you install, operating systems, brands, USB and Wi-Fi, and when to choose each."
+description: "Darkgrade Slate beside gphoto2, Sony's Camera Remote SDK, Canon's EDSDK and CCAPI, Nikon's SDKs, tethr, node-gphoto2 and digiCamControl: when to choose each."
 eyebrow: "For developers"
 ---
 
-Slate, gphoto2 and the camera makers' own SDKs all let a program control a camera from a computer. They differ in language, in what you install, in which cameras they reach and in how a setting is named. This page sets them side by side and says when each of the others is the better choice.
+Slate, gphoto2 and the camera makers' own SDKs all let a program control a camera from a computer. They differ in language, in what you install, in which cameras they reach and in how a setting is named. This page sets them side by side and says when each of the others is the better choice. It also covers [other JavaScript options](#other-javascript-options) such as tethr and node-gphoto2, and maps [gphoto2 commands to their Darkgrade equivalents](#gphoto2-commands-and-their-darkgrade-equivalents).
 
 What this page says about the other products was checked against each maker's own pages on 3 December 2026, and every row links to its source. They change: follow the link for the current state.
 
@@ -51,6 +51,61 @@ Choose CCAPI when the camera is on a network, not a cable, and when your program
 ### Nikon's SDKs
 
 Choose Nikon's SDK when you build only for Nikon cameras and want the maker's own modules, or when your camera is a Nikon DSLR: Nikon lists SDKs for bodies such as the D850 that are not on Slate's list of Z cameras. Choose Slate when you want one API across brands, or TypeScript.
+
+## Other JavaScript options
+
+Three JavaScript projects also control a camera, and digiCamControl does the job on Windows. What this section says about them was checked against each project's README, repository and npm page on 4 December 2026.
+
+| | What it is | What you install | Cameras and maturity, in its own words |
+| --- | --- | --- | --- |
+| **[tethr](https://github.com/baku89/tethr)** | “A JavaScript/TypeScript library designed to control USB-connected digital cameras directly from browsers”, built on the WebUSB API. | `npm install tethr`. Nothing else: the browser supplies USB. | Vendor-specific support for the Canon EOS R5, Panasonic S5, DC-G9M2 and DC-S9, Sigma fp and fp L and Ricoh Theta S, and a webcam fallback. Other cameras get the standard PTP properties only. “The project is in the early stages of development and lacks complete documentation.” |
+| **[node-gphoto2](https://github.com/lwille/node-gphoto2)** (`gphoto2` on npm) | “A Node.js wrapper for libgphoto2.” | libgphoto2 2.5, pkg-config and the clang compiler, then `npm install gphoto2`. | The cameras gphoto2 supports. Its README lists Node.js 10, 12 and 13. Version 0.3.2 was published in April 2020. |
+| **[@tsed/gphoto2-driver](https://github.com/tsedio/ts-gphoto2-driver)** | “A Node.js wrapper for libgphoto2 written in TypeScript.” | libgphoto2 2.5, then `npm install @tsed/gphoto2-driver`. | The cameras gphoto2 supports. Its README asks for Node.js 12 and says the package “isn't compatible with Node.js 13 and higher version”. Version 3.2.0 was published in April 2022. |
+| **[digiCamControl](https://github.com/dukus/digiCamControl)** | A camera remote control application written in C#, with a library, `CameraControl.Devices`, described as a “Library to control Canon,Sony,Nikon DSLR cameras”. | A Windows installer (`.msi`) from its releases, or the library, which targets .NET Framework 4.6. | Canon, Sony and Nikon, by the library's description. Not a JavaScript project. |
+
+Slate needs no libgphoto2, but it is not free of native code: it reaches USB through the [`usb`](https://github.com/node-usb/node-usb) package, which is a native module.
+
+### tethr
+
+Choose tethr when your code runs in a web page: it talks to the camera over WebUSB, with no library to install on the computer. Choose it when your camera is one of the Panasonic or Sigma bodies it lists, which are not on Slate's list. Choose Slate when your code runs in Node.js, when your camera is a Sony or a Nikon, or when you want the same operations as a command line and MCP tools.
+
+### node-gphoto2 and @tsed/gphoto2-driver
+
+Choose one of these when you need gphoto2's reach, thousands of cameras from many makers, from a Node.js program, and you can install libgphoto2 and run the Node.js versions their READMEs name. node-gphoto2 reads and sets gphoto2's configuration entries, whose names differ by brand. Choose Slate when you want a current Node.js, typed methods with one name per setting, and no libgphoto2 to install.
+
+### digiCamControl
+
+Choose digiCamControl when you build for Windows, in C# or another .NET language. Choose Slate when you build for macOS or Linux, in TypeScript.
+
+## gphoto2 commands and their Darkgrade equivalents
+
+If you know the `gphoto2` command line, this table gives the [`darkgrade` command](/cli/commands) and the [Slate method](/slate/getting_started/camera) that do the same job. The gphoto2 column follows its [manual](http://www.gphoto.org/doc/manual/ref-gphoto2-cli.html) and its [remote control page](http://www.gphoto.org/doc/remote/), read on 4 December 2026. Darkgrade names a setting once for every brand, so one command stands in for a configuration entry whose name changes by camera.
+
+| gphoto2 | `darkgrade` command | Slate method |
+| --- | --- | --- |
+| `--auto-detect` | `darkgrade cameras` | `Camera.discover()` |
+| `--summary` | `darkgrade camera get-info` | `getInfo()` |
+| `--list-config`, `--list-all-config` | `darkgrade camera get-capabilities` | `getCapabilities()` |
+| `--get-config iso` | `darkgrade camera get-iso` | `getIso()` |
+| `--set-config iso=800` | `darkgrade camera set-iso 'ISO 800'` | `setIso('ISO 800')` |
+| `--capture-image` | `darkgrade camera take-photo` | `takePhoto()` |
+| `--capture-image-and-download` | `darkgrade camera take-photo --destination computerOnly` | `takePhoto({ destination: 'computerOnly' })` |
+| `--capture-image-and-download --keep` | `darkgrade camera take-photo --destination computer` | `takePhoto({ destination: 'computer' })` |
+| `--capture-preview` | `darkgrade camera get-live-view-frame` | `getLiveViewFrame()` |
+| `--list-files` | `darkgrade camera list-media` | `listMedia()` |
+| `--get-file` | `darkgrade camera download-media <id>` | `downloadMedia(id)` |
+| `--wait-event=10s` | `darkgrade camera watch --duration 10s` | `on('settingsChanged')`, `on('mediaAdded')` |
+| `--set-config manualfocusdrive=…` | `darkgrade camera nudge-focus near small` | `nudgeFocus('near', 'small')` |
+| Movie record: `--set-config movie=1`, then `movie=0`, on a Nikon | `darkgrade camera start-recording`, then `darkgrade camera stop-recording` | `startRecording()`, `stopRecording()` |
+
+Like `--capture-image`, `take-photo` leaves the photo on the card. gphoto2 removes a downloaded photo from the card unless you pass `--keep`, which is why the two download rows differ. Each command links to its page from the [command reference](/cli/commands).
+
+Four gphoto2 features have no single Darkgrade equivalent:
+
+- **`--capture-movie` to standard output.** gphoto2 streams the live picture to a pipe. `get-live-view-frame` and `getLiveViewFrame()` return one frame per call, so a stream is a loop in your own code.
+- **`--capture-tethered` in one command.** gphoto2 waits for the camera's shutter button and downloads each new photo. `watch` reports that a new photo landed, and downloading it is a second step: [Save each photo to a folder as you shoot](/slate/guides/events#save-each-photo-to-a-folder-as-you-shoot-for-lightroom-auto-import-or-capture-one) shows it in Slate.
+- **`-I` and `-F`, interval and frame count.** `take-photo` takes one photo. Repeat it from a shell loop or your own code.
+- **`--delete-file` and `--delete-all-files`.** Darkgrade has no command or method that deletes a file from the card.
 
 ## What Slate does not do
 

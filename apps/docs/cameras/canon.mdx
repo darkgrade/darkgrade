@@ -2,16 +2,17 @@
 title: "Control a Canon camera from your computer"
 seoTitle: "Control a Canon EOS camera from a computer over USB"
 sidebarTitle: "Canon"
-description: "How to control a Canon EOS camera from a computer with Darkgrade, without EOS Utility or the EDSDK: the 52 supported EOS R, DSLR and Rebel models, what works and what does not yet, Wi-Fi, and Canon's own words for each setting."
+description: "Control a Canon EOS camera from a computer without EOS Utility or the EDSDK: the 52 supported EOS R, DSLR and Rebel models, what works, and Wi-Fi."
 ---
 
-Darkgrade controls 52 Canon EOS cameras from a computer over USB: the EOS R mirrorless bodies, and DSLRs from the EOS 5D Mark II and EOS 50D to the Rebel line. It is the longest list of the three brands. Darkgrade talks to a Canon directly, so it needs neither EOS Utility nor Canon's SDK.
+Darkgrade controls 52 Canon EOS cameras from a Mac or Linux computer over USB: the EOS R mirrorless bodies, and DSLRs from the EOS 5D Mark II and EOS 50D to the Rebel line. It is the longest list of the three brands. This is tethered shooting. From code, that is one command (`npx darkgrade camera take-photo`) or a few lines of TypeScript with [Slate](/slate); on a Mac, [Studio](/studio) does it with no code. Darkgrade talks to a Canon directly, so it needs neither EOS Utility nor Canon's SDK.
 
 ## Before you plug in a Canon
 
-A Canon has no USB mode to set. Two things matter:
+A Canon usually has no USB mode to set. Three things matter:
 
 - **Quit EOS Utility.** Only one program can hold a camera over USB, and Canon's own app takes it when it is open.
+- **Disable Wi-Fi on a body that has the setting.** On some DSLRs the cable does not work while the camera's wireless setting is on. Canon says so for the [EOS 80D](https://asia.canon/en/support/8202787600) and the [EOS 750D (Rebel T6i)](https://asia.canon/en/support/8202595600), where the setting is [Wi-Fi/NFC], and for the [EOS 6D](https://asia.canon/en/support/8201706300) and [EOS 6D Mark II](https://asia.canon/en/support/8203591400), where it is [Wi-Fi]: set it to [Disable], then connect the cable. Canon adds that the setting cannot be changed while a cable is connected, so unplug first.
 - **Put the photo/movie lever at Photo** to take photos, on a body that has one. A camera with the lever at Movie refuses the shutter.
 
 Then connect it with a USB cable that carries data and switch it on. On a Mac, macOS itself may hold the camera: [Could not claim the USB device](/overview/errors#could-not-claim-the-usb-device) has the fix for each product.

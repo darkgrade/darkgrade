@@ -1,7 +1,8 @@
 ---
-title: "Colour and look"
+title: "Colour and look: white balance and picture style"
 seoTitle: "Set white balance and picture style from your computer"
-description: "White balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profiles."
+sidebarTitle: "Colour and look"
+description: "Set white balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profile on a Sony, Canon or Nikon camera."
 ---
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
@@ -56,7 +57,7 @@ const whiteBalance = await camera.getWhiteBalance() // 'Daylight'
 
 </Accordion>
 
-Also called *wb*. Slate reference: [White balance](/slate/reference/settings#white-balance)
+Also called *wb*. Slate reference: [White balance](/slate/reference/settings-color#white-balance)
 
 ## Colour temperature
 
@@ -94,7 +95,7 @@ const colorTemperature = await camera.getColorTemperature() // 5600
 
 - In Studio, “warmer” or “cooler” moves it in steps ([`adjust_color_temperature`](/ai/studio-tools#adjust_color_temperature)).
 
-Also called *color temperature*, *kelvin*. Slate reference: [Colour temperature](/slate/reference/settings#colour-temperature)
+Also called *color temperature*, *kelvin*. Slate reference: [Colour temperature](/slate/reference/settings-color#colour-temperature)
 
 ## Look
 
@@ -124,9 +125,9 @@ const pictureStyle = await camera.getPictureStyle() // 'Portrait'
 ```
 </CodeGroup>
 
-**Values** `Standard` `Portrait` `Neutral` `Vivid` `Landscape` `Monochrome` and more. The [settings reference](/slate/reference/settings#look) lists all 71.
+**Values** `Standard` `Portrait` `Neutral` `Vivid` `Landscape` `Monochrome` and more. The [settings reference](/slate/reference/settings-color#look) lists all 71.
 
-Also called *picture style*, *picture control*, *creative look*, *creative style*, *film simulation*. Slate reference: [Look](/slate/reference/settings#look)
+Also called *picture style*, *picture control*, *creative look*, *creative style*, *film simulation*. Slate reference: [Look](/slate/reference/settings-color#look)
 
 ## Picture profile
 
@@ -164,4 +165,4 @@ const pictureProfile = await camera.getPictureProfile() // 'PP8'
 
 </Accordion>
 
-Also called *gamma*, *log*, *tone mode*, *N-Log*, *HLG*. Slate reference: [Picture profile](/slate/reference/settings#picture-profile)
+Also called *gamma*, *log*, *tone mode*, *N-Log*, *HLG*. Slate reference: [Picture profile](/slate/reference/settings-color#picture-profile)

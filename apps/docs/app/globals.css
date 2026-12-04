@@ -56,7 +56,8 @@
     --g200: #e3e3e0;
     --g300: #cdcdca;
     --g400: #a2a29f;
-    --g500: #737370;
+    /* The lightest ink that is still text: 4.78:1 on the ground (#f4f4f2), 5.13:1 on the surface. */
+    --g500: #6c6c69;
     --g600: #555552;
     --g700: #3d3d3b;
     --g800: #232322;
@@ -261,6 +262,10 @@ body {
     .typeset :where(:is(tbody, tfoot) :is(td, th)) {
         padding: 0.5rem 0.5rem 0.5rem 0;
     }
+    /* A header cell with nothing in it is a plain cell (components/mdx: Th) that takes a header cell's room. */
+    .typeset :where(thead td) {
+        padding: 0 0.5rem 0.5rem 0;
+    }
     .dark .typeset :where(thead th) {
         color: var(--g200);
     }
@@ -274,12 +279,14 @@ body {
     .typeset .typeset-scroll :where(td, th) {
         vertical-align: top;
     }
-    /* A name in a cell is one piece: it moves to the next line whole, and breaks (at its joints, which the cell
-       marks) only when it is wider than the column. */
+    /* A name in a cell is one piece: it moves to the next line whole, and breaks only when it is wider than the
+       column. The break is the browser's, wherever the line ends: nothing is put inside the name to mark a joint,
+       so the HTML carries camera_take_photo as one word. */
     .typeset .typeset-scroll :where(td) :where(code) {
         display: inline-block;
         max-width: 100%;
         line-height: 1.3;
+        overflow-wrap: break-word;
     }
     /* A link's underline does not reach into an inline block, so a linked name draws its own. */
     .typeset .typeset-scroll :where(td a) :where(code) {
@@ -292,7 +299,9 @@ body {
     .dark .typeset .typeset-scroll :where(td a) :where(code) {
         text-decoration-color: rgb(245 205 138 / 0.5);
     }
-    .typeset .typeset-scroll :where(td:first-child) :where(code) {
+    /* Code in the first column stays on one line, unless it is long (the cell says so: a sentence the app prints,
+       a name of several parts), which wraps at its spaces. */
+    .typeset .typeset-scroll :where(td:first-child:not([data-long-name])) :where(code) {
         white-space: nowrap;
     }
     @media (min-width: 640px) {
@@ -301,11 +310,13 @@ body {
         }
     }
     @media (max-width: 639px) {
-        /* On a phone a long identifier breaks at its joints (the cell marks them) rather than pushing the table
-           sideways, and mid-word only when a part alone is wider than the cell. */
+        /* On a phone a long identifier, in code or written plain, breaks rather than pushing the table sideways. */
+        .typeset .typeset-scroll :where(td) {
+            overflow-wrap: anywhere;
+        }
         .typeset .typeset-scroll :where(td) :where(code) {
             white-space: normal;
-            overflow-wrap: break-word;
+            overflow-wrap: anywhere;
         }
         /* A heading of several words wraps too: in spaced capitals it would hold its column wider than its cells. */
         .typeset .typeset-scroll :where(thead th) {
@@ -320,8 +331,12 @@ body {
         .typeset .typeset-scroll :where(td:last-child:nth-child(n + 2)) {
             min-width: 10rem;
         }
-        /* A lone code chip in the first column (a name, a code such as 0x1000) stays whole. */
-        .typeset .typeset-scroll :where(td:first-child) > :where(code:only-child) {
+        /* A long name that opens a cell (the cell says so) gets room for most of itself before it breaks. */
+        .typeset .typeset-scroll :where(td[data-long-name]) {
+            min-width: 9.5rem;
+        }
+        /* A short code chip alone in the first column (a code such as 0x1000) stays whole. */
+        .typeset .typeset-scroll :where(td:first-child:not([data-long-name])) > :where(code:only-child) {
             white-space: nowrap;
         }
     }
@@ -352,7 +367,8 @@ body {
         font-size: 1.1875em;
         letter-spacing: -0.02em;
     }
-    .typeset :where(h4) {
+    /* A step's title is a heading too (components/mdx: Step), set as the step's own line, not as a micro-label. */
+    .typeset :where(h4:not(.step-title)) {
         font-family: var(--font-mono);
         font-size: 0.6875rem;
         line-height: 1rem;
@@ -373,7 +389,7 @@ body {
         font-weight: 400;
         letter-spacing: -0.02em;
     }
-    .typeset :where(h4) + :where(*) {
+    .typeset :where(h4:not(.step-title)) + :where(*) {
         margin-top: 0.75rem;
     }
     .typeset :where(thead th) {
@@ -454,6 +470,21 @@ body {
         white-space: normal;
         overflow-wrap: anywhere;
         min-width: 0;
+    }
+}
+
+/* A tab's panel (components/mdx/tabs.tsx). One not showing is hidden until found: it keeps a box of no height, so
+   find-in-page and a link to its text can open it. Where the browser cannot do that, it is plainly hidden. */
+tab-panel {
+    display: block;
+}
+tab-panel[hidden] {
+    display: none;
+}
+@supports (content-visibility: hidden) {
+    tab-panel[hidden='until-found'] {
+        display: block;
+        content-visibility: hidden;
     }
 }
 

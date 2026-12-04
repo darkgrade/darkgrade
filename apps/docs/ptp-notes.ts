@@ -8,7 +8,8 @@
  * Rules:
  * - `note` and `sequence` state only what Slate's source does (the file is named beside each).
  * - `aliases` holds a name only where that exact identifier was read at the linked line of a public source.
- *   Do not add one from memory.
+ *   Do not add one from memory. Every other libgphoto2 name comes from `ptp-libgphoto2.json` (below), which is
+ *   read from the header itself; `tests/ptp-aliases.test.ts` checks each alias on a page against it.
  */
 
 export interface PtpAlias {
@@ -30,9 +31,61 @@ export interface PtpNote {
 }
 
 /** libgphoto2's ptp.h at the revision Slate's own definitions cite. */
-const ptpH = (line: number) =>
-    `https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L${line}`
-const libgphoto2 = (name: string, line: number): PtpAlias => ({ name, where: 'libgphoto2', href: ptpH(line) })
+export const LIBGPHOTO2_REVISION = '02d92fea8a269eb94330a4eade204ba799433606'
+export const ptpH = (line: number) =>
+    `https://github.com/gphoto/libgphoto2/blob/${LIBGPHOTO2_REVISION}/camlibs/ptp2/ptp.h#L${line}`
+export const libgphoto2 = (name: string, line: number): PtpAlias => ({ name, where: 'libgphoto2', href: ptpH(line) })
+
+/**
+ * The constants of that ptp.h, read from the file itself and kept in `ptp-libgphoto2.json` as
+ * `[name, code, line]`: every `#define PTP_OC_…`, `PTP_RC_…`, `PTP_EC_…` and `PTP_DPC_…` with a hex value.
+ * `bun run generate-docs.ts --libgphoto2 <path to ptp.h>` rewrites it from a checkout at the revision above.
+ * `generate-docs.ts` joins it to Slate's registry by kind, maker and code (`libgphoto2Alias`), names only.
+ */
+export type Libgphoto2Name = [name: string, code: number, line: number]
+export const LIBGPHOTO2_DEFINE = /^#define\s+(PTP_(?:OC|RC|EC|DPC)_\w+)\s+(0x[0-9A-Fa-f]+)\b/
+/** A constant's kind and maker, from its name: `PTP_OC_CANON_EOS_GetEvent` is a Canon EOS operation. */
+const LIBGPHOTO2_KINDS = { OC: 'operation', RC: 'response', EC: 'event', DPC: 'property' } as const
+/** The first word of a maker's constants after the kind; `ptp` is a name with none of libgphoto2's maker words. */
+const LIBGPHOTO2_MAKERS: Record<string, string> = {
+    CANON: 'canon',
+    NIKON: 'nikon',
+    SONY: 'sony',
+    FUJI: 'fujifilm',
+    PANASONIC: 'panasonic',
+    OLYMPUS: 'olympus',
+    LEICA: 'leica',
+    SIGMA: 'sigma',
+}
+const LIBGPHOTO2_OTHERS = new Set(['CASIO', 'EK', 'EXTENSION', 'GP', 'MTP', 'PARROT', 'RICOH', 'ANDROID', 'CHDK'])
+
+/**
+ * The one libgphoto2 constant for a code of one maker and kind, or none: a code libgphoto2 gives two names
+ * (two generations of a maker's cameras) is left without an alias, since nothing says which one a reader means.
+ *
+ * - Canon: Slate's driver speaks the EOS protocol, so only `CANON_EOS_` names count (libgphoto2's plain
+ *   `CANON_` names are the PowerShot protocol's, on overlapping numbers).
+ * - Sony: `SONY_QX_` names belong to the QX lens cameras, which Slate has no definitions for.
+ * - The standard: names with no maker word, and `MTP_` operations (Slate lists the MTP object-property
+ *   operations with the standard ones).
+ */
+export function libgphoto2Alias(names: Libgphoto2Name[], brand: string, kind: string, code: number): PtpAlias | undefined {
+    const found = names.filter(([name, value]) => {
+        if (value !== code) return false
+        const [, kindWord, rest] = /^PTP_(OC|RC|EC|DPC)_(.+)$/.exec(name) ?? []
+        if (!kindWord || LIBGPHOTO2_KINDS[kindWord as keyof typeof LIBGPHOTO2_KINDS] !== kind) return false
+        const word = rest!.split('_')[0]!.toUpperCase()
+        if (brand === 'ptp') return LIBGPHOTO2_MAKERS[word] === undefined && (!LIBGPHOTO2_OTHERS.has(word) || (word === 'MTP' && kind === 'operation'))
+        if (LIBGPHOTO2_MAKERS[word] !== brand) return false
+        if (brand === 'canon') return /^CANON_EOS_/i.test(rest!)
+        if (brand === 'sony') return !/^SONY_QX_/i.test(rest!)
+        return true
+    })
+    const distinct = [...new Set(found.map(([name]) => name))]
+    if (distinct.length !== 1) return undefined
+    const [name, , line] = found[0]!
+    return libgphoto2(name, line)
+}
 
 const ERRORS = '/slate/guides/errors'
 const POLICY = '/slate/guides/timeouts-and-logging#transaction-policy'

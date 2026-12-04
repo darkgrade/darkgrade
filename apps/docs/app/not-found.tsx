@@ -2,7 +2,8 @@ import { hrefOf, navPages } from '@/lib/config'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-export const metadata: Metadata = { title: 'Page Not Found' }
+// The same words as darkgrade.com's own 404, with whose docs these are.
+export const metadata: Metadata = { title: { absolute: 'Page not found · Darkgrade Docs' } }
 
 export default function NotFound() {
     return (

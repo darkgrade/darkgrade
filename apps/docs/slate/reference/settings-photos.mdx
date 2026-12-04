@@ -1,0 +1,413 @@
+---
+title: "Photo settings"
+sidebarTitle: "Photos"
+seoTitle: "Slate camera photo settings: setDriveMode, setPhotoFormat"
+description: "Slate's photo settings with each getter, setter and value: drive mode, photo format and size, aspect ratio, JPEG quality, RAW compression, flash, shutter type."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Photos](/functionality/photos) shows each at work in Studio, MCP, the CLI and Slate.
+
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+
+| Setting | Id | Getter and setter |
+| --- | --- | --- |
+| [Drive mode](#drive-mode) | `driveMode` | [`getDriveMode`](#getdrivemode) [`setDriveMode`](#setdrivemode) |
+| [Photo format](#photo-format) | `photoFormat` | [`getPhotoFormat`](#getphotoformat) [`setPhotoFormat`](#setphotoformat) |
+| [Photo size](#photo-size) | `photoSize` | [`getPhotoSize`](#getphotosize) [`setPhotoSize`](#setphotosize) |
+| [Aspect ratio](#aspect-ratio) | `aspectRatio` | [`getAspectRatio`](#getaspectratio) [`setAspectRatio`](#setaspectratio) |
+| [JPEG quality](#jpeg-quality) | `jpegQuality` | [`getJpegQuality`](#getjpegquality) [`setJpegQuality`](#setjpegquality) |
+| [RAW compression](#raw-compression) | `rawCompression` | [`getRawCompression`](#getrawcompression) [`setRawCompression`](#setrawcompression) |
+| [Flash](#flash) | `flashMode` | [`getFlashMode`](#getflashmode) [`setFlashMode`](#setflashmode) |
+| [Shutter type](#shutter-type) | `shutterType` | [`getShutterType`](#getshuttertype) [`setShutterType`](#setshuttertype) |
+
+## Drive mode
+
+What one press of the shutter does: one photo, a burst, a self-timer, or an exposure bracket.
+
+A drive mode in Slate's one spelling (`'Single'`, `'Continuous high'`, `'Self-timer 10 s'`, ...).
+
+| | |
+| --- | --- |
+| Id | `driveMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.driveMode` |
+| Value type | [`DriveMode`](/slate/reference/types-setting-values#drivemode) |
+| How to use it | [Photos: Drive mode](/functionality/photos#drive-mode) |
+| Search words | *drive*, *release mode*, *burst*, *continuous shooting*, *still capture mode* |
+
+**Values** 191 named values. A camera offers only some of them: `getCapabilities().controls.driveMode.allowedValues` lists which, right now.
+
+<Accordion title="Every named value (191)">
+
+`Single` `Continuous` `Timelapse` `Continuous high` `Continuous high+` `Continuous high live` `Continuous low` `Continuous speed priority` `Continuous mid` `Continuous mid live` `Continuous low live` `Self-timer 5 s` `Self-timer 10 s` `Self-timer 2 s` `Continuous bracket 0.3 EV 2 frames +` `Continuous bracket 0.3 EV 2 frames -` `Continuous bracket 0.3 EV 3 frames` `Continuous bracket 0.3 EV 5 frames` `Continuous bracket 0.3 EV 7 frames` `Continuous bracket 0.3 EV 9 frames` `Continuous bracket 0.5 EV 2 frames +` `Continuous bracket 0.5 EV 2 frames -` `Continuous bracket 0.5 EV 3 frames` `Continuous bracket 0.5 EV 5 frames` `Continuous bracket 0.5 EV 7 frames` `Continuous bracket 0.5 EV 9 frames` `Continuous bracket 0.7 EV 2 frames +` `Continuous bracket 0.7 EV 2 frames -` `Continuous bracket 0.7 EV 3 frames` `Continuous bracket 0.7 EV 5 frames` `Continuous bracket 0.7 EV 7 frames` `Continuous bracket 0.7 EV 9 frames` `Continuous bracket 1.0 EV 2 frames +` `Continuous bracket 1.0 EV 2 frames -` `Continuous bracket 1.0 EV 3 frames` `Continuous bracket 1.0 EV 5 frames` `Continuous bracket 1.0 EV 7 frames` `Continuous bracket 1.0 EV 9 frames` `Continuous bracket 1.3 EV 2 frames +` `Continuous bracket 1.3 EV 2 frames -` `Continuous bracket 1.3 EV 3 frames` `Continuous bracket 1.3 EV 5 frames` `Continuous bracket 1.3 EV 7 frames` `Continuous bracket 1.5 EV 2 frames +` `Continuous bracket 1.5 EV 2 frames -` `Continuous bracket 1.5 EV 3 frames` `Continuous bracket 1.5 EV 5 frames` `Continuous bracket 1.5 EV 7 frames` `Continuous bracket 1.7 EV 2 frames +` `Continuous bracket 1.7 EV 2 frames -` `Continuous bracket 1.7 EV 3 frames` `Continuous bracket 1.7 EV 5 frames` `Continuous bracket 1.7 EV 7 frames` `Continuous bracket 2.0 EV 2 frames +` `Continuous bracket 2.0 EV 2 frames -` `Continuous bracket 2.0 EV 3 frames` `Continuous bracket 2.0 EV 5 frames` `Continuous bracket 2.0 EV 7 frames` `Continuous bracket 2.3 EV 2 frames +` `Continuous bracket 2.3 EV 2 frames -` `Continuous bracket 2.3 EV 3 frames` `Continuous bracket 2.3 EV 5 frames` `Continuous bracket 2.5 EV 2 frames +` `Continuous bracket 2.5 EV 2 frames -` `Continuous bracket 2.5 EV 3 frames` `Continuous bracket 2.5 EV 5 frames` `Continuous bracket 2.7 EV 2 frames +` `Continuous bracket 2.7 EV 2 frames -` `Continuous bracket 2.7 EV 3 frames` `Continuous bracket 2.7 EV 5 frames` `Continuous bracket 3.0 EV 2 frames +` `Continuous bracket 3.0 EV 2 frames -` `Continuous bracket 3.0 EV 3 frames` `Continuous bracket 3.0 EV 5 frames` `Single bracket 0.3 EV 2 frames +` `Single bracket 0.3 EV 2 frames -` `Single bracket 0.3 EV 3 frames` `Single bracket 0.3 EV 5 frames` `Single bracket 0.3 EV 7 frames` `Single bracket 0.3 EV 9 frames` `Single bracket 0.5 EV 2 frames +` `Single bracket 0.5 EV 2 frames -` `Single bracket 0.5 EV 3 frames` `Single bracket 0.5 EV 5 frames` `Single bracket 0.5 EV 7 frames` `Single bracket 0.5 EV 9 frames` `Single bracket 0.7 EV 2 frames +` `Single bracket 0.7 EV 2 frames -` `Single bracket 0.7 EV 3 frames` `Single bracket 0.7 EV 5 frames` `Single bracket 0.7 EV 7 frames` `Single bracket 0.7 EV 9 frames` `Single bracket 1.0 EV 2 frames +` `Single bracket 1.0 EV 2 frames -` `Single bracket 1.0 EV 3 frames` `Single bracket 1.0 EV 5 frames` `Single bracket 1.0 EV 7 frames` `Single bracket 1.0 EV 9 frames` `Single bracket 1.3 EV 2 frames +` `Single bracket 1.3 EV 2 frames -` `Single bracket 1.3 EV 3 frames` `Single bracket 1.3 EV 5 frames` `Single bracket 1.3 EV 7 frames` `Single bracket 1.5 EV 2 frames +` `Single bracket 1.5 EV 2 frames -` `Single bracket 1.5 EV 3 frames` `Single bracket 1.5 EV 5 frames` `Single bracket 1.5 EV 7 frames` `Single bracket 1.7 EV 2 frames +` `Single bracket 1.7 EV 2 frames -` `Single bracket 1.7 EV 3 frames` `Single bracket 1.7 EV 5 frames` `Single bracket 1.7 EV 7 frames` `Single bracket 2.0 EV 2 frames +` `Single bracket 2.0 EV 2 frames -` `Single bracket 2.0 EV 3 frames` `Single bracket 2.0 EV 5 frames` `Single bracket 2.0 EV 7 frames` `Single bracket 2.3 EV 2 frames +` `Single bracket 2.3 EV 2 frames -` `Single bracket 2.3 EV 3 frames` `Single bracket 2.3 EV 5 frames` `Single bracket 2.5 EV 2 frames +` `Single bracket 2.5 EV 2 frames -` `Single bracket 2.5 EV 3 frames` `Single bracket 2.5 EV 5 frames` `Single bracket 2.7 EV 2 frames +` `Single bracket 2.7 EV 2 frames -` `Single bracket 2.7 EV 3 frames` `Single bracket 2.7 EV 5 frames` `Single bracket 3.0 EV 2 frames +` `Single bracket 3.0 EV 2 frames -` `Single bracket 3.0 EV 3 frames` `Single bracket 3.0 EV 5 frames` `White balance bracket low` `White balance bracket high` `DRO bracket low` `DRO bracket high` `LPF bracket` `Remote commander` `Mirror up` `Self-portrait 1 person` `Self-portrait 2 people` `Continuous self-timer 3 frames` `Continuous self-timer 5 frames` `Continuous self-timer 3 frames 5 s` `Continuous self-timer 5 frames 5 s` `Continuous self-timer 3 frames 2 s` `Continuous self-timer 5 frames 2 s` `Spot burst low` `Spot burst mid` `Spot burst high` `Focus bracket` `Single soft` `Self-timer continuous` `Single silent` `Continuous soft` `Continuous silent high` `Continuous soft low` `Single bracket 2.5 EV` `Single bracket 1.5 EV` `Single bracket 1.3 EV` `Single bracket 0.7 EV` `Single bracket 0.5 EV` `Single bracket 0.3 EV` `Single bracket 1.0 EV` `Single bracket 1.7 EV` `Single bracket 2.0 EV` `Single bracket 2.3 EV` `Single bracket 2.7 EV` `Single bracket 3.0 EV` `Continuous bracket 2.5 EV` `Continuous bracket 1.5 EV` `Continuous bracket 1.3 EV` `Continuous bracket 0.7 EV` `Continuous bracket 0.5 EV` `Continuous bracket 0.3 EV` `Continuous bracket 1.0 EV` `Continuous bracket 1.7 EV` `Continuous bracket 2.0 EV` `Continuous bracket 2.3 EV` `Continuous bracket 2.7 EV` `Continuous bracket 3.0 EV` `Self-timer` `Quick setting` `Single bracket 1.5 EV 9 frames` `Single bracket 1.3 EV 9 frames` `Single bracket 1.7 EV 9 frames` `Continuous bracket 1.5 EV 9 frames` `Continuous bracket 1.3 EV 9 frames` `Continuous bracket 1.7 EV 9 frames`
+
+</Accordion>
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`StillCaptureMode`](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013) (`0x5013`) |
+| Canon | `CanonDriveBracket`, [`CanonDriveMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondrivemode-0xd106) (`0xd106`) |
+| Nikon | `NikonDriveBracket` |
+
+</Accordion>
+
+### getDriveMode
+
+`getDriveMode(): Promise<DriveMode>` · MCP `camera_get_drive_mode` · CLI `darkgrade camera get-drive-mode`
+
+### setDriveMode
+
+MCP `camera_set_drive_mode` · CLI `darkgrade camera set-drive-mode`
+
+```typescript
+setDriveMode(value: DriveMode): Promise<DriveMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Photo format
+
+What a photo is saved as: RAW, JPEG, HEIF, or RAW with a JPEG or HEIF beside it.
+
+A photo format, in each vendor codec's own spelling: `'RAW'`, `'RAW+JPEG'`, `'JPEG'` on current Sony bodies; format and quality together (`'RAW+JPEG Fine'`, `'HEIF Standard'`) on Sony bodies with one combined setting; Canon's format with its size (`'RAW'`, `'cRAW+L'`, `'M'`).
+
+| | |
+| --- | --- |
+| Id | `photoFormat`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.photoFormat` |
+| Value type | [`PhotoFormat`](/slate/reference/types-setting-values#photoformat) |
+| How to use it | [Photos: Photo format](/functionality/photos#photo-format) |
+| Search words | *still format*, *stillFormat*, *image format*, *imageFormat*, *file format*, *file type*, *image quality* |
+
+**Values** 440 named values. A camera offers only some of them: `getCapabilities().controls.photoFormat.allowedValues` lists which, right now.
+
+<Accordion title="Every named value (440)">
+
+`M` `S` `RAW` `RAW+JPEG` `JPEG` `JPEG Light` `JPEG Standard` `JPEG Fine` `JPEG Extra Fine` `RAW+JPEG Light` `RAW+JPEG Standard` `RAW+JPEG Fine` `RAW+JPEG Extra Fine` `HEIF Light` `HEIF Standard` `HEIF Fine` `HEIF Extra Fine` `RAW+HEIF Light` `RAW+HEIF Standard` `RAW+HEIF Fine` `RAW+HEIF Extra Fine` `L` `M1` `M2` `S1` `S2` `S3` `HEIF` `RAW+HEIF` `mRAW` `sRAW` `cRAW` `cL` `cM` `cS` `cS1` `cS2` `cS3` `cM1` `cM2` `M+M` `M+S` `M+RAW` `M+L` `M+M1` `M+M2` `M+S1` `M+S2` `M+S3` `M+mRAW` `M+sRAW` `M+cRAW` `M+cL` `M+cM` `M+cS` `M+cS1` `M+cS2` `M+cS3` `M+cM1` `M+cM2` `S+M` `S+S` `S+RAW` `S+L` `S+M1` `S+M2` `S+S1` `S+S2` `S+S3` `S+mRAW` `S+sRAW` `S+cRAW` `S+cL` `S+cM` `S+cS` `S+cS1` `S+cS2` `S+cS3` `S+cM1` `S+cM2` `RAW+M` `RAW+S` `RAW+RAW` `RAW+L` `RAW+M1` `RAW+M2` `RAW+S1` `RAW+S2` `RAW+S3` `RAW+mRAW` `RAW+sRAW` `RAW+cRAW` `RAW+cL` `RAW+cM` `RAW+cS` `RAW+cS1` `RAW+cS2` `RAW+cS3` `RAW+cM1` `RAW+cM2` `L+M` `L+S` `L+RAW` `L+L` `L+M1` `L+M2` `L+S1` `L+S2` `L+S3` `L+mRAW` `L+sRAW` `L+cRAW` `L+cL` `L+cM` `L+cS` `L+cS1` `L+cS2` `L+cS3` `L+cM1` `L+cM2` `M1+M` `M1+S` `M1+RAW` `M1+L` `M1+M1` `M1+M2` `M1+S1` `M1+S2` `M1+S3` `M1+mRAW` `M1+sRAW` `M1+cRAW` `M1+cL` `M1+cM` `M1+cS` `M1+cS1` `M1+cS2` `M1+cS3` `M1+cM1` `M1+cM2` `M2+M` `M2+S` `M2+RAW` `M2+L` `M2+M1` `M2+M2` `M2+S1` `M2+S2` `M2+S3` `M2+mRAW` `M2+sRAW` `M2+cRAW` `M2+cL` `M2+cM` `M2+cS` `M2+cS1` `M2+cS2` `M2+cS3` `M2+cM1` `M2+cM2` `S1+M` `S1+S` `S1+RAW` `S1+L` `S1+M1` `S1+M2` `S1+S1` `S1+S2` `S1+S3` `S1+mRAW` `S1+sRAW` `S1+cRAW` `S1+cL` `S1+cM` `S1+cS` `S1+cS1` `S1+cS2` `S1+cS3` `S1+cM1` `S1+cM2` `S2+M` `S2+S` `S2+RAW` `S2+L` `S2+M1` `S2+M2` `S2+S1` `S2+S2` `S2+S3` `S2+mRAW` `S2+sRAW` `S2+cRAW` `S2+cL` `S2+cM` `S2+cS` `S2+cS1` `S2+cS2` `S2+cS3` `S2+cM1` `S2+cM2` `S3+M` `S3+S` `S3+RAW` `S3+L` `S3+M1` `S3+M2` `S3+S1` `S3+S2` `S3+S3` `S3+mRAW` `S3+sRAW` `S3+cRAW` `S3+cL` `S3+cM` `S3+cS` `S3+cS1` `S3+cS2` `S3+cS3` `S3+cM1` `S3+cM2` `mRAW+M` `mRAW+S` `mRAW+RAW` `mRAW+L` `mRAW+M1` `mRAW+M2` `mRAW+S1` `mRAW+S2` `mRAW+S3` `mRAW+mRAW` `mRAW+sRAW` `mRAW+cRAW` `mRAW+cL` `mRAW+cM` `mRAW+cS` `mRAW+cS1` `mRAW+cS2` `mRAW+cS3` `mRAW+cM1` `mRAW+cM2` `sRAW+M` `sRAW+S` `sRAW+RAW` `sRAW+L` `sRAW+M1` `sRAW+M2` `sRAW+S1` `sRAW+S2` `sRAW+S3` `sRAW+mRAW` `sRAW+sRAW` `sRAW+cRAW` `sRAW+cL` `sRAW+cM` `sRAW+cS` `sRAW+cS1` `sRAW+cS2` `sRAW+cS3` `sRAW+cM1` `sRAW+cM2` `cRAW+M` `cRAW+S` `cRAW+RAW` `cRAW+L` `cRAW+M1` `cRAW+M2` `cRAW+S1` `cRAW+S2` `cRAW+S3` `cRAW+mRAW` `cRAW+sRAW` `cRAW+cRAW` `cRAW+cL` `cRAW+cM` `cRAW+cS` `cRAW+cS1` `cRAW+cS2` `cRAW+cS3` `cRAW+cM1` `cRAW+cM2` `cL+M` `cL+S` `cL+RAW` `cL+L` `cL+M1` `cL+M2` `cL+S1` `cL+S2` `cL+S3` `cL+mRAW` `cL+sRAW` `cL+cRAW` `cL+cL` `cL+cM` `cL+cS` `cL+cS1` `cL+cS2` `cL+cS3` `cL+cM1` `cL+cM2` `cM+M` `cM+S` `cM+RAW` `cM+L` `cM+M1` `cM+M2` `cM+S1` `cM+S2` `cM+S3` `cM+mRAW` `cM+sRAW` `cM+cRAW` `cM+cL` `cM+cM` `cM+cS` `cM+cS1` `cM+cS2` `cM+cS3` `cM+cM1` `cM+cM2` `cS+M` `cS+S` `cS+RAW` `cS+L` `cS+M1` `cS+M2` `cS+S1` `cS+S2` `cS+S3` `cS+mRAW` `cS+sRAW` `cS+cRAW` `cS+cL` `cS+cM` `cS+cS` `cS+cS1` `cS+cS2` `cS+cS3` `cS+cM1` `cS+cM2` `cS1+M` `cS1+S` `cS1+RAW` `cS1+L` `cS1+M1` `cS1+M2` `cS1+S1` `cS1+S2` `cS1+S3` `cS1+mRAW` `cS1+sRAW` `cS1+cRAW` `cS1+cL` `cS1+cM` `cS1+cS` `cS1+cS1` `cS1+cS2` `cS1+cS3` `cS1+cM1` `cS1+cM2` `cS2+M` `cS2+S` `cS2+RAW` `cS2+L` `cS2+M1` `cS2+M2` `cS2+S1` `cS2+S2` `cS2+S3` `cS2+mRAW` `cS2+sRAW` `cS2+cRAW` `cS2+cL` `cS2+cM` `cS2+cS` `cS2+cS1` `cS2+cS2` `cS2+cS3` `cS2+cM1` `cS2+cM2` `cS3+M` `cS3+S` `cS3+RAW` `cS3+L` `cS3+M1` `cS3+M2` `cS3+S1` `cS3+S2` `cS3+S3` `cS3+mRAW` `cS3+sRAW` `cS3+cRAW` `cS3+cL` `cS3+cM` `cS3+cS` `cS3+cS1` `cS3+cS2` `cS3+cS3` `cS3+cM1` `cS3+cM2` `cM1+M` `cM1+S` `cM1+RAW` `cM1+L` `cM1+M1` `cM1+M2` `cM1+S1` `cM1+S2` `cM1+S3` `cM1+mRAW` `cM1+sRAW` `cM1+cRAW` `cM1+cL` `cM1+cM` `cM1+cS` `cM1+cS1` `cM1+cS2` `cM1+cS3` `cM1+cM1` `cM1+cM2` `cM2+M` `cM2+S` `cM2+RAW` `cM2+L` `cM2+M1` `cM2+M2` `cM2+S1` `cM2+S2` `cM2+S3` `cM2+mRAW` `cM2+sRAW` `cM2+cRAW` `cM2+cL` `cM2+cM` `cM2+cS` `cM2+cS1` `cM2+cS2` `cM2+cS3` `cM2+cM1` `cM2+cM2`
+
+</Accordion>
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | [`CanonImageFormat`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformat-0xd120) (`0xd120`), [`CanonImageFormatSd`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonimageformatsd-0xd122) (`0xd122`) |
+| Nikon | `NikonPhotoFileFormat` |
+| Sony | [`StillFileFormat`](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillfileformat-0xd253) (`0xd253`), [`CompressionSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#compressionsetting-0x5004) (`0x5004`) |
+
+</Accordion>
+
+### getPhotoFormat
+
+`getPhotoFormat(): Promise<PhotoFormat>` · MCP `camera_get_photo_format` · CLI `darkgrade camera get-photo-format`
+
+### setPhotoFormat
+
+MCP `camera_set_photo_format` · CLI `darkgrade camera set-photo-format`
+
+```typescript
+setPhotoFormat(value: PhotoFormat): Promise<PhotoFormat>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Photo size
+
+The pixel size of JPEG and HEIF photos.
+
+A photo size: Sony's codec names (`'Large'`, `'Medium'`, `'Small'`), or the pixel dimensions a standard body lists. The standard ImageSize property is a free-form string, which collapses the codec union to `string`; Sony's enumerated size names come from its own codec instead.
+
+| | |
+| --- | --- |
+| Id | `photoSize`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.photoSize` |
+| Value type | [`PhotoSize`](/slate/reference/types-setting-values#photosize) |
+| How to use it | [Photos: Photo size](/functionality/photos#photo-size) |
+| Search words | *image size*, *imageSize*, *jpeg size* |
+
+**Values** Pattern `<number>x<number>`, and 3 named values. A camera offers only some of them: `getCapabilities().controls.photoSize.allowedValues` lists which, right now.
+
+`Large` `Medium` `Small`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`ImageSize`](/slate/ptp-reference/property-definitions#imagesize-0x5003) (`0x5003`) |
+| Canon | `CanonPhotoSize` |
+| Sony | [`SonyImageSize`](/slate/ptp-reference/vendors/sony/sony-property-definitions#sonyimagesize-0xd203) (`0xd203`) |
+
+</Accordion>
+
+### getPhotoSize
+
+`getPhotoSize(): Promise<PhotoSize>` · MCP `camera_get_photo_size` · CLI `darkgrade camera get-photo-size`
+
+### setPhotoSize
+
+MCP `camera_set_photo_size` · CLI `darkgrade camera set-photo-size`
+
+```typescript
+setPhotoSize(value: PhotoSize): Promise<PhotoSize>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Aspect ratio
+
+The shape of the photo, or a crop of the sensor.
+
+| | |
+| --- | --- |
+| Id | `aspectRatio`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.aspectRatio` |
+| Value type | [`AspectRatio`](/slate/reference/types-setting-values#aspectratio) |
+| How to use it | [Photos: Aspect ratio](/functionality/photos#aspect-ratio) |
+| Search words | *aspect ratio*, *image area*, *cropping* |
+| Retired spellings | `3:2 (1.6x crop)` is now `3:2 (APS-C crop)`; `3:2 (DX crop)` is now `3:2 (APS-C crop)` |
+
+**Values** 5 named values. A camera offers only some of them: `getCapabilities().controls.aspectRatio.allowedValues` lists which, right now.
+
+`3:2` `16:9` `4:3` `1:1` `3:2 (APS-C crop)`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | [`CanonMultiAspect`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmultiaspect-0xd194) (`0xd194`) |
+| Nikon | [`NikonCaptureAreaCrop`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikoncaptureareacrop-0xd030) (`0xd030`) |
+| Sony | [`AspectRatio`](/slate/ptp-reference/vendors/sony/sony-property-definitions#aspectratio-0xd211) (`0xd211`) |
+
+</Accordion>
+
+### getAspectRatio
+
+`getAspectRatio(): Promise<AspectRatio>` · MCP `camera_get_aspect_ratio` · CLI `darkgrade camera get-aspect-ratio`
+
+### setAspectRatio
+
+MCP `camera_set_aspect_ratio` · CLI `darkgrade camera set-aspect-ratio`
+
+```typescript
+setAspectRatio(value: AspectRatio): Promise<AspectRatio>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## JPEG quality
+
+How much a JPEG is compressed: finer keeps more detail in a bigger file.
+
+| | |
+| --- | --- |
+| Id | `jpegQuality`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.jpegQuality` |
+| Value type | [`JpegQuality`](/slate/reference/types-setting-values#jpegquality) |
+| How to use it | [Photos: JPEG quality](/functionality/photos#jpeg-quality) |
+| Search words | *jpeg quality*, *jpeg compression* |
+
+**Values** 9 named values. A camera offers only some of them: `getCapabilities().controls.jpegQuality.allowedValues` lists which, right now.
+
+`Normal` `Standard` `Light` `Extra Fine` `Fine` `Basic` `Basic★` `Normal★` `Fine★`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | `CanonJpegQuality` |
+| Nikon | `NikonJpegQuality` |
+| Sony | [`JpegQuality`](/slate/ptp-reference/vendors/sony/sony-property-definitions#jpegquality-0xd252) (`0xd252`) |
+
+</Accordion>
+
+### getJpegQuality
+
+`getJpegQuality(): Promise<JpegQuality>` · MCP `camera_get_jpeg_quality` · CLI `darkgrade camera get-jpeg-quality`
+
+### setJpegQuality
+
+MCP `camera_set_jpeg_quality` · CLI `darkgrade camera set-jpeg-quality`
+
+```typescript
+setJpegQuality(value: JpegQuality): Promise<JpegQuality>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## RAW compression
+
+How RAW files are compressed: lossless, compressed, or high efficiency.
+
+A NEF compression the body names; a raw number it reports without a name is not a value to write.
+
+| | |
+| --- | --- |
+| Id | `rawCompression`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.rawCompression` |
+| Value type | [`RawCompression`](/slate/reference/types-setting-values#rawcompression) |
+| How to use it | [Photos: RAW compression](/functionality/photos#raw-compression) |
+| Search words | *raw compression*, *NEF compression*, *raw file type*, *ARW compression* |
+
+**Values** 4 named values. A camera offers only some of them: `getCapabilities().controls.rawCompression.allowedValues` lists which, right now.
+
+`Compressed` `Lossless` `High efficiency★` `High efficiency`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | `CanonRawCompression` |
+| Nikon | [`NikonRawCompression`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonrawcompression-0xd016) (`0xd016`) |
+| Sony | [`RawFileCompressionType`](/slate/ptp-reference/vendors/sony/sony-property-definitions#rawfilecompressiontype-0xd288) (`0xd288`) |
+
+</Accordion>
+
+### getRawCompression
+
+`getRawCompression(): Promise<RawCompression>` · MCP `camera_get_raw_compression` · CLI `darkgrade camera get-raw-compression`
+
+### setRawCompression
+
+MCP `camera_set_raw_compression` · CLI `darkgrade camera set-raw-compression`
+
+```typescript
+setRawCompression(value: RawCompression): Promise<RawCompression>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Flash
+
+Whether and how the flash fires.
+
+| | |
+| --- | --- |
+| Id | `flashMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.flashMode` |
+| Value type | [`FlashMode`](/slate/reference/types-setting-values#flashmode) |
+| How to use it | [Photos: Flash](/functionality/photos#flash) |
+| Search words | *flash mode*, *flash* |
+
+**Values** 8 named values. A camera offers only some of them: `getCapabilities().controls.flashMode.allowedValues` lists which, right now.
+
+`Auto` `Off` `Fill` `Red-eye auto` `Red-eye fill` `External sync` `Slow sync` `Rear sync`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| PTP | [`FlashMode`](/slate/ptp-reference/property-definitions#flashmode-0x500c) (`0x500c`) |
+
+</Accordion>
+
+### getFlashMode
+
+`getFlashMode(): Promise<FlashMode>` · MCP `camera_get_flash_mode` · CLI `darkgrade camera get-flash-mode`
+
+### setFlashMode
+
+MCP `camera_set_flash_mode` · CLI `darkgrade camera set-flash-mode`
+
+```typescript
+setFlashMode(value: FlashMode): Promise<FlashMode>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Shutter type
+
+Which shutter takes the photo: mechanical, electronic (silent), or electronic first curtain.
+
+Which shutter takes a photo: mechanical, electronic front curtain, fully electronic, or the camera's choice.
+
+| | |
+| --- | --- |
+| Id | `shutterType`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.shutterType` |
+| Value type | `ShutterType` |
+| How to use it | [Photos: Shutter type](/functionality/photos#shutter-type) |
+| Search words | *shutter type*, *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS* |
+
+**Values** 4 named values. A camera offers only some of them: `getCapabilities().controls.shutterType.allowedValues` lists which, right now.
+
+`Auto` `Mechanical` `Electronic` `Electronic front curtain`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | [`CanonShutterType`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonshuttertype-0xd21a) (`0xd21a`) |
+| Nikon | [`NikonShutterType`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonshuttertype-0xd20d) (`0xd20d`) |
+| Sony | [`ShutterType`](/slate/ptp-reference/vendors/sony/sony-property-definitions#shuttertype-0xd0df) (`0xd0df`) |
+
+</Accordion>
+
+### getShutterType
+
+`getShutterType(): Promise<ShutterType>` · MCP `camera_get_shutter_type` · CLI `darkgrade camera get-shutter-type`
+
+### setShutterType
+
+MCP `camera_set_shutter_type` · CLI `darkgrade camera set-shutter-type`
+
+```typescript
+setShutterType(value: ShutterType): Promise<ShutterType>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Other settings
+
+<CardGroup cols={2}>
+<Card title="Exposure settings" icon="sliders-horizontal" href="/slate/reference/settings-exposure">
+How bright the picture is: shutter speed, ISO, aperture and the modes around them.
+</Card>
+<Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
+What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+</Card>
+<Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
+The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+</Card>
+<Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
+How the camera finds and follows a subject: focus mode and area, and subject detection.
+</Card>
+<Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
+The two settings beside the zoom operations: image stabilisation and digital zoom.
+</Card>
+<Card title="Live view settings" icon="sliders-horizontal" href="/slate/reference/settings-live-view">
+The one setting of the live picture: its quality.
+</Card>
+</CardGroup>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

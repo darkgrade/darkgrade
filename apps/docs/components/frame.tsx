@@ -78,7 +78,7 @@ export function AskBar() {
                     className="block h-11 w-full resize-none bg-transparent px-3.5 pt-2.5 pr-12 text-base leading-6 text-gray-900 outline-none placeholder:text-gray-600 sm:h-[60px] sm:pr-20 sm:text-sm sm:leading-5 dark:text-gray-100 dark:placeholder:text-gray-400"
                 />
                 <div className="absolute right-2.5 bottom-2.5 flex items-center gap-2 sm:right-3">
-                    <span className="text-xs text-gray-400 [@media(hover:none)]:hidden dark:text-gray-500">⌘I</span>
+                    <span className="text-xs text-gray-500 [@media(hover:none)]:hidden dark:text-gray-400">⌘I</span>
                     <button
                         type="submit"
                         aria-label="Send"

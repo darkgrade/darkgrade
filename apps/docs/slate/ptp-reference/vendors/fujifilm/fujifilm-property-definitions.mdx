@@ -1,5 +1,5 @@
 ---
-title: "Fujifilm properties"
+title: "Fujifilm PTP device property codes"
 seoTitle: "Fujifilm PTP device property codes"
 sidebarTitle: "Fujifilm"
 description: "The 39 Fujifilm PTP device property codes Slate names (0xd001–0xd321), with datatype, access and values: FujiFilmSimulation 0xd001, FujiDynamicRange 0xd007."
@@ -64,11 +64,15 @@ Shooting film simulation code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FUJI_FilmSimulation`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2864) in libgphoto2
+
 ## FujiDynamicRange (`0xd007`)
 
 Shooting dynamic range percentage.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_DRangeMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2866) in libgphoto2
 
 ## FujiColor (`0xd008`)
 
@@ -76,11 +80,15 @@ Shooting color setting, raw Fujifilm value.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FUJI_ColorMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2867) in libgphoto2
+
 ## FujiColorSpace (`0xd00a`)
 
 Shooting color space code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_ColorSpace`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2868) in libgphoto2
 
 ## FujiWhiteBalanceShiftRed (`0xd00b`)
 
@@ -88,11 +96,15 @@ Signed red white-balance shift.
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FUJI_WhitebalanceTune1`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2869) in libgphoto2
+
 ## FujiWhiteBalanceShiftBlue (`0xd00c`)
 
 Signed blue white-balance shift.
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_WhitebalanceTune2`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2870) in libgphoto2
 
 ## FujiColorTemperature (`0xd017`)
 
@@ -100,11 +112,15 @@ Shooting color temperature.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FUJI_ColorTemperature`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2871) in libgphoto2
+
 ## FujiImageQuality (`0xd018`)
 
 Shooting image-format code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_Quality`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2872) in libgphoto2
 
 ## FujiNoiseReduction (`0xd01c`)
 
@@ -114,17 +130,23 @@ Shooting noise reduction, raw Fujifilm code.
 
 **Same code, other vendors** Sony [GainControlSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#gaincontrolsetting-0xd01c)
 
+**Also known as** [`PTP_DPC_FUJI_NoiseReduction`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2876) in libgphoto2
+
 ## FujiGrainEffect (`0xd023`)
 
 Shooting grain-effect code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FUJI_GrainEffect`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2882) in libgphoto2
+
 ## FujiDynamicRangePriority (`0xd02e`)
 
 Dynamic-range priority code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_WideDynamicRange`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2892) in libgphoto2
 
 ## FujiColorChromeFxBlue (`0xd030`)
 
@@ -134,17 +156,23 @@ Shooting Color Chrome FX Blue code.
 
 **Same code, other vendors** Nikon [NikonCaptureAreaCrop](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikoncaptureareacrop-0xd030)
 
+**Also known as** [`PTP_DPC_FUJI_ColorChromeFXBlue`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2894) in libgphoto2
+
 ## FujiClarity (`0xd032`)
 
 Shooting clarity, raw Fujifilm value.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FUJI_Clarity`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2895) in libgphoto2
+
 ## FujiSmoothSkin (`0xd189`)
 
 Shooting smooth-skin effect code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_SmoothSkinEffect`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2986) in libgphoto2
 
 ## FujiPresetSlot (`0xd18c`)
 
@@ -296,8 +324,12 @@ Shooting highlight tone, raw Fujifilm value.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+**Also known as** [`PTP_DPC_FUJI_HighLightTone`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3040) in libgphoto2
+
 ## FujiShadowTone (`0xd321`)
 
 Shooting shadow tone, raw Fujifilm value.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_ShadowTone`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3041) in libgphoto2

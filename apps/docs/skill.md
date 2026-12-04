@@ -66,7 +66,7 @@ Values are Slate's spellings, the same on every brand: `'1/250'`, `'f/2.8'`, `'I
 
 ## Darkgrade Studio (for creatives)
 
-Studio is a Mac app for Apple silicon. Its page: https://darkgrade.com/studio.
+Studio is a Mac app for Apple silicon. It is in alpha and its download is not public yet: someone who does not have it asks for a build on Discord (https://discord.gg/fbDbdJv9dX). Its page: https://darkgrade.com/studio.
 
 - Plug in a Sony, Canon or Nikon camera over USB and switch it on. Studio connects by itself and shows the live picture. On a Sony, set USB Connection Mode to PC Remote on the camera first.
 - **Return** takes a photo. **F** focuses. Click the picture to focus there. Settings are in the sidebar.
@@ -80,7 +80,7 @@ Pages: [quickstart](https://darkgrade.com/docs/studio), [connect a camera](https
 
 The camera tools are served in one of three ways: Studio (a Mac app, no code), one CLI command, or your own server written with Slate.
 
-**From Studio.** Turn on **Let AI apps control the camera** in Studio's Settings. Studio then serves MCP over HTTP at `http://127.0.0.1:7461/mcp`, to apps on the same Mac, for the camera it has open. Settings shows the address and the command for Claude Code:
+**From Studio.** If the person already has Studio: turn on **Let AI apps control the camera** in Studio's Settings. Studio then serves MCP over HTTP at `http://127.0.0.1:7461/mcp`, to apps on the same Mac, for the camera it has open. Settings shows the address and the command for Claude Code:
 
 ```bash
 claude mcp add --transport http darkgrade-studio http://127.0.0.1:7461/mcp
@@ -94,7 +94,7 @@ Studio serves every `camera_` tool except `camera_discover`, `camera_connect`, `
 claude mcp add darkgrade -- npx -y darkgrade mcp
 ```
 
-In any other app that starts MCP servers as a command, the command is `npx` with the arguments `-y darkgrade mcp`. The server opens the camera the first time a tool needs it, so the tools take no `camera` argument and there is no `camera_connect` or `camera_disconnect`. Photos taken to the computer and downloads are saved in `Pictures/Darkgrade` (`--output <folder>` changes it; `--camera VID:PID` picks one of several cameras). Studio's own tools (`adjust_exposure`, `undo_last_change` and the rest) are not included. `darkgrade mcp` ships in the next release of the CLI; until then it runs from the repository. See [serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp).
+In any other app that starts MCP servers as a command, the command is `npx` with the arguments `-y darkgrade mcp`. The server opens the camera the first time a tool needs it, so the tools take no `camera` argument and there is no `camera_connect` or `camera_disconnect`. Photos taken to the computer and downloads are saved in `Pictures/Darkgrade` (`--output <folder>` changes it; `--camera VID:PID` picks one of several cameras). Studio's own tools (`adjust_exposure`, `undo_last_change` and the rest) are not included. See [serve your camera to an AI app](https://darkgrade.com/docs/cli/mcp).
 
 **From your own process.** `createCameraMcpServer` from `@darkgrade/slate/runtime/mcp` serves the same `camera_` tools for a `CameraRuntime`, for several cameras, over HTTP or with your own rules. Served this way every tool except `camera_discover` also takes `camera`, the identity the host gives the camera. See [serve the tools yourself](https://darkgrade.com/docs/ai/server).
 

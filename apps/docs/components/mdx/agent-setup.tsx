@@ -1,6 +1,6 @@
 'use client'
 
-import { AGENT_PROMPTS, type AgentProduct } from '@/lib/agent-prompts'
+import { AGENT_PROMPTS, pagePrompt, type AgentProduct } from '@/lib/agent-prompts'
 import { MARKS } from '@/lib/marks'
 import { Check, Clipboard, Sparkles } from 'lucide-react'
 import { useState } from 'react'
@@ -24,6 +24,7 @@ export function AgentSetup({ product = 'darkgrade' }: { product?: AgentProduct }
     return (
         <aside
             data-agent-setup={product}
+            aria-label={title}
             className="agent-setup not-typeset relative my-8 overflow-hidden rounded-2xl border border-hair-strong bg-background-light p-6 dark:border-primary-light/30 dark:bg-[rgb(16_16_18/0.82)] dark:shadow-[0_0_60px_-28px_rgb(245_205_138/0.5)]"
         >
             <div className="flex items-start gap-4">
@@ -49,7 +50,7 @@ export function AgentSetup({ product = 'darkgrade' }: { product?: AgentProduct }
                             Set up with Claude
                         </a>
                         <a
-                            href={`https://chatgpt.com/?q=${encoded}`}
+                            href={`https://chatgpt.com/?hints=search&q=${encodeURIComponent(pagePrompt(prompt))}`}
                             target="_blank"
                             rel="noreferrer"
                             className={quiet}

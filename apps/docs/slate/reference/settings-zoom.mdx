@@ -1,0 +1,167 @@
+---
+title: "Zoom and stabilisation settings"
+sidebarTitle: "Zoom and stabilisation"
+seoTitle: "Slate camera zoom settings: digital zoom, stabilisation"
+description: "Slate's zoom and stabilisation settings with each getter, setter and value: image stabilisation (setImageStabilization) and digital zoom (setDigitalZoom)."
+eyebrow: "For developers"
+---
+
+{/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
+
+The two settings beside the zoom operations: image stabilisation and digital zoom. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Zoom and stabilisation](/functionality/zoom) shows each at work in Studio, MCP, the CLI and Slate.
+
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+
+| Setting | Id | Getter and setter |
+| --- | --- | --- |
+| [Image stabilisation](#image-stabilisation) | `imageStabilization` | [`getImageStabilization`](#getimagestabilization) [`setImageStabilization`](#setimagestabilization) |
+| [Digital zoom](#digital-zoom) | `digitalZoom` | [`getDigitalZoom`](#getdigitalzoom) [`setDigitalZoom`](#setdigitalzoom) |
+
+## Image stabilisation
+
+Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it.
+
+Lens and in-body stabilisation together, as each body's menu offers it: Off, On, and a brand's own modes.
+
+| | |
+| --- | --- |
+| Id | `imageStabilization`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.imageStabilization` |
+| Value type | `ImageStabilization` |
+| How to use it | [Zoom and stabilisation: Image stabilisation](/functionality/zoom#image-stabilisation) |
+| Search words | *image stabilisation*, *image stabilization*, *stabilization*, *stabilisation*, *IBIS*, *SteadyShot*, *steady shot*, *vibration reduction*, *VR*, *lens IS* |
+
+**Values** 6 named values. A camera offers only some of them: `getCapabilities().controls.imageStabilization.allowedValues` lists which, right now.
+
+`Off` `On` `Same as photo` `Sports` `Active` `Dynamic Active`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | [`CanonLensIsSetting`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonlensissetting-0xd295) (`0xd295`) |
+| Nikon | [`NikonVibrationReduction`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonvibrationreduction-0xd138) (`0xd138`), [`NikonMovieVibrationReduction`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovievibrationreduction-0xd1f9) (`0xd1f9`) |
+| Sony | [`ImageStabilizationSteadyShot`](/slate/ptp-reference/vendors/sony/sony-property-definitions#imagestabilizationsteadyshot-0xd0d9) (`0xd0d9`), [`MovieImageStabilizationSteadyShot`](/slate/ptp-reference/vendors/sony/sony-property-definitions#movieimagestabilizationsteadyshot-0xd0da) (`0xd0da`) |
+
+</Accordion>
+
+### getImageStabilization
+
+`getImageStabilization(): Promise<ImageStabilization>` · MCP `camera_get_image_stabilization` · CLI `darkgrade camera get-image-stabilization`
+
+### setImageStabilization
+
+MCP `camera_set_image_stabilization` · CLI `darkgrade camera set-image-stabilization`
+
+```typescript
+setImageStabilization(
+    value: ImageStabilization,
+): Promise<ImageStabilization>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Digital zoom
+
+Zooming past the lens inside the camera: Clear Image Zoom, Hi-Res Zoom, digital teleconverters.
+
+How far zoom reaches past the optics: Off is optical only.
+
+| | |
+| --- | --- |
+| Id | `digitalZoom`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.digitalZoom` |
+| Value type | [`DigitalZoom`](/slate/reference/types-setting-values#digitalzoom) |
+| How to use it | [Zoom and stabilisation: Digital zoom](/functionality/zoom#digital-zoom) |
+| Search words | *zoom setting*, *zoomSetting*, *zoom mode*, *zoomMode*, *zoom range*, *Hi-Res Zoom*, *digital teleconverter*, *clear image zoom*, *movie digital zoom* |
+
+**Values** 6 named values. A camera offers only some of them: `getCapabilities().controls.digitalZoom.allowedValues` lists which, right now.
+
+`Hi-Res Zoom` `Off` `Clear Image Zoom` `Digital Zoom` `Digital Zoom 2x` `Digital Zoom 4x`
+
+<Accordion title="How the names are chosen">
+
+Each brand's own property and value, and the name Slate gives it:
+
+| Vendor value | Slate value |
+| --- | --- |
+| `ZoomSetting` Optical Zoom Only | `Off` |
+| `ZoomSetting` Clear Image Zoom | `Clear Image Zoom` |
+| `ZoomSetting` Digital Zoom | `Digital Zoom` |
+| `NikonHiResZoom` OFF | `Off` |
+| `NikonHiResZoom` ON | `Hi-Res Zoom` |
+| `CanonDigitalZoom` x1.0 | `Off` |
+| `CanonDigitalZoom` x2.0 | `Digital Zoom 2x` |
+| `CanonDigitalZoom` x4.0 | `Digital Zoom 4x` |
+
+</Accordion>
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | [`CanonDigitalZoom`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondigitalzoom-0xd243) (`0xd243`) |
+| Nikon | [`NikonHiResZoom`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonhireszoom-0x1d033) (`0x1d033`) |
+| Sony | [`ZoomSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#zoomsetting-0xd25f) (`0xd25f`) |
+
+</Accordion>
+
+### getDigitalZoom
+
+`getDigitalZoom(): Promise<DigitalZoom>` · MCP `camera_get_digital_zoom` · CLI `darkgrade camera get-digital-zoom`
+
+### setDigitalZoom
+
+MCP `camera_set_digital_zoom` · CLI `darkgrade camera set-digital-zoom`
+
+```typescript
+setDigitalZoom(value: DigitalZoom): Promise<DigitalZoom>
+```
+
+Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Other settings
+
+<CardGroup cols={2}>
+<Card title="Exposure settings" icon="sliders-horizontal" href="/slate/reference/settings-exposure">
+How bright the picture is: shutter speed, ISO, aperture and the modes around them.
+</Card>
+<Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
+What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+</Card>
+<Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
+What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+</Card>
+<Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
+The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+</Card>
+<Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
+How the camera finds and follows a subject: focus mode and area, and subject detection.
+</Card>
+<Card title="Live view settings" icon="sliders-horizontal" href="/slate/reference/settings-live-view">
+The one setting of the live picture: its quality.
+</Card>
+</CardGroup>
+
+## Related
+
+<CardGroup cols={2}>
+<Card title="Camera" icon="camera" href="/slate/getting_started/camera">
+The class: constructor, every method, what each returns and throws.
+</Card>
+<Card title="Settings" icon="sliders-horizontal" href="/slate/reference/settings">
+Every setting id with its values, getter, setter and vendor properties.
+</Card>
+<Card title="Types" icon="braces" href="/slate/reference/types">
+Every exported type, field by field.
+</Card>
+<Card title="Errors" icon="triangle-alert" href="/slate/reference/errors">
+Every error class: when it is thrown and what to do.
+</Card>
+<Card title="Entry points" icon="package" href="/slate/reference/entry-points">
+Every import path of the package and what it exports.
+</Card>
+</CardGroup>
+

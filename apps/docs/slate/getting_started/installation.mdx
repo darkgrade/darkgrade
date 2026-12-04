@@ -132,6 +132,8 @@ Only one program can hold a camera's USB connection. Before you connect, close o
     ```bash
     sudo udevadm control --reload-rules
     ```
+
+    On a desktop, the file manager's volume monitor (`gvfs-gphoto2-volume-monitor`) may also hold the camera. Unmount the camera in the file manager, then replug it: see [The cause on Linux](/overview/errors#the-cause-on-linux).
   </Accordion>
 </AccordionGroup>
 

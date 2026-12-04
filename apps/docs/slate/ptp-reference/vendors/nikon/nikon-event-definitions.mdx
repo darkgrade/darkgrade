@@ -1,5 +1,5 @@
 ---
-title: "Nikon events"
+title: "Nikon PTP event codes"
 seoTitle: "Nikon PTP event codes"
 sidebarTitle: "Nikon"
 description: "The 9 Nikon PTP event codes (0x4006–0xc10e), with what each means and carries: DevicePropChanged 0x4006, ObjectAddedInSdram 0xc101 and 7 more."
@@ -40,6 +40,8 @@ A Nikon property changed, including a four-byte vendor property code.
 
 A captured object is available in camera SDRAM.
 
+**Also known as** [`PTP_EC_Nikon_ObjectAddedInSDRAM`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1331) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -50,9 +52,13 @@ A captured object is available in camera SDRAM.
 
 Transfer of this capture from camera SDRAM has completed.
 
+**Also known as** [`PTP_EC_Nikon_CaptureCompleteRecInSdram`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1332) in libgphoto2
+
 ## MovieRecordInterrupted (`0xc105`)
 
 Movie recording was interrupted; preserve the camera reason and destination.
+
+**Also known as** [`PTP_EC_Nikon_MovieRecordInterrupted`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1336) in libgphoto2
 
 **Parameters**
 
@@ -65,6 +71,8 @@ Movie recording was interrupted; preserve the camera reason and destination.
 
 Movie recording completed; extended events can include a stop reason.
 
+**Also known as** [`PTP_EC_Nikon_MovieRecordComplete`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1339) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -76,6 +84,8 @@ Movie recording completed; extended events can include a stop reason.
 
 Camera-initiated movie recording started.
 
+**Also known as** [`PTP_EC_Nikon_MovieRecordStarted`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1340) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -85,6 +95,8 @@ Camera-initiated movie recording started.
 ## PictureControlAdjustChanged (`0xc10b`)
 
 A Picture Control adjustment changed.
+
+**Also known as** [`PTP_EC_Nikon_PictureControlAdjustChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1341) in libgphoto2
 
 **Parameters**
 
@@ -97,6 +109,8 @@ A Picture Control adjustment changed.
 
 The camera live-view state changed.
 
+**Also known as** [`PTP_EC_Nikon_LiveViewStateChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1342) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -106,6 +120,8 @@ The camera live-view state changed.
 ## ManualSettingsLensDataChanged (`0xc10e`)
 
 Manually configured lens data changed.
+
+**Also known as** [`PTP_EC_Nikon_ManualSettingsLensDataChanged`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1343) in libgphoto2
 
 **Parameters**
 

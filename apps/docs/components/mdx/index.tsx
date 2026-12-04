@@ -1,6 +1,7 @@
 import { Icon } from '@/components/icon'
 import { IntentLink } from '@/components/intent-link'
 import { BASE_PATH, redirected } from '@/lib/config'
+import { slugger } from '@/lib/content'
 import {
     ArrowUpRight,
     ChevronRight,
@@ -12,9 +13,9 @@ import {
     TriangleAlert,
 } from 'lucide-react'
 import {
+    cache,
     Children,
     cloneElement,
-    Fragment,
     isValidElement,
     type ComponentProps,
     type ReactElement,
@@ -77,32 +78,6 @@ function Table(props: ComponentProps<'table'>) {
     )
 }
 
-/** Where a long name may break: after _ - : (and . / between letters) and before a capital inside camelCase. */
-function breakable(text: string): ReactNode {
-    const parts = text.split(
-        /(?<=[A-Za-z0-9][_\-:])(?=[A-Za-z<[])|(?<=[A-Za-z][./])(?=[A-Za-z])|(?<=[a-z][a-z0-9])(?=[A-Z])/
-    )
-    if (parts.length < 2) return text
-    return parts.flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]))
-}
-
-/** Prose keeps its words; only a word too long for a phone's column (a CamelCase name written plain) gets joints. */
-function breakLong(text: string): ReactNode {
-    if (!/\S{19,}/.test(text)) return text
-    return text.split(/(\S{19,})/).map((part, i) => (i % 2 ? <Fragment key={i}>{breakable(part)}</Fragment> : part))
-}
-
-function breakCode(node: ReactNode): ReactNode {
-    return Children.map(node, child => {
-        if (typeof child === 'string') return breakLong(child)
-        if (!isValidElement(child)) return child
-        const el = child as ReactElement<{ children?: ReactNode }>
-        if (el.type === 'code' && typeof el.props.children === 'string')
-            return cloneElement(el, { children: breakable(el.props.children) })
-        return el.props.children ? cloneElement(el, { children: breakCode(el.props.children) }) : el
-    })
-}
-
 /** A short name in a sentence (`--scope user`, `get-info`) stays on one line: a break after its hyphen reads as two things. */
 function wholeCode(node: ReactNode): ReactNode {
     return Children.map(node, child => {
@@ -126,9 +101,41 @@ function Li({ children, ...props }: ComponentProps<'li'>) {
     return <li {...props}>{wholeCode(children)}</li>
 }
 
-/** A table cell on a phone is narrow: the names in it (camera_get_capabilities, exposureMode) break at their joints. */
+const textOf = (node: ReactNode): string =>
+    typeof node === 'string' || typeof node === 'number'
+        ? String(node)
+        : Array.isArray(node)
+          ? node.map(textOf).join('')
+          : isValidElement(node)
+            ? textOf((node.props as { children?: ReactNode }).children)
+            : ''
+
+/**
+ * A cell that opens with a long name (camera_get_live_view_frame) says so, and a phone gives its column room for
+ * most of the name before it breaks (globals.css). Nothing is put inside the name: it is one word in the HTML.
+ */
 function Td({ children, ...props }: ComponentProps<'td'>) {
-    return <td {...props}>{breakCode(children)}</td>
+    const first = Children.toArray(children).find(child => typeof child !== 'string' || child.trim())
+    const code =
+        isValidElement(first) &&
+        (first.type === 'code' ||
+            Children.toArray((first.props as { children?: ReactNode }).children).some(
+                child => isValidElement(child) && child.type === 'code'
+            ))
+    return (
+        <td {...props} data-long-name={(code && textOf(first).length >= 16) || undefined}>
+            {children}
+        </td>
+    )
+}
+
+/**
+ * A header cell with nothing in it (the corner of a comparison, the head of a two-column list of facts) heads
+ * nothing: it is a plain cell, so a screen reader is not told of a header with no name.
+ */
+function Th({ children, ...props }: ComponentProps<'th'>) {
+    const empty = Children.toArray(children).every(child => typeof child === 'string' && !child.trim())
+    return empty ? <td {...(props as ComponentProps<'td'>)} /> : <th {...props}>{children}</th>
 }
 
 // Callouts in the site's palette: a hairline box with a gold mark for notes and tips; amber and red keep their warnings.
@@ -275,14 +282,39 @@ export function CardGroup({ cols = 2, children }: { cols?: number; children?: Re
     return <div className={`card-group grid gap-x-4 ${COLS[cols] ?? COLS[2]}`}>{children}</div>
 }
 
-export function Steps({ children, titleSize = 'p' }: { children?: ReactNode; titleSize?: string }) {
+/*
+ * Steps are a numbered list in the HTML (<ol>, a <li> each), and a step's title is a heading with an address of its
+ * own, so "step 3" can be linked to and a reader of the HTML sees the outline the markdown export has. The address
+ * is the slug of the heading that export writes ("3. Add Darkgrade to your AI app" is #3-add-darkgrade-to-your-ai-app);
+ * a second step of the same number and title on a page gets -2, as headings do. One count a page: React keeps it
+ * for the length of one render on the server.
+ */
+const stepSlug = cache(() => slugger())
+
+const STEP_HEADINGS = ['h2', 'h3', 'h4', 'h5', 'h6'] as const
+type StepHeading = (typeof STEP_HEADINGS)[number]
+
+/**
+ * `titleSize` names the heading a step's title is (h2 to h6). Left out, it is h4, the level the markdown export
+ * gives a step under a section (h2) or a part of one (h3). The title looks the same at every level.
+ */
+export function Steps({ children, titleSize }: { children?: ReactNode; titleSize?: string }) {
     const steps = Children.toArray(children).filter(isValidElement) as ReactElement<StepProps>[]
+    const heading = STEP_HEADINGS.find(h => h === titleSize) ?? 'h4'
+    const slug = stepSlug()
     return (
-        <div data-title-size={titleSize} className="steps mt-5 mb-8 ml-3.5">
-            {steps.map((step, i) =>
-                cloneElement(step, { stepNumber: step.props.stepNumber ?? i + 1, last: i === steps.length - 1 })
-            )}
-        </div>
+        <ol className="steps mt-5 mb-8 ml-3.5 list-none pl-0">
+            {steps.map((step, i) => {
+                const stepNumber = step.props.stepNumber ?? i + 1
+                const { title } = step.props
+                return cloneElement(step, {
+                    stepNumber,
+                    last: i === steps.length - 1,
+                    heading,
+                    id: step.props.id ?? (title ? slug(`${stepNumber}. ${title}`) : undefined),
+                })
+            })}
+        </ol>
     )
 }
 
@@ -291,21 +323,30 @@ interface StepProps {
     icon?: string
     stepNumber?: number
     last?: boolean
+    id?: string
+    heading?: StepHeading
     children?: ReactNode
 }
 
-export function Step({ title, icon, stepNumber, last, children }: StepProps) {
+export function Step({ title, icon, stepNumber, last, id, heading: Heading = 'h4', children }: StepProps) {
     return (
-        <div className="step relative flex items-start pb-5">
+        <li className="step relative mt-0 flex items-start pb-5 pl-0">
             {!last && <div className="step-line absolute top-9 bottom-0 w-px bg-gray-200/70 dark:bg-white/10" />}
             <div className="step-number absolute -ml-3.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-gray-50 text-xs font-semibold text-gray-900 dark:bg-white/10 dark:text-gray-50">
                 {icon ? <Icon icon={icon} size={14} /> : <span className="step-index">{stepNumber}</span>}
             </div>
             <div className="w-full overflow-hidden pr-px pl-8">
-                {title && <p className="mt-0.5 font-semibold text-gray-900 dark:text-gray-200">{title}</p>}
+                {title && (
+                    <Heading
+                        id={id}
+                        className="step-title mt-0.5 text-[1em] leading-[inherit] font-semibold tracking-normal text-gray-900 dark:text-gray-200"
+                    >
+                        {title}
+                    </Heading>
+                )}
                 <div className="mdx-body mt-2">{children}</div>
             </div>
-        </div>
+        </li>
     )
 }
 
@@ -399,12 +440,12 @@ function Field(props: FieldProps) {
                     </span>
                 )}
                 {props.required && (
-                    <span className="rounded-md bg-red-100/50 px-2 py-0.5 text-xs font-medium text-red-600 dark:bg-red-400/10 dark:text-red-300">
+                    <span className="rounded-md bg-red-100/50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-400/10 dark:text-red-300">
                         required
                     </span>
                 )}
                 {props.deprecated && (
-                    <span className="rounded-md bg-amber-100/50 px-2 py-0.5 text-xs font-medium text-amber-600 dark:bg-amber-400/10 dark:text-amber-300">
+                    <span className="rounded-md bg-amber-100/50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-400/10 dark:text-amber-300">
                         deprecated
                     </span>
                 )}
@@ -493,6 +534,7 @@ export const mdxComponents = {
     img: Img,
     table: Table,
     td: Td,
+    th: Th,
     p: P,
     li: Li,
     pre: CodeBlock,

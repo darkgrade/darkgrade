@@ -1,8 +1,8 @@
 ---
 title: "Slate quickstart"
-seoTitle: "Slate quickstart: control a camera from TypeScript"
+seoTitle: "Slate quickstart: take a photo from TypeScript"
 sidebarTitle: "Quickstart"
-description: "Slate (@darkgrade/slate) is a TypeScript library that controls Sony, Canon and Nikon cameras. Take your first photo in a few minutes, then tour settings, focus, live view, video, card files, events and errors."
+description: "Take your first photo from TypeScript with Slate (@darkgrade/slate) in minutes, then tour settings, focus, live view, video, card files, events and errors."
 eyebrow: "For developers"
 ---
 
@@ -12,6 +12,8 @@ Slate (`@darkgrade/slate`) is a TypeScript library that controls Sony, Canon and
   Darkgrade works with 97 Sony, Canon and Nikon cameras. Find yours.
 </Card>
 
+<span id="build-it-with-an-ai-agent" />
+
 <AgentSetup product="slate" />
 
 ## Your first photo
@@ -20,7 +22,7 @@ Slate (`@darkgrade/slate`) is a TypeScript library that controls Sony, Canon and
   <Step title="Install Slate and plug in the camera">
     [Install Slate](/slate/getting_started/installation) in a Node.js 22.18+ project. Slate is not on npm yet, so you build it from the repository, which takes a few minutes.
 
-    Connect the camera with a USB data cable, switch it on and [set it up for computer control](/slate/getting_started/installation#prepare-the-camera) (**PC Remote** on Sony). Close other apps that use the camera.
+    <span id="before-you-connect" />Connect the camera with a USB data cable, switch it on and [set it up for computer control](/slate/getting_started/installation#prepare-the-camera) (**PC Remote** on Sony). Close other apps that use the camera.
   </Step>
   <Step title="Write the script">
     Save this as `first-photo.mts`:
@@ -65,6 +67,8 @@ Slate (`@darkgrade/slate`) is a TypeScript library that controls Sony, Canon and
 </Steps>
 
 If `connect()` still fails, run `npx darkgrade doctor`: it checks your computer and the camera and says what to fix. [Prepare your computer](/slate/getting_started/installation#prepare-your-computer) covers macOS and Linux in full.
+
+<span id="photos" />
 
 Without `destination`, [`takePhoto()`](/slate/getting_started/camera#takephoto) saves the photo on the card only and resolves to its name, size and media id. [Take a photo](/functionality/photos#take-a-photo) has every option.
 
@@ -143,6 +147,8 @@ fs.writeFileSync(clip.name, await camera.downloadMedia(clip.mediaId))
 
 [Video](/functionality/video) · [Record takes on several cameras](/slate/guides/video-takes) · [`startRecording`](/slate/getting_started/camera#startrecording)
 
+<span id="files-on-the-card" />
+
 ### Copy files off the card
 
 A download is a copy: Slate never deletes or changes a file on the card.
@@ -191,6 +197,8 @@ try {
 ```
 
 [Errors and recovery](/slate/guides/errors) · [Errors reference](/slate/reference/errors)
+
+<span id="choosing-a-camera" />
 
 ## Connect another way
 

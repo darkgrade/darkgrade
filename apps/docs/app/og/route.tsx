@@ -1,6 +1,6 @@
 import { config, SITE } from '@/lib/config'
 import { loadPage } from '@/lib/content'
-import { sectionOf } from '@/lib/jsonld'
+import { cardText, sectionOf } from '@/lib/jsonld'
 import { backdropDataURI, CARD_SIZE, darkgradeMark, OgCard } from '@kevinschaich/components/og'
 import { ImageResponse } from 'next/og'
 
@@ -30,6 +30,9 @@ export async function GET(req: Request) {
     // The card names what the page's title and trail name: its product (Studio, MCP, CLI, Slate), not a sidebar
     // group that every product has ("Guides", "Reference").
     const division = page ? sectionOf(page.path) : undefined
+    // The title, and as much of the description as fits under it: what does not fit is cut between words, not
+    // left to push the logo and the address off the card.
+    const words = page ? cardText(page) : { main: config.name }
     const [fonts, background] = await Promise.all([
         Promise.all([
             face('Public Sans', 400, 'body'),
@@ -43,8 +46,8 @@ export async function GET(req: Request) {
     return new ImageResponse(
         <OgCard
             logo={{ mark: darkgradeMark.dark, name: config.name }}
-            main={page?.title ?? config.name}
-            sub={page?.description}
+            main={words.main}
+            sub={words.sub}
             address={`${new URL(SITE).host}/docs${division ? ` · ${division}` : ''}`}
             background={background}
         />,

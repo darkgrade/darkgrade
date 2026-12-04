@@ -2,7 +2,7 @@
 title: "Camera not found and other errors"
 seoTitle: "Fix \"Could not claim the USB device\" and camera not found"
 sidebarTitle: "Error messages"
-description: "What each camera error means and how to fix it: Could not claim the USB device on a Mac, PTP Device Busy (0x2019), Session already open (0x201E), Sony authentication failed (0xA101) and a camera that is not detected."
+description: "Fix camera connection errors: Could not claim the USB device on a Mac, PTP Device Busy (0x2019), Session already open (0x201E) and a camera that is not found."
 ---
 
 This page lists the messages people meet when a computer controls a camera over USB, with the cause and the fix for each, and what Darkgrade does about it. Find the words you see. The first six are about the connection itself and apply to any software that speaks [PTP](/overview/glossary#ptp), the camera's protocol; the rest are Darkgrade's own messages, by product.
@@ -13,7 +13,17 @@ Most of them come down to one rule: **only one program can hold a camera's USB c
 
 Another program already holds the camera, so yours cannot open it. On a Mac that program is almost always macOS itself.
 
-**The messages.** `Could not claim the USB device` is how gphoto2 words it. With Darkgrade's CLI and Slate the same failure is an access or busy error from the USB library, which names `LIBUSB_ERROR_ACCESS` or `LIBUSB_ERROR_BUSY`. In Studio the camera pill stays at **No camera**.
+**The messages.** `Could not claim the USB device` is how gphoto2 words it. Its whole message on Linux, wrapped here to fit, is:
+
+```text
+An error occurred in the io-library ('Could not claim the USB
+device'): Could not claim interface 0 (Device or resource busy).
+Make sure no other program (gvfs-gphoto2-volume-monitor) or
+kernel module (such as sdc2xx, stv680, spca50x) is using the
+device and you have read/write access to the device.
+```
+
+On a Mac the program it names is `MacOS PTPCamera service`. With Darkgrade's CLI and Slate the same failure is an access or busy error from the USB library, which names `LIBUSB_ERROR_ACCESS` or `LIBUSB_ERROR_BUSY`. In Studio the camera pill stays at **No camera**.
 
 **The cause on a Mac.** macOS starts its own camera service the moment a camera is plugged in: `ptpcamerad` on current versions, `PTPCamera` on older ones, and `mscamerad` for a camera in mass-storage mode. The service claims the camera's USB interface before any other program can. Photos and Image Capture use that service, so either of them opening by itself when you plug in is the same cause. macOS restarts the service whenever it is stopped, so stopping it once is not enough for a program that keeps the camera.
 
@@ -35,7 +45,18 @@ killall -9 ptpcamerad PTPCamera mscamerad 2> /dev/null
 npx darkgrade camera get-info
 ```
 
-**On Linux** the same words can mean your user may not open the camera's USB device at all. A udev rule for the camera maker's USB vendor ID grants it: see [Linux: USB permission](/slate/getting_started/installation#prepare-your-computer).
+### The cause on Linux
+
+gphoto2's message names both Linux causes: another program is using the device, or you lack read/write access to it.
+
+- **The desktop's volume monitor holds the camera.** GNOME and other desktops that use GVfs open a camera when it is plugged in so that it shows in the file manager. The programs are `gvfs-gphoto2-volume-monitor` and `gvfsd-gphoto2`, and for a camera in MTP mode `gvfs-mtp-volume-monitor` and `gvfsd-mtp`. Unmount the camera in the file manager (its eject button), or stop those programs, then unplug the camera and plug it back in. Darkgrade does not stop them for you on Linux: `killMacCameraDaemons()` and the products that call it act on a Mac only.
+- **Your user may not open the camera's USB device.** A udev rule for the camera maker's USB vendor ID grants it: see [Linux: USB permission](/slate/getting_started/installation#prepare-your-computer).
+
+With Darkgrade's CLI and Slate, either case is an access or busy error from the USB library.
+
+### PTP Timeout and PTP I/O Error
+
+`PTP Timeout` and `PTP I/O Error` are gphoto2's words for a camera that did not answer in time and for a USB transfer that failed. They are about the link, not about a setting: check the cable, that the camera is on and awake and in the right USB mode, and that no other program has it. [Sony camera not detected](#sony-camera-not-detected-set-usb-to-pc-remote) and [Canon or Nikon camera not detected](#canon-or-nikon-camera-not-detected) list the causes by brand.
 
 ## PTP Device Busy (0x2019)
 
@@ -63,7 +84,7 @@ A Sony camera answered [`AuthenticationFailed`](/slate/ptp-reference/vendors/son
 
 **The cause.** A Sony does not accept settings or the shutter straight after the session opens. The computer first runs Sony's handshake, [`SDIO_Connect`](/slate/ptp-reference/vendors/sony/sony-operation-definitions#sdio_connect-0x9201) in three phases, and announces the protocol version it speaks. A camera that does not accept that version answers `0xA101`.
 
-**What Darkgrade does.** Slate announces version 3.00, and if the camera refuses, runs the handshake again announcing 2.00, the version older bodies speak. Only when both are refused does `connect()` fail, with a message that names both versions and the camera's code for each.
+**What Darkgrade does.** Slate announces version 3.00, and if the camera refuses, runs the handshake again announcing 2.00, the version older bodies speak. Only when both are refused does `connect()` fail, with a message that names both versions and the camera's code for each: `Sony extended device information refused initiator versions 3.00 (0xa101) and 2.00 (0xa101)`. A refusal in one of the three phases instead starts `Sony authentication phase 1`, `2` or `3`, followed by `returned` and the camera's response.
 
 **The fix.** Unplug the camera, plug it back in and connect again, so the handshake starts clean. If it fails the same way, [tell us](/overview/help#request-a-camera) the model and its firmware version, and include the message.
 
@@ -71,17 +92,19 @@ A Sony camera answered [`AuthenticationFailed`](/slate/ptp-reference/vendors/son
 
 A Sony is plugged in and switched on, but the computer sees a card reader or nothing to control. In the CLI, `darkgrade cameras` and `doctor` show it as **attached, not in PTP mode**, and a camera command answers `No camera found.`
 
-**The cause.** The camera's USB mode is Mass Storage, in which it acts as a disk: a computer can copy files but cannot control it.
+**The cause.** The camera's USB mode is Mass Storage, in which it acts as a disk: a computer can copy files but cannot control it. On some bodies smartphone control is also in the way: Sony's steps set **Ctrl w/ Smartphone** to **Off** first, and Sony says a camera connected to a smartphone cannot be controlled from a computer.
 
-**The fix.** In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), then unplug the camera and plug it back in. Use a USB cable that carries data, not a charge-only one. [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) has every brand, and the [Sony page](/cameras/sony) has the rest of what a Sony needs.
+**The fix.** In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), then unplug the camera and plug it back in. The menu path differs by model, and older bodies use **USB Connection** or **PC Remote Function**: [Where the setting is, by model](/cameras/sony#where-the-setting-is-by-model) quotes Sony's path for each of the 30 models. Use a USB cable that carries data, not a charge-only one. [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) has every brand, and the [Sony page](/cameras/sony) has the rest of what a Sony needs.
 
 ## Canon or Nikon camera not detected
 
-A Canon or a Nikon usually needs no setting before it connects, so a camera that does not appear is nearly always one of three things.
+A Canon or a Nikon usually needs no setting before it connects, so a camera that does not appear is nearly always one of these.
 
 - **The maker's own app has it.** Quit Canon's EOS Utility or Nikon's NX Tether, then replug the camera.
 - **The Mac's camera service has it.** See [Could not claim the USB device](#could-not-claim-the-usb-device).
 - **The cable or the camera.** Use a USB cable that carries data, plug it straight into the computer where you can, and check that the camera is switched on and awake.
+- **A Canon DSLR with Wi-Fi on.** Canon says the [EOS 80D](https://asia.canon/en/support/8202787600) and [EOS 750D](https://asia.canon/en/support/8202595600) cannot connect to a computer while [Wi-Fi/NFC] is set to [Enable], and the same of [Wi-Fi] on the [EOS 6D](https://asia.canon/en/support/8201706300). Set it to [Disable], then connect the cable.
+- **A Nikon set for an iPhone, or on the wrong socket.** On a body with a USB item in the network menu, such as [USB data connection] on the [Z8](https://onlinemanual.nikonimglib.com/z8/en/nwm_usb_%20data_connection_357.html), Nikon says to select [MTP/PTP] for a computer. A Z8 must be plugged in by its [USB data connector](https://onlinemanual.nikonimglib.com/z8/en/computers_connecting_via_usb_89.html), not its USB Power Delivery connector.
 
 The [Canon page](/cameras/canon) and the [Nikon page](/cameras/nikon) have what each brand needs.
 
@@ -107,6 +130,9 @@ A failed `darkgrade` command prints an `error:` line and exits 1. [Errors](/cli/
 | `No camera found.` | No camera is attached and ready. The message lists the USB mode to set for each brand. |
 | `attached, not in PTP mode` | The camera is plugged in but in a file-transfer mode. [Put the camera in the right USB mode](/cli/install#put-the-camera-in-the-right-usb-mode) |
 | `error: No USB devices available` | The camera named with `--camera` is not attached. `darkgrade cameras` lists what is. |
+| `No matching device found in discovered devices` | Cameras are attached, but none is the one that was asked for. |
+| `Multiple USB cameras match; select a unique serialNumber before connecting` | More than one attached camera fits the request, and Slate does not pick one for you. Leave one plugged in, or from Slate select the camera by its `serialNumber`. |
+| `PTP interface not found` | The camera was opened, but it offers no PTP interface in its current USB mode. [Put the camera in the right USB mode](/cli/install#put-the-camera-in-the-right-usb-mode) |
 | `Several cameras are attached. Choose one with --camera VID:PID:` | More than one camera is plugged in. The message gives the exact line for each. [List cameras](/cli/install#list-cameras) |
 | An access or busy error on a Mac | macOS holds the camera. [Could not claim the USB device](#could-not-claim-the-usb-device) |
 | `Unknown command "…". Did you mean "…"?` | A mistyped command. Nothing ran. |

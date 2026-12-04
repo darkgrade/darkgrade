@@ -3,12 +3,18 @@ title: "What is PTP?"
 seoTitle: "What is PTP (Picture Transfer Protocol)? A developer guide"
 sidebarTitle: "What is PTP?"
 eyebrow: "For developers"
-description: "PTP, the Picture Transfer Protocol (ISO 15740), is how a camera talks to a computer over USB or a network. Sessions, operations, properties, events, responses and vendor extensions, explained."
+description: "PTP, the Picture Transfer Protocol (ISO 15740), is how a camera talks to a computer. It is used to copy pictures off any camera and to control it remotely."
 ---
 
-PTP, the Picture Transfer Protocol (ISO 15740), is the protocol a camera speaks to a computer over USB, and over a network as [PTP/IP](/slate/getting_started/ptp-ip). Slate is built on it. You don't need PTP to use [`Camera`](/slate/getting_started/camera). Read this page to understand the [PTP reference](/slate/ptp-reference), read a protocol trace, or [send raw commands](#send-raw-ptp-yourself).
+PTP, the Picture Transfer Protocol (ISO 15740), is the standard protocol a camera uses to talk to a computer over USB, and over a network as [PTP/IP](/slate/getting_started/ptp-ip). It is used to copy pictures off any camera without a driver for each model and, through each camera maker's [extensions](#vendor-extensions), to control the camera remotely. Darkgrade Slate is built on it.
+
+You don't need PTP to use [`Camera`](/slate/getting_started/camera). Read this page to understand the [PTP reference](/slate/ptp-reference), read a protocol trace, or [send raw commands](#send-raw-ptp-yourself).
+
+<span id="history-and-standardization" />
 
 PTP was published in 2000 as PIMA 15740, so that a computer could copy pictures off any camera without a driver for each model, and became ISO 15740 in 2005. Camera makers have since stretched it into full remote control, each with its own [extensions](#vendor-extensions).
+
+<span id="how-ptp-works" />
 
 ## The idea in one minute
 
@@ -47,7 +53,7 @@ Many cameras offer two USB modes. They are different ideas:
 - **Mass storage** hands the memory card to the computer as a disk. The computer reads the file system itself, and there is nothing else on the connection: no settings, no shutter, no live view.
 - **PTP** keeps the card with the camera. The computer asks for a list of [objects](#objectinfo-and-object-handles) and downloads them one by one, and the same connection carries commands, [properties](#properties) and [events](#events). Remote control exists only here.
 
-So a camera set to mass storage can't be controlled. On a Sony, set the USB connection mode to **PC Remote**, not Mass Storage: see [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera).
+So a camera set to mass storage can't be controlled. On a Sony, set the USB connection mode to **PC Remote**, not Mass Storage: see [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) ([menu path by model](/cameras/sony#where-the-setting-is-by-model)).
 
 ## PTP and tethering
 
@@ -262,6 +268,8 @@ try {
 ```
 
 `send` resolves to the response `code` and the decoded `data`. It does not throw on a refusal, so check `code` against `0x2001`. `session.get(property)` and `session.set(property, value)` read and write one property, and `session.on(event, handler)` delivers a raw event. See [Raw protocol access](/slate/guides/protocol) and the helper types [`OperationParams` and `OperationResponse`](/slate/ptp-reference/types/type-helpers).
+
+<span id="further-reading" />
 
 <CardGroup cols={2}>
 <Card title="PTP reference" icon="book-open" href="/slate/ptp-reference">

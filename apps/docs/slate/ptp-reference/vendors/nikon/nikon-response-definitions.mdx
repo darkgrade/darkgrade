@@ -1,5 +1,5 @@
 ---
-title: "Nikon responses"
+title: "Nikon PTP response codes"
 seoTitle: "Nikon PTP response codes (0xa001–0xa201)"
 sidebarTitle: "Nikon"
 description: "The 8 Nikon PTP response codes (0xa001–0xa201) and what each means: HardwareError 0xa001, OutOfFocus 0xa002, ChangeCameraModeFailed 0xa003 and 5 more."
@@ -27,30 +27,46 @@ The 8 response codes Nikon cameras add to the [standard ones](/slate/ptp-referen
 
 The camera reports a hardware error; inspect WarningStatus before recovery.
 
+**Also known as** [`PTP_RC_NIKON_HardwareError`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1162) in libgphoto2
+
 ## OutOfFocus (`0xa002`)
 
 Autofocus completed without acquiring focus.
+
+**Also known as** [`PTP_RC_NIKON_OutOfFocus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1163) in libgphoto2
 
 ## ChangeCameraModeFailed (`0xa003`)
 
 Indicates that the switching between the PC camera mode and the remote mode failed.
 
+**Also known as** [`PTP_RC_NIKON_ChangeCameraModeFailed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1164) in libgphoto2
+
 ## InvalidStatus (`0xa004`)
 
 The operation cannot be performed due to the current camera status or an internal error.
+
+**Also known as** [`PTP_RC_NIKON_InvalidStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1165) in libgphoto2
 
 ## NotLiveView (`0xa00b`)
 
 The camera is not in live view mode.
 
+**Also known as** [`PTP_RC_NIKON_NotLiveView`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1172) in libgphoto2
+
 ## MfDriveStepEnd (`0xa00c`)
 
 Manual focus reached the lens travel limit.
+
+**Also known as** [`PTP_RC_NIKON_MfDriveStepEnd`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1173) in libgphoto2
 
 ## MfDriveStepInsufficiency (`0xa00e`)
 
 The requested manual-focus step was too small.
 
+**Also known as** [`PTP_RC_NIKON_MfDriveStepInsufficiency`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1174) in libgphoto2
+
 ## SilentReleaseBusy (`0xa201`)
 
 Silent still-image capture is still processing; wait before restoring settings.
+
+**Also known as** [`PTP_RC_NIKON_Silent_Release_Busy`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1180) in libgphoto2

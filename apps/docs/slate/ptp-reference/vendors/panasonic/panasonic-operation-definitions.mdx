@@ -1,5 +1,5 @@
 ---
-title: "Panasonic operations"
+title: "Panasonic PTP operation codes"
 seoTitle: "Panasonic PTP operation codes (0x9108–0x9706)"
 sidebarTitle: "Panasonic"
 description: "The 10 Panasonic PTP operation codes Slate names (0x9108–0x9706), with parameters and data phase: PanasonicListProperty 0x9108, PanasonicGetProperty 0x9402."
@@ -33,6 +33,8 @@ Lists the descriptor of a Panasonic property (or all); returned undecoded. Not h
 
 **Same code, other vendors** Canon [CanonGetExtendedDeviceInfo](/slate/ptp-reference/vendors/canon/canon-operation-definitions#canongetextendeddeviceinfo-0x9108)
 
+**Also known as** [`PTP_OC_PANASONIC_ListProperty`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L979) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -47,6 +49,8 @@ Reads a Panasonic property value block; returned undecoded. Not hardware-verifie
 
 **Data direction** camera → computer
 
+**Also known as** [`PTP_OC_PANASONIC_GetProperty`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L985) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -58,6 +62,8 @@ Reads a Panasonic property value block; returned undecoded. Not hardware-verifie
 Writes a Panasonic property value block (code, size, value). Not hardware-verified.
 
 **Data direction** computer → camera
+
+**Also known as** [`PTP_OC_PANASONIC_SetProperty`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L986) in libgphoto2
 
 **Parameters**
 
@@ -71,6 +77,8 @@ Rec Ctrl Release; Not hardware-verified.
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_PANASONIC_InitiateCapture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L987) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -82,6 +90,8 @@ Rec Ctrl Release; Not hardware-verified.
 Selects card or RAM as capture target (data: 0x08000091, size 2, UINT16 mode). Not hardware-verified.
 
 **Data direction** computer → camera
+
+**Also known as** [`PTP_OC_PANASONIC_SetCaptureTarget`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L993) in libgphoto2
 
 **Parameters**
 
@@ -95,6 +105,8 @@ Starts (0x07000011) or stops (0x07000012) movie recording. Not hardware-verified
 
 **Data direction** no data phase
 
+**Also known as** [`PTP_OC_PANASONIC_MovieRecControl`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L994) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -106,6 +118,8 @@ Starts (0x07000011) or stops (0x07000012) movie recording. Not hardware-verified
 Starts (0x0D000010) or stops (0x0D000011) live view. Not hardware-verified.
 
 **Data direction** no data phase
+
+**Also known as** [`PTP_OC_PANASONIC_Liveview`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1000) in libgphoto2
 
 **Parameters**
 
@@ -131,6 +145,8 @@ Sets the current live-view size (data: 0x0D800011, 8, height, width, x, freq). N
 
 **Data direction** computer → camera
 
+**Also known as** [`PTP_OC_PANASONIC_SetLiveViewParameters`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1003) in libgphoto2
+
 **Parameters**
 
 | Parameter | Description |
@@ -142,3 +158,5 @@ Sets the current live-view size (data: 0x0D800011, 8, height, width, x, freq). N
 Gets one live-view frame; returned undecoded. Not hardware-verified.
 
 **Data direction** camera → computer
+
+**Also known as** [`PTP_OC_PANASONIC_LiveviewImage`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1014) in libgphoto2

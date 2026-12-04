@@ -1,5 +1,5 @@
 ---
-title: "Troubleshooting"
+title: "Troubleshooting the camera MCP server"
 seoTitle: "Troubleshooting the camera MCP server"
 sidebarTitle: "Troubleshooting"
 description: "Fix an AI app that can't connect to Darkgrade's camera MCP server (Studio or npx darkgrade mcp), missing tools, and camera tools that fail or refuse a value."
@@ -92,7 +92,7 @@ http://127.0.0.1:7461/mcp
 | Symptom | Cause and fix |
 | --- | --- |
 | The server fails to start, or shows no tools | `npx` needs [Node.js](https://nodejs.org) 22.18 or newer on your `PATH`. Run `npx darkgrade doctor` in a terminal to check Node and the USB driver. In Claude Desktop, give `npx` by its full path, as under [Claude Desktop](#the-tools-dont-appear). |
-| `darkgrade` has no `mcp` command | The command ships in the next release of the CLI. Until then, run it from the repository: [Install Slate](/slate/getting_started/installation) builds it. |
+| `Unknown command "mcp"`: `darkgrade` has no `mcp` command | `npx` ran an older build of the CLI that it had already downloaded. Run `npx -y darkgrade@latest mcp` once in a terminal, or write `darkgrade@latest` in place of `darkgrade` in your app's entry. With a global install, run `npm install -g darkgrade@latest`. |
 | `No camera is attached over USB. Connect one, switch it on and set it for computer control.` | The server found no camera when a tool first needed one. Plug it in, switch it on and set its USB mode ([Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera)), then ask again: the server looks again on the next call. |
 | `No camera … is attached over USB.` | The camera named by `--camera VID:PID` is not attached. `npx darkgrade cameras` lists the ids that are. |
 | `Several cameras are attached: …. Start the server with --camera VID:PID to choose one.` | Add `--camera` with one of the listed ids to the server's arguments in your app, then reconnect. |
