@@ -110,11 +110,18 @@ export async function POST(req: Request) {
     return Response.json(payload, { headers: CORS })
 }
 
+// A GET is someone looking: what this server is and offers, as Mintlify's answers.
 export function GET() {
-    return Response.json(fail(null, -32000, 'Method not allowed. Use POST for MCP requests.'), {
-        status: 405,
-        headers: { ...CORS, allow: 'POST' },
-    })
+    return Response.json(
+        {
+            server: { name: config.name, version: '1.0.0', transport: 'http' },
+            instructions: INSTRUCTIONS,
+            capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
+            tools: TOOLS,
+            resources: [{ uri: SKILL_URI, name: SLUG, description: skillDescription(), mimeType: 'text/markdown' }],
+        },
+        { headers: CORS }
+    )
 }
 
 export function OPTIONS() {

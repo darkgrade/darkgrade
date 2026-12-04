@@ -35,7 +35,7 @@ export function search(query: string, limit = 8): Hit[] {
         return {
             title: doc.heading ? `${doc.page} › ${doc.heading}` : doc.page,
             url: `${ORIGIN}${doc.href}`,
-            path: doc.href.split('#')[0],
+            path: `/${r.id.split('#')[0]}`,
             content: doc.text.slice(0, 600),
         }
     })

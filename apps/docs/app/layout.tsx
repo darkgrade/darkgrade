@@ -22,11 +22,25 @@ const mono = Fragment_Mono({ subsets: ['latin'], weight: '400', variable: '--fon
 export const metadata: Metadata = {
     metadataBase: new URL(ORIGIN),
     applicationName: config.name,
-    icons: { icon: `${BASE_PATH}${config.favicon}` },
+    // Search engines take PNG and ICO (Google lists no SVG), iOS a PNG touch icon; browsers prefer the SVG.
+    icons: {
+        icon: [
+            { url: `${BASE_PATH}${config.favicon}`, type: 'image/svg+xml' },
+            ...[16, 32, 48, 96].map(size => ({
+                url: `${BASE_PATH}/assets/favicons/favicon-${size}x${size}.png`,
+                sizes: `${size}x${size}`,
+                type: 'image/png',
+            })),
+            { url: `${BASE_PATH}/assets/favicons/android-chrome-192x192.png`, sizes: '192x192', type: 'image/png' },
+        ],
+        shortcut: `${BASE_PATH}/assets/favicons/favicon.ico`,
+        apple: { url: `${BASE_PATH}/assets/favicons/apple-touch-icon.png`, sizes: '180x180' },
+    },
     appleWebApp: { title: config.name },
 }
 
 export const viewport: Viewport = {
+    viewportFit: 'cover',
     themeColor: [
         { media: '(prefers-color-scheme: light)', color: '#f8f8f8' },
         { media: '(prefers-color-scheme: dark)', color: '#0a0a0b' },

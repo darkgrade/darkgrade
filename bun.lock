@@ -82,6 +82,7 @@
         "minisearch": "7.2.0",
         "next": "15.5.29",
         "posthog-js": "1.451.2",
+        "re2js": "2.10.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "remark-gfm": "4.0.1",
@@ -96,7 +97,7 @@
       },
       "devDependencies": {
         "@tailwindcss/postcss": "4.3.5",
-        "@types/bun": "latest",
+        "@types/bun": "^1.3.14",
         "@types/hast": "3.0.4",
         "@types/mdast": "4.0.4",
         "@types/mdx": "2.0.13",
@@ -2096,6 +2097,8 @@
     "queue-microtask": ["queue-microtask@1.2.3", "", {}, "sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A=="],
 
     "quick-lru": ["quick-lru@5.1.1", "", {}, "sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA=="],
+
+    "re2js": ["re2js@2.10.0", "", {}, "sha512-/P6FNnLbHjXJMRF1dPoZoVTyHvFcuVhbDpzml9DPMlbeErYlZ18GueAaG9GhYhAm/9AN7i7Y6crmDrLX0DeJ4Q=="],
 
     "react": ["react@19.3.1", "", {}, "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="],
 

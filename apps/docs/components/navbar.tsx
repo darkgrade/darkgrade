@@ -81,6 +81,7 @@ function Pill({ link }: { link: NavbarLink }) {
     return (
         <a
             href={link.href}
+            aria-label={link.label}
             target="_blank"
             rel="noreferrer"
             className="flex h-8 items-center gap-1.5 rounded-xl border border-gray-950/5 bg-white/70 px-2.5 text-sm font-medium whitespace-nowrap text-gray-600 hover:text-gray-900 dark:border-white/5 dark:bg-white/5 dark:text-white/90 dark:hover:text-white"
@@ -96,6 +97,7 @@ function Primary({ primary }: { primary: NonNullable<Props['primary']> }) {
         <a
             id="topbar-cta-button"
             href={primary.href}
+            aria-label={primary.label}
             target="_blank"
             rel="noreferrer"
             className="flex h-8 items-center gap-2 pl-1 text-sm font-medium whitespace-nowrap text-gray-600 hover:text-gray-900 dark:text-white/90 dark:hover:text-white"

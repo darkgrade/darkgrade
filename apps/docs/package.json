@@ -5,8 +5,8 @@
     "private": true,
     "scripts": {
         "generate": "bun run generate-docs.ts",
-        "dev": "next dev --turbopack -p 3333",
-        "build": "next build",
+        "dev": "bun run scripts/dates.ts && next dev --turbopack -p 3333",
+        "build": "bun run scripts/dates.ts && next build",
         "start": "next start -p 3333",
         "typecheck": "tsc --noEmit",
         "test": "bun test tests"
@@ -28,6 +28,7 @@
         "minisearch": "7.2.0",
         "next": "15.5.29",
         "posthog-js": "1.451.2",
+        "re2js": "2.10.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "remark-gfm": "4.0.1",

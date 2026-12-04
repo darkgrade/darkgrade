@@ -4,11 +4,10 @@ import { useUI } from '@/components/state'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 
-export const PANEL_WIDTH_MAX = 'min(720px, 55vw)'
-
 /** Makes room for the assistant on wide screens, and starts each page at its top. */
 export function Frame({ children }: { children: ReactNode }) {
     const { assistantOpen, maximized, panelWidth, setAssistantOpen } = useUI()
+
     const pathname = usePathname()
     // On a phone the assistant covers the page: a link followed from an answer shows the page.
     useEffect(() => {
@@ -39,7 +38,7 @@ export function Frame({ children }: { children: ReactNode }) {
         box.addEventListener('scroll', save, { passive: true })
         return () => box.removeEventListener('scroll', save)
     }, [pathname])
-    const width = assistantOpen ? (maximized ? PANEL_WIDTH_MAX : `${panelWidth}px`) : '0px'
+    const width = assistantOpen ? `${panelWidth}px` : '0px'
     return (
         <div
             data-assistant={assistantOpen ? (maximized ? 'max' : 'open') : undefined}
@@ -78,7 +77,7 @@ export function AskBar() {
                     className="block h-[60px] w-full resize-none bg-transparent px-3.5 pt-2.5 pr-20 text-sm text-gray-900 outline-none placeholder:text-gray-600 dark:text-gray-100 dark:placeholder:text-gray-400"
                 />
                 <div className="absolute right-3 bottom-2.5 flex items-center gap-2">
-                    <span className="text-xs text-gray-400 dark:text-gray-500">⌘I</span>
+                    <span className="text-xs text-gray-400 [@media(hover:none)]:hidden dark:text-gray-500">⌘I</span>
                     <button
                         type="submit"
                         aria-label="Send"

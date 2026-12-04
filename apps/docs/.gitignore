@@ -37,3 +37,4 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # next
 next-env.d.ts
 .vercel/
+.dates.json

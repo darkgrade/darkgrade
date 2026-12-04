@@ -2,8 +2,9 @@ import { RaiseIssue } from '@/components/feedback'
 import { AskBar } from '@/components/frame'
 import { PageActions } from '@/components/page-actions'
 import { TableOfContents } from '@/components/toc'
-import { BASE_PATH, config, hrefOf, navFor, navPages, ORIGIN } from '@/lib/config'
+import { config, hrefOf, navFor, navPages, ORIGIN } from '@/lib/config'
 import { allPaths, headings, loadPage, resolve } from '@/lib/content'
+import { pageGraph, scriptJson } from '@/lib/jsonld'
 import { renderMdx } from '@/lib/mdx'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -29,20 +30,29 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const page = find((await params).slug)
     if (!page) return {}
     const title = `${page.title} - ${config.name}`
-    const og = `${BASE_PATH}/og?path=${encodeURIComponent(page.path)}`
+    const url = `${ORIGIN}${page.href}`
+    const og = `${ORIGIN}/og?path=${encodeURIComponent(page.path)}`
     return {
         title,
         description: page.description,
-        alternates: { canonical: `${ORIGIN}${page.href}`, types: { 'text/markdown': `${ORIGIN}${page.href}.md` } },
+        alternates: {
+            canonical: url,
+            types: { 'text/markdown': `${url}.md`, 'application/xml': `${ORIGIN}/sitemap.xml` },
+        },
         openGraph: {
             title,
             description: page.description,
             siteName: config.name,
-            url: `${ORIGIN}${page.href}`,
+            url,
             type: 'website',
+            images: [{ url: og, width: 1200, height: 630, alt: title }],
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title,
+            description: page.description,
             images: [{ url: og, width: 1200, height: 630 }],
         },
-        twitter: { card: 'summary_large_image', title, description: page.description, images: [og] },
     }
 }
 
@@ -59,6 +69,7 @@ function Neighbour({ path, label }: { path?: string; label: 'Previous' | 'Next' 
     return (
         <Link
             href={page.href}
+            rel={label === 'Next' ? 'next' : 'prev'}
             className={`flex min-w-0 flex-col gap-1 rounded-xl border border-gray-200/70 px-4 py-3 hover:border-gray-500 dark:border-white/10 dark:hover:border-gray-500 ${label === 'Next' ? 'items-end text-right' : ''}`}
         >
             <span className="text-sm text-gray-500 dark:text-gray-400">{label}</span>
@@ -87,22 +98,31 @@ export default async function DocPage({ params }: Params) {
 
     return (
         <div className="flex">
+            {/* For agents reading the HTML: where the same page is as markdown, and the index of every page. */}
+            <script
+                type="text/plain"
+                id="agent-note"
+                dangerouslySetInnerHTML={{
+                    __html: `AI agents: this page is available as Markdown at ${ORIGIN}${page.href}.md, and every page is listed in ${ORIGIN}/llms.txt`,
+                }}
+            />
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(pageGraph(page)) }} />
             <div className="relative min-w-0 flex-1">
-                <div className={`mx-auto ${wide ? 'max-w-none' : 'max-w-[692px]'}`}>
+                <div className={`@container mx-auto ${wide ? 'max-w-none' : 'max-w-[692px]'}`}>
                     <header id="header" className="relative pt-0.5">
                         {nav?.groups.length ? (
                             <div className="eyebrow mb-2.5 text-sm font-semibold text-primary dark:text-primary-light">
                                 {nav.groups.at(-1)}
                             </div>
                         ) : null}
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex flex-col gap-4 @min-[560px]:flex-row @min-[560px]:items-start @min-[560px]:justify-between">
                             <h1
                                 id="page-title"
-                                className="text-[30px] leading-9 font-semibold tracking-[-0.025em] text-gray-900 sm:text-[36px] sm:leading-10 dark:text-gray-200"
+                                className="text-[30px] leading-9 font-semibold tracking-[-0.025em] text-gray-900 @min-[560px]:text-[36px] @min-[560px]:leading-10 dark:text-gray-200"
                             >
                                 {page.title}
                             </h1>
-                            <div className="hidden pt-[3px] sm:block">
+                            <div className="hidden pt-[3px] @min-[560px]:block">
                                 <PageActions
                                     href={hrefOf(page.path)}
                                     name={config.name}
@@ -115,7 +135,7 @@ export default async function DocPage({ params }: Params) {
                                 {page.description}
                             </p>
                         )}
-                        <div className="mt-4 sm:hidden">
+                        <div className="mt-4 @min-[560px]:hidden">
                             <PageActions
                                 href={hrefOf(page.path)}
                                 name={config.name}

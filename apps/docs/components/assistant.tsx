@@ -1,6 +1,5 @@
 'use client'
 
-import { PANEL_WIDTH_MAX } from '@/components/frame'
 import { PANEL_WIDTH, useUI } from '@/components/state'
 import { BASE_PATH, ORIGIN } from '@/lib/config-client'
 import { useChat } from '@ai-sdk/react'
@@ -236,7 +235,7 @@ function Header({ onClear, empty }: { onClear: () => void; empty: boolean }) {
 }
 
 export function Assistant() {
-    const { assistantOpen, maximized, panelWidth, setPanelWidth, takePending, pending } = useUI()
+    const { assistantOpen, panelWidth, setPanelWidth, takePending, pending } = useUI()
     const [dragging, setDragging] = useState(false)
     const pathname = usePathname()
     const where = useRef(pathname)
@@ -317,7 +316,7 @@ export function Assistant() {
             className={`fixed inset-0 z-40 flex flex-col bg-background-light ${dragging ? 'select-none' : 'transition-transform duration-200'} lg:inset-auto lg:top-2 lg:right-2 lg:bottom-2 lg:rounded-2xl lg:border lg:border-gray-950/10 dark:bg-background-dark lg:dark:border-white/10 ${
                 assistantOpen ? 'translate-x-0' : 'pointer-events-none invisible translate-x-[calc(100%+16px)]'
             }`}
-            style={{ ['--panel-w' as string]: maximized ? PANEL_WIDTH_MAX : `${panelWidth}px` }}
+            style={{ ['--panel-w' as string]: `${panelWidth}px` }}
         >
             <style>{`@media (min-width:1024px){#chat-assistant-sheet{width:var(--panel-w)}}`}</style>
             {/* Drag the left edge to resize; arrows nudge it, a double-click puts it back. Beside the page only. */}
@@ -326,6 +325,8 @@ export function Assistant() {
                 aria-orientation="vertical"
                 aria-label="Resize assistant panel"
                 aria-valuenow={panelWidth}
+                aria-valuemin={320}
+                aria-valuemax={900}
                 tabIndex={0}
                 onPointerDown={e => {
                     e.currentTarget.setPointerCapture(e.pointerId)

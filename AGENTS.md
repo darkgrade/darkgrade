@@ -279,6 +279,7 @@ is the single knob for every gold glow.
 | `apps/darkgrade.com/public` | the ten brand files | source of truth |
 | `apps/darkgrade.com/app/press-kit` | draws every social image live | regenerate here, never hand-edit a PNG |
 | `apps/darkgrade.com/scripts/make-lockups.ts` | the wordmark in every ink | `bun run lockups`; writes into all three folders at once |
+| `apps/darkgrade.com/scripts/make-favicons.ts` | favicon.ico, PNG icons 16–512, apple-touch-icon | `bun run favicons`; from `darkgrade_favicon_dark.svg` into `public` and `apps/docs/assets/favicons` (Google reads ICO/PNG, not SVG) |
 | `apps/darkgrade.com/drkgrd.co/public` | copies of the brand files | its card is drawn by `app/opengraph-image.tsx`, not committed |
 | `apps/docs/assets` | copies, plus `ks_*` for kevinschaich.com | `docs.json` carries `fonts` and `colors` of its own |
 | `toolbench`, `voicebench`, `cambench` (separate repos) | `scripts/prerender.ts` | draws a card per route with satori, from the shared component |

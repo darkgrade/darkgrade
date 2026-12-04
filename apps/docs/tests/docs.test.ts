@@ -101,15 +101,13 @@ describe('addresses', () => {
 })
 
 describe('public endpoints stay bounded', () => {
-    test('the filesystem tool refuses patterns that backtrack without bound', async () => {
+    test('the filesystem tool runs any pattern in linear time', async () => {
         const started = Date.now()
-        expect(await call('query_docs_filesystem_darkgrade', { command: 'rg -c "^([^!]|[^!][^!])+!$" /' })).toContain(
-            'pattern too complex'
-        )
-        expect(await call('query_docs_filesystem_darkgrade', { command: 'rg ".*.*.*.*x" /' })).toContain(
-            'pattern too complex'
-        )
-        expect(Date.now() - started).toBeLessThan(200)
+        for (const pattern of ['^(([^!]+))+!$', '^([^!]?[^!]?)+!$', '^([^!]|[^!][^!])+!$', '(a+)+$', '(.*a){20}'])
+            expect(await call('query_docs_filesystem_darkgrade', { command: `rg -c "${pattern}" /` })).not.toContain(
+                'Error'
+            )
+        expect(Date.now() - started).toBeLessThan(500)
         expect(
             await call('query_docs_filesystem_darkgrade', {
                 command: 'rg -c "set[A-Z]\\w+" /slate/getting_started/controls.mdx',

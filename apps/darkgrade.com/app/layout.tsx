@@ -34,12 +34,23 @@ export const metadata: Metadata = {
         'open source',
     ],
     alternates: { canonical: '/' },
+    // Google picks the search-result icon from this page and lists PNG and ICO, not SVG; iOS reads the touch icon.
+    // `bun run favicons` draws the set from darkgrade_favicon_dark.svg.
     icons: {
-        icon: [{ url: '/darkgrade_favicon_dark.svg', type: 'image/svg+xml' }],
+        icon: [
+            { url: '/darkgrade_favicon_dark.svg', type: 'image/svg+xml' },
+            { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+            { url: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+            { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+            { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+        ],
+        shortcut: '/favicon.ico',
+        apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
     },
     openGraph: {
         title: TITLE,
-        siteName: TITLE,
+        // The site's name, which Google reads (with the WebSite data on the home page) to name it in results.
+        siteName: 'Darkgrade',
         description: DESCRIPTION,
         images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: 'Darkgrade' }],
         type: 'website',

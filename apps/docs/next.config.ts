@@ -15,14 +15,32 @@ const firstPage = (entries: unknown[]): string | undefined => {
     }
 }
 const product = docs.navigation.products?.[0]
+// The first folder of every page in the navigation (slate, studio): where pages live, for the headers below.
+const sections = [
+    ...new Set(
+        JSON.stringify(docs.navigation)
+            .match(/"[a-z0-9_-]+\/[^"]*"/gi)
+            ?.map(m => m.slice(1).split('/')[0]) ?? []
+    ),
+]
 const home =
     '/' + (firstPage([...(product?.pages ?? []), ...(product?.groups ?? [])]) ?? '').replace(/(^|\/)index$/, '')
+
+const site = process.env.NEXT_PUBLIC_DOCS_SITE_URL ?? 'https://darkgrade.com'
 
 const nextConfig: NextConfig = {
     basePath: '/docs',
     // Server functions (the MCP server, the assistant, .md pages) read the pages and docs.json at run time.
     outputFileTracingIncludes: {
-        '/**': ['./slate/**/*', './studio/**/*', './*.mdx', './docs.json', './skill.md', './assets/**/*'],
+        '/**': [
+            './slate/**/*',
+            './studio/**/*',
+            './*.mdx',
+            './docs.json',
+            './skill.md',
+            './.dates.json',
+            './assets/**/*',
+        ],
     },
     // Where agents find the machine-readable versions, on every page (Mintlify sends the same Link headers).
     async headers() {
@@ -35,14 +53,33 @@ const nextConfig: NextConfig = {
         ].join(', ')
         return [
             {
-                source: '/:path((?!_next|api|mcp|md|files|og|well-known|\\.well-known)[^.]+)',
-                headers: [{ key: 'Link', value: `${agents}, </docs/:path.md>; rel="alternate"; type="text/markdown"` }],
+                source: `/:path((?:${sections.join('|')})(?:/[^.]*)?)`,
+                headers: [
+                    { key: 'Link', value: `${agents}, </docs/:path.md>; rel="alternate"; type="text/markdown"` },
+                    { key: 'X-Llms-Txt', value: '/docs/llms.txt' },
+                ],
+            },
+            // A page's markdown copy is for agents: kept out of search results, pointing back to the page it copies.
+            {
+                source: '/:path(.+)\\.md',
+                headers: [
+                    { key: 'X-Robots-Tag', value: 'noindex' },
+                    { key: 'Link', value: `<${site}/docs/:path>; rel="canonical"` },
+                    { key: 'X-Llms-Txt', value: '/docs/llms.txt' },
+                    { key: 'Content-Disposition', value: 'inline' },
+                ],
+            },
+            // Discovery files are read from other origins (agents in browsers, registries).
+            {
+                source: '/.well-known/:path*',
+                headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }],
             },
         ]
     },
     async redirects() {
         return [
             { source: '/', destination: home, permanent: true },
+            { source: '/index.md', destination: `${home}.md`, permanent: false },
             // The app lives under /docs; a deployment's bare address (a Vercel preview) goes there too.
             { source: '/', destination: '/docs', basePath: false, permanent: false },
             ...(docs.redirects ?? []).map(r => ({

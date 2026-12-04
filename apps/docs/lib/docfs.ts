@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { RE2JS } from 're2js'
 import { ROOT } from './config'
 import { allPaths } from './content'
 
@@ -97,17 +98,18 @@ function splitPipes(command: string): string[] {
     return out.map(s => s.trim()).filter(Boolean)
 }
 
-// A pattern comes from anyone on the internet, and JavaScript's regular expressions cannot be stopped once they run:
-// refuse the shapes that backtrack without bound (a repeated group holding a repeat or an alternation, and
-// back-references, more than three open-ended repeats), and long patterns. Plain words, classes, anchors and single repeats all still work.
-const NESTED = /\((?:[^()\\]|\\.)*(?:[+*}]|\|)(?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d)/
-function unsafe(source: string) {
+// A pattern comes from anyone on the internet, so it runs on RE2 (re2js), whose matching time grows with the text and
+// never backtracks: no pattern can stall the server. RE2 has no back-references or lookarounds; a pattern that uses them
+// is searched as plain text.
+const RE2_ESCAPE = /[.*+?^${}()|[\]\\]/g
+function compile(source: string, insensitive: boolean): RE2JS {
     if (source.length > 200) throw new Error('rg: pattern too long (200 characters at most)')
-    const repeats = source.replace(/\\./g, '').match(/[*+]|\{\d+,\}/g)?.length ?? 0
-    if (NESTED.test(source) || /\\[1-9]|\\k</.test(source) || repeats > 3)
-        throw new Error(
-            'rg: pattern too complex (no repeated groups that repeat or alternate, no back-references); try -F or a simpler pattern'
-        )
+    const flags = insensitive ? RE2JS.CASE_INSENSITIVE : 0
+    try {
+        return RE2JS.compile(source, flags)
+    } catch {
+        return RE2JS.compile(source.replace(RE2_ESCAPE, '\\$&'), flags)
+    }
 }
 
 const lines = (text: string) => text.replace(/\n$/, '').split('\n')
@@ -200,13 +202,7 @@ function grep(args: string[], stdin: string | null, rg: boolean) {
     }
     if (!patterns.length) throw new Error(`${rg ? 'rg' : 'grep'}: no pattern given`)
     const source = patterns.map(p => (fixed ? p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : p)).join('|')
-    if (!fixed) unsafe(source)
-    let re: RegExp
-    try {
-        re = new RegExp(wordOnly ? `\\b(?:${source})\\b` : source, insensitive ? 'i' : '')
-    } catch {
-        re = new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), insensitive ? 'i' : '')
-    }
+    const re = compile(wordOnly ? `\\b(?:${source})\\b` : source, insensitive)
 
     const targets: [string, string][] = []
     if (!paths.length && stdin !== null) targets.push(['', stdin])

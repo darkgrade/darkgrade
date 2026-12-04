@@ -365,10 +365,30 @@ mark.search-hit {
     color: var(--g200);
 }
 .prose-docs :is(ul, ol) {
+    list-style-position: outside;
     padding-inline-start: 1.25em;
 }
+.prose-docs ul {
+    list-style-type: disc;
+}
+.prose-docs ol {
+    list-style-type: decimal;
+}
+.prose-docs li {
+    padding-inline-start: 0.25em;
+}
+.prose-docs [data-streamdown='table'],
+.prose-docs [data-streamdown='table-wrapper'] table {
+    margin-top: 0;
+}
+#chat-assistant-sheet [data-slot='input-group'] {
+    background: transparent;
+}
 #chat-assistant-textarea::placeholder {
-    color: var(--g500);
+    color: var(--g600);
+}
+.dark #chat-assistant-textarea::placeholder {
+    color: var(--g400);
 }
 .prose-docs [data-streamdown='table-header'] {
     background: transparent;

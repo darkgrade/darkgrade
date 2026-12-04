@@ -21,29 +21,30 @@ interface UI {
 
 export const PANEL_WIDTH = 360
 export const PANEL_MIN = 320
-/** Never wider than leaves the page room to read. */
-export const clampPanel = (width: number) =>
-    Math.round(
-        Math.min(
-            Math.max(width, PANEL_MIN),
-            typeof window === 'undefined' ? 900 : Math.max(PANEL_MIN, Math.min(900, window.innerWidth - 600))
-        )
-    )
+/** The widest the panel may be: the sidebar (272px) and a card of at least 520px always stay beside it. */
+const maxPanel = (viewport: number) => Math.max(PANEL_MIN, Math.min(900, viewport - 272 - 520 - 16))
 
 const Context = createContext<UI | null>(null)
 
 export function UIProvider({ children }: { children: ReactNode }) {
     const [assistantOpen, setOpen] = useState(false)
     const [maximized, setMaximized] = useState(false)
-    const [panelWidth, setWidth] = useState(PANEL_WIDTH)
+    const [chosen, setChosen] = useState(PANEL_WIDTH)
+    const [viewport, setViewport] = useState(1440)
     useEffect(() => {
         const saved = Number(localStorage.getItem('docs-assistant-width'))
-        if (saved) setWidth(clampPanel(saved))
+        if (saved) setChosen(saved)
+        const measure = () => setViewport(window.innerWidth)
+        measure()
+        window.addEventListener('resize', measure)
+        return () => window.removeEventListener('resize', measure)
     }, [])
+    // The width chosen is kept as chosen; what shows is that, within what this window leaves room for.
+    const panelWidth = maximized ? maxPanel(viewport) : Math.min(Math.max(chosen, PANEL_MIN), maxPanel(viewport))
     const setPanelWidth = useCallback((width: number) => {
-        const w = clampPanel(width)
+        const w = Math.round(Math.min(Math.max(width, PANEL_MIN), maxPanel(window.innerWidth)))
         localStorage.setItem('docs-assistant-width', String(w))
-        setWidth(w)
+        setChosen(w)
         setMaximized(false)
     }, [])
     const [pending, setPending] = useState<string | null>(null)
