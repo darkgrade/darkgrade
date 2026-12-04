@@ -33,7 +33,7 @@ On a Mac the program it names is `MacOS PTPCamera service`. With Darkgrade's CLI
 
 | You use | What to do |
 | --- | --- |
-| Studio | Nothing. Studio stops the Mac's camera service for as long as it is open. If Photos or Image Capture opened, quit it and replug the camera. See [macOS takes the camera](/studio/troubleshooting#macos-takes-the-camera). |
+| Studio | Nothing. Studio stops the Mac's camera service for as long as it is open. If Photos or Image Capture opened, quit it and replug the camera. See [Another app has the camera](/studio/troubleshooting#another-app-has-the-camera). |
 | MCP | Served by Studio or by `darkgrade mcp`: nothing, both stop the service while they hold the camera. Served by your own server: do as for Slate. |
 | CLI | Nothing. Every `darkgrade camera` command stops the service while it has the camera open. If the error stays, another program has the camera. See [If a ready camera will not open](/cli/install#if-a-ready-camera-will-not-open). |
 | Slate | Nothing over USB: `connect()` stops the service and keeps it stopped until you disconnect. With a `transport` or `usb` of your own, stop it from your code with `killMacCameraDaemons()`. See [Prepare your computer](/slate/getting_started/installation#prepare-your-computer). |
@@ -103,14 +103,14 @@ The [Canon page](/cameras/canon) and the [Nikon page](/cameras/nikon) have what 
 
 ## Studio notices
 
-Studio says what went wrong in a notice or on the camera pill. A connection notice sits under the pill with its steps and **Try again**, and stays until you dismiss it. [Troubleshooting Studio](/studio/troubleshooting#connection-notices) has the fix for each.
+Studio says what went wrong in a notice or on the camera pill. A connection notice sits under the pill with its steps and **Try again**. A problem stays until you dismiss it. This table lists every notice. [Troubleshooting Studio](/studio/troubleshooting) covers the cases where the notice is not enough.
 
 | You see | It means |
 | --- | --- |
 | **No camera**, with **Plug in a camera** | Studio sees no camera it can control. [Camera not found](/studio/troubleshooting#camera-not-found) |
 | **No camera found** | You asked Studio to connect and it found no camera it can control. |
 | **The camera is in the wrong USB mode** | The camera is attached but offers no remote control in its USB mode. [Sony camera not detected](#sony-camera-not-detected-set-usb-to-pc-remote) |
-| **A Sony is attached as a disk, not as a camera** (or another make) | The camera is in Mass Storage mode, so the Mac sees a disk. |
+| **A Sony is attached as a disk, not as a camera** (or another make) | The camera is in Mass Storage mode, so the Mac sees a disk. [The camera's USB mode](/studio/troubleshooting#the-cameras-usb-mode) |
 | **Another app is using the camera** | Another program holds the camera, or left a session open on it. [Could not claim the USB device](#could-not-claim-the-usb-device) |
 | **The camera isn’t answering** | The camera did not answer in time. It may be asleep. |
 | **The camera refused remote control** | A Sony refused the handshake that turns on remote control. [Sony: authentication failed](#sony-authentication-failed-0xa101) |
@@ -120,12 +120,16 @@ Studio says what went wrong in a notice or on the camera pill. A connection noti
 | **Stop the recording first** | Studio does not switch cameras while the one it controls is recording. |
 | **Couldn’t connect to the camera** | Connecting failed for a reason Studio has no steps for. The notice shows the technical reason in small print. |
 | **The camera was unplugged** | The camera left while Studio held it. Studio reconnects when it is plugged back in. |
-| **Reconnecting…** on the pill, with **Reconnecting to the camera…** | The camera stopped answering and Studio is opening the connection again by itself. [The camera pill says Reconnecting…](/studio/troubleshooting#the-camera-pill-says-reconnecting) |
-| **Camera reconnected** | The camera is answering again. |
+| **Reconnecting…** on the pill, with **Reconnecting to the camera…** | The camera stopped answering and Studio is opening the connection again by itself. [The camera drops out](/studio/troubleshooting#the-camera-drops-out) |
+| **Camera reconnected** | The camera is answering again. The notice goes away by itself. |
 | **Couldn’t reconnect to the camera** | Studio could not bring the camera back. Unplug it and plug it back in. |
 | **The camera didn't respond** | The camera refused or missed a request; the notice gives the reason. [A notice says The camera didn't respond](/studio/troubleshooting#a-notice-says-the-camera-didnt-respond) |
+| **Live view paused** | The camera stopped sending frames. Click **Resume live view**. |
 | **Live view paused while the card is read** | Studio is listing, previewing or downloading files. [Live view is paused](/studio/troubleshooting#live-view-is-paused) |
 | **Recording unconfirmed — use Stop** | The camera did not confirm a start or a stop. [Recording unconfirmed](/studio/troubleshooting#recording-unconfirmed) |
+| **Recording stopped — retry Stop to restore setup** | A take ended but the camera is not back in the mode it was in. Click **Stop recording** once more. |
+| **The camera didn't zoom** | The camera refused a zoom press; the notice gives the reason. |
+| **Studio came forward to set up voice** | The **Voice** shortcut was pressed before voice was set up or the microphone allowed. [Set up voice](/studio/voice#set-up-voice) |
 | **Couldn't take a photo**, **Couldn't start recording** or **Couldn't autofocus** | A key or shortcut pressed a button that is greyed out; the notice gives the reason. [A button is greyed out](/studio/troubleshooting#a-button-is-greyed-out) |
 | **Studio couldn’t read the card.** | A read of the card failed; the reason is under it, with **Retry**. [The card will not read or a download failed](/studio/troubleshooting#the-card-will-not-read-or-a-download-failed) |
 | **Port 7461 is already in use** | Another program has the port Studio serves AI apps on. [The app can't connect](/ai/troubleshooting#the-app-cant-connect) |

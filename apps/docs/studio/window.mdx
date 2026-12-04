@@ -1,17 +1,17 @@
 ---
 title: "The Studio window"
 sidebarTitle: "The Studio window"
-description: "A tour of Darkgrade Studio's one window: the live picture, the camera pill, the toolbar and every section of the sidebar."
+description: "A tour of Darkgrade Studio's one window: the live picture, the camera pill, the toolbar and the sections of the sidebar."
 seoTitle: "Darkgrade Studio: a tour of the window"
 ---
 
-Darkgrade Studio is one window. The camera's live picture fills the right side, with the camera's status above it and the shooting buttons below it. The sidebar on the left holds every setting. This page says what each part is and what every control does.
+Darkgrade Studio is one window. The camera's live picture fills the right side, with the camera's status above it and the shooting buttons below it. The sidebar on the left holds every setting.
 
 ## At a glance
 
 | Part | What it is for |
 | --- | --- |
-| [Camera pill](/studio/connect#the-camera-pill) | At the top of the picture: the camera's name, lens, battery and card space. Click it for details, the cameras to choose from when several are attached, **Show camera display** and **Disconnect**. |
+| [Camera pill](/studio/connect#the-camera-pill) | At the top of the picture: the camera's name, lens, battery and card space. Click it for details and **Disconnect**. |
 | [Live picture](/studio/live-view) | What the camera sees. Click it to focus on that spot. |
 | [Toolbar](#the-toolbar) | At the bottom of the picture: autofocus, take a photo, record, preview quality and voice. |
 | [Sidebar](#the-sidebar) | On the left: **Scopes**, **Exposure**, **Colour**, **Focus**, **Lens**, **Recording** and **Card**. |
@@ -23,101 +23,59 @@ With no camera connected, the picture area says **Plug in a camera** and the sid
 
 These buttons float over the bottom of the picture.
 
-| Button | Keys | Does |
-| --- | --- | --- |
-| **Autofocus** (crosshair) | <kbd>F</kbd> or <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd> | Focuses once, where the camera's focus area is. |
-| **Take photo** (ring) | <kbd>Return</kbd> or <kbd>⌘</kbd> <kbd>Return</kbd> | Focuses and takes a photo. See [Take photos](/studio/shooting#take-a-photo). |
-| **Record video** (red dot) | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Starts recording; it becomes **Stop recording** (red square) during a take. See [Record video](/studio/shooting#record-video). |
-| **HQ**, **MQ** or **LQ** | | The live picture's quality. Click to step to the next quality the camera offers. Shown on cameras that report a live-view quality. See [Preview quality](/studio/live-view#preview-quality). |
-| **Voice** (microphone) | <kbd>⌘</kbd> <kbd>L</kbd> | Opens the voice panel, where Studio listens; click again to close it and stop. See [Voice control](/studio/voice). |
+| Button | Does |
+| --- | --- |
+| **Autofocus** (crosshair) | Focuses once, where the camera's focus area is. |
+| **Take photo** (ring) | Focuses and takes a photo. See [Take photos](/studio/shooting#take-a-photo). |
+| **Record video** (red dot) | Starts recording; it becomes **Stop recording** (red square) during a take. See [Record video](/studio/shooting#record-video). |
+| **HQ**, **MQ** or **LQ** | Steps the live picture's [quality](/studio/live-view#preview-quality). Shown on cameras that report one. |
+| **Voice** (microphone) | Opens the [voice panel](/studio/voice), where Studio listens; click again to close it and stop. |
 
-Hover over a button for its name and its keys, including a shortcut you set to work [from any app](/studio/shortcuts#from-any-app).
+Hover over a button for its name and its keys. <kbd>Return</kbd> takes a photo and <kbd>F</kbd> focuses: see [Keyboard shortcuts](/studio/shortcuts).
 
-A button is greyed out when it cannot be used: with no camera connected, while Studio is busy with a request or reading the card, and when the camera says it cannot do that right now. Hover over a greyed-out button for the reason.
+A button is greyed out when it cannot be used: with no camera connected, while Studio is busy with a request or reading the card, and when the camera says it cannot do that right now. Hover over it for the reason.
 
 ## The sidebar
 
-The sidebar lists the camera's settings in sections: **Scopes**, **Exposure**, **Colour**, **Focus**, **Lens**, **Recording** and **Card**. Click a section's title to fold it away or open it. Drag the sidebar's right edge to make it wider or narrower; Studio remembers the width.
+The sidebar lists the camera's settings in sections. Click a section's title to fold it away or open it. Drag the sidebar's right edge to make it wider or narrower; Studio remembers the width.
+
+| Section | Holds | What each setting does |
+| --- | --- | --- |
+| **Scopes** | A histogram, waveform or vectorscope of the live picture, with **Zebras** and **Focus peaking**. | [Live view](/studio/live-view#scopes) |
+| **Exposure** | **Shutter**, **Aperture**, **ISO**, **Mode**, **Exposure comp.** and **Metering**. | [Exposure](/functionality/exposure) |
+| **Colour** | **White balance**, **Temperature**, **Look** and **Picture profile**. | [Colour](/functionality/color) |
+| **Focus** | The focus mode and area, subject detection, and buttons to nudge focus by hand. | [Focus](/functionality/focus) |
+| **Lens** | The lens's name and focal length, zoom, **Digital zoom** and **Stabilisation**. | [Zoom](/functionality/zoom) |
+| **Recording** | The **Photo** / **Movie** switch, and the photo and video settings. | [Photos](/functionality/photos), [Video](/functionality/video) |
+| **Card** | The files on the camera's card. It starts folded. | [Browse and download the card](/studio/card) |
 
 Every setting is a menu of the values your camera offers right now, with the body, lens and mode it is in. Click it and pick one; the camera changes immediately. A setting with only on and off is a switch. Menus with more than eight values, such as ISO, have a search field at the top.
-
-<Note>
-  Studio shows every setting your camera reports, on Sony, Canon and Nikon. A setting that is greyed out cannot change in the camera's current mode (aperture in a shutter-priority mode, for example), or has no other value to pick right now. A setting your camera does not report is not listed, and **Colour** is not shown when the camera reports none of its settings. **Shutter**, **Aperture** and **ISO** are always listed, and show a dash when the camera reports no value.
-</Note>
-
-### Scopes
-
-One graph of the live picture at a time: **Histogram**, **Waveform** or **Vectorscope**. Below it are the switches for **Zebras** and **Focus peaking**. [Live view](/studio/live-view#scopes) explains each.
-
-### Exposure
-
-| Control | Sets |
-| --- | --- |
-| [**Shutter**](/functionality/exposure#shutter-speed) | How long each exposure lasts. |
-| [**Aperture**](/functionality/exposure#aperture) | How wide the lens opens. |
-| [**ISO**](/functionality/exposure#iso) | The sensor's sensitivity. |
-| [**Mode**](/functionality/exposure#exposure-mode) | Which of these the camera chooses for you: manual, aperture priority and so on. |
-| [**Exposure comp.**](/functionality/exposure#exposure-compensation) | Brighter or darker than the camera's own metering, in EV. |
-| [**Metering**](/functionality/exposure#metering) | Which part of the frame the camera measures light from. |
-
-Each name links to what the setting does on every camera.
 
 <Tip>
   Scroll over **Shutter**, **Aperture** or **ISO** to step the value up or down without opening the menu.
 </Tip>
 
-### Colour
-
-| Control | Sets |
-| --- | --- |
-| [**White balance**](/functionality/color#white-balance) | The colour of the light the camera corrects for. |
-| [**Temperature**](/functionality/color#colour-temperature) | The white balance in kelvin. |
-| [**Look**](/functionality/color#look) | The camera's colour and contrast look: a Sony Creative Look, a Canon Picture Style or a Nikon Picture Control. |
-| [**Picture profile**](/functionality/color#picture-profile) | The [picture profile](/overview/glossary#picture-profile) for video you plan to grade. |
+<Note>
+  Studio lists the settings your camera reports, under the same names on Sony, Canon and Nikon. A greyed-out setting cannot change in the camera's current mode (aperture in a shutter-priority mode, for example), or has no other value to pick right now. A setting your camera does not report is not listed. **Shutter**, **Aperture** and **ISO** are always listed, and show a dash when the camera reports no value.
+</Note>
 
 ### Focus
 
-| Control | Sets |
-| --- | --- |
-| [**Mode**](/functionality/focus#focus-mode) | Single, continuous or manual focus. |
-| [**Area**](/functionality/focus#focus-area) | Where in the frame the camera focuses. |
-| [**Continuous AF**](/functionality/focus#continuous-af) | Canon's Continuous AF: the camera keeps the lens roughly in focus before you press. |
-| [**Eye tracking**](/functionality/focus#subject-detection) | A switch for the camera's [subject detection](/overview/glossary#subject-detection). |
-| [**Subject**](/functionality/focus#detection-subject) | What to detect: people, animals and so on. Hidden while **Eye tracking** is off. |
-| [**Eye**](/functionality/focus#eye-selection) | Which eye to prefer. Hidden while **Eye tracking** is off. |
-| [**Manual focus**](/functionality/focus#nudge-manual-focus) | Six buttons that move focus a step: nearer on the left, farther on the right, in small, medium and large steps (one, two or three arrows). |
-| [**Focus point**](/functionality/focus#reset-the-focus-point) | **Reset to centre** puts the focus point back in the middle of the frame. |
+**Eye tracking** is the switch for the camera's [subject detection](/overview/glossary#subject-detection). **Subject** and **Eye** are hidden while it is off.
 
-The **Manual focus** buttons and **Reset to centre** are greyed out when the camera cannot do that right now, such as focus steps in a focus mode that does not allow them. Hover over them for the reason. When the lens reaches the end of its travel, a notice says focus is at its nearest or farthest.
+**Manual focus** has six buttons that move focus a step: nearer on the left, farther on the right, in small, medium and large steps (one, two or three arrows). When the lens reaches the end of its travel, a notice says focus is at its nearest or farthest. **Reset to centre** beside **Focus point** puts the focus point back in the middle of the frame.
 
 You can also click the picture to focus on that spot. That can change **Area** and **Eye tracking**: see [Click to focus](/studio/live-view#click-to-focus).
 
 ### Lens
 
-The attached lens's name and its current focal length, with two magnifier buttons. Hold the minus magnifier to zoom out or the plus magnifier to zoom in; let go to stop. The buttons are greyed out when the camera cannot drive the zoom on this lens, and hovering over them says why. If the camera refuses a zoom press, a notice says so.
-
-| Control | Sets |
-| --- | --- |
-| [**Zoom to**](/functionality/zoom#zoom-to-a-focal-length) | Type a focal length in millimetres and press <kbd>Return</kbd>; the lens zooms there. Shown with a [power-zoom](/overview/glossary#power-zoom) lens the camera can send to a focal length. |
-| [**Digital zoom**](/functionality/zoom#digital-zoom) | The camera's digital zoom choices. |
-| [**Stabilisation**](/functionality/zoom#image-stabilisation) | The camera's image stabilisation. |
+Hold the minus magnifier to zoom out or the plus magnifier to zoom in; let go to stop. With a [power-zoom](/overview/glossary#power-zoom) lens the camera can send to a focal length, **Zoom to** takes a focal length in millimetres: type it and press <kbd>Return</kbd>.
 
 ### Recording
 
-At the top, **Photo** and **Movie** switch the camera between taking photos and recording video. If one of them is greyed out, the camera does not offer that switch from its current mode: hover over it for what to do on the camera.
+**Photo** and **Movie** at the top switch the camera between taking photos and recording video. If one is greyed out, the camera does not offer that switch from its current mode: hover over it for what to do on the camera.
 
-| Group | Controls |
-| --- | --- |
-| [**Photo**](/functionality/photos) | **Format**, **Size**, **Aspect**, **JPEG quality**, **RAW compression**, **Drive mode**, **Shutter type**, **Flash** |
-| [**Video**](/functionality/video#video-format) | **Format**, **Quality**, **Frame rate**, **Audio**, **Audio level** |
-
-A group is listed when the camera reports at least one of its settings.
-
-During a take, the section's title shows the running time, and the **Photo**/**Movie** switch and the video settings wait until you stop. If a take needs your attention, the title says so instead: **Unconfirmed: use Stop** or **Ended: press Stop to finish**. See [Messages while recording](/studio/shooting#messages-while-recording).
-
-### Card
-
-The files on the camera's card, with a search box, checkboxes to select files, **Download all** and the folder downloads go to. The section starts folded; click **Card** to open it. See [Browse and download the card](/studio/card).
+During a take, the section's title shows the running time, and the switch and the video settings wait until you stop. If a take needs your attention, the title says so instead: see [Messages while recording](/studio/shooting#messages-while-recording).
 
 ## While Studio reads the card
 
@@ -128,6 +86,6 @@ Studio reads the card when it lists the files (after you connect and after each 
 <CardGroup cols={2}>
   <Card title="Live view, scopes and overlays" icon="monitor" href="/studio/live-view">Read the picture, and focus by clicking it.</Card>
   <Card title="Photos and video" icon="aperture" href="/studio/shooting">Take a photo, record a clip, and where they go.</Card>
-  <Card title="Keyboard shortcuts" icon="keyboard" href="/studio/shortcuts">Every key Studio answers to.</Card>
+  <Card title="Keyboard shortcuts" icon="keyboard" href="/studio/shortcuts">The keys to know, and where Studio lists the rest.</Card>
   <Card title="Settings" icon="settings" href="/studio/settings">AI apps, shortcuts, diagnostics and the Settings window.</Card>
 </CardGroup>

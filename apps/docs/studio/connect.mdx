@@ -23,7 +23,7 @@ To tether a camera to a Mac you need four things: a cable that carries data, the
     [Camera compatibility](/slate/getting_started/camera-compatibility) lists the [Sony, Canon and Nikon cameras](/overview/glossary#supported-camera) Studio works with, and what each brand supports.
   </Step>
   <Step title="Let the Mac give up the camera">
-    Only one program can hold a camera over USB. Quit the maker's own app if it is open: Sony's Imaging Edge Desktop, Canon's EOS Utility or Nikon's NX Tether. macOS also starts its own camera service when a camera is plugged in, the one Photos and Image Capture use. Studio stops that service for as long as it is open, so you do nothing; if Photos or Image Capture opened by itself, quit it. See [macOS takes the camera](/studio/troubleshooting#macos-takes-the-camera).
+    Only one program can hold a camera over USB. Quit the maker's own app if it is open: Sony's Imaging Edge Desktop, Canon's EOS Utility or Nikon's NX Tether. macOS also starts its own camera service when a camera is plugged in. Studio stops that service for as long as it is open, so you do nothing; if Photos or Image Capture opened by itself, quit it. See [Another app has the camera](/studio/troubleshooting#another-app-has-the-camera).
   </Step>
   <Step title="Open Studio, plug in and switch on">
     Studio shows **Connecting to camera…**, then the live picture. Once the camera is connected, the pill at the top of the picture shows its name.
@@ -32,43 +32,32 @@ To tether a camera to a Mac you need four things: a cable that carries data, the
 
 Studio connects over USB only. If you unplug the camera, Studio lets go of it and a notice says **The camera was unplugged**; plug it back in and Studio connects again.
 
-When Studio cannot connect, a notice under the camera pill says what is wrong and what to do, with **Try again**. Click the **✕** to dismiss it. [Troubleshooting](/studio/troubleshooting#connection-notices) lists every notice.
+When Studio cannot connect, a notice under the camera pill says what is wrong and what to do, with **Try again**. [Troubleshooting](/studio/troubleshooting#connection-notices) covers the cases where the notice is not enough.
 
 ## The camera pill
 
-The pill at the top of the picture is the camera's status at a glance. Click it for the details.
+The pill at the top of the picture is the camera's status at a glance: its name, the lens and focal length, the battery, and the space left on the card. With nothing connected it says **No camera**, and **Connecting…** or **Reconnecting…** while Studio opens the camera.
 
-| In the pill | What it tells you |
-| --- | --- |
-| Name | The model the camera reports, for example *Sony Alpha-A7 IV (ILCE-7M4)*. **No camera** when nothing is connected, **Connecting…** or **Reconnecting…** while Studio opens it. With [several cameras](#several-cameras) attached, the pill also says how many, such as *2 attached*, and adds the end of the serial number when two of them are the same model. |
-| Dot | Green once connected. It pulses red while the camera confirms it is recording, and is gold for a take the camera has not confirmed. |
-| Lens | The lens's name and its current focal length, when the camera reports them. |
-| Battery | The charge as a percentage, or a level such as *Low* when the camera gives no number. A plug icon means the camera runs on external power. |
-| Card | Space left on the card: gigabytes when the camera reports them, otherwise the number of shots left, or the recording time left in movie mode. |
+The dot beside the name is green once connected. It pulses red while the camera confirms it is recording, and is gold for a take the camera has not confirmed.
 
-Clicking the pill opens these details:
+Click the pill for the details: the serial number, battery and card space in full, and these:
 
 | Row | Shows |
 | --- | --- |
-| **Connection** | How the camera is connected: USB. |
-| **Serial** | The camera's serial number, when it reports one. |
-| **Battery**, **Time left** | The charge, and the camera's own estimate of the time it has left, when it gives one. |
-| **Card space**, **Photos left**, **Video left** | What still fits on the card. |
-| **Clock** | When Studio last [set the camera's clock](#the-cameras-clock), for example *Set from this Mac at 2:41 PM*. |
-| **Live view** | **On** or **Paused**. |
-| **Recording** | What the camera reports: **Yes** or **No**; **Starting** or **Stopping** for a moment while the camera works on it; [**Unconfirmed**](/overview/glossary#unconfirmed) when the camera has not confirmed a start or stop; **Ended** when a take ended on the camera and still needs **Stop recording**; **Not reported by this camera** when the camera cannot say. |
+| **Clock** | When Studio last [set the camera's clock](#the-cameras-clock). |
+| **Recording** | What the camera reports. [**Unconfirmed**](/overview/glossary#unconfirmed) and **Ended** mean a take needs **Stop recording**: see [Messages while recording](/studio/shooting#messages-while-recording). **Not reported by this camera** means the camera cannot say. |
 | **Cameras** | Every attached camera, when there is more than one. See [Several cameras](#several-cameras). |
-| **Show camera display** | A switch that draws the camera's own on-screen display over the picture. It appears only on cameras that can send it. See [Live view](/studio/live-view#the-cameras-own-display). |
+| **Show camera display** | A switch that draws the [camera's own display](/studio/live-view#the-cameras-own-display) over the picture, on cameras that can send it. |
 
-At the bottom is **Disconnect**. With no camera connected, the pill opens to **No camera connected** and a **Connect** button instead.
+At the bottom is **Disconnect**. With no camera connected, the pill opens to a **Connect** button instead.
 
 ## Several cameras
 
-Studio controls one camera at a time, and you choose which. With more than one camera plugged in, click the camera pill: **Cameras** lists each one with its name and the end of its serial number. The camera Studio controls is marked **In use**. Click another to switch to it.
+Studio controls one camera at a time, and you choose which. With more than one camera plugged in, the pill says how many are attached. Click it: **Cameras** lists each one with its name and the end of its serial number. The camera Studio controls is marked **In use**. Click another to switch to it.
 
 - Studio remembers your choice. It goes back to that camera when it reconnects, and the next time you open Studio.
 - Studio does not switch cameras while the one it controls is recording. Stop the recording first.
-- Plugging in a second camera does not interrupt the one in use. It is added to the list.
+- Plugging in a second camera does not interrupt the one in use.
 - Before you have chosen, Studio connects to a Sony, Canon or Nikon first.
 
 Studio tells two cameras of the same model apart by their serial numbers. If neither reports one, Studio cannot tell them apart: it connects to neither and says **Studio can’t tell these two cameras apart**. Unplug one of them, then click **Try again**.
