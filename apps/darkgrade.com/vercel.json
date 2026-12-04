@@ -2,11 +2,33 @@
     "rewrites": [
         {
             "source": "/docs",
-            "destination": "https://darkgrade.mintlify.dev/docs"
+            "destination": "https://docs-darkgrade.vercel.app/docs"
         },
         {
             "source": "/docs/:match*",
-            "destination": "https://darkgrade.mintlify.dev/docs/:match*"
+            "destination": "https://docs-darkgrade.vercel.app/docs/:match*"
+        },
+        {
+            "source": "/.well-known/mcp.json",
+            "destination": "https://docs-darkgrade.vercel.app/docs/.well-known/mcp.json"
+        },
+        {
+            "source": "/.well-known/mcp/server-card.json",
+            "destination": "https://docs-darkgrade.vercel.app/docs/.well-known/mcp/server-card.json"
+        },
+        {
+            "source": "/.well-known/agent-skills/:path*",
+            "destination": "https://docs-darkgrade.vercel.app/docs/.well-known/agent-skills/:path*"
+        },
+        {
+            "source": "/.well-known/skills/:path*",
+            "destination": "https://docs-darkgrade.vercel.app/docs/.well-known/skills/:path*"
+        }
+    ],
+    "headers": [
+        {
+            "source": "/docs/:path*",
+            "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
         }
     ]
 }
