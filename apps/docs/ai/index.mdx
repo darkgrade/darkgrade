@@ -6,7 +6,7 @@ description: "Darkgrade MCP lets Claude, Cursor or any MCP app control a Sony, C
 eyebrow: "For AI directors"
 ---
 
-Darkgrade MCP is a Model Context Protocol server that gives Claude, Cursor or any MCP app a [tool](/overview/glossary#tool) for every camera operation on a Sony, Canon or Nikon camera: set the ISO, focus on a point, take a photo, start recording, list the card. You describe the shot and Claude runs the camera. It is for interchangeable-lens and compact cameras from Sony, Canon and Nikon (mirrorless, DSLR, cinema), not webcams or security cameras.
+Describe the shot, and Claude runs the camera. Darkgrade MCP is a Model Context Protocol server that gives Claude, Cursor or any MCP app a [tool](/overview/glossary#tool) for every camera operation on a Sony, Canon or Nikon camera: set the ISO, focus on a point, take a photo, start recording, list the card. It is for interchangeable-lens and compact cameras from Sony, Canon and Nikon (mirrorless, DSLR, cinema), not webcams or security cameras.
 
 [MCP](/overview/glossary#mcp) (the Model Context Protocol) is the standard way AI apps call tools, so Claude Code, Claude Desktop, Cursor, VS Code and any other MCP app can connect. There are three ways to serve the tools:
 
@@ -16,7 +16,7 @@ Darkgrade MCP is a Model Context Protocol server that gives Claude, Cursor or an
 | [**One command**](#without-studio-one-command): `npx darkgrade mcp` | You have no Studio, or you are not on a Mac | [Node.js](https://nodejs.org) 22.18 or newer |
 | [**Your own server**](/ai/server#write-the-server) | You want several cameras, HTTP or your own rules | [Slate](/slate/getting_started/quickstart), the TypeScript library |
 
-**You need** a Sony, Canon or Nikon camera on a USB cable (Darkgrade works with [97 Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility)) and an AI app on the same computer. For the first way you also need a Mac with [Darkgrade Studio](/studio) (in alpha: ask for a build on [Discord](https://discord.gg/fbDbdJv9dX)).
+**You need** a Sony, Canon or Nikon camera on a USB cable (Darkgrade works with [Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility)) and an AI app on the same computer. For the first way you also need a Mac with [Darkgrade Studio](/studio) (in alpha: ask for a build on [Discord](https://discord.gg/fbDbdJv9dX)).
 
 <AgentSetup product="mcp" />
 
@@ -113,7 +113,7 @@ Most MCP servers with “camera” in the name run a different kind of camera. T
 | IP-camera servers | Network and security cameras, over ONVIF and RTSP | [ipcam-mcp](https://github.com/aidev-iprokszin/ipcam-mcp) lets an MCP client “see through and control the IP cameras on your local network (ONVIF + RTSP)”. |
 | One maker or a few bodies | A photo camera through libgphoto2 or Canon's CCAPI | [Canon MCP](https://github.com/linkacam/canon-client) helps you “control Canon cameras that support CCAPI”. [Camera Autopilot](https://github.com/zohartito/camera-autopilot) runs “a Sony mirrorless camera tethered to a Mac by USB” through gphoto2, tested on “two bodies only”. |
 
-Darkgrade MCP runs the cameras photographers and filmmakers shoot with: [97 Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility) over USB, with one tool for each camera operation, named and shaped the same on every brand. Each tool lists its inputs, and takes only the values the connected camera offers right now. To have Claude look through a webcam or a security camera, use a server of the first two kinds.
+Darkgrade MCP runs the cameras photographers and filmmakers shoot with: [Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility) over USB, with one tool for each camera operation, named and shaped the same on every brand. Each tool lists its inputs, and takes only the values the connected camera offers right now. To have Claude look through a webcam or a security camera, use a server of the first two kinds.
 
 ## Next
 

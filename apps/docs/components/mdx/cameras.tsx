@@ -16,9 +16,11 @@ const normal = (text: string) =>
         .replace(/[^a-z0-9]+/g, '')
 
 /** "Find your camera": filters every camera chip on the page and says how many match. */
-export function CameraFilter({ total }: { total: number }) {
+export function CameraFilter() {
     const [query, setQuery] = useState('')
-    const [shown, setShown] = useState(total)
+    // The list is the page's own chips, counted once they are there: no number to keep in step with it.
+    const [total, setTotal] = useState<number>()
+    const [shown, setShown] = useState(0)
     const box = useRef<HTMLDivElement>(null)
     useEffect(() => {
         const scope = box.current?.closest('#content') ?? document
@@ -32,6 +34,7 @@ export function CameraFilter({ total }: { total: number }) {
         for (const row of scope.querySelectorAll<HTMLElement>('[data-camera-series]'))
             row.hidden = !row.querySelector('[data-camera]:not([hidden])')
         setShown(count)
+        if (!wanted) setTotal(count)
     }, [query])
     return (
         <div ref={box} className="camera-filter not-typeset my-6">
@@ -46,7 +49,7 @@ export function CameraFilter({ total }: { total: number }) {
                     className="min-w-0 flex-1 bg-transparent text-[15px] text-gray-900 outline-none placeholder:text-gray-500 dark:text-gray-100"
                 />
                 <span className="label-meta shrink-0 text-gray-500" aria-live="polite">
-                    {query ? `${shown} of ${total}` : `${total} cameras`}
+                    {total === undefined ? '' : query ? `${shown} of ${total}` : `${total} cameras`}
                 </span>
             </label>
             {query && shown === 0 && (

@@ -14,7 +14,7 @@ metadata:
 
 Darkgrade runs real cameras from a computer: Sony, Canon and Nikon bodies over USB, or over Wi-Fi with PTP/IP on Canon and Nikon. It reads and changes settings, focuses, takes photos, reads live view, records video, and lists and copies the files on the card. It never deletes or modifies a file on the card.
 
-It works with 97 Sony, Canon and Nikon cameras (30 Sony, 52 Canon, 15 Nikon). The list, with a search box: https://darkgrade.com/docs/slate/getting_started/camera-compatibility.
+It works with Sony, Canon and Nikon cameras. The list, with a search box: https://darkgrade.com/docs/slate/getting_started/camera-compatibility.
 
 Docs: https://darkgrade.com/docs/overview. Every page list: https://darkgrade.com/docs/llms.txt. Add `.md` to any page address for its markdown.
 
