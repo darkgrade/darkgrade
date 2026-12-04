@@ -2,8 +2,11 @@ import { concatenateBytes, SequentialReader } from '@ptp/datasets/codecs/byte-se
 import { CustomCodec } from '@ptp/types/codec'
 
 export interface StorageInfo {
+    /** `0` undefined, `1` fixed ROM, `2` removable ROM, `3` fixed RAM, `4` removable RAM (a memory card). */
     storageType: number
+    /** `0` undefined, `1` generic flat, `2` generic hierarchical, `3` DCF. */
     filesystemType: number
+    /** `0` read and write, `1` read-only without object deletion, `2` read-only with object deletion. */
     accessCapability: number
     maxCapacity: bigint
     freeSpaceInBytes: bigint

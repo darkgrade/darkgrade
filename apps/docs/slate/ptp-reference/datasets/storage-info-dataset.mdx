@@ -16,9 +16,9 @@ Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `StorageInf
 
 | Field | Type |
 | --- | --- |
-| `storageType` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
-| `filesystemType` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
-| `accessCapability` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `storageType` | `number`<br />`0` undefined, `1` fixed ROM, `2` removable ROM, `3` fixed RAM, `4` removable RAM (a memory card). On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `filesystemType` | `number`<br />`0` undefined, `1` generic flat, `2` generic hierarchical, `3` DCF. On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `accessCapability` | `number`<br />`0` read and write, `1` read-only without object deletion, `2` read-only with object deletion. On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `maxCapacity` | `bigint`<br />On the wire: [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8). |
 | `freeSpaceInBytes` | `bigint`<br />On the wire: [`uint64`](/slate/ptp-reference/datatype-definitions#uint64-0x8). |
 | `freeSpaceInImages` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |

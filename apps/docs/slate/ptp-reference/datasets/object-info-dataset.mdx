@@ -19,7 +19,7 @@ Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `ObjectInfo
 | [`storageID`](/slate/ptp-reference#storageid) | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
 | [`objectFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `objectFormatDecoded` | `string`<br />Added by Slate. |
-| `protectionStatus` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `protectionStatus` | `number`<br />`0` for no protection, `1` for read-only. On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `objectCompressedSize` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
 | [`thumbFormat`](/slate/ptp-reference/format-definitions) | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `thumbFormatDecoded` | `string`<br />Added by Slate. |
@@ -30,12 +30,12 @@ Slate decodes this [dataset](/slate/ptp-reference#datasets) into the `ObjectInfo
 | `imagePixHeight` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
 | `imageBitDepth` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
 | [`parentObject`](/slate/ptp-reference#objecthandle) | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
-| `associationType` | `number`<br />On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
+| `associationType` | `number`<br />`0` for a file. For a folder: `1` generic folder, `2` album, `3` time sequence, `4` horizontal panorama, `5` vertical panorama, `6` 2D panorama, `7` ancillary data. On the wire: [`uint16`](/slate/ptp-reference/datatype-definitions#uint16-0x4). |
 | `associationDesc` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
 | `sequenceNumber` | `number`<br />On the wire: [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6). |
 | `filename` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
-| `captureDate` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
-| `modificationDate` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `captureDate` | `string`<br />`YYYYMMDDThhmmss`, optionally followed by tenths of a second (`.s`) and a time zone (`Z` or `+hhmm`/`-hhmm`); the camera's local time when no zone is given. On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
+| `modificationDate` | `string`<br />In the same form as `captureDate`. On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
 | `keywords` | `string`<br />On the wire: [`string`](/slate/ptp-reference/datatype-definitions#str-0xffff). |
 
 ## Codec

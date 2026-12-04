@@ -24,13 +24,13 @@ sonyPropertyRegistry.CompressionSetting.code // 0x5004
 | --- | --- |
 | [`CompressionSetting`](#compressionsetting-0x5004) | `0x5004` Sony still-image recording format and JPEG/HEIF quality. |
 | [`WhiteBalance`](#whitebalance-0x5005) | `0x5005` Sony white-balance mode. |
-| [`Aperture`](#aperture-0x5007) | `0x5007` Get/Set the aperture value. |
+| [`Aperture`](#aperture-0x5007) | `0x5007` Sony aperture (f-number). |
 | [`FocusMode`](#focusmode-0x500a) | `0x500a` Sony focus mode. |
 | [`ExposureMeteringMode`](#exposuremeteringmode-0x500b) | `0x500b` Sony exposure metering mode. |
 | [`FlashMode`](#flashmode-0x500c) | `0x500c` Sony flash mode. |
-| [`ExposureCompensation`](#exposurecompensation-0x5010) | `0x5010` AKA Exposure Bias Compensation - Get/Set the exposure bias compensation. |
+| [`ExposureCompensation`](#exposurecompensation-0x5010) | `0x5010` Sony exposure compensation. The same property as `ExposureBiasCompensation`, under a second name. |
 | [`ExposureBiasCompensation`](#exposurebiascompensation-0x5010) | `0x5010` Exposure bias compensation, decoded as EV. |
-| [`StillCaptureMode`](#stillcapturemode-0x5013) | `0x5013` Get/Set the drive mode. |
+| [`StillCaptureMode`](#stillcapturemode-0x5013) | `0x5013` Sony drive mode. |
 | [`GainControlSetting`](#gaincontrolsetting-0xd01c) | `0xd01c` ISO auto/manual switch in Sony Flexible Exposure mode. |
 | [`CameraOperatingMode`](#cameraoperatingmode-0xd0bc) | `0xd0bc` Sony camera operating mode: shooting (Record) or showing the card (Playback). |
 | [`AudioRecording`](#audiorecording-0xd0d2) | `0xd0d2` Sony movie audio recording. |
@@ -47,14 +47,14 @@ sonyPropertyRegistry.CompressionSetting.code // 0x5004
 | [`FaceEyeFrameDisplay`](#faceeyeframedisplay-0xd1b8) | `0xd1b8` Sony face/eye frame display. |
 | [`SonyImageSize`](#sonyimagesize-0xd203) | `0xd203` Sony still-image size. |
 | [`OsdImageMode`](#osdimagemode-0xd207) | `0xd207` Get/Set the OSD image mode. |
-| [`ShutterSpeed`](#shutterspeed-0xd20d) | `0xd20d` Get/Set the shutter speed. |
+| [`ShutterSpeed`](#shutterspeed-0xd20d) | `0xd20d` Sony shutter speed. |
 | [`ColorTemperature`](#colortemperature-0xd20f) | `0xd20f` Sony white-balance color temperature in kelvin. |
 | [`AspectRatio`](#aspectratio-0xd211) | `0xd211` Sony still-image aspect ratio. |
 | [`FocusIndication`](#focusindication-0xd213) | `0xd213` Get the focus indication. |
 | [`ZoomPosition`](#zoomposition-0xd214) | `0xd214` Sony lens zoom/focal position reported in millimetres. |
 | [`ShootingFileInfo`](#shootingfileinfo-0xd215) | `0xd215` Get the shooting file info. 0x0000 indicates no files are available, 0x0001 - 0x7FFF indicate files exist. 0x8001 and over indicate the files are ready for transfer. |
 | [`MovieRecordingState`](#movierecordingstate-0xd21d) | `0xd21d` Sony movie-recording state. |
-| [`Iso`](#iso-0xd21e) | `0xd21e` Get/Set the ISO sensitivity. |
+| [`Iso`](#iso-0xd21e) | `0xd21e` Sony ISO sensitivity. |
 | [`LiveViewStatus`](#liveviewstatus-0xd221) | `0xd221` Get the live view status. |
 | [`StillImageSaveDestination`](#stillimagesavedestination-0xd222) | `0xd222` Get the information of still image save destination. |
 | [`DateTimeSetting`](#datetimesetting-0xd223) | `0xd223` Sets the camera clock (write-only). ISO 8601 "`YYYYMMDDThhmmss.s±hhmm`"; valid from 2016-01-01. The result arrives as `SDIE_DateTimeSettingResult`. |
@@ -156,7 +156,7 @@ Sony white-balance mode.
 
 ## Aperture (`0x5007`)
 
-Get/Set the aperture value.
+Sony aperture (f-number).
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Decoded as** custom codec, read as a string · **Overrides** standard [FNumber](/slate/ptp-reference/property-definitions#fnumber-0x5007)
 
@@ -226,7 +226,7 @@ Sony flash mode.
 
 ## ExposureCompensation (`0x5010`)
 
-AKA Exposure Bias Compensation - Get/Set the exposure bias compensation.
+Sony exposure compensation. The same property as ExposureBiasCompensation, under a second name.
 
 **Datatype** [INT16](/slate/ptp-reference/datatype-definitions#int16-0x3) · **Access** read and write · **Decoded as** custom codec, read as a string · **Overrides** standard [ExposureBiasCompensation](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010) · **Also defined as** [ExposureBiasCompensation](#exposurebiascompensation-0x5010) on this page
 
@@ -242,7 +242,7 @@ Exposure bias compensation, decoded as EV.
 
 ## StillCaptureMode (`0x5013`)
 
-Get/Set the drive mode.
+Sony drive mode.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** enumeration of [`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Overrides** standard [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)
 
@@ -679,7 +679,7 @@ Get/Set the OSD image mode.
 
 ## ShutterSpeed (`0xd20d`)
 
-Get/Set the shutter speed.
+Sony shutter speed.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec, read as a string
 
@@ -781,7 +781,7 @@ Sony movie-recording state.
 
 ## Iso (`0xd21e`)
 
-Get/Set the ISO sensitivity.
+Sony ISO sensitivity.
 
 **Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Decoded as** custom codec, read as a string
 

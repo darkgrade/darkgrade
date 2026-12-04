@@ -140,7 +140,9 @@ async function undoLastChange(): Promise<unknown> {
     } finally {
         groupHeldByCaller = false
     }
-    changeHistory.splice(changeHistory.length - group.length - restored.length)
+    // Drop the undone group and whatever restoring it recorded; a restore to the value already set records nothing.
+    const undone = changeHistory.findIndex(change => change.group === last.group)
+    if (undone >= 0) changeHistory.splice(undone)
     return { restored }
 }
 

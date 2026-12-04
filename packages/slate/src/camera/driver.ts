@@ -43,11 +43,15 @@ export interface CameraInfo {
 
 /** One attached camera found by `Camera.discover()`, without opening a session. */
 export interface DiscoveredCamera {
+    /** The USB vendor id. */
     vendorId: number
+    /** The USB product id. */
     productId: number
+    /** The USB serial number, when the device reports one. */
     serialNumber?: string
-    /** The USB manufacturer and product strings, as the device reports them. */
+    /** The USB manufacturer string, as the device reports it. */
     manufacturer?: string
+    /** The USB product string, as the device reports it. */
     model?: string
 }
 

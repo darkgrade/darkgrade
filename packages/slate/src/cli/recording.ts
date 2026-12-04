@@ -30,7 +30,7 @@ export function parseRecordingDuration(text: string): number {
     const match = /^(\d+(?:\.\d+)?)(ms|s|m|h)?$/.exec(text.trim())
     const milliseconds = match ? Number(match[1]) * durationUnits[match[2] ?? 's']! : NaN
     if (!Number.isFinite(milliseconds) || milliseconds < 1000 || milliseconds > longestDurationMilliseconds)
-        throw new Error(`"${text}" is not a recording duration from 1s to 24h, such as 10s or 2m`)
+        throw new Error(`"${text}" is not a duration from 1s to 24h, such as 10s or 2m`)
     return Math.round(milliseconds)
 }
 

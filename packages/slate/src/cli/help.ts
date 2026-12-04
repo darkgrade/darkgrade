@@ -27,15 +27,17 @@ function wrap(text: string, width: number): string[] {
     return line ? [...lines, line] : lines
 }
 
-/** Two columns: the label padded to the widest one, the summary wrapped beside it. */
+/** Two columns: the label padded to the widest one (34 at most), the summary wrapped beside it; a longer label has a line of its own. */
 function rows(entries: readonly (readonly [string, string])[], paint: Paint, columns: number): string[] {
-    const labelWidth = Math.max(...entries.map(([label]) => label.length))
+    const labelWidth = Math.min(34, Math.max(...entries.map(([label]) => label.length)))
     const summaryWidth = Math.max(24, columns - labelWidth - 4)
-    return entries.flatMap(([label, summary]) =>
-        wrap(summary, summaryWidth).map(
-            (line, index) => `  ${index ? ' '.repeat(labelWidth) : paint.accent(label.padEnd(labelWidth))}  ${line}`
+    return entries.flatMap(([label, summary]) => {
+        const long = label.length > labelWidth
+        const lines = wrap(summary, summaryWidth).map(
+            (line, index) => `  ${index || long ? ' '.repeat(labelWidth) : paint.accent(label.padEnd(labelWidth))}  ${line}`
         )
-    )
+        return long ? [`  ${paint.accent(label)}`, ...lines] : lines
+    })
 }
 
 /** Leaf commands under a group are listed by their full path, so one screen shows the whole tree. */

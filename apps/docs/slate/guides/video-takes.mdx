@@ -193,7 +193,7 @@ During a transfer, `transferredBytes` and `totalBytes` track progress, and `tran
 - **A transfer fails.** `collect()` retries a camera once, and only when the error your adapter threw has `retryable: true`. Any other failure is kept as that camera's `error`, the other cameras still collect, and the take ends in `attention`. Call `collect()` again to retry the cameras that are not yet `collected`.
 - **A camera has no clips.** It stays `stopped`, so the take ends in `attention`, not `complete`.
 - **You need to cancel while it prepares or starts.** `requestStop()` sets a flag that `prepare()` and `start()` honour: cameras that had not started are released, and any that had are stopped.
-- **Two calls overlap.** While another call is in progress, `stop()` and `stopCamera()` throw `A take operation is still running`, and `collect()` throws `Confirm all cameras stopped before collecting footage`.
+- **Two calls overlap.** While another call is in progress, `stop()`, `stopCamera()` and `collect()` throw `A take operation is still running`.
 
 ## Resume after a restart
 
@@ -208,8 +208,6 @@ const save = (state: VideoTakeState) =>
 
 const text = await readFile('take.json', 'utf8')
 const saved: VideoTakeState = JSON.parse(text)
-// Saved mid-transfer: nothing is copying now, so collect again.
-if (saved.stage === 'collecting') saved.stage = 'review'
 const take = VideoTake.resume(saved, cameras, save)
 await take.collect()
 ```
@@ -218,7 +216,7 @@ await take.collect()
 
 - It throws `Confirm all recording stopped before resuming collection` if any camera was saved as `preparing`, `ready`, `recording`, `stopping` or `uncertain`. A restart can't tell whether such a camera is still recording, so check it yourself with [`getRecordingState()`](/functionality/video#recording-state) first.
 - It throws `A camera from this take is unavailable` when a camera from the saved take is missing from `devices`.
-- It keeps the saved `stage`. A take saved while it was `collecting` stays `collecting`, and `collect()` refuses that stage; set it back to `review` first, as above. Cameras already `collected` are skipped.
+- A take saved while it was `collecting` comes back as `review`, since nothing is copying after a restart, so `collect()` can finish it. Cameras already `collected` are skipped.
 
 <CardGroup cols={2}>
   <Card title="Video" icon="video" href="/functionality/video">

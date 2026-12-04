@@ -20,7 +20,10 @@ function matchesOriginalMedia(original:TakeMedia[],files:TakeMedia[]):boolean {
     })
 }
 
-/** Device-independent take lifecycle shared by applications and MCP. No framesync is implied. */
+/**
+ * Device-independent take lifecycle shared by applications and MCP. No framesync is implied.
+ * `maximumMinutes` is advisory: it is checked and kept in `state.maximumMinutes`, but no timer runs, so the caller calls `stop()` when it elapses.
+ */
 export class VideoTake {
     readonly state:VideoTakeState
     private busy=false
@@ -38,6 +41,8 @@ export class VideoTake {
         if(state.cameras.some(camera=>!devices.has(camera.camera)))throw new Error('A camera from this take is unavailable')
         const take=new VideoTake(state.id,state.name,devices,state.maximumMinutes,publish)
         Object.assign(take.state,structuredClone(state))
+        // Nothing is copying after a restart: a take saved mid-collection goes back to review so collect() can finish it.
+        if(take.state.stage==='collecting')take.state.stage='review'
         return take
     }
     private changed(){this.publish(structuredClone(this.state))}
@@ -108,7 +113,8 @@ export class VideoTake {
         try{await this.stopAttempted();await this.closeIdle();this.state.stage=this.attempted.size?'attention':'review';this.changed();return this.state}finally{this.busy=false}
     }
     async collect(){
-        if(this.busy||this.attempted.size||!['review','attention','complete'].includes(this.state.stage))throw new Error('Confirm all cameras stopped before collecting footage')
+        if(this.busy)throw new Error('A take operation is still running')
+        if(this.attempted.size||!['review','attention','complete'].includes(this.state.stage))throw new Error('Confirm all cameras stopped before collecting footage')
         if(this.state.stage==='complete')return this.state
         this.busy=true;this.state.stage='collecting';this.changed()
         try{

@@ -56,7 +56,7 @@ function ViewportPlaceholder(
     if (cameraState.connected && props.readingCard) {
         return (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Spinner /> Reading the card — live view resumes when it’s done
+                <Spinner /> Live view paused while the card is read
             </div>
         )
     }
@@ -69,7 +69,7 @@ function ViewportPlaceholder(
                         {cameraState.phase === 'idle' ? 'Plug in a camera' : 'Connecting to camera…'}
                     </EmptyTitle>
                     <EmptyDescription>
-                        Connect over USB with the camera in PC Remote mode. Studio connects automatically.
+                        Connect over USB. On a Sony, set USB Connection Mode to PC Remote. Studio connects automatically.
                     </EmptyDescription>
                 </EmptyHeader>
             </Empty>
@@ -89,7 +89,7 @@ function ViewportPlaceholder(
                     <VideoOff />
                 </EmptyMedia>
                 <EmptyTitle>Live view paused</EmptyTitle>
-                <EmptyDescription>Capture still works without it.</EmptyDescription>
+                <EmptyDescription>Taking photos still works without it.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
                 <Button variant="outline" size="sm" onClick={props.onRetryLiveView}>

@@ -8,6 +8,7 @@ export interface ObjectInfo {
     storageID: number
     objectFormat: number
     objectFormatDecoded: string
+    /** `0` for no protection, `1` for read-only. */
     protectionStatus: number
     objectCompressedSize: number
     thumbFormat: number
@@ -19,11 +20,14 @@ export interface ObjectInfo {
     imagePixHeight: number
     imageBitDepth: number
     parentObject: number
+    /** `0` for a file. For a folder: `1` generic folder, `2` album, `3` time sequence, `4` horizontal panorama, `5` vertical panorama, `6` 2D panorama, `7` ancillary data. */
     associationType: number
     associationDesc: number
     sequenceNumber: number
     filename: string
+    /** `YYYYMMDDThhmmss`, optionally followed by tenths of a second (`.s`) and a time zone (`Z` or `+hhmm`/`-hhmm`); the camera's local time when no zone is given. */
     captureDate: string
+    /** In the same form as `captureDate`. */
     modificationDate: string
     keywords: string
 }

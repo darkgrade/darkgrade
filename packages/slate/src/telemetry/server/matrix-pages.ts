@@ -9,7 +9,9 @@ interface Cursor {
     after: string
     index: number
 }
+/** The export changed or expired while its pages were being read; start the synchronization again from the first page. */
 export class MatrixExportChanged extends Error {}
+/** The page cursor is malformed or not one the collector issued. */
 export class InvalidMatrixCursor extends Error {}
 const generation = async (database: Database) =>
     (await database.get('maintenance/matrix-generation'))?.value ?? 'initial'

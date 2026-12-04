@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slate public API — proposal</title>
+<style>
+  :root {
+    --obsidian: #0a0a0b; --panel: #121214; --panel-2: #18181b; --hair: #2a2a2e;
+    --bone: #eae6dc; --ink-62: #a8a49b; --ink-45: #7b7870;
+    --gold: #f5cd8a; --red: #e0483e; --green: #8fcf9a;
+    --sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Fragment Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--obsidian); }
+  body { margin: 0; color: var(--bone); font: 15.5px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  main { max-width: 1040px; margin: 0 auto; padding: 64px 28px 120px; }
+  .eyebrow { font: 11.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  h1 { font-weight: 600; font-size: clamp(30px, 4.4vw, 42px); line-height: 1.12; margin: 16px 0 12px; letter-spacing: -.01em; }
+  .lede { font-size: 18px; color: var(--ink-62); max-width: 42em; margin: 0; }
+  nav.toc { margin: 30px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a { color: var(--ink-62); text-decoration: none; border: 1px solid var(--hair); border-radius: 999px; padding: 5px 12px; font-size: 13.5px; }
+  nav.toc a:hover { color: var(--gold); border-color: #5c4d33; }
+  section { padding-top: 60px; }
+  h2 { font-weight: 600; font-size: 24px; margin: 0 0 4px; }
+  h3 { font-weight: 600; font-size: 16px; margin: 30px 0 6px; display: flex; align-items: baseline; gap: 10px; }
+  h3 .count { font: 12px/1 var(--mono); color: var(--ink-45); font-weight: 400; }
+  p { margin: 8px 0; }
+  .sub { color: var(--ink-62); margin: 0 0 14px; }
+  a { color: var(--gold); }
+  code { font: 13px/1.5 var(--mono); background: var(--panel-2); border: 1px solid var(--hair); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+  pre { background: var(--panel); border: 1px solid var(--hair); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 12px 0; }
+  pre code { background: none; border: 0; padding: 0; font-size: 13px; line-height: 1.7; overflow-wrap: normal; }
+  .ok { color: var(--green); } .bad { color: var(--red); } .dim { color: var(--ink-45); }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 14px; }
+  th { text-align: left; font: 10.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-45); font-weight: 400; padding: 8px 10px 7px 0; border-bottom: 1px solid var(--hair); }
+  td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  td.sig { width: 38%; }
+  td.sig code { background: none; border: 0; padding: 0; color: var(--bone); font-size: 13.5px; }
+  td.tools { width: 27%; color: var(--ink-62); font: 12.5px/1.5 var(--mono); }
+  td.tools span { display: block; overflow-wrap: anywhere; }
+  td.tools .none { color: var(--ink-45); font-family: var(--sans); font-size: 13px; }
+  .group { background: var(--panel); border: 1px solid var(--hair); border-radius: 12px; padding: 4px 18px 10px; margin: 14px 0; }
+  .group h3 { margin-top: 16px; }
+  #settings td:nth-child(2) code { white-space: nowrap; overflow-wrap: normal; }
+  .group table td:last-child, .group table th:last-child { padding-right: 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 26px 0 0; }
+  .card { background: var(--panel); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; }
+  .card .big { font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .card .label { font-size: 13px; color: var(--ink-62); margin-top: 4px; }
+  ul { padding-left: 20px; margin: 8px 0; } li { margin: 4px 0; }
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin: 14px 0; }
+  .rule { background: var(--panel); border: 1px solid var(--hair); border-left: 2px solid var(--gold); border-radius: 8px; padding: 12px 15px; font-size: 14.5px; }
+  .rule b { display: block; font-weight: 600; margin-bottom: 3px; }
+  .note { background: var(--panel); border: 1px solid var(--hair); border-radius: 10px; padding: 12px 16px; color: var(--ink-62); margin: 12px 0; font-size: 14.5px; }
+  .note b { color: var(--bone); font-weight: 600; }
+  .decision { border-left: 2px solid var(--gold); }
+  details { background: var(--panel); border: 1px solid var(--hair); border-radius: 10px; margin: 10px 0; }
+  summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--gold); font-family: var(--mono); }
+  details[open] summary::after { content: "–"; }
+  summary span { color: var(--ink-45); font-weight: 400; font-size: 13.5px; }
+  details > div { padding: 0 16px 12px; }
+  ol.steps { padding-left: 22px; margin: 10px 0; } ol.steps li { margin: 6px 0; } ol.steps b { font-weight: 600; }
+  footer { margin-top: 70px; padding-top: 20px; border-top: 1px solid var(--hair); color: var(--ink-45); font-size: 13px; }
+  @media (max-width: 720px) {
+    td.sig, td.tools { width: auto; }
+    .group table, .group thead, .group tbody, .group tr, .group td, .group th { display: block; }
+    .group thead, .group th { display: none; }
+    .group tr { border-bottom: 1px solid var(--hair); padding: 8px 0; }
+    .group td { border: 0; padding: 2px 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<div class="eyebrow">Slate · proposal for review · Nov 24, 2026</div>
+<h1>Slate's new public API</h1>
+<p class="lede">One <code>Camera</code> that works the same on every camera that supports an operation. No vendor names, typed end to end, and the same names in the library, the MCP tools and the CLI.</p>
+<div class="cards">
+  <div class="card"><div class="big">112 → 27</div><div class="label">public methods, plus a typed getter and setter for each of 29 settings</div></div>
+  <div class="card"><div class="big">62 → 0</div><div class="label">methods named after a vendor</div></div>
+  <div class="card"><div class="big">3</div><div class="label">surfaces with one naming rule: library, MCP, CLI</div></div>
+  <div class="card"><div class="big">0</div><div class="label">Studio features lost</div></div>
+</div>
+<nav class="toc">
+  <a href="#api">The API</a><a href="#settings">Settings</a><a href="#rules">Rules</a><a href="#private">What's hidden</a><a href="#decisions">Decisions</a><a href="#delivery">How it lands</a>
+</nav>
+
+<section id="api">
+  <h2>The API</h2>
+  <p class="sub">Every public method on <code>Camera</code>. MCP is <code>camera_</code> + the method in snake_case; the CLI is <code>darkgrade camera</code> + the method in kebab-case. A dash means the method isn't offered there, and why.</p>
+
+  <div class="group">
+    <h3>Connection <span class="count">5</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>Camera.discover(): DiscoveredCamera[]</code></td><td>Lists attached cameras without opening one</td><td class="tools"><span>camera_discover</span><span>darkgrade cameras</span></td></tr>
+      <tr><td class="sig"><code>connect({ observeOnly? }): void</code></td><td>Opens the camera. <code>observeOnly</code> reads without changing any setting</td><td class="tools"><span>camera_connect</span><span class="none">— every command connects itself</span></td></tr>
+      <tr><td class="sig"><code>disconnect(): void</code></td><td>Closes the camera and puts it back the way it was</td><td class="tools"><span>camera_disconnect</span><span class="none">—</span></td></tr>
+      <tr><td class="sig"><code>recover(): RecoveryReport</code></td><td>Unsticks a camera that stopped answering</td><td class="tools"><span>camera_recover</span><span>recover</span></td></tr>
+      <tr><td class="sig"><code>getInfo(): CameraInfo</code></td><td>Make, model, firmware, lens mount, connection type</td><td class="tools"><span>camera_get_info</span><span>get-info</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Settings <span class="count">2 + 29 typed pairs</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>getCapabilities(): CameraCapabilities</code></td><td>Every setting's current value and choices, which operations this camera supports right now (with the reason when not), and the lens and its focal length</td><td class="tools"><span>camera_get_capabilities</span><span>get-capabilities</span></td></tr>
+      <tr><td class="sig"><code>setControl(id, value): ControlState</code></td><td>Sets any setting by id. For UIs that list every setting</td><td class="tools"><span>camera_set_control</span><span>set-control &lt;id&gt; &lt;value&gt;</span></td></tr>
+      <tr><td class="sig"><code>getShutterSpeed()</code> / <code>setShutterSpeed(v)</code> …</td><td>One typed getter and setter per setting, listed under <a href="#settings">Settings</a>. Each is <code>setControl</code> for that id and returns the value read back</td><td class="tools"><span>camera_set_shutter_speed …</span><span>set-shutter-speed 1/250 …</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Focus <span class="count">4</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>autofocus(): 'acquired' | 'not-acquired' | 'unknown'</code></td><td>Focuses once, and says whether the camera confirmed focus</td><td class="tools"><span>camera_autofocus</span><span>autofocus</span></td></tr>
+      <tr><td class="sig"><code>setFocusPoint(x, y, { autofocus = true }): void</code></td><td>Focuses on a point in the picture; 0–1 from the top-left</td><td class="tools"><span>camera_set_focus_point</span><span>set-focus-point 0.5 0.4</span></td></tr>
+      <tr><td class="sig"><code>resetFocusPoint(): void</code></td><td>Back to the centre and the previous focus area</td><td class="tools"><span>camera_reset_focus_point</span><span>reset-focus-point</span></td></tr>
+      <tr><td class="sig"><code>nudgeFocus('near' | 'far', 'small' | 'medium' | 'large'): void</code></td><td>Moves manual focus a little, like the &lt; &lt;&lt; &lt;&lt;&lt; buttons in vendor remote apps</td><td class="tools"><span>camera_nudge_focus</span><span>nudge-focus near small</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Zoom <span class="count">3</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>zoomTo(focalLengthMillimetres): number</code></td><td>Zooms to a focal length ("go to 35") and returns where the lens landed</td><td class="tools"><span>camera_zoom_to</span><span>zoom-to 35</span></td></tr>
+      <tr><td class="sig"><code>startZoom('in' | 'out', { speed: 'slow' | 'medium' | 'fast' }): void</code></td><td>Zooms until <code>stopZoom</code>, like holding a zoom rocker. Slate stops it by itself after 10 s</td><td class="tools"><span>camera_start_zoom</span><span class="none">— use zoom-to</span></td></tr>
+      <tr><td class="sig"><code>stopZoom(): void</code></td><td>Stops zooming. Always allowed</td><td class="tools"><span>camera_stop_zoom</span><span class="none">—</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Photo &amp; live view <span class="count">2</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>takePhoto({ autofocus = true, destination: 'card' | 'computer' }): Photo</code></td><td>Takes a photo and returns only once a new file is confirmed. Returns its media id, name, size and, for <code>computer</code>, the bytes</td><td class="tools"><span>camera_take_photo</span><span>take-photo</span></td></tr>
+      <tr><td class="sig"><code>getLiveViewFrame({ overlay? }): LiveViewFrame</code></td><td>The current picture as JPEG, with focus frames and, with <code>overlay</code>, the camera's on-screen info</td><td class="tools"><span>camera_get_live_view_frame</span><span>get-live-view-frame</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Video <span class="count">3</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>startRecording(): void</code></td><td>Gets the camera ready (video mode, card, audio), starts, and returns once the camera reports recording</td><td class="tools"><span>camera_start_recording</span><span>start-recording [--duration 10s]</span></td></tr>
+      <tr><td class="sig"><code>stopRecording(): Clip</code></td><td>Stops, waits until a finished clip is on the card, puts the camera back, and returns the clip. Always allowed</td><td class="tools"><span>camera_stop_recording</span><span>stop-recording</span></td></tr>
+      <tr><td class="sig"><code>getRecordingState(): 'idle' | 'starting' | 'recording' | 'stopping' | 'unknown'</code></td><td>What the camera reports now. Unknown never counts as idle</td><td class="tools"><span>camera_get_recording_state</span><span>get-recording-state</span></td></tr>
+    </table>
+    <p class="dim" style="font-size:13.5px">On the CLI, <code>start-recording</code> stays in the foreground holding the session, and stops on Ctrl-C or after <code>--duration</code>.</p>
+  </div>
+
+  <div class="group">
+    <h3>Card &amp; media <span class="count">4</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>getCardStatus(): CardStatus[]</code></td><td>Per card slot: free space, photos left, recording time left</td><td class="tools"><span>camera_get_card_status</span><span>get-card-status</span></td></tr>
+      <tr><td class="sig"><code>listMedia(): MediaItem[]</code></td><td>Photos and clips on the card, newest first, with ids that survive a reconnect</td><td class="tools"><span>camera_list_media</span><span>list-media</span></td></tr>
+      <tr><td class="sig"><code>getMediaPreview(id, 'thumbnail' | 'preview'): Uint8Array</code></td><td>A small JPEG of a photo or clip</td><td class="tools"><span>camera_get_media_preview</span><span>get-media-preview &lt;id&gt;</span></td></tr>
+      <tr><td class="sig"><code>downloadMedia(id, { onProgress?, signal? }): Uint8Array</code></td><td>Copies a file off the card, with progress and cancel</td><td class="tools"><span>camera_download_media</span><span>download-media &lt;id&gt;</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Body <span class="count">2</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>getBattery(): Battery</code></td><td>Level, minutes left, and whether it's on battery, USB or DC power</td><td class="tools"><span>camera_get_battery</span><span>get-battery</span></td></tr>
+      <tr><td class="sig"><code>setClock(date = now): void</code></td><td>Sets the camera's date and time</td><td class="tools"><span>camera_set_clock</span><span>set-clock</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Events <span class="count">2</span></h3>
+    <table>
+      <thead><tr><th>Method</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>on('settingsChanged' | 'mediaAdded', handler)</code></td><td>Called when a setting changes on the camera, or a new photo or clip lands</td><td class="tools"><span class="none">— library only: callbacks can't cross a process</span></td></tr>
+      <tr><td class="sig"><code>off(event, handler)</code></td><td>Stops listening</td><td class="tools"><span class="none">—</span></td></tr>
+    </table>
+  </div>
+
+  <div class="group">
+    <h3>Workflows <span class="count">functions that take a Camera</span></h3>
+    <table>
+      <thead><tr><th>Function</th><th>What it does</th><th>MCP · CLI</th></tr></thead>
+      <tr><td class="sig"><code>runBenchmark(camera, { photo?, liveView? })</code></td><td>Reads everything the camera reports and tries a photo and a live-view frame</td><td class="tools"><span>camera_run_benchmark</span><span>darkgrade telemetry benchmark</span></td></tr>
+      <tr><td class="sig"><code>recordTake</code>, <code>tuneShot</code>, <code>qualifyCamera</code>, <code>exportProfile</code></td><td>Video takes, shot tuning, qualification and profile export, unchanged in purpose and now taking the generic <code>Camera</code></td><td class="tools"><span>host-composed on MCP</span></td></tr>
+    </table>
+  </div>
+
+  <div class="note"><b>Errors are three types.</b> <code>CameraUnsupportedError</code>: this camera can't do it right now (the reason comes from <code>getCapabilities</code>). <code>CameraRefusedError</code>: the camera said no, or the value isn't one it offers, and nothing changed. <code>CameraOutcomeUnknownError</code>: the command was sent but the result couldn't be confirmed. It is never resent, so a photo or stop is never repeated by accident.</div>
+</section>
+
+<section id="settings">
+  <h2>Settings</h2>
+  <p class="sub">Everything a user changes in Studio, each with a typed <code>get</code> and <code>set</code>. Values are the canonical names, mapped from every vendor's own words. The examples are illustrative; the exact lists come from the vendor codecs.</p>
+  <div class="group">
+    <table>
+      <thead><tr><th>Setting</th><th>Methods</th><th>Example values</th><th>Also found as</th></tr></thead>
+      <tr><td colspan="4" class="dim" style="font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:14px">Exposure</td></tr>
+      <tr><td>Shutter speed</td><td><code>get/setShutterSpeed</code></td><td><code>'1/250'</code> <code>'30"'</code> <code>'180°'</code> <code>'Bulb'</code></td><td class="dim">exposure time, shutter angle</td></tr>
+      <tr><td>Aperture</td><td><code>get/setAperture</code></td><td><code>'f/2.8'</code></td><td class="dim">f-stop, iris, T-stop</td></tr>
+      <tr><td>ISO</td><td><code>get/setIso</code></td><td><code>'ISO 800'</code> <code>'Auto'</code></td><td class="dim">sensitivity, gain, EI</td></tr>
+      <tr><td>Exposure mode</td><td><code>get/setExposureMode</code></td><td><code>'Manual'</code> <code>'Aperture priority'</code></td><td class="dim">PASM, mode dial, exposure program</td></tr>
+      <tr><td>Exposure compensation</td><td><code>get/setExposureCompensation</code></td><td><code>'+0.7'</code> <code>'-1.0'</code></td><td class="dim">EV, exposure comp</td></tr>
+      <tr><td>Metering</td><td><code>get/setMeteringMode</code></td><td><code>'Multi'</code> <code>'Spot'</code></td><td class="dim">metering mode</td></tr>
+      <tr><td colspan="4" class="dim" style="font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:14px">Mode</td></tr>
+      <tr><td>Photo / video</td><td><code>get/setPhotoVideoMode</code></td><td><code>'photo'</code> <code>'video'</code></td><td class="dim">still/movie, stills, motion</td></tr>
+      <tr><td>Drive mode</td><td><code>get/setDriveMode</code></td><td><code>'Single'</code> <code>'Continuous high'</code></td><td class="dim">burst, continuous shooting</td></tr>
+      <tr><td colspan="4" class="dim" style="font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:14px">Colour</td></tr>
+      <tr><td>White balance</td><td><code>get/setWhiteBalance</code></td><td><code>'Daylight'</code> <code>'Shade'</code></td><td class="dim">WB</td></tr>
+      <tr><td>Colour temperature</td><td><code>get/setColorTemperature</code></td><td><code>5600</code></td><td class="dim">Kelvin</td></tr>
+      <tr><td>Look</td><td><code>get/setPictureStyle</code></td><td><code>'Standard'</code> <code>'Portrait'</code></td><td class="dim">Picture Style, Picture Control, Creative Look, Film Simulation</td></tr>
+      <tr><td>Picture profile</td><td><code>get/setPictureProfile</code></td><td><code>'PP8'</code></td><td class="dim">log, gamma</td></tr>
+      <tr><td colspan="4" class="dim" style="font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:14px">Focus</td></tr>
+      <tr><td>Focus mode</td><td><code>get/setFocusMode</code></td><td><code>'AF-S'</code> <code>'AF-C'</code> <code>'MF'</code></td><td class="dim">One-Shot, AI Servo, Movie Servo AF</td></tr>
+      <tr><td>Focus area</td><td><code>get/setFocusArea</code></td><td><code>'Wide'</code> <code>'Zone'</code> <code>'Spot'</code></td><td class="dim">AF area</td></tr>
+      <tr><td>Subject detection</td><td><code>get/setSubjectDetection</code></td><td><code>'On'</code> <code>'Off'</code></td><td class="dim">eye AF, face detection, eye tracking</td></tr>
+      <tr><td>Detection subject</td><td><code>get/setDetectionSubject</code></td><td><code>'People'</code> <code>'Animals'</code></td><td class="dim">recognition target</td></tr>
+      <tr><td>Eye selection</td><td><code>get/setEyeSelection</code></td><td><code>'Auto'</code> <code>'Left'</code></td><td class="dim">eye select</td></tr>
+      <tr><td colspan="4" class="dim" style="font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:14px">Photo</td></tr>
+      <tr><td>Photo format</td><td><code>get/setPhotoFormat</code></td><td><code>'RAW'</code> <code>'RAW+JPEG'</code> <code>'HEIF'</code></td><td class="dim">file format, image quality</td></tr>
+      <tr><td>Photo size</td><td><code>get/setPhotoSize</code></td><td><code>'Large'</code></td><td class="dim">image size</td></tr>
+      <tr><td>Aspect ratio</td><td><code>get/setAspectRatio</code></td><td><code>'3:2'</code> <code>'16:9'</code></td><td></td></tr>
+      <tr><td>JPEG quality</td><td><code>get/setJpegQuality</code></td><td><code>'Fine'</code></td><td></td></tr>
+      <tr><td>RAW compression</td><td><code>get/setRawCompression</code></td><td><code>'Lossless'</code></td><td></td></tr>
+      <tr><td>Flash</td><td><code>get/setFlashMode</code></td><td><code>'Off'</code> <code>'Fill'</code></td><td class="dim">flash mode</td></tr>
+      <tr><td colspan="4" class="dim" style="font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:14px">Video</td></tr>
+      <tr><td>Video format</td><td><code>get/setVideoFormat</code></td><td><code>'XAVC S'</code> <code>'H.265'</code></td><td class="dim">codec, movie format</td></tr>
+      <tr><td>Video quality</td><td><code>get/setVideoQuality</code></td><td><code>'4K 150 Mbps'</code></td><td class="dim">resolution, bit rate, record setting</td></tr>
+      <tr><td>Frame rate</td><td><code>get/setFrameRate</code></td><td><code>'24p'</code> <code>'60p'</code></td><td class="dim">fps</td></tr>
+      <tr><td>Audio recording</td><td><code>get/setAudioRecording</code></td><td><code>'On'</code> <code>'Off'</code></td><td class="dim">sound, movie audio</td></tr>
+      <tr><td>Digital zoom</td><td><code>get/setDigitalZoom</code></td><td><code>'Off'</code> <code>'Clear Image Zoom'</code></td><td class="dim">zoom setting</td></tr>
+      <tr><td colspan="4" class="dim" style="font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:14px">Live view</td></tr>
+      <tr><td>Live-view quality</td><td><code>get/setLiveViewQuality</code></td><td><code>'High'</code> <code>'Low'</code></td><td class="dim">preview quality</td></tr>
+    </table>
+  </div>
+  <h3>How values are checked</h3>
+  <pre><code>await camera.setShutterSpeed('1/250')               <span class="dim">// returns the value read back</span>
+await camera.setWhiteBalance('Daylight')
+camera.setWhiteBalance('sunny')                    <span class="bad">// compile error: Nikon's word maps to 'Daylight'</span>
+camera.setColorTemperature('5600')                 <span class="bad">// compile error: Kelvin is a number</span>
+await camera.setWhiteBalance('Underwater Auto')    <span class="dim">// compiles; refused on a Canon before anything is sent</span></code></pre>
+  <p>The compiler checks that a value is one Slate knows anywhere, in its canonical spelling. At runtime Slate checks it against what this camera offers now, writes once and reads it back. <code>getCapabilities().settings.whiteBalance.allowedValues</code> lists only what this camera offers, so a UI never shows a choice it can't use.</p>
+</section>
+
+<section id="rules">
+  <h2>Rules</h2>
+  <div class="note"><b>New photos and clips are confirmed from the camera's own events.</b> Sony <code>SDIE_ObjectAdded</code>, Nikon <code>ObjectAdded</code> / <code>ObjectAddedInSdram</code>, Canon's object-added event record, standard <code>ObjectAdded</code>. That's followed by one lookup for that file's id, name and size. Slate never scans the card on a per-shot path. With no event in time, the result is "unknown", never a card scan.</div>
+  <div class="rules">
+    <div class="rule"><b>Public or private?</b>Public if a user would click a button or pick from a list to change it in Studio. Setup and mode changes happen inside the operation that needs them, and get undone afterwards.</div>
+    <div class="rule"><b>One name per concept</b>The word an operator would say on set: "zoom in", "card", "battery", <code>photo</code>/<code>video</code>, <code>near</code>/<code>far</code>. A vendor's own word is only ever an alias for search.</div>
+    <div class="rule"><b>Units people use</b>Millimetres, Kelvin, named speeds and sizes, 0–1 across the picture. Never motor steps, pulses or a vendor's raw numbers.</div>
+    <div class="rule"><b>Confirmed, never repeated</b>Photos, recording and settings return only once the camera shows the result. An unconfirmed command is reported, never resent. Stop is never blocked.</div>
+    <div class="rule"><b>Typed from the codecs</b>Value types come from the vendor codecs; no hand-written lists. No <code>any</code> or <code>as never</code> in camera code, and the count can only go down.</div>
+    <div class="rule"><b>Same name on every surface</b>One operation table drives the library, MCP and CLI. The compiler fails if a method and its table entry differ.</div>
+  </div>
+</section>
+
+<section id="private">
+  <h2>What's hidden</h2>
+  <p class="sub">Things that leave the public API, and where they go.</p>
+  <table>
+    <thead><tr><th>Handled inside Slate</th><th>Instead of</th></tr></thead>
+    <tr><td>Preparing for and restoring after a recording: video mode, card destination, audio</td><td><code>prepareRecordingMode</code>, <code>prepareCanonRecordingDestination</code>, <code>enterMovieMode</code></td></tr>
+    <tr><td>Resuming shooting after a card read</td><td><code>resumeSonyShooting</code></td></tr>
+    <tr><td>Switching focus area and pausing eye tracking to place a focus point</td><td>Studio's own raw property writes</td></tr>
+    <tr><td>Turning the camera's overlay output on and off</td><td><code>setSonyOsdImageMode</code></td></tr>
+    <tr><td>Keep-alive heartbeat, live-view output, live-view pacing</td><td><code>keepDeviceOn</code>, Canon "HDMI" mode, the Sony frame-timing methods</td></tr>
+  </table>
+  <table>
+    <thead><tr><th>Moved to <code>@darkgrade/slate/protocol</code> (unsupported, for bench diagnostics)</th><th>Instead of</th></tr></thead>
+    <tr><td>Raw <code>send</code> / <code>get</code> / <code>set</code>, registries and driver classes, through <code>protocolSession(camera)</code></td><td><code>getInstance()</code>, <code>SonyCamera</code> etc. on the main entry</td></tr>
+    <tr><td>Sony buttons and menu session, Canon network state and magnify/pan, property dumps, Sony model comparison</td><td>their vendor-named methods</td></tr>
+    <tr><td>Wireless pairing: Sony Wi-Fi, Nikon Wi-Fi, Bluetooth remotes</td><td>unchanged this pass, as a written exception; they become <code>connect</code> options next</td></tr>
+  </table>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <p class="sub">Settled Nov 24, 2026.</p>
+  <div class="note decision"><b>1. One MCP tool per setting.</b> 29 tools like <code>camera_set_iso</code>, matching the library and what Fleet Bench already uses. Toolbench can measure the cost for small local models.</div>
+  <div class="note decision"><b>2. Exposure mode values are words:</b> <code>'Manual' | 'Aperture priority' | 'Shutter priority' | 'Program'</code>, with M/A/S/P and Canon's Av/Tv as aliases.</div>
+  <div class="note decision"><b>3. <code>darkgrade cameras</code> stays</b> as the CLI for <code>Camera.discover</code>, the one exception to the naming rule, since it lists cameras rather than acting on one.</div>
+</section>
+
+<section id="delivery">
+  <h2>How it lands</h2>
+  <ol class="steps">
+    <li><b>Land the CLI branch</b> (<code>cli-standard-surface</code>) as its own PR.</li>
+    <li><b>Audit table and guards.</b> All 112 current methods with what happens to each; checks that fail on vendor names, type escapes and table mismatches.</li>
+    <li><b>Typed settings</b> built on the vendor codecs, with canonical value names and Studio's text comparisons updated in the same commit.</li>
+    <li><b>Driver contract</b>, so <code>Camera</code> stops branching on vendor classes.</li>
+    <li><b>New and renamed operations.</b></li>
+    <li><b>Move Studio and Slate's tests</b> onto the new API, before anything is deleted.</li>
+    <li><b>MCP tools and CLI commands</b> generated from the operation table.</li>
+    <li><b>Delete</b> the vendor methods and exports.</li>
+    <li><b>Docs and agent guidance.</b> READMEs, Slate docs, homepage code strings, and every <code>AGENTS.md</code>, with model-specific files reduced to a pointer.</li>
+    <li><b>Test Bench and Fleet Bench</b> branches against the Slate branch.</li>
+    <li><b>Validate on real cameras</b> (a6700, R8 Mark II, Z5 II) and click through Studio, then merge all three together.</li>
+  </ol>
+
+  <details>
+    <summary>Studio keeps every feature <span>how each control maps</span></summary>
+    <div>
+      <table>
+        <thead><tr><th>In Studio</th><th>After</th></tr></thead>
+        <tr><td>Exposure, white balance, focus and format controls</td><td>The typed setters</td></tr>
+        <tr><td>Photo / video toggle</td><td><code>setPhotoVideoMode</code></td></tr>
+        <tr><td>Click-to-focus, Focus button, <code>F</code> key</td><td><code>setFocusPoint</code>, <code>autofocus</code>, <code>resetFocusPoint</code></td></tr>
+        <tr><td>Zoom buttons, lens readout</td><td><code>startZoom</code> / <code>stopZoom</code>, <code>getCapabilities().lens</code></td></tr>
+        <tr><td>Take photo, <code>Return</code></td><td><code>takePhoto</code></td></tr>
+        <tr><td>Record, Stop</td><td><code>startRecording</code> / <code>stopRecording</code></td></tr>
+        <tr><td>Live view, focus frames, camera overlay, preview quality</td><td><code>getLiveViewFrame</code>, <code>setLiveViewQuality</code></td></tr>
+        <tr><td>Battery, card space, clock</td><td><code>getBattery</code>, <code>getCardStatus</code>, <code>setClock</code></td></tr>
+        <tr><td>Card browser, thumbnails, download</td><td><code>listMedia</code>, <code>getMediaPreview</code>, <code>downloadMedia</code></td></tr>
+        <tr><td>Benchmark button</td><td><code>runBenchmark</code></td></tr>
+        <tr><td>Voice and assistant tools</td><td>Same names, new calls underneath</td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Test Bench &amp; Fleet Bench <span>what changes for the harnesses</span></summary>
+    <div>
+      <ul>
+        <li><b>Test Bench</b> moves its scripts onto the public API (raw access through <code>/protocol</code>), starting from GitHub main. Its tools take Slate's names; bench hardware tools move to <code>bench_</code>, including the hardware recovery, which becomes <code>bench_recover_camera</code>.</li>
+        <li><b>Power-cycle approvals</b> in <code>.codex/config.toml</code> follow every renamed tool in the same commit, so nothing becomes auto-approved.</li>
+        <li><b>Fleet Bench</b> uses 0–1 focus coordinates and the new names, read from each bench's tool list. Test Bench answers to both names for one release.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Guardrails &amp; agent guidance <span>so it doesn't grow back</span></summary>
+    <div>
+      <ul>
+        <li><b><code>test:package</code> fails</b> on vendor names in the main entry's exports, on <code>getInstance</code>/<code>SonyCamera</code>, and on any typed setter that takes a plain <code>string</code>.</li>
+        <li><b>An escape budget</b> counts <code>any</code>, <code>as any</code>, <code>as never</code> and <code>as unknown as</code> in Slate. The count can only go down.</li>
+        <li><b>AGENTS.md</b> gains the public/private bar, the audit before any new operation, and the no-type-escapes rule. The mode-switching rule is already reworded. <code>CLAUDE.md</code> and <code>GEMINI.md</code> become a pointer to <code>AGENTS.md</code>, the untangle-codebase workflow moves into it, and every nested <code>AGENTS.md</code> points to the root one.</li>
+        <li><b>A bug fix:</b> the Sony Wi-Fi recorder stops resending Stop while it confirms.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>Verification <span>how we'll know it works</span></summary>
+    <div>
+      <ul>
+        <li><b>Automated:</b> Slate's full suite, <code>test:package</code>, <code>test:runtime</code>, the escape budget, Studio and Test Bench tests. A simulated camera covers the confirmed, refused and unknown outcomes for every vendor.</li>
+        <li><b>On the bench:</b> every operation and setting on the a6700, R8 Mark II and Z5 II. Each photo adds exactly one file; each take, one clip that decodes. Unplugging mid-take leaves Stop available and reports unknown, never stopped.</li>
+        <li><b>Studio:</b> every control clicked through on a Sony, Canon and Nikon body.</li>
+        <li><b>Every surface:</b> the same operation from the library, MCP and the CLI gives the same result.</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<footer>Proposal by Claude Opus 5.5, reviewed independently by Claude Fable 5.2 against darkgrade, test-bench and outpost. Nothing has been built yet.</footer>
+</main>
+</body>
+</html>

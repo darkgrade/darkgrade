@@ -114,7 +114,7 @@ export function App(): React.JSX.Element {
         })
         const unsubscribeFiles = api.onFiles(update => {
             setFilesUpdating(update.updating)
-            if (update.files) setFiles([...update.files].reverse())
+            if (update.files) setFiles(update.files)
         })
         // Frames go straight to their store (and the GPU); they never re-render the app.
         const unsubscribeFrame = api.onLiveViewFrame(publishLiveFrame)

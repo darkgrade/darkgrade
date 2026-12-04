@@ -636,14 +636,14 @@ export const ZoomTypeStatus = sonyProperty(0xd260, 'ZoomTypeStatus', 'Active Son
     { value: 4, name: 'Digital Zoom', description: 'Digital zoom' },
 ]))
 
-export const Aperture = sonyProperty(0x5007, 'Aperture', 'Get/Set the aperture value.', UINT16, 'GetSet', (registry: PTPRegistry) => new ApertureCodec(registry))
+export const Aperture = sonyProperty(0x5007, 'Aperture', 'Sony aperture (f-number).', UINT16, 'GetSet', (registry: PTPRegistry) => new ApertureCodec(registry))
 
 export const ShutterSpeed = sonyProperty(
-    0xd20d, 'ShutterSpeed', 'Get/Set the shutter speed.', UINT32, 'GetSet',
+    0xd20d, 'ShutterSpeed', 'Sony shutter speed.', UINT32, 'GetSet',
     (registry: PTPRegistry) => new ShutterSpeedCodec(registry)
 )
 
-export const Iso = sonyProperty(0xd21e, 'Iso', 'Get/Set the ISO sensitivity.', UINT32, 'GetSet', (registry: PTPRegistry) => new IsoCodec(registry))
+export const Iso = sonyProperty(0xd21e, 'Iso', 'Sony ISO sensitivity.', UINT32, 'GetSet', (registry: PTPRegistry) => new IsoCodec(registry))
 
 export const GainControlSetting = sonyProperty(0xd01c, 'GainControlSetting', 'ISO auto/manual switch in Sony Flexible Exposure mode.', UINT8, 'GetSet', sonyEnum('uint8', [
     { value: 1, name: 'Auto', description: 'Automatic ISO sensitivity' },
@@ -658,7 +658,7 @@ export const MeteredExposure = sonyProperty(
 )
 
 export const ExposureCompensation = sonyProperty(
-    0x5010, 'ExposureCompensation', 'AKA Exposure Bias Compensation - Get/Set the exposure bias compensation.', INT16, 'GetSet',
+    0x5010, 'ExposureCompensation', 'Sony exposure compensation. The same property as ExposureBiasCompensation, under a second name.', INT16, 'GetSet',
     (registry: PTPRegistry) => new ExposureValueCodec(registry)
 )
 
@@ -694,7 +694,7 @@ export const FlashMode = sonyProperty(0x500c, 'FlashMode', 'Sony flash mode.', U
     { value: 0x8003, name: 'Rear sync', description: 'Rear sync' },
 ]))
 
-export const StillCaptureMode = sonyProperty(0x5013, 'StillCaptureMode', 'Get/Set the drive mode.', UINT32, 'GetSet', sonyEnum('uint32', [
+export const StillCaptureMode = sonyProperty(0x5013, 'StillCaptureMode', 'Sony drive mode.', UINT32, 'GetSet', sonyEnum('uint32', [
     { value: 0x00000001, name: 'Single', description: 'Normal' },
     { value: 0x00010002, name: 'Continuous high', description: 'Continuous Shooting Hi' },
     { value: 0x00018010, name: 'Continuous high+', description: 'Continuous Shooting Hi+' },

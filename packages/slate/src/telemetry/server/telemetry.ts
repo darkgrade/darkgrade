@@ -11,6 +11,7 @@ export { CONTACT_CONFIRMATION_MILLISECONDS }
 const DAY = 86_400_000
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const dateKey = (date: Date) => date.toISOString().slice(0, 10)
+/** A request the collector refuses: the HTTP status to answer and, for a 429, the seconds to wait before retrying. */
 export class TelemetryError extends Error {
     constructor(
         readonly status: number,

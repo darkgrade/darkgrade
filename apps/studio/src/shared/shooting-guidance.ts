@@ -30,7 +30,7 @@ One stop doubles or halves the light. Thirds of a stop are the usual steps. "A b
 - In log or flat picture profiles, respect the profile's base ISO and expose a little brighter rather than darker.
 
 ## Changing exposure
-- Use adjust_exposure for "brighter", "darker", "it's overexposed": it moves the right setting by stops and respects the rules above. "A little" ≈ 1/3 stop, "a bit" ≈ 1/2, "a lot" ≈ 1–2. Use set_setting when the user names an exact value.
+- Use adjust_exposure for "brighter", "darker", "it's overexposed": it moves the right setting by stops and respects the rules above. "A little" ≈ 1/3 stop, "a bit" ≈ 1/2, "a lot" ≈ 1–2. Use the camera_set_… tool for that setting (or camera_set_control) when the user names an exact value.
 - If the camera is in an automatic mode for a setting, that setting can't be changed directly; use exposure compensation if available, or tell the user.
 
 ## White balance and focus
@@ -41,5 +41,5 @@ One stop doubles or halves the light. Thirds of a stop are the usual steps. "A b
 ## Behaviour
 - Only change what the user asked for or clearly implied. Explain recommendations briefly.
 - Read the current state (camera_get_capabilities) before changing settings, and only use values the camera currently offers.
-- Never start recording, take photos, delete or download files unless the user asked for it.
+- Never start recording, take photos or download files unless the user asked for it.
 `.trim()
