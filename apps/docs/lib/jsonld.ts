@@ -50,7 +50,7 @@ export const PRODUCTS = [
             name: 'Darkgrade Studio',
             description:
                 'The Mac app that runs a Sony, Canon or Nikon camera from your desk: live view, settings, photos, video and files off the card.',
-            url: 'https://darkgrade.com/studio',
+            url: 'https://darkgrade.com/docs/studio',
             operatingSystem: 'macOS',
             applicationCategory: 'MultimediaApplication',
             publisher: { '@id': ORG },
@@ -66,7 +66,7 @@ export const PRODUCTS = [
             name: 'Darkgrade MCP',
             description:
                 'Camera tools over the Model Context Protocol, so Claude, Cursor and other AI apps can set, focus, shoot and record with a Sony, Canon or Nikon camera.',
-            url: 'https://darkgrade.com/mcp',
+            url: 'https://darkgrade.com/docs/ai',
             applicationCategory: 'DeveloperApplication',
             publisher: { '@id': ORG },
         },
@@ -81,7 +81,7 @@ export const PRODUCTS = [
             name: 'Darkgrade CLI',
             description:
                 'The darkgrade command: run a Sony, Canon or Nikon camera from the terminal, one command for each camera operation.',
-            url: 'https://darkgrade.com/cli',
+            url: 'https://darkgrade.com/docs/cli',
             applicationCategory: 'DeveloperApplication',
             downloadUrl: 'https://www.npmjs.com/package/darkgrade',
             publisher: { '@id': ORG },
@@ -98,7 +98,7 @@ export const PRODUCTS = [
             name: 'Darkgrade Slate',
             alternateName: '@darkgrade/slate',
             description: 'The TypeScript library for controlling Sony, Canon and Nikon cameras from your own code.',
-            url: 'https://darkgrade.com/slate',
+            url: 'https://darkgrade.com/docs/slate',
             codeRepository: 'https://github.com/darkgrade/darkgrade',
             programmingLanguage: 'TypeScript',
             publisher: { '@id': ORG },

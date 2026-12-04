@@ -68,9 +68,6 @@ function* nodes(value: unknown): Generator<Record<string, unknown>> {
 }
 const isReference = (node: Record<string, unknown>) => Object.keys(node).length === 1 && typeof node['@id'] === 'string'
 
-/** The four product pages, each the main entity's own page. */
-const PRODUCT_PAGES = ['/studio', '/mcp', '/cli', '/slate']
-
 const pages = new Map<string, string>()
 /** Every @id some listed page describes (more than a bare reference to it). */
 const described = new Set<string>()
@@ -145,14 +142,6 @@ describe.skipIf(!available).each(urls)('%s', url => {
             expect(first).toMatchObject({ name: 'Darkgrade', item: `${SITE}/` })
             expect(second.item).toBe(url)
             expect(second.name.split(/\s+/).length).toBeLessThanOrEqual(2)
-        })
-
-    if (PRODUCT_PAGES.includes(path(url)))
-        test('is the page its product node gives as its url', () => {
-            const id = `${SITE}/#${path(url).slice(1)}`
-            const graph = [...nodes(JSON.parse(jsonLd(html())[0]))]
-            expect(graph.find(node => node['@id'] === id && !isReference(node))?.url).toBe(url)
-            expect(graph.find(node => node['@id'] === `${url}#webpage`)?.mainEntity).toEqual({ '@id': id })
         })
 
     test(`is under ${MAX_BYTES.toLocaleString('en-US')} bytes`, () => {

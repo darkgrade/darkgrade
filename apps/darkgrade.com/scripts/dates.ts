@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const DATES_FILE = join(root, 'node_modules', '.cache', 'darkgrade.com', 'dates.json')
 
 /** The pages below the home page, by folder name: app/<name> is the page, app/components/<name> what it draws. */
-export const PAGES = ['about', 'careers', 'press-kit', 'privacy', 'studio', 'mcp', 'cli', 'slate']
+export const PAGES = ['about', 'careers', 'press-kit', 'privacy']
 
 /** The files that make up each address. */
 export const sources = (path: string): string[] =>

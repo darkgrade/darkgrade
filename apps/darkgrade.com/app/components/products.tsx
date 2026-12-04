@@ -15,11 +15,8 @@ export type Product = {
     audience: string
     /** What it is, in one sentence that needs no other to be understood. */
     summary: string
-    /** Its page on this site. */
+    /** Where its documentation starts. */
     href: string
-    /** Where its documentation starts, and the words that link there. */
-    docsHref: string
-    docsLabel: string
     /** The one line that says it, set large. */
     tagline: string
     /** What it is and does, in a sentence. */
@@ -39,9 +36,7 @@ export const STUDIO: Product = {
     audience: 'For creatives',
     summary:
         'A Mac app that shows your camera’s live view, puts every setting on one screen and takes requests by voice. No code.',
-    href: '/studio',
-    docsHref: DOCS.studio,
-    docsLabel: 'Studio quickstart',
+    href: DOCS.studio,
     tagline: 'One tap & we’re rolling.',
     does: 'An app that sets your lights and camera, takes orders by voice and, soon, hands you a first cut.',
     features: [
@@ -60,9 +55,7 @@ export const SLATE: Product = {
     audience: 'For developers',
     summary:
         'The TypeScript library, @darkgrade/slate, that Studio, MCP and the CLI are built on: one Camera class for Sony, Canon and Nikon.',
-    href: '/slate',
-    docsHref: DOCS.slate,
-    docsLabel: 'Slate quickstart',
+    href: DOCS.slate,
     tagline: 'Your camera takes requests now.',
     does: 'A library that lets your app, script or local model run your camera.',
     lit: true,
@@ -84,9 +77,7 @@ export const MCP: Product = {
         'A tool for every camera operation, so Claude, Cursor or any other MCP app sets the camera, focuses and shoots when you ask. Studio serves the tools, or one command does.',
     tagline: 'Ask. Claude runs the camera.',
     does: 'Camera tools that Claude, Cursor and other MCP apps call to run your camera.',
-    href: '/mcp',
-    docsHref: DOCS.mcp,
-    docsLabel: 'Connect Claude or Cursor to your camera',
+    href: DOCS.mcp,
     features: [],
 }
 
@@ -100,9 +91,7 @@ export const CLI: Product = {
         'The darkgrade command: every camera operation is one command, with JSON output for shell scripts, cron jobs and home automations.',
     tagline: 'Your camera, one command at a time.',
     does: 'The darkgrade command runs your camera from the terminal.',
-    href: '/cli',
-    docsHref: DOCS.cli,
-    docsLabel: 'CLI quickstart',
+    href: DOCS.cli,
     features: [],
 }
 

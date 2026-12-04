@@ -240,11 +240,11 @@ describe('every page, as the code writes its head', () => {
         for (const product of PRODUCTS) {
             const path = product.landing.find(loadPage)!
             const graph = graphOf(loadPage(path)!)
-            // The product's own page on darkgrade.com is where it is the main entity: the docs page that
-            // introduces it is about it, and the node says where that page is.
+            // The docs page that introduces a product is about it, and the node gives that page as its address
+            // (darkgrade.com/studio and the other three redirect here).
             expect(typed(graph, 'WebPage')!.about, path).toEqual({ '@id': product.node['@id'] })
             expect(typed(graph, 'WebPage')!.mainEntity, path).toBeUndefined()
-            expect(product.node.url, path).toMatch(/^https:\/\/darkgrade\.com\/(studio|mcp|cli|slate)$/)
+            expect(product.node.url, path).toMatch(/^https:\/\/darkgrade\.com\/docs\/(studio|ai|cli|slate)$/)
             expect(
                 graph.find(n => n['@id'] === product.node['@id']),
                 path

@@ -97,6 +97,7 @@ const BLOCKS = new Set([
     'AgentSetup',
     'CameraFilter',
     'CameraSeries',
+    'SupportKey',
     'Button',
     'Persona',
     'Personas',
@@ -274,6 +275,15 @@ function lower(nodes: RootContent[], at: Place = { depth: 1, step: 0 }): RootCon
                 .filter(Boolean)
             const name = attr(node, 'name')
             out.push(para(`${name ? `${name}: ` : ''}${models.join(', ')}`))
+        } else if (name === 'Yes' || name === 'Partly' || name === 'No') {
+            // A mark of the compatibility tables, in words: "Yes", "Partly: read only", "No: not over USB".
+            const note = kids
+                .map(k => toString(k))
+                .join(' ')
+                .trim()
+            out.push(words(note ? `${name}: ${note}` : name))
+        } else if (name === 'SupportKey') {
+            // The key explains icons; the markdown says each mark in words.
         } else if (name === 'CameraFilter') {
             // The search box is for the page; the markdown lists every camera.
         } else if (name === 'AgentSetup') {

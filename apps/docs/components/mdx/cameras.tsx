@@ -34,10 +34,7 @@ export function CameraFilter({ total }: { total: number }) {
         setShown(count)
     }, [query])
     return (
-        <div
-            ref={box}
-            className="camera-filter not-typeset sticky top-0 z-[5] -mx-1 my-6 bg-background-light px-1 py-2 dark:bg-background-dark"
-        >
+        <div ref={box} className="camera-filter not-typeset my-6">
             <label className="flex h-12 items-center gap-3 rounded-2xl border border-hair-strong px-4 focus-within:border-gray-400 dark:focus-within:border-primary-light/50">
                 <Search className="size-[18px] shrink-0 text-gray-500" />
                 <input

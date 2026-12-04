@@ -36,7 +36,7 @@ export const ORGANIZATION: Node = {
     ],
 }
 
-/** The four products, in the site's order: Studio, MCP, CLI, Slate. Each node's `url` is its page on this site. */
+/** The four products, in the site's order: Studio, MCP, CLI, Slate. Each node's `url` is where its documentation starts. */
 export const SOFTWARE: Node[] = [
     {
         '@type': 'SoftwareApplication',
@@ -44,7 +44,7 @@ export const SOFTWARE: Node[] = [
         name: 'Darkgrade Studio',
         description:
             'The Mac app that runs a Sony, Canon or Nikon camera from your desk: live view, settings, photos, video and files off the card.',
-        url: `${ORIGIN}/studio`,
+        url: `${ORIGIN}/docs/studio`,
         operatingSystem: 'macOS',
         applicationCategory: 'MultimediaApplication',
         publisher: { '@id': ORG_ID },
@@ -55,7 +55,7 @@ export const SOFTWARE: Node[] = [
         name: 'Darkgrade MCP',
         description:
             'Camera tools over the Model Context Protocol, so Claude, Cursor and other AI apps can set, focus, shoot and record with a Sony, Canon or Nikon camera.',
-        url: `${ORIGIN}/mcp`,
+        url: `${ORIGIN}/docs/ai`,
         applicationCategory: 'DeveloperApplication',
         publisher: { '@id': ORG_ID },
     },
@@ -65,7 +65,7 @@ export const SOFTWARE: Node[] = [
         name: 'Darkgrade CLI',
         description:
             'The darkgrade command: run a Sony, Canon or Nikon camera from the terminal, one command for each camera operation.',
-        url: `${ORIGIN}/cli`,
+        url: `${ORIGIN}/docs/cli`,
         applicationCategory: 'DeveloperApplication',
         downloadUrl: 'https://www.npmjs.com/package/darkgrade',
         publisher: { '@id': ORG_ID },
@@ -76,7 +76,7 @@ export const SOFTWARE: Node[] = [
         name: 'Darkgrade Slate',
         alternateName: '@darkgrade/slate',
         description: 'The TypeScript library for controlling Sony, Canon and Nikon cameras from your own code.',
-        url: `${ORIGIN}/slate`,
+        url: `${ORIGIN}/docs/slate`,
         codeRepository: 'https://github.com/darkgrade/darkgrade',
         programmingLanguage: 'TypeScript',
         publisher: { '@id': ORG_ID },
