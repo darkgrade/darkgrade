@@ -14,13 +14,23 @@ for(const format of ['esm','commonjs']){
     execFileSync('node',[...(format==='esm'?['--input-type=module']:[]),'-e',check],{stdio:'inherit'})
 }
 
+// npm pack prints a list (npm 11) or an object keyed by package name (npm 12). Run it without the
+// npm_config_* settings a parent `npm publish` passes down (dry run, tag, provenance).
+const packTarball = (destination: string): { filename: string } => {
+    const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^npm_config_/i.test(name)))
+    const output = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', destination], { encoding: 'utf8', env: environment }))
+    const [packed] = Array.isArray(output) ? output : Object.values(output)
+    if (!packed?.filename) throw new Error('npm pack reported no tarball: ' + JSON.stringify(output))
+    return packed
+}
+
 // A packed Slate must serve diagnostics without the USB, terminal or MCP dependencies.
 // The isolated directory has no workspace symlinks or installed third-party packages.
 const isolated = mkdtempSync(join(tmpdir(), 'darkgrade-slate-diagnostics-'))
 try {
     const packaged = join(isolated, 'node_modules/@darkgrade/slate')
     mkdirSync(packaged, { recursive: true })
-    const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', isolated], { encoding: 'utf8' }))
+    const pack = packTarball(isolated)
     execFileSync('tar', ['-xzf', join(isolated, pack.filename), '-C', packaged, '--strip-components=1'])
     const entries = {
         '': 'createApplicationDiagnostics',

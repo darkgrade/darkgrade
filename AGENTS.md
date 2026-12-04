@@ -62,7 +62,10 @@ hidden, deprecated alias. An alias never creates support, writable choices or ha
   on `alpha` and `latest`. A package ships `dist` and its README (Slate also `tsconfig.base.json`,
   which Studio extends). Slate ships ES modules and types only: CommonJS consumers load the same files
   through Node's `require()` of ES modules (Node 22.18+), so don't add a CommonJS build. Every declared
-  dependency stays external to Slate's bundle.
+  dependency stays external to a bundle, and nothing undeclared is external. The publish workflows
+  run `npm@latest`: `prepublishOnly` builds before it type-checks (a fresh checkout has no `dist`),
+  and a script that calls npm accepts both npm 11 and npm 12 output (`npm pack --json` became an
+  object keyed by package name) and drops the `npm_config_*` settings a parent `npm publish` passes down.
 - **Documentation:** a `README.md` per package or app, this file and `LICENSE`. Anything a user needs
   goes in the docs site (`apps/docs`); a README links to darkgrade.com/docs, not to repository files.
   Don't add audit reports, plans, previews or per-commit notes as files, and don't publish size or

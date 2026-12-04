@@ -1,6 +1,6 @@
 {
     "name": "darkgrade",
-    "version": "0.1.0-alpha.1",
+    "version": "0.1.0",
     "mcpName": "io.github.darkgrade/darkgrade",
     "description": "Darkgrade CLI: run a Sony, Canon or Nikon camera from the terminal. Settings, focus, photos, live view, video and card files over USB, and `darkgrade mcp` to serve the camera to Claude or Cursor.",
     "keywords": [
@@ -28,10 +28,10 @@
     "repository": { "type": "git", "url": "git+https://github.com/darkgrade/darkgrade.git", "directory": "packages/cli" },
     "bin": { "darkgrade": "dist/main.js" },
     "man": ["dist/darkgrade.1"],
-    "files": ["dist", "README.md"],
+    "files": ["dist"],
     "publishConfig": { "tag": "alpha", "access": "public" },
     "scripts": {
-        "build": "rm -rf dist && bun build src/main.ts --target node --format esm --splitting --production --keep-names --outdir dist -e usb -e egoroof-blowfish && node dist/main.js man > dist/darkgrade.1",
+        "build": "rm -rf dist && bun build src/main.ts --target node --format esm --splitting --production --keep-names --outdir dist -e usb && node dist/main.js man > dist/darkgrade.1",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "test": "npm run build && node --test tests/*.test.ts",
         "prepublishOnly": "npm run typecheck && npm test"
