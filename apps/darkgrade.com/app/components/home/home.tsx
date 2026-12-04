@@ -5,8 +5,6 @@ import { type RefObject, useEffect, useRef, useState } from 'react'
 import { CALLOUT_NAMES, CALLOUT_SIDE, FIRST_READINGS, leaderPixels } from '@/app/components/home/callouts'
 import { CameraErrors, MONITOR_WIDTH_PIXELS } from '@/app/components/home/camera-errors'
 import {
-    CAMERAS,
-    DEMO,
     DREAM,
     HERO,
     LINKS,
@@ -242,10 +240,6 @@ function Sheet({ id, anchor, register, align = 'middle', marks = [], windowsTall
 }
 
 const order = (place: number) => ({ '--rise-order': place }) as React.CSSProperties
-
-/** A link in running text: underlined, and gold under the pointer. */
-const TEXT_LINK =
-    'text-ink underline decoration-ink/30 underline-offset-[5px] transition-colors duration-300 hover:text-gold hover:decoration-gold'
 
 /**
  * The home page. One camera that every section moves,
@@ -522,21 +516,6 @@ export function Home() {
                                         <span>{HERO.secondary.label}</span>
                                     </a>
                                 </div>
-                                <p
-                                    className="mt-[clamp(14px,2.2vh,24px)] flex flex-wrap gap-x-6 gap-y-1 text-[13px] leading-[1.6] text-ink-52 max-[900px]:hidden [@media(max-height:760px)]:hidden"
-                                    data-rise
-                                    style={order(4)}
-                                >
-                                    <span>
-                                        {CAMERAS.line}{' '}
-                                        <a href={CAMERAS.href} className={TEXT_LINK}>
-                                            {CAMERAS.ask}
-                                        </a>
-                                    </span>
-                                    <a href={DEMO.href} target="_blank" rel="noopener" className={TEXT_LINK}>
-                                        {DEMO.label}
-                                    </a>
-                                </p>
                             </div>
                         </div>
                     </div>
