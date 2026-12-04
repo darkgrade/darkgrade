@@ -1,6 +1,7 @@
 import { LiveViewPanel } from '@renderer/components/LiveViewPanel'
 import { DEFAULT_PREVIEW_ASSISTS } from '@renderer/gpu/assists'
 import type { CameraState } from '@shared/ipc'
+import { toolbarState } from '@shared/shortcuts'
 import { cloneElement, createElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -27,6 +28,9 @@ const connectedState: CameraState = {
     phase: 'connected',
     vendor: 'Sony',
     model: 'Test camera',
+    serial: null,
+    cameras: [],
+    notice: null,
     battery: null,
     card: null,
     lens: null,
@@ -34,6 +38,7 @@ const connectedState: CameraState = {
     controls: null,
     osdOverlay: null,
     clickToFocus: true,
+    actions: null,
     liveView: true,
     recording: true,
     recordingState: 'recording',
@@ -46,6 +51,8 @@ function renderView(recordingState: CameraState['recordingState']): string {
     return renderToStaticMarkup(createElement(LiveViewPanel, {
         header: null,
         cameraState: { ...connectedState, recordingState },
+        toolbar: toolbarState(connectedState, { busy: true, readingCard: true, previewOpen: false }),
+        shortcuts: null,
         visionOverlays: true,
         busy: true,
         capturing: false,

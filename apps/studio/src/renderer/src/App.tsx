@@ -1,6 +1,8 @@
 import { toast, Toaster, TooltipProvider } from '@kevinschaich/components'
 import { AppearanceTuner } from '@renderer/components/AppearanceTuner'
 import { CameraPill } from '@renderer/components/CameraPill'
+import { ConnectionNotice } from '@renderer/components/ConnectionNotice'
+import { ColorPanel } from '@renderer/components/ColorPanel'
 import { EventLog } from '@renderer/components/EventLog'
 import { FilesPanel } from '@renderer/components/FilesPanel'
 import { FocusPanel } from '@renderer/components/FocusPanel'
@@ -12,14 +14,23 @@ import { RecordingPanel } from '@renderer/components/RecordingPanel'
 import { Resizer } from '@renderer/components/Resizer'
 import { chooseScope, scopeChoice, ScopesPanel } from '@renderer/components/ScopesPanel'
 import { SettingsPanel } from '@renderer/components/SettingsPanel'
+import { useShortcutStatus } from '@renderer/components/ShortcutKeys'
 import { VoicePanel } from '@renderer/components/VoicePanel'
 import { DEFAULT_PREVIEW_ASSISTS, type PreviewAssistSettings } from '@renderer/gpu/assists'
 import { publishOsdFrame } from '@renderer/gpu/device'
 import { appendLog, downloadProgress } from '@renderer/lib/activity-store'
+import { downloadFiles } from '@renderer/lib/card-downloads'
 import { publishFocusFrames, publishLiveFrame } from '@renderer/lib/live-frame-store'
 import { useResizable } from '@renderer/lib/use-resizable'
 import { overlaysEnabled, useVisionOverlayLoops } from '@renderer/lib/vision-overlays'
 import { FOCUS_NOT_ACQUIRED, type CameraState, type FileEntry, type LogEntry } from '@shared/ipc'
+import {
+    pressToolbarButton,
+    shortcutAction,
+    toolbarState,
+    windowKeyAction,
+    type ShortcutActionId,
+} from '@shared/shortcuts'
 import { useLiveTranscription } from '@voice/use-live-transcription'
 import { Unplug } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -35,6 +46,9 @@ const INITIAL_STATE: CameraState = {
     phase: 'idle',
     vendor: null,
     model: null,
+    serial: null,
+    cameras: [],
+    notice: null,
     battery: null,
     card: null,
     lens: null,
@@ -42,6 +56,7 @@ const INITIAL_STATE: CameraState = {
     controls: null,
     osdOverlay: null,
     clickToFocus: false,
+    actions: null,
     liveView: false,
     recording: false,
     recordingState: 'idle',
@@ -50,6 +65,16 @@ const INITIAL_STATE: CameraState = {
     platform: '',
 }
 
+/**
+ * A zoom press is held, so it never takes the window's busy state; a press or release the camera refuses
+ * still says so (the main process has already put it in the Activity log).
+ */
+const reportZoom =
+    (title: string) =>
+    (result: { ok: true } | { ok: false; error: string }): void => {
+        if (!result.ok) toast.add({ title, description: result.error, type: 'error' })
+    }
+
 export function App(): React.JSX.Element {
     const api = window.studio
     const sidebar = useResizable('studio.sidebar-width', SIDEBAR_WIDTH, SIDEBAR_MIN, sidebarMax, 'right')
@@ -57,6 +82,8 @@ export function App(): React.JSX.Element {
     const [cameraState, setCameraState] = useState<CameraState>(INITIAL_STATE)
     const [files, setFiles] = useState<FileEntry[] | null>(null)
     const [filesUpdating, setFilesUpdating] = useState(false)
+    // Why the last card read failed; the Card section shows it with Retry until the next read starts.
+    const [filesError, setFilesError] = useState<string | null>(null)
     // Only whether a download runs: its progress re-renders the Card panel alone.
     const downloading = downloadProgress.useSelect(progress => progress !== null)
     const [previewEntry, setPreviewEntry] = useState<FileEntry | null>(null)
@@ -87,7 +114,7 @@ export function App(): React.JSX.Element {
         const stopZoom = (): void => {
             if (!zoomingRef.current) return
             zoomingRef.current = false
-            void api.zoomStop()
+            void api.zoomStop().then(reportZoom("The zoom didn't stop"))
         }
         window.addEventListener('blur', stopZoom)
         return () => window.removeEventListener('blur', stopZoom)
@@ -114,6 +141,7 @@ export function App(): React.JSX.Element {
         })
         const unsubscribeFiles = api.onFiles(update => {
             setFilesUpdating(update.updating)
+            setFilesError(update.error ?? null)
             if (update.files) setFiles(update.files)
         })
         // Frames go straight to their store (and the GPU); they never re-render the app.
@@ -176,6 +204,21 @@ export function App(): React.JSX.Element {
         [log]
     )
 
+    // Connecting says what went wrong, and what to do, in the notice under the camera pill: no second notice here.
+    const connectCamera = useCallback(
+        async (request: () => Promise<{ ok: true } | { ok: false; error: string }>): Promise<void> => {
+            setBusy(true)
+            try {
+                const result = await request()
+                if (!result.ok) log('system', result.error, 'error')
+            } finally {
+                setBusy(false)
+            }
+        },
+        [log]
+    )
+    const dismissNotice = useCallback((id: number) => void api.dismissNotice(id), [api])
+
     const openPreview = useCallback(
         async (entry: FileEntry) => {
             previewEntryRef.current = entry
@@ -200,10 +243,15 @@ export function App(): React.JSX.Element {
     }, [api, run])
 
     const focus = useCallback(() => void run(() => api.focus()), [api, run])
+    const startRecording = useCallback(() => void run(() => api.recordStart()), [api, run])
+    const stopRecording = useCallback(() => void run(() => api.recordStop()), [api, run])
 
     useEffect(() => {
         if (cameraState.connected) return
         setFiles(null)
+        // A read or download cut off by the unplug never reports its end: nothing may stay busy.
+        setFilesUpdating(false)
+        setFilesError(null)
         downloadProgress.set(null)
         setPreviewEntry(null)
     }, [cameraState.connected])
@@ -226,23 +274,6 @@ export function App(): React.JSX.Element {
     const previewLoading = previewEntry !== null && previewState.status === 'loading'
     const cardBusy = filesUpdating || downloading || previewLoading
 
-    // Return takes a photo and F focuses, like a tethering app; ignored while typing.
-    useEffect(() => {
-        const onKeyDown = (event: KeyboardEvent): void => {
-            const target = event.target as HTMLElement | null
-            const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
-            if (typing || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
-            if (!cameraState.connected || busy || cardBusy || previewEntry) return
-            if (event.key === 'Enter' && target?.tagName !== 'BUTTON') {
-                event.preventDefault()
-                void capture()
-            }
-            if (event.key === 'f' || event.key === 'F') focus()
-        }
-        window.addEventListener('keydown', onKeyDown)
-        return () => window.removeEventListener('keydown', onKeyDown)
-    }, [busy, cardBusy, previewEntry, cameraState.connected, capture, focus])
-
     // ------------------------------------------------------------- studio view
 
     // Tools (the assistant, MCP clients) can switch the scope and the preview assists.
@@ -251,7 +282,8 @@ export function App(): React.JSX.Element {
         () =>
             api.onViewChange(change => {
                 if (change.scope) chooseScope(change.scope)
-                const { scope: _scope, ...assists } = change
+                const assists = { ...change }
+                delete assists.scope
                 if (Object.keys(assists).length) setPreviewAssists(previous => ({ ...previous, ...assists }))
             }),
         [api]
@@ -274,6 +306,62 @@ export function App(): React.JSX.Element {
         }, VOICE_RELEASE_DELAY_MS)
         return () => clearTimeout(timer)
     }, [api, voiceIdle])
+    const toggleVoice = useCallback(() => setVoiceExpanded(previous => !previous), [])
+
+    // --------------------------------------------------------------- shortcuts
+
+    // What the toolbar's buttons go by: the buttons, their keys and their shortcuts all read this one state.
+    const toolbar = toolbarState(cameraState, { busy, readingCard: cardBusy, previewOpen: previewEntry !== null })
+    const toolbarRef = useRef(toolbar)
+    toolbarRef.current = toolbar
+    const shortcutStatus = useShortcutStatus()
+
+    // A key, a system-wide shortcut or a Camera menu item presses its toolbar button: the button's own handler, and
+    // not at all while the button is disabled, which (with no pointer on the button to show it) is said in a notice.
+    const pressButton = useCallback(
+        (action: ShortcutActionId) => {
+            const refusal = pressToolbarButton(action, toolbarRef.current, {
+                toggleVoice,
+                takePhoto: () => void capture(),
+                autofocus: focus,
+                startRecording,
+                stopRecording,
+            })
+            if (!refusal) return
+            log('system', `${shortcutAction(action).label}: ${refusal}`)
+            toast.add({ title: shortcutAction(action).refused, description: refusal })
+        },
+        [capture, focus, startRecording, stopRecording, toggleVoice, log]
+    )
+    useEffect(() => api.onShortcutAction(pressButton), [api, pressButton])
+
+    // Return takes a photo and F focuses, like a tethering app; ignored while typing.
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent): void => {
+            const target = event.target as HTMLElement | null
+            const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
+            if (typing || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+            const action = windowKeyAction(event.key)
+            if (!action) return
+            // Return on a button presses that button, as everywhere.
+            if (event.key === 'Enter' && target?.tagName === 'BUTTON') return
+            if (event.key === 'Enter') event.preventDefault()
+            pressButton(action)
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+    }, [pressButton])
+
+    // The Voice shortcut, pressed from another app before voice can listen: Studio has come forward to its setup step.
+    useEffect(
+        () =>
+            api.onVoiceSetupNeeded(reason => {
+                setVoiceExpanded(true)
+                log('system', `Voice: ${reason}`)
+                toast.add({ title: 'Studio came forward to set up voice', description: reason })
+            }),
+        [api, log]
+    )
 
     // --------------------------------------------------------------------- UI
 
@@ -319,23 +407,39 @@ export function App(): React.JSX.Element {
                                         locked={cardBusy}
                                         onChangeControl={(name, value) => void run(() => api.setControl(name, value))}
                                     />
+                                    <ColorPanel
+                                        cameraState={cameraState}
+                                        locked={cardBusy}
+                                        onChange={(name, value) => void run(() => api.setControl(name, value))}
+                                    />
                                     <FocusPanel
                                         cameraState={cameraState}
                                         locked={cardBusy}
                                         onChange={(name, value) => void run(() => api.setControl(name, value))}
+                                        onNudgeFocus={(direction, size) =>
+                                            void run(() => api.nudgeFocus(direction, size)).then(nudge => {
+                                                if (nudge?.atLimit)
+                                                    toast.add({
+                                                        title: `Focus is at its ${direction === 'near' ? 'nearest' : 'farthest'}`,
+                                                        description: 'The lens won’t move further that way.',
+                                                    })
+                                            })
+                                        }
+                                        onResetFocusPoint={() => void run(() => api.resetFocusPoint())}
                                     />
                                     <LensPanel
                                         cameraState={cameraState}
                                         locked={cardBusy}
                                         onZoomStart={direction => {
                                             zoomingRef.current = true
-                                            void api.zoomStart(direction)
+                                            void api.zoomStart(direction).then(reportZoom("The camera didn't zoom"))
                                         }}
                                         onZoomStop={() => {
                                             if (!zoomingRef.current) return
                                             zoomingRef.current = false
-                                            void api.zoomStop()
+                                            void api.zoomStop().then(reportZoom("The zoom didn't stop"))
                                         }}
+                                        onZoomTo={focalLength => void run(() => api.zoomTo(focalLength))}
                                         onChange={(name, value) => void run(() => api.setControl(name, value))}
                                     />
                                     <RecordingPanel
@@ -349,10 +453,9 @@ export function App(): React.JSX.Element {
                                         updating={filesUpdating}
                                         previewing={previewEntry}
                                         onPreview={entry => void openPreview(entry)}
-                                        onDownload={entry => void run(() => api.downloadFile(entry))}
-                                        onDownloadAll={() =>
-                                            void run(() => api.downloadAll()).finally(() => downloadProgress.set(null))
-                                        }
+                                        error={filesError}
+                                        onDownload={entries => void downloadFiles(entries)}
+                                        onRetryRead={() => void api.listFiles()}
                                         onChooseDir={() => void run(() => api.chooseDownloadDir())}
                                         onRevealDir={() => void api.revealPath(cameraState.downloadDir)}
                                     />
@@ -364,13 +467,22 @@ export function App(): React.JSX.Element {
                     <main className="my-1.5 mr-1.5 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] bg-(--card-surface)">
                         <LiveViewPanel
                             header={
-                                <CameraPill
-                                    cameraState={cameraState}
-                                    busy={busy}
-                                    onConnect={() => void run(() => api.connect())}
-                                    onDisconnect={() => void run(() => api.disconnect())}
-                                    onOsdOverlayChange={enabled => void run(() => api.setOsdOverlay(enabled))}
-                                />
+                                <div className="pointer-events-none! flex flex-col items-center gap-2 *:pointer-events-auto">
+                                    <CameraPill
+                                        cameraState={cameraState}
+                                        busy={busy}
+                                        onConnect={() => void connectCamera(() => api.connect({ asked: true }))}
+                                        onDisconnect={() => void run(() => api.disconnect())}
+                                        onSelectCamera={id => void connectCamera(() => api.selectCamera(id))}
+                                        onOsdOverlayChange={enabled => void run(() => api.setOsdOverlay(enabled))}
+                                    />
+                                    <ConnectionNotice
+                                        notice={cameraState.notice}
+                                        canRetry={!cameraState.connected && cameraState.phase === 'idle' && !busy}
+                                        onRetry={() => void connectCamera(() => api.connect({ asked: true }))}
+                                        onDismiss={dismissNotice}
+                                    />
+                                </div>
                             }
                             cameraState={cameraState}
                             visionOverlays={developerMode}
@@ -390,11 +502,13 @@ export function App(): React.JSX.Element {
                                     : null
                             }
                             onCapture={() => void capture()}
-                            onStartRecording={() => void run(() => api.recordStart())}
-                            onStopRecording={() => void run(() => api.recordStop())}
+                            onStartRecording={startRecording}
+                            onStopRecording={stopRecording}
                             voiceOpen={voiceExpanded}
                             voiceListening={voice.listening === 'listening'}
-                            onToggleVoice={() => setVoiceExpanded(previous => !previous)}
+                            onToggleVoice={toggleVoice}
+                            toolbar={toolbar}
+                            shortcuts={shortcutStatus}
                             preview={{
                                 live: cameraState.liveView,
                                 quality: cameraState.controls?.liveViewQuality ?? null,
@@ -411,7 +525,8 @@ export function App(): React.JSX.Element {
                 <PreviewDialog
                     entry={previewEntry}
                     state={previewState}
-                    onDownload={entry => void run(() => api.downloadFile(entry))}
+                    onDownload={entry => void downloadFiles([entry])}
+                    onRetry={entry => void openPreview(entry)}
                     onClose={() => {
                         setPreviewEntry(null)
                         void api.cancelPreview()

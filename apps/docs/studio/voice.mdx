@@ -4,13 +4,13 @@ seoTitle: "Voice control for your camera in Darkgrade Studio"
 description: "Talk to your camera in Darkgrade Studio: what you can say, from exact settings to “a bit brighter”, and what Studio does with it."
 ---
 
-Click the microphone under the picture in Darkgrade Studio and talk to your camera the way you would talk to an assistant standing behind it: *“set ISO to 800”*, *“a bit brighter”*, *“roll camera”*. Studio writes down what you say, carries out each request when you finish the sentence, and answers under your words.
+Click the microphone under the picture in Darkgrade Studio, or press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> from any app, and talk to your camera the way you would talk to an assistant standing behind it: *“set ISO to 800”*, *“a bit brighter”*, *“roll camera”*. Studio writes down what you say, carries out each request when you finish the sentence, and answers under your words.
 
 ## Set up voice
 
 <Steps>
   <Step title="Open the voice panel">
-    Click **Voice** (the microphone) in the toolbar under the picture. The panel opens below the picture.
+    Click **Voice** (the microphone) in the toolbar under the picture, or press <kbd>⌘</kbd> <kbd>L</kbd>. The panel opens below the picture.
   </Step>
   <Step title="Allow the microphone">
     If macOS asks whether Darkgrade Studio may use the microphone, allow it.
@@ -26,6 +26,12 @@ Click the microphone under the picture in Darkgrade Studio and talk to your came
 The **Assistant** step is the largest. Your words can appear before it finishes. Until it does, the panel says *Still downloading the assistant* with a percentage, and requests wait.
 
 The panel is the switch: while it is open, Studio listens. Click the microphone again to close the panel and stop listening.
+
+### Start voice from any app
+
+Once voice is set up, <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> starts listening while another app is in front, and Studio stays in the background. Press it again to stop; what you said is still carried out. Change the keys in [**Settings** › **Shortcuts**](/studio/settings#shortcuts).
+
+The first time, voice needs a click in Studio's window. If you press the shortcut before voice is set up, or before macOS has allowed the microphone, Studio comes to the front with the voice panel open and a notice that says what is needed: click **Set up voice**, or allow the microphone.
 
 ## How a request plays out
 
@@ -128,7 +134,7 @@ Undo covers settings changed by voice or by an [AI app](/studio/claude). It does
 
 ## Set anything by name
 
-Set any setting your camera offers by naming it and a value, including the ones that are not in the [sidebar](/studio/window#settings-that-are-not-in-the-sidebar): *“set drive mode to continuous”*. You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *f/8*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
+Set any setting your camera offers by naming it and a value: *“set drive mode to continuous”*. These are the settings the [sidebar](/studio/window#the-sidebar) lists. You do not have to match the camera's spelling: *“f8”*, *“800”* and *“manual focus”* find *f/8*, *ISO 800* and *MF*. Studio only uses values the camera offers right now.
 
 <Accordion title="Every setting you can name">
 
@@ -182,6 +188,8 @@ Taking a photo, recording and zooming also need their own word in what you said 
 
 Drag the panel's top edge to make it taller or shorter.
 
+When the panel is wide enough, its bottom edge also shows the keys that start and stop voice from any app.
+
 ## If voice does not work
 
 | You see | Do this |
@@ -189,6 +197,8 @@ Drag the panel's top edge to make it taller or shorter.
 | *Darkgrade Studio can't use the microphone…* | Click **Open Microphone Settings**, turn on Darkgrade Studio, then open the voice panel again. |
 | *Studio can't find a microphone…* | Plug in a USB microphone or headset, then click **Try again**. Some Macs, like the Mac mini, have none built in. |
 | *The microphone is busy or unavailable…* | Close other apps that use the microphone, then click **Try again**. |
+| The voice shortcut brings Studio to the front | Voice is not set up yet, or macOS has not allowed the microphone. The notice says which; finish that step once and the shortcut then works in the background. |
+| The voice shortcut does nothing | Something else on your Mac may hold those keys. Open [**Settings** › **Shortcuts**](/studio/settings#shortcuts): Studio says so under the field. Record other keys. |
 | Words appear but nothing happens | The **Assistant** download is still running. The panel shows its progress; requests work once it finishes. |
 | A request turns red | Read the reason under it. [When Studio cannot do it](#when-studio-cannot-do-it) lists the common ones. |
 | Studio mishears a camera word, or misses a request | Say it again. A repeated request runs again. |

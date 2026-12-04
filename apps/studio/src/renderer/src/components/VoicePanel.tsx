@@ -3,6 +3,7 @@ import { formatDownloadSize } from '@shared/format'
 import { HoverTip } from '@renderer/components/HoverTip'
 import { LiveTranscript } from '@renderer/components/LiveTranscript'
 import { Resizer } from '@renderer/components/Resizer'
+import { ShortcutKeys, useShortcutStatus } from '@renderer/components/ShortcutKeys'
 import { VoiceRibbons } from '@renderer/components/VoiceRibbons'
 import {
     AssistantSetupNotice,
@@ -203,6 +204,9 @@ export function VoicePanel({ voice, expanded }: VoicePanelProps): React.JSX.Elem
     const height = useResizable('studio.voice-panel-height', VOICE_PANEL_HEIGHT, VOICE_PANEL_MIN, voicePanelMax, 'top')
     const listening = voice.listening === 'listening'
     const paragraphs = transcriptParagraphs.use()
+    // The system-wide Voice shortcut, shown only while it is really claimed.
+    const voiceShortcut = useShortcutStatus()?.voice
+    const voiceKeys = voiceShortcut && !voiceShortcut.problem ? voiceShortcut.accelerator : null
     const hasText = paragraphs.some(paragraph => paragraph.trim())
     const summary = summarizeSetup(voice.engine ?? IDLE_VOICE_ENGINE, voice.assistant)
     // Starting an engine that's already downloaded: shown as the transcript getting ready, not as setup.
@@ -278,7 +282,13 @@ export function VoicePanel({ voice, expanded }: VoicePanelProps): React.JSX.Elem
                     {listening && <AssistantSetupNotice summary={summary} />}
                 </div>
                 {/* The panel's own controls sit along its bottom, out of the way of the words. */}
-                <footer className="relative flex h-10 shrink-0 items-center justify-end gap-2 px-3">
+                <footer className="@container relative flex h-10 shrink-0 items-center justify-end gap-2 px-3">
+                    {/* Shown where the panel is wide enough for it beside the menus. */}
+                    {voiceKeys && (
+                        <span className="mr-auto hidden items-center gap-1.5 pl-2 text-xs whitespace-nowrap text-muted-foreground @xl:flex">
+                            <ShortcutKeys accelerator={voiceKeys} /> starts and stops Voice from any app
+                        </span>
+                    )}
                     <SpeechModelPicker voice={voice} />
                     <MicrophonePicker voice={voice} />
                     <HoverTip

@@ -1,27 +1,71 @@
 ---
 title: "Keyboard shortcuts"
 sidebarTitle: "Keyboard shortcuts"
-description: "Keyboard shortcuts and mouse gestures in Darkgrade Studio: take a photo, autofocus, open Settings, resize the interface, and step exposure by scroll wheel."
+description: "Keyboard shortcuts and mouse gestures in Darkgrade Studio: take a photo, autofocus, record, start voice from any app, open Settings, and step exposure by scroll wheel."
 seoTitle: "Keyboard shortcuts in Darkgrade Studio"
 ---
 
-Darkgrade Studio keeps the two things you do most on single keys, so you can shoot without looking away from the picture.
+Darkgrade Studio keeps the two things you do most on single keys, so you can shoot without looking away from the picture. Every toolbar button also has a key in the **Camera** menu, and you can set shortcuts that work while another app is in front.
 
 ## Shooting
 
+These work while Studio's window is in front.
+
 | Key | Does |
 | --- | --- |
-| <kbd>Return</kbd> | [Takes a photo](/studio/shooting#take-a-photo). |
-| <kbd>F</kbd> | [Autofocuses](/studio/live-view#click-to-focus) with the camera's current focus area (after a click on the picture, the spot you clicked). |
+| <kbd>Return</kbd> or <kbd>⌘</kbd> <kbd>Return</kbd> | [Takes a photo](/studio/shooting#take-a-photo). |
+| <kbd>F</kbd> or <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>A</kbd> | [Autofocuses](/studio/live-view#click-to-focus) with the camera's current focus area (after a click on the picture, the spot you clicked). |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | [Starts recording](/studio/shooting#record-video), or stops the recording that is running. |
+| <kbd>⌘</kbd> <kbd>L</kbd> | Opens the [voice](/studio/voice) panel and starts listening, or closes it. |
 
-These two work when a camera is connected and idle. They do nothing while you type in a field, while a file preview is open, or while Studio reads the card. If a button has keyboard focus, <kbd>Return</kbd> presses that button instead.
+The keys with <kbd>⌘</kbd> are in the **Camera** menu in the menu bar: **Voice**, **Take Photo**, **Start or Stop Recording** and **Autofocus**.
+
+<kbd>Return</kbd> and <kbd>F</kbd> do nothing while you type in a field. If a button has keyboard focus, <kbd>Return</kbd> presses that button instead.
+
+A key presses its toolbar button, so it follows the button. When the button is greyed out, nothing is sent to the camera and a notice gives the reason, such as **Couldn't take a photo** with *Studio is reading the card.*
+
+## From any app
+
+Shortcuts you set in [**Settings** › **Shortcuts**](/studio/settings#shortcuts) work in every app while Studio is open, so you can run the camera without bringing Studio forward.
+
+| Shortcut | Starts as | Does |
+| --- | --- | --- |
+| **Voice** | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> | Starts listening. Press it again to stop; what you said is still carried out. |
+| **Take photo** | Not set | Takes a photo, as the shutter button under the picture does. |
+| **Start or stop recording** | Not set | Starts recording video, or stops the recording that is running. |
+| **Autofocus** | Not set | Focuses once with the camera's current focus area. |
+
+Three of them have no keys until you record some, so Studio never takes a photo or starts a recording from another app unasked.
+
+To set one, open **Settings** (<kbd>⌘</kbd> <kbd>,</kbd>) and find **Shortcuts**:
+
+| To | Do this |
+| --- | --- |
+| Set or change a shortcut | Click its field, then press the keys. |
+| Leave it as it was | Press <kbd>Esc</kbd>, or click somewhere else. |
+| Clear it | Click its field and press <kbd>Delete</kbd>, or click the **✕** beside it. |
+
+A shortcut needs <kbd>⌃</kbd>, <kbd>⌥</kbd> or <kbd>⌘</kbd> among its keys, because it works in every app and a plain key would stop typing there. A function key, such as <kbd>F5</kbd>, may stand alone. Studio says under the field when it cannot use the keys you pressed:
+
+| Studio says | Means |
+| --- | --- |
+| **Hold ⌃, ⌥ or ⌘ as well, or use a function key…** | The keys would type text. Add one of those keys. |
+| **… is already … on this Mac.** | macOS or Studio's own menus use those keys, for Spotlight or Copy for example. Choose others. |
+| **… is already the shortcut for …** | Another of Studio's shortcuts has those keys. |
+| **… is … in Studio’s Camera menu.** | The **Camera** menu uses those keys for another button. |
+| **… is in use by macOS or another app, so it won’t reach Studio. Choose another.** | Something else on your Mac holds those keys. |
+
+A shortcut follows its toolbar button, like the keys above: when the button is greyed out, a notice in Studio gives the reason.
+
+A shortcut does not bring Studio to the front, with one exception. If voice is not set up yet, or macOS has not allowed the microphone, pressing the **Voice** shortcut brings Studio forward so you can finish [setting up voice](/studio/voice#set-up-voice).
 
 ## The app
 
 | Key | Does |
 | --- | --- |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Opens [Settings](/studio/settings). |
-| <kbd>Esc</kbd> | Closes an open menu, the camera pill's details or a [file preview](/studio/card#preview-a-file). |
+| <kbd>Esc</kbd> | Closes an open menu, the camera pill's details or a [file preview](/studio/card#preview-a-file). In **Card**, clears the search or the selection. |
+| <kbd>⌘</kbd> <kbd>A</kbd> | In **Card**, [selects every file shown](/studio/card#select-files). |
 | <kbd>⌘</kbd> <kbd>=</kbd> | Makes everything in the window larger. |
 | <kbd>⌘</kbd> <kbd>−</kbd> | Makes everything in the window smaller. |
 | <kbd>⌘</kbd> <kbd>0</kbd> | Back to the normal size. |
@@ -38,12 +82,14 @@ These two work when a camera is connected and idle. They do nothing while you ty
 | Click the picture | [Focuses on that spot](/studio/live-view#click-to-focus). |
 | Scroll over **Shutter**, **Aperture** or **ISO** | Steps the value up or down. |
 | Hold **Zoom in** or **Zoom out** | Zooms the lens until you let go. |
-| Hover over a toolbar button | Shows its name and key. |
+| Hover over a toolbar button | Shows its name and keys, and the reason when it is greyed out. |
 | Hover over a file in **Card** | Shows its download button. |
+| <kbd>⌘</kbd>-click a file in **Card** | [Selects it](/studio/card#select-files), or takes it out of the selection. |
+| Shift-click a file in **Card** | Selects every file from the last one you clicked to this one. |
 | Drag the sidebar's right edge | Resizes the sidebar. |
 | Drag the voice panel's top edge | Resizes the voice panel. |
 | Click a section's title | Folds or opens that section. |
 
 ## Hands full?
 
-Click the microphone under the picture and say *“take a photo”* or *“focus”*. [Voice control](/studio/voice) lists what you can say.
+Click the microphone under the picture, or press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>V</kbd> from any app, and say *“take a photo”* or *“focus”*. [Voice control](/studio/voice) lists what you can say.

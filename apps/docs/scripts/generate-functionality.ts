@@ -147,6 +147,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'What one press of the shutter does: one photo, a burst, a self-timer, or an exposure bracket.',
         short: 'Single, burst, self-timer or bracket.',
         value: 'Continuous high',
+        sidebar: 'In the sidebar, choose Recording › Photo › Drive mode.',
         say: 'Drive mode to continuous high',
         ask: "What's the drive mode?",
         common: ['Single', 'Continuous high', 'Continuous low', 'Self-timer 10 s', 'Self-timer 2 s'],
@@ -156,7 +157,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Which light the camera corrects colour for: a preset such as Daylight, auto, or a temperature in Kelvin.',
         short: 'The light the camera corrects colour for.',
         value: 'Daylight',
-        sidebar: 'In the sidebar, choose Exposure › White balance.',
+        sidebar: 'In the sidebar, choose Colour › White balance.',
         say: 'White balance to daylight',
         ask: "What's the white balance?",
         common: ['Auto', 'Daylight', 'Shade', 'Cloudy', 'Tungsten', 'Color Temperature'],
@@ -165,7 +166,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'White balance as a temperature in Kelvin: lower is cooler (bluer), higher is warmer. It applies only while [white balance](#white-balance) is `Color Temperature`; under a preset, reading or setting it fails.',
         short: 'White balance as a number in Kelvin.',
         value: 5600,
-        sidebar: 'In the sidebar, choose Exposure › Temperature.',
+        sidebar: 'In the sidebar, choose Colour › Temperature.',
         say: 'Colour temperature to 5600',
         ask: "What's the colour temperature?",
         before: { id: 'whiteBalance', value: 'Color Temperature' },
@@ -178,6 +179,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: "The camera's colour and contrast look. A Sony Creative Look, a Canon Picture Style and a Nikon Picture Control are all this one setting.",
         short: "The camera's colour and contrast look.",
         value: 'Portrait',
+        sidebar: 'In the sidebar, choose Colour › Look.',
         say: 'Use the portrait look',
         ask: 'Which look is it using?',
         common: ['Standard', 'Portrait', 'Neutral', 'Vivid', 'Landscape', 'Monochrome'],
@@ -186,6 +188,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes.',
         short: 'Gamma and log modes for grading.',
         value: 'PP8',
+        sidebar: 'In the sidebar, choose Colour › Picture profile.',
         say: 'Picture profile 8',
         ask: 'Which picture profile is on?',
         common: ['Off', 'PP8', 'N-Log', 'HLG'],
@@ -221,7 +224,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'What subject detection looks for: people, animals, vehicles.',
         short: 'What subject detection looks for.',
         value: 'Animals',
-        sidebar: 'In the sidebar, choose Focus › Subject. It shows while Eye tracking is on.',
+        sidebar: 'In the sidebar, choose Focus › Subject. It is hidden while Eye tracking is off.',
         say: 'Detect animals',
         ask: 'What is it detecting?',
         common: ['People', 'Animals', 'Birds', 'Vehicles'],
@@ -230,7 +233,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Which eye the camera focuses on when it detects a face.',
         short: 'Which eye to focus on.',
         value: 'Left',
-        sidebar: 'In the sidebar, choose Focus › Eye. It shows while Eye tracking is on.',
+        sidebar: 'In the sidebar, choose Focus › Eye. It is hidden while Eye tracking is off.',
         say: 'Focus on the left eye',
         ask: 'Which eye is it using?',
         common: ['Auto', 'Left', 'Right'],
@@ -239,6 +242,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: "Canon's Continuous AF: the camera keeps the lens roughly in focus before you press, then locks focus as usual. Only cameras that have it list it.",
         short: 'Canon: keep roughly in focus before the press.',
         value: 'On',
+        sidebar: 'In the sidebar, switch Focus › Continuous AF on or off.',
         say: 'Turn on continuous AF',
         ask: 'Is continuous AF on?',
         common: ['On', 'Off'],
@@ -285,6 +289,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'How RAW files are compressed: lossless, compressed, or high efficiency.',
         short: 'How RAW files are compressed.',
         value: 'Lossless',
+        sidebar: 'In the sidebar, choose Recording › Photo › RAW compression.',
         say: 'Lossless RAW',
         ask: 'How are RAW files compressed?',
         common: ['Lossless', 'Compressed', 'High efficiency'],
@@ -293,6 +298,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Whether and how the flash fires.',
         short: 'Whether and how the flash fires.',
         value: 'Off',
+        sidebar: 'In the sidebar, choose Recording › Photo › Flash.',
         say: 'Turn the flash off',
         ask: "What's the flash set to?",
         common: ['Off', 'Auto', 'Fill', 'Rear sync'],
@@ -301,6 +307,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: "Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it.",
         short: 'Steadies the picture against shake.',
         value: 'On',
+        sidebar: 'In the sidebar, choose Lens › Stabilisation.',
         say: 'Turn on stabilisation',
         ask: 'Is stabilisation on?',
         common: ['On', 'Off', 'Active'],
@@ -309,6 +316,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: "How loud sound is recorded, on the camera's own scale (Canon 0 to 63, Nikon 1 to 20, Sony the range it reports). Whether sound is recorded at all is [Audio recording](#audio-recording).",
         short: 'How loud sound is recorded.',
         value: 15,
+        sidebar: 'In the sidebar, choose Recording › Video › Audio level.',
         say: 'Audio level to 15',
         ask: "What's the audio level?",
         explain: "a number on the camera's own scale, such as `15`",
@@ -317,6 +325,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'Which shutter takes the photo: mechanical, electronic (silent), or electronic first curtain.',
         short: 'Mechanical, electronic or first curtain.',
         value: 'Electronic',
+        sidebar: 'In the sidebar, choose Recording › Photo › Shutter type.',
         say: 'Use the electronic shutter',
         ask: 'Which shutter is it using?',
         common: ['Auto', 'Mechanical', 'Electronic', 'Electronic front curtain'],
@@ -374,7 +383,7 @@ const settings: Record<ControlId, SettingExample> = {
         what: 'The size and quality of live-view pictures: sharper, or faster.',
         short: 'Sharper or faster live-view pictures.',
         value: 'High',
-        sidebar: 'Under the picture, click HQ or LQ to switch between high and low.',
+        sidebar: 'Under the picture, click HQ, MQ or LQ to step to the next quality the camera offers.',
         say: 'High quality live view',
         ask: "What's the live-view quality?",
         common: ['Low', 'Medium', 'High'],
@@ -453,7 +462,10 @@ const operations: Record<string, Example> = {
         short: 'List the cameras plugged in.',
         what: 'Lists the cameras plugged in over USB, without opening any of them.',
         studio: {
-            where: ['The camera pill above the picture names the camera Studio found. Studio holds one camera at a time.'],
+            where: [
+                'The camera pill above the picture names the camera Studio controls. Studio controls one camera at a time.',
+                'With several cameras plugged in, click the pill and choose one under Cameras.',
+            ],
         },
         ask: 'Which cameras are plugged in?',
         cli: ['npx darkgrade cameras'],
@@ -516,8 +528,8 @@ const operations: Record<string, Example> = {
         what: "Reads every setting's current value and the values it accepts, which operations the camera can do right now (with the reason when it can't), and the lens. Read it before you change anything: a camera only accepts the values it lists here.",
         studio: {
             where: [
-                'The sidebar shows the settings your camera reports, each with its current value. Open one to see the values it takes right now.',
-                'A greyed-out setting cannot change in the current mode.',
+                'The sidebar shows every setting your camera reports, each with its current value. Open one to see the values it takes right now.',
+                'A greyed-out setting cannot change in the current mode. A greyed-out button says why when you hover over it.',
             ],
             say: ['What are my settings?'],
         },
@@ -538,7 +550,7 @@ const operations: Record<string, Example> = {
         what: 'Changes any setting by its id and answers with what the camera reports afterwards. It is for scripts and code that pick the setting as they run. Every setting also has a section of its own, linked under Setting ids below.',
         studio: {
             say: ['Set drive mode to single'],
-            after: ['Any setting works by name, including those that are not in the sidebar.'],
+            after: ['Any setting the sidebar lists works by name.'],
         },
         ask: 'Set ISO to 800',
         input: { id: 'iso', value: 'ISO 800' },
@@ -559,7 +571,10 @@ const operations: Record<string, Example> = {
         short: 'Bring back a camera that stopped answering.',
         what: 'Brings back a camera that stopped answering, in software: it tries a fresh connection, then a camera reset, then a USB port reset, and stops at the first that works. Nothing is unplugged or power-cycled.',
         studio: {
-            where: ['Studio reconnects on its own when the camera stops answering. Meanwhile the camera pill reads Reconnecting…'],
+            where: [
+                'Studio reconnects on its own when the camera stops answering. Meanwhile the camera pill reads Reconnecting…',
+                'A notice under the pill says how it ended.',
+            ],
         },
         ask: 'My camera stopped answering. Recover it',
         cli: ['npx darkgrade camera recover'],
@@ -588,6 +603,7 @@ const operations: Record<string, Example> = {
             where: [
                 'Click the camera pill above the picture, then Disconnect.',
                 'Quitting Studio or unplugging the camera closes it too.',
+                'A recording started on the camera itself keeps running.',
             ],
         },
         ask: 'Disconnect the camera',
@@ -641,7 +657,7 @@ const operations: Record<string, Example> = {
         title: 'Reset the focus point',
         short: 'Put the focus point back in the centre.',
         what: 'Puts the focus point back in the centre, and the focus area and subject detection back as they were before [Focus on a point](#focus-on-a-point) changed them.',
-        studio: { say: ['Reset the focus point'] },
+        studio: { where: ['In the sidebar, under Focus, click Reset to centre beside Focus point.'], say: ['Reset the focus point'] },
         ask: 'Put the focus point back in the centre',
         cli: [
             '# Rarely needed here: set-focus-point puts the point back',
@@ -654,7 +670,10 @@ const operations: Record<string, Example> = {
         title: 'Nudge manual focus',
         short: 'Step focus nearer or farther.',
         what: 'Moves manual focus one small, medium or large step nearer or farther.',
-        studio: { say: ['Focus a little closer'] },
+        studio: {
+            where: ['In the sidebar, under Focus, click a Manual focus step: nearer on the left, farther on the right.'],
+            say: ['Focus a little closer'],
+        },
         ask: 'Focus a little closer',
         input: { direction: 'near', size: 'small' },
         cli: ['npx darkgrade camera nudge-focus near small'],
@@ -674,7 +693,10 @@ const operations: Record<string, Example> = {
         title: 'Zoom to a focal length',
         short: 'Go to 35 mm, for example.',
         what: 'Zooms to a focal length, such as 35 mm, and tells you where the lens stopped.',
-        studio: { say: ['Zoom to 35 millimetres'] },
+        studio: {
+            where: ['In the sidebar, under Lens, type a focal length in Zoom to and press Return.'],
+            say: ['Zoom to 35 millimetres'],
+        },
         ask: 'Zoom to 35 millimetres',
         input: { focalLengthMillimetres: 35 },
         cli: ['npx darkgrade camera zoom-to 35'],
@@ -816,7 +838,10 @@ const operations: Record<string, Example> = {
         short: 'Whether the camera is recording.',
         what: 'Tells you whether the camera is recording right now.',
         studio: {
-            where: ['The dot in the camera pill pulses red while the camera records.'],
+            where: [
+                'The dot in the camera pill pulses red while the camera records, and REC shows on the picture.',
+                'Click the pill for the Recording row: Yes, No, Starting, Stopping, Unconfirmed, Ended or Not reported by this camera.',
+            ],
             say: ['Are we recording?'],
         },
         ask: 'Are we recording?',
@@ -829,7 +854,7 @@ const operations: Record<string, Example> = {
         short: 'Start a video recording.',
         what: 'Gets the camera ready (video mode, a card to record to), starts recording, and returns once the camera says it is recording.',
         studio: {
-            where: ['Click Record video under the picture.'],
+            where: ['Click Record video under the picture, or press ⇧⌘R.'],
             say: ['Start recording'],
             after: ['A take started by voice shows REC and the Stop recording button too.'],
         },
@@ -851,9 +876,9 @@ const operations: Record<string, Example> = {
         short: 'Stop and get the finished clip.',
         what: 'Stops the recording, waits until the finished clip is on the card, puts the camera back as it was, and gives you the clip.',
         studio: {
-            where: ['Click Stop recording under the picture.'],
+            where: ['Click Stop recording under the picture, or press ⇧⌘R.'],
             say: ['Cut'],
-            after: ['Either one also ends a take started by voice or by an AI app.'],
+            after: ['Either one also ends a take started by voice, by an AI app or on the camera itself.'],
         },
         ask: 'Stop recording',
         cli: [
@@ -883,7 +908,10 @@ const operations: Record<string, Example> = {
         title: 'List photos and clips',
         short: 'The photos and clips on the card, newest first.',
         what: 'Lists the photos and clips on the card, newest first. Each has an id that the preview and the download take.',
-        studio: { where: ['In the sidebar, open Card to see the files on the card.'], say: ["What's on the card?"] },
+        studio: {
+            where: ['In the sidebar, open Card to see the files on the card. Type in its search box to find a file by name, type or date.'],
+            say: ["What's on the card?"],
+        },
         ask: "What's on the card?",
         cli: ['npx darkgrade camera list-media --json'],
         slate: ['const items = await camera.listMedia() // newest first'],
@@ -922,7 +950,9 @@ const operations: Record<string, Example> = {
         what: 'Copies a photo or clip off the card to your computer. Nothing on the card is deleted or changed.',
         studio: {
             where: [
-                'In the sidebar, open Card, hover over a file and click its download arrow. Download all copies every file.',
+                'In the sidebar, open Card, hover over a file and click its download arrow.',
+                'To copy several, tick their checkboxes and click Download. Download all copies every file, and Download results the files a search found.',
+                'A download shows how much has arrived and the time left, with Cancel.',
                 'Files go to the folder named at the bottom of Card: Darkgrade Studio in your Pictures folder, unless you change it.',
             ],
         },
@@ -954,6 +984,18 @@ const operations: Record<string, Example> = {
                     '})',
                 ],
             },
+            {
+                title: 'Stream a large file',
+                text: 'With `onChunk`, Slate hands the file over part by part instead of returning it, so a long clip is never held in memory. Slate waits for your handler before it asks the camera for the next part.',
+                slate: [
+                    "import { appendFile } from 'node:fs/promises'",
+                    '',
+                    'await camera.downloadMedia(item.id, {',
+                    '    // Parts arrive in file order, each after the last was written.',
+                    '    onChunk: chunk => appendFile(item.name, chunk),',
+                    '})',
+                ],
+            },
         ],
         inputs: { id: 'The id of a file, from [List photos and clips](#list-photos-and-clips).' },
         slateInputs: [
@@ -963,9 +1005,15 @@ const operations: Record<string, Example> = {
                 description: 'Called after each part of the file arrives.',
             },
             { name: 'signal', type: 'AbortSignal', description: 'Cancels the download between parts.' },
+            {
+                name: 'onChunk',
+                type: '(chunk, offsetBytes) => void | Promise<void>',
+                description:
+                    'Streams the file instead of returning it. Called with each part in file order, about 10 MB each; `offsetBytes` is where the part starts in the file. Slate waits for it before reading the next part, and the returned data is then empty. If it throws, the download stops between parts and rejects with an error whose `cause` is what it threw.',
+            },
         ],
         returns:
-            "The file's bytes in Slate. The CLI saves them under the file's own name on the card, unless `--output` names a file. When the card cannot be listed, the name is `<id>-download` (`<id>-download.jpg` for a JPEG).",
+            "The file's bytes in Slate, or an empty array when `onChunk` streamed them. The CLI saves them under the file's own name on the card, unless `--output` names a file. When the card cannot be listed, the name is `<id>-download` (`<id>-download.jpg` for a JPEG).",
         notes: [
             "Over MCP the file is not sent to Claude. Studio's server saves it in Studio's download folder, `darkgrade mcp` in `Pictures/Darkgrade` in your home folder, and your own server where its [`saveFile`](/ai/server#save-photos-and-downloads) says. The reply names the path.",
         ],
@@ -1317,7 +1365,7 @@ function leadIn(main: string[], extra: string[]): string[] {
 const snippetFile = join(slate, 'src/__functionality-snippets.ts')
 const snippetText = [
     "import { Camera } from '@camera/index'",
-    "import { writeFile } from 'node:fs/promises'",
+    "import { appendFile, writeFile } from 'node:fs/promises'",
     ...snippets.map(({ lines }, index) => {
         const body = lines.filter(line => !line.startsWith('import '))
         const own = body.some(line => line.includes('new Camera()'))

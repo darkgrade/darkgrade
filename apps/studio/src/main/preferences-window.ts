@@ -1,7 +1,9 @@
+import { studioShortcuts } from '@main/hotkeys'
 import { preferences } from '@main/preferences'
 import { protectRenderer } from '@main/renderer-security'
 import { createStudioWindow, studioRendererUrl, studioRouteUrl } from '@main/studio-window'
 import { USB_TRANSPORT_CHOICES, type Preferences } from '@shared/ipc'
+import { SHORTCUT_ACTIONS } from '@shared/shortcuts'
 import { DEPTH_MODEL_SIZES, VISION_MODELS, type VisionModelId } from '@shared/vision-models'
 import { app, BrowserWindow, Menu, screen, shell, type MenuItemConstructorOptions } from 'electron'
 
@@ -39,12 +41,14 @@ export function openPreferences(): void {
     preferencesWindow.once('ready-to-show', () => preferencesWindow?.show())
     preferencesWindow.on('closed', () => {
         preferencesWindow = null
+        // A shortcut being typed when Settings closed must not leave the shortcuts given up.
+        studioShortcuts.suspend(false)
     })
     protectRenderer(preferencesWindow.webContents, studioRendererUrl, url => shell.openExternal(url))
     void preferencesWindow.loadURL(studioRouteUrl('preferences'))
 }
 
-/** The standard macOS menus, with Settings… (⌘,) and Developer Mode in the app menu, and zoom (⌘ = / ⌘ − / ⌘ 0). */
+/** The standard macOS menus, with Settings… (⌘,) and Developer Mode in the app menu, the toolbar's actions in Camera, and zoom (⌘ = / ⌘ − / ⌘ 0). */
 let rebuildsWithDeveloperMode = false
 
 /** What the menu shows that can change from elsewhere: Developer Mode, and the vision models a tool turned on. */
@@ -138,6 +142,16 @@ export function installApplicationMenu(): void {
             ],
         },
         { role: 'editMenu' },
+        {
+            // The toolbar's buttons, by keyboard while Studio is in front. Each has a modifier: a menu key without one
+            // would fire while typing in a field. Return and F stay the window's own keys.
+            label: 'Camera',
+            submenu: SHORTCUT_ACTIONS.map(action => ({
+                label: action.menuLabel,
+                accelerator: action.inApp,
+                click: () => studioShortcuts.press(action.id),
+            })),
+        },
         {
             label: 'View',
             submenu: [

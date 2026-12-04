@@ -1530,7 +1530,7 @@ downloadMedia(
 ): Promise<Uint8Array>
 ```
 
-Copies a file off the card, with progress and cancel. Never deletes or changes the card.
+Copies a file off the card, with progress and cancel. Never deletes or changes the card. With `onChunk` the file is streamed to the caller chunk by chunk instead of returned, so a large clip is never held in memory; the result is then empty.
 
 **Parameters**
 
@@ -1542,7 +1542,7 @@ A media id from [listMedia](/slate/getting_started/camera#listmedia).
 
 <ParamField path="options" type="MediaDownloadOptions">
 
-Progress and cancel.
+Progress, cancel, and `onChunk` to stream the file part by part.
 
 See [`MediaDownloadOptions`](/slate/reference/types-options#mediadownloadoptions).
 
@@ -1557,6 +1557,12 @@ Called after each chunk with the bytes received so far.
 <ParamField path="signal" type="AbortSignal">
 
 Cancels between chunks; the download rejects with the signal's reason.
+
+</ParamField>
+
+<ParamField path="onChunk" type="MediaChunkHandler">
+
+Streams the file instead of returning it: called with each chunk in file order (about 10 MB each, `offsetBytes` being where it starts in the file) and awaited before the camera is asked for the next, so a slow writer slows the download and at most one chunk is held. `downloadMedia` then resolves with an empty array once the last chunk has been handled. If it throws or rejects, the download stops between chunks and rejects with an Error whose `cause` is what it threw.
 
 </ParamField>
 

@@ -19,6 +19,7 @@ import {
     type FocusPointOptions,
     type FocusResult,
     type LiveViewFrame,
+    type MediaChunkHandler,
     type MediaItem,
     type PhotoRequest,
     type FocusDirection,
@@ -1196,7 +1197,8 @@ export class SonyCamera extends GenericCamera {
         objectHandle: number,
         objectSize: number,
         onProgress?: (receivedBytes: number, totalBytes: number) => void,
-        signal?: AbortSignal
+        signal?: AbortSignal,
+        onChunk?: MediaChunkHandler
     ): Promise<Uint8Array> {
         if (!Number.isSafeInteger(objectSize) || objectSize < 0)
             throw new Error('Sony object size must be a non-negative safe integer')
@@ -1221,7 +1223,8 @@ export class SonyCamera extends GenericCamera {
                 return chunkResponse.data
             },
             onProgress,
-            signal
+            signal,
+            onChunk
         )
     }
 

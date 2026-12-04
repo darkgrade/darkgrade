@@ -1,49 +1,91 @@
 ---
 title: "Browse and download the card"
 sidebarTitle: "Card and downloads"
-description: "See the photos and clips on your camera's card in Darkgrade Studio, preview one, download one file or the whole card, and choose the folder downloads go to."
+description: "See the photos and clips on your camera's card in Darkgrade Studio, search them, preview one, download the files you choose or the whole card, and choose the folder downloads go to."
 seoTitle: "Browse and download the camera's card in Darkgrade Studio"
 ---
 
-The **Card** section of Darkgrade Studio's sidebar lists the photos and clips on the camera's card. Preview a file, download one or all of them, and choose where downloads go, without taking the card out of the camera.
+The **Card** section of Darkgrade Studio's sidebar lists the photos and clips on the camera's card. Search the files, preview one, download the ones you choose or all of them, and choose where downloads go, without taking the card out of the camera.
 
 The section starts folded. Click **Card** at the bottom of the sidebar to open it.
 
 ## See what is on the card
 
-Each file is listed with a thumbnail (when the camera provides one), its name, when it was taken and its size. The top of the section shows how many files there are.
+Each file is listed with a thumbnail (when the camera provides one), its name, when it was taken and its size. The newest files are at the top, and a line above the list counts them: *128 files*.
 
-Studio reads the card when the camera connects and again after each photo or take, so new files appear by themselves. The section says **Reading the card…** during the first read and **Updating** during later ones. An empty card says **The card is empty. New photos and clips appear here.**
+Thumbnails load as their rows come into view. They wait while a download or a preview is using the card, and carry on afterwards.
+
+Studio reads the card when the camera connects and again after each photo or take, so new files appear by themselves. The section says **Reading the card…** during the first read and **Updating** during later ones. During a take it says **The card’s files appear when recording stops.** An empty card says **The card is empty. New photos and clips appear here.**
+
+| The section says | Do this |
+| --- | --- |
+| **Studio couldn’t read the card.** with the reason | Click **Retry**. |
+| **Studio couldn’t update this list.** | The list shows the files from the last read. Click **Retry** to read the card again. |
 
 How much space is left is in the [camera pill](/studio/connect#the-camera-pill).
+
+## Search the card
+
+Type in the search box at the top of the section: **Search by name, type or date**. The list narrows as you type, and the count shows how many files match: *12 of 128 files*.
+
+| Search for | Type, for example |
+| --- | --- |
+| A file's name | *DSC0042* |
+| A kind of file | *photo* or *clip* |
+| A format | *raw*, *jpeg* or *mov* |
+| The day it was taken | *nov 24* or *2026-11-24* |
+
+Several words narrow the list together: *raw nov 24*. Press <kbd>Esc</kbd> or click the **✕** in the box to clear the search. When nothing matches, the section says **No files match** and what you typed.
 
 ## Preview a file
 
 Click a file to open it large. Photos show as images and clips play as video.
 
 - While Studio reads the file from the card, a bar shows **Reading from the card…** and how much has arrived.
-- **Download** in the top-right corner saves the file you are looking at.
-- The **✕** button closes the preview.
+- **Download** in the top-right corner saves the file you are looking at. It waits until the preview has finished reading.
+- The **✕** button or <kbd>Esc</kbd> closes the preview.
 
 For a [RAW](/overview/glossary#raw) photo, Studio shows the preview picture stored inside the file.
 
 | The preview says | Do this |
 | --- | --- |
 | **Studio can’t show this file. Download it to open it in another app.** | Click **Download** and open the file in an app that reads that format. |
-| **Studio couldn’t read this file from the card. Try again in a moment.** | Close the preview and open it again. |
+| **Studio couldn’t read this file from the card.** with the reason | Click **Try again**. |
+| **This file is … too large to preview from the card.** | A file over 500 MB is not previewed. Click **Download** and open it from your download folder. |
 
 ## Download files
 
 | To download | Do this |
 | --- | --- |
 | One file | Hover over it in the list and click the download arrow, or open its preview and click **Download**. |
-| Everything on the card | Click **Download all** at the top of the section. |
+| The files you choose | [Select them](#select-files), then click **Download** on the selection line. |
+| The files a search found | Click **Download results** above the list. |
+| Everything on the card | With the search box empty, click **Download all** above the list. |
 
-A progress bar names the file being copied and how much of it has arrived. For **Download all** it also counts the files: *3 of 42*.
+A progress bar names the file being copied, how much has arrived and about how long is left. With several files it also counts them: *3 of 42*. Click **Cancel** to stop: the unfinished file is removed, and the files already saved stay.
+
+When the download finishes, a notice says **Downloaded** with the file's name, or how many files were downloaded, with **Show in Finder**.
+
+If a file fails, a download of several files carries on with the rest. At the end a notice says how many were saved, such as *40 of 42 files downloaded*, and gives the reason. It stays in the **Card** section with **Retry** for the files that are missing, and **Dismiss**.
+
+Files are written to the download folder as they arrive, so a clip of any size can be downloaded.
 
 <Note>
   A download never replaces a file. When the download folder already has a file of that name, Studio numbers the new one: `DSC0001 (2).JPG`. The same goes for a photo you take.
 </Note>
+
+### Select files
+
+Each file has a checkbox. The selection line under the count says how many files are selected and their size, with **Clear** and **Download**.
+
+| To select | Do this |
+| --- | --- |
+| One file | Click its checkbox, or <kbd>⌘</kbd>-click the file. |
+| A range | Shift-click a file: every file from the last one you clicked to this one is selected. |
+| Every file shown | Click the checkbox above the list, or press <kbd>⌘</kbd> <kbd>A</kbd>. |
+| Nothing | Click **Clear**, or press <kbd>Esc</kbd>. |
+
+<kbd>⌘</kbd> <kbd>A</kbd> and <kbd>Esc</kbd> work once you have clicked a checkbox in the list. A selection stays while you search, so you can gather files over several searches. A plain click on a file still opens its preview.
 
 Live view pauses while Studio reads the card, and the toolbar and sidebar wait. The picture says **Live view paused while the card is read**. Everything resumes when the read is done.
 

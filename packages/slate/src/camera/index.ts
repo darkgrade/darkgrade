@@ -340,6 +340,8 @@ export class Camera {
 
     /**
      * Copies a file off the card, with progress and cancel. Never deletes or changes the card.
+     * With `onChunk` the file is streamed to the caller chunk by chunk instead of returned, so a large
+     * clip is never held in memory; the result is then empty.
      * @param id a media id from listMedia
      */
     async downloadMedia(id: string, options: MediaDownloadOptions = {}): Promise<Uint8Array> {

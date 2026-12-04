@@ -19,8 +19,11 @@ cut. Camera control, speech recognition and text models run on your own machine.
 
 Plug in a Sony, Nikon or Canon camera over USB and Studio connects to it. From one screen you can set
 exposure, focus and white balance, watch live view, take a photo or record, and download what’s on the
-card. Return takes a photo and F focuses. With several cameras attached, `DARKGRADE_CAMERA=VID:PID`
-(as for the `darkgrade` CLI, e.g. `054c:0e78`) picks the one Studio connects to.
+card. Return takes a photo and F focuses; the Camera menu has a key for every toolbar button, and
+Settings › Shortcuts sets keys that work from any app (Voice starts as ⌃⌥⌘V). With several cameras
+attached, choose the one Studio controls from the camera pill above the picture.
+`DARKGRADE_CAMERA=VID:PID` (as for the `darkgrade` CLI, e.g. `054c:0e78`) narrows Studio to one
+model, and `VID:PID:SERIAL` to one of two of the same model.
 
 Press **Voice** and say what you want: *“set ISO to 800”*, *“take a photo”*, *“start recording”*.
 

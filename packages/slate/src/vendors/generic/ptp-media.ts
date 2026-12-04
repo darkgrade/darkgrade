@@ -9,7 +9,7 @@ import { completePreview } from '@vendors/generic/jpeg-end'
 import { OK } from '@ptp/definitions/response-definitions'
 import { operationsAdvertised } from '@vendors/generic/generic-operations'
 import { dcfNumber, decodeMediaId, mergeNewestFirst, newestFirst, type ObjectMediaReference } from '@vendors/generic/media-id'
-import { PtpObjectIndex, reportingRefusals, type IndexedObject } from '@vendors/generic/ptp-object-index'
+import { PtpObjectIndex, reportingRefusals, streamedTo, type IndexedObject } from '@vendors/generic/ptp-object-index'
 
 const NO_IMAGE_COUNT = 0xffffffff
 
@@ -87,7 +87,7 @@ export function ptpMediaCapability(driver: CameraDriverInstance): MediaCapabilit
             return reportingRefusals('downloadMedia', async () => {
                 const indexed = await index.resolve('downloadMedia', reference)
                 const size = await objectSize(driver, indexed)
-                return driver.getObject(indexed.objectHandle, size, options.onProgress, options.signal)
+                return driver.getObject(indexed.objectHandle, size, options.onProgress, options.signal, ...streamedTo(options))
             })
         },
 

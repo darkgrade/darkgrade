@@ -1,13 +1,14 @@
 import {
     Camera,
-    identifyCamera,
     PTPDisconnectedError,
     PTPRecoveryRequiredError,
+    type CameraCapabilities,
+    type CameraControlState,
     type MediaItem,
     type TransactionPolicy,
 } from '@darkgrade/slate'
-import { VendorIDs, type SonyContent, type SonyContentFile } from '@darkgrade/slate/protocol'
-import type { CameraControlName, FileEntry, FilePreview } from '@shared/ipc'
+import { VendorIDs } from '@darkgrade/slate/protocol'
+import type { ActionAvailability, CameraControlName, FileEntry, FilePreview } from '@shared/ipc'
 
 // Constants and helpers the camera service's area modules share.
 
@@ -69,11 +70,11 @@ export const OSD_FRAME_INTERVAL_MS = 250
 
 export const CLOCK_SYNC_INTERVAL_MS = 60 * 60 * 1000
 
-export const KELVIN_MIN = 2500
+/** Colour temperature is listed every 100 K where the camera's own step is finer. */
+export const KELVIN_MENU_STEP = 100
 
-export const KELVIN_MAX = 9900
-
-export const KELVIN_STEP = 100
+/** The most choices a menu built from a range lists; a longer range is listed at a wider stride of the camera's steps. */
+export const RANGE_CHOICES_MAX = 200
 
 export const PTP_ACCESS_DENIED = 0x200f
 
@@ -114,11 +115,70 @@ export function requiresReconnect(error: unknown): boolean {
     return false
 }
 
-/** Sony's colour-temperature range in its own 100 K steps, for bodies that report a range, not a list. */
-export function kelvinSteps(): string[] {
-    const steps: string[] = []
-    for (let kelvin = KELVIN_MIN; kelvin <= KELVIN_MAX; kelvin += KELVIN_STEP) steps.push(String(kelvin))
-    return steps
+/**
+ * The choices of a setting the camera reports as a range, not a list: values from its own minimum to
+ * its own maximum on its own step, and the current value. Nothing outside the range or off its steps
+ * is offered; a range with no step lists nothing. A fine step is listed at a stride of whole steps
+ * (`menuStep` apart where that is a multiple, and never more than RANGE_CHOICES_MAX entries).
+ */
+export function rangeChoices(
+    range: NonNullable<CameraControlState['range']>,
+    current: string | undefined,
+    menuStep = 0
+): string[] {
+    const { minimum, maximum, step } = range
+    if (![minimum, maximum, step].every(Number.isFinite) || step <= 0 || maximum < minimum) return []
+    const lastIndex = Math.floor((maximum - minimum) / step + 1e-9)
+    let stride = Math.max(1, Math.round(menuStep / step))
+    while (lastIndex / stride + 1 > RANGE_CHOICES_MAX) stride *= 2
+    const valueAt = (index: number): number => Number((minimum + index * step).toPrecision(12))
+    // Start on a round value (2500 K, not 2550 K) when the range's own steps reach one.
+    const span = stride * step
+    let first = 0
+    for (let index = 0; index < stride; index++)
+        if (Math.abs(valueAt(index) / span - Math.round(valueAt(index) / span)) < 1e-9) {
+            first = index
+            break
+        }
+    const values = new Set<number>([minimum])
+    for (let index = first; index <= lastIndex; index += stride) values.add(valueAt(index))
+    values.add(valueAt(lastIndex))
+    const now = current === undefined || current.trim() === '' ? NaN : Number(current)
+    if (Number.isFinite(now) && now >= minimum && now <= maximum) values.add(now)
+    return [...values].sort((left, right) => left - right).map(String)
+}
+
+/** What Studio calls each operation in a sentence, for a camera that has no reason of its own to give. */
+const OPERATION_WORDS = {
+    autofocus: 'Autofocus',
+    setFocusPoint: 'Click to focus',
+    resetFocusPoint: 'Resetting the focus point',
+    nudgeFocus: 'Manual focus from the computer',
+    startZoom: 'Zoom',
+    zoomTo: 'Zooming to a focal length',
+    takePhoto: 'Taking photos',
+    startRecording: 'Video recording',
+} as const
+
+export type ReportedOperation = keyof typeof OPERATION_WORDS
+
+/**
+ * Whether an operation can run now, from Slate's getCapabilities().operations, with a sentence to
+ * show when it cannot. Slate's own reason is kept; its placeholder for a driver without the method
+ * (`startZoom is not supported by this camera`) and a missing reason read as Studio's words. An
+ * operation Slate left unreported is `whenUnreported`: optional hardware (zoom, a focus point) stays
+ * off until the camera says it is there, while the shutter is never switched off on no evidence.
+ */
+export function operationAvailability(
+    capabilities: CameraCapabilities,
+    operation: ReportedOperation,
+    whenUnreported: boolean
+): ActionAvailability {
+    const reported = capabilities.operations?.[operation]
+    if (reported ? reported.supported : whenUnreported) return { supported: true, reason: null }
+    const placeholder = `${operation} is not supported by this camera`
+    const reason = reported?.reason && reported.reason !== placeholder ? reported.reason : null
+    return { supported: false, reason: reason ?? `${OPERATION_WORDS[operation]} isn’t available on this camera` }
 }
 
 /** One card file as the renderer shows it. */
@@ -136,59 +196,22 @@ export function fileEntry(item: MediaItem): FileEntry {
     }
 }
 
-export function describeModel(vendorId: number, productId: number): string | null {
-    const identification = identifyCamera({ vendorId, productId })
-    if (identification.status === 'unknown') return null
-    const [candidate] = identification.candidates
-    const model = candidate?.models[0]?.replace(/\s*\(.*\)$/, '')
-    if (!model) return null
-    return identification.status === 'matched' ? model : `${model} (or similar)`
-}
-
-export interface DiscoveredCamera {
-    vendorId: number
-    productId: number
-    name: string
-    model: string | null
-}
-
 /**
- * Studio discovers first to present a body identity and select an explicit device.
- * Slate also selects the actual USB vendor itself when Camera.connect() is used alone.
+ * The camera DARKGRADE_CAMERA names as VID:PID, or VID:PID:SERIAL for one of two bodies of a model, as
+ * the darkgrade CLI reads it; undefined when it is unset.
  */
-/** The camera DARKGRADE_CAMERA names as VID:PID, as the darkgrade CLI reads it; undefined when it is unset. */
-export function requestedCamera(value = process.env.DARKGRADE_CAMERA): { vendorId: number; productId: number } | undefined {
+export function requestedCamera(
+    value = process.env.DARKGRADE_CAMERA
+): { vendorId: number; productId: number; serialNumber?: string } | undefined {
     if (!value) return undefined
-    if (!/^[a-f0-9]{4}:[a-f0-9]{4}$/i.test(value))
-        throw new Error(`DARKGRADE_CAMERA must be a USB id such as 054c:0e78, not "${value}"`)
-    const [vendorId, productId] = value.split(':').map(part => parseInt(part, 16))
-    return { vendorId: vendorId!, productId: productId! }
+    const match = /^([a-f0-9]{4}):([a-f0-9]{4})(?::(.+))?$/i.exec(value)
+    if (!match) throw new Error(`DARKGRADE_CAMERA must be a USB id such as 054c:0e78, not "${value}"`)
+    return {
+        vendorId: parseInt(match[1], 16),
+        productId: parseInt(match[2], 16),
+        ...(match[3] !== undefined && { serialNumber: match[3] }),
+    }
 }
-
-/**
- * The body to open, or `null`; `listed` says discovery itself worked. Camera.discover lists every
- * attached PTP still-image interface of any make, the same set a connect without a device searches,
- * so a listing that worked and found none leaves a generic connect nothing to open.
- */
-export async function discoverCamera(): Promise<{ camera: DiscoveredCamera | null; listed: boolean }> {
-    let listed = true
-    const devices = await Camera.discover().catch(() => ((listed = false), []))
-    const requested = requestedCamera()
-    // The requested body only; otherwise a known vendor's body first, any other still-image-class device after it.
-    const device = requested
-        ? devices.find(
-              candidate => candidate.vendorId === requested.vendorId && candidate.productId === requested.productId
-          )
-        : (devices.find(candidate => KNOWN_CAMERA_VENDOR_IDS.has(candidate.vendorId)) ?? devices[0])
-    if (!device) return { camera: null, listed }
-    return { listed, camera: {
-        vendorId: device.vendorId,
-        productId: device.productId,
-        name: [device.manufacturer, device.model].filter(Boolean).join(' ') || 'Unknown camera',
-        model: describeModel(device.vendorId, device.productId),
-    } }
-}
-
 
 export const VIDEO_MIME_TYPES: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4' }
 

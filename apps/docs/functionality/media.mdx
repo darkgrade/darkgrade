@@ -64,7 +64,7 @@ Lists the photos and clips on the card, newest first. Each has an id that the pr
 
 <CodeGroup>
 ```text Studio
-In the sidebar, open Card to see the files on the card.
+In the sidebar, open Card to see the files on the card. Type in its search box to find a file by name, type or date.
 Or click the microphone and ask “What's on the card?”
 ```
 
@@ -152,7 +152,9 @@ Copies a photo or clip off the card to your computer. Nothing on the card is del
 
 <CodeGroup>
 ```text Studio
-In the sidebar, open Card, hover over a file and click its download arrow. Download all copies every file.
+In the sidebar, open Card, hover over a file and click its download arrow.
+To copy several, tick their checkboxes and click Download. Download all copies every file, and Download results the files a search found.
+A download shows how much has arrived and the time left, with Cancel.
 Files go to the folder named at the bottom of Card: Darkgrade Studio in your Pictures folder, unless you change it.
 ```
 
@@ -192,17 +194,31 @@ const bytes = await camera.downloadMedia(item.id, {
 ```
 </CodeGroup>
 
+**Stream a large file.** With `onChunk`, Slate hands the file over part by part instead of returning it, so a long clip is never held in memory. Slate waits for your handler before it asks the camera for the next part.
+
+<CodeGroup>
+```typescript Slate
+import { appendFile } from 'node:fs/promises'
+
+await camera.downloadMedia(item.id, {
+    // Parts arrive in file order, each after the last was written.
+    onChunk: chunk => appendFile(item.name, chunk),
+})
+```
+</CodeGroup>
+
 <Accordion title="Inputs">
 
 - **`id`** · text · required<br/>The id of a file, from [List photos and clips](#list-photos-and-clips).
 - **`onProgress`** · `(receivedBytes, totalBytes) => void` · Slate only<br/>Called after each part of the file arrives.
 - **`signal`** · `AbortSignal` · Slate only<br/>Cancels the download between parts.
+- **`onChunk`** · `(chunk, offsetBytes) => void | Promise<void>` · Slate only<br/>Streams the file instead of returning it. Called with each part in file order, about 10 MB each; `offsetBytes` is where the part starts in the file. Slate waits for it before reading the next part, and the returned data is then empty. If it throws, the download stops between parts and rejects with an error whose `cause` is what it threw.
 
 </Accordion>
 
 <Accordion title="What you get back">
 
-The file's bytes in Slate. The CLI saves them under the file's own name on the card, unless `--output` names a file. When the card cannot be listed, the name is `<id>-download` (`<id>-download.jpg` for a JPEG).
+The file's bytes in Slate, or an empty array when `onChunk` streamed them. The CLI saves them under the file's own name on the card, unless `--output` names a file. When the card cannot be listed, the name is `<id>-download` (`<id>-download.jpg` for a JPEG).
 
 </Accordion>
 

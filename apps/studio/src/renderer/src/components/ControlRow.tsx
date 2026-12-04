@@ -6,8 +6,17 @@ import {
     ComboboxItem,
     ComboboxList,
     ComboboxTrigger,
+    Switch,
 } from '@kevinschaich/components'
-import type { CameraControl } from '@shared/ipc'
+import {
+    controlChoices,
+    controlUnavailable,
+    formatControlValue,
+    inspectorRows,
+    isOnOffControl,
+    type InspectorGroup,
+} from '@shared/inspector-rows'
+import type { CameraControl, CameraControlName, CameraControls } from '@shared/ipc'
 
 interface ControlRowProps {
     label: string
@@ -34,12 +43,15 @@ export function ControlRow({
     format = value => value,
 }: ControlRowProps): React.JSX.Element | null {
     if (!control) return null
-    const options = control.options.length > 0 ? control.options : control.value ? [control.value] : []
-    const choices = options.map(option => ({ value: option, label: format(option) }))
-    const unavailable = disabled || !control.enabled || options.length < 2
+    // Exactly the camera's choices: with none advertised, the current value alone, and the menu stays shut.
+    const choices = controlChoices(control).map(option => ({ value: option, label: format(option) }))
+    const unavailable = disabled || controlUnavailable(control)
     return (
-        <div className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate text-muted-foreground">{label}</span>
+        <div className="flex items-center justify-between gap-2">
+            {/* At the sidebar's narrowest a long label is cut short: hovering it says it whole. */}
+            <span className="min-w-0 truncate text-muted-foreground" title={label}>
+                {label}
+            </span>
             <Combobox<{ value: string; label: string }>
                 items={choices}
                 value={choices.find(option => option.value === control.value) ?? null}
@@ -70,5 +82,63 @@ export function ControlRow({
                 </ComboboxContent>
             </Combobox>
         </div>
+    )
+}
+
+interface ToggleRowProps {
+    label: string
+    control: CameraControl
+    disabled: boolean
+    onChange: (value: string) => void
+}
+
+/** A setting whose choices are On and Off, as a switch. */
+export function ToggleRow({ label, control, disabled, onChange }: ToggleRowProps): React.JSX.Element {
+    return (
+        <label className="flex min-h-6 items-center justify-between gap-2 leading-none">
+            <span className="text-muted-foreground">{label}</span>
+            <Switch
+                checked={control.value === 'On'}
+                disabled={disabled || controlUnavailable(control)}
+                onCheckedChange={checked => onChange(checked ? 'On' : 'Off')}
+            />
+        </label>
+    )
+}
+
+interface ControlRowsProps {
+    group: InspectorGroup
+    controls: CameraControls | null
+    disabled: boolean
+    onChange: (name: CameraControlName, value: string) => void
+}
+
+/** Every setting of one group that the connected camera reports, each with the values it offers now. */
+export function ControlRows({ group, controls, disabled, onChange }: ControlRowsProps): React.JSX.Element {
+    return (
+        <>
+            {inspectorRows(group, controls).map(row => {
+                const control = controls?.[row.name]
+                if (!control) return null
+                return row.toggle && isOnOffControl(control) ? (
+                    <ToggleRow
+                        key={row.name}
+                        label={row.label}
+                        control={control}
+                        disabled={disabled}
+                        onChange={value => onChange(row.name, value)}
+                    />
+                ) : (
+                    <ControlRow
+                        key={row.name}
+                        label={row.label}
+                        control={control}
+                        disabled={disabled}
+                        onChange={value => onChange(row.name, value)}
+                        format={value => formatControlValue(row.name, value)}
+                    />
+                )
+            })}
+        </>
     )
 }

@@ -1,7 +1,7 @@
 ---
 title: "Troubleshooting Studio"
 sidebarTitle: "Troubleshooting"
-description: "Fix common problems in Darkgrade Studio: a camera that is not found, paused live view, a greyed-out setting or an unconfirmed shot."
+description: "Fix common problems in Darkgrade Studio: a camera that is not found, a connection notice, paused live view, a greyed-out button or setting, or an unconfirmed shot."
 seoTitle: "Camera not found? Troubleshooting Darkgrade Studio"
 ---
 
@@ -9,7 +9,7 @@ Find what you see in Darkgrade Studio below. Most problems come down to one of t
 
 ## Camera not found
 
-Your camera is not showing up or not detected: the picture area says **Plug in a camera** and the camera pill says **No camera**.
+Your camera is not showing up or not detected: the picture area says **Plug in a camera** and the camera pill says **No camera**. When Studio knows what is wrong, a notice under the pill says so: find it under [Connection notices](#connection-notices).
 
 <Steps>
   <Step title="Check the camera">
@@ -22,12 +22,36 @@ Your camera is not showing up or not detected: the picture area says **Plug in a
     Only one app can control a camera over USB at a time. Quit anything else that talks to cameras, such as your camera maker's remote app or a [tethering](/overview/glossary#tethering) app.
   </Step>
   <Step title="Connect again">
-    Unplug the camera and plug it back in. Or click the camera pill and choose **Connect**.
+    Unplug the camera and plug it back in. Or click **Try again** in the notice, or click the camera pill and choose **Connect**.
   </Step>
   <Step title="Check that your camera is supported">
     [Camera compatibility](/slate/getting_started/camera-compatibility) lists the Sony, Canon and Nikon cameras Studio works with.
   </Step>
 </Steps>
+
+## Connection notices
+
+When connecting fails or the camera drops out, a notice under the camera pill says what happened and what to do. Click **Try again** once you have done it, or the **✕** to dismiss the notice.
+
+| The notice says | Do this |
+| --- | --- |
+| **No camera found** | Plug the camera in with a USB cable that carries data, not a charge-only one, and switch it on. On a Sony, set **USB Connection Mode** to **PC Remote**. Quit other apps that use the camera, such as EOS Utility, NX Tether or Image Capture. |
+| **The camera is in the wrong USB mode** | On a Sony, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. On a Nikon, set its USB option to MTP/PTP, not iPhone or Mass Storage. On a Canon with Wi-Fi, set Wi-Fi/NFC to Disable. Then unplug the camera and plug it back in. |
+| **A Sony is attached as a disk, not as a camera** (or another make) | If it is your camera, set its USB mode for computer control: **PC Remote** on a Sony, MTP/PTP on others, not Mass Storage. Then unplug it and plug it back in. |
+| **Another app is using the camera** | Quit any other app that controls the camera or imports from it: EOS Utility, NX Tether, Imaging Edge, Photos or Image Capture. Then unplug the camera and plug it back in. |
+| **The camera isn’t answering** | Check that it is switched on and awake: half-press its shutter button to wake it. If it stays quiet, switch it off and on, then try again. |
+| **The camera refused remote control** | Unplug the camera and plug it back in, so the connection starts clean. On a Sony, check that **USB Connection Mode** is **PC Remote** and **Ctrl w/ Smartphone** is **Off**. |
+| **Studio can’t control this … yet**, naming the make | Studio works with Sony, Canon and Nikon cameras. Connect one of those to carry on. |
+| **Studio can’t tell these two cameras apart** | Two cameras of the same model are attached and neither reports a serial number. Unplug one of them, then try again. See [Several cameras](/studio/connect#several-cameras). |
+| **… is no longer attached**, naming the camera | The camera you chose is not plugged in. Plug it back in, or choose another camera from the camera pill. |
+| **Stop the recording first** | Studio switches cameras only when the one it controls is not recording. Click **Stop recording**, then choose the camera again. |
+| **Couldn’t connect to the camera** | Unplug the camera and plug it back in. If it still won’t connect, switch the camera off and on. The small print under the steps is the technical reason: include it if you [ask for help](/overview/help#what-to-include). |
+| **The camera was unplugged** | Plug it back in and Studio reconnects on its own. If it is still plugged in, check that it is switched on and that the cable carries data, not only power. |
+| **Reconnecting to the camera…** | The camera stopped answering, so Studio is opening the connection again. This takes a few seconds. See [below](#the-camera-pill-says-reconnecting). |
+| **Camera reconnected** | The camera is answering again. The notice goes away by itself. |
+| **Couldn’t reconnect to the camera** | Unplug the camera and plug it back in. If it still won’t connect, switch the camera off and on. |
+
+If the camera was recording when the connection dropped, the notice adds: *It was recording when the connection dropped. Check the camera: the recording may still be running.*
 
 ## macOS takes the camera
 
@@ -39,7 +63,7 @@ Outside Studio, the same conflict shows up as a message that the USB device coul
 
 ## The camera pill says Reconnecting…
 
-Studio lost touch with the camera and is opening it again by itself. If the pill goes back to **No camera**, unplug the camera and plug it back in.
+The camera stopped answering, and Studio is opening the connection again by itself. A notice under the pill says **Reconnecting to the camera…**, and then how it ended: **Camera reconnected**, or the reason it could not reconnect, with what to do and **Try again**. See [Connection notices](#connection-notices).
 
 ## A notice says The camera didn't respond
 
@@ -53,6 +77,21 @@ The camera refused or missed a request, and the notice gives the reason. Common 
 | The camera could not focus | Give it something with contrast to focus on, or switch **Focus → Mode** to manual focus. |
 | *Stop and confirm the recording before disconnecting* | Click **Stop recording** first. |
 
+A press the camera refuses while you hold a zoom button shows **The camera didn't zoom**, with the reason.
+
+## A button is greyed out
+
+A toolbar or sidebar button is greyed out when it cannot be used right now. Hover over it for the reason. This goes for **Autofocus**, **Take photo**, **Record video**, the zoom buttons, the **Manual focus** steps and **Reset to centre**.
+
+| The reason | Do this |
+| --- | --- |
+| *No camera is connected.* | [Connect a camera](/studio/connect). |
+| *Studio is reading the card.* | Wait for the list, preview or download to finish. |
+| *The camera is busy.* | Wait for the request that is running to finish. |
+| The camera's own reason | The camera says it cannot do this in its current mode or with this lens. Change what the reason names, such as the focus mode or the **Photo** / **Movie** switch. |
+
+A key or shortcut for a greyed-out button does nothing to the camera. A notice gives the same reason, under a title such as **Couldn't take a photo**, **Couldn't start recording** or **Couldn't autofocus**. With a file preview open, the reason is *Close the file preview first.*
+
 ## A setting is greyed out or missing
 
 Studio shows what the camera reports, moment by moment.
@@ -60,8 +99,9 @@ Studio shows what the camera reports, moment by moment.
 | You see | Why |
 | --- | --- |
 | A greyed-out setting | The camera does not let it change in its current mode, or offers no other value right now. For example, a camera in an automatic mode chooses the shutter speed itself. |
+| A value missing from a menu | Menus list only the values the camera offers with its current body, lens and mode. Change the mode or the lens and look again. |
 | Video settings greyed out | The camera is recording. They come back when you stop. |
-| A setting that is not listed | Your camera does not have it, or does not report it over USB. [Settings by brand](/slate/getting_started/camera-compatibility#what-each-brand-supports) shows what each brand supports. |
+| A setting or a whole section that is not listed | The sidebar shows every setting the camera reports. Your camera does not have this one, or does not report it over USB in its current mode. **Subject** and **Eye** are hidden while **Eye tracking** is off. [Settings by brand](/slate/getting_started/camera-compatibility#what-each-brand-supports) shows what each brand supports. |
 | **This camera doesn’t report its focus settings yet.** | Studio connected, but the camera gave it no focus settings to show. |
 | Everything greyed out, with **Live view paused while the card is read** | Studio is reading the card. The controls come back when it is done. |
 
@@ -78,7 +118,7 @@ The camera offers no switch from the mode it is in. Hover over the button for wh
 
 ## The zoom buttons are greyed out
 
-The camera cannot drive the zoom on this lens, or not in this mode. Hover over the buttons for the reason. Zooming from Studio needs a [power-zoom](/overview/glossary#power-zoom) lens. See [Zoom](/functionality/zoom).
+The camera cannot drive the zoom on this lens, or not in this mode. Hover over the buttons for the reason. Zooming from Studio needs a [power-zoom](/overview/glossary#power-zoom) lens. See [Zoom](/functionality/zoom). The same goes for other buttons: see [A button is greyed out](#a-button-is-greyed-out).
 
 ## A photo could not be confirmed
 
@@ -86,7 +126,37 @@ A **The camera didn't respond** notice appeared where **Photo saved** should hav
 
 ## Recording unconfirmed
 
-The picture says **Recording unconfirmed — use Stop** when the camera did not confirm a start or a stop. Click **Stop recording**, then check the camera's own screen. If the picture says **Recording stopped — retry Stop to restore setup**, click **Stop recording** once more to put the camera back in the mode it was in.
+The picture says **Recording unconfirmed — use Stop** when the camera did not confirm a start or a stop. The **Recording** section's title says **Unconfirmed: use Stop**, and the dot in the camera pill is gold. Click **Stop recording**, then check the camera's own screen.
+
+If the picture says **Recording stopped — retry Stop to restore setup** and the section's title says **Ended: press Stop to finish**, the take ended (on the camera, or from Studio) but the camera is not back in the mode it was in. Click **Stop recording** once more.
+
+## The Recording row says Not reported by this camera
+
+Click the camera pill: the **Recording** row shows what the camera reports. **Not reported by this camera** means the camera cannot tell Studio whether it is recording. Check the camera's own screen.
+
+## A recording kept running after I disconnected
+
+**Disconnect** and quitting Studio stop a recording only when it was started from Studio, by voice or by an AI app. A recording started with the camera's own button keeps running. Stop it on the camera, or click **Stop recording** in Studio before you disconnect.
+
+## The card will not read or a download failed
+
+| You see | Do this |
+| --- | --- |
+| **Studio couldn’t read the card.** | Read the reason under it, then click **Retry**. |
+| **Studio couldn’t update this list.** | Click **Retry**. The list shows the last read until then. |
+| A notice such as *40 of 42 files downloaded* | The download carried on past a file that failed. The notice in the **Card** section gives the reason; click **Retry** there for the files that are missing. |
+| **Couldn’t download** a file | Read the reason, then click **Retry**. If it says the download folder is full or cannot be written to, [choose another folder](/studio/card#choose-where-downloads-go). |
+| **Studio couldn’t read this file from the card.** in a preview | Click **Try again**. |
+| A preview that says the file is too large | A file over 500 MB is not previewed. Click **Download** and open it on your Mac. |
+
+## A shortcut does not work
+
+| You see | Why |
+| --- | --- |
+| A message under a field in **Settings** › **Shortcuts** | Studio cannot use those keys, or something else on your Mac holds them. Record other keys. [Keyboard shortcuts](/studio/shortcuts#from-any-app) lists the messages. |
+| A notice such as **Couldn't take a photo** | The shortcut's button is greyed out. The notice gives the reason: see [A button is greyed out](#a-button-is-greyed-out). |
+| The **Voice** shortcut brings Studio to the front | Voice is not set up, or macOS has not allowed the microphone. Finish that step once: see [Set up voice](/studio/voice#set-up-voice). |
+| Nothing at all | A shortcut works while Studio is open with its main window. **Take photo**, **Start or stop recording** and **Autofocus** have no keys until you record some. |
 
 ## A photo did not arrive on your Mac
 

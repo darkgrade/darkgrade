@@ -9,7 +9,7 @@ Darkgrade Studio is built for tethered shooting: take a photo with one key, and 
 
 ## Take a photo
 
-Press <kbd>Return</kbd>, or click **Take photo** (the ring) in the toolbar under the picture.
+Press <kbd>Return</kbd>, or click **Take photo** (the ring) in the toolbar under the picture. You can also set a shortcut that takes a photo [from any app](/studio/shortcuts#from-any-app).
 
 <Steps>
   <Step title="The camera focuses and fires">
@@ -29,21 +29,33 @@ To focus first and shoot second, press <kbd>F</kbd> (or [click the picture](/stu
   If a **The camera didn't respond** notice appears instead of **Photo saved**, the shutter may still have fired. Open the [Card](/studio/card) section and look for the photo before you take the shot again.
 </Warning>
 
-Photo settings are in the sidebar's [Recording](/studio/window#recording) section under **Photo**: **Format** (JPEG, [RAW](/overview/glossary#raw) or both, as your camera offers), **Size**, **Aspect** and **JPEG quality**.
+If **Take photo** is greyed out, the camera cannot take a photo right now. Hover over the button for the reason.
+
+Photo settings are in the sidebar's [Recording](/studio/window#recording) section under **Photo**: **Format** (JPEG, [RAW](/overview/glossary#raw) or both, as your camera offers), **Size**, **Aspect**, **JPEG quality**, **RAW compression**, **Drive mode**, **Shutter type** and **Flash**. Each is listed when your camera reports it.
 
 ## Record video
 
-Click **Record video** (the red dot) in the toolbar. Click **Stop recording** (the red square) to end the take.
+Click **Record video** (the red dot) in the toolbar, or press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>. Click **Stop recording** (the red square), or press the same keys, to end the take.
 
 While the camera records:
 
 - **REC** and the take's running time show in the top-left corner of the picture. The running time also shows beside the **Recording** section's title.
-- The dot in the camera pill pulses.
+- The dot in the camera pill pulses red.
 - The **Photo** / **Movie** switch and the video settings in the sidebar wait until you stop. The camera does not change them during a take.
 
 When you stop, Studio waits for the camera to finish the clip, then lists it in the [Card](/studio/card) section. The clip stays on the card. Download it from there.
 
-Video settings are in the sidebar's [Recording](/studio/window#recording) section under **Video**: **Format**, **Quality**, **Frame rate** and **Audio**.
+Studio shows what the camera itself reports, so it follows a recording wherever it starts or ends:
+
+- A camera that is already recording when Studio connects shows **REC**, and **Stop recording** stops it.
+- A recording you start with the camera's own button shows **REC** in Studio too.
+- A recording that ends on the camera, because the card filled up or you pressed the camera's button, stops showing **REC**. If the take was started from Studio, click **Stop recording** once more to put the camera back as it was: see [Messages while recording](#messages-while-recording).
+
+**REC** and the pulsing red dot appear only for a recording the camera confirms. While a take is not confirmed, the dot is gold and does not pulse.
+
+If **Record video** is greyed out, the camera cannot record right now. Hover over the button for the reason.
+
+Video settings are in the sidebar's [Recording](/studio/window#recording) section under **Video**: **Format**, **Quality**, **Frame rate**, **Audio** and **Audio level**.
 
 ## Switch between photo and video
 
@@ -65,8 +77,8 @@ What each brand does by itself:
 | --- | --- |
 | **REC** with a running time | The camera confirmed it is recording. Carry on. |
 | **Recording starting** or **Recording stopping** | The camera is working on it. Wait a moment. |
-| **Recording unconfirmed — use Stop** | Studio asked the camera to record or stop, and the camera did not confirm. Click **Stop recording**, then check the camera's own screen. |
-| **Recording stopped — retry Stop to restore setup** | The take ended, but the camera is not back in the mode it was in before. Click **Stop recording** once more. |
+| **Recording unconfirmed — use Stop** on the picture, **Unconfirmed: use Stop** beside the **Recording** title | Studio asked the camera to record or stop, and the camera did not confirm. Click **Stop recording**, then check the camera's own screen. |
+| **Recording stopped — retry Stop to restore setup** on the picture, **Ended: press Stop to finish** beside the **Recording** title | The take ended, on the camera or from Studio, but the camera is not back in the mode it was in before. Click **Stop recording** once more. |
 | A **The camera didn't respond** notice | The camera refused or missed a request, and the notice says why. Fix it on the camera if needed, and try again. |
 
 ## By voice

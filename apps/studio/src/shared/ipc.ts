@@ -2,6 +2,7 @@ import type { SpeechModelId } from '@shared/speech-models'
 import { cameraControlDefinitions } from '@darkgrade/slate/controls'
 import type { CameraControlId, CameraRecordingState } from '@darkgrade/slate/controls'
 import type { DepthModelSize, VisionEngineStatus, VisionModelId, VisionOverlay } from '@shared/vision-models'
+import type { ShortcutActionId, ShortcutPreferences, ShortcutStatus } from '@shared/shortcuts'
 /**
  * Shared IPC contract between the Electron main process and the renderer.
  * Every camera capability exposed by @darkgrade/slate has a channel here.
@@ -18,6 +19,8 @@ export const INVOKE_CHANNELS = {
     diagnosticsContact: 'diagnostics:contact',
     connect: 'camera:connect',
     disconnect: 'camera:disconnect',
+    selectCamera: 'camera:select',
+    dismissNotice: 'camera:dismiss-notice',
     getState: 'camera:get-state',
     getSettings: 'camera:get-settings',
     setControl: 'camera:set-control',
@@ -25,6 +28,9 @@ export const INVOKE_CHANNELS = {
     zoomStop: 'camera:zoom-stop',
     focus: 'camera:focus',
     focusAt: 'camera:focus-at',
+    nudgeFocus: 'camera:nudge-focus',
+    resetFocusPoint: 'camera:reset-focus-point',
+    zoomTo: 'camera:zoom-to',
     setOsdOverlay: 'camera:set-osd-overlay',
     capture: 'camera:capture',
     liveViewStart: 'camera:liveview-start',
@@ -34,6 +40,8 @@ export const INVOKE_CHANNELS = {
     listFiles: 'camera:list-files',
     downloadFile: 'camera:download-file',
     downloadAll: 'camera:download-all',
+    downloadFiles: 'camera:download-files',
+    cancelDownload: 'camera:cancel-download',
     thumbnail: 'camera:thumbnail',
     previewFile: 'camera:preview-file',
     cancelPreview: 'camera:cancel-preview',
@@ -61,6 +69,8 @@ export const INVOKE_CHANNELS = {
     perfReport: 'perf:report',
     perfIsOpen: 'perf:is-open',
     perfTrace: 'perf:trace',
+    getShortcutStatus: 'shortcuts:status',
+    suspendShortcuts: 'shortcuts:suspend',
 } as const satisfies { readonly [Name in keyof StudioApi]?: string }
 
 /** A StudioApi method that is a request to the main process. */
@@ -100,6 +110,9 @@ export const IPC_EVENTS = {
     AssistantStatus: 'evt:assistant-status',
     VoiceIntent: 'evt:voice-intent',
     ViewChange: 'evt:view-change',
+    ShortcutAction: 'evt:shortcut-action',
+    ShortcutStatus: 'evt:shortcut-status',
+    VoiceSetupNeeded: 'evt:voice-setup-needed',
 } as const
 
 export type IpcResult<T = void> = { ok: true; data: T } | { ok: false; error: string }
@@ -164,14 +177,75 @@ export interface CameraCard {
     remainingVideoSeconds: number | null
 }
 
+/** Whether an action can run now, with a reason to show when it cannot (always set then). */
+export interface ActionAvailability {
+    supported: boolean
+    reason: string | null
+}
+
+/** The actions whose buttons follow Slate's getCapabilities().operations, by Slate's operation name. Zoom is `lens.zoom`. */
+export const CAMERA_ACTION_NAMES = [
+    'autofocus',
+    'setFocusPoint',
+    'resetFocusPoint',
+    'nudgeFocus',
+    'zoomTo',
+    'takePhoto',
+    'startRecording',
+] as const
+export type CameraActionName = (typeof CAMERA_ACTION_NAMES)[number]
+export type CameraActions = Record<CameraActionName, ActionAvailability>
+
+export type FocusNudgeDirection = 'near' | 'far'
+export type FocusNudgeSize = 'small' | 'medium' | 'large'
+
 export type ConnectionPhase = 'idle' | 'connecting' | 'connected' | 'recovering'
+
+/** One attached camera body, as the camera pill lists them when there is more than one. */
+export interface AttachedCamera {
+    /** The same for one physical body across unplugging: its USB ids with its serial number, when it reports one. */
+    id: string
+    /** Make and model as the body names itself, e.g. "Sony Alpha-A7 IV (ILCE-7M4)". */
+    name: string
+    /** Its USB serial number, when it reports one. */
+    serial: string | null
+    /** The body Studio controls now. */
+    connected: boolean
+    /** False when another attached body has the same model and no serial number either: Studio cannot tell them apart. */
+    selectable: boolean
+}
+
+/** What happened to the camera connection and what to do next, in plain words, shown under the camera pill. */
+export interface ConnectionNotice {
+    /** A new number for every notice, so dismissing one never dismisses the next. */
+    id: number
+    /** `progress`: Studio is working on it. `success` and `info` need nothing done. `error` has steps to take. */
+    tone: 'progress' | 'success' | 'info' | 'error'
+    title: string
+    /** What to do, or what Studio is doing, a sentence each. */
+    steps: string[]
+    /** The error's own words, kept only when Studio has no plainer explanation. */
+    detail?: string
+}
+
+/** Who asked for a connection. */
+export interface ConnectRequest {
+    /** The person pressed Connect, so a failure is explained even when no camera is plugged in. */
+    asked?: boolean
+}
 
 export interface CameraState {
     connected: boolean
     phase: ConnectionPhase
     vendor: string | null
-    /** Model resolved from the USB identity table, e.g. "ILCE-7M5" → "α7 V" */
+    /** The body's make and model as it reports them, with its common name where Slate knows it, e.g. "Sony Alpha-A7 IV (ILCE-7M4)". */
     model: string | null
+    /** The connected body's serial number, when it reports one. */
+    serial: string | null
+    /** Every attached camera Studio could control, the connected one among them. */
+    cameras: AttachedCamera[]
+    /** What happened to the connection and what to do; null when there is nothing to say. */
+    notice: ConnectionNotice | null
     battery: CameraBattery | null
     card: CameraCard | null
     lens: CameraLens | null
@@ -182,6 +256,8 @@ export interface CameraState {
     osdOverlay: boolean | null
     /** Slate reports that the camera can place a focus point now (click-to-focus in live view). */
     clickToFocus: boolean
+    /** What each action button can do now; null until the camera's capabilities are read. */
+    actions: CameraActions | null
     liveView: boolean
     recording: boolean
     recordingState: CameraRecordingState
@@ -219,10 +295,13 @@ export type DownloadRequest = Pick<FileEntry, 'id' | 'sizeBytes' | 'filename' | 
 export interface FilesUpdate {
     files: FileEntry[] | null
     updating: boolean
+    /** Why the read that just ended failed; absent while one runs and after one that worked. */
+    error?: string
 }
 
 export interface FilePreview {
-    kind: 'image' | 'video' | 'unsupported'
+    /** `tooLarge`: the file is too big to read into memory for a preview; it can still be downloaded. */
+    kind: 'image' | 'video' | 'unsupported' | 'tooLarge'
     mimeType: string
     data: Uint8Array
 }
@@ -268,6 +347,22 @@ export interface DownloadProgress {
     /** Bytes of the current file received so far, and its size. */
     receivedBytes: number
     fileBytes: number
+    /** Bytes of the whole download received so far, and its size (0 when the camera gave no sizes). */
+    batchReceivedBytes?: number
+    batchBytes?: number
+    /** Seconds left at the speed so far; null until there is enough to judge by. */
+    secondsRemaining?: number | null
+}
+
+/** How a download of one or more card files ended. Every file asked for is saved, failed or not attempted. */
+export interface DownloadSummary {
+    requested: number
+    saved: { id: string; filename: string; savedPath: string }[]
+    /** Files the camera or the disk refused, each with the reason; nothing of them is left in the download folder. */
+    failed: { id: string; filename: string; error: string }[]
+    /** Ids of files never started, after Cancel or once the camera stopped answering. */
+    notAttempted: string[]
+    cancelled: boolean
 }
 
 /** A local model (speech or assistant): its download, startup and the port its server listens on. */
@@ -367,6 +462,13 @@ export interface Preferences {
     dimWhenInactive: boolean
     /** Where photos and downloads are saved; null until a folder is chosen (then Pictures/Darkgrade Studio). */
     downloadDir: string | null
+    /** Each toolbar action's system-wide key combination (Settings › Shortcuts); null where it has none. */
+    shortcuts: ShortcutPreferences
+    /**
+     * The body last chosen in the camera pill among several attached (`vid:pid:serial`, or `vid:pid` for one that
+     * reports no serial): the one a launch connects to when it is attached. Null until one is chosen.
+     */
+    chosenCameraId: string | null
 }
 
 /** The macOS vibrancy materials worth offering, as Electron names them, in the order the menu lists them. */
@@ -441,8 +543,12 @@ export interface PerfReport {
 }
 
 export interface StudioApi {
-    connect(): Promise<IpcResult<CameraState>>
+    connect(request?: ConnectRequest): Promise<IpcResult<CameraState>>
     disconnect(): Promise<IpcResult<CameraState>>
+    /** Controls the attached camera with this id (AttachedCamera.id), releasing the one held before. */
+    selectCamera(id: string): Promise<IpcResult<CameraState>>
+    /** Puts away the connection notice with this id. */
+    dismissNotice(id: number): Promise<IpcResult<CameraState>>
     getState(): Promise<IpcResult<CameraState>>
     getSettings(): Promise<IpcResult<CameraSettings>>
     setControl(name: CameraControlName, value: string): Promise<IpcResult<CameraControls | null>>
@@ -452,6 +558,12 @@ export interface StudioApi {
     focus(): Promise<IpcResult<string>>
     /** Focus on a point of the live view, as fractions of its width and height from the top left. */
     focusAt(x: number, y: number): Promise<IpcResult<string>>
+    /** Moves manual focus one step nearer or farther; `atLimit` when the lens reached the end of its travel. */
+    nudgeFocus(direction: FocusNudgeDirection, size: FocusNudgeSize): Promise<IpcResult<{ atLimit: boolean }>>
+    /** Puts the focus point back at the centre, with the focus area and subject detection from before a click. */
+    resetFocusPoint(): Promise<IpcResult<void>>
+    /** Zooms a power-zoom lens to a focal length; resolves to where it landed, in millimetres. */
+    zoomTo(focalLengthMillimetres: number): Promise<IpcResult<number>>
     capture(options?: CaptureOptions): Promise<IpcResult<CaptureResult>>
     liveViewStart(): Promise<IpcResult<CameraState>>
     liveViewStop(): Promise<IpcResult<CameraState>>
@@ -460,10 +572,14 @@ export interface StudioApi {
     listFiles(): Promise<IpcResult<FileEntry[]>>
     downloadFile(entry: DownloadRequest): Promise<IpcResult<string>>
     downloadAll(): Promise<IpcResult<string[]>>
+    /** Downloads these card files one after another; a file that fails is reported and the rest carry on. */
+    downloadFiles(entries: DownloadRequest[]): Promise<IpcResult<DownloadSummary>>
+    /** Stops the download under way: the file being read is dropped, and files already saved stay. */
+    cancelDownload(): Promise<IpcResult<void>>
     previewFile(entry: DownloadRequest): Promise<IpcResult<FilePreview>>
     /** Stops reading the previewed file from the card; the camera goes straight back to shooting. */
     cancelPreview(): Promise<IpcResult<void>>
-    /** A small JPEG of a card file (Sony), or null when the camera has none. */
+    /** A small JPEG of a card file, or null when the camera has none; fails while a download or preview reads the card. */
     thumbnail(entry: DownloadRequest): Promise<IpcResult<Uint8Array | null>>
     killCameraDaemon(): Promise<IpcResult<string>>
     chooseDownloadDir(): Promise<IpcResult<string | null>>
@@ -550,6 +666,18 @@ export interface StudioApi {
     reportViewState(state: StudioViewState): Promise<IpcResult<void>>
     /** A tool asked the window to change what it shows. */
     onViewChange(callback: (change: Partial<StudioViewState>) => void): () => void
+    /** Whether each system-wide shortcut is claimed, with the reason for one that is not. */
+    getShortcutStatus(): Promise<IpcResult<ShortcutStatus>>
+    /** Gives the shortcuts back to the system while Settings reads a new one from the keyboard, then claims them again. */
+    suspendShortcuts(suspended: boolean): Promise<IpcResult<ShortcutStatus>>
+    onShortcutStatus(callback: (status: ShortcutStatus) => void): () => void
+    /** A shortcut, or its Camera menu item, was pressed: the main window presses that action's toolbar button. */
+    onShortcutAction(callback: (action: ShortcutActionId) => void): () => void
+    /**
+     * The Voice shortcut was pressed from another app before voice could listen (its download or the microphone's
+     * permission is missing): Studio has come forward, and the window opens the voice panel and says why.
+     */
+    onVoiceSetupNeeded(callback: (reason: string) => void): () => void
 }
 
 export interface DiagnosticsStatus {

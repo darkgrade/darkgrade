@@ -7,13 +7,12 @@ import {
     ComboboxList,
     ComboboxTrigger,
 } from '@kevinschaich/components'
-import { CONTROL_TRIGGER_CLASS, ControlRow, SEARCH_FROM } from '@renderer/components/ControlRow'
+import { CONTROL_TRIGGER_CLASS, ControlRows, SEARCH_FROM } from '@renderer/components/ControlRow'
 import { InspectorSection } from '@renderer/components/InspectorSection'
 import {
-    advertisedExposureValues,
     apertureToNumber,
+    exposureDialChoices,
     isoToNumber,
-    nearestIndex,
     shutterDialToNumber,
     stepValue,
 } from '@shared/exposure-stops'
@@ -25,25 +24,33 @@ const WHEEL_STEP_INTERVAL_MS = 90
 interface ExposureDialProps {
     label: string
     currentValue: string | null
-    values: string[]
+    /** The setting as the camera reports it; null when it reports none. */
+    control: CameraControl | null | undefined
     toNumber: (value: string) => number | null
+    /** Fastest first, as a shutter dial reads. */
+    descending?: boolean
     format: (value: string) => string
     disabled: boolean
     onApply: (value: string) => void
 }
 
-/** A camera-style readout: click for every third-stop, or scroll over it to step one third. */
+/**
+ * A camera-style readout: click for the values the camera offers with this body, lens and mode, or
+ * scroll over it to step through them. With none advertised it shows the current value and stays shut.
+ */
 function ExposureDial({
     label,
     currentValue,
-    values,
+    control,
     toNumber,
+    descending = false,
     format,
-    disabled,
+    disabled: locked,
     onApply,
 }: ExposureDialProps): React.JSX.Element {
     const lastWheelStepMs = useRef(0)
-    const selected = currentValue === null ? null : values[nearestIndex(values, currentValue, toNumber)]
+    const { values, selected, adjustable } = exposureDialChoices(control, currentValue, toNumber, descending)
+    const disabled = locked || !adjustable
     const options = values.map(value => ({ value, label: format(value) }))
 
     const onWheel = (event: React.WheelEvent): void => {
@@ -56,7 +63,7 @@ function ExposureDial({
     }
 
     return (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-muted-foreground">{label}</span>
             <Combobox<{ value: string; label: string }>
                 items={options}
@@ -105,11 +112,6 @@ function formatAperture(value: string): string {
     return value.toLowerCase().startsWith('f') ? `ƒ/${value.replace(/^f\/?/i, '')}` : `ƒ/${value}`
 }
 
-/** Slate spells compensation in stops ("+0.7", "0.0"); read it as EV with a real minus sign. */
-function formatCompensation(value: string): string {
-    return value === '0.0' ? '±0 EV' : `${value.replace(/^-/, '−')} EV`
-}
-
 function formatIso(value: string): string {
     const number = value.replace(/^iso\s*/i, '')
     return /auto/i.test(number) ? 'Auto' : number
@@ -138,67 +140,40 @@ export function SettingsPanel({
                         <ExposureDial
                             label="Shutter"
                             currentValue={cameraState.settings.shutterSpeed}
-                            values={advertisedExposureValues(cameraState.controls?.shutterSpeed?.options, shutterDialToNumber, true)}
+                            control={cameraState.controls?.shutterSpeed}
                             toNumber={shutterDialToNumber}
+                            descending
                             format={formatShutter}
-                            disabled={disabled || !cameraState.controls?.shutterSpeed?.enabled || !cameraState.controls.shutterSpeed.options.length}
+                            disabled={disabled}
                             onApply={value => onChangeControl('shutterSpeed', value)}
                         />
                         <ExposureDial
                             label="Aperture"
                             currentValue={cameraState.settings.aperture}
-                            values={advertisedExposureValues(cameraState.controls?.aperture?.options, apertureToNumber)}
+                            control={cameraState.controls?.aperture}
                             toNumber={apertureToNumber}
                             format={formatAperture}
-                            disabled={disabled || !cameraState.controls?.aperture?.enabled || !cameraState.controls.aperture.options.length}
+                            disabled={disabled}
                             onApply={value => onChangeControl('aperture', value)}
                         />
                         <ExposureDial
                             label="ISO"
                             currentValue={cameraState.settings.iso}
-                            values={advertisedExposureValues(cameraState.controls?.iso?.options, isoToNumber)}
+                            control={cameraState.controls?.iso}
                             toNumber={isoToNumber}
                             format={formatIso}
-                            disabled={disabled || !cameraState.controls?.iso?.enabled || !cameraState.controls.iso.options.length}
+                            disabled={disabled}
                             onApply={value => onChangeControl('iso', value)}
                         />
                     </div>
-                    {cameraState.controls && (
-                        <div className="contents">
-                            <ControlRow
-                                label="Mode"
-                                control={cameraState.controls.exposureMode}
-                                disabled={disabled}
-                                onChange={value => onChangeControl('exposureMode', value)}
-                            />
-                            <ControlRow
-                                label="Exposure comp."
-                                control={cameraState.controls.exposureCompensation}
-                                disabled={disabled}
-                                onChange={value => onChangeControl('exposureCompensation', value)}
-                                format={formatCompensation}
-                            />
-                            <ControlRow
-                                label="Metering"
-                                control={cameraState.controls.meteringMode}
-                                disabled={disabled}
-                                onChange={value => onChangeControl('meteringMode', value)}
-                            />
-                            <ControlRow
-                                label="White balance"
-                                control={cameraState.controls.whiteBalance}
-                                disabled={disabled}
-                                onChange={value => onChangeControl('whiteBalance', value)}
-                            />
-                            <ControlRow
-                                label="Temperature"
-                                control={cameraState.controls.colorTemperature}
-                                disabled={disabled}
-                                onChange={value => onChangeControl('colorTemperature', value)}
-                                format={value => `${value} K`}
-                            />
-                        </div>
-                    )}
+                    <div className="contents">
+                        <ControlRows
+                            group="exposure"
+                            controls={cameraState.controls}
+                            disabled={disabled}
+                            onChange={onChangeControl}
+                        />
+                    </div>
                 </div>
             )}
         </InspectorSection>

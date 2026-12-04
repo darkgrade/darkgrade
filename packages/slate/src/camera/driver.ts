@@ -251,7 +251,18 @@ export interface MediaDownloadOptions {
     onProgress?: (receivedBytes: number, totalBytes: number) => void
     /** Cancels between chunks; the download rejects with the signal's reason. */
     signal?: AbortSignal
+    /**
+     * Streams the file instead of returning it: called with each chunk in file order (about 10 MB each,
+     * `offsetBytes` being where it starts in the file) and awaited before the camera is asked for the next,
+     * so a slow writer slows the download and at most one chunk is held. `downloadMedia` then resolves with
+     * an empty array once the last chunk has been handled. If it throws or rejects, the download stops
+     * between chunks and rejects with an Error whose `cause` is what it threw.
+     */
+    onChunk?: MediaChunkHandler
 }
+
+/** Receives one chunk of a streamed download; see `MediaDownloadOptions.onChunk`. */
+export type MediaChunkHandler = (chunk: Uint8Array, offsetBytes: number) => void | Promise<void>
 
 /** What the camera reports about its power now. A field the camera does not report is absent. */
 export interface Battery {
