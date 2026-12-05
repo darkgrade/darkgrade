@@ -1,5 +1,24 @@
+import type { Metadata } from 'next'
+
+import { metadata as siteMetadata } from '@/app/layout'
 import { Dust } from '@/app/components/dust/dust'
 import { Lockup } from '@/app/components/wordmark'
+
+// This site's card with darkgrade.com's camera turning on it, drawn by darkgrade.com's `bun run motion-card`
+// (`--card` this site's /opengraph-image): iMessage plays the video, and the still is its first frame. Set here
+// because the page's pictures win over app/opengraph-image.tsx; Next resolves only pictures against metadataBase,
+// so the video's address is whole.
+const MOTION_STILL = 'https://drkgrd.co/darkgrade_opengraph_motion.png'
+const MOTION_VIDEO = 'https://drkgrd.co/darkgrade_opengraph_motion.mp4'
+
+export const metadata: Metadata = {
+    openGraph: {
+        ...siteMetadata.openGraph,
+        images: [{ url: MOTION_STILL, width: 1200, height: 630, alt: 'Darkgrade — Shoot more. Edit less.' }],
+        videos: [{ url: MOTION_VIDEO, secureUrl: MOTION_VIDEO, type: 'video/mp4', width: 1200, height: 630 }],
+    },
+    twitter: { ...siteMetadata.twitter, images: [MOTION_STILL] },
+}
 
 /** The short link's sheet number, in the same series as darkgrade.com's pages. */
 const DOCUMENT_NUMBER = 'DG-DK-001'

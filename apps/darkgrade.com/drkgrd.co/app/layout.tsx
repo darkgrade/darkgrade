@@ -12,17 +12,6 @@ const TITLE = 'Darkgrade — Camera control for Sony, Canon and Nikon'
 const DESCRIPTION =
     'Darkgrade runs a Sony, Canon or Nikon camera from your computer: Studio for Mac, MCP tools for Claude and Cursor, the darkgrade CLI and Slate, a TypeScript library.'
 
-// darkgrade.com's moving link card, copied here by its `bun run motion-card`: iMessage plays the video, and the
-// still is its first frame. Next resolves only pictures against metadataBase, so the video's address is whole.
-const MOTION_STILL = {
-    url: '/darkgrade_opengraph_motion.png',
-    type: 'image/png',
-    width: 1200,
-    height: 630,
-    alt: 'Darkgrade: run Sony, Canon and Nikon cameras from your computer',
-}
-const MOTION_CARD = { url: 'https://drkgrd.co/darkgrade_opengraph_motion.mp4', type: 'video/mp4', width: 1200, height: 630 }
-
 export const metadata: Metadata = {
     metadataBase: new URL('https://drkgrd.co'),
     title: TITLE,
@@ -38,14 +27,11 @@ export const metadata: Metadata = {
         description: DESCRIPTION,
         type: 'website',
         url: 'https://drkgrd.co',
-        images: [MOTION_STILL],
-        videos: [{ ...MOTION_CARD, secureUrl: MOTION_CARD.url }],
     },
     twitter: {
         card: 'summary_large_image',
         title: TITLE,
         description: DESCRIPTION,
-        images: [MOTION_STILL],
     },
 }
 
