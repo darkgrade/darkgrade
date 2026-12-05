@@ -449,10 +449,11 @@ is the one knob for every gold glow.
 | `apps/darkgrade.com/app/press-kit` | draws every social image live | regenerate here, never hand-edit a PNG |
 | `apps/darkgrade.com/scripts/make-lockups.ts` | the wordmark in every ink | `bun run lockups`; writes all three folders |
 | `apps/darkgrade.com/scripts/make-favicons.ts` | favicon.ico, PNG icons 16–512, apple-touch-icon | `bun run favicons`; into `public` and `apps/docs/assets/favicons` |
-| `apps/darkgrade.com/drkgrd.co/public` | copies of the brand files | its card is drawn by `app/opengraph-image.tsx` |
+| `apps/darkgrade.com/scripts/make-motion-card.ts` | the home page's moving link card (`og:video`) and its first frame as the still | `bun run motion-card` with the dev server up; the camera turns over `/opengraph-image`, drawn by `/press-kit/turntable`; writes `public` and drkgrd.co's |
+| `apps/darkgrade.com/drkgrd.co/public` | copies of the brand files and the motion card | shares darkgrade.com's motion card |
 | `apps/docs/assets` | copies, plus `ks_*` for kevinschaich.com | `docs.json` carries its own `fonts` and `colors` |
 | `toolbench`, `voicebench`, `cambench` (separate repos) | `scripts/prerender.ts` | a satori card per route from the shared template |
-| `kevinschaich.com` (separate repo) | `ks_*` cards, `public/kit/v1/brand.css` | home page mirrors drkgrd.co |
+| `kevinschaich.com` (separate repo) | `ks_*` cards, `public/kit/v1/brand.css`, a copy of the motion card | home page mirrors drkgrd.co; copy the motion card again after `bun run motion-card` |
 
 Social images come from `/press-kit`, which draws the home page's scene: pick the size, download the
 PNG. `@kevinschaich/components/og` exports `OgCard`, both marks and the backdrop for cards drawn with
