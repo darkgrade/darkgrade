@@ -29,6 +29,7 @@
       },
       "devDependencies": {
         "@fontsource/public-sans": "^5.3.0",
+        "@playwright/test": "^1.65.1",
         "@resvg/resvg-js": "^2.6.2",
         "@tailwindcss/postcss": "^4.1.0",
         "@types/node": "^20.0.0",
@@ -144,7 +145,7 @@
     },
     "packages/cli": {
       "name": "darkgrade",
-      "version": "0.1.0-alpha.1",
+      "version": "0.1.0",
       "bin": {
         "darkgrade": "dist/main.js",
       },
