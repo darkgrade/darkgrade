@@ -2,14 +2,15 @@
  * The home page's moving link card: the card `app/opengraph-image.tsx` draws, unchanged, with the intact camera
  * from /press-kit/turntable turning once in its right third. Written as an H.264 MP4 the way ghost.ai's plays in
  * iMessage: 1200 × 630, 24 frames a second, one seamless turn in 10 seconds, yuv420p, no sound, the index at the
- * front. The still beside it is the video's first frame, so nothing jumps when the video takes over. Run
+ * front. The still beside it is the video's first frame, so nothing jumps when the video takes over. Both are
+ * copied to drkgrd.co, which shares the same card. Run
  * `bun run motion-card` with the dev server up (`--url` if it is not on port 3000).
  */
 import { chromium } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
@@ -20,6 +21,8 @@ const FRAME_COUNT = TURN_SECONDS * FRAMES_PER_SECOND
 const here = dirname(fileURLToPath(import.meta.url))
 const VIDEO = join(here, '../public/darkgrade_opengraph_motion.mp4')
 const STILL = join(here, '../public/darkgrade_opengraph_motion.png')
+/** drkgrd.co shares the same card, from copies in its own public folder. */
+const COPIES = join(here, '../drkgrd.co/public')
 
 const { values } = parseArgs({ options: { url: { type: 'string', default: 'http://localhost:3000' } } })
 const origin = values.url.replace(/\/$/, '')
@@ -65,4 +68,5 @@ const runs = [
 ].map(argumentList => spawnSync('ffmpeg', argumentList, { stdio: 'inherit' }).status)
 rmSync(work, { recursive: true, force: true })
 if (runs.some(status => status !== 0)) throw new Error('ffmpeg could not write the card')
+for (const file of [VIDEO, STILL]) copyFileSync(file, join(COPIES, basename(file)))
 for (const file of [VIDEO, STILL]) console.log(`${file}: ${Math.round(statSync(file).size / 1024)} KB`)
