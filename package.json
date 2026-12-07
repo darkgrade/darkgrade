@@ -31,7 +31,7 @@
         "minimatch@^9.0.0": "11.0.10",
         "minimatch@^10.0.0": "11.0.10",
         "tar": "8.0.5",
-        "cross-spawn": "7.1.0"
+        "cross-spawn": "7.1.1"
     },
     "devDependencies": {
         "turbo": "^2.3.3",
