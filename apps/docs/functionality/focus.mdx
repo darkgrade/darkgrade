@@ -22,7 +22,7 @@ Your camera takes only the values it offers right now and refuses the rest: [wha
 | [Subject detection](#subject-detection) | Whether autofocus finds a subject itself. |
 | [Detection subject](#detection-subject) | What subject detection looks for. |
 | [Eye selection](#eye-selection) | Which eye to focus on. |
-| [Continuous AF](#continuous-af) | Canon: keep roughly in focus before the press. |
+| [Continuous AF](#continuous-af) | Keep focusing before the press. |
 
 Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
@@ -98,7 +98,8 @@ await camera.setFocusPoint(0.3, 0.6, { autofocus: false })
 
 </Accordion>
 
-- Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony [subject detection](#subject-detection) is paused so it does not pull focus back to a face.
+- Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide), the camera is switched to a spot or a single point, and on Sony [subject detection](#subject-detection) is paused so it does not pull focus back to a face.
+- On Nikon in Auto Area, the camera's tracking starts at the point, on the face or eye there if it detected one.
 - [Reset the focus point](#reset-the-focus-point), or disconnecting, puts both back.
 
 Also called *focus position*, *tap to focus*, *touch focus*, *touch AF*, *move focus point*. Slate reference: [`setFocusPoint`](/slate/getting_started/camera#setfocuspoint)
@@ -324,7 +325,7 @@ Also called *recognition target*, *subject to detect*, *tracking object*. Slate 
 
 ## Eye selection
 
-Which eye the camera focuses on when it detects a face.
+Which eye the camera focuses on when it detects a face. On Nikon, `Auto` is subject detection looking for people.
 
 <CodeGroup>
 ```text Studio
@@ -363,7 +364,7 @@ Also called *eye select*, *eye detection*. Slate reference: [Eye selection](/sla
 
 ## Continuous AF
 
-Canon's Continuous AF: the camera keeps the lens roughly in focus before you press, then locks focus as usual. Only cameras that have it list it.
+Keep focusing before you press: Canon's Continuous AF, Sony's Pre-AF, and on Nikon the AF-C focus mode (AF-F in video).
 
 <CodeGroup>
 ```text Studio

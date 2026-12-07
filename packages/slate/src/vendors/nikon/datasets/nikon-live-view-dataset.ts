@@ -47,6 +47,12 @@ export interface NikonLiveViewDataset {
     imagingTemperatureStatus?: number // 0: normal, 1: medium (low), 2: medium (high), 3: high, 4: countdown
     reserved: Uint8Array
     afFrameData: Uint8Array // AF frame data for up to 96 areas (offset 56-815)
+    /**
+     * All 96 AF frame slots (offset 48-815: size, then centre, two big-endian UINT16 each), the first being
+     * afFrameSize/afFrameCenterCoords. The first `afAreaNumber` are valid: one per detected subject in subject
+     * detection AF (selectedSubjectIndex names the chosen one), else the AF frame alone (Z6 III reference §9.7.1).
+     */
+    afFrames: { size: { horizontal: number; vertical: number }; center: { horizontal: number; vertical: number } }[]
     autoCaptureSubjectDetection: Uint8Array // 52 bytes at offset 854
     reservedEnd: Uint8Array // 118 bytes at offset 906
     liveViewImage: Uint8Array
@@ -119,6 +125,7 @@ export class NikonLiveViewDatasetCodec extends CustomCodec<NikonLiveViewDataset>
             afFrameSize: size(1),
             afFrameCenterCoords: size(),
             afFrameData: headerSlice(760),
+            afFrames: [],
             remainingVideoTime: optional(u32, 4),
             elapsedVideoTime: optional(u32, 4),
             soundIndicatorPeakL: optional(u8, 1),
@@ -146,6 +153,13 @@ export class NikonLiveViewDatasetCodec extends CustomCodec<NikonLiveViewDataset>
             // The image follows the camera-declared display-info block: 1024 bytes on newer bodies, 512 on the Z 7.
             liveViewImage: buffer.slice(headerEnd, imageEnd),
         }
+        value.afFrames = [{ size: value.afFrameSize, center: value.afFrameCenterCoords }]
+        const frames = new DataView(value.afFrameData.buffer, value.afFrameData.byteOffset, value.afFrameData.byteLength)
+        for (let at = 0; at + 8 <= frames.byteLength; at += 8)
+            value.afFrames.push({
+                size: { horizontal: frames.getUint16(at), vertical: frames.getUint16(at + 2) },
+                center: { horizontal: frames.getUint16(at + 4), vertical: frames.getUint16(at + 6) },
+            })
         return { value, bytesRead: imageEnd - offset }
     }
 }

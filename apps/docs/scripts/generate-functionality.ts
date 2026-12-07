@@ -230,7 +230,7 @@ const settings: Record<ControlId, SettingExample> = {
         common: ['People', 'Animals', 'Birds', 'Vehicles'],
     },
     eyeSelection: {
-        what: 'Which eye the camera focuses on when it detects a face.',
+        what: 'Which eye the camera focuses on when it detects a face. On Nikon, `Auto` is subject detection looking for people.',
         short: 'Which eye to focus on.',
         value: 'Left',
         sidebar: 'In the sidebar, choose Focus › Eye. It is hidden while Eye tracking is off.',
@@ -239,8 +239,8 @@ const settings: Record<ControlId, SettingExample> = {
         common: ['Auto', 'Left', 'Right'],
     },
     continuousAutofocus: {
-        what: "Canon's Continuous AF: the camera keeps the lens roughly in focus before you press, then locks focus as usual. Only cameras that have it list it.",
-        short: 'Canon: keep roughly in focus before the press.',
+        what: "Keep focusing before you press: Canon's Continuous AF, Sony's Pre-AF, and on Nikon the AF-C focus mode (AF-F in video).",
+        short: 'Keep focusing before the press.',
         value: 'On',
         sidebar: 'In the sidebar, switch Focus › Continuous AF on or off.',
         say: 'Turn on continuous AF',
@@ -649,7 +649,8 @@ const operations: Record<string, Example> = {
             autofocus: 'Default true: focus once at the point. False only moves the point.',
         },
         notes: [
-            'Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide; Nikon Auto Area), the camera is switched to a spot or a single point, and on Sony [subject detection](#subject-detection) is paused so it does not pull focus back to a face.',
+            'Where the focus area has no position (Sony Wide, Zone and Center; Canon Wide), the camera is switched to a spot or a single point, and on Sony [subject detection](#subject-detection) is paused so it does not pull focus back to a face.',
+            "On Nikon in Auto Area, the camera's tracking starts at the point, on the face or eye there if it detected one.",
             '[Reset the focus point](#reset-the-focus-point), or disconnecting, puts both back.',
         ],
     },

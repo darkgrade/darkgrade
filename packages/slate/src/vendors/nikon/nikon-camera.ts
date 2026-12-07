@@ -1575,6 +1575,9 @@ function frameHolds(metadata: NikonLiveViewMetadata, x: number, y: number, width
 }
 /** LiveViewObject afModeState: 2 is auto-area AF (Nikon PTP reference §9.7.1). */
 const NIKON_AUTO_AREA_STATE = 2
+/** LiveViewObject afModeState 1: subject detection AF, one frame per detected subject; trackingState 2: tracking. */
+const NIKON_SUBJECT_DETECTION_STATE = 1
+const NIKON_TRACKING_STATE = 2
 const nikonAutoAreaReason =
     'The camera is in auto-area AF, which picks its own focus point, and offers no single-point AF-area mode Slate can switch to; choose another AF-area mode on the camera'
 const nikonLiveViewAutoAreaReason =
@@ -1615,10 +1618,15 @@ async function publicOutcome<Result>(operation: string, action: () => Promise<Re
     }
 }
 
-/** Nikon's AF frame, normalized over the displayed area so it lines up with the picture when magnified. */
+/**
+ * Nikon's frames, normalized over the displayed area so they line up with the picture when magnified. In subject
+ * detection AF (afModeState 1) every detected subject's frame is a face frame: faces, eyes (in AF-C a Z5 II reported
+ * the face and both eyes, 2026-12-07), animals or vehicles; the selected one is the tracking frame while the camera
+ * tracks, and the one judged in focus. Otherwise the AF frame alone (Z6 III reference §9.7.1).
+ */
 function nikonFocusFrames(metadata: NikonLiveViewMetadata | undefined): FocusFrame[] {
     if (!metadata) return []
-    const { afFrameCenterCoords: center, afFrameSize: size, displayAreaSize, displayCenterCoords, wholeSize } = metadata
+    const { displayAreaSize, displayCenterCoords, wholeSize } = metadata
     const display =
         displayAreaSize?.horizontal > 0 && displayAreaSize.vertical > 0 && displayCenterCoords
             ? {
@@ -1630,16 +1638,31 @@ function nikonFocusFrames(metadata: NikonLiveViewMetadata | undefined): FocusFra
             : wholeSize?.horizontal > 0 && wholeSize.vertical > 0
               ? { left: 0, top: 0, width: wholeSize.horizontal, height: wholeSize.vertical }
               : undefined
-    if (!display || !center || !size || size.horizontal <= 0 || size.vertical <= 0) return []
-    return [
-        {
-            kind: 'focus',
-            // Nikon focusing judgement: 0 no information, 1 not focused, 2 focused.
-            focused: metadata.focusingJudgementResult === 2,
-            centerX: (center.horizontal - display.left) / display.width,
-            centerY: (center.vertical - display.top) / display.height,
-            width: size.horizontal / display.width,
-            height: size.vertical / display.height,
-        },
-    ]
+    if (!display) return []
+    // Nikon focusing judgement: 0 no information, 1 not focused, 2 focused.
+    const focused = metadata.focusingJudgementResult === 2
+    const frame = (
+        slot: { size: { horizontal: number; vertical: number }; center: { horizontal: number; vertical: number } } | undefined,
+        kind: FocusFrame['kind'],
+        inFocus: boolean
+    ): FocusFrame[] =>
+        slot && slot.size.horizontal > 0 && slot.size.vertical > 0
+            ? [
+                  {
+                      kind,
+                      focused: inFocus,
+                      centerX: (slot.center.horizontal - display.left) / display.width,
+                      centerY: (slot.center.vertical - display.top) / display.height,
+                      width: slot.size.horizontal / display.width,
+                      height: slot.size.vertical / display.height,
+                  },
+              ]
+            : []
+    const slots = metadata.afFrames ?? []
+    if (metadata.afModeState === NIKON_SUBJECT_DETECTION_STATE && metadata.afAreaNumber > 0)
+        return slots.slice(0, metadata.afAreaNumber).flatMap((slot, index) => {
+            const selected = index === metadata.selectedSubjectIndex
+            return frame(slot, selected && metadata.trackingState === NIKON_TRACKING_STATE ? 'tracking' : 'face', selected && focused)
+        })
+    return frame(slots[0] ?? { size: metadata.afFrameSize, center: metadata.afFrameCenterCoords }, 'focus', focused)
 }

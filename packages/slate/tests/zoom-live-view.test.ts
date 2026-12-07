@@ -352,6 +352,10 @@ interface NikonFrameFields {
     displayAreaSize: { horizontal: number; vertical: number }
     displayCenterCoords: { horizontal: number; vertical: number }
     focusingJudgementResult: number
+    /** Subject detection AF (afModeState 1) with these frames [centre x, centre y, width, height], else the one AF frame. */
+    subjects?: [number, number, number, number][]
+    selectedSubjectIndex?: number
+    trackingState?: number
 }
 
 /**
@@ -375,11 +379,17 @@ function nikonLiveViewObject(fields: NikonFrameFields): Uint8Array {
     view.setUint16(30, 424)
     view.setUint8(40, 1) // AF driving enabled
     view.setUint8(42, fields.focusingJudgementResult)
-    view.setUint8(44, 1) // AF area number
-    view.setUint16(48, 600) // AF frame size
-    view.setUint16(50, 400)
-    view.setUint16(52, 1500) // AF frame centre
-    view.setUint16(54, 1000)
+    const frames: [number, number, number, number][] = fields.subjects ?? [[1500, 1000, 600, 400]]
+    view.setUint8(43, fields.subjects ? 1 : 0) // AF mode state: 1 subject detection AF
+    view.setUint8(44, frames.length) // AF area number
+    view.setUint8(45, fields.selectedSubjectIndex ?? 0)
+    view.setUint8(46, fields.trackingState ?? 0)
+    frames.forEach(([x, y, width, height], slot) => {
+        view.setUint16(48 + slot * 8, width) // AF frame size, then centre
+        view.setUint16(50 + slot * 8, height)
+        view.setUint16(52 + slot * 8, x)
+        view.setUint16(54 + slot * 8, y)
+    })
     wire.set(jpeg, headerSize)
     return wire
 }
@@ -985,6 +995,20 @@ describe('getLiveViewFrame', () => {
         expect(magnified.focusFrames).toEqual([
             { kind: 'focus', focused: false, centerX: 0.5, centerY: 0.5, width: 0.2, height: 0.2 },
         ])
+    })
+
+    it('returns every subject the Nikon detected, the selected one tracking and judged in focus', async () => {
+        // A Z5 II in AF-C with People detection (2026-12-07): the face, then both eyes; it focused on eye 1.
+        const face = { focusingJudgementResult: 2, selectedSubjectIndex: 1, subjects: [[3000, 1200, 1200, 1200], [2700, 1100, 300, 300], [3300, 1100, 300, 300]] as [number, number, number, number][] }
+        expect((await nikonBody(face).camera.getLiveViewFrame()).focusFrames).toEqual([
+            { kind: 'face', focused: false, centerX: 0.5, centerY: 0.3, width: 0.2, height: 0.3 },
+            { kind: 'face', focused: true, centerX: 0.45, centerY: 0.275, width: 0.05, height: 0.075 },
+            { kind: 'face', focused: false, centerX: 0.55, centerY: 0.275, width: 0.05, height: 0.075 },
+        ])
+        const tracking = await nikonBody({ ...face, trackingState: 2, focusingJudgementResult: 0 }).camera.getLiveViewFrame()
+        expect(tracking.focusFrames.map(frame => [frame.kind, frame.focused])).toEqual([['face', false], ['tracking', false], ['face', false]])
+        // Detection on with no subject found: no frame, not an invented one at the corner.
+        expect((await nikonBody({ subjects: [] }).camera.getLiveViewFrame()).focusFrames).toEqual([])
     })
 
     it('returns the Canon picture without inventing focus frames', async () => {
