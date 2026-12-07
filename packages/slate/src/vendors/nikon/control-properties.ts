@@ -45,6 +45,9 @@ export const nikonPhotoControlProperties = {
     aspectRatio: [nikonFormat.NikonCaptureAreaCrop],
     subjectDetection: [nikonView.NikonSubjectDetection],
     detectionSubject: [nikonView.NikonDetectionSubject],
+    // Z bodies have no eye or pre-AF setting: eye AF is subject detection looking for people, continuous AF is AF-C.
+    eyeSelection: [nikonView.NikonEyeSelection],
+    continuousAutofocus: [nikonView.NikonContinuousAutofocus],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
     pictureProfile: [nikonFormat.NikonToneMode],
     imageStabilization: [nikonFormat.NikonVibrationReduction],
@@ -71,6 +74,8 @@ export const nikonMovieControlProperties = {
     focusArea: [nikonFormat.NikonMovieFocusMeteringMode],
     subjectDetection: [nikonView.NikonMovieSubjectDetection],
     detectionSubject: [nikonView.NikonMovieDetectionSubject],
+    eyeSelection: [nikonView.NikonMovieEyeSelection],
+    continuousAutofocus: [nikonView.NikonMovieContinuousAutofocus],
     photoSize: [standard.ImageSize],
     videoFormat: [nikonFormat.NikonMovieFileType],
     videoQuality: [nikonView.NikonMovieFrameSize],
@@ -163,6 +168,7 @@ const nikonMovieFocusAreas = {
 
 /** The views already speak canonical names (see `@vendors/nikon/control-views`). */
 const onOff = { Off: 'Off', On: 'On' } as const satisfies Names<CodecType<typeof nikonView.NikonSubjectDetection.codec>>
+const nikonEyes = { Off: 'Off', Auto: 'Auto' } as const satisfies Names<CodecType<typeof nikonView.NikonEyeSelection.codec>>
 const nikonDetectionSubjects = {
     Auto: 'Auto',
     People: 'People',
@@ -188,6 +194,8 @@ export const nikonPhotoControlValueNames = {
     focusArea: { NikonStillFocusMeteringMode: nikonStillFocusAreas, FocusMeteringMode: nikonFocusAreas },
     subjectDetection: { NikonSubjectDetection: onOff },
     detectionSubject: { NikonDetectionSubject: nikonDetectionSubjects },
+    eyeSelection: { NikonEyeSelection: nikonEyes },
+    continuousAutofocus: { NikonContinuousAutofocus: onOff },
     liveViewQuality: liveViewValueNames,
     imageStabilization: { NikonVibrationReduction: nikonStabilization },
     shutterType: { NikonShutterType: nikonShutterTypes },
@@ -198,6 +206,8 @@ export const nikonMovieControlValueNames = {
     focusArea: { NikonMovieFocusMeteringMode: nikonMovieFocusAreas },
     subjectDetection: { NikonMovieSubjectDetection: onOff },
     detectionSubject: { NikonMovieDetectionSubject: nikonDetectionSubjects },
+    eyeSelection: { NikonMovieEyeSelection: nikonEyes },
+    continuousAutofocus: { NikonMovieContinuousAutofocus: onOff },
     digitalZoom: videoValueNames,
     liveViewQuality: liveViewValueNames,
     imageStabilization: { NikonMovieVibrationReduction: nikonMovieStabilization },

@@ -49,4 +49,25 @@ describe('NikonLiveViewDatasetCodec', () => {
         expect(() => codec.decode(data, 7)).toThrow('declared header or image')
         expect(() => codec.decode(data.slice(0, 15))).toThrow('incomplete header')
     })
+
+    it('decodes all 96 AF frame slots, the first being the AF frame', () => {
+        const data = new Uint8Array(1024 + 4)
+        const view = new DataView(data.buffer)
+        view.setUint32(8, 1024, false)
+        view.setUint32(12, 4, false)
+        data[44] = 2 // AF area number
+        for (const [slot, [w, h, x, y]] of [[0, [738, 639, 2818, 1249]], [1, [217, 217, 2598, 1254]], [95, [9, 9, 9, 9]]] as const) {
+            view.setUint16(48 + slot * 8, w, false)
+            view.setUint16(50 + slot * 8, h, false)
+            view.setUint16(52 + slot * 8, x, false)
+            view.setUint16(54 + slot * 8, y, false)
+        }
+        data.set([0xff, 0xd8, 0xff, 0xd9], 1024)
+        const { value } = new NikonLiveViewDatasetCodec(createNikonRegistry(true)).decode(data)
+        expect(value.afFrames).toHaveLength(96)
+        expect(value.afFrames[0]).toEqual({ size: { horizontal: 738, vertical: 639 }, center: { horizontal: 2818, vertical: 1249 } })
+        expect(value.afFrames[0]!.size).toEqual(value.afFrameSize)
+        expect(value.afFrames[1]).toEqual({ size: { horizontal: 217, vertical: 217 }, center: { horizontal: 2598, vertical: 1254 } })
+        expect(value.afFrames[95]!.center).toEqual({ horizontal: 9, vertical: 9 })
+    })
 })

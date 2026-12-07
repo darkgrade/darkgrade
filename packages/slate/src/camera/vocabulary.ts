@@ -224,8 +224,12 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonDetectionSubject', 'NikonMovieDetectionSubject'],
         sony: ['RecognitionTarget'],
     },
-    eyeSelection: { canon: ['CanonEyeDetection'], sony: ['RightLeftEyeSelect'] },
-    continuousAutofocus: { canon: ['CanonContinuousAutofocus'], sony: ['PreAF'] },
+    eyeSelection: { canon: ['CanonEyeDetection'], nikon: ['NikonEyeSelection', 'NikonMovieEyeSelection'], sony: ['RightLeftEyeSelect'] },
+    continuousAutofocus: {
+        canon: ['CanonContinuousAutofocus'],
+        nikon: ['NikonContinuousAutofocus', 'NikonMovieContinuousAutofocus'],
+        sony: ['PreAF'],
+    },
     photoFormat: {
         canon: ['CanonImageFormat', 'CanonImageFormatSd'],
         nikon: ['NikonPhotoFileFormat'],

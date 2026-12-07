@@ -203,7 +203,7 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 
 ## Eye selection
 
-Which eye the camera focuses on when it detects a face.
+Which eye the camera focuses on when it detects a face. On Nikon, `Auto` is subject detection looking for people.
 
 Which eye subject detection focuses on: Auto, Right or Left; Off where a body can turn eye detection off (Canon).
 
@@ -225,6 +225,7 @@ The properties Slate reads and writes for it, by brand.
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonEyeDetection`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoneyedetection-0xd12c) (`0xd12c`) |
+| Nikon | `NikonEyeSelection`, `NikonMovieEyeSelection` |
 | Sony | [`RightLeftEyeSelect`](/slate/ptp-reference/vendors/sony/sony-property-definitions#rightlefteyeselect-0xd159) (`0xd159`) |
 
 </Accordion>
@@ -245,7 +246,7 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 
 ## Continuous AF
 
-Canon's Continuous AF: the camera keeps the lens roughly in focus before you press, then locks focus as usual. Only cameras that have it list it.
+Keep focusing before you press: Canon's Continuous AF, Sony's Pre-AF, and on Nikon the AF-C focus mode (AF-F in video).
 
 Canon's Continuous AF: in One-Shot it keeps the lens roughly focused before the AF press, then locks like One-Shot. That is not AF-C, so it is a setting of its own, present only where offered.
 
@@ -269,6 +270,7 @@ The properties Slate reads and writes for it, by brand.
 | Brand | Properties |
 | --- | --- |
 | Canon | [`CanonContinuousAutofocus`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncontinuousautofocus-0xd1c9) (`0xd1c9`) |
+| Nikon | `NikonContinuousAutofocus`, `NikonMovieContinuousAutofocus` |
 | Sony | [`PreAF`](/slate/ptp-reference/vendors/sony/sony-property-definitions#preaf-0xd1af) (`0xd1af`) |
 
 </Accordion>

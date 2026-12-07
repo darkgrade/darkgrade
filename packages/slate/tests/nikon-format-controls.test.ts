@@ -47,6 +47,8 @@ const code = {
     bracketingType: 0xd078,
     aeBracketingStep: 0xd0c1,
     aeBracketingPattern: 0xd0c2,
+    photoFocusMode: 0xd061,
+    movieFocusMode: 0xd1fa,
 }
 
 /** "Image size/frame rate" as the Z6 III packs it: width, height, rate, then scan and special shooting. */
@@ -222,6 +224,56 @@ describe('Nikon video settings', () => {
         ])
         await camera.setControl('detectionSubject', 'Animals')
         expect(writes.at(-1)).toEqual({ code: code.movieSubjectDetection, value: 3 })
+    })
+
+    it('offers eye AF as subject detection looking for people: Auto turns People on, Off turns detection off', async () => {
+        const { camera, writes } = nikonBody('photo')
+        expect((await camera.getCapabilities()).controls.eyeSelection).toMatchObject({
+            value: 'Auto',
+            allowedValues: ['Off', 'Auto'],
+            writable: true,
+            source: { name: 'NikonEyeSelection' },
+        })
+        await camera.setControl('eyeSelection', 'Off')
+        expect(writes.at(-1)).toEqual({ code: code.subjectDetection, value: 0 })
+        expect((await camera.getCapabilities()).controls).toMatchObject({ eyeSelection: { value: 'Off' }, subjectDetection: { value: 'Off' } })
+        await camera.setControl('eyeSelection', 'Auto')
+        expect(writes.at(-1)).toEqual({ code: code.subjectDetection, value: 2 })
+        // Looking for animals: no eye AF; Auto switches to People. Auto (which includes people) already is eye AF.
+        await camera.setControl('detectionSubject', 'Animals')
+        expect((await camera.getCapabilities()).controls.eyeSelection?.value).toBe('Off')
+        await camera.setControl('eyeSelection', 'Auto')
+        expect(writes.at(-1)).toEqual({ code: code.subjectDetection, value: 2 })
+        await camera.setControl('detectionSubject', 'Auto')
+        expect((await camera.getCapabilities()).controls.eyeSelection?.value).toBe('Auto')
+        const before = writes.length
+        await camera.setControl('eyeSelection', 'Auto')
+        expect(writes.slice(before).every(write => write.value === 1)).toBe(true)
+        // Video mode has its own subject detection.
+        const video = nikonBody('video', { [code.movieSubjectDetection]: { datatype: UINT8, current: 0, choices: [0, 1, 2, 3, 4, 6] } })
+        await video.camera.setControl('eyeSelection', 'Auto')
+        expect(video.writes).toEqual([{ code: code.movieSubjectDetection, value: 2 }])
+    })
+
+    it('offers continuous AF as the continuous focus modes: AF-C for photos, AF-F first for video, AF-S when off', async () => {
+        const { camera, writes } = nikonBody('photo', { [code.photoFocusMode]: { datatype: UINT8, current: 0, choices: [0, 1, 4, 5] } })
+        expect((await camera.getCapabilities()).controls.continuousAutofocus).toMatchObject({
+            value: 'Off',
+            allowedValues: ['Off', 'On'],
+            source: { name: 'NikonContinuousAutofocus' },
+        })
+        await camera.setControl('continuousAutofocus', 'On')
+        expect(writes.at(-1)).toEqual({ code: code.photoFocusMode, value: 1 })
+        expect((await camera.getCapabilities()).controls).toMatchObject({ continuousAutofocus: { value: 'On' }, focusMode: { value: 'AF-C' } })
+        await camera.setControl('continuousAutofocus', 'Off')
+        expect(writes.at(-1)).toEqual({ code: code.photoFocusMode, value: 0 })
+
+        const video = nikonBody('video', { [code.movieFocusMode]: { datatype: UINT8, current: 4, choices: [0, 1, 2, 4] } })
+        expect((await video.camera.getCapabilities()).controls.continuousAutofocus?.value).toBe('Off')
+        await video.camera.setControl('continuousAutofocus', 'On')
+        expect(video.writes.at(-1)).toEqual({ code: code.movieFocusMode, value: 2 })
+        await video.camera.setControl('continuousAutofocus', 'Off')
+        expect(video.writes.at(-1)).toEqual({ code: code.movieFocusMode, value: 0 })
     })
 
     it("uses video mode's own exposure compensation, metering and audio input", async () => {

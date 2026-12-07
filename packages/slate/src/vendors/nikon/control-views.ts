@@ -103,11 +103,41 @@ export function nikonSubjectDetection(raw: number | bigint): { subjectDetection:
     return subject ? { subjectDetection: 'On', detectionSubject: subject } : undefined
 }
 
+/**
+ * Eye AF on Z bodies (§6.5.2.68): they have no eye setting, and detect eyes whenever subject detection looks for
+ * people (People, or Auto, which includes them). So eyeSelection is Auto there and Off otherwise; there is no
+ * left/right choice over USB.
+ */
+export function nikonEyeDetection(raw: number | bigint): { eyeSelection: string; subjectDetection: string; detectionSubject?: string } | undefined {
+    const detection = nikonSubjectDetection(raw)
+    if (!detection) return undefined
+    const people = detection.detectionSubject === 'People' || detection.detectionSubject === 'Auto'
+    return { ...detection, eyeSelection: people ? 'Auto' : 'Off' }
+}
+
+/** Photo focus mode (§6.5.2.63): 0 AF-S, 1 AF-C, 4 MF, 5 AF-A. Continuous AF is AF-C. */
+export function nikonPhotoContinuousAutofocus(raw: number | bigint): { continuousAutofocus: string; focusMode: string } | undefined {
+    const focusMode = { 0: 'AF-S', 1: 'AF-C', 4: 'MF', 5: 'AF-A' }[Number(raw)]
+    return focusMode ? { focusMode, continuousAutofocus: focusMode === 'AF-C' ? 'On' : 'Off' } : undefined
+}
+
+/** Movie focus mode (§6.5.3.60): 0 AF-S, 1 AF-C, 2 AF-F, 4 MF. Continuous AF is AF-C or full-time AF-F. */
+export function nikonMovieContinuousAutofocus(raw: number | bigint): { continuousAutofocus: string; focusMode: string } | undefined {
+    const focusMode = { 0: 'AF-S', 1: 'AF-C', 2: 'AF-F', 4: 'MF' }[Number(raw)]
+    return focusMode ? { focusMode, continuousAutofocus: focusMode === 'AF-C' || focusMode === 'AF-F' ? 'On' : 'Off' } : undefined
+}
+
 const sources = {
     NikonMovieRecordScreenSize: { property: 'NikonMovieRecordScreenSize', parts: nikonMovieFrame },
     CompressionSetting: { property: 'CompressionSetting', parts: nikonImageQuality },
     NikonAFSubjectDetection: { property: 'NikonAFSubjectDetection', parts: nikonSubjectDetection },
     NikonMovieAFSubjectDetection: { property: 'NikonMovieAFSubjectDetection', parts: nikonSubjectDetection },
+    // Same properties, read for eye AF and continuous AF: their own sources, so the subject and focus mode they change
+    // never constrain subjectDetection, detectionSubject or focusMode.
+    NikonAFSubjectDetectionEyes: { property: 'NikonAFSubjectDetection', parts: nikonEyeDetection },
+    NikonMovieAFSubjectDetectionEyes: { property: 'NikonMovieAFSubjectDetection', parts: nikonEyeDetection },
+    NikonStillFocusModeContinuous: { property: 'NikonStillFocusMode', parts: nikonPhotoContinuousAutofocus },
+    NikonMovieFocusModeContinuous: { property: 'NikonMovieFocusMode', parts: nikonMovieContinuousAutofocus },
 } as const satisfies Record<string, PackedSource>
 
 interface ViewSpec {
@@ -119,9 +149,15 @@ interface ViewSpec {
     mode: 'PHOTO' | 'VIDEO'
     /**
      * When the current value has no part of another view (RAW has no JPEG quality; detection Off has no
-     * subject), which of that view's values a write chooses, in order; else the first advertised.
+     * subject), which of that view's values a write chooses, in order; else the first advertised. For a part in
+     * `changes`, the order a write chooses that part in, whatever it is now.
      */
     preferred?: Readonly<Record<string, readonly string[]>>
+    /**
+     * Parts a write of this view may change: eye AF turns subject detection to People, continuous AF the focus mode
+     * to AF-C. Every other part is kept, as for any view.
+     */
+    changes?: readonly string[]
 }
 
 /** A view as a property definition: a name for mappings and states, the source's code, and its labels. */
@@ -173,6 +209,17 @@ export const NikonMovieDetectionSubject = view(
     'Video subject to detect',
     detectionSubjects
 )
+const eyes = ['Off', 'Auto'] as const
+const continuous = ['Off', 'On'] as const
+export const NikonEyeSelection = view('NikonEyeSelection', 0x0001d005, 'Photo eye AF: subject detection looking for people', eyes)
+export const NikonMovieEyeSelection = view('NikonMovieEyeSelection', 0x0001d006, 'Video eye AF: subject detection looking for people', eyes)
+export const NikonContinuousAutofocus = view('NikonContinuousAutofocus', 0xd061, 'Photo continuous AF: the AF-C focus mode', continuous)
+export const NikonMovieContinuousAutofocus = view(
+    'NikonMovieContinuousAutofocus',
+    0xd1fa,
+    'Video continuous AF: the AF-F (or AF-C) focus mode',
+    continuous
+)
 
 const views: Readonly<Record<string, ViewSpec>> = {
     NikonMovieFrameSize: { id: 'videoQuality', source: 'NikonMovieRecordScreenSize', part: 'frameSize', mode: 'VIDEO' },
@@ -201,6 +248,40 @@ const views: Readonly<Record<string, ViewSpec>> = {
         preferred: { detectionSubject: ['Auto'] },
     },
     NikonMovieDetectionSubject: { id: 'detectionSubject', source: 'NikonMovieAFSubjectDetection', part: 'detectionSubject', mode: 'VIDEO' },
+    // Auto looks for people (Auto stays Auto); Off turns subject detection off.
+    NikonEyeSelection: {
+        id: 'eyeSelection',
+        source: 'NikonAFSubjectDetectionEyes',
+        part: 'eyeSelection',
+        mode: 'PHOTO',
+        changes: ['subjectDetection', 'detectionSubject'],
+        preferred: { subjectDetection: ['Off'], detectionSubject: ['People', 'Auto'] },
+    },
+    NikonMovieEyeSelection: {
+        id: 'eyeSelection',
+        source: 'NikonMovieAFSubjectDetectionEyes',
+        part: 'eyeSelection',
+        mode: 'VIDEO',
+        changes: ['subjectDetection', 'detectionSubject'],
+        preferred: { subjectDetection: ['Off'], detectionSubject: ['People', 'Auto'] },
+    },
+    // On is AF-C (video: full-time AF-F first); Off is AF-S.
+    NikonContinuousAutofocus: {
+        id: 'continuousAutofocus',
+        source: 'NikonStillFocusModeContinuous',
+        part: 'continuousAutofocus',
+        mode: 'PHOTO',
+        changes: ['focusMode'],
+        preferred: { focusMode: ['AF-C', 'AF-S'] },
+    },
+    NikonMovieContinuousAutofocus: {
+        id: 'continuousAutofocus',
+        source: 'NikonMovieFocusModeContinuous',
+        part: 'continuousAutofocus',
+        mode: 'VIDEO',
+        changes: ['focusMode'],
+        preferred: { focusMode: ['AF-F', 'AF-C', 'AF-S'] },
+    },
 }
 
 /** The view a state or mapping name stands for, if it is one. */
@@ -221,10 +302,15 @@ const parts = (spec: ViewSpec, raw: unknown, context?: NikonViewContext): Parts 
     return { ...decoded, photoFormat: decoded.photoFormat.replace('JPEG', 'HEIF') }
 }
 
-/** Whether a choice keeps every other part where both the choice and the current value have one. */
-function keepsOthers(part: string, choice: Parts, current: Parts): boolean {
+/** Whether a choice keeps every other part where both the choice and the current value have one; `changes` may differ. */
+function keepsOthers(part: string, choice: Parts, current: Parts, changes: readonly string[] = []): boolean {
     return Object.keys({ ...choice, ...current }).every(
-        other => other === part || choice[other] === undefined || current[other] === undefined || choice[other] === current[other]
+        other =>
+            other === part ||
+            changes.includes(other) ||
+            choice[other] === undefined ||
+            current[other] === undefined ||
+            choice[other] === current[other]
     )
 }
 
@@ -247,7 +333,7 @@ export function nikonViewState(name: string, descriptor: DevicePropDesc, context
     for (const raw of descriptor.supportedValuesRaw ?? []) {
         const choice = parts(spec, raw, context)
         const label = choice?.[spec.part]
-        if (choice && label !== undefined && keepsOthers(spec.part, choice, current) && !allowedValues.includes(label))
+        if (choice && label !== undefined && keepsOthers(spec.part, choice, current, spec.changes) && !allowedValues.includes(label))
             allowedValues.push(label)
     }
     return {
@@ -294,13 +380,17 @@ export function nikonViewChoice(
     if (!current) throw new CameraRefusedError(spec.id, `Nikon ${spec.source} reads a value Slate cannot name`)
     const candidates = (descriptor.supportedValuesRaw ?? []).flatMap((raw, index) => {
         const choice = parts(spec, raw, context)
-        return choice && choice[spec.part] === requested && keepsOthers(spec.part, choice, current) ? [{ index, choice }] : []
+        return choice && choice[spec.part] === requested && keepsOthers(spec.part, choice, current, spec.changes) ? [{ index, choice }] : []
     })
+    // A view already at the requested value keeps the camera's value: eye AF Auto with detection at Auto stays Auto.
+    const kept = (descriptor.supportedValuesRaw ?? []).findIndex(raw => raw === descriptor.currentValueRaw)
+    if (spec.changes && current[spec.part] === requested && kept >= 0) return kept
     const lastSeen = camera ? remembered.get(camera)?.get(spec.source) : undefined
     const rank = ({ choice }: { choice: Parts }) =>
         Object.entries({ ...spec.preferred }).reduce((sum, [other, preferred]) => {
-            if (current[other] !== undefined) return sum
-            const order = [...(lastSeen?.[other] !== undefined ? [lastSeen[other]] : []), ...preferred]
+            const changed = spec.changes?.includes(other) === true
+            if (current[other] !== undefined && !changed) return sum
+            const order = changed ? preferred : [...(lastSeen?.[other] !== undefined ? [lastSeen[other]] : []), ...preferred]
             const at = choice[other] === undefined ? -1 : order.indexOf(choice[other]!)
             return sum * 100 + (at < 0 ? 99 : at)
         }, 0)
