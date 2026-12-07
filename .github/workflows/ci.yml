@@ -38,7 +38,10 @@ jobs:
             - name: Leak and workspace boundary checks
               run: bun run security:check && bun run security:test
             - name: Dependency security audit
-              run: bun audit
+              # GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, absolute `ignore` patterns bypassed when the root path has braces) has
+              # no fixed 7.x; glob 7 is only in eslint's cache cleanup (rimraf 3) and Studio's packaging (@electron/asar),
+              # both build-time with fixed patterns, and glob 9+ drops the callback API they call. Remove this once they move off glob 7.
+              run: bun audit --ignore=GHSA-c6wh-w8c3-cv3g
             - run: npm run build --prefix packages/slate
             - run: npm run test:telemetry --prefix packages/slate
               env:
