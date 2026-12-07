@@ -1296,10 +1296,15 @@ export class NikonCamera extends GenericCamera {
         if (id === 'focusArea') for (const property of NIKON_AF_AREA_PROPERTIES(this.registry)) this.focusChanges.forget(property.name)
     }
 
-    /** Power zoom by PowerZoomDrive; it answers OK whether or not the lens moved, so FocalLength is the evidence. */
+    /**
+     * Power zoom by PowerZoomDrive; it answers OK whether or not the lens moved, so FocalLength is the evidence. A stop
+     * carries all three parameters: the reference says Direction and Speed are not used for Stop, but a Z5 II with a
+     * power-zoom lens refused a stop without them (ParameterNotSupported) and kept zooming until it reached its end; with
+     * them it stopped within a FocalLength reading (darkgrade01, 2026-12-07).
+     */
     #powerZoom = new HeldZoom(async drive => {
         const parameters = drive === 'stop'
-            ? { Action: 0 }
+            ? { Action: 0, Direction: 1, Speed: 0 }
             : { Action: 1, Direction: drive.direction === 'in' ? 2 : 1, Speed: NIKON_ZOOM_SPEEDS[drive.speed] }
         const response = await this.send(this.registry.operations.PowerZoomDrive, parameters)
         if (response.code !== OK.code) throw new PTPResponseError(response.code, `Nikon PowerZoomDrive: ${this.responseDescription(response.code)}`)
@@ -1309,7 +1314,8 @@ export class NikonCamera extends GenericCamera {
      * Why power zoom cannot be driven now, or undefined: the camera must advertise PowerZoomDrive and report a
      * power-zoom lens (LensTypeML bit 8, counted from bit 0, the mount adapter). A Z6 III with an ordinary lens read 0x80
      * (bit 7 only) and answered PowerZoomDrive with
-     * Access_Denied (darkgrade02, 2026-12-02/03). Built from the reference, not yet run on a power-zoom lens.
+     * Access_Denied (darkgrade02, 2026-12-02/03). A Z5 II with a power-zoom lens read 432 (0x1b0, bit 8 set) and zoomed
+     * both ways, FocalLength moving between 20 and 28 mm (darkgrade01, 2026-12-07).
      */
     private async powerZoomUnavailable(): Promise<string | undefined> {
         if (!(await this.deviceInformation()).operationsSupportedRaw.includes(this.registry.operations.PowerZoomDrive.code))
