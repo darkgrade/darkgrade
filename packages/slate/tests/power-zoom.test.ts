@@ -102,7 +102,7 @@ describe('Nikon power zoom', () => {
         await camera.startZoom('in', { speed: 'slow' })
         await camera.startZoom('out', { speed: 'fast' })
         await camera.stopZoom()
-        expect(zooms).toEqual([{ Action: 1, Direction: 2, Speed: 2 }, { Action: 1, Direction: 1, Speed: 8 }, { Action: 0 }])
+        expect(zooms).toEqual([{ Action: 1, Direction: 2, Speed: 2 }, { Action: 1, Direction: 1, Speed: 8 }, { Action: 0, Direction: 1, Speed: 0 }])
     })
 
     it('refuses an ordinary lens (LensTypeML 0x80, the Z6 III bench lens) before sending anything', async () => {
@@ -127,7 +127,7 @@ describe('a stop wins over a start still being prepared', () => {
     it('sends only the stop when stopZoom comes while startZoom reads the lens (Canon and Nikon)', async () => {
         const nikon = nikonBody({ lensType: 0x100n })
         await Promise.all([nikon.camera.startZoom('in', { speed: 'fast' }), nikon.camera.stopZoom()])
-        expect(nikon.zooms).toEqual([{ Action: 0 }])
+        expect(nikon.zooms).toEqual([{ Action: 0, Direction: 1, Speed: 0 }])
         const canon = canonBody({ powerZoomLens: true })
         await Promise.all([canon.camera.startZoom('in', { speed: 'fast' }), canon.camera.stopZoom()])
         expect(canon.drives).toEqual([0x00])
