@@ -631,9 +631,19 @@ const NARROW_DISTANCE = { overWidth: 1.72, roomWidthPerHeight: 1.3, most: 3.6 }
  * The words beside the picture are set in pixels, so in a wide window shorter than 700 pixels
  * (under any MacBook's) they take more of it: the viewer stands further off, up to `most` times
  * as far by a phone's on its side, and the subject a little further right, clear of the words.
- * So does one nearly square, from 1.3 times as wide as it is tall: an iPad's Split View.
+ * So does one nearly square, from 1.3 times as wide as it is tall, and under 1000 to 1150 pixels
+ * tall: an iPad's Split View. A taller one, a big iPad held upright, has room for both as it is.
  */
-const SHORT_WINDOW = { fromPixels: 700, byPixels: 360, fromAspect: 1.3, byAspect: 0.95, most: 1.5, shiftRight: 0.05 }
+const SHORT_WINDOW = {
+    fromPixels: 700,
+    byPixels: 360,
+    fromAspect: 1.3,
+    byAspect: 0.95,
+    squareFrom: 1000,
+    squareUpTo: 1150,
+    most: 1.5,
+    shiftRight: 0.05,
+}
 /** Without a page that says where the room is, it is the top two fifths of the window. */
 const ROOM_WITHOUT_A_PAGE = { top: 0, bottom: 0.4 }
 /** How fast the room follows a chapter's words as they change: when a principle opens, say. */
@@ -1210,7 +1220,8 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
                 ? 0
                 : Math.max(
                       between(words.height, SHORT_WINDOW.fromPixels, SHORT_WINDOW.byPixels),
-                      between(words.width / words.height, SHORT_WINDOW.fromAspect, SHORT_WINDOW.byAspect)
+                      between(words.width / words.height, SHORT_WINDOW.fromAspect, SHORT_WINDOW.byAspect) *
+                          between(words.height, SHORT_WINDOW.squareUpTo, SHORT_WINDOW.squareFrom)
                   )
         const roomHeight = bottom - top
         const roaming =
