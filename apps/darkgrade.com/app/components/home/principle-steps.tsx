@@ -22,14 +22,15 @@ interface PrincipleStepsProps {
  */
 export function PrincipleSteps({ principles, active, onChoose, compact }: PrincipleStepsProps) {
     return (
-        <ol>
+        // Held over the picture on a phone on its side there is room for the open one alone: all of them share one
+        // place there, stacked in a single cell, and fade from one to the next as the scroll steps through them.
+        <ol className={compact ? '' : 'short:grid'}>
             {principles.map((principle, index) => {
                 const isActive = index === active
                 return (
-                    // held over the picture on a phone on its side, there is room for the open one alone: the scroll steps through them still
                     <li
                         key={principle.index}
-                        className={`border-t border-hair last:border-b ${compact ? '' : isActive ? 'short:border-b' : 'short:hidden'}`}
+                        className={`border-t border-hair last:border-b ${compact ? '' : `short:col-start-1 short:row-start-1 short:border-b-0 short:transition-[opacity,translate] short:duration-500 short:ease-[cubic-bezier(.19,1,.22,1)] ${isActive ? 'short:opacity-100' : 'short:pointer-events-none short:translate-y-2 short:opacity-0'}`}`}
                     >
                         <button
                             type="button"
@@ -49,7 +50,7 @@ export function PrincipleSteps({ principles, active, onChoose, compact }: Princi
                             </span>
                         </button>
                         <div
-                            className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.19,1,.22,1)] ${isActive ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                            className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.19,1,.22,1)] ${isActive ? 'grid-rows-[1fr] opacity-100' : `grid-rows-[0fr] opacity-0 ${compact ? '' : 'short:grid-rows-[1fr] short:opacity-100'}`}`}
                         >
                             <div className="overflow-hidden">
                                 <p
