@@ -69,24 +69,24 @@ export function HomeHeader({ className = '', overScrollingWords = false }: HomeH
             {/* the page fades out under the header, so words scrolling up never run into it */}
             <div
                 aria-hidden="true"
-                className={`absolute inset-x-0 top-0 h-[120px] bg-gradient-to-b from-[#0a0a0b] via-[#0a0a0b]/80 to-transparent max-[900px]:h-[60px]`}
+                className={`absolute inset-x-0 top-0 h-[120px] bg-gradient-to-b from-[#0a0a0b] via-[#0a0a0b]/80 to-transparent compact:h-[60px]`}
             />
             {overScrollingWords && (
                 <div
                     aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-[76px] bg-[#0a0a0b]/90 backdrop-blur-[14px] max-[900px]:h-[38px]"
+                    className="absolute inset-x-0 top-0 h-[76px] bg-[#0a0a0b]/90 backdrop-blur-[14px] compact:h-[38px]"
                 />
             )}
-            <div className="shell relative flex h-[76px] items-center justify-between max-[900px]:h-[38px]">
+            <div className="shell relative flex h-[76px] items-center justify-between compact:h-[38px]">
                 <Link
                     href="/#top"
                     prefetch={false}
                     aria-label="Darkgrade"
                     className={`pointer-events-auto block ${text.strong}`}
                 >
-                    <Lockup className="text-[21px] max-[900px]:text-[18px]" />
+                    <Lockup className="text-[21px] compact:text-[18px]" />
                 </Link>
-                <nav className="pointer-events-auto flex items-center gap-[32px] max-[900px]:hidden">
+                <nav className="pointer-events-auto flex items-center gap-[32px] narrow:hidden">
                     {NAV.map(item => (
                         <a key={item.label} href={item.href} className={link}>
                             {item.label}

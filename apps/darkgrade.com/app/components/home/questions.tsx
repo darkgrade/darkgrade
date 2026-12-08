@@ -63,10 +63,10 @@ export function Questions() {
             style={{ minHeight: `${100 + STEPS.length * WINDOWS_PER_QUESTION * 100}vh` }}
         >
             <div className="sticky top-0 flex h-[100dvh] items-center pt-[72px]">
-                <div className="shell grid grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-x-[clamp(28px,6vw,96px)] max-[900px]:grid-cols-1">
+                <div className="shell grid grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-start gap-x-[clamp(28px,6vw,96px)] narrow:grid-cols-1">
                     <h2
                         id="questions-title"
-                        className={`font-serif text-[clamp(2rem,min(4vw,5.6vh),3.75rem)] leading-[1.04] heading-weight tracking-[-.045em] max-[900px]:mb-[18px] max-[900px]:text-[1.75rem] ${RISE} ${risen}`}
+                        className={`font-serif text-[clamp(2rem,min(4vw,5.6vh),3.75rem)] leading-[1.04] heading-weight tracking-[-.045em] narrow:mb-[18px] narrow:text-[1.75rem] ${RISE} ${risen}`}
                     >
                         Questions, <em className="glow-hot italic">answered.</em>
                     </h2>

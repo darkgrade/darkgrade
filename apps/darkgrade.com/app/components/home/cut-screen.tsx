@@ -95,10 +95,10 @@ export function FirstCutApp() {
                 </span>
                 <span>{FIRST_CUT_COPY.sequence}</span>
             </div>
-            <div className="grid min-h-0 flex-1 grid-cols-[390px_minmax(0,1fr)] max-[900px]:grid-cols-1">
+            <div className="grid min-h-0 flex-1 grid-cols-[390px_minmax(0,1fr)] narrow:grid-cols-1">
                 {/* laid out as the page's own product sections are: its name and kind, a tagline, what it does, and its features as ruled rows */}
                 {/* in a narrow window the screen is too small to read these: the page says them below it, and the lanes take the whole screen */}
-                <div className="flex flex-col justify-center border-r border-hair px-9 max-[900px]:hidden">
+                <div className="flex flex-col justify-center border-r border-hair px-9 narrow:hidden">
                     <span className="flex items-baseline gap-[14px] text-[20px] font-medium">
                         <span className="text-gold">{FIRST_CUT_COPY.title}</span>
                         <span className="font-mono text-[13px] font-normal tracking-[.06em] text-ink-52 uppercase">

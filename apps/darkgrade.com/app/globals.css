@@ -2,6 +2,33 @@
 /* drkgrd.co is its own site in a subfolder: its classes are not this site's. */
 @source not '../drkgrd.co';
 
+/* The home page's two layouts. A narrow window, a phone's or a tablet's held upright, stacks the
+   picture over its words; any other window, a phone on its side too, has them side by side. The
+   narrow one matches the scene's own test of the window (isNarrowWindow in home/cut-scene.ts). A
+   short window is a wide one under 640 pixels tall; a compact one, narrow or short, has the
+   slimmer header and timeline. */
+@custom-variant narrow {
+    @media (width < 900px) and (orientation: portrait) {
+        @slot;
+    }
+}
+@custom-variant wide {
+    @media (width >= 900px), (orientation: landscape) {
+        @slot;
+    }
+}
+/* a phone on its side, or a foldable's inner screen: its words fit a window not much taller than the header and timeline */
+@custom-variant short {
+    @media (height < 640px) and (orientation: landscape) {
+        @slot;
+    }
+}
+@custom-variant compact {
+    @media ((width < 900px) and (orientation: portrait)), ((height < 640px) and (orientation: landscape)) {
+        @slot;
+    }
+}
+
 /* ============================================================================
    MONOLITH x LAMP - cinematic dark, lit from within.
 

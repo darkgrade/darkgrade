@@ -91,8 +91,14 @@ export interface CutPage {
     answerCall(): void
     /** The next request has begun to be typed: it will be logged as a call when it is sent. */
     typeCall?(request: string): void
-    /** Each 0..1, every frame: how far the first cut on the laptop has assembled, whether the camera is recording, and how much the words on the left lie over the picture and need it dimmed behind them. */
-    showState(state: { cut: number; rolling: number; wordsOverPicture: number }): void
+    /**
+     * Each 0..1, every frame: how far the first cut on the laptop has assembled, whether the camera
+     * is recording, and how much the words on the left lie over the picture and need it dimmed
+     * behind them; and in a narrow window, how far down the canvas the subject's room ends, in CSS
+     * pixels, so the picture can be darkened under the words from there (past the canvas's foot
+     * when nothing should be, as when the ring stands round the closing words).
+     */
+    showState(state: { cut: number; rolling: number; wordsOverPicture: number; roomEndsAt: number }): void
     /** Which chapter the picture is on, every frame: 2.5 is half way through the change from the third to the fourth. */
     showChapter(chapter: number): void
     /**
@@ -105,6 +111,12 @@ export interface CutPage {
     placeMonitor(corners: number[], widthOverHeight: number, strength: number): void
     /** Changes the shot about to be drawn, for a page that frames the picture its own way: a card that stands further back. */
     adjustShot?(shot: Shot): void
+    /**
+     * In a narrow window, where the picture's subject has room to stand while a chapter is held:
+     * from the foot of what is fixed at the top of the window to the head of that chapter's words,
+     * in CSS pixels from the top of the canvas. Without it the subject keeps to the top two fifths.
+     */
+    roomFor?(chapter: Chapter): { top: number; bottom: number }
 }
 
 /**
@@ -595,23 +607,45 @@ const DRIVEN_CALLS = [
 ] as const
 
 const NARROW_WINDOW_PIXELS = 900
-/** On a phone or an upright tablet the camera sits in the top third of the window, above the words, and further off so it fits. */
-const NARROW_SHIFT_DOWN = -0.3
-/** How many times further off: this over the window's width-to-height, and never more than the most. An upright tablet's window is squarer than a phone's, and its camera would be small at a phone's distance. */
-const NARROW_DISTANCE = { overAspect: 1.72, most: 2.7 }
+/**
+ * Whether a window stacks the picture over its words: an upright one narrower than 900 pixels, a
+ * phone's or a tablet's. A phone on its side is wide: its picture stands beside its words.
+ */
+export function isNarrowWindow(width: number, height: number): boolean {
+    return width < NARROW_WINDOW_PIXELS && height >= width
+}
+/**
+ * On a phone or an upright tablet the camera stands in the room the chapter's words leave above
+ * them, and further off so it fits: this many times as far over how much of the window's height
+ * the room is across (as wide as the window, or as wide as the room is tall by the share given).
+ * Never further than the most, so a room the words leave all but closed keeps a camera to see.
+ */
+const NARROW_DISTANCE = { overWidth: 1.72, roomWidthPerHeight: 1.3, most: 3.6 }
+/**
+ * The words beside the picture are set in pixels, so in a wide window shorter than 700 pixels
+ * (under any MacBook's) they take more of it: the viewer stands further off, up to `most` times
+ * as far by a phone's on its side, and the subject a little further right, clear of the words.
+ */
+const SHORT_WINDOW = { fromPixels: 700, byPixels: 360, most: 1.5, shiftRight: 0.05 }
+/** Without a page that says where the room is, it is the top two fifths of the window. */
+const ROOM_WITHOUT_A_PAGE = { top: 0, bottom: 0.4 }
+/** How fast the room follows a chapter's words as they change: when a principle opens, say. */
+const ROOM_FOLLOWS_PER_SECOND = 5
 /** Beside the camera in a narrow window the laptop stands below it and only a little to the right, so the two fit one above the other. */
 const LAPTOP_BY_CAMERA_WHEN_NARROW = new Vector3(150, -262, 210)
-/** The laptop's screen fills this much of a narrow window's width, and sits this far above its middle, with the first cut's words below it. */
-const SCREEN_WHEN_NARROW = { shareOfWindow: 0.9, shiftDown: -0.14 }
+/** The laptop's screen fills this much of a narrow window's width, and at most this much of the room above the first cut's words, in the middle of it. */
+const SCREEN_WHEN_NARROW = { shareOfWindow: 0.9, shareOfRoom: 0.92 }
 /**
- * What a narrow window changes of each shot. In every one the subject is in the middle across
- * and up by `NARROW_SHIFT_DOWN`; where a shot says more, it is because what it shows would not
- * otherwise fit, or would leave the window half empty: Slate's camera and laptop, one above the
- * other, and the studio, nearer and lower so its gear fills the room above the words.
+ * What a narrow window changes of each shot. In every one the subject is in the middle across and
+ * in the middle of the room above the words, where `shiftDown` is a share of that room's height;
+ * where a shot says more, it is because what it shows would not otherwise fit, or would leave the
+ * room half empty: Slate's camera and laptop, one above the other; the studio, nearer so its
+ * gear fills the room; and the chair, further off and lower so its lights stand in the room too.
  */
 const NARROW_SHOTS: Partial<Record<Chapter, Partial<Shot>>> = {
-    link: { distance: 900, lookDown: 150, shiftRight: -0.22, shiftDown: -0.115 },
-    studio: { distance: 27500, shiftDown: -0.24 },
+    link: { distance: 1080, lookDown: 150, shiftRight: -0.22, shiftDown: 0.06 },
+    studio: { distance: 27500, shiftDown: 0 },
+    principles: { distance: 8600, shiftDown: 0.1 },
 }
 /** How far through the move to the lens the viewer starts for the middle of the window and up close. */
 const CLOSING_IN_FROM = 0.45
@@ -802,15 +836,17 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         { back: Infinity, front: -Infinity }
     )
     const lensFront = new Vector3(LENS_AXIS.x, LENS_AXIS.y, LENS_FRONT_Z)
+    /** A small screen's: its dust is thinner, so it draws in time. */
     const narrowWindow = innerWidth < NARROW_WINDOW_PIXELS
-    /** Whether the window is narrow now: it can become so, or stop being so, when a tablet is turned. */
-    let narrow = narrowWindow
+    /** Whether the window stacks the picture over its words now: it can begin or stop doing so when a phone or tablet is turned. */
+    let narrow = isNarrowWindow(innerWidth, innerHeight)
     const shotsWhenNarrow = Object.fromEntries(
-        CHAPTERS.map(name => [
-            name,
-            { ...SHOTS[name], shiftRight: 0, shiftDown: NARROW_SHIFT_DOWN, ...NARROW_SHOTS[name] },
-        ])
+        CHAPTERS.map(name => [name, { ...SHOTS[name], shiftRight: 0, shiftDown: 0, ...NARROW_SHOTS[name] }])
     ) as Record<Chapter, Shot>
+    /** The two chapters the shot is between, and how far from the first to the second. */
+    const shotBetween = { from: 0, to: 0, amount: 0 }
+    /** The room the subject stands in, in shares of the window's height from its top, as it follows the words. */
+    const room = { top: -1, bottom: -1 }
 
     // Each control leaves a little after the one before it, straight out from the body, and shrinks to nothing once clear.
     const flyOffOrder = new Map(
@@ -1159,20 +1195,31 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         )
         const squareOn =
             (rimRadius * shot.cameraScale) / (Math.tan(MathUtils.degToRad(shot.fieldOfView / 2)) * rimShare)
+        const { top, bottom } = narrow ? followTheRoom(frame) : ROOM_WITHOUT_A_PAGE
+        const shortness = narrow ? 0 : between(innerHeight, SHORT_WINDOW.fromPixels, SHORT_WINDOW.byPixels)
+        const roomHeight = bottom - top
         const roaming =
             shot.distance *
             (narrow
-                ? Math.min(NARROW_DISTANCE.most, NARROW_DISTANCE.overAspect / viewer.aspect)
-                : Math.max(1, 1.5 / viewer.aspect))
+                ? Math.min(
+                      NARROW_DISTANCE.most,
+                      NARROW_DISTANCE.overWidth /
+                          Math.min(viewer.aspect, NARROW_DISTANCE.roomWidthPerHeight * roomHeight)
+                  )
+                : Math.max(1, 1.5 / viewer.aspect) * mix(1, SHORT_WINDOW.most, shortness))
         const distance = mix(roaming, squareOn, shot.onLens)
         viewer.near = Math.max(10, distance * 0.08)
         viewer.far = distance * 2.5 + 30000
         placeCamera(viewer, target, distance, azimuth, elevation)
-        if (shot.onScreen > 0) faceTheScreen(distance)
+        if (shot.onScreen > 0) faceTheScreen(distance, roomHeight)
         // A narrow window's shots already say where their subject sits in it.
-        const shiftRight = shot.shiftRight * (1 - shot.onScreen)
-        const screenShiftDown = narrow ? SCREEN_WHEN_NARROW.shiftDown : SCREEN_SHIFT_DOWN
-        const shiftDown = mix(mix(shot.shiftDown, screenShiftDown, shot.onScreen), 0, shot.onLens)
+        const awayFromTheWords = shot.shiftRight > 0 ? SHORT_WINDOW.shiftRight * shortness : 0
+        const shiftRight = (shot.shiftRight + awayFromTheWords) * (1 - shot.onScreen)
+        // In a narrow window the subject stands in the middle of the room above the words, the screen too.
+        const roomMiddle = (top + bottom) / 2 - 0.5
+        const screenShiftDown = narrow ? roomMiddle : SCREEN_SHIFT_DOWN
+        const shotShiftDown = narrow ? roomMiddle + shot.shiftDown * roomHeight : shot.shiftDown
+        const shiftDown = mix(mix(shotShiftDown, screenShiftDown, shot.onScreen), 0, shot.onLens)
         viewer.setViewOffset(
             frame.width,
             frame.height,
@@ -1217,8 +1264,27 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         )
     }
 
+    /**
+     * Where the subject has room in a narrow window now, in shares of its height: the room of the
+     * chapters either side, blended as the shot is, and followed rather than jumped to.
+     */
+    function followTheRoom(frame: Frame): { top: number; bottom: number } {
+        const roomOf = (index: number) => {
+            const found = page.roomFor?.(CHAPTERS[index])
+            if (!found || found.bottom <= found.top) return ROOM_WITHOUT_A_PAGE
+            return { top: found.top / frame.cssHeight, bottom: found.bottom / frame.cssHeight }
+        }
+        const [from, to] = [roomOf(shotBetween.from), roomOf(shotBetween.to)]
+        const top = mix(from.top, to.top, shotBetween.amount)
+        const bottom = mix(from.bottom, to.bottom, shotBetween.amount)
+        const rate = frame.still || room.top < 0 ? 600 : ROOM_FOLLOWS_PER_SECOND
+        room.top = room.top < 0 ? top : approach(room.top, top, rate, frame.deltaSeconds)
+        room.bottom = room.bottom < 0 ? bottom : approach(room.bottom, bottom, rate, frame.deltaSeconds)
+        return room
+    }
+
     /** Swings the viewer from where it stands towards square on to the laptop's screen, by as much as the shot asks. */
-    function faceTheScreen(roamingDistance: number) {
+    function faceTheScreen(roamingDistance: number, roomHeight: number) {
         laptop.updateWorldMatrix(true, false)
         const centre = screenCentre.copy(screen.centre).applyMatrix4(laptop.matrixWorld)
         const outwards = screenOutwards.copy(screen.normal).transformDirection(laptop.matrixWorld)
@@ -1227,7 +1293,11 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         const halfWindow = Math.tan(MathUtils.degToRad(viewer.fov / 2)) * share
         const squareOn = Math.max(
             halfHeight / halfWindow,
-            (halfHeight * screen.widthOverHeight) / (halfWindow * viewer.aspect)
+            (halfHeight * screen.widthOverHeight) / (halfWindow * viewer.aspect),
+            narrow
+                ? halfHeight /
+                      (Math.tan(MathUtils.degToRad(viewer.fov / 2)) * SCREEN_WHEN_NARROW.shareOfRoom * roomHeight)
+                : 0
         )
         const from = viewerFrom.copy(viewer.position).sub(target).normalize()
         const distance = Math.exp(mix(Math.log(roamingDistance), Math.log(squareOn), shot.onScreen))
@@ -1326,6 +1396,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         const from = shots[CHAPTERS[index]]
         const to = shots[CHAPTERS[Math.min(CHAPTERS.length - 1, index + 1)]]
         const amount = chapter - index
+        Object.assign(shotBetween, { from: index, to: Math.min(CHAPTERS.length - 1, index + 1), amount })
         for (const key of SHOT_KEYS) shot[key] = mix(from[key], to[key], amount)
         // A dolly covers the same share of its distance each moment, so pulling back to the studio does not rush its start.
         shot.distance = Math.exp(mix(Math.log(from.distance), Math.log(to.distance), amount))
@@ -1398,7 +1469,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
 
     return {
         draw(frame, renderer) {
-            narrow = frame.cssWidth < NARROW_WINDOW_PIXELS
+            narrow = isNarrowWindow(innerWidth, innerHeight)
             chapter = MathUtils.clamp(
                 approach(chapter, chapterAt(page.sections), frame.still ? 60 : 4.5, frame.deltaSeconds),
                 0,
@@ -1427,6 +1498,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
                 rolling: shot.rolling * between(shot.gear, GEAR.drawnFrom, GEAR.drawnBy),
                 // The chair and the close-up of the controls both fill the window, words and all.
                 wordsOverPicture: Math.max(shot.onChair, shot.onControls),
+                roomEndsAt: narrow ? mix(room.bottom, 1.25, shot.onLens) * frame.cssHeight : frame.cssHeight * 2,
             })
 
             // The gear is drawn first and veiled to its share of the camera's strength; the camera goes over it, and one veil then dims the two together.

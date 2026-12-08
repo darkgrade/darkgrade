@@ -26,7 +26,11 @@ export function PrincipleSteps({ principles, active, onChoose, compact }: Princi
             {principles.map((principle, index) => {
                 const isActive = index === active
                 return (
-                    <li key={principle.index} className="border-t border-hair last:border-b">
+                    // held over the picture on a phone on its side, there is room for the open one alone: the scroll steps through them still
+                    <li
+                        key={principle.index}
+                        className={`border-t border-hair last:border-b ${compact ? '' : isActive ? 'short:border-b' : 'short:hidden'}`}
+                    >
                         <button
                             type="button"
                             onClick={() => onChoose(index)}
@@ -49,7 +53,7 @@ export function PrincipleSteps({ principles, active, onChoose, compact }: Princi
                         >
                             <div className="overflow-hidden">
                                 <p
-                                    className={`${compact ? 'max-w-[62ch]' : 'max-w-[42ch]'} pb-[clamp(12px,2.2vh,22px)] pl-[54px] text-[15px] leading-[1.6] text-ink-66 max-[900px]:pl-0`}
+                                    className={`${compact ? 'max-w-[62ch]' : 'max-w-[42ch]'} pb-[clamp(12px,2.2vh,22px)] pl-[54px] text-[15px] leading-[1.6] text-ink-66 narrow:pl-0 ${compact ? '' : 'short:text-[13px] short:leading-[1.45]'}`}
                                 >
                                     {principle.body}{' '}
                                     {principle.link && (
