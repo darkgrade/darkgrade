@@ -3,7 +3,7 @@
  * turned, and reports where words overlap each other, the picture's furniture or the drawn camera, and where a
  * page is wider than its window. With this site's dev server up:
  *
- *   bun run viewports -- --url http://localhost:3000 --out /tmp/viewports [--only iphone-se,ipad-mini] [--pages home] [--still] [--webkit]
+ *   bun run viewports -- --url http://localhost:3000 --out /tmp/viewports [--only iphone-se,ipad-mini] [--pages home] [--still] [--webkit] [--sizes split=683x962t]
  *
  * Each window is the part of the screen Safari leaves to the page (its bars taken off), in CSS pixels.
  */
@@ -22,6 +22,8 @@ const { values } = parseArgs({
         still: { type: 'boolean', default: false },
         /** Draw in WebKit, Safari's engine, instead of Chromium. */
         webkit: { type: 'boolean', default: false },
+        /** Other windows to picture, as name=WIDTHxHEIGHT[t] (t for touch), comma-separated: an iPad's Split View, say. */
+        sizes: { type: 'string' },
     },
 })
 
@@ -65,7 +67,15 @@ const ALL: Screen[] = [
     ...DESKS.map(([name, width, height]) => ({ name, width, height, touch: false })),
 ]
 const only = values.only?.split(',')
-const screens = ALL.filter(screen => !only || only.some(name => screen.name.startsWith(name)))
+const extra: Screen[] = (values.sizes?.split(',') ?? []).map(entry => {
+    const match = /^([\w-]+)=(\d+)x(\d+)(t?)$/.exec(entry)
+    if (!match) throw new Error(`--sizes takes name=WIDTHxHEIGHT[t], not ${entry}`)
+    return { name: match[1], width: Number(match[2]), height: Number(match[3]), touch: match[4] === 't' }
+})
+const screens = [
+    ...ALL.filter(screen => (!only && !values.sizes) || only?.some(name => screen.name.startsWith(name))),
+    ...extra,
+]
 const pages = values.pages.split(',')
 const origin = values.url.replace(/\/$/, '')
 
