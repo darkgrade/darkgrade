@@ -476,7 +476,7 @@ export function Home() {
             {/* where the words lie over the studio, the picture is dimmed behind them: across the whole stage and fading out sideways, so it has no edge */}
             <div
                 aria-hidden="true"
-                className={`${STAGE} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] opacity-[var(--words-over-picture,0)] narrow:hidden`}
+                className={`${STAGE} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] short:bg-[linear-gradient(to_right,rgba(10,10,11,.94),rgba(10,10,11,.86)_44%,transparent_72%)] opacity-[var(--words-over-picture,0)] narrow:hidden`}
             />
 
             <main className="relative z-10">
@@ -493,7 +493,7 @@ export function Home() {
                     >
                         <div className="shell">
                             {/* on a phone on its side the lede needs more of the width to fit the height */}
-                            <div className={`${LEFT} short:max-w-[min(560px,58%)]`}>
+                            <div className={`${LEFT} short:max-w-[min(600px,64%)]`}>
                                 <h1
                                     className="ml-[-.04em] font-serif text-[clamp(2.5rem,min(8.2vw,12.5svh),8.5rem)] leading-[.94] heading-weight tracking-[-.05em] short:text-[2rem]"
                                     data-rise
@@ -512,7 +512,7 @@ export function Home() {
                                     {HERO.lede}
                                 </p>
                                 <div
-                                    className="mt-[clamp(20px,3.4vh,40px)] flex flex-wrap items-center gap-[18px] short:mt-[12px]"
+                                    className="mt-[clamp(20px,3.4vh,40px)] flex flex-wrap items-center gap-[18px] short:mt-[12px] short:flex-nowrap short:gap-[10px] short:[&>*]:py-[10px] short:[&>*]:px-[18px] short:[&>*]:text-[13px]"
                                     data-rise
                                     style={order(3)}
                                 >
@@ -570,7 +570,7 @@ export function Home() {
                             <span className={KIND}>{SLATE_PRODUCT.kind}</span>
                         </p>
                         <h2
-                            className={`${ACT_TITLE} mt-[10px] text-[clamp(1.75rem,min(3vw,5.2vh),2.875rem)]`}
+                            className={`${ACT_TITLE} mt-[10px] text-[clamp(1.75rem,min(3vw,5.2vh),2.875rem)] short:mt-[6px] short:text-[1.625rem]`}
                             data-rise
                             style={order(1)}
                         >
@@ -596,14 +596,14 @@ export function Home() {
                             <span className="text-gold">{STUDIO.name}</span> <span className={KIND}>{STUDIO.kind}</span>
                         </p>
                         <h2
-                            className={`${ACT_TITLE} mt-[12px] text-[clamp(2.25rem,min(4.2vw,7vh),4rem)]`}
+                            className={`${ACT_TITLE} mt-[12px] text-[clamp(2.25rem,min(4.2vw,7vh),4rem)] short:mt-[6px] short:text-[1.625rem]`}
                             data-rise
                             style={order(1)}
                         >
                             {STUDIO.tagline}
                         </h2>
                         <p
-                            className="mt-[clamp(10px,1.8vh,18px)] max-w-[44ch] text-body leading-[1.5] text-ink-66"
+                            className="mt-[clamp(10px,1.8vh,18px)] max-w-[44ch] text-body leading-[1.5] text-ink-66 short:hidden"
                             data-rise
                             style={order(2)}
                         >

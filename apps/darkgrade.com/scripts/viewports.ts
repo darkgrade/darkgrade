@@ -36,6 +36,8 @@ const SCREENS: [string, number, number, number, number, boolean][] = [
     // name, upright w×h, turned w×h (Safari's bars differ by orientation), touch
     ['iphone-se', 375, 553, 667, 331, true],
     ['iphone-mini', 375, 629, 812, 323, true],
+    // on its side Safari keeps its address bar and tab bar on top: iPhone 17e's 844×390 leaves about 315
+    ['iphone-17e', 390, 664, 844, 315, true],
     ['iphone-17', 402, 707, 874, 354, true],
     ['iphone-air', 420, 762, 912, 372, true],
     ['iphone-pro-max', 440, 798, 956, 394, true],
