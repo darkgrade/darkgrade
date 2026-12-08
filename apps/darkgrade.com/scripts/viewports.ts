@@ -40,7 +40,7 @@ const SCREENS: [string, number, number, number, number, boolean][] = [
     ['iphone-air', 420, 762, 912, 372, true],
     ['iphone-pro-max', 440, 798, 956, 394, true],
     // iPhone Duo's two screens, from its simulator: folded 466×678 points and open 669×951, less Safari's bars
-    ['iphone-duo-folded', 382, 580, 678, 372, true],
+    ['iphone-duo-folded', 466, 590, 678, 404, true],
     ['iphone-duo-open', 669, 850, 951, 572, true],
     ['ipad-mini', 744, 1063, 1133, 674, true],
     ['ipad', 820, 1110, 1180, 750, true],
