@@ -45,7 +45,7 @@ Four things are not there on a Canon:
 - A video format is one value for size, rate, file type and compression together, such as `4K 23.98 fps · MP4 · IPB (Standard)`.
 - Live-view quality is `High` (960×640 on an EOS R6 Mark III) or `Low` (480×320).
 - Manual focus steps turn live view on, and never report `atLimit`.
-- A Canon does not say whether autofocus found focus, so [autofocus](/functionality/focus#autofocus) reports `unknown`.
+- A Canon never confirms that autofocus found focus, so [autofocus](/functionality/focus#autofocus) never reports `acquired`. It reports `unknown`, except on a body that focuses by half-press (a DSLR outside live view, such as the EOS 80D), which reports `not-acquired` when the camera answers that it could not focus.
 - The battery is a coarse level, such as `low` or `full`, not a percentage.
 - Image stabilisation is the lens's IS setting, so it appears only when the camera reports one.
 - The audio level runs from 0 to 63, and has so far been read-only.
