@@ -268,6 +268,7 @@ export function Home() {
     const slateHead = useRef<HTMLDivElement>(null)
     const slateFoot = useRef<HTMLDivElement>(null)
     const footer = useRef<HTMLDivElement>(null)
+    const underWords = useRef<HTMLDivElement>(null)
     const principlesWords = useRef<HTMLDivElement>(null)
     const dreamWords = useRef<HTMLDivElement>(null)
     const [exchanges, setExchanges] = useState<Exchange[]>([])
@@ -286,6 +287,33 @@ export function Home() {
     useEffect(() => {
         const [target, host] = [canvas.current, page.current]
         if (!target || !host) return
+        // Where each sheet's words leave the picture room in a narrow window. The words are fixed to the
+        // stage, so their boxes move only when the window or the words themselves change size: they are
+        // measured then, and the picture reads the result each frame without laying the page out again.
+        const rooms = new Map<string, { top: number; bottom: number }>()
+        const measureRooms = () => {
+            const slate = slateHead.current?.parentElement?.parentElement
+            if (!slate) return
+            for (const [id, section] of sections.current) {
+                const words = section.querySelector<HTMLElement>('[data-words] > .shell')
+                if (!words) continue
+                // the words' own box, as laid out: it is the same while they rise or go
+                const stage = words.parentElement!.getBoundingClientRect().top
+                rooms.set(id, {
+                    top: slate.getBoundingClientRect().bottom - stage + ROOM_MARGIN_PIXELS,
+                    bottom: words.getBoundingClientRect().top - stage - ROOM_MARGIN_PIXELS,
+                })
+            }
+        }
+        const resized = new ResizeObserver(measureRooms)
+        for (const section of sections.current.values()) {
+            const words = section.querySelector('[data-words] > .shell')
+            if (words) resized.observe(words)
+        }
+        const slateRow = slateHead.current?.parentElement?.parentElement
+        if (slateRow) resized.observe(slateRow)
+        resized.observe(document.documentElement)
+        measureRooms()
         let stop: (() => void) | undefined
         let unmounted = false
         void Promise.all([import('@/app/components/home/viewport'), import('@/app/components/home/cut-scene')]).then(
@@ -298,19 +326,7 @@ export function Home() {
                             sections: CHAPTERS.map(chapter => sections.current.get(chapter)!),
                             // the words are laid out for the window, so it, not the canvas under the timeline, says how they and the picture share it
                             wordsWindow: () => ({ width: innerWidth, height: innerHeight }),
-                            roomFor(chapter) {
-                                const words = sections.current
-                                    .get(SHEET_OF_SHOT[chapter] ?? chapter)
-                                    ?.querySelector<HTMLElement>('[data-words] > .shell')
-                                const slate = slateHead.current?.parentElement?.parentElement
-                                if (!words || !slate) return { top: 0, bottom: 0 }
-                                // the words' own box, as laid out: it is the same while they rise or go
-                                const stage = words.parentElement!.getBoundingClientRect().top
-                                return {
-                                    top: slate.getBoundingClientRect().bottom - stage + ROOM_MARGIN_PIXELS,
-                                    bottom: words.getBoundingClientRect().top - stage - ROOM_MARGIN_PIXELS,
-                                }
-                            },
+                            roomFor: chapter => rooms.get(SHEET_OF_SHOT[chapter] ?? chapter) ?? { top: 0, bottom: 0 },
                             placeCallout(callout, x, y, strength, cameraTopAbove) {
                                 const element = callouts.current.get(callout)
                                 if (!element) return
@@ -344,7 +360,13 @@ export function Home() {
                                 host.style.setProperty('--cut', state.cut.toFixed(4))
                                 host.style.setProperty('--rolling', state.rolling.toFixed(3))
                                 host.style.setProperty('--words-over-picture', state.wordsOverPicture.toFixed(3))
-                                host.style.setProperty('--room-ends-at', `${state.roomEndsAt.toFixed(1)}px`)
+                                // on the darkening alone, and only when it moves: a property set on the page restyles all of it
+                                const roomEndsAt = `${state.roomEndsAt.toFixed(1)}px`
+                                if (
+                                    underWords.current &&
+                                    underWords.current.style.getPropertyValue('--room-ends-at') !== roomEndsAt
+                                )
+                                    underWords.current.style.setProperty('--room-ends-at', roomEndsAt)
                             },
                             showChapter(chapter) {
                                 const index = Math.min(SHEET_OF_CHAPTER.length - 1, Math.floor(chapter))
@@ -402,6 +424,7 @@ export function Home() {
         )
         return () => {
             unmounted = true
+            resized.disconnect()
             stop?.()
         }
     }, [])
@@ -440,44 +463,50 @@ export function Home() {
 
     // Turning a phone or tablet changes how tall every sheet is: keep the reader where they were in the sheet they were reading, not at the same number of pixels down.
     useEffect(() => {
-        const sheets = () => [...sections.current.values()].filter(element => element.tagName === 'SECTION')
-        let held: { sheet: HTMLElement; through: number } | null = null
-        // The window the place was taken in. A scroll in a window of another size is the browser's, as it lays out the turned page, and does not move the place.
-        let heldIn = { width: innerWidth, upright: innerHeight > innerWidth }
-        const hold = () => {
-            if (innerWidth !== heldIn.width) return
-            const middle = innerHeight / 2
-            const sheet = sheets().find(element => {
-                const bounds = element.getBoundingClientRect()
-                return bounds.top <= middle && bounds.bottom > middle
-            })
-            held = sheet ? { sheet, through: (middle - sheet.getBoundingClientRect().top) / sheet.offsetHeight } : null
+        // Where each sheet is on the page, measured when the window changes size, never while scrolling: a scroll only notes how far down it is.
+        const pageTop = (element: HTMLElement) => {
+            let top = 0
+            for (let at: HTMLElement | null = element; at; at = at.offsetParent as HTMLElement | null)
+                top += at.offsetTop
+            return top
         }
-        const putBack = () => {
-            const upright = innerHeight > innerWidth
+        let laidOut: { sheet: HTMLElement; top: number; height: number }[] = []
+        let windowHeight = innerHeight
+        const measure = () => {
+            windowHeight = innerHeight
+            laidOut = [...sections.current.values()]
+                .filter(element => element.tagName === 'SECTION')
+                .map(sheet => ({ sheet, top: pageTop(sheet), height: sheet.offsetHeight }))
+        }
+        let scrolled = scrollY
+        let upright = innerHeight > innerWidth
+        const noteScroll = () => {
+            scrolled = scrollY
+        }
+        const turned = () => {
+            const nowUpright = innerHeight > innerWidth
             // a window made narrower or wider without turning, or Safari's bars coming and going, keeps its scroll
-            if (upright === heldIn.upright) {
-                heldIn = { width: innerWidth, upright }
-                return
-            }
-            const was = held
-            heldIn = { width: -1, upright }
+            if (nowUpright === upright) return measure()
+            upright = nowUpright
+            // the reader's place, from where the sheets were before the turn
+            const middle = scrolled + windowHeight / 2
+            const was = laidOut.find(item => item.top <= middle && item.top + item.height > middle)
+            const through = was ? (middle - was.top) / was.height : 0
             // once the turned window is laid out
             requestAnimationFrame(() =>
                 requestAnimationFrame(() => {
-                    if (was) {
-                        const top = scrollY + was.sheet.getBoundingClientRect().top
-                        const to = top + was.through * was.sheet.offsetHeight - innerHeight / 2
-                        scrollTo({ top: to, behavior: 'instant' })
-                    }
-                    heldIn = { width: innerWidth, upright: innerHeight > innerWidth }
+                    measure()
+                    if (!was) return
+                    const to = pageTop(was.sheet) + through * was.sheet.offsetHeight - innerHeight / 2
+                    scrollTo({ top: to, behavior: 'instant' })
+                    scrolled = scrollY
                 })
             )
         }
-        hold()
+        measure()
         const listening = new AbortController()
-        addEventListener('scroll', hold, { passive: true, signal: listening.signal })
-        addEventListener('resize', putBack, { signal: listening.signal })
+        addEventListener('scroll', noteScroll, { passive: true, signal: listening.signal })
+        addEventListener('resize', turned, { signal: listening.signal })
         return () => listening.abort()
     }, [])
 
@@ -512,10 +541,11 @@ export function Home() {
                 aria-hidden="true"
                 className={`fixed inset-x-0 top-0 z-0 w-full transition-opacity duration-[900ms] ${LIFTED} ${STAGE_HEIGHT} ${ready ? 'opacity-100' : 'opacity-0'}`}
             />
-            {/* on a phone the words run under the camera: the page darkens from where the camera's room ends, so they stay readable over whatever of the picture reaches them */}
+            {/* on a phone the words run under the camera: the page darkens from where the camera's room ends, so they stay readable over whatever of the picture reaches them. It is moved there by a transform, which follows the room each frame without laying the page out. */}
             <div
+                ref={underWords}
                 aria-hidden="true"
-                className={`pointer-events-none fixed inset-x-0 top-[calc(var(--room-ends-at,36dvh)-40px)] bottom-0 z-0 hidden ${LIFTED} bg-gradient-to-b from-transparent to-bg to-[54px] narrow:block`}
+                className={`pointer-events-none fixed inset-x-0 top-0 z-0 hidden h-dvh [translate:0_calc(var(--room-ends-at,36dvh)-40px-var(--lift,0px))] bg-gradient-to-b from-transparent to-bg to-[54px] narrow:block`}
             />
 
             {/* where the words lie over the studio, the picture is dimmed behind them: across the whole stage and fading out sideways, so it has no edge */}
