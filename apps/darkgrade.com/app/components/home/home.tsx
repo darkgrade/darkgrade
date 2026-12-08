@@ -436,6 +436,49 @@ export function Home() {
         }
     }, [])
 
+    // Turning a phone or tablet changes how tall every sheet is: keep the reader where they were in the sheet they were reading, not at the same number of pixels down.
+    useEffect(() => {
+        const sheets = () => [...sections.current.values()].filter(element => element.tagName === 'SECTION')
+        let held: { sheet: HTMLElement; through: number } | null = null
+        // The window the place was taken in. A scroll in a window of another size is the browser's, as it lays out the turned page, and does not move the place.
+        let heldIn = { width: innerWidth, upright: innerHeight > innerWidth }
+        const hold = () => {
+            if (innerWidth !== heldIn.width) return
+            const middle = innerHeight / 2
+            const sheet = sheets().find(element => {
+                const bounds = element.getBoundingClientRect()
+                return bounds.top <= middle && bounds.bottom > middle
+            })
+            held = sheet ? { sheet, through: (middle - sheet.getBoundingClientRect().top) / sheet.offsetHeight } : null
+        }
+        const putBack = () => {
+            const upright = innerHeight > innerWidth
+            // a window made narrower or wider without turning, or Safari's bars coming and going, keeps its scroll
+            if (upright === heldIn.upright) {
+                heldIn = { width: innerWidth, upright }
+                return
+            }
+            const was = held
+            heldIn = { width: -1, upright }
+            // once the turned window is laid out
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                    if (was) {
+                        const top = scrollY + was.sheet.getBoundingClientRect().top
+                        const to = top + was.through * was.sheet.offsetHeight - innerHeight / 2
+                        scrollTo({ top: to, behavior: 'instant' })
+                    }
+                    heldIn = { width: innerWidth, upright: innerHeight > innerWidth }
+                })
+            )
+        }
+        hold()
+        const listening = new AbortController()
+        addEventListener('scroll', hold, { passive: true, signal: listening.signal })
+        addEventListener('resize', putBack, { signal: listening.signal })
+        return () => listening.abort()
+    }, [])
+
     /** How far the principles' sheet has to scroll, from being pinned to the chair's shot being reached, in pixels. */
     const principlesScroll = () => {
         const [sheet, chair] = [sections.current.get(PRINCIPLES_SHEET), sections.current.get('principles')]
