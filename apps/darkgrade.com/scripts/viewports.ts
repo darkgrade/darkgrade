@@ -3,11 +3,11 @@
  * turned, and reports where words overlap each other, the picture's furniture or the drawn camera, and where a
  * page is wider than its window. With this site's dev server up:
  *
- *   bun run viewports -- --url http://localhost:3000 --out /tmp/viewports [--only iphone-se,ipad-mini] [--pages home] [--still]
+ *   bun run viewports -- --url http://localhost:3000 --out /tmp/viewports [--only iphone-se,ipad-mini] [--pages home] [--still] [--webkit]
  *
  * Each window is the part of the screen Safari leaves to the page (its bars taken off), in CSS pixels.
  */
-import { chromium, type Page } from '@playwright/test'
+import { chromium, type Page, webkit } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -20,6 +20,8 @@ const { values } = parseArgs({
         pages: { type: 'string', default: 'home,about,blog,careers,changelog,press-kit,privacy,missing' },
         /** Ask for reduced motion, so the picture holds still and two runs can be compared pixel for pixel. */
         still: { type: 'boolean', default: false },
+        /** Draw in WebKit, Safari's engine, instead of Chromium. */
+        webkit: { type: 'boolean', default: false },
     },
 })
 
@@ -242,7 +244,9 @@ async function pictureUnderWords(page: Page, boxes: { layer: string; x: number; 
     )
 }
 
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = values.webkit
+    ? await webkit.launch()
+    : await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const report: Record<string, unknown> = {}
 try {
     for (const screen of screens) {
