@@ -296,6 +296,8 @@ export function Home() {
                     () =>
                         buildCutScene({
                             sections: CHAPTERS.map(chapter => sections.current.get(chapter)!),
+                            // the words are laid out for the window, so it, not the canvas under the timeline, says how they and the picture share it
+                            wordsWindow: () => ({ width: innerWidth, height: innerHeight }),
                             roomFor(chapter) {
                                 const words = sections.current
                                     .get(SHEET_OF_SHOT[chapter] ?? chapter)

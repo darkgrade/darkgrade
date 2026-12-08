@@ -117,6 +117,12 @@ export interface CutPage {
      * in CSS pixels from the top of the canvas. Without it the subject keeps to the top two fifths.
      */
     roomFor?(chapter: Chapter): { top: number; bottom: number }
+    /**
+     * The window the page lays its words out for, when they lie over or beside the picture: its
+     * shape decides whether the picture stands over the words or beside them, and how far off. A
+     * page without words, a card of a fixed size, is framed by its canvas alone.
+     */
+    wordsWindow?(): { width: number; height: number }
 }
 
 /**
@@ -840,7 +846,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     /** A small screen's: its dust is thinner, so it draws in time. */
     const narrowWindow = innerWidth < NARROW_WINDOW_PIXELS
     /** Whether the window stacks the picture over its words now: it can begin or stop doing so when a phone or tablet is turned. */
-    let narrow = isNarrowWindow(innerWidth, innerHeight)
+    let narrow = false
     const shotsWhenNarrow = Object.fromEntries(
         CHAPTERS.map(name => [name, { ...SHOTS[name], shiftRight: 0, shiftDown: 0, ...NARROW_SHOTS[name] }])
     ) as Record<Chapter, Shot>
@@ -1198,12 +1204,14 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
             (rimRadius * shot.cameraScale) / (Math.tan(MathUtils.degToRad(shot.fieldOfView / 2)) * rimShare)
         const { top, bottom } = narrow ? followTheRoom(frame) : ROOM_WITHOUT_A_PAGE
         // a wide window that is short, or nearly square (an iPad's Split View), leaves the picture less of itself beside the words
-        const shortness = narrow
-            ? 0
-            : Math.max(
-                  between(innerHeight, SHORT_WINDOW.fromPixels, SHORT_WINDOW.byPixels),
-                  between(innerWidth / innerHeight, SHORT_WINDOW.fromAspect, SHORT_WINDOW.byAspect)
-              )
+        const words = page.wordsWindow?.()
+        const shortness =
+            narrow || !words
+                ? 0
+                : Math.max(
+                      between(words.height, SHORT_WINDOW.fromPixels, SHORT_WINDOW.byPixels),
+                      between(words.width / words.height, SHORT_WINDOW.fromAspect, SHORT_WINDOW.byAspect)
+                  )
         const roomHeight = bottom - top
         const roaming =
             shot.distance *
@@ -1476,7 +1484,8 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
 
     return {
         draw(frame, renderer) {
-            narrow = isNarrowWindow(innerWidth, innerHeight)
+            const words = page.wordsWindow?.()
+            narrow = words ? isNarrowWindow(words.width, words.height) : frame.cssWidth < NARROW_WINDOW_PIXELS
             chapter = MathUtils.clamp(
                 approach(chapter, chapterAt(page.sections), frame.still ? 60 : 4.5, frame.deltaSeconds),
                 0,
