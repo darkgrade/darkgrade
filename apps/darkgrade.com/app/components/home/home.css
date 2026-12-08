@@ -8,7 +8,8 @@
     --titles: clamp(0, calc((var(--cut) - 0.68) / 0.2), 1);
     --music: clamp(0, calc((var(--cut) - 0.8) / 0.2), 1);
 }
-@media (max-width: 900px) {
+/* a compact window's, as the compact variant in globals.css says */
+@media ((width < 900px) and (orientation: portrait)), ((height < 640px) and (orientation: landscape)) {
     .home {
         --timeline-h: 70px;
     }

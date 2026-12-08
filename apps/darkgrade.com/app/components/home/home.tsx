@@ -13,7 +13,7 @@ import {
     SLATE as SLATE_PRODUCT,
     STUDIO,
 } from '@/app/components/home/content'
-import { CALLOUTS, CHAPTERS, type Callout } from '@/app/components/home/cut-scene'
+import { CALLOUTS, CHAPTERS, type Callout, type Chapter } from '@/app/components/home/cut-scene'
 import { FIRST_CUT_COPY, FirstCutApp } from '@/app/components/home/cut-screen'
 import { HomeFooter, HomeHeader } from '@/app/components/home/home-chrome'
 import { LaptopScreen, SCREEN_WIDTH_PIXELS, transformOnto } from '@/app/components/home/laptop-screen'
@@ -104,6 +104,11 @@ const PRINCIPLES_HERE = PRINCIPLES.map((principle, index) =>
     index === 0 ? { ...principle, title: 'Human-First. No Slop.' } : principle
 )
 
+/** The sheet each shot that is a mark, not a sheet of its own, is held on: its words are that sheet's. */
+const SHEET_OF_SHOT: Partial<Record<Chapter, string>> = { principles: PRINCIPLES_SHEET, lens: 'dream', ring: 'dream' }
+/** How far the picture's subject keeps from the slate above it and the words below it in a narrow window, in pixels. */
+const ROOM_MARGIN_PIXELS = 14
+
 /** How tall the header is at its tallest, in pixels. */
 const HEADER_PIXELS = 76
 
@@ -113,7 +118,7 @@ const STAGE_HEIGHT = 'h-[calc(100dvh-var(--timeline-h))]'
 const LIFTED = '[translate:0_calc(var(--lift,0px)*-1)]'
 const STAGE = `pointer-events-none fixed inset-x-0 top-0 ${LIFTED} ${STAGE_HEIGHT}`
 /** The side of the window the words take: opposite the camera. */
-const LEFT = 'max-w-[min(560px,46%)] max-[900px]:max-w-none'
+const LEFT = 'max-w-[min(560px,46%)] narrow:max-w-none'
 const THESIS = 'font-serif text-[clamp(2.125rem,4.4vw,4.5rem)] leading-[1.04] heading-weight tracking-[-.045em]'
 const ACT_TITLE = 'font-serif leading-[1.02] heading-weight tracking-[-.045em] text-balance'
 /** The name of a product and what kind of thing it is, over its tagline. */
@@ -148,8 +153,8 @@ function RegistrationMark() {
 function Slates({ head, foot }: { head: RefObject<HTMLDivElement | null>; foot: RefObject<HTMLDivElement | null> }) {
     return (
         <div aria-hidden="true" data-nosnippet className={`${STAGE} z-[7]`}>
-            {/* the slate hangs from the foot of the header, which is half as tall in a narrow window */}
-            <div className="shell pt-[76px] max-[900px]:pt-[38px]">
+            {/* the slate hangs from the foot of the header, which is half as tall in a narrow window; a phone on its side has no room for it */}
+            <div className="shell pt-[76px] compact:pt-[38px] short:hidden">
                 <div className={`flex items-center justify-between gap-4 border-t border-hair pt-[10px] ${SLATE}`}>
                     <div className="h-[22px] min-w-0 flex-1 overflow-hidden">
                         <div ref={head} className="will-change-transform">
@@ -172,7 +177,7 @@ function Slates({ head, foot }: { head: RefObject<HTMLDivElement | null>; foot: 
                     <RegistrationMark />
                 </div>
             </div>
-            <div className="shell absolute inset-x-0 bottom-[16px] max-[900px]:hidden [@media(max-height:760px)]:hidden">
+            <div className="shell absolute inset-x-0 bottom-[16px] narrow:hidden [@media(max-height:760px)]:hidden">
                 <div className={`h-[22px] overflow-hidden ${SLATE}`}>
                     <div ref={foot} className="will-change-transform">
                         {SHEETS.map((sheet, index) => (
@@ -207,8 +212,8 @@ interface SheetProps {
 
 /** Where a sheet's words sit. In the middle they drop to the bottom on a phone, under the camera; centred they sit at the exact middle of the stage. */
 const WORDS_AT = {
-    middle: 'pt-[124px] pb-[52px] items-center max-[900px]:items-end max-[900px]:pb-[3vh]',
-    bottom: 'pb-[62px] items-end max-[900px]:pb-[3vh]',
+    middle: 'pt-[124px] pb-[52px] items-center narrow:items-end narrow:pb-[3vh] short:pt-[48px] short:pb-[14px]',
+    bottom: 'pb-[62px] items-end narrow:pb-[3vh] short:pb-[14px]',
     // the same on every screen, with no room kept for the slate: the ring is about the middle of the stage, and so must its words be
     centre: 'items-center',
 }
@@ -263,6 +268,7 @@ export function Home() {
     const slateHead = useRef<HTMLDivElement>(null)
     const slateFoot = useRef<HTMLDivElement>(null)
     const footer = useRef<HTMLDivElement>(null)
+    const underWords = useRef<HTMLDivElement>(null)
     const principlesWords = useRef<HTMLDivElement>(null)
     const dreamWords = useRef<HTMLDivElement>(null)
     const [exchanges, setExchanges] = useState<Exchange[]>([])
@@ -281,6 +287,33 @@ export function Home() {
     useEffect(() => {
         const [target, host] = [canvas.current, page.current]
         if (!target || !host) return
+        // Where each sheet's words leave the picture room in a narrow window. The words are fixed to the
+        // stage, so their boxes move only when the window or the words themselves change size: they are
+        // measured then, and the picture reads the result each frame without laying the page out again.
+        const rooms = new Map<string, { top: number; bottom: number }>()
+        const measureRooms = () => {
+            const slate = slateHead.current?.parentElement?.parentElement
+            if (!slate) return
+            for (const [id, section] of sections.current) {
+                const words = section.querySelector<HTMLElement>('[data-words] > .shell')
+                if (!words) continue
+                // the words' own box, as laid out: it is the same while they rise or go
+                const stage = words.parentElement!.getBoundingClientRect().top
+                rooms.set(id, {
+                    top: slate.getBoundingClientRect().bottom - stage + ROOM_MARGIN_PIXELS,
+                    bottom: words.getBoundingClientRect().top - stage - ROOM_MARGIN_PIXELS,
+                })
+            }
+        }
+        const resized = new ResizeObserver(measureRooms)
+        for (const section of sections.current.values()) {
+            const words = section.querySelector('[data-words] > .shell')
+            if (words) resized.observe(words)
+        }
+        const slateRow = slateHead.current?.parentElement?.parentElement
+        if (slateRow) resized.observe(slateRow)
+        resized.observe(document.documentElement)
+        measureRooms()
         let stop: (() => void) | undefined
         let unmounted = false
         void Promise.all([import('@/app/components/home/viewport'), import('@/app/components/home/cut-scene')]).then(
@@ -291,6 +324,9 @@ export function Home() {
                     () =>
                         buildCutScene({
                             sections: CHAPTERS.map(chapter => sections.current.get(chapter)!),
+                            // the words are laid out for the window, so it, not the canvas under the timeline, says how they and the picture share it
+                            wordsWindow: () => ({ width: innerWidth, height: innerHeight }),
+                            roomFor: chapter => rooms.get(SHEET_OF_SHOT[chapter] ?? chapter) ?? { top: 0, bottom: 0 },
                             placeCallout(callout, x, y, strength, cameraTopAbove) {
                                 const element = callouts.current.get(callout)
                                 if (!element) return
@@ -324,6 +360,13 @@ export function Home() {
                                 host.style.setProperty('--cut', state.cut.toFixed(4))
                                 host.style.setProperty('--rolling', state.rolling.toFixed(3))
                                 host.style.setProperty('--words-over-picture', state.wordsOverPicture.toFixed(3))
+                                // on the darkening alone, and only when it moves: a property set on the page restyles all of it
+                                const roomEndsAt = `${state.roomEndsAt.toFixed(1)}px`
+                                if (
+                                    underWords.current &&
+                                    underWords.current.style.getPropertyValue('--room-ends-at') !== roomEndsAt
+                                )
+                                    underWords.current.style.setProperty('--room-ends-at', roomEndsAt)
                             },
                             showChapter(chapter) {
                                 const index = Math.min(SHEET_OF_CHAPTER.length - 1, Math.floor(chapter))
@@ -381,6 +424,7 @@ export function Home() {
         )
         return () => {
             unmounted = true
+            resized.disconnect()
             stop?.()
         }
     }, [])
@@ -417,6 +461,55 @@ export function Home() {
         }
     }, [])
 
+    // Turning a phone or tablet changes how tall every sheet is: keep the reader where they were in the sheet they were reading, not at the same number of pixels down.
+    useEffect(() => {
+        // Where each sheet is on the page, measured when the window changes size, never while scrolling: a scroll only notes how far down it is.
+        const pageTop = (element: HTMLElement) => {
+            let top = 0
+            for (let at: HTMLElement | null = element; at; at = at.offsetParent as HTMLElement | null)
+                top += at.offsetTop
+            return top
+        }
+        let laidOut: { sheet: HTMLElement; top: number; height: number }[] = []
+        let windowHeight = innerHeight
+        const measure = () => {
+            windowHeight = innerHeight
+            laidOut = [...sections.current.values()]
+                .filter(element => element.tagName === 'SECTION')
+                .map(sheet => ({ sheet, top: pageTop(sheet), height: sheet.offsetHeight }))
+        }
+        let scrolled = scrollY
+        let upright = innerHeight > innerWidth
+        const noteScroll = () => {
+            scrolled = scrollY
+        }
+        const turned = () => {
+            const nowUpright = innerHeight > innerWidth
+            // a window made narrower or wider without turning, or Safari's bars coming and going, keeps its scroll
+            if (nowUpright === upright) return measure()
+            upright = nowUpright
+            // the reader's place, from where the sheets were before the turn
+            const middle = scrolled + windowHeight / 2
+            const was = laidOut.find(item => item.top <= middle && item.top + item.height > middle)
+            const through = was ? (middle - was.top) / was.height : 0
+            // once the turned window is laid out
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                    measure()
+                    if (!was) return
+                    const to = pageTop(was.sheet) + through * was.sheet.offsetHeight - innerHeight / 2
+                    scrollTo({ top: to, behavior: 'instant' })
+                    scrolled = scrollY
+                })
+            )
+        }
+        measure()
+        const listening = new AbortController()
+        addEventListener('scroll', noteScroll, { passive: true, signal: listening.signal })
+        addEventListener('resize', turned, { signal: listening.signal })
+        return () => listening.abort()
+    }, [])
+
     /** How far the principles' sheet has to scroll, from being pinned to the chair's shot being reached, in pixels. */
     const principlesScroll = () => {
         const [sheet, chair] = [sections.current.get(PRINCIPLES_SHEET), sections.current.get('principles')]
@@ -448,16 +541,17 @@ export function Home() {
                 aria-hidden="true"
                 className={`fixed inset-x-0 top-0 z-0 w-full transition-opacity duration-[900ms] ${LIFTED} ${STAGE_HEIGHT} ${ready ? 'opacity-100' : 'opacity-0'}`}
             />
-            {/* on a phone the words run under the camera: the page darkens below it so they stay readable */}
+            {/* on a phone the words run under the camera: the page darkens from where the camera's room ends, so they stay readable over whatever of the picture reaches them. It is moved there by a transform, which follows the room each frame without laying the page out. */}
             <div
+                ref={underWords}
                 aria-hidden="true"
-                className="pointer-events-none fixed inset-x-0 bottom-0 z-0 hidden h-[64dvh] bg-gradient-to-t from-bg from-55% to-transparent max-[900px]:block"
+                className={`pointer-events-none fixed inset-x-0 top-0 z-0 hidden h-dvh [translate:0_calc(var(--room-ends-at,36dvh)-40px-var(--lift,0px))] bg-gradient-to-b from-transparent to-bg to-[54px] narrow:block`}
             />
 
             {/* where the words lie over the studio, the picture is dimmed behind them: across the whole stage and fading out sideways, so it has no edge */}
             <div
                 aria-hidden="true"
-                className={`${STAGE} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] opacity-[var(--words-over-picture,0)] max-[900px]:hidden`}
+                className={`${STAGE} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] short:bg-[linear-gradient(to_right,rgba(10,10,11,.94),rgba(10,10,11,.86)_44%,transparent_72%)] opacity-[var(--words-over-picture,0)] narrow:hidden`}
             />
 
             <main className="relative z-10">
@@ -465,17 +559,18 @@ export function Home() {
                 <section
                     ref={element => register('hero', element)}
                     data-chapter="hero"
-                    className="relative flex h-dvh min-h-[620px] flex-col"
+                    className="relative flex h-dvh min-h-[620px] flex-col short:min-h-0"
                 >
                     {/* the first fold's words are in place when the page is first painted: nothing waits for the script to say they are here */}
                     <div
                         data-words="here"
-                        className="flex h-dvh min-h-0 flex-1 items-center pt-[124px] max-[900px]:items-end max-[900px]:pb-[26px]"
+                        className="flex h-dvh min-h-0 flex-1 items-center pt-[124px] narrow:items-end narrow:pb-[26px] short:pt-[46px] short:pb-[14px]"
                     >
                         <div className="shell">
-                            <div className={LEFT}>
+                            {/* on a phone on its side the lede needs more of the width to fit the height */}
+                            <div className={`${LEFT} short:max-w-[min(600px,64%)]`}>
                                 <h1
-                                    className="ml-[-.04em] font-serif text-[clamp(2.5rem,min(8.2vw,12.5svh),8.5rem)] leading-[.94] heading-weight tracking-[-.05em]"
+                                    className="ml-[-.04em] font-serif text-[clamp(2.5rem,min(8.2vw,12.5svh),8.5rem)] leading-[.94] heading-weight tracking-[-.05em] short:text-[2rem]"
                                     data-rise
                                     style={order(1)}
                                 >
@@ -485,14 +580,14 @@ export function Home() {
                                     </span>
                                 </h1>
                                 <p
-                                    className="mt-[clamp(18px,3vh,36px)] max-w-[52ch] text-lede leading-[1.65] text-ink-66"
+                                    className="mt-[clamp(18px,3vh,36px)] max-w-[52ch] text-lede leading-[1.65] text-ink-66 short:mt-[10px] short:text-[13px] short:leading-[1.5]"
                                     data-rise
                                     style={order(2)}
                                 >
                                     {HERO.lede}
                                 </p>
                                 <div
-                                    className="mt-[clamp(20px,3.4vh,40px)] flex flex-wrap items-center gap-[18px]"
+                                    className="mt-[clamp(20px,3.4vh,40px)] flex flex-wrap items-center gap-[18px] short:mt-[12px] short:flex-nowrap short:gap-[10px] short:[&>*]:py-[10px] short:[&>*]:px-[18px] short:[&>*]:text-[13px]"
                                     data-rise
                                     style={order(3)}
                                 >
@@ -544,13 +639,13 @@ export function Home() {
                 <div id="link" />
                 {/* the camera is up and to the left with what Slate is under it; the laptop it is driven from is on the right */}
                 <Sheet id="link" anchor="slate" register={register} align="bottom">
-                    <div className="max-w-[min(460px,36%)] max-[900px]:max-w-none">
+                    <div className="max-w-[min(460px,36%)] narrow:max-w-none">
                         <p className={KICKER} data-rise>
                             <span className="text-gold">{SLATE_PRODUCT.name}</span>{' '}
                             <span className={KIND}>{SLATE_PRODUCT.kind}</span>
                         </p>
                         <h2
-                            className={`${ACT_TITLE} mt-[10px] text-[clamp(1.75rem,min(3vw,5.2vh),2.875rem)]`}
+                            className={`${ACT_TITLE} mt-[10px] text-[clamp(1.75rem,min(3vw,5.2vh),2.875rem)] short:mt-[6px] short:text-[1.625rem]`}
                             data-rise
                             style={order(1)}
                         >
@@ -563,32 +658,33 @@ export function Home() {
                         >
                             {SLATE_PRODUCT.does}
                         </p>
-                        <div className="mt-[clamp(12px,2vh,22px)]" data-rise style={order(3)}>
+                        {/* a phone on its side has room for the tagline, not the list */}
+                        <div className="mt-[clamp(12px,2vh,22px)] short:hidden" data-rise style={order(3)}>
                             <FeatureList features={SLATE_PRODUCT.features} />
                         </div>
                     </div>
                 </Sheet>
 
                 <Sheet id="studio" anchor="studio" register={register}>
-                    <div className="max-w-[min(520px,42%)] max-[900px]:max-w-none">
+                    <div className="max-w-[min(520px,42%)] narrow:max-w-none">
                         <p className={KICKER} data-rise>
                             <span className="text-gold">{STUDIO.name}</span> <span className={KIND}>{STUDIO.kind}</span>
                         </p>
                         <h2
-                            className={`${ACT_TITLE} mt-[12px] text-[clamp(2.25rem,min(4.2vw,7vh),4rem)]`}
+                            className={`${ACT_TITLE} mt-[12px] text-[clamp(2.25rem,min(4.2vw,7vh),4rem)] short:mt-[6px] short:text-[1.625rem]`}
                             data-rise
                             style={order(1)}
                         >
                             {STUDIO.tagline}
                         </h2>
                         <p
-                            className="mt-[clamp(10px,1.8vh,18px)] max-w-[44ch] text-body leading-[1.5] text-ink-66"
+                            className="mt-[clamp(10px,1.8vh,18px)] max-w-[44ch] text-body leading-[1.5] text-ink-66 short:hidden"
                             data-rise
                             style={order(2)}
                         >
                             {STUDIO.does}
                         </p>
-                        <div className="mt-[clamp(14px,2.4vh,26px)]" data-rise style={order(3)}>
+                        <div className="mt-[clamp(14px,2.4vh,26px)] short:hidden" data-rise style={order(3)}>
                             <FeatureList features={STUDIO.features} />
                         </div>
                     </div>
@@ -596,7 +692,7 @@ export function Home() {
 
                 {/* on a wide window the laptop's screen says all of this itself; a narrow one's screen is too small to read, so the words stand under it */}
                 <Sheet id="cut" register={register} align="bottom">
-                    <div className="min-[900px]:sr-only">
+                    <div className="wide:sr-only">
                         <p className={KICKER} data-rise>
                             <span className="text-gold">{FIRST_CUT_COPY.title}</span>{' '}
                             <span className={KIND}>{FIRST_CUT_COPY.status}</span>
@@ -636,12 +732,12 @@ export function Home() {
                 >
                     <div ref={principlesWords} className={LEFT}>
                         <h2
-                            className="font-serif text-[clamp(2rem,min(4vw,5.6vh),3.75rem)] leading-[1.04] heading-weight tracking-[-.045em]"
+                            className="font-serif text-[clamp(2rem,min(4vw,5.6vh),3.75rem)] leading-[1.04] heading-weight tracking-[-.045em] short:text-[1.5rem]"
                             data-rise
                         >
                             You stay <em className="glow-hot italic">the director.</em>
                         </h2>
-                        <div className="mt-[clamp(18px,3.2vh,40px)]" data-rise style={order(1)}>
+                        <div className="mt-[clamp(18px,3.2vh,40px)] short:mt-[8px]" data-rise style={order(1)}>
                             <PrincipleSteps principles={PRINCIPLES_HERE} active={principle} onChoose={goToPrinciple} />
                         </div>
                     </div>
@@ -661,14 +757,14 @@ export function Home() {
                 {/* The closing words are not part of the page that scrolls: they are held at the middle of the stage, where the ring forms, and come up in place as it does. */}
                 <div ref={dreamWords} className={`${STAGE} z-[11] flex items-center opacity-0`}>
                     {/* the words sit inside the ring of light, so they are held to its width */}
-                    <div className="mx-auto w-[min(86vw,calc((100dvh-var(--timeline-h))*.62),52vw)] text-center max-[900px]:w-[min(58vw,calc((100dvh-var(--timeline-h))*.4))]">
-                        <h2 className="font-serif text-[clamp(1.25rem,2.3vw,2.25rem)] leading-[1.2] heading-weight tracking-[-.04em] max-[900px]:text-[clamp(1rem,2.7vw,1.5rem)]">
+                    <div className="mx-auto w-[min(86vw,calc((100dvh-var(--timeline-h))*.62),52vw)] text-center narrow:w-[min(58vw,calc((100dvh-var(--timeline-h))*.4))]">
+                        <h2 className="font-serif text-[clamp(1.25rem,2.3vw,2.25rem)] leading-[1.2] heading-weight tracking-[-.04em] narrow:text-[clamp(1rem,2.7vw,1.5rem)] short:hidden">
                             {DREAM.line} <span className="text-ink-52">{DREAM.turn}</span>
                         </h2>
-                        <p className="glow-hot mx-auto mt-[clamp(14px,3vh,30px)] max-w-[20ch] font-serif text-[clamp(1.375rem,2.5vw,2.5rem)] leading-[1.1] heading-weight tracking-[-.04em] italic max-[900px]:mt-[12px] max-[900px]:text-[clamp(1.125rem,3vw,1.75rem)]">
+                        <p className="glow-hot mx-auto mt-[clamp(14px,3vh,30px)] max-w-[20ch] font-serif text-[clamp(1.375rem,2.5vw,2.5rem)] leading-[1.1] heading-weight tracking-[-.04em] italic narrow:mt-[12px] narrow:text-[clamp(1.125rem,3vw,1.75rem)] short:mt-0 short:text-[1.0625rem]">
                             {DREAM.punch}
                         </p>
-                        <div className="mt-[clamp(20px,4vh,40px)] flex flex-wrap justify-center gap-[14px] max-[900px]:mt-[18px] max-[900px]:gap-[8px]">
+                        <div className="mt-[clamp(20px,4vh,40px)] flex flex-wrap justify-center gap-[14px] narrow:mt-[18px] narrow:gap-[8px] short:mt-[12px]">
                             <a className={BTN_GHOST} href={LINKS.discord} target="_blank" rel="noopener">
                                 <span>{DREAM.action}</span>
                             </a>
@@ -686,7 +782,11 @@ export function Home() {
             </main>
 
             {/* What follows is the picture's furniture: fixed over the page, and after the page's words in the document so they are read first. */}
-            <div aria-hidden="true" data-nosnippet className={`${STAGE} z-[5] overflow-hidden max-[900px]:hidden`}>
+            <div
+                aria-hidden="true"
+                data-nosnippet
+                className={`${STAGE} z-[5] overflow-hidden narrow:hidden short:hidden`}
+            >
                 {staged &&
                     CALLOUTS.map(callout => (
                         <div

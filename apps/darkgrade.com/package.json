@@ -13,7 +13,8 @@
         "test": "bun test tests",
         "lockups": "bun scripts/make-lockups.ts",
         "favicons": "bun scripts/make-favicons.ts",
-        "motion-card": "bun scripts/make-motion-card.ts"
+        "motion-card": "bun scripts/make-motion-card.ts",
+        "viewports": "bun scripts/viewports.ts"
     },
     "devDependencies": {
         "@fontsource/public-sans": "^5.3.0",

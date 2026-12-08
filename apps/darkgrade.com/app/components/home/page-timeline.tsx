@@ -316,7 +316,7 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                 aria-label="Chapters"
                 className="shell grid h-[var(--timeline-h)] grid-cols-[auto_minmax(0,1fr)] items-stretch gap-x-[clamp(14px,2vw,28px)] select-none"
             >
-                <div className="flex flex-col gap-[5px] pt-[10px] max-[900px]:w-[92px] max-[900px]:pt-[7px]">
+                <div className="flex flex-col gap-[5px] pt-[10px] compact:w-[92px] compact:pt-[7px]">
                     <span
                         ref={clock}
                         className="glow-sm font-mono text-[15px] leading-none tracking-[.02em] tabular-nums"
@@ -327,23 +327,23 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                         <i className="size-[6px] shrink-0 rounded-full bg-rec opacity-[calc(.3_+_.7_*_var(--rolling))] shadow-[0_0_8px_rgba(224,72,62,.7)]" />
                         <span className="truncate">{clips[active]?.label}</span>
                     </span>
-                    <div className="mt-[5px] flex items-center gap-[7px] max-[900px]:mt-0">
+                    <div className="mt-[5px] flex items-center gap-[7px] compact:mt-0">
                         <button
                             type="button"
                             onClick={() => setPlaying(now => !now)}
                             aria-label={playing ? 'Pause' : 'Play'}
-                            className={`grid size-[30px] cursor-pointer place-items-center rounded-full text-obsidian transition-[background,box-shadow,scale] duration-300 active:scale-95 max-[900px]:size-[24px] ${playing ? 'bg-gold shadow-[0_0_12px_var(--glow),0_0_30px_rgba(255,110,48,.4)]' : 'bg-ink hover:bg-gold hover:shadow-[0_0_14px_var(--glow)]'}`}
+                            className={`grid size-[30px] cursor-pointer place-items-center rounded-full text-obsidian transition-[background,box-shadow,scale] duration-300 active:scale-95 compact:size-[24px] ${playing ? 'bg-gold shadow-[0_0_12px_var(--glow),0_0_30px_rgba(255,110,48,.4)]' : 'bg-ink hover:bg-gold hover:shadow-[0_0_14px_var(--glow)]'}`}
                         >
                             <TransportIcon
                                 icon={playing ? 'pause' : 'play'}
-                                className="size-[14px] max-[900px]:size-[12px]"
+                                className="size-[14px] compact:size-[12px]"
                             />
                         </button>
                         <button
                             type="button"
                             onClick={() => moveTo(0)}
                             aria-label="Back to the start"
-                            className="grid size-[26px] cursor-pointer place-items-center rounded-full border border-ink/20 text-ink-62 transition-[border-color,color,scale] duration-300 hover:border-ink/50 hover:text-ink active:scale-95 max-[900px]:size-[22px]"
+                            className="grid size-[26px] cursor-pointer place-items-center rounded-full border border-ink/20 text-ink-62 transition-[border-color,color,scale] duration-300 hover:border-ink/50 hover:text-ink active:scale-95 compact:size-[22px]"
                         >
                             <TransportIcon icon="toStart" className="size-[12px]" />
                         </button>
@@ -373,7 +373,7 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                                     style={{ width: `${shares[index] * 100}%` }}
                                 >
                                     {shares[index] >= NARROWEST_SHARE_WITH_A_TIMECODE && (
-                                        <span className="max-[900px]:hidden">{label}</span>
+                                        <span className="compact:hidden">{label}</span>
                                     )}
                                 </span>
                             )
@@ -404,7 +404,7 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                                             sound={clip.sound}
                                         />
                                     </span>
-                                    <span className="absolute top-[8px] right-[8px] left-[8px] truncate font-mono text-[10px] leading-none tracking-[.06em] uppercase max-[900px]:hidden">
+                                    <span className="absolute top-[8px] right-[8px] left-[8px] truncate font-mono text-[10px] leading-none tracking-[.06em] uppercase compact:hidden">
                                         {clip.label}
                                     </span>
                                 </button>

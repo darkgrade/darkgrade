@@ -37,7 +37,7 @@ function RollingCell({ name, names, direction }: { name: string; names: readonly
  */
 export function TitleBlock({ document, sheet, sheets }: { document: string; sheet: number; sheets: number }) {
     return (
-        <div className="panel relative grid grid-cols-[1.35fr_.7fr_.8fr_1.2fr_1.2fr_.6fr] border border-hair font-mono text-[11px] leading-[1.5] tracking-[.18em] uppercase max-[900px]:hidden">
+        <div className="panel relative grid grid-cols-[1.35fr_.7fr_.8fr_1.2fr_1.2fr_.6fr] border border-hair font-mono text-[11px] leading-[1.5] tracking-[.18em] uppercase narrow:hidden">
             <span className={`${CROP} top-[-7px] left-[-7px] border-t border-l`} />
             <span className={`${CROP} top-[-7px] right-[-7px] border-t border-r`} />
             <span className={`${CROP} bottom-[-7px] left-[-7px] border-b border-l`} />
