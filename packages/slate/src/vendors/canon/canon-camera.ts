@@ -552,27 +552,37 @@ export class CanonCamera extends GenericCamera {
     }
 
     /**
-     * A timed AF hold. EOS reports no focus status for it, so the result is `unknown`, except when a
-     * half-press answers that the camera could not focus (`not-acquired`).
+     * In photo mode a remote half-press answers whether the camera focused: 0 is `acquired`, 1 is
+     * `not-acquired` (an EOS R8 Mark II, darkgrade01, 2026-12-08: sharp on the scene, defocused on a
+     * blank wall, in AF-S and AF-C). In movie mode it answers 0 either way, and a timed DoAf hold
+     * answers nothing, so those, and a body whose mode is not known, report `unknown`.
      */
     async performAutofocus(durationMilliseconds = 800): Promise<FocusResult> {
         return this.withoutPolling(async (): Promise<FocusResult> => {
-            const response = await this.send(this.registry.operations.CanonDoAutofocus, {})
-            if (response.code === OK.code) {
+            const timedHold = async () => {
+                const response = await this.send(this.registry.operations.CanonDoAutofocus, {})
+                if (response.code !== OK.code) return response.code
                 try {
                     await wait(durationMilliseconds)
                 } finally {
                     await this.send(this.registry.operations.CanonCancelAutofocus, {})
                 }
-                return 'unknown'
+                return 'unknown' as const
             }
+            const photo = this.fixedMovie() === 0 && this.advertises(this.registry.operations.CanonRemoteReleaseOn)
+            const held = photo ? undefined : await timedHold()
+            if (held === 'unknown') return held
             // EOS DSLRs such as the 80D accept DoAf only in live view; a remote half-press is the AF-ON equivalent.
             const halfPress = await this.send(this.registry.operations.CanonRemoteReleaseOn, { ReleaseMode: 'FOCUS', AFMode: 'AF' })
-            if (halfPress.code !== OK.code)
+            if (halfPress.code !== OK.code) {
+                // In photo mode a body that refuses the half-press still gets the timed hold.
+                const refused = photo ? await timedHold() : held
+                if (refused === 'unknown') return refused
                 throw new CameraRefusedError(
                     'autofocus',
-                    `Canon autofocus returned 0x${response.code.toString(16)} and half-press returned 0x${halfPress.code.toString(16)}`
+                    `Canon autofocus returned 0x${refused?.toString(16)} and half-press returned 0x${halfPress.code.toString(16)}`
                 )
+            }
             try {
                 if (halfPress.parameters?.[0] === CANON_RELEASE_RESULT_FOCUS_FAILED) return 'not-acquired'
                 try {
@@ -581,7 +591,7 @@ export class CanonCamera extends GenericCamera {
                     throw new CameraRefusedError('autofocus', error instanceof Error ? error.message : String(error))
                 }
                 await wait(durationMilliseconds)
-                return 'unknown'
+                return photo ? 'acquired' : 'unknown'
             } finally {
                 await this.send(this.registry.operations.CanonRemoteReleaseOff, { ReleaseMode: 'FOCUS' })
             }

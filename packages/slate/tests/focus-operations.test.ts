@@ -796,7 +796,8 @@ describe('focus on a simulated Canon body', () => {
         const { camera, body, calls } = canonCamera()
         await camera.setFocusPoint(0.5, 0.25)
         expect(calls.find(call => call.name === 'CanonViewfinderPosition')?.parameters).toEqual({ X: 2700, Y: 800 })
-        expect(calls.some(call => call.name === 'CanonDoAutofocus')).toBe(true)
+        // In photo mode it focuses there with a half-press, whose answer says whether it found focus.
+        expect(calls.some(call => call.name === 'CanonRemoteReleaseOn')).toBe(true)
         await camera.resetFocusPoint()
         expect(body.frame).toMatchObject({ x: 2700, y: 1800 })
         await camera.setFocusPoint(1, 1, { autofocus: false })
