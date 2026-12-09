@@ -1,7 +1,21 @@
 # Darkgrade
 
-The one set of instructions for every agent harness, which read `AGENTS.md` directly. There is no
-`CLAUDE.md`, `GEMINI.md` or nested `AGENTS.md`: add a rule to the section it belongs in here.
+Darkgrade runs Sony, Canon and Nikon cameras from a computer. This repository holds its four products
+(Studio, MCP, the CLI and Slate) and its two sites. `README.md` says what they are, for users;
+darkgrade.com/docs (`apps/docs`) is the documentation; this file is everything a contributor, human or
+agent, needs beyond the code. It is the only one: add a rule to the section it belongs in here.
+
+```sh
+bun install                                   # once; Bun 1.4, Node.js 22.18 or later
+bun run build                                 # every workspace (or bun run --cwd <workspace> build)
+bun run test                                  # every workspace; never opens a camera
+bun run lint && bun run format
+bun run security:check && bun run security:test
+bun run --cwd packages/slate typecheck
+bun run --cwd packages/slate test:package     # the packed library, its types and the guards
+bun run --cwd apps/docs dev                   # http://localhost:3333/docs
+bun run studio                                # the Mac app, Apple silicon only
+```
 
 ## Working rules
 
@@ -43,6 +57,18 @@ canonical, one that rewords an existing name (`capturePhoto` is `takePhoto`) and
 names. Protocol names stay in their vendor namespaces. A published CLI name that changes stays as a
 hidden, deprecated alias. An alias never creates support, writable choices or hardware qualification.
 
+## Engineering principles
+
+Readable, maintainable code first; optimize only what you have measured.
+
+- Composition over inheritance: interfaces and injected dependencies, no abstract base classes.
+- Abstract only after three similar implementations, and only when it is worth the coupling.
+- Full words for names, no single letters outside short loops, units in names (`delaySeconds`), no
+  `Helper`, `Utils`, `Base` or `Abstract` classes. Struggling to name it means restructure it.
+- At most three levels of indentation; early returns and guard clauses; one responsibility a function.
+- Comments only for performance, algorithms and API documentation; otherwise make the code clearer.
+- Ask of every change: is it more readable, less coupled, easier to test, and solving a real problem?
+
 ## Repository layout
 
 - **Products:** `packages/slate` (`@darkgrade/slate`: drivers, runtime, CLI behaviour, telemetry,
@@ -66,14 +92,18 @@ hidden, deprecated alias. An alias never creates support, writable choices or ha
   run `npm@latest`: `prepublishOnly` builds before it type-checks (a fresh checkout has no `dist`),
   and a script that calls npm accepts both npm 11 and npm 12 output (`npm pack --json` became an
   object keyed by package name) and drops the `npm_config_*` settings a parent `npm publish` passes down.
-- **Documentation:** outside the docs site, the only docs are the root `README.md`, the npm READMEs of
-  `packages/slate` and `packages/cli` (what npmjs.com shows), this file and `LICENSE` (plus the docs'
-  `skill.md`, which the docs site serves). No harness-specific files (commands, rules, skills). A README is short and for users, like
-  the root one: what it is, a quickstart, links to darkgrade.com/docs. Never write contributor notes,
-  flags tables, license or privacy statements, or links to either, in one; users get the docs site, contributors this file. A README
-  links with absolute URLs (npm cannot resolve repository paths).
-  Don't add audit reports, plans, previews or per-commit notes as files, and don't publish size or
-  dependency counts without a dated measurement.
+- **Documentation:** the repository has two documents, both at the root: `README.md` for users and
+  this file for contributors. Everything a user needs beyond the README is a page of the docs site
+  (`apps/docs`, which also serves its `skill.md` to agents). The one exception is the README npm
+  shows for each package, `packages/slate/README.md` and `packages/cli/README.md`. Don't add another
+  README, a nested `AGENTS.md`, a file for one agent or harness (`CLAUDE.md`, `.codex/`, `.cursor/`,
+  commands, rules, skills, MCP settings: those stay in your own configuration), or audit reports,
+  plans, previews and per-commit notes as files. `LICENSE` is the license; `context7.json` and the
+  two `server.json` files are our listings on Context7 and the MCP registry.
+- **A README** is short and for users, like the root one: what it is, a quickstart, links to
+  darkgrade.com/docs, with absolute URLs (npm cannot resolve repository paths). Never write
+  contributor notes, flags tables, or license or privacy statements or links to either in one, and
+  don't publish size or dependency counts without a dated measurement.
 - **Stack:** TypeScript only, Bun to run, Vite to build, Vitest to test, React for UIs. Inside Slate,
   import through aliases (`@camera/…`, `@vendors/…`), never `../../`.
 
@@ -150,7 +180,7 @@ cycles.
   Source-only typechecking does not prove package types. Keep browser-safe controls in
   `@darkgrade/slate/controls`. Constructing a Camera never takes over the host's console or exception
   handlers, and a crash still exits nonzero. Slate draws nothing in a terminal of its own.
-- **On an API or name change,** update the root README, the package README and the docs together.
+- **On an API or name change,** update the root README, the package README and the docs in the same pull request.
 
 ### Where things live
 
@@ -197,22 +227,24 @@ cycles.
 
 ### Physical test bench
 
-The `darkgrade_testbench` MCP server (`.codex/config.toml`) owns the bench. Before touching a camera,
-call `bench_status`, start a leased job with `agent_job_start`, keep it alive with
-`agent_job_heartbeat`, and always call `agent_job_finish`, also on failure. A camera is healthy only
-when `camera_probe` completes a PTP GetDeviceInfo; USB enumeration is not enough. Camera tools take
-Slate's generated names (`camera_get_capabilities`, `camera_set_iso`, `camera_take_photo` …).
-`camera_recover` is `Camera.recover()`: a fresh session, a PTP Device Reset, then a USB port reset,
-each proven by GetDeviceInfo; it closes the transport. Hardware tools are `bench_*`: when a
-transaction times out or the camera stays busy, `bench_recover_camera` with `strategy=auto` emulates
-an unplug on both hub halves, re-runs `packages/slate/tests/bench-probe.ts` and escalates to the
-camera's Shelly power feed only if needed. Power and USB-reconnect tools need approval in
-`.codex/config.toml`, and a renamed tool's approval moves in the same commit. The same probe runs
-directly as `bun run --cwd packages/slate bench:probe -- --camera 04a9:32f5`.
+The `darkgrade_testbench` MCP server (`http://127.0.0.1:8790/mcp` on the bench machine; add it to
+your own harness configuration) owns the bench. Before touching a camera, call `bench_status`, start
+a leased job with `agent_job_start`, keep it alive with `agent_job_heartbeat`, and always call
+`agent_job_finish`, also on failure. A camera is healthy only when `camera_probe` completes a PTP
+GetDeviceInfo; USB enumeration is not enough. Camera tools take Slate's generated names
+(`camera_get_capabilities`, `camera_set_iso`, `camera_take_photo` …). `camera_recover` is
+`Camera.recover()`: a fresh session, a PTP Device Reset, then a USB port reset, each proven by
+GetDeviceInfo; it closes the transport. Hardware tools are `bench_*`: when a transaction times out
+or the camera stays busy, `bench_recover_camera` with `strategy=auto` emulates an unplug on both hub
+halves, re-runs `packages/slate/tests/bench-probe.ts` and escalates to the camera's Shelly power
+feed only if needed. Ask the user before calling `camera_recover`, `bench_recover_camera`,
+`camera_usb_reconnect` or `camera_power`, and set your harness to require approval for them. The
+same probe runs directly as `bun run --cwd packages/slate bench:probe -- --camera 04a9:32f5`.
 
 ### Studio
 
-`bun run studio` runs it (Apple silicon only); `bun run studio:bundle` builds the Mac app. Voice
+`bun run studio` runs it (Apple silicon only; `DARKGRADE_CAMERA=VID:PID` or `VID:PID:SERIAL` picks the
+camera); `bun run studio:bundle` builds the Mac app. Voice
 downloads its speech model, Underdog Bark 3.0 Plus, on first use. The end-to-end walk,
 `bun run --cwd apps/studio e2e` after `bun run --cwd apps/studio build`, runs the built app with
 Playwright's Electron support once per attached camera inside the camera lease. It changes, reads back
@@ -509,15 +541,3 @@ a PostHog host directly. A Next app reads `NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PU
 `instrumentation-client` (copy `apps/darkgrade.com/instrumentation-client.js`: `defaults: '2025-11-30'`,
 autocapture on, session recording, surveys and dead clicks off); the values live in Vercel. A static
 page carries the public write-only `phc_` key and host inline. Never put a `phx_` API key in a client.
-
-## Engineering principles
-
-Readable, maintainable code first; optimize only what you have measured.
-
-- Composition over inheritance: interfaces and injected dependencies, no abstract base classes.
-- Abstract only after three similar implementations, and only when it is worth the coupling.
-- Full words for names, no single letters outside short loops, units in names (`delaySeconds`), no
-  `Helper`, `Utils`, `Base` or `Abstract` classes. Struggling to name it means restructure it.
-- At most three levels of indentation; early returns and guard clauses; one responsibility a function.
-- Comments only for performance, algorithms and API documentation; otherwise make the code clearer.
-- Ask of every change: is it more readable, less coupled, easier to test, and solving a real problem?
