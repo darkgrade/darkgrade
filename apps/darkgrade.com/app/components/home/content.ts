@@ -25,15 +25,15 @@ export const PRINCIPLES = [
     },
     {
         index: '/02',
-        title: 'Local-first & private',
-        body: 'Camera control, speech recognition and text models run on your machine by default. We don’t train on your footage.',
+        title: 'Local-first',
+        body: 'Camera control, speech recognition and text models run on your machine by default.',
     },
     {
         index: '/03',
-        title: 'Open & fair',
-        body: 'Slate is open source and free to use. Studio will be a paid app, and we’ll publish the price before we charge for it.',
+        title: 'Open source',
+        body: 'Slate, MCP and the CLI are open source.',
         /** A line of its own under the body, all of it a link. */
-        link: { label: 'Slate’s code is on GitHub. Read it here.', href: LINKS.github },
+        link: { label: 'The code for Slate, MCP and the CLI is on GitHub. Read it here.', href: LINKS.github },
     },
     {
         index: '/04',

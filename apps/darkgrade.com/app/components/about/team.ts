@@ -27,7 +27,7 @@ export const ABOUT = {
     company: [
         { name: 'Headquarters', value: 'Denver, Colorado' },
         { name: 'Y Combinator', value: 'F24 batch', href: LINKS.yCombinator },
-        { name: 'Source', value: 'Slate is open on GitHub', href: LINKS.github },
+        { name: 'Source', value: 'Slate, MCP and the CLI are open on GitHub', href: LINKS.github },
         { name: 'Status', value: 'In alpha' },
     ],
     closing: {
