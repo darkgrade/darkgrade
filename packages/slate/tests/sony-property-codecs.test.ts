@@ -2,10 +2,9 @@ import { createSonyRegistry } from '@vendors/registry'
 import { sonyFallbackPropertyName } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
 import { describe, expect, it } from 'vitest'
 
-// Each value below was verified on the darkgrade-testbench ILCE-6700 against the Sony Camera
-// Remote SDK: ExposureBiasCompensation in thousandths of a stop, FocusArea Wide/Flexible Spot S,
-// every CrMeteringMode and CrFlashMode read back as PTP, and the SDK's PTP-code table for
-// DeviceOverheatingState and USBPowerSupply.
+// Each value below was verified on the darkgrade-testbench ILCE-6700: ExposureBiasCompensation
+// in thousandths of a stop, FocusArea Wide/Flexible Spot S, every metering and flash mode,
+// DeviceOverheatingState and UsbPowerSupply.
 const registry = createSonyRegistry(true)
 const width = { 0x5010: 'int16', 0xd22c: 'uint16', 0x500b: 'uint16', 0x500c: 'uint16', 0xd251: 'uint8', 0xd150: 'uint8' } as const
 type StringCodec = { encode(value: string): Uint8Array; decode(bytes: Uint8Array): { value: unknown } }
@@ -113,9 +112,10 @@ describe('Sony property codecs', () => {
     })
 
     it.each([
-        // The bench body reported "E PZ 16-50mm F3.5-5.6 OSS II" for 0xd07b.
-        [0xd07b, 'LensModelName'],
-        // 0xd20e is Sony's BatteryLevel, but the standard PTP BatteryLevel (0x5001) owns that name.
+        // Read undecoded by vendors/power-reading.ts, so it keeps a name.
+        [0xd218, 'BatteryRemain'],
+        // Read by code in vendors/sony/lens.ts; it needs no name.
+        [0xd07b, 'Unknown_0xd07b'],
         [0xd20e, 'Unknown_0xd20e'],
         [0xd9ff, 'Unknown_0xd9ff'],
     ] as const)('names undefined property %i %s', (code, name) => {

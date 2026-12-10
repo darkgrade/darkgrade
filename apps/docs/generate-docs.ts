@@ -1056,7 +1056,6 @@ async function main() {
     const nameTables = new Map<string, string>()
     for (const [brand, [file, name]] of Object.entries({
         canon: ['vendors/canon/definitions/canon-property-names.ts', 'CANON_PROPERTY_NAMES'],
-        sony: ['vendors/sony/definitions/sony-sdk-property-names.ts', 'SONY_SDK_PROPERTY_NAMES'],
     } as Record<string, [string, string]>)) {
         const path = join(SLATE, file)
         if (!existsSync(path)) continue
@@ -1543,7 +1542,7 @@ async function main() {
             `**Jump to** ${blockSections.map(section => `[${section.heading.split(':')[0]}](#${indexSlug(section.heading)})`).join(' · ')}\n\n` +
             blockSections.map(section => section.text).join('') +
             `## Codes that are not here\n\n` +
-            `Canon and Sony cameras report more properties than Slate decodes. Slate knows those by name only: see [Canon](${pageOf('property', 'canon').href}#codes-slate-names-but-does-not-decode) and [Sony](${pageOf('property', 'sony').href}#codes-slate-names-but-does-not-decode). USB vendor IDs are not PTP codes: they are under [Vendor IDs](${REF}/vendor-ids). For how the ranges are laid out, see the [PTP reference](${REF}#find-a-code).\n`
+            `Canon cameras report more properties than Slate decodes. Slate knows those by name only: see [Canon](${pageOf('property', 'canon').href}#codes-slate-names-but-does-not-decode). A Sony property Slate has no definition for is listed as \`Unknown_0x…\` with its code. USB vendor IDs are not PTP codes: they are under [Vendor IDs](${REF}/vendor-ids). For how the ranges are laid out, see the [PTP reference](${REF}#find-a-code).\n`
     )
     console.log(`code-index: ${indexed.length} definitions of ${codeIndexTotal} codes`)
 

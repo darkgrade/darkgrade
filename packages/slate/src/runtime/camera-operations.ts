@@ -1775,11 +1775,11 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "value",
                 "type": "choice",
                 "choices": [
-                    "Normal",
                     "Standard",
                     "Light",
                     "Extra Fine",
                     "Fine",
+                    "Normal",
                     "Basic",
                     "Basic★",
                     "Normal★",

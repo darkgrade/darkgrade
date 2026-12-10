@@ -1,7 +1,6 @@
 import { VariableValueCodec } from '@ptp/datasets/codecs/variable-value-codec'
 import { DevicePropDesc } from '@ptp/datasets/device-prop-desc-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
-import { SONY_SDK_PROPERTY_NAMES } from '@vendors/sony/definitions/sony-sdk-property-names'
 import { CustomCodec, type PTPRegistry } from '@ptp/types/codec'
 import { DatatypeCode } from '@ptp/types/datatype'
 import { SonyExposureProgramCodec } from '@vendors/sony/exposure-program'
@@ -22,14 +21,25 @@ export interface SDIDevicePropInfoArray {
 }
 
 /**
- * Name for a Sony property Darkgrade has no definition for: the Camera Remote SDK's name
- * for the code, unless a defined property already uses that name (lookups by name must
+ * Properties Slate reads by name but does not decode yet: the battery readings that
+ * `vendors/power-reading.ts` looks up. Their values stay raw.
+ */
+const SONY_READ_UNDECODED: Readonly<Record<number, string>> = {
+    0xd037: 'BatteryRemainDisplayUnit',
+    0xd038: 'BatteryRemainingInMinutes',
+    0xd03a: 'PowerSource',
+    0xd218: 'BatteryRemain',
+}
+
+/**
+ * Name for a Sony property Darkgrade has no definition for: one of the few it reads
+ * undecoded, unless a defined property already uses that name (lookups by name must
  * stay unambiguous), else Unknown_0x....
  */
 export function sonyFallbackPropertyName(code: number, registry: PTPRegistry): { name: string; description: string } {
-    const sdkName = SONY_SDK_PROPERTY_NAMES[code]
-    if (sdkName !== undefined && !Object.values(registry.properties).some((property: any) => property.name === sdkName)) {
-        return { name: sdkName, description: 'Named from the Camera Remote SDK property table; value not decoded by Darkgrade yet.' }
+    const name = SONY_READ_UNDECODED[code]
+    if (name !== undefined && !Object.values(registry.properties).some((property: any) => property.name === name)) {
+        return { name, description: 'Read by Darkgrade; value not decoded yet.' }
     }
     return { name: `Unknown_0x${code.toString(16).padStart(4, '0')}`, description: '' }
 }
