@@ -144,14 +144,28 @@ export function PressKit() {
     useEffect(() => {
         const [liveCardPicture, liveBackdrop] = [liveCardPictureRef.current, liveBackdropRef.current]
         if (!liveCardPicture || !liveBackdrop) return
-        const cardPicture = runSitePicture(liveCardPicture, CARD_PICTURE, captureMoment)
-        const backdrop = runSitePicture(liveBackdrop, BACKDROP_PICTURE, captureMoment)
-        runningCardPictureRef.current = cardPicture
-        return () => {
+        // Only the moment both have been drawn is ever used. Once it has been copied the two pictures stop:
+        // left running they would draw the home page's whole scene twice a frame for as long as the page is open, unseen.
+        let drawn = 0
+        let running = true
+        const stop = () => {
+            if (!running) return
+            running = false
             runningCardPictureRef.current = null
             cardPicture.stop()
             backdrop.stop()
         }
+        const copied = () => {
+            captureMoment()
+            if (++drawn < 2) return
+            stop()
+            // and they give back the memory their frames were drawn in
+            for (const canvas of [liveCardPicture, liveBackdrop]) canvas.width = canvas.height = 1
+        }
+        const cardPicture = runSitePicture(liveCardPicture, CARD_PICTURE, copied)
+        const backdrop = runSitePicture(liveBackdrop, BACKDROP_PICTURE, copied)
+        runningCardPictureRef.current = cardPicture
+        return stop
     }, [captureMoment])
 
     /* The images are set in the site's own faces: until those have loaded, the type
