@@ -118,4 +118,49 @@ describe('Canon capture response handling', () => {
         })
         expect(operations.at(-1)?.name).toBe('CanonRemoteReleaseOff')
     })
+    // An EOS R8 Mark II on darkgrade01 (2026-12-08): in photo mode the half-press answered 0 on the scene (sharp) and 1
+    // on a blank wall (defocused), in AF-S and AF-C; in movie mode it answered 0 on both, and DoAf answers nothing.
+    describe('autofocus result', () => {
+        const releaseOn = 0x9128
+        function inMode(movie: 0 | 1, responses: CannedResponse[]) {
+            const { camera, internals } = canonTestCamera({}, [releaseOn, 0x9154, 0x9160, 0x9129])
+            internals.processEvents([{ code: 0xc189, parameters: [0xd1c2, movie] }])
+            const operations: string[] = []
+            camera.send = (async operation => {
+                operations.push(operation.name)
+                const response = responses.shift() ?? 0x2001
+                return typeof response === 'number' ? { code: response } : response
+            }) as typeof camera.send
+            return { camera, operations }
+        }
+
+        it.each([
+            [0, 'acquired'],
+            [1, 'not-acquired'],
+        ] as const)('in photo mode reports the half-press answer %s as %s, and releases it', async (answer, result) => {
+            const { camera, operations } = inMode(0, [{ code: 0x2001, parameters: [answer] }])
+            await expect(camera.performAutofocus(0)).resolves.toBe(result)
+            expect(operations).toEqual(['CanonRemoteReleaseOn', 'CanonRemoteReleaseOff'])
+        })
+
+        it('in photo mode falls back to the timed hold when the half-press is refused', async () => {
+            const { camera, operations } = inMode(0, [0x2019])
+            await expect(camera.performAutofocus(0)).resolves.toBe('unknown')
+            expect(operations).toEqual(['CanonRemoteReleaseOn', 'CanonDoAutofocus', 'CanonCancelAutofocus'])
+        })
+
+        it('in movie mode keeps the timed hold, and a half-press answer of 0 stays unknown', async () => {
+            const held = inMode(1, [])
+            await expect(held.camera.performAutofocus(0)).resolves.toBe('unknown')
+            expect(held.operations).toEqual(['CanonDoAutofocus', 'CanonCancelAutofocus'])
+            const pressed = inMode(1, [0x2005, { code: 0x2001, parameters: [0] }])
+            await expect(pressed.camera.performAutofocus(0)).resolves.toBe('unknown')
+            expect(pressed.operations).toEqual(['CanonDoAutofocus', 'CanonRemoteReleaseOn', 'CanonRemoteReleaseOff'])
+        })
+
+        it('refuses when both the half-press and the timed hold are refused', async () => {
+            const { camera } = inMode(0, [0x2019, 0x2019])
+            await expect(camera.performAutofocus(0)).rejects.toMatchObject({ name: 'CameraRefusedError', message: expect.stringContaining('0x2019') })
+        })
+    })
 })

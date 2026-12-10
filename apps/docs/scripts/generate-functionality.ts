@@ -623,7 +623,7 @@ const operations: Record<string, Example> = {
         cli: ['npx darkgrade camera autofocus'],
         slate: ['const result = await camera.autofocus()', "// 'acquired', 'not-acquired' or 'unknown'"],
         returns:
-            '`acquired`: the camera reported focus. `not-acquired`: it could not focus (low contrast, too dark, too close). `unknown`: the camera focused for a while but reports nothing either way, as Canon does, and Sony in movie mode.',
+            '`acquired`: the camera reported focus. `not-acquired`: it could not focus (low contrast, too dark, too close). `unknown`: the camera focused for a while but reports nothing either way (Canon\'s timed hold, Sony in movie mode).',
     },
     setFocusPoint: {
         title: 'Focus on a point',

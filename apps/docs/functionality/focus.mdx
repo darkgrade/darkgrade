@@ -53,7 +53,7 @@ const result = await camera.autofocus()
 
 <Accordion title="What you get back">
 
-One of `acquired` `not-acquired` `unknown`. `acquired`: the camera reported focus. `not-acquired`: it could not focus (low contrast, too dark, too close). `unknown`: the camera focused for a while but reports nothing either way, as Canon does, and Sony in movie mode.
+One of `acquired` `not-acquired` `unknown`. `acquired`: the camera reported focus. `not-acquired`: it could not focus (low contrast, too dark, too close). `unknown`: the camera focused for a while but reports nothing either way (Canon's timed hold, Sony in movie mode).
 
 [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same word as JSON.
 

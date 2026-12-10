@@ -51,7 +51,7 @@ const SECTIONS: readonly PolicySection[] = [
     {
         name: 'Our software',
         collect:
-            'Opt-out camera diagnostics covering your camera’s make, model and firmware, the Slate version, the kind of connection, each command’s code, response, timing and size, and the capabilities and settings the camera reports or is sent. A random ID stands for your installation, and hashed serial numbers for your cameras.',
+            'We share camera diagnostics by default. They cover your camera’s make, model and firmware, the Slate version, the kind of connection, each command’s code, response, timing and size, and the capabilities and settings the camera reports or is sent. A random ID stands for your installation, and hashed serial numbers for your cameras.',
         never: 'Your photos, video, audio or transcripts, raw serial numbers, network settings or passwords.',
         services:
             'Google Cloud in the United States, and Matrix, our in-house camera compatibility framework. Diagnostics may be visible to cloud models. Studio downloads models and runtimes from Hugging Face, GitHub and PyPI.',
