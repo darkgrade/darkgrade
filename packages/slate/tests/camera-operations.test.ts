@@ -257,7 +257,7 @@ describe('the vocabulary', () => {
     it('puts the other words in each MCP tool description', () => {
         const description = (name: string) => cameraToolDefinitions().find(tool => tool.name === name)?.description
         expect(description('camera_take_photo')).toMatch(/Also called: .*shoot.*release shutter/)
-        expect(description('camera_take_photo')).toMatch(/Protocol: .*CanonRemoteReleaseOn/)
+        expect(description('camera_take_photo')).not.toMatch(/Protocol:/)
         expect(description('camera_set_raw_compression')).toMatch(/NEF compression/)
     })
 })

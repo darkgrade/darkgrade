@@ -81,28 +81,20 @@ function parameterSchema(parameter: OperationParameter): z.ZodType {
 
 /**
  * The other words for a tool's operation or setting, from the vocabulary, so an agent searching
- * "shoot", "release shutter" or "RemoteReleaseOn" finds camera_take_photo rather than writing a new tool.
+ * "shoot" or "release shutter" finds camera_take_photo rather than writing a new tool. Protocol names
+ * are left out: they doubled the size of this line and an agent rarely searches by them.
  */
 function alsoCalled(name: string): string[] {
     const term = findCameraTerm(name)?.term
     if (!term) return []
-    const protocol = Object.values(term.protocol).flat()
-    return [
-        ...(term.aliases.length ? [`Also called: ${term.aliases.join(', ')}.`] : []),
-        ...(protocol.length ? [`Protocol: ${protocol.join(', ')}.`] : []),
-    ]
+    return term.aliases.length ? [`Also called: ${term.aliases.join(', ')}.`] : []
 }
 
 function toolDescription(operation: SurfaceOperation): string {
+    // What is true of every tool is said once, in the server's instructions, not ninety times here.
     return [
         operation.summary + '.',
-        operation.readOnly
-            ? 'Reads only.'
-            : 'Sent once and confirmed by the camera; an unconfirmed command is reported and never resent.',
         ...(operation.immediate ? ['Always allowed: it does not wait behind other camera work.'] : []),
-        ...(/^set(?!Clock|FocusPoint)[A-Z]/.test(operation.name)
-            ? ['Read camera_get_capabilities first: only values in its allowedValues are accepted.']
-            : []),
         ...alsoCalled(operation.name),
     ].join(' ')
 }
@@ -200,7 +192,7 @@ export function createCameraMcpServer(client: CameraClient, options: CameraToolO
         { name: 'darkgrade', version: '0.2.0' },
         {
             instructions:
-                'One tool per public Camera operation, with the library names and results; each description lists the other words for it, so search them before assuming a tool is missing. Read camera_get_capabilities before writing: it lists every setting, its allowed values, and which operations the camera can do now. Commands share the owning runtime session and are never resent: an unconfirmed result is reported, so inspect the camera before retrying. A busy camera is not a reason to switch USB or power. camera_stop_recording and camera_stop_zoom are always allowed.',
+                'One tool per public Camera operation, with the library names and results; each description lists the other words for it, so search them before assuming a tool is missing. Read camera_get_capabilities before writing: it lists every setting, its allowed values, and which operations the camera can do now; a set tool accepts only a value in that setting’s allowedValues. Tools named camera_get_ only read. Commands share the owning runtime session and are never resent: an unconfirmed result is reported, so inspect the camera before retrying. A busy camera is not a reason to switch USB or power. camera_stop_recording and camera_stop_zoom are always allowed.',
             capabilities: { tools: {} },
         }
     )
