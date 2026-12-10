@@ -6,6 +6,7 @@ import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import type { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import { USBTransport } from '@transport/usb/usb-transport'
 import { CanonCamera } from '@vendors/canon/canon-camera'
+import { FujifilmCamera } from '@vendors/fujifilm/fujifilm-camera'
 import { GenericCamera } from '@vendors/generic/generic-camera'
 import { VendorExtensionCamera } from '@vendors/generic/vendor-extension-camera'
 import { NikonCamera } from '@vendors/nikon/nikon-camera'
@@ -48,7 +49,9 @@ export function createCameraDriver(
               ? new NikonCamera(transport, logger)
               : vendorId === VendorIDs.CANON
                 ? new CanonCamera(transport, logger)
-                : vendor?.driver === 'extension'
+                : vendorId === VendorIDs.FUJIFILM
+                  ? new FujifilmCamera(transport, logger)
+                  : vendor?.driver === 'extension'
                   ? new VendorExtensionCamera(transport, logger, vendor.registry(transport.isLittleEndian()), vendor.vendorId)
                   : new GenericCamera(transport, logger)
     if (options.transactionPolicy) driver.configureTransactions(options.transactionPolicy)

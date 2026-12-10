@@ -1,0 +1,108 @@
+---
+title: "Control a Fujifilm camera from your computer"
+seoTitle: "Control a Fujifilm X100VI from a computer over Wi-Fi"
+sidebarTitle: "Fujifilm"
+description: "Control a Fujifilm X100VI from Slate over the camera's own Wi-Fi: what works, what the dials decide, and how the Bluetooth wake and the Wi-Fi session fit together."
+---
+
+Darkgrade controls a Fujifilm X100VI from [Slate](/slate) over the camera's own Wi-Fi, with plain PTP and no Fujifilm SDK. This is experimental and was measured on one body, an X100VI on firmware 1.32. [Studio](/studio), [MCP](/ai) and the [CLI](/cli) do not reach a Fujifilm yet.
+
+## USB gives very little
+
+An X100VI has three USB connection modes, and none of them is remote shooting:
+
+| USB mode | What Slate gets |
+| --- | --- |
+| USB RAW CONV./BACKUP RESTORE | Camera info, the battery as a percentage, and five settings to read and set: white balance, colour temperature, film simulation, photo format and JPEG quality. No photo, no live view, no exposure settings. |
+| USB CARD READER | Camera info and the card's files. The battery is not reported here: the camera gives a level on a scale Slate cannot turn into a percentage. |
+| USB WEBCAM | Nothing: the camera has no PTP interface in this mode. |
+
+Sending an operation the camera does not list stalls its USB pipe until the port is reset, so Slate only sends what the camera advertises.
+
+### Other Fujifilm bodies, tethered over USB
+
+Bodies with a USB tethered-shooting mode (the X-T, X-H, X-S and GFX lines) list their own choices for each setting, which an X100VI does not. For those Slate has code that no Darkgrade camera has run: it is built from libgphoto2 and the capability list an X-T4 gave it.
+
+- **Settings**, from the camera's own lists: ISO, exposure compensation, metering, white balance, colour temperature, film simulation, photo format, JPEG quality, RAW compression, live-view quality, focus mode and self-timer. The aperture's choices are the lens's own list. The camera lists no shutter speeds, so Slate writes one from libgphoto2's table and the camera decides. The exposure mode is reported and follows the dials.
+- **Take a photo** and **autofocus**, with the sequences libgphoto2 sends. Slate takes control from the camera's own dials for the first of these and gives it back when you disconnect. A photo waits for the camera's focus verdict, and none is taken when focus fails. With RAW + JPEG, Slate returns the JPEG.
+- **Live view**, read one frame at a time from the camera as libgphoto2 does. It pauses for a photo or autofocus.
+- No video or focus point over USB.
+
+## Remote shooting is over Wi-Fi
+
+The camera starts its own Wi-Fi network when a paired device asks it to over Bluetooth, and one session then both shoots and reads the card. Three steps:
+
+1. **Bluetooth.** Pair once on the camera (**Bluetooth/SMARTPHONE SETTING → PAIRING**) and confirm the code. Slate has no Bluetooth stack: your program holds the link and passes it to `requestFujifilmWifi()`, which asks the camera to start its Wi-Fi and returns the network name and password.
+2. **Join the camera's network.** The camera is `192.168.0.1` on it.
+3. **Connect.** `connectFujifilmWifiCamera()` returns a `Camera`, the same one every other brand gives you.
+
+The camera refuses to start its Wi-Fi while a USB cable is attached, a menu is open or it is in playback.
+
+## What a Fujifilm can do
+
+Measured through Slate on an X100VI:
+
+| Works | Notes |
+| --- | --- |
+| [Shutter speed](/functionality/exposure), [aperture](/functionality/exposure), [ISO](/functionality/exposure) and [exposure compensation](/functionality/exposure) | Shutter speed and aperture move one step at a time, so a far value takes a moment. |
+| [Autofocus](/functionality/focus) and [focus on a point](/functionality/focus) | The point snaps to a 13 by 9 grid. |
+| [Live view](/functionality/live-view) | 640 by 480 frames. |
+| [Take a photo](/functionality/photos) | Saved to the card and returned with its name and size, or downloaded when the destination is the computer. Naming the file takes about five seconds a shot, and a 12 MB download about eight more. |
+| [White balance](/functionality/color) and [look](/functionality/color) | Look is the film simulation, all 20. |
+| [Record video](/functionality/video) | Slate switches the camera to movie mode itself, whatever the drive dial shows, and back to stills for a photo. Starting takes about a second. Movie mode has its own ISO, which Slate reads and sets while the camera is in it. |
+| [List, preview and download card files](/functionality/media) | Slate switches the camera to image viewing for these and back for the next shot or live view frame, about a second each way. About 1 MB a second. |
+| Flash and self-timer | Off or on; off, 2 s or 10 s. |
+| [Battery](/functionality/power) and card status | The battery is a level, not a percentage. Card status is shots and movie seconds remaining. |
+| Read only: photo format, JPEG quality, photo size, aspect ratio, exposure mode, focus mode, shutter type | Reported, not settable. Shutter type is the shutter in use, Mechanical or Electronic, as FUJIFILM's app shows it. An X100VI says it accepts a write to photo format, exposure mode or focus mode, then puts its own value back within a second; the last two are its dials and switch. |
+| [Events](/functionality/connection#events) | `mediaAdded` fires once a photo is saved, about three seconds after the release. `settingsChanged` fires within about a second of a setting changing, whoever changed it: the camera sends no such event over Wi-Fi, so Slate reads its state once a second while you listen. |
+| [Overheating](/functionality/power) | Only the camera's shutdown warning: `hot` at it, `normal` otherwise. Not yet seen on a real camera. |
+
+### Good to know
+
+- **The dials decide the exposure mode.** A dial on A leaves that value to the camera, and Slate reports it read-only. With the shutter dial, aperture ring and ISO dial on real values the camera is in Manual and all three can be set.
+- **A remote value does not outlive the session.** The dials' positions come back when you reconnect.
+- A shutter speed or aperture between two of the camera's steps is refused, and the setting is put back.
+- Focus mode is the switch on the body; it is reported and cannot be set.
+- The clock is set over Bluetooth, not PTP. A camera takes the time only when it has just asked for it, which it does once, on the first Bluetooth connection after it is switched on or wakes. `setFujifilmClock()` waits for that request and throws `FujifilmClockNotRequestedError` when none comes; `requestFujifilmWifi({ setClock: true })` answers it during the wake. Slate has seen an X100VI (firmware 1.32) drop every time it was sent without being asked, and apply it when Slate's clock bytes were written right after its request: the next photo was stamped the 60 seconds ahead that was written.
+- The camera keeps one live view connection for the session. Live view pauses while it reads the card.
+- Slate runs one operation at a time on a Fujifilm, because each may switch the camera between shooting and image viewing. A live view poll waits while a photo is named or a file downloads.
+- A photo comes back without a name when the camera does not confirm the save in time; it is still on the card.
+- Recording state is `unknown` when Slate cannot tell: after a start or stop the camera did not answer, or in a movie mode Slate did not set.
+- Disconnecting while a clip records stops the clip first, because a later session cannot stop it.
+- `recover()` checks that the session still answers and keeps it open. Closing a session ends the camera's Wi-Fi, so a camera that no longer answers has to be woken over Bluetooth again.
+
+## Fujifilm's words
+
+| Fujifilm says | In Darkgrade |
+| --- | --- |
+| Film simulation | [Look](/functionality/color#look) |
+| Exposure compensation dial | [Exposure compensation](/functionality/exposure) |
+| AF-S, AF-C, MF | [Focus modes](/functionality/focus#focus-mode) |
+
+## First steps with a Fujifilm
+
+```typescript Slate
+import { connectFujifilmWifiCamera, requestFujifilmWifi } from '@darkgrade/slate/protocol'
+
+// `channel` is your Bluetooth link to the paired camera.
+const network = await requestFujifilmWifi(channel)
+// Join network.ssid with network.password, then:
+const camera = await connectFujifilmWifiCamera({ localAddress: '192.168.0.132' })
+try {
+    await camera.setIso('ISO 800')
+    await camera.takePhoto()
+} finally {
+    await camera.disconnect()
+}
+```
+
+## Fujifilm PTP reference
+
+Over Wi-Fi the camera speaks PTP containers on TCP port 55740, with its events on 55741 and live view on 55742. Fujifilm's USB vendor ID is `04cb`.
+
+<CardGroup cols={2}>
+  <Card title="Fujifilm properties" icon="sliders-horizontal" href="/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions">Fujifilm's device properties.</Card>
+  <Card title="Fujifilm operations" icon="terminal" href="/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions">From the dial steps to the focus point.</Card>
+</CardGroup>
+
+Other brands: [Sony](/cameras/sony), [Canon](/cameras/canon) and [Nikon](/cameras/nikon).

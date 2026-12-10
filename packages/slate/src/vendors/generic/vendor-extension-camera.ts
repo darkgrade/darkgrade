@@ -5,7 +5,7 @@ import { GenericCamera } from '@vendors/generic/generic-camera'
 
 /**
  * A camera from a vendor whose darkgrade support is limited to cited vendor operation definitions
- * (Fujifilm, Panasonic, OM System/Olympus, Leica, Sigma). It behaves exactly like GenericCamera; the
+ * (Panasonic, OM System/Olympus, Leica, Sigma). It behaves exactly like GenericCamera; the
  * vendor registry only makes the vendor operations available to `send()` and to logging.
  */
 export class VendorExtensionCamera extends GenericCamera {

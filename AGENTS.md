@@ -334,6 +334,89 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
 - A nudge that reaches the end stop (MfDriveStepEnd 0xA00C) is complete with `{ atLimit: true }`.
   FNumber 0 means no aperture. 0xD061 value 5 is AF-A.
 
+**Fujifilm**
+- Shooting control is Wi-Fi remote shooting only (`transport/fujifilm-wifi`, session id 1): no USB mode
+  of an X100VI takes a release, an exposure setting or live view, and USB bodies report those
+  operations unsupported. The caller holds the Bluetooth link and joins the camera's network;
+  `requestFujifilmWifi` only asks the body to start it.
+- Open with CameraState 6, ClientState 22, the RemoteVersion echo, then InitiateOpenCapture; never
+  write 0xDF24: the body goes silent for the rest of the session.
+- One session shoots or views, never both at once. Shooting answers no storage or object operation;
+  viewing (ClientState 20) answers no shooting one. The driver moves between them inside the session,
+  as XApp does: TerminateOpenCapture, CameraState 6, then the viewing open; back with the shooting
+  open. A card operation enters viewing and a shooting one leaves it; settings, battery and card
+  counts answer from what shooting last read. Never switch while recording or while a photo saves.
+- Viewing opens with FujiKit's whole sequence (0xDF28 echoed, 0xD226 and 0xD227 = 0, then 0x9054,
+  0x9055, 0x9050, 0xD22B and 0x9053): cut short, the body answers no listing. Handles are the 0xD621
+  list (a count, then the handles, newest first), read before 0xD226 = 2 and 0xD227 = 1; storage is
+  0x10000001, and GetStorageIDs, GetObjectHandles and GetStorageInfo are never sent. Download in
+  256 KB GetPartialObject chunks: the body's access point stalls to about 70 KB a second at times,
+  and a 1 MB chunk then outlasts the transaction timeout (measured twice).
+- Movie mode is written to 0xD246 (UINT8, 1 movie, 0 stills) by the driver whatever the drive dial
+  shows: remote shooting opens in stills. Never read the mode back from 0xD246: it echoes the last
+  write until the next 0xD212 state read and is 0 from then on, in either mode. Read it from the
+  state list, where 0x500E is 0 only in movie mode. In movie mode 0x9020 with two zero
+  parameters starts a clip (with none it answers OK and records nothing) and 0x9021 stops it, live
+  view keeps streaming and no preview follows. In stills 0x9020 takes a photo and never answers, so
+  takePhoto writes stills first. 0xD018, 0xD229 and the focus point (0xD17C, absent) read as other
+  values while in movie mode. Movie mode has its own sensitivity, 0xD02B: 0xFFFFFFFF is Auto, both
+  ISO codes read it there, 0x902B lists its 23 values only in movie mode (and no 0xD02A), and a
+  write of 0xD02B is taken there (run on the X100VI, 2026-12-10). The choice lists are read again
+  after every mode change. 0xFFFFFFFF is never kept as the stills Auto.
+- In remote shooting GetDeviceInfo answers OK with no dataset. State is the 0xD212 list and
+  descriptors come from 0x902B. takePhoto names its file by entering viewing and describing the first
+  handle of 0xD621.
+- The clock is set over Bluetooth only (`setFujifilmClock`, XApp's 12-byte UTC write); no PTP
+  operation sets it. A body applies the time only right after it asked: a 01 00 notification on
+  date-sync state f9150137, once, on the first connection after power-on or wake (GeoShutter
+  docs/fujifilm-protocol.md 8.6-8.7, X100VI fw 1.32). Any other write is accepted and dropped
+  (measured here: both characteristics, +2 min and +1 h, on a held link). So wait for the request,
+  write only then, and throw FujifilmClockNotRequestedError otherwise; never send the 7-byte form
+  to a body with the UTC characteristic. The applied case is measured: fujifilmClockBytes for now + 60 s,
+  written after the request on a wake, stamped the next photo 55 s ahead of the host (X100VI fw 1.32).
+  A download chunk that times out over Wi-Fi is asked for again, up to three times in all; the body's
+  access point stalls for ten seconds and more.
+- Shutter, aperture and compensation move one step per 0x902C/0x902D/0x902E (1 up, 0 down) and show
+  in 0xD212 about half a second later; a direct write to them reads back and is then discarded. A
+  target between two steps is refused and the setting put back. Exposure mode follows the dials and
+  is read-only; the shutter is writable only in Manual and Shutter priority.
+- JPEG quality is the quality half of the image quality code (0xD018), under its own name
+  (`FujiJpegQuality`) as Nikon's is: Fine, Normal or Super Fine, absent for RAW alone. Its choices are
+  the values that keep the RAW file as it is, so a write changes the quality and nothing else.
+  Read-only over Wi-Fi like photo format; written over USB.
+- Shutter type over Wi-Fi is the shutter in use (0xD243), read on its own because the state list
+  does not carry it: 0 Mechanical, 1 Electronic, as XApp's icon list has it
+  (property_icon_current_shutter_type). Read-only, stills only; an X100VI read 0 and it has not
+  been seen to change. The settings file (object handle 0) is not readable in a Wi-Fi session
+  (0x2009 in remote shooting and in image viewing).
+- `settingsChanged` over Wi-Fi: one poll loop however listeners come and go, a read rechecks the
+  session once it has its turn, the listeners go when the session closes, and a stepped write of
+  Slate's own is told once, after the last step.
+- Photo format (0xD018), exposure mode (0x500E) and focus mode (0x500A) stay read-only over Wi-Fi
+  although GetDevicePropDesc calls them Get/Set: an X100VI (firmware 1.32, 2026-12-10) answers the
+  write OK, reads the written value back for about 300 ms, then restores its own, and the 0xD212
+  state list never moves.
+- After a release, wait for PreviewAvailable (0xC001), read 0x9022, then wait for CaptureComplete
+  (0x400D) before another release or TerminateOpenCapture: the body ignores both while it saves.
+- 0x9026 moves the focus point (13 by 9) and focuses there; 0x9027 releases the hold. 0xD019 = 0
+  stops the live view stream.
+- While the session views the card the body never answers the descriptor read (0x902B) and its state
+  list holds only the session's purpose: settings are answered from the last shooting read. Live view
+  returns the newest whole frame and never waits on one still arriving; the stream stops mid-frame.
+- Every Wi-Fi operation takes the driver's one turn (`exclusive`): live view, the card and the
+  recorder are polled off the camera queue, and each may move the session between shooting and
+  viewing. A switch that fails part-way leaves the session in neither: every later call is refused
+  until a reconnect, never sent.
+- A command the body does not answer in time keeps the session: the transport reads a container
+  whole or not at all, so the stream stays in step. An unanswered start or stop is an unknown outcome
+  with Stop still sendable. Recording reads `idle` only in stills, or in a movie mode this session
+  wrote; otherwise `unknown`.
+- `takePhoto` names a file only after CaptureComplete, and only when the card lists more files than
+  before the release (when this session has listed it). Otherwise the photo is taken and unnamed:
+  an unknown outcome, never the previous file.
+- After a pause the live view stream may resume inside a frame: drop what is buffered and find the
+  next header (length, zero word, JPEG start) before reading frames.
+
 ### Recorded exceptions
 
 - Canon's AE mode, metering and compensation are plain UINT16 codecs, so their canonical tables live in
@@ -346,6 +429,80 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
   refused, never rounded; other ranged controls stay read-only.
 - Canon's 0x0000, 0xffff and 0x00b0 apertures read as `Auto`, which is never offered or written.
   Aperture input takes exact spellings only (`F4.0` is `f/4`; `f/2.83` is refused).
+- An X100VI that is switched off or asleep still advertises over Bluetooth; a connection then fails at
+  encryption or the launch answers busy. Advertising is no sign the body is on. A busy launch reads the
+  body's reason (`busyReason`, XApp's table) into the error; that characteristic is not yet read from a camera.
+- Over USB in RAW CONV./BACKUP RESTORE mode an X100VI advertises its look settings and answers
+  GetDevicePropValue and SetDevicePropValue for them, but refuses every GetDevicePropDesc (0x200A).
+  Wi-Fi remote shooting numbers the vendor white balances differently from USB: 0x800A Underwater,
+  0x800B Kelvin, 0x800C Custom 1, 0x800D Auto White Priority, 0x800E Auto Ambience Priority
+  (X100VI, each written, a photo taken, MakerNote 0x1002 read). Never share one name table.
+  White balance (0x5005), Kelvin (0xD017), film simulation (0xD001) and image quality (0xD018) are read
+  by value; their choices are the sets that body took on 2026-12-10 (`fujifilmUsbLookChoices`), offered
+  for the model X100VI alone, and any other model's are read-only. Kelvin takes 2500 to 10000 in tens
+  only while white balance is 0x8007, and reads 0 otherwise. A refused value answers 0x201C.
+  The battery percentage is the first number of the text in 0xD36B (`50,0,0`).
+- In USB CARD READER mode an X100VI's standard BatteryLevel is on a scale of 0 to 10 and read 10 minutes
+  after its battery text (0xD36B, RAW conversion mode) said 50%. A level on any scale but 0 to 100 is
+  never reported as a percentage.
+- 0xD241 carries the photo size and aspect ratio in one code (10 is L 3:2, read after a factory reset; 0 in
+  movie mode); both are reported read-only, and a code with no cited name is not reported. getOverheating
+  is the fault word 0xD21B: 14 is the shutdown warning (XApp's table, never seen on an X100VI), 0 is none.
+- Over Wi-Fi `mediaAdded` is the body's CaptureComplete (the photo saved), not 0xC004, which arrives at the
+  release before the file exists. There is no property-changed event: `settingsChanged` comes from the state list (0xD212), read once a
+  second only while someone listens and compared on every read, for the entries behind Slate's settings
+  only (an X100VI moves another entry after each photo). The poll takes its turn with every operation
+  and reads nothing while the session reads the card.
+- A connect starts every per-session fact clean: the stopped-mid-switch flag, the viewing list, a
+  recording in doubt, the card counts, and the transport's ended-event-channel flag. Reusing one
+  camera object across a disconnect is tested; Over Wi-Fi `recover()`
+  never closes the session: CloseSession ends the body's Wi-Fi (OK, then SessionNotOpen to every
+  command and the socket gone, 2026-12-10), and only a Bluetooth wake brings it back. A session that
+  answers a state read is kept open and reported recovered; one that does not is dropped and reported
+  as needing the wake. `connect()` on an open session is a no-op that reopens an ended event channel.
+  Ending a session waits, bounded, for the operation in flight. A release holds what follows until
+  the body reports the photo saved, however the photo call ended. The live view socket is the only
+  one a session gets: a frame that does not parse is resynchronised from the next header, never
+  closed. The command socket's size ceiling is the transport's own, so an answer that comes after
+  its timeout is dropped by transaction id and does not end the session.
+- Ending a session with a clip running stops the clip first: Stop names the start's transaction id,
+  which a later session does not have. Not run on hardware; what the body does when its Wi-Fi drops
+  mid-clip is unmeasured.
+- A body that is switched off drops its sockets: the transport then reports not connected, live view
+  fails at once instead of returning a buffered frame, and the next connect opens a new session
+  without a disconnect first (simulated body).
+- Tethered USB bodies (never run on hardware; built from libgphoto2 `library.c camera_fuji_capture`,
+  `config.c` and `cameras/fuji-xt4.txt`, copy in `~/src/fujifilm-references`): a body that answers a
+  descriptor for a look setting, focus mode (0x500A), self-timer delay (0x5012, milliseconds) or RAW
+  compression (0xD022) is offered its own listed values under Fujifilm names, on any model; the
+  live view picture size (0xD174, libgphoto2's XGA/VGA/QVGA) is liveViewQuality under the names
+  Slate gives the same sizes on a Nikon (High, Medium, Low), never run on a camera; the
+  X100VI's measured sets apply only where no descriptor answers. The exposure program is named and
+  never offered. A body advertising 0xD208 and InitiateCapture takes a photo as libgphoto2 does:
+  action 0x0200 + InitiateCapture, poll 0xD209 (1 busy, 2 focused, 3 failed), action 0x0304 +
+  InitiateCapture, then the new object handle; 0x0004 lets the half-press go whenever no release
+  followed it (failed focus, busy at the deadline, a status read or release that failed). Priority
+  0xD207 = 2 is taken before the first photo, focus, live view frame or setting write and kept, as
+  libgphoto2 keeps it from connect; it returns to 1 on disconnect and after a failed focus.
+  libgphoto2's 0xD38C = 1 is not written: the X-T4 names that code a lens zoom position. Autofocus is
+  libgphoto2's focus drive: 0x9300 then 0x0005, 0xA000 then 0x0006 in manual focus (0x500A = 1),
+  0x9100 then 0x0001 with no verdict on an X-Pro2. Live view (`camera_capture_preview`): InitiateOpenCapture
+  once, then GetObjectInfo, GetObject and DeleteObject on handle 0x80000001 per frame; a release or
+  autofocus ends the open capture first (TerminateOpenCapture names its transaction, read with
+  `transactionOf`), and so does disconnect. Tethered operations, setting reads and writes included, run one at a time, as Wi-Fi's do. A USB
+  connect resets the open capture, the taken priority and the cached device info.
+  Exposure over tether: ISO 0x500F is read as 32 bits, -1/-2/-3 are Auto settings and one Auto is
+  offered (the one in use, else the first); the exposure time 0x500D is microseconds on the doubling
+  scale, named and written from libgphoto2's `fuji_new_shutterspeed` table (an X-T4 lists none, so
+  `stepsShutterSpeed()` is true there and a time outside the table is never sent); the aperture's
+  choices are the lens's list 0xD38D where 0x5007 lists none.
+  The release follows on any focus verdict but failed (3), as libgphoto2 does; the 10 s focus
+  deadline is Slate's (libgphoto2 has none). The wait for the file is 35 s plus twice the exposure,
+  read from the table (values above 64000000 are codes for minutes); bulb and a code the table lacks
+  get about two hours, as in libgphoto2. A new handle whose GetObjectInfo fails is asked again on the
+  next pass. Of a RAW + JPEG pair the JPEG is
+  returned, as on a Nikon: a file that is not a JPEG waits 1 s for its pair.
+  Tests: `tests/fujifilm-usb-tether.test.ts`.
 
 ## Protocol traces and recordings
 

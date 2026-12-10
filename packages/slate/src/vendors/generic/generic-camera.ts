@@ -619,6 +619,11 @@ export class GenericCamera {
         return response
     }
 
+    /** The transaction a response answered: what TerminateOpenCapture names an open capture by. */
+    protected transactionOf(response: object): number | undefined {
+        return this.responseTransactions.get(response)
+    }
+
     private async explain(operation: number, response: { code: number }) {
         const transactionId = this.responseTransactions.get(response)
         if (this.explaining || transactionId === undefined) return
@@ -1177,6 +1182,11 @@ export class GenericCamera {
      */
     async observeControlStates(requested?: CameraControlId, deviceInfo?: DeviceInfo): Promise<ControlObservation> {
         return observeStandardControls(this, requested, deviceInfo)
+    }
+
+    /** True when this driver's shutter-speed write steps to a value the body lists no stops for. */
+    stepsShutterSpeed(): boolean {
+        return false
     }
 
     /** controls(), write: send one admitted control write once; the caller confirms it by readback. */

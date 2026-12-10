@@ -2,17 +2,17 @@
 title: "PTP code lookup"
 seoTitle: "PTP code lookup: find any PTP code by its hex number"
 sidebarTitle: "Code lookup"
-description: "Look up a PTP code by its number: all 532 operation, response, event, property, format and datatype codes Slate defines, with every maker's meaning."
+description: "Look up a PTP code by its number: all 561 operation, response, event, property, format and datatype codes Slate defines, with every maker's meaning."
 eyebrow: "For developers"
 ---
 
-Every code Slate defines, in numeric order: 582 definitions of 532 numbers. Search this page for the number you have (your browser's find works on the whole list), then follow the name to its entry for parameters, values and the [`Camera`](/slate/getting_started/camera) method that uses it.
+Every code Slate defines, in numeric order: 624 definitions of 561 numbers. Search this page for the number you have (your browser's find works on the whole list), then follow the name to its entry for parameters, values and the [`Camera`](/slate/getting_started/camera) method that uses it.
 
 Codes are written as Slate writes them: lower-case hexadecimal without leading zeros, so `0x201E` is listed as `0x201e`.
 
-Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEvent`? Where [libgphoto2's ptp.h](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h) names the same code of the same maker, its constant is on the row under Slate's name (412 of the 582 rows), and the entry links to the line that defines it.
+Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEvent`? Where [libgphoto2's ptp.h](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h) names the same code of the same maker, its constant is on the row under Slate's name (433 of the 624 rows), and the entry links to the line that defines it.
 
-33 numbers have more than one meaning. A standard code means the same on every camera, though a maker may give it its own values. A vendor code belongs to the maker: `0x902b` is Fujifilm's [FujiGetDeviceInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetdeviceinfo-0x902b) and Sigma's [SigmaGetCamViewFrame](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcamviewframe-0x902b). Which one applies depends on the camera you are talking to: over USB its [vendor ID](/slate/ptp-reference/vendor-ids) says so. Rows for one number sit together.
+40 numbers have more than one meaning. A standard code means the same on every camera, though a maker may give it its own values. A vendor code belongs to the maker: `0x902b` is Fujifilm's [FujiGetDeviceInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetdeviceinfo-0x902b) and Sigma's [SigmaGetCamViewFrame](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcamviewframe-0x902b). Which one applies depends on the camera you are talking to: over USB its [vendor ID](/slate/ptp-reference/vendor-ids) says so. Rows for one number sit together.
 
 **Jump to** [0x0 to 0xfff](#0x0-to-0xfff-standard-datatypes) · [0x1000 to 0x1fff](#0x1000-to-0x1fff-standard-operations) · [0x2000 to 0x2fff](#0x2000-to-0x2fff-standard-responses) · [0x3000 to 0x3fff](#0x3000-to-0x3fff-standard-formats) · [0x4000 to 0x4fff](#0x4000-to-0x4fff-standard-and-vendor-events-and-datatypes) · [0x5000 to 0x5fff](#0x5000-to-0x5fff-standard-and-vendor-properties) · [0x9000 to 0x9fff](#0x9000-to-0x9fff-standard-and-vendor-operations) · [0xa000 to 0xafff](#0xa000-to-0xafff-vendor-responses) · [0xb000 to 0xbfff](#0xb000-to-0xbfff-vendor-formats) · [0xc000 to 0xcfff](#0xc000-to-0xcfff-vendor-events) · [0xd000 to 0xdfff](#0xd000-to-0xdfff-vendor-properties) · [0xe000 to 0xefff](#0xe000-to-0xefff-vendor-properties) · [0xf000 to 0xffff](#0xf000-to-0xffff-standard-datatypes) · [Above 0xffff](#above-0xffff-vendor-properties)
 
@@ -196,6 +196,7 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0x5005` | Standard property [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005)<br />`PTP_DPC_WhiteBalance` |
 | `0x5005` | Sony property [WhiteBalance](/slate/ptp-reference/vendors/sony/sony-property-definitions#whitebalance-0x5005) |
 | `0x5005` | Nikon property [WhiteBalance](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#whitebalance-0x5005) |
+| `0x5005` | Fujifilm property [FujiRemoteWhiteBalance](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremotewhitebalance-0x5005) |
 | `0x5006` | Standard property [RGBGain](/slate/ptp-reference/property-definitions#rgbgain-0x5006)<br />`PTP_DPC_RGBGain` |
 | `0x5007` | Standard property [FNumber](/slate/ptp-reference/property-definitions#fnumber-0x5007)<br />`PTP_DPC_FNumber` |
 | `0x5007` | Sony property [Aperture](/slate/ptp-reference/vendors/sony/sony-property-definitions#aperture-0x5007) |
@@ -204,19 +205,25 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0x500a` | Standard property [FocusMode](/slate/ptp-reference/property-definitions#focusmode-0x500a)<br />`PTP_DPC_FocusMode` |
 | `0x500a` | Sony property [FocusMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusmode-0x500a) |
 | `0x500a` | Nikon property [FocusMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmode-0x500a) |
+| `0x500a` | Fujifilm property [FujiRemoteFocusMode](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremotefocusmode-0x500a) |
 | `0x500b` | Standard property [ExposureMeteringMode](/slate/ptp-reference/property-definitions#exposuremeteringmode-0x500b)<br />`PTP_DPC_ExposureMeteringMode` |
 | `0x500b` | Sony property [ExposureMeteringMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposuremeteringmode-0x500b) |
 | `0x500c` | Standard property [FlashMode](/slate/ptp-reference/property-definitions#flashmode-0x500c)<br />`PTP_DPC_FlashMode` |
 | `0x500c` | Sony property [FlashMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#flashmode-0x500c) |
 | `0x500c` | Nikon property [FlashMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#flashmode-0x500c) |
+| `0x500c` | Fujifilm property [FujiRemoteFlashMode](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremoteflashmode-0x500c) |
 | `0x500d` | Standard property [ExposureTime](/slate/ptp-reference/property-definitions#exposuretime-0x500d)<br />`PTP_DPC_ExposureTime` |
+| `0x500d` | Fujifilm property [FujiExposureMicroseconds](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiexposuremicroseconds-0x500d) |
 | `0x500e` | Standard property [ExposureProgramMode](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e)<br />`PTP_DPC_ExposureProgramMode` |
 | `0x500f` | Standard property [ExposureIndex](/slate/ptp-reference/property-definitions#exposureindex-0x500f)<br />`PTP_DPC_ExposureIndex` |
+| `0x500f` | Fujifilm property [FujiTetherISO](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujitetheriso-0x500f) |
 | `0x5010` | Standard property [ExposureBiasCompensation](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010)<br />`PTP_DPC_ExposureBiasCompensation` |
 | `0x5010` | Sony property [ExposureBiasCompensation](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurebiascompensation-0x5010) |
 | `0x5010` | Sony property [ExposureCompensation](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurecompensation-0x5010) |
 | `0x5011` | Standard property [DateTime](/slate/ptp-reference/property-definitions#datetime-0x5011)<br />`PTP_DPC_DateTime` |
 | `0x5012` | Standard property [CaptureDelay](/slate/ptp-reference/property-definitions#capturedelay-0x5012)<br />`PTP_DPC_CaptureDelay` |
+| `0x5012` | Fujifilm property [FujiRemoteSelfTimer](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremoteselftimer-0x5012) |
+| `0x5012` | Fujifilm property [FujiSelfTimerDelay](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiselftimerdelay-0x5012) |
 | `0x5013` | Standard property [StillCaptureMode](/slate/ptp-reference/property-definitions#stillcapturemode-0x5013)<br />`PTP_DPC_StillCaptureMode` |
 | `0x5013` | Sony property [StillCaptureMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillcapturemode-0x5013) |
 | `0x5013` | Nikon property [StillCaptureMode](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#stillcapturemode-0x5013) |
@@ -257,8 +264,20 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0x9015` | Sigma operation [SigmaGetCaptureStatus](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcapturestatus-0x9015)<br />`PTP_OC_SIGMA_FP_GetCaptureStatus` |
 | `0x9016` | Sigma operation [SigmaSetDataGroup1](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmasetdatagroup1-0x9016)<br />`PTP_OC_SIGMA_FP_SetDataGroup1` |
 | `0x901b` | Sigma operation [SigmaSnap](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmasnap-0x901b)<br />`PTP_OC_SIGMA_FP_Snap` |
+| `0x9020` | Fujifilm operation [FujiStartRecording](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujistartrecording-0x9020)<br />`PTP_OC_FUJI_InitiateMovieCapture` |
+| `0x9021` | Fujifilm operation [FujiStopRecording](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujistoprecording-0x9021)<br />`PTP_OC_FUJI_TerminateMovieCapture` |
+| `0x9022` | Fujifilm operation [FujiGetLastImage](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetlastimage-0x9022)<br />`PTP_OC_FUJI_GetCapturePreview` |
+| `0x9026` | Fujifilm operation [FujiFocusAtPoint](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujifocusatpoint-0x9026)<br />`PTP_OC_FUJI_SetFocusPoint` |
+| `0x9027` | Fujifilm operation [FujiUnlockFocus](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujiunlockfocus-0x9027)<br />`PTP_OC_FUJI_ResetFocusPoint` |
 | `0x902b` | Fujifilm operation [FujiGetDeviceInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetdeviceinfo-0x902b)<br />`PTP_OC_FUJI_GetDeviceInfo` |
 | `0x902b` | Sigma operation [SigmaGetCamViewFrame](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcamviewframe-0x902b)<br />`PTP_OC_SIGMA_FP_GetCamViewFrame` |
+| `0x902c` | Fujifilm operation [FujiStepShutterSpeed](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujistepshutterspeed-0x902c)<br />`PTP_OC_FUJI_SetShutterSpeed` |
+| `0x902d` | Fujifilm operation [FujiStepFNumber](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujistepfnumber-0x902d)<br />`PTP_OC_FUJI_SetAperture` |
+| `0x902e` | Fujifilm operation [FujiStepExposureBias](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujistepexposurebias-0x902e)<br />`PTP_OC_FUJI_SetExposureCompensation` |
+| `0x9050` | Fujifilm operation [FujiGetImportFolders](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetimportfolders-0x9050) |
+| `0x9053` | Fujifilm operation [FujiGetImportDates](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetimportdates-0x9053) |
+| `0x9054` | Fujifilm operation [FujiGetViewObjectInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetviewobjectinfo-0x9054) |
+| `0x9055` | Fujifilm operation [FujiGetViewThumb](/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions#fujigetviewthumb-0x9055) |
 | `0x90c0` | Nikon operation [InitiateCaptureRecInSdram](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#initiatecapturerecinsdram-0x90c0)<br />`PTP_OC_NIKON_InitiateCaptureRecInSdram` |
 | `0x90c1` | Nikon operation [AfDrive](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#afdrive-0x90c1)<br />`PTP_OC_NIKON_AfDrive` |
 | `0x90c2` | Nikon operation [ChangeCameraMode](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions#changecameramode-0x90c2)<br />`PTP_OC_NIKON_ChangeCameraMode` |
@@ -461,10 +480,14 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0xd016` | Nikon property [NikonRawCompression](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonrawcompression-0xd016)<br />`PTP_DPC_NIKON_RawCompression` |
 | `0xd017` | Fujifilm property [FujiColorTemperature](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolortemperature-0xd017)<br />`PTP_DPC_FUJI_ColorTemperature` |
 | `0xd018` | Fujifilm property [FujiImageQuality](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiimagequality-0xd018)<br />`PTP_DPC_FUJI_Quality` |
+| `0xd018` | Fujifilm property [FujiJpegQuality](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujijpegquality-0xd018)<br />`PTP_DPC_FUJI_Quality` |
 | `0xd01c` | Sony property [GainControlSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#gaincontrolsetting-0xd01c) |
 | `0xd01c` | Fujifilm property [FujiNoiseReduction](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujinoisereduction-0xd01c)<br />`PTP_DPC_FUJI_NoiseReduction` |
 | `0xd01e` | Nikon property [NikonWhiteBalanceKelvin](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonwhitebalancekelvin-0xd01e)<br />`PTP_DPC_NIKON_WhiteBalanceColorTemperature` |
+| `0xd022` | Fujifilm property [FujiRawCompression](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujirawcompression-0xd022)<br />`PTP_DPC_FUJI_RawCompression` |
 | `0xd023` | Fujifilm property [FujiGrainEffect](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujigraineffect-0xd023)<br />`PTP_DPC_FUJI_GrainEffect` |
+| `0xd02a` | Fujifilm property [FujiRemoteISO](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremoteiso-0xd02a)<br />`PTP_DPC_FUJI_ExposureIndex` |
+| `0xd02b` | Fujifilm property [FujiRemoteMovieISO](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremotemovieiso-0xd02b)<br />`PTP_DPC_FUJI_MovieISO` |
 | `0xd02e` | Fujifilm property [FujiDynamicRangePriority](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujidynamicrangepriority-0xd02e)<br />`PTP_DPC_FUJI_WideDynamicRange` |
 | `0xd030` | Nikon property [NikonCaptureAreaCrop](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikoncaptureareacrop-0xd030) |
 | `0xd030` | Fujifilm property [FujiColorChromeFxBlue](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicolorchromefxblue-0xd030)<br />`PTP_DPC_FUJI_ColorChromeFXBlue` |
@@ -527,6 +550,7 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0xd157` | Sony property [SubjectRecognitionInAF](/slate/ptp-reference/vendors/sony/sony-property-definitions#subjectrecognitioninaf-0xd157) |
 | `0xd158` | Sony property [RecognitionTarget](/slate/ptp-reference/vendors/sony/sony-property-definitions#recognitiontarget-0xd158) |
 | `0xd159` | Sony property [RightLeftEyeSelect](/slate/ptp-reference/vendors/sony/sony-property-definitions#rightlefteyeselect-0xd159) |
+| `0xd174` | Fujifilm property [FujiLiveViewImageSize](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiliveviewimagesize-0xd174)<br />`PTP_DPC_FUJI_LiveViewImageSize` |
 | `0xd175` | Canon property [CanonNetworkCommunicationMode](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonnetworkcommunicationmode-0xd175)<br />`PTP_DPC_CANON_EOS_NetworkCommunicationMode` |
 | `0xd179` | Canon property [CanonMovieServoAutofocus](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmovieservoautofocus-0xd179)<br />`PTP_DPC_CANON_EOS_MovieServoAF` |
 | `0xd17c` | Canon property [CanonUtcTime](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonutctime-0xd17c)<br />`PTP_DPC_CANON_EOS_UTCTime` |
@@ -589,6 +613,9 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0xd200` | Nikon property [NikonPictureControl](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonpicturecontrol-0xd200)<br />`PTP_DPC_NIKON_ActivePicCtrlItem` |
 | `0xd203` | Sony property [SonyImageSize](/slate/ptp-reference/vendors/sony/sony-property-definitions#sonyimagesize-0xd203)<br />`PTP_DPC_SONY_ImageSize` |
 | `0xd207` | Sony property [OsdImageMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#osdimagemode-0xd207) |
+| `0xd207` | Fujifilm property [FujiPriorityMode](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiprioritymode-0xd207)<br />`PTP_DPC_FUJI_PriorityMode` |
+| `0xd208` | Fujifilm property [FujiCaptureControl](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicapturecontrol-0xd208) |
+| `0xd209` | Fujifilm property [FujiAfStatus](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiafstatus-0xd209)<br />`PTP_DPC_FUJI_AFStatus` |
 | `0xd20d` | Sony property [ShutterSpeed](/slate/ptp-reference/vendors/sony/sony-property-definitions#shutterspeed-0xd20d)<br />`PTP_DPC_SONY_ShutterSpeed` |
 | `0xd20d` | Nikon property [NikonShutterType](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonshuttertype-0xd20d)<br />`PTP_DPC_NIKON_ElectronicFrontCurtainShutter` |
 | `0xd20f` | Sony property [ColorTemperature](/slate/ptp-reference/vendors/sony/sony-property-definitions#colortemperature-0xd20f)<br />`PTP_DPC_SONY_ColorTemp` |
@@ -603,15 +630,23 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0xd221` | Sony property [LiveViewStatus](/slate/ptp-reference/vendors/sony/sony-property-definitions#liveviewstatus-0xd221)<br />`PTP_DPC_SONY_LiveViewStatus` |
 | `0xd222` | Sony property [StillImageSaveDestination](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillimagesavedestination-0xd222)<br />`PTP_DPC_SONY_StillImageStoreDestination` |
 | `0xd223` | Sony property [DateTimeSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#datetimesetting-0xd223)<br />`PTP_DPC_SONY_DateTimeSet` |
+| `0xd226` | Fujifilm property [FujiViewCompression](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiviewcompression-0xd226) |
+| `0xd227` | Fujifilm property [FujiViewRealSize](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiviewrealsize-0xd227) |
 | `0xd229` | Canon property [CanonSubjectToDetect](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonsubjecttodetect-0xd229) |
+| `0xd22b` | Fujifilm property [FujiViewFolderVersion](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiviewfolderversion-0xd22b) |
 | `0xd22c` | Sony property [FocusArea](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusarea-0xd22c)<br />`PTP_DPC_SONY_FocusArea` |
 | `0xd237` | Nikon property [NikonMoviePictureControl](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviepicturecontrol-0xd237)<br />`PTP_DPC_NIKON_MovieActivePicCtrlItem` |
 | `0xd23a` | Nikon property [NikonMovieWhiteBalance](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalance-0xd23a)<br />`PTP_DPC_NIKON_MovieWhiteBalance` |
 | `0xd23f` | Sony property [PictureProfile](/slate/ptp-reference/vendors/sony/sony-property-definitions#pictureprofile-0xd23f)<br />`PTP_DPC_SONY_PictureProfile` |
 | `0xd240` | Sony property [CreativeStyle](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativestyle-0xd240)<br />`PTP_DPC_SONY_CreativeStyle` |
+| `0xd240` | Fujifilm property [FujiRemoteShutterSpeed](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremoteshutterspeed-0xd240)<br />`PTP_DPC_FUJI_ShutterSpeed2` |
 | `0xd241` | Sony property [MovieFileFormat](/slate/ptp-reference/vendors/sony/sony-property-definitions#moviefileformat-0xd241)<br />`PTP_DPC_SONY_FileFormatMovie` |
+| `0xd241` | Fujifilm property [FujiRemoteAspectRatio](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremoteaspectratio-0xd241)<br />`PTP_DPC_FUJI_ImageAspectRatio` |
+| `0xd241` | Fujifilm property [FujiRemoteImageSize](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremoteimagesize-0xd241)<br />`PTP_DPC_FUJI_ImageAspectRatio` |
 | `0xd242` | Sony property [MovieRecordingSetting](/slate/ptp-reference/vendors/sony/sony-property-definitions#movierecordingsetting-0xd242)<br />`PTP_DPC_SONY_RecordingSettingMovie` |
 | `0xd243` | Canon property [CanonDigitalZoom](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondigitalzoom-0xd243) |
+| `0xd243` | Fujifilm property [FujiRemoteShutterType](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremoteshuttertype-0xd243) |
+| `0xd246` | Fujifilm property [FujiRemoteDriveMode](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremotedrivemode-0xd246) |
 | `0xd251` | Sony property [DeviceOverheatingState](/slate/ptp-reference/vendors/sony/sony-property-definitions#deviceoverheatingstate-0xd251)<br />`PTP_DPC_SONY_DeviceOverheatStatus` |
 | `0xd252` | Sony property [JpegQuality](/slate/ptp-reference/vendors/sony/sony-property-definitions#jpegquality-0xd252)<br />`PTP_DPC_SONY_JpegQuality` |
 | `0xd253` | Sony property [StillFileFormat](/slate/ptp-reference/vendors/sony/sony-property-definitions#stillfileformat-0xd253)<br />`PTP_DPC_SONY_CompressionSetting` |
@@ -637,6 +672,13 @@ Have a constant from a libgphoto2 log instead, such as `PTP_OC_CANON_EOS_GetEven
 | `0xd313` | Sony property [SetLiveViewEnable](/slate/ptp-reference/vendors/sony/sony-property-definitions#setliveviewenable-0xd313) |
 | `0xd320` | Fujifilm property [FujiHighlightTone](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujihighlighttone-0xd320)<br />`PTP_DPC_FUJI_HighLightTone` |
 | `0xd321` | Fujifilm property [FujiShadowTone](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujishadowtone-0xd321)<br />`PTP_DPC_FUJI_ShadowTone` |
+| `0xd36b` | Fujifilm property [FujiBatteryInfo](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujibatteryinfo-0xd36b)<br />`PTP_DPC_FUJI_BatteryInfo2` |
+| `0xd38d` | Fujifilm property [FujiLensFNumberList](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujilensfnumberlist-0xd38d)<br />`PTP_DPC_FUJI_LensFNumberList` |
+| `0xd621` | Fujifilm property [FujiViewHandles](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiviewhandles-0xd621) |
+| `0xdf00` | Fujifilm property [FujiCameraState](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujicamerastate-0xdf00) |
+| `0xdf01` | Fujifilm property [FujiClientState](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiclientstate-0xdf01)<br />`PTP_DPC_FUJI_InitSequence` |
+| `0xdf28` | Fujifilm property [FujiViewVersion](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiviewversion-0xdf28) |
+| `0xdf2a` | Fujifilm property [FujiRemoteSessionVersion](/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions#fujiremotesessionversion-0xdf2a) |
 
 ## 0xe000 to 0xefff: vendor properties
 
