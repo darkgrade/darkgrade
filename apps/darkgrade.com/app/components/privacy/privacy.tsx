@@ -30,7 +30,6 @@ const PRIVACY = {
     facts: [
         { name: 'Effective', value: 'December 4, 2026' },
         { name: 'Covers', value: 'This site, Slate, Studio, CLI, Matrix' },
-        { name: 'Source', value: 'Open on GitHub', href: LINKS.github },
         { name: 'Questions', value: 'Discord', href: LINKS.discord },
     ],
     closing: {
