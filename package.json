@@ -14,8 +14,6 @@
         "test": "turbo test",
         "lint": "turbo lint",
         "format": "turbo format",
-        "studio": "bun run --cwd apps/studio dev",
-        "studio:bundle": "bun run --cwd apps/studio package && open apps/studio/release",
         "security:check": "bun run scripts/security-check.ts",
         "security:test": "bun test scripts/tests"
     },
