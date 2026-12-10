@@ -33,7 +33,7 @@ export const PRINCIPLES = [
         title: 'Open & fair',
         body: 'Slate is open source and free to use. Studio will be a paid app, and we’ll publish the price before we charge for it.',
         /** A line of its own under the body, all of it a link. */
-        link: { label: 'Our code is on GitHub. Read it here.', href: LINKS.github },
+        link: { label: 'Slate’s code is on GitHub. Read it here.', href: LINKS.github },
     },
     {
         index: '/04',

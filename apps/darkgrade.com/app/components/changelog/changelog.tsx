@@ -6,7 +6,7 @@ const DOCUMENT_NUMBER = 'DG-CL-001'
 /* The words of the Changelog page, until there is a changelog on it. */
 const CHANGELOG = {
     headline: { first: 'Changelog', second: 'coming', lit: 'soon.' },
-    lede: 'A dated record of what ships in Studio, MCP, the CLI and Slate will live on this page. Until it does, changes are public on GitHub as they merge.',
+    lede: 'A dated record of what ships in Studio, MCP, the CLI and Slate will live on this page. Until it does, changes to Slate, MCP and the CLI are public on GitHub as they merge.',
     facts: [
         { name: 'Status', value: 'Coming soon' },
         { name: 'Stage', value: 'In alpha' },

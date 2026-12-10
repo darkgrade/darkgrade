@@ -11,7 +11,7 @@ const CAREERS = {
     facts: [
         { name: 'Open roles', value: 'None at this time' },
         { name: 'Headquarters', value: 'Denver, Colorado' },
-        { name: 'Source', value: 'Open on GitHub', href: LINKS.github },
+        { name: 'Source', value: 'Slate is open on GitHub', href: LINKS.github },
         { name: 'Say hello', value: 'Discord', href: LINKS.discord },
     ],
     closing: {
