@@ -29,7 +29,7 @@ export function LaptopScreen({ frame, link, cut }: LaptopScreenProps) {
                 <div ref={link.layer} className={LAYER}>
                     {link.children}
                 </div>
-                <div ref={cut.layer} className={LAYER}>
+                <div ref={cut.layer} className={`${LAYER} cut-stages`}>
                     {cut.children}
                 </div>
             </div>

@@ -69,6 +69,11 @@ const MOST_PIXEL_RATIO = 1.75
 const NARROW_WINDOW_PIXELS = 900
 const MOST_PIXELS_WHEN_NARROW = 2_300_000
 
+/** Sets a custom property on an element only when its value is new: setting one, even to what it was, can restyle everything inside. */
+function setWhenChanged(element: HTMLElement | null, property: string, value: string) {
+    if (element && element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value)
+}
+
 function pixelRatioFor(cssWidth: number, cssHeight: number): number {
     if (cssWidth >= NARROW_WINDOW_PIXELS) return MOST_PIXEL_RATIO
     return Math.min(MOST_PIXEL_RATIO, Math.sqrt(MOST_PIXELS_WHEN_NARROW / (cssWidth * cssHeight)))
@@ -152,7 +157,7 @@ function RegistrationMark() {
  */
 function Slates({ head, foot }: { head: RefObject<HTMLDivElement | null>; foot: RefObject<HTMLDivElement | null> }) {
     return (
-        <div aria-hidden="true" data-nosnippet className={`${STAGE} z-[7]`}>
+        <div aria-hidden="true" data-nosnippet data-lifted className={`${STAGE} z-[7]`}>
             {/* the slate hangs from the foot of the header, which is half as tall in a narrow window; a phone on its side has no room for it */}
             <div className="shell pt-[76px] compact:pt-[38px] short:hidden">
                 <div className={`flex items-center justify-between gap-4 border-t border-hair pt-[10px] ${SLATE}`}>
@@ -269,6 +274,8 @@ export function Home() {
     const slateFoot = useRef<HTMLDivElement>(null)
     const footer = useRef<HTMLDivElement>(null)
     const underWords = useRef<HTMLDivElement>(null)
+    const behindWords = useRef<HTMLDivElement>(null)
+    const titleBlock = useRef<HTMLDivElement>(null)
     const principlesWords = useRef<HTMLDivElement>(null)
     const dreamWords = useRef<HTMLDivElement>(null)
     const [exchanges, setExchanges] = useState<Exchange[]>([])
@@ -287,6 +294,7 @@ export function Home() {
     useEffect(() => {
         const [target, host] = [canvas.current, page.current]
         if (!target || !host) return
+        const recordingLight = host.querySelector<HTMLElement>('[data-recording-light]')
         // Where each sheet's words leave the picture room in a narrow window. The words are fixed to the
         // stage, so their boxes move only when the window or the words themselves change size: they are
         // measured then, and the picture reads the result each frame without laying the page out again.
@@ -357,16 +365,15 @@ export function Home() {
                                     )
                                 ),
                             showState(state) {
-                                host.style.setProperty('--cut', state.cut.toFixed(4))
-                                host.style.setProperty('--rolling', state.rolling.toFixed(3))
-                                host.style.setProperty('--words-over-picture', state.wordsOverPicture.toFixed(3))
-                                // on the darkening alone, and only when it moves: a property set on the page restyles all of it
-                                const roomEndsAt = `${state.roomEndsAt.toFixed(1)}px`
-                                if (
-                                    underWords.current &&
-                                    underWords.current.style.getPropertyValue('--room-ends-at') !== roomEndsAt
+                                // each on the one element that reads it, and only when it moves: a property set on the page restyles all of it
+                                setWhenChanged(cutLayer.current, '--cut', state.cut.toFixed(4))
+                                setWhenChanged(recordingLight, '--rolling', state.rolling.toFixed(3))
+                                setWhenChanged(
+                                    behindWords.current,
+                                    '--words-over-picture',
+                                    state.wordsOverPicture.toFixed(3)
                                 )
-                                    underWords.current.style.setProperty('--room-ends-at', roomEndsAt)
+                                setWhenChanged(underWords.current, '--room-ends-at', `${state.roomEndsAt.toFixed(1)}px`)
                             },
                             showChapter(chapter) {
                                 const index = Math.min(SHEET_OF_CHAPTER.length - 1, Math.floor(chapter))
@@ -433,21 +440,29 @@ export function Home() {
     useEffect(() => {
         const [host, foot] = [page.current, footer.current]
         if (!host || !foot) return
+        // Each property is set on the elements that read it, never on the page, which would restyle all of it every frame it moved.
+        const lifted = [...host.querySelectorAll<HTMLElement>('[data-lifted], [data-words]')]
+        const timelineBar = host.querySelector<HTMLElement>('[data-timeline]')
         const stopLifting = watch(
             () => Math.max(0, innerHeight - foot.getBoundingClientRect().top),
             lift => {
-                host.style.setProperty('--lift', `${lift.toFixed(1)}px`)
+                const pixels = `${lift.toFixed(1)}px`
+                for (const element of lifted) setWhenChanged(element, '--lift', pixels)
                 // Once the words after the film have come up as far as the header, they scroll under it.
                 setAfterTheFilm(lift > innerHeight - HEADER_PIXELS)
             }
         )
         // The timeline is below the first fold, as if it were the next thing on the page: scrolling brings it up until it docks.
-        const timelineHeight = () => parseFloat(getComputedStyle(host).getPropertyValue('--timeline-h'))
+        // The timeline's height changes only with the window, so it is read then and not every frame: reading a computed style restyles whatever is waiting to be.
+        const readTimelineHeight = () => parseFloat(getComputedStyle(host).getPropertyValue('--timeline-h'))
+        let timelineHeight = readTimelineHeight()
+        const onResize = () => (timelineHeight = readTimelineHeight())
+        addEventListener('resize', onResize)
         const stopDropping = watch(
-            () => Math.max(0, timelineHeight() - scrollY),
+            () => Math.max(0, timelineHeight - scrollY),
             drop => {
-                host.style.setProperty('--drop', `${drop.toFixed(1)}px`)
-                host.style.setProperty('--first-fold', (drop / timelineHeight()).toFixed(3))
+                setWhenChanged(timelineBar, '--drop', `${drop.toFixed(1)}px`)
+                setWhenChanged(titleBlock.current, '--first-fold', (drop / timelineHeight).toFixed(3))
             }
         )
         const stopStepping = watch(
@@ -455,6 +470,7 @@ export function Home() {
             setPrinciple
         )
         return () => {
+            removeEventListener('resize', onResize)
             stopLifting()
             stopDropping()
             stopStepping()
@@ -539,18 +555,22 @@ export function Home() {
             <canvas
                 ref={canvas}
                 aria-hidden="true"
+                data-lifted
                 className={`fixed inset-x-0 top-0 z-0 w-full transition-opacity duration-[900ms] ${LIFTED} ${STAGE_HEIGHT} ${ready ? 'opacity-100' : 'opacity-0'}`}
             />
             {/* on a phone the words run under the camera: the page darkens from where the camera's room ends, so they stay readable over whatever of the picture reaches them. It is moved there by a transform, which follows the room each frame without laying the page out. */}
             <div
                 ref={underWords}
                 aria-hidden="true"
+                data-lifted
                 className={`pointer-events-none fixed inset-x-0 top-0 z-0 hidden h-dvh [translate:0_calc(var(--room-ends-at,36dvh)-40px-var(--lift,0px))] bg-gradient-to-b from-transparent to-bg to-[54px] narrow:block`}
             />
 
             {/* where the words lie over the studio, the picture is dimmed behind them: across the whole stage and fading out sideways, so it has no edge */}
             <div
+                ref={behindWords}
                 aria-hidden="true"
+                data-lifted
                 className={`${STAGE} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] short:bg-[linear-gradient(to_right,rgba(10,10,11,.94),rgba(10,10,11,.86)_44%,transparent_72%)] opacity-[var(--words-over-picture,0)] narrow:hidden`}
             />
 
@@ -755,7 +775,7 @@ export function Home() {
                 ></Sheet>
 
                 {/* The closing words are not part of the page that scrolls: they are held at the middle of the stage, where the ring forms, and come up in place as it does. */}
-                <div ref={dreamWords} className={`${STAGE} z-[11] flex items-center opacity-0`}>
+                <div ref={dreamWords} data-lifted className={`${STAGE} z-[11] flex items-center opacity-0`}>
                     {/* the words sit inside the ring of light, so they are held to its width */}
                     <div className="mx-auto w-[min(86vw,calc((100dvh-var(--timeline-h))*.62),52vw)] text-center narrow:w-[min(58vw,calc((100dvh-var(--timeline-h))*.4))]">
                         <h2 className="font-serif text-[clamp(1.25rem,2.3vw,2.25rem)] leading-[1.2] heading-weight tracking-[-.04em] narrow:text-[clamp(1rem,2.7vw,1.5rem)] short:hidden">
@@ -785,6 +805,7 @@ export function Home() {
             <div
                 aria-hidden="true"
                 data-nosnippet
+                data-lifted
                 className={`${STAGE} z-[5] overflow-hidden narrow:hidden short:hidden`}
             >
                 {staged &&
@@ -820,7 +841,7 @@ export function Home() {
             </div>
 
             {/* what runs on the laptop, and what the camera's own monitor says in the menus chapter, each laid over its screen in the picture */}
-            <div aria-hidden="true" data-nosnippet className={`${STAGE} z-[6] overflow-hidden`}>
+            <div aria-hidden="true" data-nosnippet data-lifted className={`${STAGE} z-[6] overflow-hidden`}>
                 {staged && (
                     <>
                         <CameraErrors frame={monitor} />
@@ -837,6 +858,7 @@ export function Home() {
 
             {/* the title block is the last thing on the first fold; it stays where it is and fades as the page is scrolled and the timeline comes up over it */}
             <div
+                ref={titleBlock}
                 aria-hidden="true"
                 data-nosnippet
                 className="pointer-events-none fixed inset-x-0 bottom-[22px] z-[8] opacity-[var(--first-fold,1)] [@media(max-height:700px)]:hidden"
