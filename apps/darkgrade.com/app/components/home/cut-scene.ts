@@ -477,11 +477,15 @@ function floorPool(): Mesh<CircleGeometry, MeshBasicMaterial> {
         new MeshBasicMaterial({
             color: ANATOMY.lit,
             transparent: true,
-            opacity: 0,
+            opacity: POOL_OPACITY,
             side: DoubleSide,
+            // One flat colour that writes no depth blends the same in one pass as in three's two (back faces, then
+            // front), and the two passes look the program up again for every draw of every frame.
+            forceSinglePass: true,
             depthWrite: false,
         })
     )
+    pool.visible = false
     pool.rotation.x = -Math.PI / 2
     pool.position.y = 3
     pool.scale.setScalar(POOL_RADIUS_MILLIMETRES)
@@ -503,6 +507,8 @@ function lightBeam(): { mesh: Mesh; reach(from: Vector3, pool: Vector3, radius: 
             transparent: true,
             opacity: BEAM_OPACITY,
             side: DoubleSide,
+            // as the pools: one pass
+            forceSinglePass: true,
             depthWrite: false,
         })
     )
@@ -1180,7 +1186,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
             // Each pool lies a little towards its own light from where the light is aimed.
             pools[index].position.x = aim.x + (light.home.x - aim.x) * 0.13
             pools[index].position.z = aim.y + (light.home.z - aim.y) * 0.13
-            pools[index].material.opacity = on ? POOL_OPACITY : 0
+            pools[index].visible = on
             beams[index].mesh.visible = on
         })
         set.update()
