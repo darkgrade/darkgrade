@@ -34,6 +34,7 @@ Darkgrade works with Sony, Canon and Nikon cameras and comes as four products: S
 
 - [GitHub repository](https://github.com/darkgrade/darkgrade): Source code and issues.
 - [darkgrade on npm](https://www.npmjs.com/package/darkgrade): The CLI's package.
+- [Pricing](${ORIGIN}/pricing): What Studio costs: the Free, Creator, Team and Enterprise plans.
 - [About](${ORIGIN}/about): The team behind Darkgrade.
 - [Press kit](${ORIGIN}/press-kit): Logos and wordmarks.
 - [Toolbench](${ORIGIN}/toolbench/): Benchmark of tool calling by local language models.

@@ -8,6 +8,7 @@ export const LINKS = {
     linkedin: 'https://www.linkedin.com/company/darkgrade',
     careers: '/careers',
     privacy: '/privacy',
+    pricing: '/pricing',
     changelog: '/changelog',
     blog: '/blog',
     pressKit: '/press-kit',
