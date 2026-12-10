@@ -128,11 +128,14 @@ function explodeOffsetOf(piece: ModelPiece): Vector3 {
 }
 
 function rotationAbout(point: Vector3, axis: Vector3, angle: number, target: Matrix4): Matrix4 {
-    const rotation = new Matrix4().makeRotationAxis(axis, angle)
-    return target.makeTranslation(point.x, point.y, point.z).multiply(rotation).multiply(new Matrix4().makeTranslation(-point.x, -point.y, -point.z))
+    scratchRotation.makeRotationAxis(axis, angle)
+    return target.makeTranslation(point.x, point.y, point.z).multiply(scratchRotation).multiply(scratchBack.makeTranslation(-point.x, -point.y, -point.z))
 }
 
+// Every part of every camera is posed every frame: the matrices that takes are these three, used again, not new ones each time.
 const scratch = new Matrix4()
+const scratchRotation = new Matrix4()
+const scratchBack = new Matrix4()
 
 /**
  * The shutter button. It is modelled inside the top of the body, in the collar of the power
