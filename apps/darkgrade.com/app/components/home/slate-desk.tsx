@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type RefObject, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { NPM_INSTALL } from '@/app/components/site-links'
 import { ICON_PATHS, ICON_VIEWBOX } from '@/app/components/wordmark-paths'
@@ -12,7 +12,7 @@ export interface Exchange {
 }
 
 /** How many exchanges the desk keeps: the chat shows the last two of them, the code the last three. */
-export const EXCHANGES_KEPT = 5
+const EXCHANGES_KEPT = 5
 const EXCHANGES_IN_CHAT = 2
 const CALLS_IN_CODE = 3
 
@@ -135,14 +135,82 @@ function useTyped(text: string | null): string {
     return text ? text.slice(0, letters) : ''
 }
 
-interface SlateDeskProps {
-    exchanges: Exchange[]
-    /** The request being typed, before it is sent and becomes the newest exchange. */
-    typing?: string | null
+/**
+ * The box at the foot of the chat, where a request is typed a letter at a time before it is sent. It is a part of
+ * its own so that each letter draws the box again and not the whole desk.
+ */
+function RequestBox({ typing }: { typing: string | null }) {
+    const typed = useTyped(typing)
+    return (
+        <div className="mx-10 mb-9 flex h-[82px] shrink-0 items-center justify-between rounded-full border border-hair bg-ink/[.04] pr-[11px] pl-9 text-[27px] text-ink-52">
+            {typing ? (
+                <span className="flex min-w-0 items-center text-ink">
+                    <span className="truncate">{typed}</span>
+                    <i className="desk-caret ml-[3px] h-[31px] w-[3px] shrink-0 bg-gold" />
+                </span>
+            ) : (
+                COPY.placeholder
+            )}
+            <span
+                className={`grid size-[60px] shrink-0 place-items-center rounded-full bg-gold text-obsidian transition-[scale,box-shadow] duration-300 ${typing && typed === typing ? 'scale-110 shadow-[0_0_26px_var(--glow)]' : ''}`}
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="size-[28px]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
+                    <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
+                </svg>
+            </span>
+        </div>
+    )
 }
 
-export function SlateDesk({ exchanges, typing = null }: SlateDeskProps) {
-    const typed = useTyped(typing)
+/** How the scene tells the desk what is happening on it. */
+export interface SlateDeskControls {
+    /** The next request has begun to be typed. */
+    typeCall(request: string): void
+    /** The request has been sent, and Slate has made this call for it. */
+    logCall(request: string, call: string): void
+    /** The camera has done what the last request asked. */
+    answerCall(): void
+}
+
+/**
+ * The desk keeps its own exchanges and is told of each through `controls`, so a request typed, sent or answered
+ * draws the desk again and not the page it is on.
+ */
+export function SlateDesk({ controls }: { controls: RefObject<SlateDeskControls | null> }) {
+    const [exchanges, setExchanges] = useState<Exchange[]>([])
+    /** The request being typed, before it is sent and becomes the newest exchange. */
+    const [typing, setTyping] = useState<string | null>(null)
+    const exchangeCount = useRef(0)
+    useImperativeHandle(
+        controls,
+        () => ({
+            typeCall: setTyping,
+            logCall(request, call) {
+                const id = exchangeCount.current++
+                setTyping(null)
+                setExchanges(previous => [
+                    ...previous.slice(-(EXCHANGES_KEPT - 1)),
+                    { id, request, call, answered: false },
+                ])
+            },
+            answerCall: () =>
+                setExchanges(previous =>
+                    previous.map((exchange, index) =>
+                        index === previous.length - 1 ? { ...exchange, answered: true } : exchange
+                    )
+                ),
+        }),
+        []
+    )
     const newest = exchanges[exchanges.length - 1]
     const calls = exchanges.slice(-CALLS_IN_CODE)
     return (
@@ -166,32 +234,7 @@ export function SlateDesk({ exchanges, typing = null }: SlateDeskProps) {
                         <Reply key={`reply-${exchange.id}`} answered={exchange.answered} />,
                     ])}
                 </ol>
-                <div className="mx-10 mb-9 flex h-[82px] shrink-0 items-center justify-between rounded-full border border-hair bg-ink/[.04] pr-[11px] pl-9 text-[27px] text-ink-52">
-                    {typing ? (
-                        <span className="flex min-w-0 items-center text-ink">
-                            <span className="truncate">{typed}</span>
-                            <i className="desk-caret ml-[3px] h-[31px] w-[3px] shrink-0 bg-gold" />
-                        </span>
-                    ) : (
-                        COPY.placeholder
-                    )}
-                    <span
-                        className={`grid size-[60px] shrink-0 place-items-center rounded-full bg-gold text-obsidian transition-[scale,box-shadow] duration-300 ${typing && typed === typing ? 'scale-110 shadow-[0_0_26px_var(--glow)]' : ''}`}
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                            className="size-[28px]"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
-                        </svg>
-                    </span>
-                </div>
+                <RequestBox typing={typing} />
             </div>
 
             <div className="flex min-h-0 flex-col">
