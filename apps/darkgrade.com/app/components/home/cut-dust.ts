@@ -53,21 +53,15 @@ function runningAreas(surface: DustSurface): Float64Array {
     const running = new Float64Array(triangles.length / 3)
     let total = 0
     for (let triangle = 0; triangle < running.length; triangle++) {
-        const [first, second, third] = [
-            triangles[triangle * 3] * 3,
-            triangles[triangle * 3 + 1] * 3,
-            triangles[triangle * 3 + 2] * 3,
-        ]
-        const [sideX, sideY, sideZ] = [
-            positions[second] - positions[first],
-            positions[second + 1] - positions[first + 1],
-            positions[second + 2] - positions[first + 2],
-        ]
-        const [otherX, otherY, otherZ] = [
-            positions[third] - positions[first],
-            positions[third + 1] - positions[first + 1],
-            positions[third + 2] - positions[first + 2],
-        ]
+        const first = triangles[triangle * 3] * 3
+        const second = triangles[triangle * 3 + 1] * 3
+        const third = triangles[triangle * 3 + 2] * 3
+        const sideX = positions[second] - positions[first]
+        const sideY = positions[second + 1] - positions[first + 1]
+        const sideZ = positions[second + 2] - positions[first + 2]
+        const otherX = positions[third] - positions[first]
+        const otherY = positions[third + 1] - positions[first + 1]
+        const otherZ = positions[third + 2] - positions[first + 2]
         total +=
             Math.hypot(
                 sideY * otherZ - sideZ * otherY,
@@ -107,16 +101,21 @@ function scatterOver(surfaces: DustSurface[], count: number): BufferGeometry {
         const chosen = firstReaching(running, random() * total)
         const { positions, triangles, tint } = surfaces[chosen]
         const triangle = firstReaching(areas[chosen], random() * areas[chosen][areas[chosen].length - 1])
-        const corners = [triangles[triangle * 3] * 3, triangles[triangle * 3 + 1] * 3, triangles[triangle * 3 + 2] * 3]
-        const [drawnOne, drawnTwo] = [random(), random()]
+        const first = triangles[triangle * 3] * 3
+        const second = triangles[triangle * 3 + 1] * 3
+        const third = triangles[triangle * 3 + 2] * 3
+        const drawnOne = random()
+        const drawnTwo = random()
         // Folding the unit square onto the triangle keeps the points even across it.
-        const [alongSide, alongOther] = drawnOne + drawnTwo > 1 ? [1 - drawnOne, 1 - drawnTwo] : [drawnOne, drawnTwo]
+        const folded = drawnOne + drawnTwo > 1
+        const alongSide = folded ? 1 - drawnOne : drawnOne
+        const alongOther = folded ? 1 - drawnTwo : drawnTwo
         for (let axis = 0; axis < 3; axis++) {
-            const origin = positions[corners[0] + axis]
+            const origin = positions[first + axis]
             places[point * 3 + axis] =
                 origin +
-                (positions[corners[1] + axis] - origin) * alongSide +
-                (positions[corners[2] + axis] - origin) * alongOther
+                (positions[second + axis] - origin) * alongSide +
+                (positions[third + axis] - origin) * alongOther
             seeds[point * 3 + axis] = random()
         }
         tints[point] = tint

@@ -104,10 +104,12 @@ async function readPiece(part: Description['parts'][number], meshes: Uint8Array,
     // Each part's lines are worked out in a turn of its own.
     await yieldToMain()
     const positions = decoded.getAttribute('position').array as Float32Array
-    const normals = Int8Array.from(decoded.getAttribute('normal').array, value => Math.round(value * 127))
+    const decodedNormals = decoded.getAttribute('normal').array
+    const normals = new Int8Array(decodedNormals.length)
+    for (let index = 0; index < normals.length; index++) normals[index] = Math.round(decodedNormals[index] * 127)
     const decodedTriangles = decoded.getIndex()
     if (!decodedTriangles) throw new Error(`${part.name} has no triangles`)
-    const triangles = Uint32Array.from(decodedTriangles.array)
+    const triangles = new Uint32Array(decodedTriangles.array)
 
     const solid = new BufferGeometry()
     solid.setAttribute('position', new BufferAttribute(positions, 3))
