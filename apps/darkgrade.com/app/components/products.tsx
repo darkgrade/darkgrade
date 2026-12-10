@@ -38,11 +38,11 @@ export const STUDIO: Product = {
         'A Mac app that shows your camera’s live view, puts every setting on one screen and takes requests by voice. No code.',
     href: DOCS.studio,
     tagline: 'One tap & we’re rolling.',
-    does: 'An app that sets your lights and camera, takes orders by voice and, soon, hands you a first cut.',
+    does: 'An app that sets your camera, takes orders by voice and, soon, hands you a first cut.',
     features: [
-        today('Lights and camera, set in one tap'),
+        today('Live view and every setting on one screen'),
         today('Works with the Sony, Nikon and Canon cameras you already own'),
-        today('Voice control for your lights and camera'),
+        today('Voice control for your camera'),
         next('A first cut soon after you stop recording'),
     ],
 }
