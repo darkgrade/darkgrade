@@ -80,6 +80,8 @@ const VERTEX = /* glsl */ `
         gl_Position = projectionMatrix * vec4(place, 1.0);
         // the words stand on the left of a wide window: the dust is quieter behind them
         vLight *= mix(1.0, smoothstep(-1.1, 0.25, gl_Position.x / gl_Position.w), uCalmLeft);
+        // and a point that faint all over is not drawn: it is put outside the picture
+        if (vLight < 0.0019) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     }
 `
 
@@ -94,6 +96,8 @@ const FRAGMENT = /* glsl */ `
         float speck = exp(-fromCentre * fromCentre * 3.4);
         float disc = (1.0 - smoothstep(0.78, 1.0, fromCentre)) * (0.8 + 0.3 * smoothstep(0.4, 0.9, fromCentre));
         float alpha = min(1.0, mix(speck, disc * 0.5, vOpen) * vLight);
+        // Under half a step of the canvas's eight bits (0.5 / 255) a point adds nothing to what is there: most of a soft disc's square is that faint, and is not blended at all.
+        if (alpha < 0.0019) discard;
         // colour and cover go together: the canvas is composed with its colour already multiplied by its cover, and a colour above its cover is cut down to it, channel by channel, which turns gold green
         gl_FragColor = vec4(mix(uCream, uGold, vGold) * alpha, alpha);
     }
