@@ -138,6 +138,8 @@ const FRAGMENT = /* glsl */ `
         float core = 1.0 - smoothstep(0.75, 1.2, distanceOut);
         float halo = 0.2 * pow(max(0.0, 1.0 - distanceOut / ${HALO.toFixed(1)}), 2.0);
         float alpha = max(core, halo) * vLight * 0.36;
+        // Under half a step of the canvas's eight bits (0.5 / 255) a point neither adds to what is there nor hides any of it: the faint rim of every halo is that, and is not blended at all.
+        if (alpha < 0.0019) discard;
         // Light adds up where points crowd, but each also hides a little of what is behind it, so a crowd glows in its own colour and never burns out to white.
         gl_FragColor = vec4(mix(uCream, uGold, vGold) * alpha, alpha * 0.62);
     }
