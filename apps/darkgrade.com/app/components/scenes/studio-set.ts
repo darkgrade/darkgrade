@@ -158,7 +158,7 @@ export function buildStudioSet(model: Model, arrangement: Arrangement): StudioSe
                 item.rig.root.position.copy(item.home)
                 item.rig.root.rotation.y = item.homeTurn
                 item.rig.root.visible = true
-                for (const joint of Object.keys(item.rig.pose)) item.rig.pose[joint] = 0
+                for (const joint in item.rig.pose) item.rig.pose[joint] = 0
                 item.rig.lit = true
                 item.rig.highlighted = false
             }

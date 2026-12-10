@@ -108,11 +108,11 @@ export function createItemRig(pieces: ModelPiece[], joints: ModelJoint[], layers
                 for (const joint of body.chain) applyJoint(matrix, joint, rig.pose[joint.name] ?? 0)
                 body.group.matrixWorldNeedsUpdate = true
                 // Three layers a piece, in the same order plain and gold: show one of each pair.
-                body.plain.forEach((layer, index) => {
+                for (let index = 0; index < body.plain.length; index++) {
                     const gold = rig.highlighted || (rig.lit && body.shines[index])
-                    layer.visible = !gold
+                    body.plain[index].visible = !gold
                     body.gold[index].visible = gold
-                })
+                }
             }
         },
     }
