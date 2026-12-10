@@ -8,13 +8,13 @@ export interface SonyLensProperty {
     enabled: boolean
 }
 
-/** Camera Remote SDK LensModelName: the attached lens's name, as text. */
+/** The attached lens's name, as text. */
 const LENS_MODEL_NAME = 0xd07b
-/** Camera Remote SDK ZoomDistance: the current focal length in thousandths of a millimetre. */
+/** The current focal length in thousandths of a millimetre. */
 const ZOOM_DISTANCE = 0xd00b
 /**
- * Camera Remote SDK ZoomDistanceUnitSetting. Slate has no decoding for its values, so a body that
- * advertises it may be reporting ZoomDistance in another unit: its focal length stays unknown.
+ * The unit of the focal-length reading. Slate has no decoding for its values, so a body that
+ * advertises it may be reporting the focal length in another unit: its focal length stays unknown.
  */
 const ZOOM_DISTANCE_UNIT_SETTING = 0xd029
 

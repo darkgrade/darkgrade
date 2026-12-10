@@ -327,7 +327,7 @@ describe('Canon photo size and JPEG quality', () => {
 
 describe('Canon digital zoom', () => {
     it('reads and writes the digital teleconverter (0xD243: 10 off, 20 2x, 40 4x)', async () => {
-        // EDSDK's property table maps kEdsPropID_DigitalZoomSetting to 0xD243; an R6 III photo at 20 and 40 kept
+        // An R6 III photo at 20 and 40 kept
         // its size with half and a quarter of the field of view (2026-12-02).
         const { camera, writes } = canonBody({ 0xd243: { current: 10, choices: [10, 20, 40] } })
         const { controls } = await camera.getCapabilities()

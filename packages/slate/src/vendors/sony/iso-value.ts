@@ -1,4 +1,4 @@
-/** Sony CRSDK 2.02 IsoSensitivity: extension bits 28–31, mode 24–27, value 0–23. */
+/** Sony ISO value: extension bits 28–31, mode 24–27, value 0–23. */
 export function sonyIsoLabel(raw: number): string {
     const value = raw & 0xffffff, mode = (raw >>> 24) & 15, extension = raw >>> 28
     if (value === 0xffffff && mode === 0 && extension === 0) return 'ISO AUTO'

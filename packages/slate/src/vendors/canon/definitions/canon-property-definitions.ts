@@ -345,7 +345,7 @@ export const CanonAeModeDial = uint16Property(0xd138, 'CanonAeModeDial', 'Canon 
 export const CanonPictureStyleExStandard = uint16Property(0xd157, 'CanonPictureStyleExStandard', 'Canon Picture Style Ex Standard')
 export const CanonExposureSimMode = uint16Property(0xd1b7, 'CanonExposureSimMode', 'Canon Exposure Simulation Mode')
 
-/** EDSDK 13.20.21, section 5.2.105; PTP wire mapping verified in the SDK and EOS 80D. */
+/** PTP wire mapping verified on an EOS 80D. */
 export const CanonMovieSoundRecording = enumProperty(0xd195, 'CanonMovieSoundRecording', 'Sound recorded in the camera movie', 'uint32', [
     // The R6 Mark III offers 0 and 1 (R8 Mark II likewise), and a clip it recorded at 0 carried an audio
     // track (darkgrade02 acceptance, 2026-11-25): 0 records sound, at a level not yet verified.
@@ -382,7 +382,7 @@ export const CanonSubjectToDetect = enumProperty(0xd229, 'CanonSubjectToDetect',
 ])
 
 /**
- * Eye detection: EDSDK's property table maps kEdsPropID_AFEyeDetect here. An R6 Mark III offers 0–3; photos
+ * Eye detection. An R6 Mark III offers 0–3; photos
  * taken at each carried ExifTool's Canon AFConfig EyeDetection 0 Off, 1 Auto, 2 Left Eye, 3 Right Eye in
  * their maker notes (darkgrade02, 2026-12-02). With no subject to detect the camera offers only 0.
  */
@@ -415,8 +415,7 @@ export const CanonShutterType = enumProperty(0xd21a, 'CanonShutterType', 'Shutte
 ])
 
 /**
- * Digital zoom (a digital teleconverter): EDSDK 13.21.10's kEdsPropID_DigitalZoomSetting is this code in the
- * SDK's own property table. An R6 Mark III offers 10, 20 and 40 in photo mode and only 10 in video; photos
+ * Digital zoom (a digital teleconverter). An R6 Mark III offers 10, 20 and 40 in photo mode and only 10 in video; photos
  * at 20 and 40 kept 6960x4640 with half and a quarter of the field of view (darkgrade02, 2026-12-02).
  */
 export const CanonDigitalZoom = enumProperty(0xd243, 'CanonDigitalZoom', 'Digital zoom (teleconverter)', 'uint32', [
