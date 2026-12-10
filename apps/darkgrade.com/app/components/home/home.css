@@ -1,12 +1,25 @@
-/* The scene writes --cut and --rolling (each 0..1) on .home every frame. */
+/* The scene writes --cut and --rolling (each 0..1) as they move, each on the element that reads it (the first cut,
+   the timeline's recording light): set on .home, every change would restyle the whole page. */
 .home {
     --cut: 0;
     --rolling: 0;
     --timeline-h: 90px;
-    /* the three stages of the first cut: gaps close, then titles are laid in, then the music runs under it */
+}
+/* the three stages of the first cut: gaps close, then titles are laid in, then the music runs under it */
+.home .cut-stages {
     --close: clamp(0, calc((var(--cut) - 0.3) / 0.4), 1);
     --titles: clamp(0, calc((var(--cut) - 0.68) / 0.2), 1);
     --music: clamp(0, calc((var(--cut) - 0.8) / 0.2), 1);
+}
+/* How far the fixed parts of the page are lifted and the timeline dropped, set on each element that moves by them.
+   Neither is inherited, so moving one restyles that element and nothing inside it. */
+@property --lift {
+    syntax: '*';
+    inherits: false;
+}
+@property --drop {
+    syntax: '*';
+    inherits: false;
 }
 /* a compact window's, as the compact variant in globals.css says */
 @media ((width < 900px) and (orientation: portrait)), ((height < 640px) and (orientation: landscape)) {

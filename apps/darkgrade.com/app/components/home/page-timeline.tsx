@@ -310,6 +310,8 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
     return (
         <div
             data-nosnippet
+            data-timeline
+            data-lifted
             className="fixed inset-x-0 bottom-0 z-[70] [translate:0_calc(var(--drop,var(--timeline-h))-var(--lift,0px))] border-t border-hair bg-[rgba(9,9,10,.82)] backdrop-blur-[18px]"
         >
             <nav
@@ -324,7 +326,10 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                         {timecode(0)}
                     </span>
                     <span className="flex items-center gap-[7px] font-mono text-[10px] leading-none tracking-[.08em] text-ink-52 uppercase">
-                        <i className="size-[6px] shrink-0 rounded-full bg-rec opacity-[calc(.3_+_.7_*_var(--rolling))] shadow-[0_0_8px_rgba(224,72,62,.7)]" />
+                        <i
+                            data-recording-light
+                            className="size-[6px] shrink-0 rounded-full bg-rec opacity-[calc(.3_+_.7_*_var(--rolling))] shadow-[0_0_8px_rgba(224,72,62,.7)]"
+                        />
                         <span className="truncate">{clips[active]?.label}</span>
                     </span>
                     <div className="mt-[5px] flex items-center gap-[7px] compact:mt-0">
