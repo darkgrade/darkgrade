@@ -294,6 +294,10 @@ function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] }
         writes: [[0x00010100, 0x00010101]] as number[][],
         refuses: false,
         presses: 0,
+        /** Releases the body answers with DeviceBusy (0x2019) before it takes one. */
+        busyReleases: 0,
+        /** Every InitiateCaptureRecInMedia sent, taken or not. */
+        releases: 0,
         outOfFocus: false,
         afModes: [] as number[],
         /** InitiateCaptureRecInMedia targets: 0 the card, 1 SDRAM. */
@@ -346,6 +350,8 @@ function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] }
                 },
             }
         if (operation.name === 'InitiateCaptureRecInMedia') {
+            body.releases++
+            if (body.busyReleases > 0 && body.busyReleases--) return { code: 0x2019 }
             body.presses++
             body.afModes.push(Number(parameters.AfMode))
             body.targets.push(Number(parameters.Target))
@@ -649,6 +655,20 @@ describe('takePhoto outcomes around the release', () => {
         expect(refused).toBeInstanceOf(CameraRefusedError)
         expect(refused.message).toContain('could not focus')
         expect(body.presses).toBe(2)
+    })
+
+    it('sends a Nikon release again while the body answers DeviceBusy, and reports the refusal when it stays busy', async () => {
+        // A Z6 III answered the release with DeviceBusy after DeviceReady said OK (telemetry, 2026-12-10).
+        const { camera, body } = nikonBody({ recInMedia: true })
+        body.busyReleases = 2
+        expect((await camera.takePhoto()).name).toBe('DSC_0001.JPG')
+        expect([body.releases, body.presses]).toEqual([3, 1])
+        body.busyReleases = 10
+        const refused = await camera.takePhoto().catch(error => error)
+        expect(refused).toBeInstanceOf(CameraRefusedError)
+        expect(refused.message).toContain('0x2019')
+        // One release and three resends, then the camera's answer; the body took none of them.
+        expect([body.releases, body.presses]).toEqual([3 + 4, 1])
     })
 
     it('takes the Nikon RAW once no JPEG follows it within the pair grace', async () => {

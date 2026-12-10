@@ -4,6 +4,7 @@ import { OperationDefinition } from '@ptp/types/operation'
 import { NikonEventListCodec } from '@vendors/nikon/datasets/nikon-event-list-dataset'
 import { NikonLiveViewDatasetCodec } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
+import { nikonReferenceOperations } from '@vendors/nikon/definitions/nikon-reference-operation-definitions'
 
 const required = <const Name extends string>(name: Name, description: string) =>
     ({ name, description, codec: baseCodecs.uint32, required: true }) as const
@@ -217,6 +218,7 @@ export const CompleteWirelessPairing = operation(0x935a, 'CompleteWirelessPairin
  */
 
 export const nikonOperationRegistry = {
+    ...nikonReferenceOperations,
     GetVendorCodes,
     AfDrive,
     AfDriveCancel,

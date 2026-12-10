@@ -107,6 +107,8 @@ const NIKON_TEMPERATURE_FRESH_MS = 5_000
 const NIKON_LIVE_VIEW_EARLY_MS = 8
 const NIKON_LIVE_VIEW_REPEAT_WAIT_MS = 250
 const NIKON_LIVE_VIEW_REPEAT_RETRY_MS = 4
+/** How many times a release answered DeviceBusy is sent again before the refusal is reported. */
+const NIKON_BUSY_RELEASE_RESENDS = 3
 const NIKON_TEMPERATURE_NEEDS_LIVE_VIEW = 'A Nikon reports its temperature only while live view is on'
 const NIKON_TEMPERATURE_LEVELS: Readonly<Record<number, Overheating['level']>> = { 0: 'normal', 1: 'warm', 2: 'warm', 3: 'hot', 4: 'hot' }
 const NIKON_WARM_UP_MAX_DELAY_MS = 8_000
@@ -430,11 +432,18 @@ export class NikonCamera extends GenericCamera {
                 throw new CameraUnsupportedError('takePhoto', 'Nikon does not advertise the requested capture mode; no shutter command sent')
             // Z6III command reference rev 2, 6.2.4.1: normal release, save to card.
             releaseSent = true
-            const response = await this.send(this.registry.operations.InitiateCaptureRecInMedia, {
-                AfMode: options.autofocus === false ? 0xffffffff : 0xfffffffe,
-                Target: memory ? 1 : 0,
-            })
-            this.assertReleaseAccepted(response.code, 'InitiateCaptureRecInMedia')
+            // The wait above is not always enough: a Z6 III still answered this release with DeviceBusy after
+            // DeviceReady said OK (telemetry, 2026-12-10, a4b988d). A busy body took nothing, so the release is
+            // sent again once it is ready, a few times, and never after any other answer.
+            for (let resends = 0; ; resends++) {
+                const response = await this.send(this.registry.operations.InitiateCaptureRecInMedia, {
+                    AfMode: options.autofocus === false ? 0xffffffff : 0xfffffffe,
+                    Target: memory ? 1 : 0,
+                })
+                if (response.code !== DeviceBusy.code || resends === NIKON_BUSY_RELEASE_RESENDS)
+                    return this.assertReleaseAccepted(response.code, 'InitiateCaptureRecInMedia')
+                await this.pollDeviceReady()
+            }
         }
         const includeInfo = options.includeInfo !== false
         const finish = async (waitForBuffer: boolean): Promise<DriverCapture> => {

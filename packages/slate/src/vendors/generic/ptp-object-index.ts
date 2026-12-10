@@ -5,11 +5,20 @@ import { PTPError, PTPResponseError } from '@core/ptp-errors'
 import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import { cardSlotNumbers } from '@vendors/generic/media-id'
 import { GetDeviceInfo, GetObjectHandles, GetObjectInfo, GetStorageIDs, GetThumb } from '@ptp/definitions/operation-definitions'
-import { OK } from '@ptp/definitions/response-definitions'
+import { DeviceBusy, OK } from '@ptp/definitions/response-definitions'
 import { encodeMediaId, mediaKind, ptpDateToIso, type ObjectMediaReference } from '@vendors/generic/media-id'
 import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 
 const ASSOCIATION_FORMAT = 0x3001
+/**
+ * A Canon answers GetObjectHandles with 0xA107 while its card index is not ready (an EOS R6 Mark III finalizing a
+ * file: three listMedia refusals in telemetry, 2026-12-10; the wait for a new movie in storage.ts reads through the
+ * same answer). libgphoto2's ptp.h names Canon's codes up to 0xA106 (MemoryStatusNotReady) and not this one.
+ */
+const CARD_INDEX_NOT_READY = 0xa107
+/** How long a listing waits for a busy card index, and how often it asks again. */
+const CARD_INDEX_WAIT_MILLISECONDS = 3000
+const CARD_INDEX_RETRY_MILLISECONDS = 250
 
 export interface IndexedObject {
     storageId: number
@@ -108,7 +117,7 @@ export class PtpObjectIndex {
         const thumbnails = await this.thumbnailsSupported(operation)
         const listed: IndexedObject[] = []
         for (const storageId of storageIds ?? (await this.storageIds(operation))) {
-            const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
+            const response = await this.objectHandles(storageId)
             if (response.code !== OK.code || !Array.isArray(response.data))
                 throw refused(operation, 'to list the files on its card', response.code)
             const present = new Set(response.data)
@@ -122,6 +131,17 @@ export class PtpObjectIndex {
             }
         }
         return listed
+    }
+
+    /** A storage's handles, asked again while the body says it is busy or its card index is not ready. */
+    private async objectHandles(storageId: number) {
+        const deadline = Date.now() + CARD_INDEX_WAIT_MILLISECONDS
+        for (;;) {
+            const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
+            const waiting = response.code === DeviceBusy.code || response.code === CARD_INDEX_NOT_READY
+            if (!waiting || Date.now() >= deadline) return response
+            await new Promise(resolve => setTimeout(resolve, CARD_INDEX_RETRY_MILLISECONDS))
+        }
     }
 
     /** The name of the folder an object is in, when the listing showed it (`100NZ6_3`). */
