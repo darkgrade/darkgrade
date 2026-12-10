@@ -4,21 +4,16 @@ export interface CardProperty { code: number; rawValue: unknown; value?: unknown
 interface CardCamera { getSonyPropertyStates(): Promise<CardProperty[]> }
 
 /**
- * Native PTP values, not CRSDK property numbers/enums.
- * Sony CRSDK 2.02 libCr_Core ParseSLOTx_STATUS maps native 1..9 to SDK 0..8;
- * ParseSLOTx_RemainingTime copies seconds unchanged. CrDeviceProperty.h names
- * the SDK status values. PTPProxy3_0::SetMovieRecordingMedia forwards 1/2/0x101
- * unchanged to PTP d160. Private source hashes/findings:
- * camera-sdk-analysis/sony-native-usb-2026-11-13/sony-card-protocol/report.md.
- * libCr_Core SHA-256:
- * 8613325b6cc98e591b556e71bcabaca962fc8bc5989ec0425efb7df42e57e519.
+ * Values as the camera reports them over PTP: a slot's status is 1 ready, 2 no card,
+ * 3 to 9 a card error; remaining time is in seconds; the movie destination (0xd160) is
+ * slot 1, slot 2, or 0x101 for both.
  */
 /** Each card slot's native status codes: status, remaining photos, remaining movie seconds. */
 const SLOT_PROPERTIES = { 1: [0xd248, 0xd249, 0xd24a], 2: [0xd256, 0xd257, 0xd258] } as const
 
 function readableValue(properties: CardProperty[], code: number): number | undefined {
     const property = properties.find(property => property.code === code)
-    // CRSDK CrPropertyEnableFlag: 0 unavailable, 1 active, 2 display-only.
+    // Enabled flag: 0 unavailable, 1 active, 2 display-only.
     // Display-only values are readable; an unavailable value is not evidence.
     if (property?.sonyEnabledFlag !== 1 && property?.sonyEnabledFlag !== 2) return undefined
     const value = property.rawValue
@@ -56,7 +51,7 @@ export async function sonyPtpMovieCard(camera: CardCamera, options: { singleSlot
     const slots: (1 | 2)[] = destination === 1 || destination === 2 ? [destination]
         : destination === 0x101 ? [1, 2]
         : destination === undefined && options.singleSlot === true ? [1] : []
-    const source = 'Native Sony PTP; Sony CRSDK 2.02 protocol mapping'
+    const source = 'Native Sony PTP'
     if (!slots.length) return { status: 'unknown' as const, slots, source, remainingMovieSeconds: undefined,
         detail: 'The native camera did not identify its movie card destination' }
     const cards = slots.map(slot => sonyPtpCardSlot(properties, slot, { movieMode, recording: options.recording }))
