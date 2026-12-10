@@ -50,19 +50,32 @@ function isReply(value: unknown): value is OperationReply {
     return typeof value === 'object' && value !== null && 'result' in value && 'files' in value
 }
 
+/**
+ * A setting with more values than this is not listed in its tool's schema: a few settings have
+ * hundreds across all cameras, and listing them made the tool list several times the size of a
+ * typical server's. The camera offers only some of them anyway; its get tool lists those, and the
+ * operation refuses a value the camera does not offer.
+ */
+const LISTED_CHOICES = 40
+
 function parameterSchema(parameter: OperationParameter): z.ZodType {
     const [first, ...rest] = parameter.choices ?? []
+    const unlisted = parameter.type === 'choice' && rest.length >= LISTED_CHOICES
     const schema =
         parameter.type === 'number'
             ? z.number()
             : parameter.type === 'switch'
               ? z.boolean()
-              : parameter.type === 'choice' && first !== undefined
+              : parameter.type === 'choice' && first !== undefined && !unlisted
                 ? z.enum([first, ...rest])
                 : parameter.type === 'text'
                   ? z.union([z.string().min(1), z.number()])
                   : z.string().min(1)
-    const described = schema.describe(parameter.description)
+    const described = schema.describe(
+        unlisted
+            ? `${parameter.description} One of the values this camera offers: read the setting first to see them.`
+            : parameter.description
+    )
     return parameter.required ? described : described.optional()
 }
 
