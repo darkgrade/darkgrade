@@ -916,18 +916,20 @@ test('busy replies are warnings with their own signals, issues name the command 
         await upload({manufacturer:'Nikon',model:'Z 6_3'},[{sessionId:nikon,code:0x2001},
             {sessionId:nikon,kind:'attach',direction:'lifecycle',code:undefined},
             {sessionId:nikon,code:0x2019,commandCode:0x90c8},{sessionId:nikon,code:0x2002,commandCode:0x9207},
-            {sessionId:nikon,code:0xa102,commandCode:0x9207},{sessionId:nikon,code:0xa201,commandCode:0x90c8}])
+            {sessionId:nikon,code:0xa102,commandCode:0x9207},{sessionId:nikon,code:0xa201,commandCode:0x90c8},
+            {sessionId:nikon,code:0xa200,commandCode:0x90c8},{sessionId:nikon,code:0xa202,commandCode:0x90c8}])
 
         const before=await summaries()
         assert.deepEqual(before.find(row=>row.session_id===canon),{session_id:canon,events:4,errors:2,signals:4},
             'DeviceBusy and Canon ObjectNotReady are signals, not errors; 0xA201 is an error on a Canon body')
-        assert.deepEqual(before.find(row=>row.session_id===nikon),{session_id:nikon,events:6,errors:2,signals:4},
+        assert.deepEqual(before.find(row=>row.session_id===nikon),{session_id:nikon,events:8,errors:2,signals:6},
             'a busy DeviceReady poll is a warning, answered DeviceBusy or SilentReleaseBusy; 0xA102 is an error on a Nikon body')
         const kept=await signals()
         assert.deepEqual(kept.filter(row=>row.session_id===canon).map(row=>row.signal),
             ['response:0x2002','response:0x2019','response:0xa102:object-not-ready','response:0xa201'])
         assert.deepEqual(kept.filter(row=>row.session_id===nikon).map(row=>row.signal),
-            ['attach','ok','response:0x2002','response:0x2019:device-ready','response:0xa102','response:0xa201:silent-release-busy'])
+            ['attach','ok','response:0x2002','response:0x2019:device-ready','response:0xa102','response:0xa200:bulb-release-busy',
+             'response:0xa201:silent-release-busy','response:0xa202:movie-frame-release-busy'])
         assert.ok(kept.every(row=>row.latest.toISOString()===occurred),'a signal is dated when its events happened')
 
         const report=await database.operator.report({days:1,installation:user.installId})

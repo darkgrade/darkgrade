@@ -511,12 +511,12 @@ test('a repeating call is counted after its first three, and a refusal ends the 
     } finally { client.close() }
 })
 
-test('a busy reply is DeviceBusy from any camera, ObjectNotReady only from a Canon and SilentReleaseBusy only from a Nikon', async () => {
+test('a busy reply is DeviceBusy from any camera, ObjectNotReady only from a Canon and the release-busy answers only from a Nikon', async () => {
     const { busyReply } = await import('@contribute/fold')
     const reply = (code: number, manufacturer: string) => busyReply({ kind: 'response', code }, manufacturer)
-    expect([reply(0x2019, 'Sony Corporation'), reply(0xa102, 'Canon.Inc'), reply(0xa201, 'Nikon Corporation')]).toEqual([true, true, true])
+    expect([reply(0x2019, 'Sony Corporation'), reply(0xa102, 'Canon.Inc'), reply(0xa200, 'Nikon Corporation'), reply(0xa201, 'Nikon Corporation'), reply(0xa202, 'Nikon Corporation')]).toEqual([true, true, true, true, true])
     // The same codes mean something else in another maker's vendor range, and an error stays an error.
-    expect([reply(0xa102, 'Nikon Corporation'), reply(0xa201, 'Canon.Inc'), reply(0xa201, 'Sony Corporation'), reply(0x2002, 'Nikon Corporation')]).toEqual([false, false, false, false])
+    expect([reply(0xa102, 'Nikon Corporation'), reply(0xa201, 'Canon.Inc'), reply(0xa201, 'Sony Corporation'), reply(0x2002, 'Nikon Corporation'), reply(0xa203, 'Nikon Corporation'), reply(0xa1ff, 'Nikon Corporation')]).toEqual([false, false, false, false, false, false])
     expect(busyReply({ kind: 'command', code: 0xa201 }, 'Nikon Corporation')).toBe(false)
 })
 

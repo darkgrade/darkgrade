@@ -71,7 +71,10 @@ export const GetLiveViewImageEx = {
     dataCodec: (registry: PTPRegistry) => new NikonLiveViewDatasetCodec(registry),
 }
 
-export const StartMovieRecord = command(0x920a, 'StartMovieRecord', 'Start video recording (only accepted during live view)')
+/** Z6 III USB/MTP command reference rev 2, 6.2.7.1: an OK response names where the camera is recording. */
+export const StartMovieRecord = operation(0x920a, 'StartMovieRecord', 'Start video recording (only accepted during live view)', 'none', [], [
+    optional('RecordingMedia', 'With OK: 0 the card, 1 an external recorder, 2 both; not valid with any other response'),
+])
 export const EndMovieRecord = command(0x920b, 'EndMovieRecord', 'End video recording')
 
 export const ChangeCameraMode = operation(0x90c2, 'ChangeCameraMode', 'Switch between PC camera mode and remote mode', 'none', [

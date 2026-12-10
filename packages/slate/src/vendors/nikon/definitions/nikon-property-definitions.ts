@@ -88,10 +88,14 @@ const twoStateProperty = <const Code extends number, const Name extends string>(
         codec: registry => new EnumCodec(registry, states, registry.codecs.uint8),
     }) as const satisfies PropertyDefinition
 
-export const LiveViewStatus = twoStateProperty(0xd1b8, 'LiveViewStatus', 'Indicates the status of live view (ON or OFF)', [
-    { value: 0, name: 'OFF', description: 'Live view is disabled' },
-    { value: 1, name: 'ON', description: 'Live view is enabled' },
-])
+/** Read-only (Z6 III USB/MTP command reference rev 2, 6.5.11.1): live view is switched with StartLiveView and EndLiveView. */
+export const LiveViewStatus = {
+    ...twoStateProperty(0xd1b8, 'LiveViewStatus', 'Indicates the status of live view (ON or OFF)', [
+        { value: 0, name: 'OFF', description: 'Live view is disabled' },
+        { value: 1, name: 'ON', description: 'Live view is enabled' },
+    ]),
+    access: 'Get',
+} as const satisfies PropertyDefinition
 
 export const LiveViewSelector = twoStateProperty(
     0xd1a6,

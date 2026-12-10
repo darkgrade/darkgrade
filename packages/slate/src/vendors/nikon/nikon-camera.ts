@@ -66,7 +66,7 @@ import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOut
 import type { NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
 import { NIKON_MOVIE_AF_AREA_VALUES, NIKON_STILL_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-format-property-definitions'
-import { HardwareError, InvalidStatus, MfDriveStepEnd, NotLiveView, OutOfFocus, SilentReleaseBusy } from '@vendors/nikon/definitions/nikon-response-definitions'
+import { HardwareError, InvalidStatus, MfDriveStepEnd, NIKON_RELEASE_BUSY_CODES, NotLiveView, OutOfFocus } from '@vendors/nikon/definitions/nikon-response-definitions'
 import type { NikonQueuedEvent } from '@vendors/nikon/event-data'
 import { prepareNikonManualExposure } from '@vendors/nikon/manual-exposure'
 import { type NikonCaptureCompression, withNikonRawCompression } from '@vendors/nikon/raw-capture'
@@ -107,6 +107,8 @@ const NIKON_TEMPERATURE_FRESH_MS = 5_000
 const NIKON_LIVE_VIEW_EARLY_MS = 8
 const NIKON_LIVE_VIEW_REPEAT_WAIT_MS = 250
 const NIKON_LIVE_VIEW_REPEAT_RETRY_MS = 4
+/** StartMovieRecord's response parameter when the take goes only to an external recorder (command reference 6.2.7.1). */
+const NIKON_RECORDING_MEDIA_EXTERNAL_RECORDER = 1
 /** How many times a release answered DeviceBusy is sent again before the refusal is reported. */
 const NIKON_BUSY_RELEASE_RESENDS = 3
 const NIKON_TEMPERATURE_NEEDS_LIVE_VIEW = 'A Nikon reports its temperature only while live view is on'
@@ -449,7 +451,7 @@ export class NikonCamera extends GenericCamera {
         const finish = async (waitForBuffer: boolean): Promise<DriverCapture> => {
             const fromMemory = memory ? await this.readCapturedMemory() : undefined
             // A 30-second exposure still needs readout: wait, never replaying the release, before restoring modes.
-            await this.pollDeviceReady(60000, [], [SilentReleaseBusy.code])
+            await this.pollDeviceReady(60000, [], NIKON_RELEASE_BUSY_CODES)
             if (fromMemory) return { data: fromMemory.data, info: includeInfo ? fromMemory.info : undefined }
             if (waitForBuffer) await this.waitForImageBufferReady(30000)
             const card = await this.readCapturedCardImage(cardHandles, options.includeData === true)
@@ -571,9 +573,9 @@ export class NikonCamera extends GenericCamera {
         const deadline = Date.now() + 15000
         while (Date.now() < deadline) {
             const ready = await this.send(this.registry.operations.DeviceReady, {})
-            if (ready.code !== OK.code && ready.code !== DeviceBusy.code && ready.code !== SilentReleaseBusy.code)
+            if (ready.code !== OK.code && ready.code !== DeviceBusy.code && !NIKON_RELEASE_BUSY_CODES.includes(ready.code))
                 this.assertNikonResponse(ready.code, 'DeviceReady during memory capture')
-            if (ready.code === SilentReleaseBusy.code) {
+            if (NIKON_RELEASE_BUSY_CODES.includes(ready.code)) {
                 await this.waitMs(10)
                 continue
             }
@@ -862,6 +864,7 @@ export class NikonCamera extends GenericCamera {
             if (prohibitionCondition !== 'none') throw new Error(`Movie recording is prohibited: ${prohibitionCondition}`)
             const response = await this.send(this.registry.operations.StartMovieRecord, {})
             if (response.code !== OK.code) throw failedWithResponse(response.code, 'StartMovieRecord')
+            this.recordingMedia = response.parameters?.[0]
         } catch (error) {
             // A refused Start can still leave the body recording; only a fresh idle observation permits restoration.
             const observed = await this.get(this.registry.properties.MovieRecProhibitionCondition).catch(() => undefined)
@@ -1105,6 +1108,8 @@ export class NikonCamera extends GenericCamera {
      * the lever, so a choice from software is held in remote mode until it matches the lever again or
      * the session ends. Remote mode locks the body's dials and blanks its screen meanwhile.
      */
+    /** Where the take in progress is recorded, as StartMovieRecord answered: 0 the card, 1 an external recorder, 2 both. */
+    private recordingMedia: number | undefined
     #leverSelector: 'PHOTO' | 'VIDEO' | undefined
     #heldSelector: 'PHOTO' | 'VIDEO' | undefined
     /** Set by the controls read: this body's selector descriptor is read-only in PC-camera mode. */
@@ -1583,6 +1588,12 @@ export class NikonCamera extends GenericCamera {
         const deadline = Date.now() + clipFinalizationMilliseconds
         const skipped = new Set<number>()
         try {
+            // Nothing was written to the card, so no movie will be announced: say so now, not after the wait.
+            if (this.recordingMedia === NIKON_RECORDING_MEDIA_EXTERNAL_RECORDER)
+                throw new CameraClipNotFoundError(
+                    'stopRecording',
+                    'Recording stopped, but the camera recorded to an external recorder and not to its card, so there is no clip to return'
+                )
             for (;;) {
                 await this.pollEvents()
                 for (const objectHandle of this.#announcedCardObjects ?? []) {
@@ -1605,6 +1616,7 @@ export class NikonCamera extends GenericCamera {
             }
         } finally {
             this.#announcedCardObjects = undefined
+            this.recordingMedia = undefined
         }
     }
 
