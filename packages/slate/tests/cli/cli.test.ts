@@ -171,9 +171,10 @@ test('mcp serves the camera tools on stdio, holding the camera itself, and exits
             !names.includes('camera_connect') && !names.includes('camera_disconnect'),
             'the host owns the connection'
         )
+        assert.ok(names.includes('camera_choose'), 'the app can pick one of several attached cameras')
         assert.ok(
-            tools.every(tool => !Object.hasOwn(tool.inputSchema.properties ?? {}, 'camera')),
-            'a host with one camera asks for no camera argument'
+            tools.every(tool => tool.name === 'camera_choose' || !Object.hasOwn(tool.inputSchema.properties ?? {}, 'camera')),
+            'only camera_choose takes a camera; every other tool works on the one in use'
         )
         child.stdin.end()
         assert.equal(await new Promise(resolve => child.once('exit', resolve)), 0)

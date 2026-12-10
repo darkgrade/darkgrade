@@ -14,7 +14,6 @@ bun run security:check && bun run security:test
 bun run --cwd packages/slate typecheck
 bun run --cwd packages/slate test:package     # the packed library, its types and the guards
 bun run --cwd apps/docs dev                   # http://localhost:3333/docs
-bun run studio                                # the Mac app, Apple silicon only
 ```
 
 ## Working rules
@@ -72,7 +71,7 @@ Readable, maintainable code first; optimize only what you have measured.
 ## Repository layout
 
 - **Products:** `packages/slate` (`@darkgrade/slate`: drivers, runtime, CLI behaviour, telemetry,
-  schemas), `apps/studio` (the Mac app), `packages/cli` (the thin `darkgrade` executable).
+  schemas) and `packages/cli` (the thin `darkgrade` executable). Studio, the Mac app, is in its own repository.
   `apps/darkgrade.com` and `apps/docs` are the sites. Don't add workspace packages or apps; use
   modules and explicit exports in these. Only an explicit user request changes these boundaries.
 - **The CLI wrapper** holds only the entry point, npm packaging, docs and executable smoke checks.
@@ -243,31 +242,8 @@ same probe runs directly as `bun run --cwd packages/slate bench:probe -- --camer
 
 ### Studio
 
-`bun run studio` runs it (Apple silicon only; `DARKGRADE_CAMERA=VID:PID` or `VID:PID:SERIAL` picks the
-camera); `bun run studio:bundle` builds the Mac app. Voice
-downloads its speech model, Underdog Bark 3.0 Plus, on first use. The end-to-end walk,
-`bun run --cwd apps/studio e2e` after `bun run --cwd apps/studio build`, runs the built app with
-Playwright's Electron support once per attached camera inside the camera lease. It changes, reads back
-and restores every setting row, and exercises focus, photo, recording, the card browser, the sidebar,
-the Camera menu and Settings › Shortcuts. Each step checks the UI against the camera's value through
-`window.studio`, fails on camera errors in Studio's log, and screenshots to `e2e/results/<VID-PID>/`.
-It leaves two photos and two clips on the card and removes only the download copy it made.
-`DARKGRADE_CAMERA=054c:0e78` walks one body, `DARKGRADE_E2E_VISION=1` adds Depth Pro and SAM 3, and
-`STUDIO_E2E_BACKGROUND=0` runs it in front (the default hides the windows and skips Camera › Voice).
-Quit Studio first: the lease refuses to start while it runs. `typecheck:e2e` type-checks the walk.
-
-- **Studio's look** is Convoy's frame with darkgrade.com's instruments: shadcn zinc, dark (`styles.css` tokens), white
-  as the one primary (a chosen segment, tab or switch is a white tile, never gold), Public Sans for text and Fragment
-  Mono for small labels and readings (`.slate-label`, `font-mono`; text at least 4.5:1). Red is recording (a solid REC
-  tally); gold is the brand's lamp only (voice, an unconfirmed take). Everything over the live picture sits on
-  `.float-surface` (a notice adds `.float-solid`); a segmented choice is a `ToggleGroup` with `data-segments` and
-  `SEGMENT_CLASS`.
-- **Every make Slate drives** is one Studio can open and explain: makes, each camera's USB setting and its maker's app
-  come from Slate's `cameraMakes` (each vendor's `vendor.ts`), which the CLI's connection help, Studio's notices and its
-  setup guide all read, and which the reference generator turns into the per-brand table under `CameraMake`. Never
-  write a per-brand setup sentence in a host or a guide.
-- **Format only what you change.** Most files on `main` are not Prettier-clean, and its organize-imports plugin reorders
-  imports: running it over a whole file buries the change in rewrapped lines. Keep a diff to the lines you meant.
+Studio, the Mac app, lives in its own repository. It uses Slate through the published
+`@darkgrade/slate` package, like any other host.
 
 ## Driver invariants
 
@@ -528,7 +504,7 @@ checks. `dev` and `build` write `.dates.json` from git for the sitemap. The assi
   `slate/getting_started/camera.mdx` plus `slate/reference/*.mdx`
   (`bun scripts/generate-slate-reference.ts`); the last two take `--check`. Generators never delete a
   page whose source is gone.
-- **Hand-written pages** change with the code in the same PR: `studio/` with `apps/studio/src`,
+- **Hand-written pages** change with the code in the same PR: `studio/` with Studio's own repository,
   `ai/` with `src/runtime/mcp.ts` and Studio's tools, `cli/` with `src/cli`, `slate/` with Slate's
   source. `test:package` compiles the TypeScript in the quickstart, controls, camera-compatibility
   and ptp-ip pages. `skill.md` is hand-written: keep its frontmatter (`name`, a double-quoted
