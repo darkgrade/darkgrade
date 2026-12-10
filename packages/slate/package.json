@@ -90,7 +90,8 @@
     },
     "files": [
         "dist",
-        "tsconfig.base.json"
+        "tsconfig.base.json",
+        "NOTICE"
     ],
     "scripts": {
         "build": "vite build && tsc -p telemetry/tsconfig.json",

@@ -1,0 +1,25 @@
+Darkgrade
+Copyright 2026 Darkgrade Inc.
+
+This repository includes material from the following third-party works.
+
+libgphoto2
+  https://github.com/gphoto/libgphoto2
+  GNU Lesser General Public License, version 2.1
+  https://github.com/gphoto/libgphoto2/blob/master/COPYING
+  - packages/slate/src/camera/identification/camera-identities.json
+    Camera names and USB identities from camlibs/ptp2/library.c at commit
+    02d92fea8a269eb94330a4eade204ba799433606. Each record links to its source line.
+  - packages/slate/src/vendors/canon/definitions/canon-property-names.ts
+    Property names from camlibs/ptp2/ptp.h.
+  - Comments in packages/slate cite ptp.h, ptp.c and config.c for protocol constants.
+
+Draco
+  https://github.com/google/draco
+  Apache License, Version 2.0
+  - apps/darkgrade.com/public/models/draco/
+
+Fonts in apps/darkgrade.com/app/fonts, each under the SIL Open Font License 1.1
+  - Instrument Serif
+  - Inter Tight
+  - JetBrains Mono
