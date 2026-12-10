@@ -1,6 +1,8 @@
 import { Box3, BufferAttribute, BufferGeometry, Vector3 } from 'three'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 
+import { fetchModelFile, forgetModelFile } from '@/app/components/scenes/model-files'
+
 import { deriveLines } from '@/app/components/scenes/derive-lines'
 
 /** What a part is made of, as far as the drawing cares: glass and lit faces are picked out in gold. */
@@ -136,9 +138,8 @@ async function readPiece(part: Description['parts'][number], meshes: Uint8Array,
 }
 
 async function load(name: ModelName): Promise<Model> {
-    const response = await fetch(`${MODEL_FOLDER}/${name}.bin`)
-    if (!response.ok) throw new Error(`${name}.bin: ${response.status}`)
-    const container = new Uint8Array(await gunzip(await response.arrayBuffer()))
+    const container = new Uint8Array(await gunzip(await fetchModelFile(name)))
+    forgetModelFile(name)
     await yieldToMain()
     const descriptionBytes = new DataView(container.buffer).getUint32(0, true)
     const description = JSON.parse(new TextDecoder().decode(container.subarray(4, 4 + descriptionBytes))) as Description

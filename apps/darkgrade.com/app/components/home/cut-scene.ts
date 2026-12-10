@@ -27,6 +27,7 @@ import {
     ZeroFactor,
 } from 'three'
 
+import { CALLOUTS, CHAPTERS, type Callout, type Chapter } from '@/app/components/home/chapters'
 import { makeBackdrop } from '@/app/components/home/cut-backdrop'
 import {
     DUST_SPRITE_PIXELS,
@@ -56,23 +57,7 @@ import { lineMaterial } from '@/app/components/scenes/materials'
 import { placeCamera } from '@/app/components/scenes/staging'
 import { type Arrangement, type StandingItem, buildStudioSet, onArc } from '@/app/components/scenes/studio-set'
 
-/** The page's sections, in order: the scene holds one shot for each and moves between them as they pass. */
-export const CHAPTERS = [
-    'hero',
-    'fun',
-    'menus',
-    'delete',
-    'link',
-    'studio',
-    'cut',
-    'principles',
-    'lens',
-    'ring',
-] as const
-export type Chapter = (typeof CHAPTERS)[number]
-
-export const CALLOUTS = ['aperture', 'focus', 'shutter', 'iso'] as const
-export type Callout = (typeof CALLOUTS)[number]
+export { CALLOUTS, CHAPTERS, type Callout, type Chapter }
 
 /** What the scene needs of the page around it. */
 export interface CutPage {
