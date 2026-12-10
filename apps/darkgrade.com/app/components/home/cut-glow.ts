@@ -107,7 +107,11 @@ const LIGHT_FRAGMENT = /* glsl */ `
             texture2D(tHalo, vUv).rgb * uHaloColour * uHalo +
             texture2D(tStreak, vUv).rgb * uStreakColour * uStreak;
         light *= uStrength;
-        gl_FragColor = vec4(light, max(light.r, max(light.g, light.b)));
+        float peak = max(light.r, max(light.g, light.b));
+        // Most of the picture is out of reach of any light. Less than half a step of the canvas's eight bits
+        // (0.5 / 255) adds nothing to it, so nothing is written there and the picture is not blended with it.
+        if (peak < 0.0019) discard;
+        gl_FragColor = vec4(light, peak);
     }
 `
 
