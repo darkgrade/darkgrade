@@ -4,8 +4,8 @@ import type { OperationDefinition } from '@ptp/types/operation'
 /*
  * Nikon vendor operations a Z body advertises that no workflow uses yet, so a camera's operation list reads
  * as named commands and a recording of one can be decoded. Codes, names, data direction and parameter order
- * are from Nikon's Z6 III USB/MTP command reference rev 2 (the section is given per group); the names are the
- * ones libgphoto2's ptp.h uses where it has the code. Descriptions are Slate's. Data phases are left as bytes:
+ * are from Nikon's Z6 III USB/MTP command reference rev 2 (its operation code list; the section is given per
+ * group). Descriptions are Slate's. Data phases are left as bytes:
  * a dataset gets a codec when something reads it. Nothing here is sent by a driver, and a definition is not
  * support: the Z6 III lists these, other bodies list fewer.
  */

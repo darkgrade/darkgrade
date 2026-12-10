@@ -13,7 +13,7 @@ const ASSOCIATION_FORMAT = 0x3001
 /**
  * A Canon answers GetObjectHandles with 0xA107 while its card index is not ready (an EOS R6 Mark III finalizing a
  * file: three listMedia refusals in telemetry, 2026-12-10; the wait for a new movie in storage.ts reads through the
- * same answer). libgphoto2's ptp.h names Canon's codes up to 0xA106 (MemoryStatusNotReady) and not this one.
+ * same answer). No reference Slate holds names this code: its meaning rests on those observations.
  */
 const CARD_INDEX_NOT_READY = 0xa107
 /** How long a listing waits for a busy card index, and how often it asks again. */

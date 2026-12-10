@@ -140,12 +140,16 @@ CREATE INDEX IF NOT EXISTS telemetry_issues_hour ON telemetry_issues (hour);
 CREATE INDEX IF NOT EXISTS telemetry_issues_installation ON telemetry_issues (installation_id, hour);
 CREATE INDEX IF NOT EXISTS telemetry_issues_stale ON telemetry_issues (hour) WHERE stale;
 -- A busy reply is a retry warning, not an error: every DeviceBusy (0x2019, which Nikon answers to its
--- DeviceReady poll 0x90C8 while it works) and Canon's ObjectNotReady (0xA102, libgphoto2
--- PTP_RC_EOS_ObjectNotReady), which Slate retries. It still counts as a signal, never in errors.
+-- DeviceReady poll 0x90C8 while it works), Canon's ObjectNotReady (0xA102, libgphoto2
+-- PTP_RC_EOS_ObjectNotReady) and Nikon's SilentReleaseBusy (0xA201, Z6 III USB/MTP command reference
+-- rev 2, 6.3.2.16, answered to the same poll while a silent capture is being made), which
+-- Slate retries. It still counts as a signal, never in errors. SilentReleaseBusy joined on 2026-12-10 without a
+-- rebuild: summaries made before then keep it as an error until they expire.
 -- The client counts the same replies as busy when it folds repeats (busyReply in contribute/fold.ts); change both together.
 CREATE OR REPLACE FUNCTION telemetry_event_busy(kind text, code integer, manufacturer text)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
-    SELECT coalesce(kind='response' AND (code=8217 OR (code=41218 AND manufacturer ILIKE 'canon%')),false)
+    SELECT coalesce(kind='response' AND (code=8217 OR (code=41218 AND manufacturer ILIKE 'canon%')
+        OR (code=41473 AND manufacturer ILIKE 'nikon%')),false)
 $f$;
 CREATE OR REPLACE FUNCTION telemetry_event_error(failed boolean, kind text, code integer, manufacturer text)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
@@ -167,6 +171,7 @@ RETURNS text LANGUAGE sql IMMUTABLE AS $f$
         WHEN kind='response' AND code=8217 AND manufacturer ILIKE 'nikon%' AND properties->>'commandCode'='37064'
             THEN 'response:0x2019:device-ready'
         WHEN kind='response' AND code=41218 AND manufacturer ILIKE 'canon%' THEN 'response:0xa102:object-not-ready'
+        WHEN kind='response' AND code=41473 AND manufacturer ILIKE 'nikon%' THEN 'response:0xa201:silent-release-busy'
         WHEN code IS NOT NULL THEN kind||':0x'||lpad(to_hex(code),4,'0')
         ELSE kind END
 $f$;

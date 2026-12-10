@@ -11,11 +11,14 @@ const MAXIMUM_HELD_TRANSACTIONS = 16
 const OK = 0x2001
 
 /**
- * A busy reply the driver retries: DeviceBusy (0x2019) from any camera, ObjectNotReady (0xA102) from a Canon. The
- * same rule as the collector's `telemetry_event_busy` in `telemetry/server/postgres.ts`; change both together.
+ * A busy reply the driver retries: DeviceBusy (0x2019) from any camera, ObjectNotReady (0xA102) from a Canon and
+ * SilentReleaseBusy (0xA201) from a Nikon, which answers its DeviceReady poll with it while a silent capture is
+ * read out (26,729 such answers in a week of telemetry to 2026-12-10, none of them a failed call). The same rule
+ * as the collector's `telemetry_event_busy` in `telemetry/server/postgres.ts`; change both together.
  */
 export const busyReply = (entry: Pick<DiagnosticEntry, 'kind' | 'code'>, manufacturer: string) =>
-    entry.kind === 'response' && (entry.code === 0x2019 || (entry.code === 0xa102 && /^canon/i.test(manufacturer)))
+    entry.kind === 'response' &&
+    (entry.code === 0x2019 || (entry.code === 0xa102 && /^canon/i.test(manufacturer)) || (entry.code === 0xa201 && /^nikon/i.test(manufacturer)))
 
 /** One kind of counted work: what a summary stands for, so an export can count it as if it were recorded. */
 export interface RepeatedWork {
