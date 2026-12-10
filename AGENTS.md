@@ -21,7 +21,6 @@ bun run --cwd apps/docs dev                   # http://localhost:3333/docs
 - **Accuracy.** Check the code, config or live output before you answer or write a doc claim, and
   say what you read. If you did not verify something, say you don't know; never state behaviour,
   hosts, paths or versions from memory.
-- **One branch, one PR** for the requested task. Do not merge without authorization.
 - **Say why a PR grows.** Report Slate's net source and test lines against `main`, and justify
   growth; report moved code and generated data separately.
 - **Record decisions here**, in the section they belong to, as rules. Evidence (bench runs, traces,
