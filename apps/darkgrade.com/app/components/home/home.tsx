@@ -17,7 +17,7 @@ import { CALLOUTS, CHAPTERS, type Callout, type Chapter } from '@/app/components
 import { FIRST_CUT_COPY, FirstCutApp } from '@/app/components/home/cut-screen'
 import { HomeFooter, HomeHeader } from '@/app/components/home/home-chrome'
 import { LaptopScreen, SCREEN_WIDTH_PIXELS, transformOnto } from '@/app/components/home/laptop-screen'
-import { between, watch } from '@/app/components/home/motion'
+import { animateWhileSeen, between, watch } from '@/app/components/home/motion'
 import { PageTimeline, type TimelineClip, type TimelineControls } from '@/app/components/home/page-timeline'
 import { PrincipleSteps } from '@/app/components/home/principle-steps'
 import { Questions } from '@/app/components/home/questions'
@@ -396,6 +396,7 @@ export function Home() {
                                 element.style.opacity = strength.toFixed(3)
                                 if (strength > 0)
                                     element.style.transform = transformOnto(MONITOR_WIDTH_PIXELS, height, corners)
+                                animateWhileSeen(element, strength > 0)
                             },
                             placeScreen(corners, widthOverHeight, showing) {
                                 const element = laptopScreen.current
@@ -410,6 +411,8 @@ export function Home() {
                                     linkLayer.current.style.opacity = showing.link > showing.cut ? '1' : '0'
                                 if (cutLayer.current)
                                     cutLayer.current.style.opacity = showing.cut >= showing.link ? '1' : '0'
+                                animateWhileSeen(linkLayer.current, shown > 0 && showing.link > showing.cut)
+                                animateWhileSeen(cutLayer.current, shown > 0 && showing.cut >= showing.link)
                             },
                         }),
                     { maximumPixelRatio: pixelRatioFor, onReady: () => setReady(true) }

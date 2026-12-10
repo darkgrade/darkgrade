@@ -31,3 +31,52 @@ export function watch(read: () => number, onChange: (value: number) => void): ()
     })
     return () => cancelAnimationFrame(animationFrame)
 }
+
+interface Held {
+    animations: { animation: Animation; startTime: CSSNumberish }[]
+    /** False while something inside was yet to start, and so could not be held: it is looked for again. */
+    all: boolean
+}
+const held = new WeakMap<Element, Held>()
+const listenedTo = new WeakSet<Element>()
+
+/** Holds whatever is running inside an element and is not held yet. */
+function hold(element: Element, holding: Held) {
+    holding.all = true
+    for (const animation of element.getAnimations({ subtree: true })) {
+        if (animation.playState !== 'running') continue
+        // one that has not begun has no start to be given back
+        if (animation.startTime === null) holding.all = false
+        else {
+            holding.animations.push({ animation, startTime: animation.startTime })
+            animation.pause()
+        }
+    }
+}
+
+/**
+ * Holds whatever is animating inside an element while it cannot be seen, and lets it go on once it can. An
+ * animation that loops out of sight still has the page restyled for it every frame, and laid out too if it moves
+ * something. Each is given back the start it had, so it is at the moment it would have reached had it never
+ * been held: nothing can tell that it was.
+ */
+export function animateWhileSeen(element: Element | null, seen: boolean) {
+    if (!element) return
+    const holding = held.get(element)
+    if (seen) {
+        if (!holding) return
+        held.delete(element)
+        for (const { animation, startTime } of holding.animations) animation.startTime = startTime
+    } else if (!holding) {
+        const taken: Held = { animations: [], all: true }
+        held.set(element, taken)
+        hold(element, taken)
+        if (listenedTo.has(element)) return
+        listenedTo.add(element)
+        // what starts inside while it is out of sight is held as well
+        element.addEventListener('animationstart', () => {
+            const now = held.get(element)
+            if (now) hold(element, now)
+        })
+    } else if (!holding.all) hold(element, holding)
+}
