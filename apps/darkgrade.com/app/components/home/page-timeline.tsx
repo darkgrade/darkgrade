@@ -318,7 +318,7 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                 aria-label="Chapters"
                 className="shell grid h-[var(--timeline-h)] grid-cols-[auto_minmax(0,1fr)] items-stretch gap-x-[clamp(14px,2vw,28px)] select-none"
             >
-                <div className="flex flex-col gap-[5px] pt-[10px] compact:w-[92px] compact:pt-[7px]">
+                <div className="col-start-1 row-start-1 flex flex-col gap-[5px] pt-[10px] compact:w-[92px] compact:pt-[7px]">
                     <span
                         ref={clock}
                         className="glow-sm font-mono text-[15px] leading-none tracking-[.02em] tabular-nums"
@@ -365,7 +365,7 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                         // The click that ends a drag across a clip does not choose that clip.
                         if (draggedSincePress.current) event.stopPropagation()
                     }}
-                    className={`relative grid touch-pan-y grid-rows-[13px_minmax(0,1fr)] gap-y-[5px] py-[10px] ${scrubbing ? 'cursor-ew-resize [&_button]:cursor-ew-resize' : 'cursor-ew-resize'}`}
+                    className={`relative col-start-2 row-start-1 grid touch-pan-y grid-rows-[13px_minmax(0,1fr)] gap-y-[5px] py-[10px] ${scrubbing ? 'cursor-ew-resize [&_button]:cursor-ew-resize' : 'cursor-ew-resize'}`}
                 >
                     <div className="relative flex" aria-hidden="true">
                         {clips.map((clip, index) => {
@@ -416,14 +416,15 @@ export function PageTimeline({ clips, sections, after, controls }: PageTimelineP
                             )
                         })}
                     </div>
+                </div>
 
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                        <div
-                            ref={playhead}
-                            className="absolute inset-y-[6px] w-px bg-gold shadow-[0_0_8px_var(--glow),0_0_22px_rgba(255,110,48,.55)]"
-                        >
-                            <span className="absolute top-0 left-1/2 h-[8px] w-[9px] -translate-x-1/2 bg-gold [clip-path:polygon(0_0,100%_0,100%_45%,50%_100%,0_45%)]" />
-                        </div>
+                {/* The playhead lies over the clips in their cell of the grid, and not inside them. It moves every frame of a scroll, and the timecode beside the clips changes with it, which lays the grid out again: with the playhead inside the clips, that laid out every bar of their waveforms again too, some 1,100 a frame. */}
+                <div aria-hidden="true" className="pointer-events-none relative col-start-2 row-start-1">
+                    <div
+                        ref={playhead}
+                        className="absolute inset-y-[6px] w-px bg-gold shadow-[0_0_8px_var(--glow),0_0_22px_rgba(255,110,48,.55)]"
+                    >
+                        <span className="absolute top-0 left-1/2 h-[8px] w-[9px] -translate-x-1/2 bg-gold [clip-path:polygon(0_0,100%_0,100%_45%,50%_100%,0_45%)]" />
                     </div>
                 </div>
             </nav>
