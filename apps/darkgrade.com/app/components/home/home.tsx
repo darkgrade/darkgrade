@@ -22,7 +22,7 @@ import { PageTimeline, type TimelineClip, type TimelineControls } from '@/app/co
 import { PrincipleSteps } from '@/app/components/home/principle-steps'
 import { Questions } from '@/app/components/home/questions'
 import { useHeldWords } from '@/app/components/home/rise'
-import { EXCHANGES_KEPT, type Exchange, SlateDesk } from '@/app/components/home/slate-desk'
+import { SlateDesk, type SlateDeskControls } from '@/app/components/home/slate-desk'
 import { TitleBlock } from '@/app/components/home/title-block'
 import { FeatureList } from '@/app/components/products'
 import { BTN_GHOST, BTN_SOLID } from '@/app/components/site-links'
@@ -278,9 +278,7 @@ export function Home() {
     const titleBlock = useRef<HTMLDivElement>(null)
     const principlesWords = useRef<HTMLDivElement>(null)
     const dreamWords = useRef<HTMLDivElement>(null)
-    const [exchanges, setExchanges] = useState<Exchange[]>([])
-    const [typing, setTyping] = useState<string | null>(null)
-    const exchangeCount = useRef(0)
+    const slateDesk = useRef<SlateDeskControls>(null)
     const [principle, setPrinciple] = useState(0)
     const [ready, setReady] = useState(false)
     // What is laid over the picture's screens and parts shows only once the picture is drawn, so it is put on the page in the browser and is not in the page as it is sent.
@@ -349,21 +347,10 @@ export function Home() {
                                 const element = readings.current.get(callout)
                                 if (element) element.textContent = text
                             },
-                            typeCall: setTyping,
-                            logCall(request, call) {
-                                const id = exchangeCount.current++
-                                setTyping(null)
-                                setExchanges(previous => [
-                                    ...previous.slice(-(EXCHANGES_KEPT - 1)),
-                                    { id, request, call, answered: false },
-                                ])
-                            },
-                            answerCall: () =>
-                                setExchanges(previous =>
-                                    previous.map((exchange, index) =>
-                                        index === previous.length - 1 ? { ...exchange, answered: true } : exchange
-                                    )
-                                ),
+                            // told to the desk itself: kept here, every request typed, sent and answered would draw the whole page again
+                            typeCall: request => slateDesk.current?.typeCall(request),
+                            logCall: (request, call) => slateDesk.current?.logCall(request, call),
+                            answerCall: () => slateDesk.current?.answerCall(),
                             showState(state) {
                                 // each on the one element that reads it, and only when it moves: a property set on the page restyles all of it
                                 setWhenChanged(cutLayer.current, '--cut', state.cut.toFixed(4))
@@ -847,7 +834,7 @@ export function Home() {
                         <CameraErrors frame={monitor} />
                         <LaptopScreen
                             frame={laptopScreen}
-                            link={{ layer: linkLayer, children: <SlateDesk exchanges={exchanges} typing={typing} /> }}
+                            link={{ layer: linkLayer, children: <SlateDesk controls={slateDesk} /> }}
                             cut={{ layer: cutLayer, children: <FirstCutApp /> }}
                         />
                     </>
