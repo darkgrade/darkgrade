@@ -82,10 +82,21 @@ async function gunzip(compressed: ArrayBuffer): Promise<ArrayBuffer> {
 }
 
 let dracoLoader: DRACOLoader | undefined
+let loading = 0
 
 function decodeDraco(mesh: ArrayBuffer): Promise<BufferGeometry> {
     const loader = (dracoLoader ??= new DRACOLoader().setDecoderPath(`${MODEL_FOLDER}/draco/`))
     return new Promise((resolve, reject) => loader.parse(mesh, resolve, reject))
+}
+
+/**
+ * The decoder is a pool of workers, each with its own copy of the WebAssembly decoder and its memory. They are
+ * let go when the last model being loaded is in, and made again should another be asked for.
+ */
+function releaseDecoder() {
+    if (--loading > 0) return
+    dracoLoader?.dispose()
+    dracoLoader = undefined
 }
 
 async function readPiece(part: Description['parts'][number], meshes: Uint8Array, index: number): Promise<ModelPiece> {
@@ -140,7 +151,9 @@ const pending = new Map<ModelName, Promise<Model>>()
 export function loadModel(name: ModelName): Promise<Model> {
     let model = pending.get(name)
     if (!model) {
+        loading++
         model = load(name)
+        void model.then(releaseDecoder, releaseDecoder)
         pending.set(name, model)
     }
     return model
