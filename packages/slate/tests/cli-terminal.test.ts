@@ -8,7 +8,7 @@ import type { runBenchmark } from '@workflows/telemetry-benchmark'
 import { streams } from '@tests/fixtures/terminal-streams'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const sony: DiscoveredCamera = { vendorId: 0x054c, productId: 0x0e78, model: 'ILCE-7M5' }
+const sony: DiscoveredCamera = { vendorId: 0x054c, productId: 0x0e78, model: 'ILCE-6700' }
 const fujifilm: DiscoveredCamera = { vendorId: 0x04cb, productId: 0x0305, model: 'X100VI' }
 const phone: DiscoveredCamera = { vendorId: 0x18d1, productId: 0x4ee1, model: 'Pixel' }
 
@@ -87,7 +87,7 @@ describe('terminal', () => {
 
     it('chooses with arrows or a number and cancels with Escape', async () => {
         const choices = [
-            { label: 'ILCE-7M5', value: sony },
+            { label: 'Sony A6700 (ILCE-6700)', value: sony },
             { label: 'X100VI', value: fujifilm },
         ]
         const arrows = streams({ terminal: true })
@@ -206,13 +206,13 @@ describe('benchmark command', () => {
         expect(await runBenchmarkCommand([], none.dependencies)).toBe(1)
         expect(none.created).toEqual([])
         expect(none.progress.join('\n')).toMatch(/No camera found/)
-        expect(none.progress.join('\n')).toMatch(/Fujifilm Corporation \(04cb:0305\) is attached but not in PTP mode/)
+        expect(none.progress.join('\n')).toMatch(/Fujifilm camera \(04cb:0305\) is attached but not in PTP mode/)
         expect(none.progress.join('\n')).toMatch(/PC Remote/)
         const several = benchmarkHarness([sony, fujifilm])
         expect(await runBenchmarkCommand([], several.dependencies)).toBe(1)
         expect(several.created).toEqual([])
         expect(several.progress.join('\n')).toMatch(/Several cameras/)
-        expect(several.progress.join('\n')).toMatch(/--camera 054c:0e78.*ILCE-7M5/)
+        expect(several.progress.join('\n')).toMatch(/--camera 054c:0e78.*Sony A6700 \(ILCE-6700\)/)
         expect(several.progress.join('\n')).toMatch(/--camera 04cb:0305.*X100VI/)
         // Two bodies of one model share a VID:PID, so each is offered with its serial number.
         const alike = benchmarkHarness([{ ...sony, serialNumber: 'A1' }, { ...sony, serialNumber: 'B2' }])
@@ -272,7 +272,7 @@ describe('benchmark on a terminal', () => {
         run.dependencies.print = () => events.push('print')
         await runBenchmarkCommand([], run.dependencies)
         expect(run.progress).toEqual(['! photo-transfer'])
-        expect(events.some(event => /status Benchmarking ILCE-7M5 \(054c:0e78\) · 3 checks/.test(event))).toBe(true)
+        expect(events.some(event => /status Benchmarking Sony A6700 \(ILCE-6700\) \(054c:0e78\) · 3 checks/.test(event))).toBe(true)
         expect(events[events.indexOf('print') - 1]).toBe('clear')
     })
 })
@@ -291,12 +291,20 @@ describe('cameras and doctor', () => {
         ])
         const piped = streams({ terminal: false })
         expect(await runCamerasCommand({ json: false }, createTerminal(flags, piped.value), discovery([sony]))).toBe(0)
-        expect(piped.written.output).toBe('ILCE-7M5\t054c:0e78\tready\n')
+        expect(piped.written.output).toBe('Sony A6700 (ILCE-6700)\t054c:0e78\tready\n')
         const json = streams({ terminal: false })
         await runCamerasCommand({ json: true }, createTerminal(flags, json.value), discovery([sony]))
         expect(JSON.parse(json.written.output).cameras).toEqual([
             { usbId: '054c:0e78', vendor: 'Sony Group Corporation', ...sony, state: 'ready' },
         ])
+    })
+
+    it('names the app holding a camera instead of calling it ready', async () => {
+        const held = { ...discovery([sony]), usedBy: async () => 'Darkgrade Studio' }
+        const piped = streams({ terminal: false })
+        await runCamerasCommand({ json: false }, createTerminal(flags, piped.value), held)
+        expect(piped.written.output).toBe('Sony A6700 (ILCE-6700)\t054c:0e78\tready\tDarkgrade Studio\n')
+        expect(await attachedCameras(held)).toEqual([{ ...sony, state: 'ready', usedBy: 'Darkgrade Studio' }])
     })
 
     it('fails on an old Node or a driver that will not load, and only warns when no camera is attached', async () => {

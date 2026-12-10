@@ -256,6 +256,19 @@ It leaves two photos and two clips on the card and removes only the download cop
 `STUDIO_E2E_BACKGROUND=0` runs it in front (the default hides the windows and skips Camera › Voice).
 Quit Studio first: the lease refuses to start while it runs. `typecheck:e2e` type-checks the walk.
 
+- **Studio's look** is Convoy's frame with darkgrade.com's instruments: shadcn zinc, dark (`styles.css` tokens), white
+  as the one primary (a chosen segment, tab or switch is a white tile, never gold), Public Sans for text and Fragment
+  Mono for small labels and readings (`.slate-label`, `font-mono`; text at least 4.5:1). Red is recording (a solid REC
+  tally); gold is the brand's lamp only (voice, an unconfirmed take). Everything over the live picture sits on
+  `.float-surface` (a notice adds `.float-solid`); a segmented choice is a `ToggleGroup` with `data-segments` and
+  `SEGMENT_CLASS`.
+- **Every make Slate drives** is one Studio can open and explain: makes, each camera's USB setting and its maker's app
+  come from Slate's `cameraMakes` (each vendor's `vendor.ts`), which the CLI's connection help, Studio's notices and its
+  setup guide all read, and which the reference generator turns into the per-brand table under `CameraMake`. Never
+  write a per-brand setup sentence in a host or a guide.
+- **Format only what you change.** Most files on `main` are not Prettier-clean, and its organize-imports plugin reorders
+  imports: running it over a whole file buries the change in rewrapped lines. Keep a diff to the lines you meant.
+
 ## Driver invariants
 
 **Every driver**

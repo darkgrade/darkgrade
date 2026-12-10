@@ -12,6 +12,7 @@ import type {
     CameraEventHandler,
     CameraEventName,
     CameraInfo,
+    DriverCameraInfo,
     CameraOperationName,
     CardStatus,
     ConfirmedPhotoFile,
@@ -1424,7 +1425,7 @@ export class GenericCamera {
     // Driver contract (`@camera/driver`): the standard PTP operations every driver inherits. Brands
     // differ through the hooks they override; this module imports no brand driver.
     #mediaGroup?: MediaCapability
-    #info?: { sessionId: number | null; info: CameraInfo }
+    #info?: { sessionId: number | null; info: DriverCameraInfo }
     #clockCheck?: { sessionId: number | null; reason: string | undefined }
 
     /** The card-media group; Sony overrides it with its own card index. */
@@ -1438,7 +1439,7 @@ export class GenericCamera {
     }
 
     /** Make, model and firmware from GetDeviceInfo, read once per session. */
-    async getInfo(): Promise<CameraInfo> {
+    async getInfo(): Promise<DriverCameraInfo> {
         return reportingRefusals('getInfo', async () => {
             if (this.#info && this.#info.sessionId === this.sessionId) return { ...this.#info.info }
             const response = await this.send(this.registry.operations.GetDeviceInfo, {})
@@ -1451,7 +1452,7 @@ export class GenericCamera {
             const { manufacturer, model, deviceVersion, serialNumber } = response.data
             const vendor = vendorEntry(this.vendorId)
             const lensMount = vendor?.lensMount?.(model.trim())
-            const info: CameraInfo = {
+            const info: DriverCameraInfo = {
                 manufacturer: vendor?.make || manufacturer.trim(),
                 model: model.trim(),
                 firmware: deviceVersion.trim(),

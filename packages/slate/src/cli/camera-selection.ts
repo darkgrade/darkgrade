@@ -1,8 +1,8 @@
 import type { DiscoveredCamera } from '@camera/driver'
+import { cameraDisplayName } from '@camera/identification/display-name'
 import type { Camera, CameraOptions } from '@camera/index'
-import { getVendorName } from '@ptp/definitions/vendor-ids'
 import { formatUsbDeviceId, parseUsbDeviceId, type UsbDeviceId } from '@transport/usb/usb-device-id'
-import { vendorEntry, vendorTable } from '@vendors/vendors'
+import { cameraMakes, vendorEntry, vendorTable } from '@vendors/vendors'
 
 /*
  * Choosing and opening the one attached camera a CLI command works on: USB ids, the chooser, the
@@ -46,13 +46,20 @@ const cameraFlagId = (device: DiscoveredCamera, devices: readonly DiscoveredCame
     formatUsbDeviceId(device, devices.some(other => other !== device && usbId(other) === usbId(device)))
 
 export const describeDevice = (device: DiscoveredCamera) =>
-    `${device.model ?? getVendorName(device.vendorId)} (${usbId(device)})`
+    `${cameraDisplayName(device)} (${usbId(device)})`
 
+/** What to do when no camera is found: each make's own USB setting, from its vendor entry. */
 export const connectionHelp = [
     'Connect the camera with a USB data cable, switch it on and set its USB mode for computer control:',
-    '  Sony: USB Connection Mode "PC Remote" (or "Remote Shooting"), not Mass Storage.',
-    '  Fujifilm: Connection Setting "USB Tether Shooting Auto" (or PC Shoot), not Card Reader / USB RAW Conv.',
-    '  Canon and Nikon: no setting is usually needed; close the vendor utility (EOS Utility, NX Tether).',
+    // Makes that share a setup step (Olympus and OM System) share a line.
+    ...[
+        ...cameraMakes
+            .reduce((lines, { make, usbSetup, utility }) => {
+                const setup = `${usbSetup}${utility ? ` Close ${utility} first.` : ''}`
+                return lines.set(setup, [...(lines.get(setup) ?? []), make])
+            }, new Map<string, string[]>())
+            .entries(),
+    ].map(([setup, makes]) => `  ${makes.join(' / ')}: ${setup}`),
     'Then run the command again.',
 ].join('\n')
 
@@ -118,13 +125,16 @@ export async function cameraCommandDependencies() {
 }
 
 /** Known camera makers attached in another USB class (card reader, MTP). Discovery failures count as none. */
+const USB_HID_CLASS = 0x03
+
 export async function camerasInOtherModes(): Promise<DiscoveredCamera[]> {
     try {
         const { Logger } = await import('@core/logger')
         const { USBTransport } = await import('@transport/usb/usb-transport')
         const transport = new USBTransport(new Logger())
         const devices = await transport.discover({ usb: { filters: vendorTable.map(({ vendorId }) => ({ vendorId })) } })
-        return devices.filter(device => device.classCode !== 0x06)
+        // A card reader (mass storage) or a vendor-class mode; a maker's keyboard, remote or dongle (HID) is no camera.
+        return devices.filter(device => device.classCode !== 0x06 && device.classCode !== USB_HID_CLASS)
     } catch {
         return []
     }

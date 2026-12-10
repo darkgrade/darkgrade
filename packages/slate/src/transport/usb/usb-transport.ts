@@ -6,6 +6,9 @@ import { TransportType } from '@transport/interfaces/transport-types'
 import { PTPEvent, TransportInterface } from '@transport/interfaces/transport.interface'
 import type { USBTransportOptions } from '@transport/transport-factory'
 import { ContainerType, parseContainer } from '@ptp/container'
+import { HardwareBusyError } from '@runtime/errors'
+import { macCameraDaemons } from '@transport/usb/macos-camera-daemons'
+import { macUsbOwner } from '@transport/usb/macos-usb-owner'
 import { InEndpoint, Interface, usb } from 'usb'
 
 export interface EndpointConfiguration {
@@ -58,12 +61,20 @@ function narrowInterfaceFilters(filters: USBDeviceFilter[], devices: NodeUSBDevi
     })
 }
 
+/**
+ * A USB string as people and ids use it: a Canon R6 Mark III pads its serial with a NUL
+ * ("…ab7bdf\0"), which no USB id, environment variable or label can carry.
+ */
+export function cleanUsbString(value: string | null | undefined): string | undefined {
+    return value?.replace(/[\u0000-\u001f]+/g, '').trim() || undefined
+}
+
 /** One string descriptor through node-usb's callback API; undefined when the device has none or will not say. */
 function stringDescriptor(device: NodeUSBDevice, index: number): Promise<string | undefined> {
     if (!index) return Promise.resolve(undefined)
     return new Promise(resolve => {
         try {
-            device.getStringDescriptor(index, (error, value) => resolve(error ? undefined : value || undefined))
+            device.getStringDescriptor(index, (error, value) => resolve(error ? undefined : cleanUsbString(value)))
         } catch {
             resolve(undefined)
         }
@@ -163,7 +174,10 @@ export class USBTransport implements TransportInterface {
         if (typeof navigator !== 'undefined' && 'usb' in navigator) return navigator.usb
         if (this.suppliedUsb) return this.suppliedUsb
 
-        const allowedDevices = narrowInterfaceFilters(filters, usb.getDeviceList())
+        // Serial numbers are matched here (matchesFilter), cleaned: node-usb compares the raw string, NUL padding included.
+        const allowedDevices = narrowInterfaceFilters(filters, usb.getDeviceList()).map(
+            ({ serialNumber: _serial, ...filter }) => filter
+        )
         if (!allowedDevices.length) return null
         const scope = JSON.stringify(allowedDevices)
         if (this.usb && this.usbScope === scope) return this.usb
@@ -187,9 +201,9 @@ export class USBTransport implements TransportInterface {
                     vendorId: device.vendorId,
                     productId: device.productId,
                     identification: identifyCamera({ vendorId: device.vendorId, productId: device.productId }),
-                    manufacturer: device.manufacturerName ?? undefined,
-                    model: device.productName ?? undefined,
-                    serialNumber: device.serialNumber ?? undefined,
+                    manufacturer: cleanUsbString(device.manufacturerName),
+                    model: cleanUsbString(device.productName),
+                    serialNumber: cleanUsbString(device.serialNumber),
                     classCode: alternate?.interfaceClass,
                     subclassCode: alternate?.interfaceSubclass,
                     protocolCode: alternate?.interfaceProtocol,
@@ -224,7 +238,8 @@ export class USBTransport implements TransportInterface {
     private matchesFilter(device: USBDevice, filter: USBDeviceFilter): boolean {
         if (filter.vendorId !== undefined && device.vendorId !== filter.vendorId) return false
         if (filter.productId !== undefined && device.productId !== filter.productId) return false
-        if (filter.serialNumber !== undefined && device.serialNumber !== filter.serialNumber) return false
+        if (filter.serialNumber !== undefined && cleanUsbString(device.serialNumber) !== cleanUsbString(filter.serialNumber))
+            return false
         if (filter.classCode === undefined) return true
         const alternates = device.configuration?.interfaces.flatMap(iface => iface.alternates) ?? []
         return alternates.some(
@@ -274,7 +289,9 @@ export class USBTransport implements TransportInterface {
             if (!ptpInterface) throw new Error('PTP interface not found')
 
             this.interfaceNumber = ptpInterface.interfaceNumber
-            await this.device.claimInterface(this.interfaceNumber)
+            await this.device.claimInterface(this.interfaceNumber).catch(async (error: unknown) => {
+                throw (await heldByAnotherApp(this.device!, error)) ?? error
+            })
 
             const alternate = ptpInterface.alternates[0] || ptpInterface.alternate
             if (!alternate) throw new Error('No alternate interface')
@@ -675,4 +692,21 @@ export class USBTransport implements TransportInterface {
 
         this.eventHandler?.(event)
     }
+}
+
+/** A claim refused because another app holds the camera, named when macOS says which. */
+async function heldByAnotherApp(device: USBDevice, error: unknown): Promise<Error | undefined> {
+    if (!/LIBUSB_ERROR_(ACCESS|BUSY)/.test(String(error))) return undefined
+    const owner = await macUsbOwner({
+        vendorId: device.vendorId,
+        productId: device.productId,
+        serialNumber: cleanUsbString(device.serialNumber ?? undefined),
+    })
+    // macOS's own camera service is stopped by connect() itself; only another app is worth naming.
+    if (!owner || (macCameraDaemons as readonly string[]).includes(owner.name)) return undefined
+    const busy = new HardwareBusyError(
+        `${owner.name} is using this camera. Quit ${owner.name} or disconnect the camera there, then try again.`,
+        { cause: error }
+    )
+    return Object.assign(busy, { owner })
 }

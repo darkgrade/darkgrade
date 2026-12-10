@@ -14,6 +14,7 @@ import type {
     FocusStepSize,
     LiveViewFrame,
     MediaChunkHandler,
+    Overheating,
     PhotoRequest,
     ZoomDirection,
     ZoomOptions,
@@ -59,6 +60,7 @@ import {
     unsupported,
 } from '@vendors/generic/generic-operations'
 import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
+import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import type { NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
@@ -68,7 +70,7 @@ import { HardwareError, InvalidStatus, MfDriveStepEnd, NotLiveView, OutOfFocus, 
 import type { NikonQueuedEvent } from '@vendors/nikon/event-data'
 import { prepareNikonManualExposure } from '@vendors/nikon/manual-exposure'
 import { type NikonCaptureCompression, withNikonRawCompression } from '@vendors/nikon/raw-capture'
-import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
+import { NIKON_LIVE_VIEW_TOO_HOT, readNikonLiveViewProhibition, readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { nikonStorageCanRecord } from '@vendors/nikon/card-storage'
 import { observeNikonControls, writeNikonControl } from '@vendors/nikon/controls'
 import { readCameraCapabilities } from '@vendors/camera-controls'
@@ -99,6 +101,14 @@ const NIKON_PAIR_GRACE_MS = 1_000
  * minutes later. Only StartLiveView is sent again, after 1, 2, 4 then every 8 s; the release is never repeated.
  */
 const NIKON_WARM_UP_MS = 90_000
+/** How old a live view frame's temperature status may be and still answer getOverheating. */
+const NIKON_TEMPERATURE_FRESH_MS = 5_000
+/** Asked this long before the next live-view picture is due, and repeats skipped for at most this long. */
+const NIKON_LIVE_VIEW_EARLY_MS = 8
+const NIKON_LIVE_VIEW_REPEAT_WAIT_MS = 250
+const NIKON_LIVE_VIEW_REPEAT_RETRY_MS = 4
+const NIKON_TEMPERATURE_NEEDS_LIVE_VIEW = 'A Nikon reports its temperature only while live view is on'
+const NIKON_TEMPERATURE_LEVELS: Readonly<Record<number, Overheating['level']>> = { 0: 'normal', 1: 'warm', 2: 'warm', 3: 'hot', 4: 'hot' }
 const NIKON_WARM_UP_MAX_DELAY_MS = 8_000
 const NIKON_NOT_READY =
     'The camera is not ready yet: it refuses live view and the release that clears its sequence error (HardwareError, WarningStatus 1), as a Nikon does for a while after power-on; nothing was taken, try again in a few minutes'
@@ -134,6 +144,8 @@ export class NikonCamera extends GenericCamera {
     private liveViewMode: 'PHOTO' | 'VIDEO' | 'UNKNOWN' = 'UNKNOWN'
     private applicationMode: 'ON' | 'OFF' | 'UNKNOWN' = 'UNKNOWN'
     private liveViewStatus: 'ON' | 'OFF' | 'UNKNOWN' = 'UNKNOWN'
+    /** The imaging temperature status the last live view frame carried, and when it arrived. */
+    private lastImagingTemperature?: { status: number; at: number }
     /** What setFocusPoint changed on this body, so resetFocusPoint and disconnect can put it back. */
     private readonly focusChanges = new FocusPointChanges()
     private liveViewStartPending = false
@@ -198,9 +210,13 @@ export class NikonCamera extends GenericCamera {
                     async () => {
                         if (this.ownsLiveView || this.liveViewStartPending) await this.disableLiveView()
                     },
+                    async () => {
+                        if (this.#heldSelector) await this.changeCameraMode('PC_CAMERA')
+                    },
                 ])
         } finally {
             this.forgetModes()
+            this.#heldSelector = undefined
             this.manualVideoExposureRequested = false
             await super.disconnect()
         }
@@ -398,6 +414,9 @@ export class NikonCamera extends GenericCamera {
             await this.pollEvents()
             cardHandles.length = 0
             this.announcedSdramObjects = []
+            // A Z6 III answers a release sent just after connect with DeviceBusy (0x2019) and takes
+            // nothing (Everest, 2026-12-09): wait for DeviceReady, a query, before the one release.
+            await this.pollDeviceReady()
             const recInMedia = (await this.deviceInformation()).operationsSupportedRaw.includes(0x9207)
             // A Z5 II answers the standard InitiateCapture with GeneralError (darkgrade01, 2026-11-25), so a
             // body with InitiateCaptureRecInMedia focuses through it (AfMode 0xFFFFFFFE), which reports a
@@ -591,7 +610,42 @@ export class NikonCamera extends GenericCamera {
         if (!response || response.code !== OK.code || !response.data?.liveViewImage)
             throw new Error(`Nikon GetLiveViewImageEx failed with response ${response ? `0x${response.code.toString(16)}` : 'unknown'}`)
         const { liveViewImage, reserved, afFrameData, autoCaptureSubjectDetection, reservedEnd, ...metadata } = response.data
+        if (metadata.imagingTemperatureStatus !== undefined)
+            this.lastImagingTemperature = { status: metadata.imagingTemperatureStatus, at: Date.now() }
         return { data: liveViewImage, nikonMetadata: metadata }
+    }
+
+    /**
+     * The imaging temperature status Nikon puts in each live view frame (0 normal, 1–2 medium, 3 high, 4 shutdown
+     * countdown). A frame from the last few seconds answers; otherwise one is read while live view is on. With live
+     * view off nothing is started to find out: only LiveViewProhibitionCondition's heat bit answers ('hot').
+     */
+    private freshImagingTemperature(): boolean {
+        const recent = this.lastImagingTemperature
+        return recent !== undefined && Date.now() - recent.at <= NIKON_TEMPERATURE_FRESH_MS
+    }
+
+    /** A recent live view frame answers, or live view is on to read one. */
+    private overheatingReadable(): boolean {
+        return this.freshImagingTemperature() || this.liveViewStatus === 'ON'
+    }
+
+    async getOverheating(): Promise<Overheating> {
+        return reportingRefusals('getOverheating', async () => {
+            if (!this.freshImagingTemperature()) {
+                if (!this.overheatingReadable()) {
+                    // With live view off the one thing a Nikon says is whether heat keeps live view from starting.
+                    const prohibition = await readNikonLiveViewProhibition(this)
+                    if (prohibition !== undefined && prohibition & NIKON_LIVE_VIEW_TOO_HOT) return { level: 'hot' as const }
+                    throw new CameraUnsupportedError('getOverheating', NIKON_TEMPERATURE_NEEDS_LIVE_VIEW)
+                }
+                await this.captureLiveView({ includeData: true })
+            }
+            const status = this.lastImagingTemperature?.status
+            const level = status === undefined ? undefined : NIKON_TEMPERATURE_LEVELS[status]
+            if (!level) throw new CameraUnsupportedError('getOverheating', 'This camera does not report whether it is overheating')
+            return { level }
+        })
     }
 
     private async deviceInformation(): Promise<DeviceInfo> {
@@ -827,7 +881,10 @@ export class NikonCamera extends GenericCamera {
         await this.waitForImageBufferReady()
         await this.disableLiveView()
         await this.changeApplicationMode('OFF')
-        await this.changeCameraMode('PC_CAMERA')
+        if (!this.#heldSelector) return this.changeCameraMode('PC_CAMERA')
+        // Photo/video chosen from software stays chosen after the take.
+        await this.changeCameraMode('REMOTE')
+        await this.selectLiveViewMode(this.#heldSelector)
     }
 
     /** Downloads an object in chunks; onProgress reports bytes received after each chunk. */
@@ -1032,8 +1089,22 @@ export class NikonCamera extends GenericCamera {
         return this.selectPhotoVideoMode(requested === 'video' ? 'VIDEO' : 'PHOTO')
     }
 
+    /**
+     * The photo/movie lever's position, read in PC-camera mode before Slate held the selector; and the
+     * selector Slate holds in remote mode, where a Z body takes LiveViewSelector (Access Denied in
+     * PC-camera mode, which follows the lever). Measured on a Z6 III: leaving remote mode returns to
+     * the lever, so a choice from software is held in remote mode until it matches the lever again or
+     * the session ends. Remote mode locks the body's dials and blanks its screen meanwhile.
+     */
+    #leverSelector: 'PHOTO' | 'VIDEO' | undefined
+    #heldSelector: 'PHOTO' | 'VIDEO' | undefined
+    /** Set by the controls read: this body's selector descriptor is read-only in PC-camera mode. */
+    selectorNeedsRemoteMode = false
+
     async selectPhotoVideoMode(mode: 'PHOTO' | 'VIDEO'): Promise<void> {
         await this.getLiveViewStatus()
+        if (this.selectorNeedsRemoteMode && this.transport.getType() === TransportType.USB)
+            return this.holdPhotoVideoMode(mode)
         // A failed restoration leaves the body's mode unknown, whatever the selector did.
         await this.inRemoteMode(
             () => this.selectLiveViewMode(mode, true),
@@ -1048,6 +1119,26 @@ export class NikonCamera extends GenericCamera {
                 return restoration
             }
         )
+    }
+
+    private async holdPhotoVideoMode(mode: 'PHOTO' | 'VIDEO'): Promise<void> {
+        if (this.cameraMode !== 'REMOTE') {
+            const lever = await this.get(this.registry.properties.LiveViewSelector)
+            this.#leverSelector = lever === 'PHOTO' || lever === 'VIDEO' ? lever : undefined
+        }
+        const restoreLiveView = this.liveViewStatus === 'ON'
+        await this.disableLiveView()
+        if (mode === this.#leverSelector) {
+            // Back where the lever is: leave remote mode, and the body's dials work again.
+            await this.changeCameraMode('PC_CAMERA')
+            this.#heldSelector = undefined
+            this.liveViewMode = 'UNKNOWN'
+        } else {
+            await this.changeCameraMode('REMOTE')
+            await this.selectLiveViewMode(mode, true)
+            this.#heldSelector = mode
+        }
+        if (restoreLiveView) await this.enableLiveView()
     }
 
     /** A failed activation may still have changed the selector; forced restoration sends the original value despite stale caches. */
@@ -1390,9 +1481,48 @@ export class NikonCamera extends GenericCamera {
     async getLiveViewFrame({ overlay }: { overlay: boolean }): Promise<LiveViewFrame> {
         if (overlay) throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
         return publicOutcome('getLiveViewFrame', async () => {
-            const frame = await this.captureLiveView({ includeInfo: false })
+            const frame = await this.nextLiveViewFrame()
             return { jpeg: requireImage(frame.data), focusFrames: nikonFocusFrames(frame.nikonMetadata) }
         })
+    }
+
+    #liveViewLastJpeg: Uint8Array | undefined
+    #liveViewLastNewMs = 0
+    #liveViewIntervalsMs: number[] = []
+    #liveViewWaitMs = 0
+
+    /**
+     * A Nikon answers every request with its latest picture, so asking faster than it makes them
+     * (60 a second on a Z6 III) hands back the same picture again: measured 171 requests a second,
+     * 58 new pictures. Repeats are skipped (bounded), and the wait before asking is learned only
+     * from pictures that arrived after a repeat, so it never feeds on its own delay; a request that
+     * finds a new picture at once shortens it.
+     */
+    private async nextLiveViewFrame(): Promise<Awaited<ReturnType<NikonCamera['captureLiveView']>>> {
+        const waitMs = this.#liveViewLastNewMs + this.#liveViewWaitMs - performance.now()
+        if (waitMs > 0) await this.waitMs(waitMs)
+        const deadline = performance.now() + NIKON_LIVE_VIEW_REPEAT_WAIT_MS
+        let repeated = false
+        for (;;) {
+            const frame = await this.captureLiveView({ includeInfo: false })
+            const repeat = sameBytes(frame.data, this.#liveViewLastJpeg)
+            if (repeat && performance.now() < deadline) {
+                repeated = true
+                await this.waitMs(NIKON_LIVE_VIEW_REPEAT_RETRY_MS)
+                continue
+            }
+            const now = performance.now()
+            if (!repeat) {
+                if (repeated) {
+                    this.#liveViewIntervalsMs = [...this.#liveViewIntervalsMs, now - this.#liveViewLastNewMs].slice(-9)
+                    const sorted = [...this.#liveViewIntervalsMs].sort((x, y) => x - y)
+                    this.#liveViewWaitMs = Math.max(0, sorted[Math.floor(sorted.length / 2)] - NIKON_LIVE_VIEW_EARLY_MS)
+                } else this.#liveViewWaitMs *= 0.8
+                this.#liveViewLastNewMs = now
+            }
+            this.#liveViewLastJpeg = frame.data
+            return frame
+        }
     }
 
     async getRecordingState(): Promise<CameraRecordingState> {
@@ -1502,6 +1632,8 @@ export class NikonCamera extends GenericCamera {
                 return operationsAdvertised(capabilities, this.focusOperations('nudge'))
             case 'getLiveViewFrame':
                 return { supported: true, options: { overlay: { supported: false, reason: overlayUnsupported } } }
+            case 'getOverheating':
+                return this.overheatingReadable() ? supported : unsupported(NIKON_TEMPERATURE_NEEDS_LIVE_VIEW)
             case 'startZoom':
             case 'stopZoom': {
                 const unavailable = await this.powerZoomUnavailable()
@@ -1538,6 +1670,8 @@ const cardFiles = (inspected: Map<number, ObjectInfo | null>) =>
     [...inspected.entries()].flatMap(([handle, info]) => (info ? [{ handle, info }] : []))
 
 /** A 64-bit byte count as Nikon's lower and upper UINT32 parameter words. */
+const sameBytes = (a: Uint8Array | undefined, b: Uint8Array | undefined) =>
+    a !== undefined && b !== undefined && a.length === b.length && Buffer.from(a.buffer, a.byteOffset, a.length).equals(b)
 const split64 = (value: number) => [value & 0xffffffff, Math.floor(value / 0x100000000)] as const
 
 /** The AF-area mode without a host position, and the ones a focus point switches to, in preference order. */

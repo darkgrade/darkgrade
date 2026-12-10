@@ -17,10 +17,10 @@ import type { CameraCapabilities, Photo } from '@darkgrade/slate'
 | Page | Types | What is on it |
 | --- | --- | --- |
 | [Option types](/slate/reference/types-options) | 14 | The types you pass to `Camera`: its constructor options, and the options and choices of its methods. |
-| [Result types](/slate/reference/types-results) | 19 | The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports. |
+| [Result types](/slate/reference/types-results) | 20 | The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports. |
 | [Capability types](/slate/reference/types-capabilities) | 12 | The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified. |
 | [Setting value types](/slate/reference/types-setting-values) | 38 | One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with. |
-| [Workflow, protocol and runtime types](/slate/reference/types-workflow) | 35 | The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers. |
+| [Workflow, protocol and runtime types](/slate/reference/types-workflow) | 36 | The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers. |
 
 A field ending in `?` may be absent: Slate leaves out what a camera does not report, and never guesses it.
 
@@ -40,7 +40,7 @@ The types `Camera` hands back: what each method resolves to, what an event carri
 
 ### Results
 
-<span id="focusnudge">[`FocusNudge`](/slate/reference/types-results#focusnudge)</span> · <span id="focusresult">[`FocusResult`](/slate/reference/types-results#focusresult)</span> · <span id="cardphoto">[`CardPhoto`](/slate/reference/types-results#cardphoto)</span> · <span id="computerphoto">[`ComputerPhoto`](/slate/reference/types-results#computerphoto)</span> · <span id="photo">[`Photo`](/slate/reference/types-results#photo)</span> · <span id="clip">[`Clip`](/slate/reference/types-results#clip)</span> · <span id="focusframe">[`FocusFrame`](/slate/reference/types-results#focusframe)</span> · <span id="liveviewframe">[`LiveViewFrame`](/slate/reference/types-results#liveviewframe)</span> · <span id="liveviewoverlay">[`LiveViewOverlay`](/slate/reference/types-results#liveviewoverlay)</span> · <span id="cameraoperationname">[`CameraOperationName`](/slate/reference/types-results#cameraoperationname)</span> · <span id="cardstatus">[`CardStatus`](/slate/reference/types-results#cardstatus)</span> · <span id="mediaitem">[`MediaItem`](/slate/reference/types-results#mediaitem)</span> · <span id="battery">[`Battery`](/slate/reference/types-results#battery)</span> · <span id="camerainfo">[`CameraInfo`](/slate/reference/types-results#camerainfo)</span> · <span id="discoveredcamera">[`DiscoveredCamera`](/slate/reference/types-results#discoveredcamera)</span> · <span id="recoveryreport">[`RecoveryReport`](/slate/reference/types-results#recoveryreport)</span>
+<span id="focusnudge">[`FocusNudge`](/slate/reference/types-results#focusnudge)</span> · <span id="focusresult">[`FocusResult`](/slate/reference/types-results#focusresult)</span> · <span id="cardphoto">[`CardPhoto`](/slate/reference/types-results#cardphoto)</span> · <span id="computerphoto">[`ComputerPhoto`](/slate/reference/types-results#computerphoto)</span> · <span id="photo">[`Photo`](/slate/reference/types-results#photo)</span> · <span id="clip">[`Clip`](/slate/reference/types-results#clip)</span> · <span id="focusframe">[`FocusFrame`](/slate/reference/types-results#focusframe)</span> · <span id="liveviewframe">[`LiveViewFrame`](/slate/reference/types-results#liveviewframe)</span> · <span id="liveviewoverlay">[`LiveViewOverlay`](/slate/reference/types-results#liveviewoverlay)</span> · <span id="cameraoperationname">[`CameraOperationName`](/slate/reference/types-results#cameraoperationname)</span> · <span id="cardstatus">[`CardStatus`](/slate/reference/types-results#cardstatus)</span> · <span id="mediaitem">[`MediaItem`](/slate/reference/types-results#mediaitem)</span> · <span id="battery">[`Battery`](/slate/reference/types-results#battery)</span> · <span id="overheating">[`Overheating`](/slate/reference/types-results#overheating)</span> · <span id="camerainfo">[`CameraInfo`](/slate/reference/types-results#camerainfo)</span> · <span id="discoveredcamera">[`DiscoveredCamera`](/slate/reference/types-results#discoveredcamera)</span> · <span id="recoveryreport">[`RecoveryReport`](/slate/reference/types-results#recoveryreport)</span>
 
 ### Recovery
 
@@ -88,7 +88,7 @@ The types around `Camera`: the workflows built on it, the connection under it, a
 
 ### Other
 
-<span id="codecvalue">[`CodecValue`](/slate/reference/types-workflow#codecvalue)</span> · <span id="namedcontrolvalue">[`NamedControlValue`](/slate/reference/types-workflow#namedcontrolvalue)</span>
+<span id="cameramake">[`CameraMake`](/slate/reference/types-workflow#cameramake)</span> · <span id="codecvalue">[`CodecValue`](/slate/reference/types-workflow#codecvalue)</span> · <span id="namedcontrolvalue">[`NamedControlValue`](/slate/reference/types-workflow#namedcontrolvalue)</span>
 
 ### Runtime
 

@@ -19,7 +19,7 @@ import { isVerifiedFeature } from '@camera/validated-models'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { numberSettingInput } from '@camera/settings/values'
 import { canonicalControlInput, installTypedSettings, type TypedSettingMethods } from '@camera/settings/typed-settings'
-import type { Battery, CameraSession, CardStatus, FocusResult } from '@camera/driver'
+import type { Battery, CameraSession, CardStatus, FocusResult, Overheating } from '@camera/driver'
 import { batteryFromPower, normalizeCameraPower } from '@vendors/power-reading'
 import { holdModes, type ModeChange } from '@vendors/generic/body-mode'
 import { sonySdkCardStatus } from '@vendors/sony/media'
@@ -579,6 +579,15 @@ export class SonyWifiCamera implements Partial<Omit<CameraSession, 'stopRecordin
     /** Level, minutes left and power source, from the SDK's battery properties. */
     async getBattery(): Promise<Battery> {
         return batteryFromPower(normalizeCameraPower('sony', await this.getSonyPropertyStates()))
+    }
+
+    /** The SDK's DeviceOverheatingState: not overheating, pre-overheating, overheating (the PTP property's values). */
+    async getOverheating(): Promise<Overheating> {
+        const code = propertyCodes.DeviceOverheatingState
+        const value = (await this.getSonyPropertyStates()).find(property => property.code === code)?.value
+        const level = value === '0' ? 'normal' : value === '1' ? 'warm' : value === '2' ? 'hot' : undefined
+        if (!level) throw new CameraUnsupportedError('getOverheating', 'This camera does not report whether it is overheating')
+        return { level }
     }
 
     /** Per card slot: photos left and recording time left, from the SDK's slot properties. */

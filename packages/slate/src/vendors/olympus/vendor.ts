@@ -5,6 +5,8 @@ import { createOlympusRegistry } from '@vendors/registry'
 export const olympusVendor: VendorEntry = {
     vendorId: VendorIDs.OLYMPUS,
     make: 'Olympus',
+    usbSetup: 'Choose RAW/Control (the camera-to-computer icon) when the camera asks as you plug in.',
+    utility: 'OM Capture',
     registry: createOlympusRegistry,
     driver: 'extension',
 }

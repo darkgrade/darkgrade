@@ -75,7 +75,7 @@ describe('darkgrade camera start-recording', () => {
         expect(await result).toBe(0)
         expect(run.calls).toEqual(['connect', 'start', 'stop', 'disconnect'])
         expect(run.printed).toEqual(['Stopped. C0002.MP4 (12.0 MB) is on the card.'])
-        expect(run.progress).toEqual(['Starting to record on ILCE-7M5 (054c:0f56)…', 'Recording for 10s. Ctrl-C stops sooner.', 'Stopping…'])
+        expect(run.progress).toEqual(['Starting to record on Sony ILCE-7M5 (054c:0f56)…', 'Recording for 10s. Ctrl-C stops sooner.', 'Stopping…'])
     })
 
     it('prints only the result with --quiet, and still warns when Record was not confirmed', async () => {

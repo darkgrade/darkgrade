@@ -18,7 +18,7 @@ import type { CameraClient, CameraProvider } from '@darkgrade/slate/runtime'
 | --- | --- |
 | [Workflows](#workflows) | [`BenchmarkCheck`](#benchmarkcheck) [`BenchmarkOptions`](#benchmarkoptions) [`QualificationCamera`](#qualificationcamera) [`QualificationControl`](#qualificationcontrol) [`QualificationSetting`](#qualificationsetting) [`QualificationValue`](#qualificationvalue) [`VideoTakeState`](#videotakestate) [`TakeCamera`](#takecamera) [`TakeCameraState`](#takecamerastate) [`TakeMedia`](#takemedia) [`ShotAnalysis`](#shotanalysis) [`ShotMetrics`](#shotmetrics) [`ShotSetupReport`](#shotsetupreport) [`ShotProperty`](#shotproperty) [`CameraPower`](#camerapower) [`CameraPowerAssessment`](#camerapowerassessment) |
 | [Protocol and transport](#protocol-and-transport) | [`ObjectInfo`](#objectinfo) [`DeviceDescriptor`](#devicedescriptor) [`PTPEvent`](#ptpevent) [`TransportInterface`](#transportinterface) [`OperationParams`](#operationparams) [`OperationResponse`](#operationresponse) [`EventParams`](#eventparams) [`TransactionPolicy`](#transactionpolicy) [`PTPProtocolViolation`](#ptpprotocolviolation) [`LoggerConfig`](#loggerconfig) |
-| [Other](#other) | [`CodecValue`](#codecvalue) [`NamedControlValue`](#namedcontrolvalue) |
+| [Other](#other) | [`CameraMake`](#cameramake) [`CodecValue`](#codecvalue) [`NamedControlValue`](#namedcontrolvalue) |
 | [Runtime](#runtime) | [`CameraClient`](#cameraclient) [`CameraProvider`](#cameraprovider) [`OperationReply`](#operationreply) [`OperationFile`](#operationfile) [`OperationInput`](#operationinput) [`SurfaceOperation`](#surfaceoperation) [`OwnershipStore`](#ownershipstore) |
 
 ## Workflows
@@ -1457,6 +1457,59 @@ Transactions kept in memory; older ones are dropped, with any data they carried.
 </Expandable>
 
 ## Other
+
+### CameraMake
+
+A camera make Slate drives over USB.
+
+```typescript
+interface CameraMake {
+    vendorId: number
+    make: string
+    usbSetup: string
+    utility?: string
+}
+```
+
+<Expandable title="CameraMake fields">
+
+<ResponseField name="vendorId" type="number">
+
+The USB vendor id its bodies report.
+
+</ResponseField>
+
+<ResponseField name="make" type="string">
+
+The make people use, such as `Sony` or `OM System`.
+
+</ResponseField>
+
+<ResponseField name="usbSetup" type="string">
+
+What to set on the camera so a computer can control it over USB, in the camera's own menu words.
+
+</ResponseField>
+
+<ResponseField name="utility?" type="string">
+
+The maker's own tethering app, which holds the camera while it is open.
+
+</ResponseField>
+
+</Expandable>
+
+| Make | USB vendor id | What to set on the camera | Its own tethering app |
+| --- | --- | --- | --- |
+| Sony | `0x054c` | Set USB Connection Mode to PC Remote (Remote Shooting on newer models), not Mass Storage. On older bodies, set Ctrl w/ Smartphone to Off first. | Imaging Edge Desktop |
+| Canon | `0x04a9` | Usually nothing to set. On a DSLR with a Wi-Fi setting, set it to Disable before plugging in. | EOS Utility |
+| Nikon | `0x04b0` | Usually nothing to set. On a body with a USB setting in the network menu, choose MTP/PTP, not iPhone. | NX Tether |
+| Fujifilm | `0x04cb` | Set the connection setting to USB Tether Shooting Auto (PC Shoot on older models), not Card Reader. | FUJIFILM X Acquire |
+| Panasonic | `0x04da` | Set USB Mode to PC(Tether), or choose PC(Tether) when the camera asks as you plug in. | LUMIX Tether |
+| Olympus | `0x07b4` | Choose RAW/Control (the camera-to-computer icon) when the camera asks as you plug in. | OM Capture |
+| OM System | `0x33a2` | Choose RAW/Control (the camera-to-computer icon) when the camera asks as you plug in. | OM Capture |
+| Leica | `0x1a98` | Set USB Mode to PTP. |  |
+| Sigma | `0x1003` | Set USB Mode to Camera Control. |  |
 
 ### CodecValue
 

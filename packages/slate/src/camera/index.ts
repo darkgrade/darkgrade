@@ -9,6 +9,7 @@ import type {
 } from '@camera/controls'
 import type {
     Battery,
+    Overheating,
     CameraDriver,
     CameraEventHandler,
     CameraEventName,
@@ -43,6 +44,7 @@ import type {
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { ExposureContext } from '@camera/exposure-time'
 import { installTypedSettings, type TypedSettingMethods } from '@camera/settings/typed-settings'
+import { cameraDisplayName } from '@camera/identification/display-name'
 import { Logger } from '@core/logger'
 import { instrumentCameraOperations } from '@core/telemetry'
 import { LoggerConfig } from '@core/logger-config'
@@ -119,9 +121,18 @@ export class Camera {
         return withPublicErrors('connect', () => openCamera(this, options))
     }
 
-    /** What the body reports about itself: make, model, firmware and the connection type. */
+    /** What the body reports about itself: make, model and its common name, firmware and the connection type. */
     async getInfo(): Promise<CameraInfo> {
-        return withPublicErrors('getInfo', () => supported(this, 'getInfo').getInfo())
+        return withPublicErrors('getInfo', async () => {
+            const info = await supported(this, 'getInfo').getInfo()
+            if (info.name) return { ...info, name: info.name }
+            const transport = cameraContext(this).transport
+            const identity = transport instanceof USBTransport ? transport.getDeviceIdentity() : undefined
+            const vendorId = identity?.vendorId ?? (cameraContext(this).driver as { vendorId?: number | null }).vendorId ?? 0
+            const name = cameraDisplayName({ vendorId, productId: identity?.productId ?? 0, ...info }, info)
+            const { manufacturer, model, ...rest } = info
+            return { manufacturer, model, name, ...rest }
+        })
     }
 
     /**
@@ -330,7 +341,7 @@ export class Camera {
 
     /**
      * A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers for it.
-     * @param id a media id from listMedia
+     * @param id a media id from listMedia, or the mediaId a photo or recording returned
      */
     async getMediaPreview(id: string, size: MediaPreviewSize = 'thumbnail'): Promise<Uint8Array> {
         if (size !== 'thumbnail' && size !== 'preview')
@@ -342,7 +353,7 @@ export class Camera {
      * Copies a file off the card, with progress and cancel. Never deletes or changes the card.
      * With `onChunk` the file is streamed to the caller chunk by chunk instead of returned, so a large
      * clip is never held in memory; the result is then empty.
-     * @param id a media id from listMedia
+     * @param id a media id from listMedia, or the mediaId a photo or recording returned
      */
     async downloadMedia(id: string, options: MediaDownloadOptions = {}): Promise<Uint8Array> {
         return supported(this, 'downloadMedia').downloadMedia(id, options)
@@ -353,6 +364,11 @@ export class Camera {
     /** Level, minutes left, and what powers the camera (battery, USB, DC or PoE). */
     async getBattery(): Promise<Battery> {
         return supported(this, 'getBattery').getBattery()
+    }
+
+    /** Whether the camera says it is overheating, for long takes. */
+    async getOverheating(): Promise<Overheating> {
+        return supported(this, 'getOverheating').getOverheating()
     }
 
     /**
@@ -416,7 +432,8 @@ function onCameraQueue<T>(camera: Camera, operation: () => Promise<T>): Promise<
 const reportedOperations = [
     ...['connect', 'getInfo', 'recover', 'disconnect', 'autofocus', 'setFocusPoint', 'resetFocusPoint', 'nudgeFocus'],
     ...['zoomTo', 'startZoom', 'stopZoom', 'takePhoto', 'getLiveViewFrame', 'getRecordingState', 'startRecording'],
-    ...['stopRecording', 'getCardStatus', 'listMedia', 'getMediaPreview', 'downloadMedia', 'getBattery', 'setClock'],
+    ...['stopRecording', 'getCardStatus', 'listMedia', 'getMediaPreview', 'downloadMedia', 'getBattery'],
+    ...['getOverheating', 'setClock'],
 ] as const satisfies readonly CameraOperationName[]
 /** Operations every driver has through its protocol core. */
 const coreOperations = new Set<string>(['connect', 'disconnect', 'recover'])

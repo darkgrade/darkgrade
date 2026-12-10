@@ -21,6 +21,29 @@ export const vendorTable: readonly VendorEntry[] = [
     sigmaVendor,
 ]
 
+/** A camera make Slate drives over USB. */
+export interface CameraMake {
+    /** The USB vendor id its bodies report. */
+    vendorId: number
+    /** The make people use, such as `Sony` or `OM System`. */
+    make: string
+    /** What to set on the camera so a computer can control it over USB, in the camera's own menu words. */
+    usbSetup: string
+    /** The maker's own tethering app, which holds the camera while it is open. */
+    utility?: string
+}
+
+/**
+ * Every camera make Slate drives over USB, with its USB vendor id, in Slate's order: what a host names a body by
+ * before it is opened, and the makes it can say it works with.
+ */
+export const cameraMakes: readonly CameraMake[] = vendorTable.map(({ vendorId, make, usbSetup, utility }) => ({
+    vendorId,
+    make,
+    usbSetup,
+    ...(utility && { utility }),
+}))
+
 const byId = new Map(vendorTable.map(entry => [entry.vendorId, entry]))
 
 export function vendorEntry(vendorId: number | null | undefined): VendorEntry | undefined {

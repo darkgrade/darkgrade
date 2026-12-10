@@ -1,14 +1,23 @@
+import type { DiscoveredCamera } from '@camera/driver'
+import { cameraDisplayName } from '@camera/identification/display-name'
 import type { Camera } from '@camera/index'
-import { cameraForDevice, describeDevice, isNamedCamera, onProcessStopRequest } from '@cli/camera-selection'
+import {
+    cameraForDevice,
+    connectionHelp,
+    describeDevice,
+    isNamedCamera,
+    onProcessStopRequest,
+} from '@cli/camera-selection'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
-import { createCameraMcpServer } from '@runtime/mcp'
+import { createCameraMcpServer, protect } from '@runtime/mcp'
 import type { OperationFile } from '@runtime/operations'
 import { CameraRuntime, type CameraProvider } from '@runtime/runtime'
 import { killMacCameraDaemons } from '@transport/usb/macos-camera-daemons'
-import { formatUsbDeviceId, type UsbDeviceId } from '@transport/usb/usb-device-id'
+import { formatUsbDeviceId, parseUsbDeviceId, type UsbDeviceId } from '@transport/usb/usb-device-id'
 import { mkdir, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { extname, join } from 'node:path'
+import * as z from 'zod/v4'
 
 /*
  * `darkgrade mcp`: the camera tools for an AI app, served over stdio by this process, which holds the one
@@ -42,7 +51,7 @@ async function freePath(folder: string, name: string): Promise<string> {
 }
 
 /** The provider for one camera this process opens on first use and reopens after a recovery. */
-export function heldCameraProvider(options: McpCommandOptions = {}): CameraProvider & { close(): Promise<void> } {
+export function heldCameraProvider(options: McpCommandOptions = {}): CameraProvider & { choose(text: string): Promise<string>; close(): Promise<void> } {
     const folder = options.folder ?? defaultMcpFolder()
     let held: Camera | undefined
     let connected = false
@@ -52,8 +61,10 @@ export function heldCameraProvider(options: McpCommandOptions = {}): CameraProvi
         const { Camera } = await import('@camera/index')
         return Camera.discover()
     }
+    let chosen: DiscoveredCamera | undefined
     const open = async (): Promise<Camera> => {
         if (held && connected) return held
+        if (!held && chosen) held = await cameraForDevice(chosen)
         if (!held) {
             const named = options.camera
             const devices = (await discover()).filter(device => !named || isNamedCamera(device, named))
@@ -61,11 +72,11 @@ export function heldCameraProvider(options: McpCommandOptions = {}): CameraProvi
                 throw new Error(
                     options.camera
                         ? `No camera ${formatUsbDeviceId(options.camera, true)} is attached over USB.`
-                        : 'No camera is attached over USB. Connect one, switch it on and set it for computer control.'
+                        : `No camera is attached over USB.\n${connectionHelp}`
                 )
             if (devices.length > 1)
                 throw new Error(
-                    `Several cameras are attached: ${devices.map(describeDevice).join(', ')}. Start the server with --camera VID:PID to choose one.`
+                    `Several cameras are attached: ${devices.map(describeDevice).join(', ')}. Call ${CHOOSE_TOOL} with the one to use, or start the server with --camera VID:PID.`
                 )
             held = await cameraForDevice(devices[0]!)
         }
@@ -79,8 +90,29 @@ export function heldCameraProvider(options: McpCommandOptions = {}): CameraProvi
         return held
     }
 
+    /** Switches the tools to the attached camera `text` names: a USB id, or words from its name. */
+    const choose = async (text: string): Promise<string> => {
+        const devices = await discover()
+        const matches = devices.filter(device => cameraMatches(device, text))
+        const listed = devices.map(describeDevice).join(', ') || 'none'
+        if (matches.length !== 1)
+            throw new Error(
+                matches.length
+                    ? `"${text}" matches several cameras: ${matches.map(describeDevice).join(', ')}. Name one by its USB id.`
+                    : `No attached camera matches "${text}". Attached: ${listed}.`
+            )
+        const device = matches[0]!
+        if (held && connected) await held.disconnect().catch(() => {})
+        held = undefined
+        connected = false
+        chosen = device
+        await open()
+        return `Now using ${describeDevice(device)}. Every camera tool works on it until another is chosen.`
+    }
+
     return {
         discover,
+        choose,
         camera: open,
         assertAllowed: (_camera, operation) => {
             // recover() closes the connection; the next call opens it again.
@@ -100,11 +132,38 @@ export function heldCameraProvider(options: McpCommandOptions = {}): CameraProvi
     }
 }
 
+/** The tool an AI app picks one of several attached cameras with. */
+export const CHOOSE_TOOL = 'camera_choose'
+
+/** Whether `text` names this device: its USB id (`054c:0f4a`, with or without serial) or words of its name. */
+export function cameraMatches(device: DiscoveredCamera, text: string): boolean {
+    const id = parseUsbDeviceId(text.trim(), true)
+    if (id) return isNamedCamera(device, id)
+    const name = [cameraDisplayName(device), device.manufacturer, device.model].join(' ').toLowerCase()
+    const words = text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+    return words.length > 0 && words.every(word => name.includes(word))
+}
+
 /** Serves the camera tools on stdio until the AI app closes the pipe or the process is told to stop. */
 export async function runMcpCommand(options: McpCommandOptions = {}): Promise<number> {
     const provider = heldCameraProvider(options)
     const runtime = new CameraRuntime(provider)
-    const handle = serveStdio(() => createCameraMcpServer(runtime, { camera: HELD_CAMERA }), {
+    const serve = () => {
+        const server = createCameraMcpServer(runtime, { camera: HELD_CAMERA })
+        server.registerTool(
+            CHOOSE_TOOL,
+            {
+                title: 'Choose which attached camera to use',
+                description:
+                    'When several cameras are attached, picks the one every other camera tool works on. camera: a USB id from camera_discover (054c:0f4a, or 054c:0f4a:SERIAL for two of one model) or words from its name ("Sony FX2", "Nikon"). Also called: select camera, switch camera, use the other camera.',
+                inputSchema: z.object({ camera: z.string().min(1) }).strict(),
+                annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+            },
+            protect(async ({ camera }: Record<string, unknown>) => provider.choose(String(camera)))
+        )
+        return server
+    }
+    const handle = serveStdio(serve, {
         onerror: error => void process.stderr.write(`darkgrade mcp: ${error.message}\n`),
     })
     await new Promise<void>(resolve => {

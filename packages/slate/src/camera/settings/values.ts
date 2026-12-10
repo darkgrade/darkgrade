@@ -127,8 +127,8 @@ const caseInsensitive = (left: string, right: string) => left.toLowerCase() === 
 
 /**
  * Exact alternative spellings of an exposure value that `setControl` accepts besides the canonical
- * one: `M`, `Av`, `manual`; `800` for `ISO 800`; `f4`, `F4.0` for `f/4`; `+1` for `+1.0`. Never a
- * nearby value: the result must still be one the camera advertises.
+ * one: `M`, `Av`, `manual`; `800` for `ISO 800`; `f4`, `F4.0` for `f/4`; `+1` for `+1.0`;
+ * `+0.33`, `1/3` for `+0.3`. Never a nearby value: the result must still be one the camera advertises.
  */
 export function canonicalExposureInput(id: string, value: string): string {
     const text = value.trim()
@@ -151,11 +151,20 @@ export function canonicalExposureInput(id: string, value: string): string {
         return exact === `f/${Number(fNumber[1])}` ? exact : text
     }
     if (id === 'exposureCompensation') {
+        // A third written as a fraction ("1/3", "-1 2/3") is the camera's +0.3, -1.7.
+        const fraction = /^([+-]?)(?:(\d+)\s+)?([12])\/3(?:\s*EV)?$/i.exec(text)
+        if (fraction)
+            return formatExposureCompensation(
+                (fraction[1] === '-' ? -1 : 1) * (Number(fraction[2] ?? 0) + Number(fraction[3]) / 3)
+            )
         const stops = new RegExp(`^([+-]?${number})(?:\\s*EV)?$`, 'i').exec(text)
         if (!stops) return text
         const parsed = Number(stops[1])
-        // Only exact one-decimal spellings; +0.33 is not silently rounded to +0.3.
-        return Math.round(parsed * 10) / 10 === parsed ? formatExposureCompensation(parsed) : text
+        // Exact one-decimal spellings, and thirds to two decimals (+0.33 and +0.3 both name a third of a stop);
+        // never a nearby value: +0.35 is refused, not rounded.
+        const thirds = parsed * 3
+        const isThird = /\.\d{2}$/.test(stops[1]) && Math.abs(thirds - Math.round(thirds)) < 0.015
+        return Math.round(parsed * 10) / 10 === parsed || isThird ? formatExposureCompensation(parsed) : text
     }
     return text
 }

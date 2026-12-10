@@ -91,6 +91,16 @@ describe('Sony shutter and host transfer sequencing', () => {
         expect(sent).toEqual(['StillImageSaveDestination:BOTH_DEVICES', 'FocusMode:Manual', 'ShutterHalfReleaseButton:DOWN', 'ShutterReleaseButton:DOWN',
             'ShutterReleaseButton:UP', 'ShutterHalfReleaseButton:UP', 'FocusMode:AF-C', 'StillImageSaveDestination:CAMERA_DEVICE'])
     })
+    it('fires without waiting for focus when the body is in manual focus, leaving the focus mode alone', async () => {
+        // The bench FX2 in MF never reports focus: an autofocus capture timed out after 3 s with no photo.
+        const { camera, sent } = fixture()
+        camera.get = vi.fn(async property => property.name === 'FocusMode' ? 'Manual' : 'CAMERA_DEVICE') as any
+        const waitForFocus = vi.spyOn(camera as any, 'waitForFocus')
+        const result = await camera.captureImage({ autofocus: true })
+        expect(result.data).toEqual(Uint8Array.of(0xff, 0xd8, 0xff, 0xd9))
+        expect(waitForFocus).not.toHaveBeenCalled()
+        expect(sent.filter(entry => entry.startsWith('FocusMode'))).toEqual([])
+    })
     it('does not require a host image event for explicit card-only capture', async () => {
         const { camera } = fixture()
         Object.assign(camera, { liveViewPostViewEnabled: false })

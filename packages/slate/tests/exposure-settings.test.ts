@@ -382,8 +382,13 @@ describe('exposure vocabulary', () => {
         expect(canonicalExposureInput('iso', 'ISO AUTO')).toBe('Auto')
         expect(canonicalExposureInput('aperture', 'F4.0')).toBe('f/4')
         expect(canonicalExposureInput('exposureCompensation', '+1')).toBe('+1.0')
-        // Never a nearby value: a third of a stop is not rounded to the camera's one-decimal name.
-        expect(canonicalExposureInput('exposureCompensation', '+0.33')).toBe('+0.33')
+        // A third of a stop however it is written (an assistant says 0.33), never a nearby value.
+        expect(canonicalExposureInput('exposureCompensation', '+0.33')).toBe('+0.3')
+        expect(canonicalExposureInput('exposureCompensation', '-1.67')).toBe('-1.7')
+        expect(canonicalExposureInput('exposureCompensation', '2/3')).toBe('+0.7')
+        expect(canonicalExposureInput('exposureCompensation', '-1 1/3 EV')).toBe('-1.3')
+        expect(canonicalExposureInput('exposureCompensation', '+0.35')).toBe('+0.35')
+        expect(canonicalExposureInput('exposureCompensation', '+0.333')).toBe('+0.333')
         expect(formatExposureCompensation(-1 / 3)).toBe('-0.3')
         expect(formatExposureCompensation(0)).toBe('0.0')
     })

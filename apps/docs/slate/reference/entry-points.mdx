@@ -70,13 +70,14 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 
 </Accordion>
 
-<Accordion title="Functions (25)">
+<Accordion title="Functions (26)">
 
 | Export | What it is |
 | --- | --- |
 | `analyseShot()` | Measures a picture's exposure, focus detail and colour, optionally with a vision-model review of the subject, as a [`ShotAnalysis`](/slate/reference/types-workflow#shotanalysis). |
 | `assessCameraPower()` | Whether the battery lasts a planned recording with a reserve (5 minutes unless given), from the camera's own runtime estimate, never from the percentage. |
 | `cameraControlContract()` | Each qualification setting from one read of the controls: whether it is present and writable, its value and its choices. |
+| `cameraDisplayName()` | A body's name for people, from its reported make and model (USB strings until connected), led by its common name where known: "Sony Alpha-A7 IV (ILCE-7M4)", "Nikon Z6 III" for "NIKON DSC Z6_3". |
 | `chooseIso()` | The ISO among the values the camera offers that best corrects the analysed exposure; `undefined` when none applies or it is already set. |
 | `chooseShutterSpeed()` | Choose the closest advertised shutter to a 180-degree shutter angle. |
 | `configureSlateTelemetry()` | Sets the diagnostics client Slate reports to, or clears it with `undefined`. A browser application supplies its own persistent store this way. |
@@ -102,11 +103,12 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 
 </Accordion>
 
-<Accordion title="Constants (6)">
+<Accordion title="Constants (7)">
 
 | Export | What it is |
 | --- | --- |
 | `cameraControlDefinitions` | Canonical application vocabulary: ids, labels and search aliases (a vendor's own word is only an alias). |
+| `cameraMakes` | Every camera make Slate drives over USB, with its USB vendor id, in Slate's order: what a host names a body by before it is opened, and the makes it can say it works with. |
 | `DEFAULT_TRANSACTION_POLICY` | The [`TransactionPolicy`](/slate/reference/types-workflow#transactionpolicy) a camera uses unless told otherwise: 30 s per phase, up to 6 DeviceBusy retries within 2 s. |
 | `defaultLoggerConfig` | The logger's defaults: the last 1000 transactions are kept in memory. |
 | `qualificationSettings` | Portable, deliberately small control contracts. |
@@ -115,7 +117,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 
 </Accordion>
 
-<Accordion title="Types (109)">
+<Accordion title="Types (111)">
 
 | Export | What it is |
 | --- | --- |
@@ -136,6 +138,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`CameraIdentityCandidate`](/slate/reference/types-capabilities#cameraidentitycandidate) | A camera line and model aliases that a cited source associates with one USB vendor/product ID. |
 | [`CameraInfo`](/slate/reference/types-results#camerainfo) | What the body reports about itself. |
 | [`CameraLens`](/slate/reference/types-capabilities#cameralens) | The attached lens as the camera reports it. |
+| [`CameraMake`](/slate/reference/types-workflow#cameramake) | A camera make Slate drives over USB. |
 | [`CameraOperationName`](/slate/reference/types-results#cameraoperationname) | A public Camera method, by name. |
 | [`CameraOptions`](/slate/reference/types-options#cameraoptions) | What `new Camera()` takes. |
 | [`CameraPower`](/slate/reference/types-workflow#camerapower) | A camera's battery and power reading, as `readCameraPower` returns it. |
@@ -190,6 +193,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`OperationAvailability`](/slate/reference/types-capabilities#operationavailability) | One operation's availability now: an unsupported one says why, in words a user can act on. |
 | [`OperationParams`](/slate/reference/types-workflow#operationparams) | The parameters of a raw operation, by name, as `protocolSession(camera).send` takes them. |
 | [`OperationResponse`](/slate/reference/types-workflow#operationresponse) | What a raw operation resolves to: the response code and parameters, with `data` when the operation returns any. |
+| [`Overheating`](/slate/reference/types-results#overheating) | How hot the camera says it is running. |
 | [`Photo`](/slate/reference/types-results#photo) | What [`takePhoto`](/slate/getting_started/camera#takephoto) resolves to: a [`CardPhoto`](/slate/reference/types-results#cardphoto) for the destination `card`, a [`ComputerPhoto`](/slate/reference/types-results#computerphoto) for `computer` and `computerOnly`. |
 | [`PhotoDestination`](/slate/reference/types-options#photodestination) | Where a photo goes: the camera's card; the card and this computer (its bytes come back); or this computer only, never saved to the card (`computerOnly`). |
 | [`PhotoFormat`](/slate/reference/types-setting-values#photoformat) | A photo format, in each vendor codec's own spelling: `'RAW'`, `'RAW+JPEG'`, `'JPEG'` on current Sony bodies; format and quality together (`'RAW+JPEG Fine'`, `'HEIF Standard'`) on Sony bodies with one combined setting; Canon's format with its size (`'RAW'`, `'cRAW+L'`, `'M'`). |
@@ -584,6 +588,7 @@ Guide: [MCP](/ai)
 | Export | What it is |
 | --- | --- |
 | `cameraToolDefinitions()` | One tool per public Camera operation, named and described from Camera itself: `camera_` + the method in snake_case, with the method's inputs. |
+| `protect()` | Wraps a tool callback: its result as text and images, any error as a tool error. |
 | `registerCameraTools()` | Registers the generated camera tools, plus `camera_run_benchmark` where the host offers it. |
 | `toolError()` | An MCP tool's error result; a busy camera keeps its code and retry hint for the client. |
 

@@ -7,7 +7,8 @@ import * as z from 'zod/v4'
 
 type ToolContent = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
 
-function protect<T extends Record<string, unknown>>(callback: (argumentsValue: T) => Promise<unknown>) {
+/** Wraps a tool callback: its result as text and images, any error as a tool error. */
+export function protect<T extends Record<string, unknown>>(callback: (argumentsValue: T) => Promise<unknown>) {
     return async (argumentsValue: T) => {
         try {
             const result = await callback(argumentsValue)

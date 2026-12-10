@@ -160,7 +160,7 @@ function sonyBody(
     const registry = driver.registry
     const properties = new Map<number, SonyProperty>()
     const add = (property: SonyProperty) => properties.set(property.code, property)
-    add({ code: LENS_MODEL_NAME, datatype: STRING, writable: false, enabled: 1, value: options.lensName ?? 'E PZ 18-105mm F4 G OSS' })
+    add({ code: LENS_MODEL_NAME, datatype: STRING, writable: false, enabled: 1, value: options.lensName ?? (options.focalReported === false ? 'FE 24-70mm F2.8 GM II' : 'E PZ 18-105mm F4 G OSS') })
     add({
         code: ZOOM_DISTANCE,
         datatype: UINT32,
@@ -504,7 +504,7 @@ describe('lens readout in getCapabilities', () => {
     it('leaves a Sony focal length the body marks disabled unreported, like the a7 V with a manual-zoom lens', async () => {
         const { camera } = sonyBody({ focalReported: false })
         expect((await camera.getCapabilities()).lens).toEqual({
-            name: 'E PZ 18-105mm F4 G OSS',
+            name: 'FE 24-70mm F2.8 GM II',
             focalLengthMillimetres: null,
         })
     })
@@ -666,6 +666,29 @@ describe('Sony zoom', () => {
 
     // 099751a's zoomTo stopped when the reading reached the target and landed 20–28 for 25 on the
     // bench a6700: the reading trails the lens about 3 mm and the lens coasts 2–4 mm more.
+    it('moves up a speed for a lens far slower than the bench one, like the FX2 with the FE PZ 16-35mm F4 G', async () => {
+        vi.useFakeTimers()
+        // Bench, 2026-12-09: about 0.8 mm/s at speed 1, 3.9 at speed 4, 15 at speed 8, in half-millimetre readings.
+        const { camera, zoomCommands } = sonyBody({
+            lens: {
+                ...A6700_PZ_16_50,
+                rate: level => (level <= 1 ? 0.8 : level <= 4 ? 3.9 : 15),
+                coast: () => 0.3,
+                stepMillimetres: 0.5,
+                readMs: 60,
+            },
+            lensName: 'FE PZ 16-35mm F4 G',
+            lensRange: { minimum: 16, maximum: 35 },
+            position: 16,
+        })
+        for (const target of [24, 33, 18]) {
+            const landed = await zoomTo(camera, target)
+            expect(Math.abs(landed - target), `to ${target} landed at ${landed}`).toBeLessThanOrEqual(1)
+        }
+        // Once promoted, later zooms start at the faster speed.
+        expect(Math.abs(starts(zoomCommands, 0).at(-1)!)).toBeGreaterThan(1)
+    })
+
     it('lands within a millimetre on the bench a6700, zooming in and out (16, 25, 35, 25, 16)', async () => {
         vi.useFakeTimers()
         const { camera, body, zoomCommands } = a6700()

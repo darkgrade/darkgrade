@@ -29,6 +29,7 @@ import {
     type ZoomOptions,
     type ZoomSpeed,
     type CameraOperationName,
+    type Overheating,
 } from '@camera/driver'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { ExposureContext } from '@camera/exposure-time'
@@ -57,6 +58,7 @@ import { controlValueNames } from '@vendors/control-properties'
 import type { MediaCapability, VideoCapability } from '@vendors/generic/capability-groups'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode, type ModeChange } from '@vendors/generic/body-mode'
 import { GenericCamera, type PhotoOption } from '@vendors/generic/generic-camera'
+import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { normalizeCameraPower } from '@vendors/power-reading'
 import {
     cardSteps,
@@ -129,6 +131,16 @@ const ZOOM_STILL_MILLISECONDS = 400
 const ZOOM_SETTLE_MILLISECONDS = 2500
 /** Movements in one zoomTo: a medium one, then slow ones that land or reposition. */
 const ZOOM_PASSES = 6
+/** A movement the bench's lens would take this far or farther says how fast this lens goes at its speed. */
+const ZOOM_RATE_JUDGED_MILLIMETRES = 3
+/** The lens starts moving about this long after the camera accepts the zoom command (as in zoom-motion.ts). */
+const ZOOM_MOTOR_START_MILLISECONDS = 50
+/**
+ * Slower than this share of the bench rate, zoomTo moves up a speed: the FX2 with the FE PZ 16-35mm F4 G drives
+ * about 0.8 mm/s at speed 1, 3.9 at speed 4 and 13–15 at speed 8 (bench, 2026-12-09), against the a6700's 13
+ * at speed 1, and at speed 1 every movement stopped after half a millimetre.
+ */
+const ZOOM_SLOW_LENS_FRACTION = 0.4
 /** Beyond this distance a medium movement first brings the lens close; nearer, every movement is slow. */
 const ZOOM_MEDIUM_SPEED_DISTANCE_MILLIMETRES = 25
 /** The medium movement aims this far short of the target (its coast varies by several millimetres). */
@@ -184,7 +196,7 @@ const SONY_ZOOM_OPERATION_CODE = 0xd2dd
 const SONY_NEAR_FAR_CODE = 0xd2d1
 const SONY_FOCUS_STEPS: Record<FocusStepSize, number> = { small: 1, medium: 3, large: 7 }
 const SONY_FOCUS_SETTLE_MS = 600
-const nudgeNeedsManualFocus = 'Sony moves focus by a step only in MF or DMF; set focusMode first'
+const nudgeNeedsManualFocus = 'Sony moves focus by a step only in MF or DMF: set Focus Mode to MF or DMF first'
 /** AF area position: uint32 (x << 16 | y) on a 640x480 grid. */
 const SONY_AF_AREA_POSITION_CODE = 0xd2dc
 const SONY_AF_AREA_X_MAX = 639
@@ -331,6 +343,10 @@ export interface SonyOsdImage {
 
 const sonyNamesByCopy = 'This camera names a new photo only in the copy it sends the computer, so it cannot take one without that download'
 const sonyDescribesByCopy = 'Sony sends a photo\'s ObjectInfo only with the copy it sends the computer, so includeInfo needs the download'
+
+/** DeviceOverheatingState, mapped from the Camera Remote SDK's code table and confirmed on an ILCE-6700. */
+const SONY_OVERHEATING_STATE = 0xd251
+const SONY_OVERHEATING_LEVELS: Readonly<Record<number, Overheating['level']>> = { 0: 'normal', 1: 'warm', 2: 'hot' }
 
 export class SonyCamera extends GenericCamera {
     private liveViewPostViewEnabled = false
@@ -555,6 +571,17 @@ export class SonyCamera extends GenericCamera {
     override async readPower() {
         await this.refreshPropertyStates()
         return normalizeCameraPower('sony', this.listPropertyStates())
+    }
+
+    /** Sony's DeviceOverheatingState (0xD251), read fresh: not overheating, pre-overheating, overheating. */
+    async getOverheating(): Promise<Overheating> {
+        return reportingRefusals('getOverheating', async () => {
+            await this.refreshPropertyStates()
+            const raw = this.propertyCache.get(SONY_OVERHEATING_STATE)?.currentValueRaw
+            const level = typeof raw === 'number' || typeof raw === 'bigint' ? SONY_OVERHEATING_LEVELS[Number(raw)] : undefined
+            if (!level) throw new CameraUnsupportedError('getOverheating', 'This camera does not report whether it is overheating')
+            return { level }
+        })
     }
 
     listPropertyStates(): SonyPropertyState[] {
@@ -843,7 +870,12 @@ export class SonyCamera extends GenericCamera {
         const requestedDestination =
             options.destination === 'memory' ? 'HOST_DEVICE' : needsHostImage ? 'BOTH_DEVICES' : 'CAMERA_DEVICE'
         const originalDestination = await this.get(destination)
-        const originalFocus = options.autofocus === false ? await this.get(focus) : undefined
+        const currentFocus = await this.get(focus)
+        const originalFocus = options.autofocus === false ? currentFocus : undefined
+        // In manual focus the body never reports focus: waiting for it only times out with no photo, so the
+        // shutter fires as set (the bench FX2 in MF refused every autofocus capture this way).
+        const manualFocus = currentFocus === 'Manual' || currentFocus === 'Manual Reverse'
+        const captureOptions = manualFocus ? { ...options, autofocus: false } : options
         const shutter = { sent: false }
         const changes: ModeChange[] = []
         if (originalDestination !== requestedDestination)
@@ -868,7 +900,7 @@ export class SonyCamera extends GenericCamera {
         try {
             return await holdModes(
                 changes,
-                () => this.captureWithCurrentDestination(options, shutter),
+                () => this.captureWithCurrentDestination(captureOptions, shutter),
                 'Sony capture settings',
                 (restorationErrors, failure) => {
                     const errors = [...(failure ? [failure.error] : []), ...restorationErrors]
@@ -1643,6 +1675,8 @@ export class SonyCamera extends GenericCamera {
     #zoomStoppedAtMs?: number
     /** How each lens has moved at each speed in this session, learned from zoomTo landings. */
     readonly #zoomMotion = new Map<string, ZoomMotion>()
+    /** Per lens name: the speed zoomTo drives in place of speed 1, for a lens far slower than the bench's. */
+    readonly #zoomSlowSpeed = new Map<string, ZoomSpeed>()
     #video?: VideoCapability
     #sonyMedia?: MediaCapability
     /** The card-index watch armed before Record, which names the clip after Stop. */
@@ -2176,23 +2210,27 @@ export class SonyCamera extends GenericCamera {
         if (arrived(start)) return start
 
         const scaleBefore = zoomScale(states)
+        const lensName = sonyLens(states)?.name ?? ''
+        // The speed that moves this lens as the bench's speed 1 does: speed 1 itself unless a movement showed it far slower.
+        let slow: ZoomSpeed = this.#zoomSlowSpeed.get(lensName) ?? 'slow'
+        let promotions = 0
         const towards = Math.sign(target - start)
         // The way the last movement goes. It changes only when backing off is blocked by the end of the range.
         let approach = towards
         let at = start
         let previousSign = 0
         let repositioned = false
-        for (let passes = 0; passes < ZOOM_PASSES; passes++) {
+        for (let passes = 0; passes < ZOOM_PASSES + promotions; passes++) {
             const first = passes === 0
-            const last = passes === ZOOM_PASSES - 1
-            const shortest = minimumZoomTravel(this.zoomMotion(states, 'slow', approach))
+            const last = passes === ZOOM_PASSES + promotions - 1
+            const shortest = minimumZoomTravel(this.zoomMotion(states, slow, approach, 'slow'))
             // Nearer than the shortest movement, a movement on would go past: it backs off first, unless it
             // just did (the approach is then as long as the lens allows).
             const shortBy = (target - at) * approach
             const short: boolean = shortBy > 0 && (repositioned || shortBy >= shortest - ZOOM_ARRIVAL_TOLERANCE_MILLIMETRES)
             // With one movement left there is no backing off: it goes straight for the target, whichever side.
             const direct = last && !short
-            const medium = first && Math.abs(target - start) > ZOOM_MEDIUM_SPEED_DISTANCE_MILLIMETRES
+            const medium = first && slow === 'slow' && Math.abs(target - start) > ZOOM_MEDIUM_SPEED_DISTANCE_MILLIMETRES
             const backOff = Math.max(ZOOM_REPOSITION_MILLIMETRES, shortest + 1)
             const aim = medium
                 ? target - approach * ZOOM_MEDIUM_SHORT_MILLIMETRES
@@ -2203,8 +2241,24 @@ export class SonyCamera extends GenericCamera {
             const sign = Math.sign(aim - at)
             const startMilliseconds = previousSign !== 0 && sign !== previousSign ? ZOOM_REVERSAL_MILLISECONDS : ZOOM_STALL_MILLISECONDS
             // A reposition's landing is not learned from: it may have aimed past the end of the range.
-            const pass = await this.zoomPass(at, aim, medium ? 'medium' : 'slow', first ? states : this.listPropertyStates(), stopsAtStart, startMilliseconds, short || direct)
+            const speed: ZoomSpeed = medium ? 'medium' : slow
+            const pass = await this.zoomPass(at, aim, speed, medium ? 'medium' : 'slow', first ? states : this.listPropertyStates(), stopsAtStart, startMilliseconds, short || direct)
             if (pass.interrupted) return pass.landed
+            // Far short of where the bench lens would have gone, the lens is far slower than the bench's lens at this speed: the next
+            // speed up drives it the way the bench's speed 1 does, for the rest of this session.
+            const faster = speed === 'slow' ? 'medium' : speed === 'medium' ? 'fast' : undefined
+            const bench = SONY_ZOOM_MOTION[medium ? 'medium' : 'slow']
+            const expected = bench.coast + (bench.rate * Math.max(0, pass.drivenMilliseconds - ZOOM_MOTOR_START_MILLISECONDS)) / 1000
+            const travelled = Math.abs(pass.landed - at)
+            if (faster && travelled > 0 && expected >= ZOOM_RATE_JUDGED_MILLIMETRES && travelled < ZOOM_SLOW_LENS_FRACTION * expected) {
+                slow = faster
+                this.#zoomSlowSpeed.set(lensName, slow)
+                promotions++
+                previousSign = 0
+                at = pass.landed
+                if (arrived(at)) return at
+                continue
+            }
             // A movement towards the target, at least the shortest pulse long, left a lens that had never moved where it was.
             if (pass.sent && sign === towards && at === start && pass.landed === start)
                 this.reportUnmovedLens(start, scaleBefore)
@@ -2255,18 +2309,21 @@ export class SonyCamera extends GenericCamera {
         from: number,
         aim: number,
         speed: ZoomSpeed,
+        /** The bench speed whose numbers this lens's movement starts from (speed itself, unless the lens was promoted). */
+        reference: ZoomSpeed,
         states: readonly SonyPropertyState[],
         stopsAtStart: number,
         startMilliseconds: number,
         learn: boolean
-    ): Promise<{ landed: number; interrupted: boolean; sent: boolean; stalled: boolean }> {
+    ): Promise<{ landed: number; interrupted: boolean; sent: boolean; stalled: boolean; drivenMilliseconds: number }> {
         const direction: ZoomDirection = aim > from ? 'in' : 'out'
         const sign = direction === 'in' ? 1 : -1
-        const motion = this.zoomMotion(states, speed, sign)
+        const motion = this.zoomMotion(states, speed, sign, reference)
         const sent = await this.#zoom.start('zoomTo', direction, speed, stopsAtStart)
         // A stop came in before the start went out: the lens was not moved, and `from` was just read.
-        if (!sent) return { landed: from, interrupted: true, sent, stalled: false }
-        const movement = new ZoomMovement(from, sign, motion, SONY_ZOOM_MOTION[speed], Date.now())
+        if (!sent) return { landed: from, interrupted: true, sent, stalled: false, drivenMilliseconds: 0 }
+        const startedAtMs = Date.now()
+        const movement = new ZoomMovement(from, sign, motion, SONY_ZOOM_MOTION[reference], startedAtMs)
         let last = from
         let lastChangeMs = Date.now()
         let lastReadMs = 0
@@ -2300,23 +2357,24 @@ export class SonyCamera extends GenericCamera {
             throw new CameraOutcomeUnknownError('zoomTo', `The focal length could not be read while zooming: ${errorText(error)}`)
         }
         const interrupted = this.#zoom.stops !== stopsAtStart
-        movement.stopped(Date.now())
+        const stoppedAtMs = Date.now()
+        movement.stopped(stoppedAtMs)
         if (!interrupted) await this.#zoom.halt()
         const landed = await this.settledFocalLength(movement.moved)
         const learned = learn && onEstimate ? movement.learn(landed) : undefined
         if (learned) this.#zoomMotion.set(zoomMotionKey(states, speed, sign), learned)
-        return { landed, interrupted, sent, stalled }
+        return { landed, interrupted, sent, stalled, drivenMilliseconds: stoppedAtMs - startedAtMs }
     }
 
     /**
      * How the attached lens moves at a speed and way (1 tele, -1 wide): learned in this session, else
      * as learned the other way (the a6700's coasts within a millimetre of each other), else the bench's.
      */
-    private zoomMotion(states: readonly SonyPropertyState[], speed: ZoomSpeed, sign: number): ZoomMotion {
+    private zoomMotion(states: readonly SonyPropertyState[], speed: ZoomSpeed, sign: number, reference: ZoomSpeed = speed): ZoomMotion {
         const learned = this.#zoomMotion.get(zoomMotionKey(states, speed, sign))
         if (learned) return learned
         const otherWay = this.#zoomMotion.get(zoomMotionKey(states, speed, -sign))
-        return otherWay ? { ...otherWay, coastSamples: 0, lagSamples: 0 } : SONY_ZOOM_MOTION[speed]
+        return otherWay ? { ...otherWay, coastSamples: 0, lagSamples: 0 } : SONY_ZOOM_MOTION[reference]
     }
 
     /**

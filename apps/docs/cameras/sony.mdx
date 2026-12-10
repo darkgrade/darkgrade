@@ -5,7 +5,7 @@ sidebarTitle: "Sony"
 description: "Control a Sony Alpha (α), FX or ZV camera from a computer: set USB to PC Remote, the supported models, what only Sony cameras can do, and Wi-Fi."
 ---
 
-Darkgrade controls Sony cameras from a Mac or Linux computer over USB, from the α7 and α6000 series to the FX2, FX3 and ZV-E10: settings, focus, photos, live view, video and the files on the card. This is tethered shooting, which Sony calls PC Remote or Remote Shooting. From code, that is one command (`npx darkgrade camera take-photo`) or a few lines of TypeScript with [Slate](/slate); on a Mac, [Studio](/studio) does it with no code. A Sony needs one menu setting first, and it is the brand with the most to offer once connected.
+Darkgrade controls Sony cameras from a Mac or Linux computer over USB, from the α7 and α6000 series to the FX2, FX3 and ZV-E10: settings, focus, photos, live view, video and the files on the card. Sony calls it PC Remote or Remote Shooting. From code, it is one command (`npx darkgrade camera take-photo`) or a few lines of [Slate](/slate); on a Mac, [Studio](/studio) needs no code. A Sony needs one menu setting first, then offers the most of any brand.
 
 Sony Alpha (α) cameras are often written a7, a7R, a7S and a6000 series: the α7 IV is the a7 IV, the α7R V the a7R V, the α7S III the a7S III, the α6700 the a6700, the α1 the a1 and the α9 the a9.
 
@@ -46,7 +46,7 @@ Three things to know, from Sony's pages:
 
 - **Switch off smartphone control first.** On the bodies in the last four rows, Sony's steps set [Ctrl w/ Smartphone] (on the ZV-E10, [Smartphone Connection]) to [Off] before the USB setting. The α7 III Help Guide says the same on its [USB Connection](https://helpguide.sony.net/ilc/1720/v1/en/contents/TP0001629775.html) page.
 - **A camera connected to a smartphone cannot be controlled from a computer.** Sony's [α7 IV Help Guide](https://helpguide.sony.net/ilc/2110/v1/en/contents/TP1000656591.html) says so, and tells you to make sure the camera is not connected to a smartphone beforehand.
-- **Only one USB mode is remote control.** On the α7 IV, [USB Connection Mode](https://helpguide.sony.net/ilc/2110/v1/en/contents/TP1000616544.html) offers [Sel. When Connect], [USB Streaming], [MassStorage(MSC)], [MTP] and [Remote Shooting]. With [Sel. When Connect] the camera asks each time you plug in the cable; choose [Remote Shooting], not [Live Stream(USB Streaming)], [Image Transfer (MSC)] or [Image Transfer (MTP)]. Those three are for streaming and copying files.
+- **Only one USB mode is remote control.** On the α7 IV, [USB Connection Mode](https://helpguide.sony.net/ilc/2110/v1/en/contents/TP1000616544.html) offers [Sel. When Connect], [USB Streaming], [MassStorage(MSC)], [MTP] and [Remote Shooting]. With [Sel. When Connect] the camera asks at each plug-in: choose [Remote Shooting], not the streaming or Image Transfer choices.
 
 A Sony left in Mass Storage shows in the CLI as **attached, not in PTP mode**. [Sony camera not detected](/overview/errors#sony-camera-not-detected-set-usb-to-pc-remote) has the symptoms in each product.
 
@@ -80,7 +80,7 @@ Sony also has every optional setting: [flash](/functionality/photos#flash), [pic
 
 ## Wi-Fi
 
-Studio, MCP and the CLI reach a Sony over USB only. From Slate, a Sony over Wi-Fi does not use PTP/IP as Canon and Nikon do: it goes through Sony's own Camera Remote SDK, by way of a bridge program you install yourself. That path is a separate class, `SonyWifiCamera`, which shares method names with `Camera` but is not one. See [Sony uses its own SDK](/slate/getting_started/ptp-ip#sony-uses-its-own-sdk).
+Studio, MCP and the CLI reach a Sony over USB only. From Slate, a Sony over Wi-Fi does not use PTP/IP as Canon and Nikon do: it goes through Sony's own Camera Remote SDK, by way of a bridge program you install yourself. That is a separate class, `SonyWifiCamera`, with `Camera`'s method names. See [Sony uses its own SDK](/slate/getting_started/ptp-ip#sony-uses-its-own-sdk).
 
 ## Sony's words
 

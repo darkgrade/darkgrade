@@ -184,6 +184,12 @@ function mimeTypeOf(data: Uint8Array, name?: string): string {
     return 'application/octet-stream'
 }
 
+/** A media id's file name without its extension: `DSC_0001` for `ptp:20001:…:DSC_0001.NEF`. */
+const mediaStem = (id: string): string => {
+    const name = id.split(/[:/\\]/).pop() || id
+    return name.includes('.') ? name.slice(0, name.lastIndexOf('.')) || name : name
+}
+
 /**
  * Moves every byte array out of a result into files, leaving `{ file, bytes }` in its place, so the
  * rest of the result is exactly what the library returned and stays JSON.
@@ -195,7 +201,8 @@ function separateFiles(operation: string, result: unknown, input: Record<string,
             const role: OperationFile['role'] = key === 'overlay' || key === 'png' ? 'overlay' : (fileRoles[operation] ?? 'download')
             const mimeType = mimeTypeOf(value, siblingName ?? cardName)
             const extension = mimeType === 'image/jpeg' ? '.jpg' : mimeType === 'image/png' ? '.png' : ''
-            const subject = typeof input.id === 'string' ? input.id : operation === 'getLiveViewFrame' ? 'live-view' : kebabCase(operation)
+            // A card file's preview is named after the file, `DSC_0001-preview.jpg`, not its whole media id.
+            const subject = typeof input.id === 'string' ? mediaStem(input.id) : operation === 'getLiveViewFrame' ? 'live-view' : kebabCase(operation)
             const name = (siblingName ?? cardName ?? `${subject}-${role}${extension}`).replace(/[/\\]/g, '_')
             files.push({ role, name, mimeType, data: value })
             return { file: name, bytes: value.byteLength }

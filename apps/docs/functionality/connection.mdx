@@ -140,6 +140,7 @@ Slate returns a [`CameraInfo`](/slate/reference/types-results#camerainfo). [MCP]
 
 - **`manufacturer`** · `string`<br/>The make, such as `Sony`.
 - **`model`** · `string`<br/>As the camera names itself, such as `ILCE-7M5`.
+- **`name`** · `string`<br/>Its common name, such as `Nikon Z6 III`.
 - **`firmware`** · `string`<br/>The firmware version, as the camera reports it.
 - **`serialNumber`** · `string` · optional<br/>The body's serial number, when it reports one.
 - **`lensMount`** · `string` · optional<br/>The lens mount (E, A, Z, F, RF), for model families whose name gives it.
@@ -359,7 +360,7 @@ Closes the camera and puts it back the way it was.
 ```text Studio
 Click the camera pill above the picture, then Disconnect.
 Quitting Studio or unplugging the camera closes it too.
-A recording started on the camera itself keeps running.
+Greyed out during a take Studio started; one started on the camera keeps running.
 ```
 
 ```text MCP

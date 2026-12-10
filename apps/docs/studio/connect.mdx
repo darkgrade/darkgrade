@@ -1,7 +1,7 @@
 ---
 title: "Connect a camera"
 sidebarTitle: "Connect a camera"
-description: "Plug a Sony, Canon or Nikon camera into Darkgrade Studio over USB, get each brand ready, read the camera's status, and disconnect cleanly."
+description: "Plug a camera into Darkgrade Studio over USB, get each brand ready, read the camera's status, and disconnect cleanly."
 seoTitle: "How to tether a Sony, Canon or Nikon camera to a Mac"
 ---
 
@@ -16,27 +16,28 @@ To tether a camera to a Mac you need four things: a cable that carries data, the
   <Step title="Set the camera's USB setting">
     | Brand | Before you plug in |
     | --- | --- |
-    | Sony | In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. On older bodies the setting is **USB Connection**, and smartphone control (**Ctrl w/ Smartphone**) must be **Off** first: the [Sony page](/cameras/sony#where-the-setting-is-by-model) has Sony's menu path for each model. |
+    | Sony | In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on newer models), not Mass Storage. On older bodies the setting is **USB Connection**, and smartphone control (**Ctrl w/ Smartphone**) must be **Off** first: the [Sony page](/cameras/sony#where-the-setting-is-by-model) has Sony's menu path for each model. |
     | Canon | Usually nothing to set. On bodies with a photo/movie lever, put the lever at Photo to take photos. On a DSLR with a Wi-Fi setting, disable it: see the [Canon page](/cameras/canon#before-you-plug-in-a-canon). |
-    | Nikon | Usually nothing to set. The photo/movie switch on the body decides which of the two Studio can fully control. On a body with a USB setting in the network menu, choose MTP/PTP: see the [Nikon page](/cameras/nikon#before-you-plug-in-a-nikon). |
+    | Nikon | Usually nothing to set. On a body with a USB setting in the network menu, choose MTP/PTP: see the [Nikon page](/cameras/nikon#before-you-plug-in-a-nikon). |
+    | Others | Not supported yet: coming soon. |
 
     [Camera compatibility](/slate/getting_started/camera-compatibility) lists the [Sony, Canon and Nikon cameras](/overview/glossary#supported-camera) Studio works with, and what each brand supports.
   </Step>
   <Step title="Let the Mac give up the camera">
-    Only one program can hold a camera over USB. Quit the maker's own app if it is open: Sony's Imaging Edge Desktop, Canon's EOS Utility or Nikon's NX Tether. macOS also starts its own camera service when a camera is plugged in. Studio stops that service for as long as it is open, so you do nothing; if Photos or Image Capture opened by itself, quit it. See [Another app has the camera](/studio/troubleshooting#another-app-has-the-camera).
+    Only one program can hold a camera over USB. Quit the maker's own app if it is open, such as Imaging Edge Desktop, EOS Utility or NX Tether. macOS also starts its own camera service when a camera is plugged in. Studio stops that service while it is open; if Photos or Image Capture opened by itself, quit it. See [Another app has the camera](/studio/troubleshooting#another-app-has-the-camera).
   </Step>
   <Step title="Open Studio, plug in and switch on">
-    Studio shows **Connecting to camera…**, then the live picture. Once the camera is connected, the pill at the top of the picture shows its name.
+    On a MacBook, choose **Allow** when macOS asks to allow the accessory. The pill shows **Connecting…**, then the camera's name and the live picture. Until then the picture shows **Connect a camera**: these steps, with the USB setting for the brand you pick.
   </Step>
 </Steps>
 
 Studio connects over USB only. If you unplug the camera, Studio lets go of it and a notice says **The camera was unplugged**; plug it back in and Studio connects again.
 
-When Studio cannot connect, a notice under the camera pill says what is wrong and what to do, with **Try again**. [Troubleshooting](/studio/troubleshooting#connection-notices) covers the cases where the notice is not enough.
+When Studio cannot connect, a notice under the camera pill says what is wrong and what to do, with **Try again**. If that is not enough, see [Troubleshooting](/studio/troubleshooting#camera-not-found).
 
 ## The camera pill
 
-The pill at the top of the picture is the camera's status at a glance: its name, the lens and focal length, the battery, and the space left on the card. With nothing connected it says **No camera**, and **Connecting…** or **Reconnecting…** while Studio opens the camera.
+The pill at the top of the picture is the camera's status at a glance: its name, the lens and focal length, the battery, and the space left on the card. With nothing connected it says **No camera** (**Sony · not ready** for one Studio saw but couldn’t open), and **Connecting…** or **Reconnecting…** while Studio opens the camera.
 
 The dot beside the name is green once connected. It pulses red while the camera confirms it is recording, and is gold for a take the camera has not confirmed.
 
@@ -46,6 +47,8 @@ Click the pill for the details: the serial number, battery and card space in ful
 | --- | --- |
 | **Clock** | When Studio last [set the camera's clock](#the-cameras-clock). |
 | **Recording** | What the camera reports. [**Unconfirmed**](/overview/glossary#unconfirmed) and **Ended** mean a take needs **Stop recording**: see [Messages while recording](/studio/shooting#messages-while-recording). **Not reported by this camera** means the camera cannot say. |
+| **Firmware**, **Temperature** | The firmware, and **Warm** or **Too hot** as the camera heats up. |
+| **Tested** | **Not yet by Darkgrade**: a setting may be missing or act oddly. |
 | **Cameras** | Every attached camera, when there is more than one. See [Several cameras](#several-cameras). |
 | **Show camera display** | A switch that draws the [camera's own display](/studio/live-view#the-cameras-own-display) over the picture, on cameras that can send it. |
 
@@ -53,14 +56,14 @@ At the bottom is **Disconnect**. With no camera connected, the pill opens to a *
 
 ## Several cameras
 
-Studio controls one camera at a time, and you choose which. With more than one camera plugged in, the pill says how many are attached. Click it: **Cameras** lists each one with its name and the end of its serial number. The camera Studio controls is marked **In use**. Click another to switch to it.
+Studio controls one camera at a time, and you choose which (an AI app can too, with [`camera_choose`](/ai/studio-tools)). With several plugged in, the pill says how many. Click it: **Cameras** lists each one with its name and the end of its serial number. The camera Studio controls is marked **In use**. Click another to switch to it.
 
 - Studio remembers your choice. It goes back to that camera when it reconnects, and the next time you open Studio.
 - Studio does not switch cameras while the one it controls is recording. Stop the recording first.
 - Plugging in a second camera does not interrupt the one in use.
-- Before you have chosen, Studio connects to a Sony, Canon or Nikon first.
+- Before you have chosen, Studio prefers a camera of a make it knows.
 
-Studio tells two cameras of the same model apart by their serial numbers. If neither reports one, Studio cannot tell them apart: it connects to neither and says **Studio can’t tell these two cameras apart**. Unplug one of them, then click **Try again**.
+Studio tells two cameras of the same model apart by their serial numbers. If neither reports one, Studio connects to neither and says **Studio can’t tell these two cameras apart**. Unplug one of them, then click **Try again**.
 
 ## The camera's clock
 
@@ -72,12 +75,8 @@ Studio skips a turn while the camera records or the card is being read. The **Cl
 
 Unplug the camera, or click the camera pill and choose **Disconnect**. To connect again without replugging, click the pill and choose **Connect**.
 
-Quitting Studio lets go of the camera too, which can take a few seconds.
+Studio then leaves the camera alone until you replug it or click **Connect**. Quitting, or closing the window, lets go of it too.
 
 <Note>
-  **Disconnect** and quitting stop a recording only when it was started from Studio, by voice or by an AI app. A recording you started on the camera itself keeps running.
+  During a take started from Studio, by voice or by an AI app, **Disconnect** is greyed out and quitting asks first (**Stop and Quit**). A take started on the camera keeps running after either: quitting offers **Quit and Keep Recording**.
 </Note>
-
-## Camera not found?
-
-[Troubleshooting](/studio/troubleshooting#camera-not-found) walks through the usual causes: the camera's USB mode, the cable, and other apps holding the camera.
