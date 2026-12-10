@@ -1,6 +1,6 @@
 {
     "name": "docs",
-    "license": "FCL-1.0-ALv2",
+    "license": "Apache-2.0",
     "type": "module",
     "private": true,
     "scripts": {
