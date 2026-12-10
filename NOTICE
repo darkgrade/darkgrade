@@ -18,8 +18,3 @@ Draco
   https://github.com/google/draco
   Apache License, Version 2.0
   - apps/darkgrade.com/public/models/draco/
-
-Fonts in apps/darkgrade.com/app/fonts, each under the SIL Open Font License 1.1
-  - Instrument Serif
-  - Inter Tight
-  - JetBrains Mono
