@@ -5,6 +5,8 @@ import { createNikonRegistry } from '@vendors/registry'
 export const nikonVendor: VendorEntry = {
     vendorId: VendorIDs.NIKON,
     make: 'Nikon',
+    usbSetup: 'Usually nothing to set. On a body with a USB setting in the network menu, choose MTP/PTP, not iPhone.',
+    utility: 'NX Tether',
     registry: createNikonRegistry,
     driver: 'dedicated',
     manufacturer: /^\s*nikon\b/i,

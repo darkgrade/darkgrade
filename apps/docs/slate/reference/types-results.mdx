@@ -16,7 +16,7 @@ import type { Photo, RecoveryReport } from '@darkgrade/slate'
 
 | Group | Types |
 | --- | --- |
-| [Results](#results) | [`FocusNudge`](#focusnudge) [`FocusResult`](#focusresult) [`CardPhoto`](#cardphoto) [`ComputerPhoto`](#computerphoto) [`Photo`](#photo) [`Clip`](#clip) [`FocusFrame`](#focusframe) [`LiveViewFrame`](#liveviewframe) [`LiveViewOverlay`](#liveviewoverlay) [`CameraOperationName`](#cameraoperationname) [`CardStatus`](#cardstatus) [`MediaItem`](#mediaitem) [`Battery`](#battery) [`CameraInfo`](#camerainfo) [`DiscoveredCamera`](#discoveredcamera) [`RecoveryReport`](#recoveryreport) |
+| [Results](#results) | [`FocusNudge`](#focusnudge) [`FocusResult`](#focusresult) [`CardPhoto`](#cardphoto) [`ComputerPhoto`](#computerphoto) [`Photo`](#photo) [`Clip`](#clip) [`FocusFrame`](#focusframe) [`LiveViewFrame`](#liveviewframe) [`LiveViewOverlay`](#liveviewoverlay) [`CameraOperationName`](#cameraoperationname) [`CardStatus`](#cardstatus) [`MediaItem`](#mediaitem) [`Battery`](#battery) [`Overheating`](#overheating) [`CameraInfo`](#camerainfo) [`DiscoveredCamera`](#discoveredcamera) [`RecoveryReport`](#recoveryreport) |
 | [Recovery](#recovery) | [`CameraRecoveryOptions`](#camerarecoveryoptions) [`CameraRecoveryReport`](#camerarecoveryreport) [`CameraRecoveryStep`](#camerarecoverystep) |
 
 ## Results
@@ -327,9 +327,9 @@ A public Camera method, by name.
 type CameraOperationName = Extract<keyof Camera, string>
 ```
 
-<Accordion title="Every value (92)">
+<Accordion title="Every value (93)">
 
-`getAperture` `getShutterSpeed` `getIso` `getExposureMode` `getExposureCompensation` `getMeteringMode` `getPhotoVideoMode` `getDriveMode` `getWhiteBalance` `getColorTemperature` `getPictureStyle` `getPictureProfile` `getFocusMode` `getFocusArea` `getSubjectDetection` `getContinuousAutofocus` `getImageStabilization` `getAudioLevel` `getShutterType` `getDetectionSubject` `getEyeSelection` `getPhotoFormat` `getPhotoSize` `getAspectRatio` `getJpegQuality` `getRawCompression` `getFlashMode` `getVideoFormat` `getVideoQuality` `getFrameRate` `getAudioRecording` `getDigitalZoom` `getLiveViewQuality` `setAperture` `setShutterSpeed` `setIso` `setExposureMode` `setExposureCompensation` `setMeteringMode` `setPhotoVideoMode` `setDriveMode` `setWhiteBalance` `setColorTemperature` `setPictureStyle` `setPictureProfile` `setFocusMode` `setFocusArea` `setSubjectDetection` `setContinuousAutofocus` `setImageStabilization` `setAudioLevel` `setShutterType` `setDetectionSubject` `setEyeSelection` `setPhotoFormat` `setPhotoSize` `setAspectRatio` `setJpegQuality` `setRawCompression` `setFlashMode` `setVideoFormat` `setVideoQuality` `setFrameRate` `setAudioRecording` `setDigitalZoom` `setLiveViewQuality` `off` `on` `connect` `getInfo` `recover` `disconnect` `getCapabilities` `setControl` `autofocus` `setFocusPoint` `resetFocusPoint` `nudgeFocus` `zoomTo` `startZoom` `stopZoom` `takePhoto` `getLiveViewFrame` `getRecordingState` `startRecording` `stopRecording` `getCardStatus` `listMedia` `getMediaPreview` `downloadMedia` `getBattery` `setClock`
+`getAperture` `getShutterSpeed` `getIso` `getExposureMode` `getExposureCompensation` `getMeteringMode` `getPhotoVideoMode` `getDriveMode` `getWhiteBalance` `getColorTemperature` `getPictureStyle` `getPictureProfile` `getFocusMode` `getFocusArea` `getSubjectDetection` `getContinuousAutofocus` `getImageStabilization` `getAudioLevel` `getShutterType` `getDetectionSubject` `getEyeSelection` `getPhotoFormat` `getPhotoSize` `getAspectRatio` `getJpegQuality` `getRawCompression` `getFlashMode` `getVideoFormat` `getVideoQuality` `getFrameRate` `getAudioRecording` `getDigitalZoom` `getLiveViewQuality` `setAperture` `setShutterSpeed` `setIso` `setExposureMode` `setExposureCompensation` `setMeteringMode` `setPhotoVideoMode` `setDriveMode` `setWhiteBalance` `setColorTemperature` `setPictureStyle` `setPictureProfile` `setFocusMode` `setFocusArea` `setSubjectDetection` `setContinuousAutofocus` `setImageStabilization` `setAudioLevel` `setShutterType` `setDetectionSubject` `setEyeSelection` `setPhotoFormat` `setPhotoSize` `setAspectRatio` `setJpegQuality` `setRawCompression` `setFlashMode` `setVideoFormat` `setVideoQuality` `setFrameRate` `setAudioRecording` `setDigitalZoom` `setLiveViewQuality` `off` `on` `connect` `getInfo` `recover` `disconnect` `getCapabilities` `setControl` `autofocus` `setFocusPoint` `resetFocusPoint` `nudgeFocus` `zoomTo` `startZoom` `stopZoom` `takePhoto` `getLiveViewFrame` `getRecordingState` `startRecording` `stopRecording` `getCardStatus` `listMedia` `getMediaPreview` `downloadMedia` `getBattery` `getOverheating` `setClock`
 
 </Accordion>
 
@@ -527,6 +527,26 @@ Present only when the camera reports it.
 
 </Expandable>
 
+### Overheating
+
+How hot the camera says it is running. `normal`: no warning. `warm`: the camera warns that it is heating up and may stop recording or turn itself off if it goes on. `hot`: it is at its limit and is about to stop recording or turn itself off to cool down.
+
+```typescript
+interface Overheating {
+    level: 'normal' | 'warm' | 'hot'
+}
+```
+
+<Expandable title="Overheating fields" defaultOpen>
+
+<ResponseField name="level" type="'normal' | 'warm' | 'hot'">
+
+`warm`: heating up. `hot`: about to stop recording or turn off.
+
+</ResponseField>
+
+</Expandable>
+
 ### CameraInfo
 
 What the body reports about itself. Fields the body does not report are absent, never guessed.
@@ -535,6 +555,7 @@ What the body reports about itself. Fields the body does not report are absent, 
 interface CameraInfo {
     manufacturer: string
     model: string
+    name: string
     firmware: string
     serialNumber?: string
     lensMount?: string
@@ -553,6 +574,12 @@ The make, such as `Sony`.
 <ResponseField name="model" type="string">
 
 As the camera names itself, such as `ILCE-7M5`.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+Its common name, such as `Nikon Z6 III`.
 
 </ResponseField>
 

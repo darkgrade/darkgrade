@@ -35,6 +35,7 @@ const { cameraControlDefinitions } = await load('camera/controls.ts')
 const { cameraVocabulary, retiredValueSpellings } = await load('camera/vocabulary.ts')
 const { surfaceOperations } = await load('runtime/operations.ts')
 const values = await load('camera/settings/values.ts')
+const { cameraMakes } = await load('vendors/vendors.ts')
 
 interface Surface {
     name: string
@@ -1055,8 +1056,8 @@ const groups: Group[] = [
     },
     {
         title: 'Battery and clock',
-        intro: "What powers the camera, and the camera's date and time.",
-        methods: ['getBattery', 'setClock'],
+        intro: "What powers the camera, whether it is overheating, and the camera's date and time.",
+        methods: ['getBattery', 'getOverheating', 'setClock'],
         guides: [['Checks before a shoot', '/slate/guides/preflight']],
     },
     {
@@ -1803,9 +1804,19 @@ function typeSection(name: string, symbol: ts.Symbol): string {
         listed ? '' : resolvedValues(symbol, head),
         ...(unlinked.length ? [`${listed ? 'Extends' : 'Uses'} ${unlinked.join(', ')}.`] : []),
         ofSetting ? `The value of the [${ofSetting.label}](${settingHref(ofSetting.id)}) setting.` : '',
+        name === 'CameraMake' ? makesTable() : '',
     ]
         .filter(Boolean)
         .join('\n\n')
+}
+
+/** Every make in `cameraMakes`, with what to set on the camera: read from Slate, so it cannot drift. */
+function makesTable(): string {
+    const cell = (text: string) => text.replace(/\|/g, '\\|')
+    const rows = (cameraMakes as { make: string; vendorId: number; usbSetup: string; utility?: string }[]).map(
+        m => `| ${m.make} | \`0x${m.vendorId.toString(16).padStart(4, '0')}\` | ${cell(m.usbSetup)} | ${m.utility ?? ''} |`
+    )
+    return ['| Make | USB vendor id | What to set on the camera | Its own tethering app |', '| --- | --- | --- | --- |', ...rows].join('\n')
 }
 
 /** The types reference: `[path, text]` of its index and of each part. */

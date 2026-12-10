@@ -25,7 +25,7 @@ A frame marks the spot you clicked, and its colour tells you how it went:
 
 The frame fades after a moment, and the camera's own [focus frame](#focus-frames) takes over.
 
-A wide focus area has no single point to move, so a click switches the camera to a spot at the place you clicked: from Wide, Zone or Center on a Sony, for example. A Sony also turns **Eye tracking** off, so a face does not pull focus away. The [Focus](/studio/window#focus) section shows both changes. They stay until you choose another **Area** and turn **Eye tracking** back on, or click **Reset to centre** beside **Focus point** in that section. Disconnecting puts both back too.
+A wide focus area (Wide, Zone or Center on a Sony) has no point to move, so a click switches it to a spot where you clicked. A Sony also turns **Eye tracking** off, so a face does not pull focus away. The [Focus](/studio/window#focus) section shows both changes. They stay until you choose another **Area** and turn **Eye tracking** back on, or click **Reset to centre** beside **Focus point** in that section. Disconnecting puts both back too.
 
 Press <kbd>F</kbd> or click **Autofocus** in the toolbar to focus again with the camera's current area. After a click, that is the spot you clicked.
 
@@ -36,6 +36,10 @@ When the camera cannot take a focus point, the pointer stays an arrow and the **
 Studio draws the frames the camera itself reports over the picture: its focus area and the faces it found in white, the subject it tracks in blue. A frame turns green once the camera says it is in focus.
 
 In a spot focus area Studio shows only the focus frame, since that is what the camera focuses on.
+
+## Magnify
+
+<kbd>Z</kbd> (or a pinch) magnifies the picture 2× around the pointer, then 4×, then back. Scroll to move around; <kbd>Esc</kbd> or the **2×** badge shows it all. It crops Studio's picture, so it works on every camera.
 
 ## Scopes
 
@@ -51,20 +55,20 @@ Scopes need a picture to measure. Without live view the section says **Scopes ap
 
 ## Zebras and focus peaking
 
-Two switches under the scope draw guides over the live picture. Studio draws them over the preview only: they are never in your photos or video, and the camera's own settings do not change.
+Two switches under the scope draw guides over the preview only: never in your photos or video, and the camera's settings do not change.
 
 | Switch | Draws |
 | --- | --- |
 | **Zebras** | Stripes over areas at or above a brightness you choose. The slider sets it from 70% to 100%, and starts at 95%. |
 | **Focus peaking** | Red outlines on sharp edges. The slider sets the sensitivity from 1 to 100, and starts at 30; higher marks softer edges too. |
 
-Each slider appears while its switch is on. Both switches start off each time you open Studio.
+Each slider shows while its switch is on. Both start off when Studio opens.
 
 ## Preview quality
 
-The **HQ**, **MQ** or **LQ** button in the toolbar is the quality of the live picture the camera sends: high, medium or low. A higher quality is sharper. A lower one is lighter on the connection. Click the button to step to the next quality your camera offers; after the last, it goes round to the first.
+The **HQ**, **MQ** or **LQ** button in the toolbar is the quality of the live picture the camera sends: sharper, or lighter on the connection. Click it to step through the qualities your camera offers.
 
-Hover over it for the preview's current frame rate and resolution. The button appears on cameras that report a live-view quality, and is greyed out on a camera that sends only one.
+Hover over it for the frame rate and resolution. It is greyed out on a camera that sends only one quality.
 
 ## The camera's own display
 
@@ -76,6 +80,7 @@ Click the [camera pill](/studio/connect#the-camera-pill) and turn on **Show came
 | --- | --- |
 | **Starting live view…** | The camera is connected and the first frame is on its way. |
 | **Live view paused while the card is read** | Studio is listing, previewing or downloading the card's files. Live view resumes when the read is done. |
+| **No live view from this camera** | A make Studio drives over plain PTP sends no picture. Photos, settings and the card still work. |
 | **Live view paused** | The camera stopped sending frames. You can still take photos. Click **Resume live view** to start it again. |
 
 ## Next

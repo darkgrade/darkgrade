@@ -240,6 +240,8 @@ function sonyCamera() {
         operatingMode: 1,
         /** Native RecordingState (0xD21D), or undefined when the body leaves it out of its inventory. */
         recording: 0 as number | undefined,
+        /** DeviceOverheatingState (0xD251), or undefined when the body leaves it out. */
+        overheating: undefined as number | undefined,
         inventoryResponse: 0x2001,
         controls: [] as string[],
         dateTimeResult: 1 as number | undefined,
@@ -289,6 +291,7 @@ function sonyCamera() {
             property(0xd295, 2, body.transfer ? 1 : 0),
             property(0xd0bc, 2, body.operatingMode),
             ...(body.recording === undefined ? [] : [property(0xd21d, 2, body.recording)]),
+            ...(body.overheating === undefined ? [] : [property(0xd251, 2, body.overheating)]),
         ]
         const wire = concatenate([codecs.uint32.encode(properties.length), codecs.uint32.encode(0), ...properties])
         return new SDIDevicePropInfoArrayCodec(driver.registry).decode(wire).value
@@ -715,6 +718,22 @@ describe('battery', () => {
 })
 
 describe('a simulated Sony body', () => {
+    it.each([
+        [0, 'normal'],
+        [1, 'warm'],
+        [2, 'hot'],
+    ] as const)('reads DeviceOverheatingState %i fresh as %s', async (state, level) => {
+        const { camera, driver, body } = sonyCamera()
+        body.overheating = state
+        await expect(camera.getOverheating()).resolves.toEqual({ level })
+        expect(vi.mocked(driver.send).mock.calls.some(([operation]) => operation.name === 'SDIO_GetAllExtDevicePropInfo')).toBe(true)
+    })
+
+    it('is unsupported when the body does not report DeviceOverheatingState', async () => {
+        const { camera } = sonyCamera()
+        await expect(camera.getOverheating()).rejects.toBeInstanceOf(CameraUnsupportedError)
+    })
+
     it('reads each slot from its property snapshot, never PTP storage capacity', async () => {
         const { camera, driver } = sonyCamera()
         expect(await camera.getCardStatus()).toEqual([
@@ -979,10 +998,10 @@ describe('Canon events', () => {
 
 describe('getInfo', () => {
     it.each([
-        ['generic PTP', genericCamera, { manufacturer: 'Example Optics', model: 'Model 1', firmware: '2.0', serialNumber: '0001', connection: 'ip' }],
-        ['Sony', sonyCamera, { manufacturer: 'Sony', model: 'ILCE-7M5', firmware: '1.00', serialNumber: '0001', lensMount: 'E', connection: 'usb' }],
-        ['Canon EOS R', canonCamera, { manufacturer: 'Canon', model: 'Canon EOS R8', firmware: '3-1.5.0', serialNumber: '0001', lensMount: 'RF', connection: 'usb' }],
-        ['Nikon Z', nikonCamera, { manufacturer: 'Nikon', model: 'Z 5_2', firmware: '1.10', serialNumber: '0001', lensMount: 'Z', connection: 'usb' }],
+        ['generic PTP', genericCamera, { manufacturer: 'Example Optics', model: 'Model 1', name: 'Example Optics Model 1', firmware: '2.0', serialNumber: '0001', connection: 'ip' }],
+        ['Sony', sonyCamera, { manufacturer: 'Sony', model: 'ILCE-7M5', name: 'Sony ILCE-7M5', firmware: '1.00', serialNumber: '0001', lensMount: 'E', connection: 'usb' }],
+        ['Canon EOS R', canonCamera, { manufacturer: 'Canon', model: 'Canon EOS R8', name: 'Canon EOS R8', firmware: '3-1.5.0', serialNumber: '0001', lensMount: 'RF', connection: 'usb' }],
+        ['Nikon Z', nikonCamera, { manufacturer: 'Nikon', model: 'Z 5_2', name: 'Nikon Z 5_2', firmware: '1.10', serialNumber: '0001', lensMount: 'Z', connection: 'usb' }],
     ] as const)('reports make, model, firmware, connection and only a known lens mount on %s', async (_body, simulate, info) => {
         expect(await simulate().camera.getInfo()).toEqual(info)
     })
@@ -1154,6 +1173,18 @@ describe('named events across a reconnect', () => {
 })
 
 describe('a Sony Wi-Fi SDK session', () => {
+    it('reads overheating from the SDK DeviceOverheatingState, and is unsupported without it', async () => {
+        const session = (properties: object[]): SonyWifiCamera => {
+            const camera = new SonyWifiCamera({ request: async () => ({ properties }), close: async () => {} })
+            Object.assign(camera, { connected: true })
+            return camera
+        }
+        const hot = session([{ code: 1888, type: 1, value: 2, writable: false }])
+        expect(await hot.getOverheating()).toEqual({ level: 'hot' })
+        expect(await session([{ code: 1888, type: 1, value: 1, writable: false }]).getOverheating()).toEqual({ level: 'warm' })
+        await expect(session([]).getOverheating()).rejects.toBeInstanceOf(CameraUnsupportedError)
+    })
+
     it('reads battery and card slots from the SDK properties', async () => {
         const properties = [
             { code: 1794, type: 3, value: 55, writable: false },

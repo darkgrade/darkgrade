@@ -69,6 +69,16 @@ export async function runWatchCommand(
     }
 }
 
+/** The result with each `{ file, bytes }` naming the path it was written to. */
+function renameFiles(value: unknown, savedAs: ReadonlyMap<string, string>): unknown {
+    if (Array.isArray(value)) return value.map(item => renameFiles(item, savedAs))
+    if (!value || typeof value !== 'object' || value instanceof Date) return value
+    const entries = Object.entries(value).map(([key, item]) =>
+        key === 'file' && typeof item === 'string' && 'bytes' in value ? [key, savedAs.get(item) ?? item] : [key, renameFiles(item, savedAs)]
+    )
+    return Object.fromEntries(entries)
+}
+
 /** `photo.jpg` for the first file, `photo-overlay.png` beside it for a second. */
 function filePath(file: OperationFile, index: number, outputPath: string | undefined): string {
     if (!outputPath) return file.name.replace(/[/\\]/g, '_')
@@ -92,7 +102,9 @@ export async function runCameraOperationCommand(options: CameraOperationOptions,
     try {
         if (!withoutConnect.has(options.operation.name))
             await camera.connect().catch(error => namedCameraError(options.camera, error, dependencies.discover))
-        if (!terminal.quiet && !options.json) terminal.report(`${options.operation.summary}: ${describeDevice(device)}`)
+        // A short status line, not the operation's documentation sentence: "get-battery on Sony FX2 (054c:0f4a)".
+        if (!terminal.quiet && !options.json)
+            terminal.report(`${options.operation.cliCommand.replace(/^darkgrade camera /, '')} on ${describeDevice(device)}`)
         // Closing the session under a take that may still be running can end it in another mode.
         const keepIfRecording = async (error: unknown): Promise<never> => {
             if (options.operation.name === 'stopRecording' || options.hold?.stop.name === 'stopRecording')
@@ -112,8 +124,14 @@ export async function runCameraOperationCommand(options: CameraOperationOptions,
             await dependencies.writeFile(path, file.data)
             written.push({ role: file.role, path, bytes: file.data.byteLength })
         }
-        const result = written.length ? { result: outcome.result, files: written } : outcome.result
-        terminal.print(options.json || !terminal.readable ? JSON.stringify(result) : JSON.stringify(result, null, 2))
+        // The result names each file as it was saved: `--output lv.jpg` reads lv.jpg there too, not live-view-frame.jpg.
+        const savedAs = new Map(outcome.files.map((file, index) => [file.name, written[index]!.path]))
+        const result = written.length ? { result: renameFiles(outcome.result, savedAs), files: written } : outcome.result
+        // An operation with nothing to return (set-clock) says it is done to a person, and stays `null` for scripts.
+        if (result == null && terminal.readable && !options.json) {
+            if (!terminal.quiet) terminal.print('Done.')
+        }
+        else terminal.print(options.json || !terminal.readable ? JSON.stringify(result) : JSON.stringify(result, null, 2))
         return 0
     } finally {
         if (!withoutConnect.has(options.operation.name) && !keepSession) await camera.disconnect().catch(() => undefined)

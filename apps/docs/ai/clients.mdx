@@ -49,7 +49,7 @@ Plug the camera in over USB, switch it on, and quit Studio and the maker's own u
 
 ### Claude Code
 
-Run this in a terminal. Studio shows the same command under **Add to Claude Code**.
+Run this in a terminal. Studio's Settings shows it under **Add to Claude Code**, with buttons for Cursor, VS Code and Claude Desktop below.
 
 ```bash
 claude mcp add --transport http darkgrade-studio \
@@ -73,7 +73,7 @@ Check it with `claude mcp list`, or type `/mcp` inside Claude Code. To take it o
 
 ### Claude Desktop
 
-Claude Desktop's config file starts each server as a command, and has no entry for a server at an address. [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) is a small relay that fills the gap: Claude starts it, and it passes every call on to Studio. It needs [Node.js](https://nodejs.org) installed.
+Claude Desktop's config file starts each server as a command. [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) is a small relay: Claude starts it, and it passes every call on to Studio. It needs [Node.js](https://nodejs.org) installed.
 
 <Steps>
   <Step title="Open the config file">

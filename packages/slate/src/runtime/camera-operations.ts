@@ -24,7 +24,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
     },
     {
         "name": "getInfo",
-        "summary": "What the body reports about itself: make, model, firmware and the connection type",
+        "summary": "What the body reports about itself: make, model and its common name, firmware and the connection type",
         "parameters": []
     },
     {
@@ -338,7 +338,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "id",
                 "type": "text",
                 "required": true,
-                "description": "a media id from listMedia",
+                "description": "a media id from listMedia, or the mediaId a photo or recording returned",
                 "argument": 0
             },
             {
@@ -361,7 +361,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "name": "id",
                 "type": "text",
                 "required": true,
-                "description": "a media id from listMedia",
+                "description": "a media id from listMedia, or the mediaId a photo or recording returned",
                 "argument": 0
             }
         ]
@@ -369,6 +369,11 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
     {
         "name": "getBattery",
         "summary": "Level, minutes left, and what powers the camera (battery, USB, DC or PoE)",
+        "parameters": []
+    },
+    {
+        "name": "getOverheating",
+        "summary": "Whether the camera says it is overheating, for long takes",
         "parameters": []
     },
     {

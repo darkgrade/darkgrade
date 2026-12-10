@@ -5,6 +5,9 @@ import { createSonyRegistry } from '@vendors/registry'
 export const sonyVendor: VendorEntry = {
     vendorId: VendorIDs.SONY,
     make: 'Sony',
+    usbSetup:
+        'Set USB Connection Mode to PC Remote (Remote Shooting on newer models), not Mass Storage. On older bodies, set Ctrl w/ Smartphone to Off first.',
+    utility: 'Imaging Edge Desktop',
     registry: createSonyRegistry,
     driver: 'dedicated',
     manufacturer: /^\s*sony\b/i,

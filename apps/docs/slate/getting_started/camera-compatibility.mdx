@@ -28,7 +28,7 @@ Sony Alpha (α) cameras are often written a7, a7R, a7S and a6000 series: the α7
 
 <CameraSeries models="Z5 | Z5 II | Z6 | Z6 II | Z6 III | Z7 | Z7 II | Z8 | Z9 | Zf | ZR | Z30 | Z50 | Z50 II | Zfc" />
 
-What a camera offers also depends on its firmware, mode and lens, so [check your own camera](#check-your-own-camera) too. A Sony, Canon or Nikon that isn't listed still gets its brand's [driver](/overview/glossary#driver): [try it](#if-your-camera-isnt-listed). For any other maker, see [other brands](#other-brands).
+What a camera offers also depends on its firmware, mode and lens: [check your own camera](#check-your-own-camera). A Sony, Canon or Nikon that isn't listed still gets its brand's [driver](/overview/glossary#driver): [try it](#if-your-camera-isnt-listed). For any other maker, see [other brands](#other-brands).
 
 More on each brand: [Sony](/cameras/sony), [Canon](/cameras/canon), [Nikon](/cameras/nikon).
 
@@ -80,18 +80,19 @@ await camera.disconnect()
 ```
 </CodeGroup>
 
-MCP, the CLI and Slate answer with each operation and whether it is available (with the reason when it is not), and each setting with its current value and the values you can choose. [What the camera can do](/functionality/connection#what-the-camera-can-do) describes the result in full.
+MCP, the CLI and Slate list each operation, whether it is available (and why not), and each setting with its value and choices. [What the camera can do](/functionality/connection#what-the-camera-can-do) describes the result in full.
 
 ### Set up the camera
 
 | Brand | Before you connect |
 | --- | --- |
-| Sony | Set the camera's USB connection mode to **PC Remote** (**Remote Shooting** on some models), not Mass Storage. On older bodies, set **Ctrl w/ Smartphone** to **Off** first. [Where the setting is, by model](/cameras/sony#where-the-setting-is-by-model) has Sony's menu path for each of the 30 models. |
+| Sony | Set the camera's USB connection mode to **PC Remote** (**Remote Shooting** on newer models), not Mass Storage. On older bodies, set **Ctrl w/ Smartphone** to **Off** first. [Where the setting is, by model](/cameras/sony#where-the-setting-is-by-model) has Sony's menu path for each of the 30 models. |
 | Canon | Usually nothing. Close EOS Utility first. On a DSLR with a Wi-Fi setting, [disable it](/cameras/canon#before-you-plug-in-a-canon). |
 | Nikon | Usually nothing. Close NX Tether first. On a body with a USB setting in the network menu, [choose MTP/PTP](/cameras/nikon#before-you-plug-in-a-nikon). |
 | Fujifilm | Set the connection setting to **USB Tether Shooting Auto** (or PC Shoot), not Card Reader. |
+| Others | [Every make's setting](/slate/reference/types-workflow#cameramake). |
 
-Use a USB cable that carries data, not a charge-only one.
+Use a data USB cable, not a charge-only one.
 
 ## What each brand supports
 
@@ -208,6 +209,7 @@ Every operation and setting has the same name and the same values on every brand
 | Feature | Sony | Canon | Nikon | Other brands |
 | --- | --- | --- | --- | --- |
 | [Battery](/functionality/power#battery) | <Yes /> | <Yes /> | <Yes /> | <Partly>when offered</Partly> |
+| [Overheating](/functionality/power#overheating) | <Yes /> | <Yes /> | <Partly>in live view</Partly> | <No /> |
 | [Set the clock](/functionality/power#set-the-clock) | <Yes /> | <Yes /> | <Yes /> | <Partly>when offered</Partly> |
 
 </SupportMatrix>
@@ -230,15 +232,17 @@ Every operation and setting has the same name and the same values on every brand
     - A body with a photo/movie lever must have it at Photo to take a photo.
     - Manual focus steps turn live view on, and never report `atLimit`.
     - Live-view quality is `High` (960×640 on an R6 Mark III) or `Low` (480×320).
-    - Power zoom appears only when a power-zoom lens or adapter reports its zoom position. Darkgrade has not yet run it on one.
-    - Image stabilisation is the lens's IS setting, so it appears only when the camera reports one.
+    - Power zoom appears only when a power-zoom lens or adapter reports its zoom position. Not yet tested on one.
+    - Image stabilisation is the lens's IS setting, when the camera reports one.
     - The audio level has so far read as read-only.
     - Flash needs a Speedlite on the camera.
     - Picture profile: Canon Log can't be set over USB.
     - Zooming to a focal length isn't supported; start and stop zooming are.
   </Accordion>
   <Accordion title="Nikon">
-    - Photo settings such as drive mode, flash and RAW compression appear in photo mode. Video settings such as video format and frame rate appear in movie mode.
+    - Photo / video switches over USB whatever the lever says; while they differ, the camera's dials and screen are locked.
+    - At the movie position, a photo uses the photo-mode exposure.
+    - Photo settings (drive mode, flash, RAW compression) appear in photo mode; video settings (format, frame rate) in movie mode.
     - Manual focus steps need an autofocus mode such as AF-S, not MF.
     - In auto-area AF, a focus point starts the camera's tracking there, on the face or eye there if it detected one: in AF-C, tap an eye to pick it. Elsewhere the AF area moves to the point.
     - Focus frames show every detected subject (in AF-C, the face and both eyes).
@@ -266,7 +270,7 @@ A camera that isn't listed is never refused. Try it:
 In Studio, attach the camera's profile: **Settings… → Diagnostics → Camera profile → Export…**. [What to include](/overview/help#what-to-include) has the details for each product.
 
 <Accordion title="Attach a camera profile (CLI)">
-  `npx darkgrade telemetry benchmark` reads what the camera reports about itself and saves it as a JSON profile in `~/.darkgrade/profiles/`. Attach that file to your issue. It also takes one photo and reads one live-view frame; add `--no-photo --no-live-view` to skip both.
+  `npx darkgrade telemetry benchmark` reads what the camera reports about itself and saves it as a JSON profile in `~/.darkgrade/profiles/`. Attach that file to your issue. It also takes a photo and reads a live-view frame; `--no-photo --no-live-view` skips both.
 </Accordion>
 
 ## Next

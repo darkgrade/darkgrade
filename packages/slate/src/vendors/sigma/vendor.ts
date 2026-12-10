@@ -5,6 +5,7 @@ import { createSigmaRegistry } from '@vendors/registry'
 export const sigmaVendor: VendorEntry = {
     vendorId: VendorIDs.SIGMA,
     make: 'Sigma',
+    usbSetup: 'Set USB Mode to Camera Control.',
     registry: createSigmaRegistry,
     driver: 'extension',
 }

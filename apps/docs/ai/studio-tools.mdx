@@ -6,7 +6,7 @@ description: "The MCP tools only Darkgrade Studio serves: brighter or darker by 
 eyebrow: "For AI directors"
 ---
 
-Through Studio, Claude gets nine tools beyond the camera's own operations. They work the way you talk on set (“a bit brighter”, “undo that”), measure and see the live picture, and switch Studio's scopes and overlays.
+Through Studio, Claude gets eleven tools beyond the camera's own operations. They work the way you talk on set (“a bit brighter”, “undo that”), see the picture, and switch Studio's scopes.
 
 Only Studio serves them. [`npx darkgrade mcp`](/cli/mcp), or a server you [write yourself](/ai/server), has the camera tools in the [tool reference](/ai/tools) and nothing on this page.
 
@@ -21,14 +21,16 @@ Only Studio serves them. [`npx darkgrade mcp`](/cli/mcp), or a server you [write
 | [`set_studio_view`](#set_studio_view) | Studio's scope, zebras and focus peaking |
 | [`set_camera_display_overlay`](#set_camera_display_overlay) | The camera's on-screen display over live view |
 | [`get_shooting_guidance`](#get_shooting_guidance) | Studio's rules of thumb for exposure, colour and focus. Reads only. |
+| `camera_list` | Attached cameras, and which Studio holds. Reads only. |
+| `camera_choose` | Switches to another attached camera, by id or name |
 
-Studio tells your AI app that the three marked **Reads only** change nothing, so the app can run them [without asking you first](/ai/results#which-tools-change-the-camera). Studio also serves two [vision tools](#developer-mode-tools) in Developer Mode and two [performance tools](#performance-tools).
+Studio tells your AI app that the four marked **Reads only** change nothing, so the app can run them [without asking you first](/ai/results#which-tools-change-the-camera). Studio also serves two [vision tools](#developer-mode-tools) in Developer Mode and two [performance tools](#performance-tools).
 
 ## Camera tools in Studio
 
 Studio serves the `camera_` tools in the [tool reference](/ai/tools), with three differences from a server you run yourself:
 
-- **No `camera` argument.** Tools act on the camera Studio has open.
+- **No `camera` argument.** Tools act on the camera Studio has open; `camera_choose` switches it.
 - **Studio owns the connection.** `camera_discover`, `camera_connect`, `camera_disconnect` and `camera_recover` are not offered. Studio connects when you plug the camera in and recovers a stuck camera itself.
 - **Loose values.** A setting value is matched against the camera's choices in any case and in everyday words, so `"daylight"` finds `"Daylight"` and `"manual"` finds `"MF"`. A setting changed this way can be put back with [`undo_last_change`](#undo_last_change).
 

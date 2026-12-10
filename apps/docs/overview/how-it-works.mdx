@@ -28,7 +28,7 @@ flowchart LR
 You ask for something in the product that suits you. That product passes the request to Slate. Slate turns it into your camera brand's commands, sends them, and confirms the camera did it.
 
 - **Studio** holds the camera while it's open. Its controls, [live view](/studio/live-view), recording and [card browser](/studio/card) call Slate directly, and its [voice control](/studio/voice) turns what you say into the same operations.
-- **MCP** is a set of [tools](/ai/tools), one per operation, that an AI app such as Claude can call. There are three ways to serve them. Studio serves them when you turn on **Let AI apps control the camera** in its [Settings](/studio/claude), so Claude runs the camera Studio has open. The CLI serves them from one command, [`darkgrade mcp`](/cli/mcp), which holds the camera itself with no Studio and no code. Developers can [write their own server](/ai/server#write-the-server) with Slate.
+- **MCP** is a set of [tools](/ai/tools), one per operation, that an AI app such as Claude can call. Studio serves them once **Let AI apps control the camera** is on in its [Settings](/studio/claude), for the camera it has open. The CLI serves them from one command, [`darkgrade mcp`](/cli/mcp), which holds the camera itself with no Studio and no code. Developers can [write their own server](/ai/server#write-the-server) with Slate.
 - **The CLI** opens the camera, runs one operation and closes it again, so each command stands alone in a script.
 - **Your code** imports [Slate](/slate) and calls [`Camera`](/slate/getting_started/camera) itself.
 

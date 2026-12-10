@@ -136,6 +136,7 @@ describe('getInfo', () => {
         expect(await camera.getInfo()).toEqual({
             manufacturer,
             model: 'ILCE-7M5',
+            name: `${manufacturer} ILCE-7M5`,
             firmware: '1.00',
             serialNumber: '0123456789',
             ...(lensMount && { lensMount }),

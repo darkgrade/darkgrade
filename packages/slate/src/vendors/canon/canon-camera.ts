@@ -15,6 +15,7 @@ import type {
     ZoomDirection,
     ZoomOptions,
     LiveViewFrame,
+    Overheating,
     PhotoRequest,
 } from '@camera/driver'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
@@ -77,6 +78,13 @@ const CANON_FOCUS_STEPS: Record<FocusStepSize, number> = { small: 1, medium: 2, 
 const CANON_FOCUS_SETTLE_MILLISECONDS = 400
 /** FixedMovie: 1 while the body is in movie mode (libgphoto2 PTP_DPC_CANON_EOS_FixedMovie). */
 const FIXED_MOVIE = 0xd1c2
+/**
+ * TempStatus (libgphoto2 PTP_DPC_CANON_EOS_TempStatus), the value EDSDK passes through as kEdsPropID_TempStatus:
+ * Normal, Warning, then live view and finally capture turned off to cool down. Built from EDSDK 13.19 and FC.SDK's
+ * PTP map, not yet seen hot on a body.
+ */
+const CANON_TEMP_STATUS = 0xd1ab
+const CANON_OVERHEATING_LEVELS: Readonly<Record<number, Overheating['level']>> = { 0: 'normal', 1: 'warm', 2: 'hot', 3: 'hot' }
 const MODE_SETTLE_MILLISECONDS = 700
 const MANUAL_EXPOSURE_MODE = 3
 const CANON_STILL_FILE = /\.(jpe?g|heif|heic|cr2|cr3)$/i
@@ -1387,6 +1395,15 @@ export class CanonCamera extends GenericCamera {
 
     async getRecordingState(): Promise<CameraRecordingState> {
         return this.video().getRecordingState()
+    }
+
+    /** TempStatus from a fresh event read; a body that never reports it does not say. */
+    async getOverheating(): Promise<Overheating> {
+        await this.refreshEventProperties()
+        const raw = this.unknownPropertyCache.get(CANON_TEMP_STATUS)?.rawValue
+        const level = raw === undefined ? undefined : CANON_OVERHEATING_LEVELS[raw]
+        if (!level) throw new CameraUnsupportedError('getOverheating', 'This camera does not report whether it is overheating')
+        return { level }
     }
 
     async startRecording(): Promise<void> {

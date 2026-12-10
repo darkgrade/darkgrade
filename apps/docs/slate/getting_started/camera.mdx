@@ -29,7 +29,7 @@ await camera.connect()
 | [Photos and live view](#photos-and-live-view) | [`takePhoto`](#takephoto) [`getLiveViewFrame`](#getliveviewframe) |
 | [Video](#video) | [`startRecording`](#startrecording) [`stopRecording`](#stoprecording) [`getRecordingState`](#getrecordingstate) |
 | [Files on the card](#files-on-the-card) | [`getCardStatus`](#getcardstatus) [`listMedia`](#listmedia) [`getMediaPreview`](#getmediapreview) [`downloadMedia`](#downloadmedia) |
-| [Battery and clock](#battery-and-clock) | [`getBattery`](#getbattery) [`setClock`](#setclock) |
+| [Battery and clock](#battery-and-clock) | [`getBattery`](#getbattery) [`getOverheating`](#getoverheating) [`setClock`](#setclock) |
 | [Events](#events) | [`on`](#on) [`off`](#off) |
 
 <CardGroup cols={2}>
@@ -261,7 +261,7 @@ MCP `camera_get_info` · CLI `darkgrade camera get-info` · [Connection: Camera 
 getInfo(): Promise<CameraInfo>
 ```
 
-What the body reports about itself: make, model, firmware and the connection type.
+What the body reports about itself: make, model and its common name, firmware and the connection type.
 
 **Returns** [`Promise<CameraInfo>`](/slate/reference/types-results#camerainfo)
 
@@ -276,6 +276,12 @@ The make, such as `Sony`.
 <ResponseField name="model" type="string">
 
 As the camera names itself, such as `ILCE-7M5`.
+
+</ResponseField>
+
+<ResponseField name="name" type="string">
+
+Its common name, such as `Nikon Z6 III`.
 
 </ResponseField>
 
@@ -1489,7 +1495,7 @@ A JPEG of a photo or clip; `item.previews` lists the sizes this camera offers fo
 
 <ParamField path="id" type="string" required>
 
-A media id from [listMedia](/slate/getting_started/camera#listmedia).
+A media id from [listMedia](/slate/getting_started/camera#listmedia), or the mediaId a photo or recording returned.
 
 </ParamField>
 
@@ -1536,7 +1542,7 @@ Copies a file off the card, with progress and cancel. Never deletes or changes t
 
 <ParamField path="id" type="string" required>
 
-A media id from [listMedia](/slate/getting_started/camera#listmedia).
+A media id from [listMedia](/slate/getting_started/camera#listmedia), or the mediaId a photo or recording returned.
 
 </ParamField>
 
@@ -1584,7 +1590,7 @@ Also called *download*, *get media*, *save to computer*.
 
 ## Battery and clock
 
-What powers the camera, and the camera's date and time.
+What powers the camera, whether it is overheating, and the camera's date and time.
 
 Guide: [Checks before a shoot](/slate/guides/preflight)
 
@@ -1639,6 +1645,36 @@ Present only when the camera reports it.
 <Accordion title="Protocol and other names">
 
 Also called *battery level*, *power level*, *power source*, *charge*.
+
+</Accordion>
+
+### getOverheating
+
+MCP `camera_get_overheating` · CLI `darkgrade camera get-overheating` · [Battery and clock: Overheating](/functionality/power#overheating)
+
+```typescript
+getOverheating(): Promise<Overheating>
+```
+
+Whether the camera says it is overheating, for long takes.
+
+**Returns** [`Promise<Overheating>`](/slate/reference/types-results#overheating)
+
+<Expandable title="Overheating fields">
+
+<ResponseField name="level" type="'normal' | 'warm' | 'hot'">
+
+`warm`: heating up. `hot`: about to stop recording or turn off.
+
+</ResponseField>
+
+</Expandable>
+
+**Throws** the [public errors](#errors), when the camera cannot do it, refuses, or does not confirm.
+
+<Accordion title="Protocol and other names">
+
+Also called *temperature*, *too hot*.
 
 </Accordion>
 

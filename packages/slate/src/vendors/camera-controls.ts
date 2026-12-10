@@ -210,7 +210,29 @@ export async function writeCameraControl<Id extends CameraControlId>(
     // instant (a Sony shows its exposure read-only for a moment after a photo/video switch): a value
     // the camera does not offer is refused first; only an offered one is told the control is read-only.
     const unwritable = !state.enabled || !state.writable
-    const notWritable = () => new CameraUnsupportedError(id, `${id} is not writable in the current camera mode`)
+    // Says the cause the camera's own state shows, so an AI app can pass on the fix. Auto ISO outside manual is the
+    // mode's doing (a Nikon picks ISO itself for video in P, S and A); in manual it is the body's Auto ISO setting.
+    // A Nikon observes only the control and its guards: a read-only shutter or aperture reads the mode on its own.
+    const exposureModeOf = async () =>
+        (await observeControls(driver, 'exposureMode').catch(() => undefined))?.capabilities.controls.exposureMode?.value
+    const mode =
+        observation.capabilities.controls.exposureMode?.value ??
+        (unwritable && (id === 'shutterSpeed' || id === 'aperture') ? await exposureModeOf() : undefined)
+    const autoIso = id === 'iso' && /auto/i.test(String(state.value ?? ''))
+    const isoCause = !autoIso
+        ? ''
+        : mode && !/^manual$/i.test(String(mode))
+          ? `: the camera picks ISO in ${mode}; switch to Manual to set it`
+          : ': Auto ISO is on in the camera; turn it off there to set ISO'
+    // The same for shutter speed and aperture: Aperture priority picks the shutter, Shutter priority the aperture.
+    const picks = (id === 'shutterSpeed' && /aperture|program|auto/i.test(String(mode ?? ''))) ||
+        (id === 'aperture' && /shutter|program|auto/i.test(String(mode ?? '')))
+    const exposureCause =
+        unwritable && picks && mode
+            ? `: the camera picks the ${id === 'aperture' ? 'aperture' : 'shutter speed'} in ${mode}; switch to Manual to set it`
+            : ''
+    const notWritable = () =>
+        new CameraUnsupportedError(id, `${id} is not writable in the current camera mode${isoCause || exposureCause}`)
     if (unwritable && !state.allowedValues?.length && !state.range) throw notWritable()
     let requested: string
     if (id === 'shutterSpeed') {
@@ -245,7 +267,8 @@ export async function writeCameraControl<Id extends CameraControlId>(
             if (numeric === undefined || outsideRange(numeric, state.range))
                 throw new CameraRefusedError(id, 'Requested exposure time is outside the camera range')
             requested = String(numeric) + (state.source.name === 'MovieShutterAngle' ? '°' : '')
-        } else throw new CameraRefusedError(id, 'Requested exposure time is not advertised by the camera')
+        } else if (exposureCause) throw notWritable()
+        else throw new CameraRefusedError(id, 'Requested exposure time is not advertised by the camera')
     } else {
         // A number setting is typed as a number, but the capabilities list it as strings ("2500"): accept
         // either spelling of the same whole number, so every advertised choice can be written back.
@@ -254,7 +277,7 @@ export async function writeCameraControl<Id extends CameraControlId>(
             throw new CameraRefusedError(id, `Invalid ${id} value`)
         requested = number !== undefined ? String(number) : canonicalControlInput(id, String(value))
         if (state.allowedValues && !state.allowedValues.includes(requested))
-            throw new CameraRefusedError(id, `Requested ${id} value is not advertised by the camera`)
+            throw exposureCause ? notWritable() : new CameraRefusedError(id, `Requested ${id} value is not advertised by the camera`)
         if (state.range) {
             // A canonical name on a ranged property is checked on the wire scale it stands for.
             const ranged = canonicalRange(id, state.source.name)

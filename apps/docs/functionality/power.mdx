@@ -6,11 +6,12 @@ description: "Read the battery level, minutes left and power source of a Sony, C
 
 {/* Generated from Slate by `bun run --cwd apps/docs generate:functionality` (scripts/generate-functionality.ts). Do not edit. */}
 
-What powers a Sony, Canon or Nikon camera and how long it will last, and the camera's clock, read and set from your computer.
+What powers a Sony, Canon or Nikon camera and how long it will last, whether it is overheating, and the camera's clock, read and set from your computer.
 
 | What | Does |
 | --- | --- |
 | [Battery](#battery) | Charge, minutes left and power source. |
+| [Overheating](#overheating) | Whether the camera is heating up. |
 | [Set the clock](#set-the-clock) | Set the camera's date and time. |
 
 Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
@@ -55,6 +56,43 @@ Slate returns a [`Battery`](/slate/reference/types-results#battery). [MCP](/ai/r
 - A field the camera does not report is left out, never guessed.
 
 Also called *battery level*, *power level*, *power source*, *charge*. Slate reference: [`getBattery`](/slate/getting_started/camera#getbattery) · [Will the battery last the take?](/slate/guides/preflight#battery)
+
+## Overheating
+
+Reads whether the camera is warm (heating up) or hot (about to stop or turn off).
+
+<CodeGroup>
+```text Studio
+The camera pill warns when the camera warms up.
+Or click the microphone and ask “Is the camera overheating?”
+```
+
+```text MCP
+Ask Claude: “Is the camera overheating?”
+→ camera_get_overheating {}
+```
+
+```bash CLI
+npx darkgrade camera get-overheating
+```
+
+```typescript Slate
+const { level } = await camera.getOverheating()
+// 'normal' | 'warm' | 'hot'
+```
+</CodeGroup>
+
+<Accordion title="What you get back">
+
+Slate returns a [`Overheating`](/slate/reference/types-results#overheating). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
+
+- **`level`** · `"normal"` `"warm"` `"hot"`<br/>`warm`: heating up. `hot`: about to stop recording or turn off.
+
+</Accordion>
+
+- Sony and Canon report it; a Nikon in live view, or with it off only when too hot to start it.
+
+Also called *temperature*, *too hot*. Slate reference: [`getOverheating`](/slate/getting_started/camera#getoverheating)
 
 ## Set the clock
 

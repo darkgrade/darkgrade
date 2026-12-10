@@ -143,6 +143,7 @@ const operationTerms = {
         protocol: { ptp: ['GetObject', 'GetPartialObject'], nikon: ['GetPartialObjectEx'], sony: ['SDIO_GetPartialLargeObject'] },
     },
     getBattery: { aliases: ['battery level', 'power level', 'power source', 'charge'] },
+    getOverheating: { aliases: ['temperature', 'too hot'] },
     setClock: { aliases: ['sync clock', 'set camera time'], protocol: { canon: ['CanonUtcTime'], sony: ['DateTimeSetting'] } },
     on: { aliases: ['listen', 'add listener', 'events', 'event stream'], protocol: { nikon: ['GetEvent', 'GetEventEx'], canon: ['CanonGetEventData'] } },
     off: { aliases: ['unsubscribe', 'remove listener', 'stop listening'] },

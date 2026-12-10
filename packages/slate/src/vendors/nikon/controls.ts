@@ -22,13 +22,14 @@ import {
 } from '@vendors/generic/control-observation'
 import { standardControlProperties } from '@vendors/generic/control-properties'
 import { standardPropertyState } from '@vendors/generic/generic-camera'
-import { standardLens } from '@vendors/lens-information'
+import { nikonLens } from '@vendors/nikon/lens'
 import { nikonMovieControlProperties, nikonPhotoControlProperties } from '@vendors/nikon/control-properties'
 import { nikonControlLabel } from '@vendors/nikon/control-values'
 import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 import { readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { NikonShotControls } from '@vendors/nikon/shot-controls'
 import { MovieShutterAngle } from '@vendors/nikon/video-properties'
+import { TransportType } from '@transport/interfaces/transport-types'
 import {
     NikonDriveBracket,
     nikonBracketingProperties,
@@ -171,6 +172,13 @@ async function nikonStates(
         state.allowedValues = state.allowedValues?.filter(value => !noAperture(value))
         if (noAperture(state.value)) state.unrecognized = { ...state.unrecognized, value: 'f/0' }
     }
+    // A Z body takes LiveViewSelector only in remote mode (Z6 III MTP reference 2.5, 6.5.6.1): the
+    // driver holds it there, so the switch is offered over USB whenever ChangeCameraMode is.
+    const selector = states.find(state => state.name === 'LiveViewSelector')
+    if (selector && !selector.writable && selector.enabled !== false && operations.includes(camera.registry.operations.ChangeCameraMode.code)) {
+        camera.selectorNeedsRemoteMode = true
+        if (camera.transport.getType() === TransportType.USB) selector.writable = true
+    }
     const inventory: ControlValueInventory = movie === true ? 'nikonMovie' : movie === false ? 'nikonPhoto' : 'standard'
     return { states, mappings, inventory }
 }
@@ -226,7 +234,7 @@ export async function observeNikonControls(
     const deviceInfo = supplied ?? (await readControlDeviceInfo(camera))
     const advertised = new Set(deviceInfo.devicePropertiesSupported)
     const { states, mappings, inventory } = await nikonStates(camera, advertised, deviceInfo.operationsSupportedRaw, requested)
-    const lens = requested === undefined ? await standardLens(camera, deviceInfo.devicePropertiesSupported) : undefined
+    const lens = requested === undefined ? await nikonLens(camera, deviceInfo.devicePropertiesSupported) : undefined
     return {
         states,
         mappings,

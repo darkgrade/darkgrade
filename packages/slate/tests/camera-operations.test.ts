@@ -77,6 +77,13 @@ describe('files an operation returns', () => {
         expect((await runOperation(camera, 'downloadMedia', { id: 'clip-7' })).files[0]?.name).toBe('clip-7-download')
     })
 
+    it("names a preview after the card file, not the whole media id", async () => {
+        const { camera, driver } = sonyCamera()
+        vi.spyOn(driver, 'getMediaPreview').mockResolvedValue(jpeg as never)
+        const outcome = await runOperation(camera, 'getMediaPreview', { id: 'ptp:20001:a194829:26089226:DSC_2089.NEF' })
+        expect(outcome.files[0]?.name).toBe('DSC_2089-preview.jpg')
+    })
+
     it('names a live-view frame and its overlay without repeating the operation', async () => {
         const { camera, driver } = sonyCamera()
         vi.spyOn(driver, 'getLiveViewFrame').mockResolvedValue({ jpeg, focusFrames: [], overlay: { png } })

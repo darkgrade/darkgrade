@@ -32,6 +32,8 @@ export interface CameraInfo {
     manufacturer: string
     /** As the camera names itself, such as `ILCE-7M5`. */
     model: string
+    /** Its common name, such as `Nikon Z6 III`. */
+    name: string
     firmware: string
     /** The body's serial number, when it reports one. */
     serialNumber?: string
@@ -40,6 +42,9 @@ export interface CameraInfo {
     /** `ip` is PTP/IP, over Wi-Fi or Ethernet; `wifi` is a vendor's own Wi-Fi session. */
     connection: 'usb' | 'wifi' | 'ip'
 }
+
+/** What a driver reads from the body: `CameraInfo` before `Camera` names it. */
+export type DriverCameraInfo = Omit<CameraInfo, 'name'> & { name?: string }
 
 /** One attached camera found by `Camera.discover()`, without opening a session. */
 export interface DiscoveredCamera {
@@ -278,6 +283,16 @@ export interface Battery {
     batteryPresent?: boolean
 }
 
+/**
+ * How hot the camera says it is running. `normal`: no warning. `warm`: the camera warns that it is heating up and
+ * may stop recording or turn itself off if it goes on. `hot`: it is at its limit and is about to stop recording or
+ * turn itself off to cool down.
+ */
+export interface Overheating {
+    /** `warm`: heating up. `hot`: about to stop recording or turn off. */
+    level: 'normal' | 'warm' | 'hot'
+}
+
 /** `settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card. */
 export type CameraEventName = 'settingsChanged' | 'mediaAdded'
 
@@ -296,7 +311,8 @@ export type CameraEventHandler = () => void
 export interface CameraSession {
     /** Opens the PTP session and whatever the vendor's session prepares; observeOnly changes no saved setting. */
     openSession(device: DeviceDescriptor | undefined, options: { observeOnly: boolean }): Promise<void>
-    getInfo(): Promise<CameraInfo>
+    /** Without `name`, which `Camera.getInfo()` adds from the make, model and USB id. */
+    getInfo(): Promise<DriverCameraInfo>
     /** Every setting's value and choices (without `operations`, which Camera adds). */
     getCapabilities(requested?: CameraControlId): Promise<CameraCapabilities>
     setControl<Id extends CameraControlId>(
@@ -332,6 +348,7 @@ export interface CameraSession {
     getMediaPreview(id: string, size: MediaPreviewSize): Promise<Uint8Array>
     downloadMedia(id: string, options: MediaDownloadOptions): Promise<Uint8Array>
     getBattery(): Promise<Battery>
+    getOverheating(): Promise<Overheating>
     /** Sets the clock and resolves once the camera confirms it. */
     setClock(moment: Date): Promise<void>
     /** Calls `handler` for each `settingsChanged` or `mediaAdded`; returns the function that stops it. */

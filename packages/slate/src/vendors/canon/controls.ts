@@ -2,6 +2,7 @@ import type { CameraControlId } from '@camera/controls'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { CanonCamera } from '@vendors/canon/canon-camera'
 import { canonControlProperties, canonFocusModeStates } from '@vendors/canon/control-properties'
+import { CANON_LENS_NAME, canonLens } from '@vendors/canon/lens'
 import {
     propertyWithCode,
     scalar,
@@ -71,7 +72,14 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
     // records, and writing one hung two bodies.
     if (!videoMode)
         for (const state of all) if (state.name === 'CanonMovieRecord' || isCanonMovieRecordView(state.name)) state.writable = false
-    return { states: canonFocusModeStates(all, videoMode), mappings: canonControlProperties, inventory: 'canon', composed }
+    const lens = canonLens(camera.listUnknownPropertyStates().find(state => state.code === CANON_LENS_NAME)?.valueDataHex)
+    return {
+        states: canonFocusModeStates(all, videoMode),
+        mappings: canonControlProperties,
+        inventory: 'canon',
+        composed,
+        ...(lens ? { lens } : {}),
+    }
 }
 
 export async function writeCanonControl(driver: CanonCamera, write: ControlWrite): Promise<void> {

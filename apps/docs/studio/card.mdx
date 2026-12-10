@@ -5,19 +5,19 @@ description: "See the photos and clips on your camera's card in Darkgrade Studio
 seoTitle: "Browse and download the camera's card in Darkgrade Studio"
 ---
 
-The **Card** section of Darkgrade Studio's sidebar lists the photos and clips on the camera's card. Search the files, preview one, download the ones you choose or all of them, and choose where downloads go, without taking the card out of the camera.
+The **Card** section of Darkgrade Studio's sidebar lists the photos and clips on the camera's card. Search the files, preview one, download some or all, and choose where downloads go, without taking the card out of the camera.
 
 The section starts folded. Click **Card** at the bottom of the sidebar to open it.
 
 ## See what is on the card
 
-Each file is listed with a thumbnail (when the camera provides one), its name, when it was taken and its size. The newest files are at the top, and a line above the list counts them: *128 files*.
+Each file is listed with a thumbnail (when the camera has one), its name, date and size. The newest files are at the top, and a line above the list counts them: *128 files*.
 
-Thumbnails load as their rows come into view. They wait while a download or a preview is using the card, and carry on afterwards.
+Thumbnails load as their rows come into view.
 
-Studio reads the card when the camera connects and again after each photo or take, so new files appear by themselves. During a take the list waits: **The card’s files appear when recording stops.** If a read fails, the section says why, with **Retry**.
+Studio reads the card on connect and after each photo or take, so new files appear by themselves. During a take the list waits: **The card’s files appear when recording stops.** If a read fails, the section says why, with **Retry**.
 
-Live view pauses while Studio reads the card, and the toolbar and sidebar wait. Everything resumes when the read is done.
+Live view and the controls pause while Studio reads the card.
 
 How much space is left is in the [camera pill](/studio/connect#the-camera-pill).
 
@@ -38,7 +38,8 @@ Several words narrow the list together: *raw nov 24*. Press <kbd>Esc</kbd> or cl
 
 Click a file to open it large. Photos show as images and clips play as video.
 
-- **Download** in the top-right corner saves the file you are looking at, once the preview has finished reading from the card.
+- **Download** in the top-right corner saves the file you are looking at, once the preview has read it. For a file already downloaded it reads **Show in Finder**.
+- <kbd>←</kbd> and <kbd>→</kbd>, or the arrows, step to the previous or next file.
 - The **✕** button or <kbd>Esc</kbd> closes the preview.
 - For a [RAW](/overview/glossary#raw) photo, Studio shows the preview picture stored inside the file.
 - A file over 500 MB, or in a format Studio cannot show, is not previewed. Click **Download** and open it on your Mac.
@@ -51,12 +52,17 @@ Click a file to open it large. Photos show as images and clips play as video.
 | The files you choose | [Select them](#select-files), then click **Download** on the selection line. |
 | The files a search found | Click **Download results** above the list. |
 | Everything on the card | With the search box empty, click **Download all** above the list. |
+| Only the new files | Once some are downloaded, click **Download N new** instead. |
 
 A progress bar shows how the download is going. Click **Cancel** to stop: the unfinished file is removed, and the files already saved stay. When the download finishes, a notice offers **Show in Finder**.
 
 If a file fails, a download of several files carries on with the rest. A notice in the **Card** section then says how many were saved and why, with **Retry** for the files that are missing.
 
-Files are written to the download folder as they arrive, so a clip of any size can be downloaded.
+Files stream to the download folder, so a clip of any size downloads.
+
+Tick **Download new photos as they’re taken** to copy shots from the camera’s own button as they land: a notice says **Photo copied from the camera**. The Dock icon shows a download's progress.
+
+A check mark beside a name means the download folder has that file. Right-click a file to preview, download (**Again**), select, copy its name, or **Show Download in Finder**.
 
 <Note>
   A download never replaces a file. When the download folder already has a file of that name, Studio numbers the new one: `DSC0001 (2).JPG`. The same goes for a photo you take.
@@ -64,25 +70,23 @@ Files are written to the download folder as they arrive, so a clip of any size c
 
 ### Select files
 
-Each file has a checkbox. The selection line under the count says how many files are selected and their size, with **Clear** and **Download**.
+Each file has a checkbox. The line under the count says how many are selected and their size, with **✕** to clear and **Download**, which skips files already downloaded.
 
 | To select | Do this |
 | --- | --- |
-| One file | Click its checkbox, or <kbd>⌘</kbd>-click the file. |
+| One file | Click its checkbox, or <kbd>⌘</kbd>-click it. |
 | A range | Shift-click a file: every file from the last one you clicked to this one is selected. |
 | Every file shown | Click the checkbox above the list, or press <kbd>⌘</kbd> <kbd>A</kbd>. |
-| Nothing | Click **Clear**, or press <kbd>Esc</kbd>. |
+| Nothing | Click **✕** or press <kbd>Esc</kbd>. |
 
-<kbd>⌘</kbd> <kbd>A</kbd> and <kbd>Esc</kbd> work once you have clicked a checkbox in the list. A selection stays while you search, so you can gather files over several searches. A plain click on a file still opens its preview.
+<kbd>⌘</kbd> <kbd>A</kbd> and <kbd>Esc</kbd> work once you have clicked a checkbox in the list. A selection stays while you search, so you can gather files across searches.
 
 ## Choose where downloads go
 
 Downloads, and the photos you take from Studio, go to **Darkgrade Studio** in your Pictures folder. The bottom of the **Card** section shows the current folder after **Downloads to**.
 
-- Click **Change…** to pick another folder.
+- Click **Change…** to pick another folder. Studio remembers it.
 - Click the folder icon to show the current one in Finder.
-
-Studio remembers the folder you chose the next time you open it.
 
 ## By voice
 

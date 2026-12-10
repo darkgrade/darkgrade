@@ -170,7 +170,7 @@ describe('darkgrade camera commands', () => {
         expect(status).toBe(0)
         expect(calls).toEqual([['connect'], ['takePhoto', { autofocus: false, destination: 'computer' }], ['disconnect']])
         expect(files).toEqual([['photo.jpg', 3]])
-        expect(JSON.parse(written.output)).toMatchObject({ result: { name: 'DSC00003.JPG', sizeBytes: 3, data: { file: 'DSC00003.JPG', bytes: 3 } }, files: [{ path: 'photo.jpg' }] })
+        expect(JSON.parse(written.output)).toMatchObject({ result: { name: 'DSC00003.JPG', sizeBytes: 3, data: { file: 'photo.jpg', bytes: 3 } }, files: [{ path: 'photo.jpg' }] })
     })
 
     it('keep the session open when a stop cannot be confirmed, and recover without connecting first', async () => {

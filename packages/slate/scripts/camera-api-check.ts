@@ -147,6 +147,7 @@ async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[n
     await step('getRecordingState after', () => camera.getRecordingState(), 'getRecordingState')
 
     await step('getBattery', () => camera.getBattery(), 'getBattery')
+    await step('getOverheating', () => camera.getOverheating(), 'getOverheating')
     await step('setClock', () => camera.setClock(), 'setClock')
     steps.push({
         step: 'events delivered',

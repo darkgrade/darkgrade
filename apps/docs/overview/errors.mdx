@@ -5,7 +5,7 @@ sidebarTitle: "Error messages"
 description: "Fix camera connection errors: Could not claim the USB device on a Mac, PTP Device Busy (0x2019), Session already open (0x201E) and a camera that is not found."
 ---
 
-This page lists the messages people meet when a computer controls a camera over USB, with the cause and the fix for each, and what Darkgrade does about it. Find the words you see. The first six are about the connection itself and apply to any software that speaks [PTP](/overview/glossary#ptp), the camera's protocol; the rest are Darkgrade's own messages, by product.
+The messages people meet when a computer controls a camera over USB: cause, fix, and what Darkgrade does. Find the words you see. The first six apply to any software that speaks [PTP](/overview/glossary#ptp), the camera's protocol; the rest are Darkgrade's own, by product.
 
 Most of them come down to one rule: **only one program can hold a camera's USB connection at a time.**
 
@@ -23,9 +23,9 @@ kernel module (such as sdc2xx, stv680, spca50x) is using the
 device and you have read/write access to the device.
 ```
 
-On a Mac the program it names is `MacOS PTPCamera service`. With Darkgrade's CLI and Slate the same failure is an access or busy error from the USB library, which names `LIBUSB_ERROR_ACCESS` or `LIBUSB_ERROR_BUSY`. In Studio the camera pill stays at **No camera**; when Studio can tell that another program holds the camera, a notice under the pill says **Another app is using the camera**.
+On a Mac the program it names is `MacOS PTPCamera service`. The CLI, MCP server and Slate name the Mac app holding the camera, and `darkgrade cameras` lists it as `in use by` that app; otherwise the error names `LIBUSB_ERROR_ACCESS` or `LIBUSB_ERROR_BUSY`. In Studio the pill stays at **No camera** and a notice names the app, or says **Another app is using the camera**.
 
-**The cause on a Mac.** macOS starts its own camera service the moment a camera is plugged in: `ptpcamerad` on current versions, `PTPCamera` on older ones, and `mscamerad` for a camera in mass-storage mode. The service claims the camera's USB interface before any other program can. Photos and Image Capture use that service, so either of them opening by itself when you plug in is the same cause. macOS restarts the service whenever it is stopped, so Darkgrade stops it again about once a second for as long as it holds the camera.
+**The cause on a Mac.** macOS starts its own camera service the moment a camera is plugged in: `ptpcamerad` on current versions, `PTPCamera` on older ones, and `mscamerad` for a camera in mass-storage mode. It claims the camera's USB interface first. Photos or Image Capture opening by itself on plug-in is the same cause. macOS restarts it when stopped, so Darkgrade stops it again about once a second while it holds the camera.
 
 **The cause on any computer.** A second program has the camera: the maker's own utility (Canon's EOS Utility, Nikon's NX Tether, Sony's Imaging Edge), another tethering app, a sync app that imports photos, or a second Darkgrade product. Quit it, then unplug the camera and plug it back in.
 
@@ -42,14 +42,14 @@ On a Mac the program it names is `MacOS PTPCamera service`. With Darkgrade's CLI
 
 gphoto2's message names both Linux causes: another program is using the device, or you lack read/write access to it.
 
-- **The desktop's volume monitor holds the camera.** GNOME and other desktops that use GVfs open a camera when it is plugged in so that it shows in the file manager. The programs are `gvfs-gphoto2-volume-monitor` and `gvfsd-gphoto2`, and for a camera in MTP mode `gvfs-mtp-volume-monitor` and `gvfsd-mtp`. Unmount the camera in the file manager (its eject button), or stop those programs, then unplug the camera and plug it back in. Darkgrade does not stop them for you on Linux: `killMacCameraDaemons()` and the products that call it act on a Mac only.
+- **The desktop's volume monitor holds the camera.** GNOME and other GVfs desktops open a plugged-in camera to show it in the file manager. The programs are `gvfs-gphoto2-volume-monitor` and `gvfsd-gphoto2`, and for a camera in MTP mode `gvfs-mtp-volume-monitor` and `gvfsd-mtp`. Unmount the camera in the file manager (its eject button), or stop those programs, then unplug the camera and plug it back in. Darkgrade does not stop them for you on Linux: `killMacCameraDaemons()` and the products that call it act on a Mac only.
 - **Your user may not open the camera's USB device.** A udev rule for the camera maker's USB vendor ID grants it: see [Linux: USB permission](/slate/getting_started/installation#prepare-your-computer).
 
 With Darkgrade's CLI and Slate, either case is an access or busy error from the USB library.
 
 ### PTP Timeout and PTP I/O Error
 
-`PTP Timeout` and `PTP I/O Error` are gphoto2's words for a camera that did not answer in time and for a USB transfer that failed. They are about the link, not about a setting: check the cable, that the camera is on and awake and in the right USB mode, and that no other program has it. [Sony camera not detected](#sony-camera-not-detected-set-usb-to-pc-remote) and [Canon or Nikon camera not detected](#canon-or-nikon-camera-not-detected) list the causes by brand.
+`PTP Timeout` and `PTP I/O Error` are gphoto2's words for a camera that did not answer in time and for a USB transfer that failed. They are about the link, not a setting: check the cable, that the camera is on and awake and in the right USB mode, and that no other program has it. [Sony camera not detected](#sony-camera-not-detected-set-usb-to-pc-remote) and [Canon or Nikon camera not detected](#canon-or-nikon-camera-not-detected) list the causes by brand.
 
 ## PTP Device Busy (0x2019)
 
@@ -59,7 +59,7 @@ The camera answered [`DeviceBusy`](/slate/ptp-reference/response-definitions#dev
 
 **What Darkgrade does.** Slate sends the command again by itself: up to 6 more times, waiting 50 ms and then twice as long each time, for at most 2 seconds in all. Studio, MCP and the CLI inherit this. You see the error only when the camera is still busy after that.
 
-**The fix.** Wait a moment for the camera to finish, then repeat the command. A busy answer means the command was not carried out, so repeating it is safe. In Slate, [`transactionPolicy`](/slate/guides/timeouts-and-logging) sets how many times and for how long a busy camera is tried again.
+**The fix.** Wait for the camera to finish, then repeat the command. A busy answer means the command was not carried out, so repeating it is safe. In Slate, [`transactionPolicy`](/slate/guides/timeouts-and-logging) sets how many times and for how long a busy camera is tried again.
 
 ## Session already open (0x201E)
 
@@ -87,7 +87,7 @@ A Sony is plugged in and switched on, but the computer sees a card reader or not
 
 **The cause.** The camera's USB mode is Mass Storage, in which it acts as a disk: a computer can copy files but cannot control it. On some bodies smartphone control is also in the way: Sony's steps set **Ctrl w/ Smartphone** to **Off** first, and Sony says a camera connected to a smartphone cannot be controlled from a computer.
 
-**The fix.** In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on some models), then unplug the camera and plug it back in. The menu path differs by model, and older bodies use **USB Connection** or **PC Remote Function**: [Where the setting is, by model](/cameras/sony#where-the-setting-is-by-model) quotes Sony's path for each of the 30 models. Use a USB cable that carries data, not a charge-only one. [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) has every brand, and the [Sony page](/cameras/sony) has the rest of what a Sony needs.
+**The fix.** In the camera's menu, set **USB Connection Mode** to **PC Remote** (**Remote Shooting** on newer models), then unplug the camera and plug it back in. The menu path differs by model, and older bodies use **USB Connection** or **PC Remote Function**: [Where the setting is, by model](/cameras/sony#where-the-setting-is-by-model) quotes Sony's path for each of the 30 models. Use a data cable, not a charge-only one. [Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera) has every brand, and the [Sony page](/cameras/sony) has the rest of what a Sony needs.
 
 ## Canon or Nikon camera not detected
 
@@ -103,36 +103,35 @@ The [Canon page](/cameras/canon) and the [Nikon page](/cameras/nikon) have what 
 
 ## Studio notices
 
-Studio says what went wrong in a notice or on the camera pill. A connection notice sits under the pill with its steps and **Try again**. A problem stays until you dismiss it. This table lists every notice. [Troubleshooting Studio](/studio/troubleshooting) covers the cases where the notice is not enough.
+Connection problems show under the camera pill and stay until dismissed; failed requests show briefly at the window's edge. [Troubleshooting Studio](/studio/troubleshooting) covers the rest.
 
 | You see | It means |
 | --- | --- |
-| **No camera**, with **Plug in a camera** | Studio sees no camera it can control. [Camera not found](/studio/troubleshooting#camera-not-found) |
-| **No camera found** | You asked Studio to connect and it found no camera it can control. |
-| **The camera is in the wrong USB mode** | The camera is attached but offers no remote control in its USB mode. [Sony camera not detected](#sony-camera-not-detected-set-usb-to-pc-remote) |
-| **A Sony is attached as a disk, not as a camera** (or another make) | The camera is in Mass Storage mode, so the Mac sees a disk. [The camera's USB mode](/studio/troubleshooting#the-cameras-usb-mode) |
-| **Another app is using the camera** | Another program holds the camera, or left a session open on it. [Could not claim the USB device](#could-not-claim-the-usb-device) |
-| **The camera isn’t answering** | The camera did not answer in time. It may be asleep. |
-| **The camera refused remote control** | A Sony refused the handshake that turns on remote control. [Sony: authentication failed](#sony-authentication-failed-0xa101) |
-| **Studio can’t control this … yet** | The camera is not a Sony, Canon or Nikon. |
-| **Studio can’t tell these two cameras apart** | Two cameras of the same model are attached and neither reports a serial number, so Studio connects to neither. [Several cameras](/studio/connect#several-cameras) |
-| **… is no longer attached** | The camera you chose in the camera pill is not plugged in. |
-| **Stop the recording first** | Studio does not switch cameras while the one it controls is recording. |
-| **Couldn’t connect to the camera** | Connecting failed for a reason Studio has no steps for. The notice shows the technical reason in small print. |
-| **The camera was unplugged** | The camera left while Studio held it. Studio reconnects when it is plugged back in. |
-| **Reconnecting…** on the pill, with **Reconnecting to the camera…** | The camera stopped answering and Studio is opening the connection again by itself. [The camera drops out](/studio/troubleshooting#the-camera-drops-out) |
-| **Camera reconnected** | The camera is answering again. The notice goes away by itself. |
-| **Couldn’t reconnect to the camera** | Studio could not bring the camera back. Unplug it and plug it back in. |
-| **The camera didn't respond** | The camera refused or missed a request; the notice gives the reason. [A notice says The camera didn't respond](/studio/troubleshooting#a-notice-says-the-camera-didnt-respond) |
-| **Live view paused** | The camera stopped sending frames. Click **Resume live view**. |
-| **Live view paused while the card is read** | Studio is listing, previewing or downloading files. [Live view is paused](/studio/troubleshooting#live-view-is-paused) |
-| **Recording unconfirmed — use Stop** | The camera did not confirm a start or a stop. [Recording unconfirmed](/studio/troubleshooting#recording-unconfirmed) |
-| **Recording stopped — retry Stop to restore setup** | A take ended but the camera is not back in the mode it was in. Click **Stop recording** once more. |
-| **The camera didn't zoom** | The camera refused a zoom press; the notice gives the reason. |
-| **Studio came forward to set up voice** | The **Voice** shortcut was pressed before voice was set up or the microphone allowed. [Set up voice](/studio/voice#set-up-voice) |
-| **Couldn't take a photo**, **Couldn't start recording** or **Couldn't autofocus** | A key or shortcut pressed a button that is greyed out; the notice gives the reason. [A button is greyed out](/studio/troubleshooting#a-button-is-greyed-out) |
-| **Studio couldn’t read the card.** | A read of the card failed; the reason is under it, with **Retry**. [The card will not read or a download failed](/studio/troubleshooting#the-card-will-not-read-or-a-download-failed) |
-| **Port 7461 is already in use** | Another program has the port Studio serves AI apps on. [The app can't connect](/ai/troubleshooting#the-app-cant-connect) |
+| **No camera** or **No camera found** | Studio sees no camera it can control. [Camera not found](/studio/troubleshooting#camera-not-found) |
+| **The camera is in the wrong USB mode** | It offers no remote control in this mode. [The camera's USB mode](/studio/troubleshooting#the-cameras-usb-mode) |
+| **A Sony is attached as a disk, not as a camera** (or another make) | It is in Mass Storage mode. [The camera's USB mode](/studio/troubleshooting#the-cameras-usb-mode) |
+| **Another app is using the camera** (or the app's name) | Another program holds it. [Could not claim the USB device](#could-not-claim-the-usb-device) |
+| **The camera isn’t answering** | It did not answer in time; it may be asleep. |
+| **The camera refused remote control** | A Sony refused the handshake. [Sony: authentication failed](#sony-authentication-failed-0xa101) |
+| **Studio doesn’t support … cameras yet** | Not Sony, Canon or Nikon: coming soon. |
+| **Studio can’t tell these two cameras apart** | Two of one model, neither with a serial number. [Several cameras](/studio/connect#several-cameras) |
+| **… is no longer attached** | The camera chosen in the pill is unplugged. |
+| **Stop the recording first** | Studio does not switch cameras mid-take. |
+| **Couldn’t connect to the camera** | A failure Studio has no steps for; the reason is in small print. |
+| **The camera was unplugged** or **The camera’s battery ran out** | It left while Studio held it. Studio reconnects when it is back. |
+| **Reconnecting to the camera…**, **Resetting the camera’s USB connection…**, **Camera reconnected**, **Connected to …**, **Couldn’t reconnect to the camera** | Studio reopens, then resets, a connection that stopped answering. [The camera drops out](/studio/troubleshooting#the-camera-drops-out) |
+| **The camera said no**, **This camera can’t do that now**, **The camera didn’t confirm it**, **That didn’t work** | A request failed; the notice gives the reason. [A request failed](/studio/troubleshooting#a-request-failed) |
+| **Live view paused** | Frames stopped. Click **Resume live view**. |
+| **Live view paused while the card is read** | Studio is reading files. [Live view is paused](/studio/troubleshooting#live-view-is-paused) |
+| **Recording unconfirmed: press Stop** | A start or stop was not confirmed. [Recording unconfirmed](/studio/troubleshooting#recording-unconfirmed) |
+| **Recording stopped: press Stop again to restore the camera** | The take ended but the camera's mode was not restored. |
+| **The recording stopped on the camera**, **The card is full: the recording stopped**, **The camera got too hot: the recording stopped** | The camera ended the take itself. |
+| **No card**, **Card error**, **Card read-only**, **Card full** on the pill | Fix the card before you record. |
+| **The camera is getting hot**, **The camera is too hot**, **The camera is about to stop to cool down** | It may stop or turn off to cool down. **Warm** or **Too hot** shows on the pill. |
+| **Studio came forward to set up voice** | **Voice** was pressed before voice was set up. [Set up voice](/studio/voice#set-up-voice) |
+| **Couldn't take a photo**, **Couldn't start recording**, **Couldn't autofocus** | A shortcut pressed a greyed-out button. [A button is greyed out](/studio/troubleshooting#a-button-is-greyed-out) |
+| **Studio couldn’t read the card.** | A card read failed; click **Retry**. [The card will not read](/studio/troubleshooting#the-card-will-not-read-or-a-download-failed) |
+| **Port 7461 is already in use** | Another program has the AI port. [The app can't connect](/ai/troubleshooting#the-app-cant-connect) |
 
 ## CLI errors
 

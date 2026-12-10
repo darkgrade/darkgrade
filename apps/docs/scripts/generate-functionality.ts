@@ -603,7 +603,7 @@ const operations: Record<string, Example> = {
             where: [
                 'Click the camera pill above the picture, then Disconnect.',
                 'Quitting Studio or unplugging the camera closes it too.',
-                'A recording started on the camera itself keeps running.',
+                'Greyed out during a take Studio started; one started on the camera keeps running.',
             ],
         },
         ask: 'Disconnect the camera',
@@ -716,7 +716,7 @@ const operations: Record<string, Example> = {
         studio: {
             where: ['In the sidebar, under Lens, hold the zoom-in or zoom-out button. Let go to stop.'],
             say: ['Zoom in'],
-            after: ['A spoken zoom lasts half a second.'],
+            after: ['A spoken zoom goes a third tighter or wider, or to the end for “all the way”.'],
         },
         ask: 'Zoom in slowly',
         input: { direction: 'in', speed: 'slow' },
@@ -943,7 +943,7 @@ const operations: Record<string, Example> = {
             size: 'Default `thumbnail`. `preview` is a larger JPEG. Each file in the list says which sizes it has, as `previews`.',
         },
         returns:
-            "The JPEG's bytes in Slate. The CLI saves them as `<id>-preview.jpg` unless `--output` names a file, and MCP attaches the picture for Claude to look at.",
+            "The JPEG's bytes in Slate. The CLI saves them as `<name>-preview.jpg` unless `--output` names one, and MCP shows Claude the picture.",
     },
     downloadMedia: {
         title: 'Download a file',
@@ -1032,6 +1032,19 @@ const operations: Record<string, Example> = {
         slate: ['const battery = await camera.getBattery()', '// { percent, level, minutesRemaining, powerSource }'],
         notes: ['A field the camera does not report is left out, never guessed.'],
         see: ['[Will the battery last the take?](/slate/guides/preflight#battery)'],
+    },
+    getOverheating: {
+        title: 'Overheating',
+        short: 'Whether the camera is heating up.',
+        what: 'Reads whether the camera is warm (heating up) or hot (about to stop or turn off).',
+        studio: {
+            where: ['The camera pill warns when the camera warms up.'],
+            say: ['Is the camera overheating?'],
+        },
+        ask: 'Is the camera overheating?',
+        cli: ['npx darkgrade camera get-overheating'],
+        slate: ['const { level } = await camera.getOverheating()', "// 'normal' | 'warm' | 'hot'"],
+        notes: ['Sony and Canon report it; a Nikon in live view, or with it off only when too hot to start it.'],
     },
     setClock: {
         title: 'Set the clock',
@@ -1218,8 +1231,8 @@ const categories: Category[] = [
         seoTitle: 'Read camera battery level and set its clock',
         description:
             'Read the battery level, minutes left and power source of a Sony, Canon or Nikon camera from your computer, and set its date and time.',
-        intro: "What powers a Sony, Canon or Nikon camera and how long it will last, and the camera's clock, read and set from your computer.",
-        operations: ['getBattery', 'setClock'],
+        intro: "What powers a Sony, Canon or Nikon camera and how long it will last, whether it is overheating, and the camera's clock, read and set from your computer.",
+        operations: ['getBattery', 'getOverheating', 'setClock'],
     },
 ]
 

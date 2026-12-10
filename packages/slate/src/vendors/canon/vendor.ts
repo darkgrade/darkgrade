@@ -5,6 +5,8 @@ import { createCanonRegistry } from '@vendors/registry'
 export const canonVendor: VendorEntry = {
     vendorId: VendorIDs.CANON,
     make: 'Canon',
+    usbSetup: 'Usually nothing to set. On a DSLR with a Wi-Fi setting, set it to Disable before plugging in.',
+    utility: 'EOS Utility',
     registry: createCanonRegistry,
     driver: 'dedicated',
     manufacturer: /^\s*canon\b/i,
