@@ -66,7 +66,9 @@ export function animateWhileSeen(element: Element | null, seen: boolean) {
     if (seen) {
         if (!holding) return
         held.delete(element)
-        for (const { animation, startTime } of holding.animations) animation.startTime = startTime
+        // One that was cancelled meanwhile (its class was taken away) is left alone: a start would bring it back.
+        for (const { animation, startTime } of holding.animations)
+            if (animation.playState === 'paused') animation.startTime = startTime
     } else if (!holding) {
         const taken: Held = { animations: [], all: true }
         held.set(element, taken)
