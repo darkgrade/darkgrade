@@ -88,10 +88,13 @@ export interface Fact {
     href?: string
 }
 
-/** Four facts in a row of ruled cells, as the title block of the home page has them. */
+/** Three or four facts in a row of ruled cells, as the title block of the home page has them. */
 export function FactStrip({ facts }: { facts: readonly Fact[] }) {
+    const three = facts.length === 3
     return (
-        <dl className="mt-[clamp(48px,9vh,96px)] grid grid-cols-4 border border-hair font-mono text-[11px] leading-[1.5] tracking-[.18em] uppercase max-[900px]:grid-cols-2">
+        <dl
+            className={`mt-[clamp(48px,9vh,96px)] grid border border-hair font-mono text-[11px] leading-[1.5] tracking-[.18em] uppercase max-[900px]:grid-cols-2 ${three ? 'grid-cols-3 max-[900px]:[&>div:nth-child(3)]:col-span-2' : 'grid-cols-4'}`}
+        >
             {facts.map(fact => (
                 <div
                     key={fact.name}
