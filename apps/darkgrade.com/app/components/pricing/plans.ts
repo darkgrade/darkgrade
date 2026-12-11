@@ -7,7 +7,10 @@ import { DOCS, LINKS } from '@/app/components/site-links'
  */
 
 export interface PlanFeature {
-    text: string
+    /** The few words that name the feature, set bold so a list can be read down its first words. */
+    lead?: string
+    /** The rest of the line, as it follows the lead: it starts with its own space or comma. */
+    text?: string
     next?: boolean
 }
 
@@ -29,7 +32,7 @@ export interface Plan {
     lit?: boolean
 }
 
-const next = (text: string): PlanFeature => ({ text, next: true })
+const next = (feature: PlanFeature): PlanFeature => ({ ...feature, next: true })
 
 export const PLANS: readonly Plan[] = [
     {
@@ -41,12 +44,12 @@ export const PLANS: readonly Plan[] = [
         note: 'Thirty days of everything in Creator when you first open Studio. No card.',
         adds: 'Camera control',
         features: [
-            { text: 'Live view from the camera' },
-            { text: 'Every setting the camera offers' },
-            { text: 'Photos and video recording' },
-            { text: 'AI apps run your camera over MCP, with no meter' },
-            { text: 'Local models, unlimited' },
-            next('Cloud models on your own key'),
+            { lead: 'Live view', text: ' from the camera' },
+            { lead: 'Every setting', text: ' the camera offers' },
+            { lead: 'Photos and video recording' },
+            { lead: 'AI apps run your camera', text: ' over MCP, with no meter' },
+            { lead: 'Local models', text: ', unlimited' },
+            next({ text: 'Cloud models on your own key' }),
         ],
     },
     {
@@ -59,11 +62,11 @@ export const PLANS: readonly Plan[] = [
         adds: 'Everything in Free, and',
         lit: true,
         features: [
-            { text: 'Histogram, waveform and vectorscope' },
-            { text: 'Zebras and focus peaking' },
-            { text: 'Voice control and the assistant' },
-            { text: 'Card browser: search, preview, download' },
-            next('First Cut'),
+            { lead: 'Histogram, waveform and vectorscope' },
+            { lead: 'Zebras and focus peaking' },
+            { lead: 'Voice control', text: ' and the assistant' },
+            { lead: 'Card browser:', text: ' search, preview, download' },
+            next({ lead: 'First Cut' }),
             { text: 'A year of updates, then $99 a year. You can switch renewal off' },
             { text: 'One person, two Macs. The key works offline' },
         ],
@@ -77,14 +80,14 @@ export const PLANS: readonly Plan[] = [
         note: 'One invoice. Move a seat when someone leaves.',
         adds: 'Everything in Creator, and',
         features: [
-            { text: 'Seats the company owns and can reassign' },
-            { text: 'One admin, one invoice' },
-            { text: 'Priority support' },
+            { lead: 'Seats the company owns', text: ' and can reassign' },
+            { lead: 'One admin, one invoice' },
+            { lead: 'Priority support' },
             { text: 'Every update while the plan is active' },
-            next('Shared footage and assets'),
-            next('Shared presets and scenes'),
-            next('Several operators on one shoot'),
-            next('A view for the client'),
+            next({ lead: 'Shared footage and assets' }),
+            next({ text: 'Shared presets and scenes' }),
+            next({ text: 'Several operators on one shoot' }),
+            next({ text: 'A view for the client' }),
         ],
     },
     {
@@ -96,11 +99,11 @@ export const PLANS: readonly Plan[] = [
         note: 'Priced by company size.',
         adds: 'Slate, MCP and the CLI, and',
         features: [
-            { text: 'A certified camera list, tested on our bench' },
-            { text: 'A support SLA' },
-            { text: 'Priority drivers for the cameras you ship with' },
-            { text: 'Long-term-support builds' },
-            { text: 'Engineer hours, a fixed number in the contract' },
+            { lead: 'A certified camera list', text: ', tested on our bench' },
+            { lead: 'A support SLA' },
+            { lead: 'Priority drivers', text: ' for the cameras you ship with' },
+            { lead: 'Long-term-support builds' },
+            { lead: 'Engineer hours', text: ', a fixed number in the contract' },
             { text: 'Team seats included' },
         ],
     },
