@@ -707,10 +707,12 @@ describe('Fujifilm Wi-Fi remote shooting', () => {
         await new Promise(resolve => setTimeout(resolve, 20))
         expect(changes).toBe(2)
         camera.off('settingsChanged', count)
-        const stopped = reads()
+        // A read already on its way when the last listener left may still land: count from after it has.
         await new Promise(resolve => setTimeout(resolve, 1_300))
+        const stopped = reads()
+        await new Promise(resolve => setTimeout(resolve, 2_300))
         expect(reads()).toBe(stopped)
-    }, 15_000)
+    }, 20_000)
 
     it('reports no photo size for a size code nobody has named', async () => {
         const { camera } = await remote({ 0xd241: 37 })
@@ -732,7 +734,10 @@ describe('Fujifilm Wi-Fi remote shooting', () => {
 })
 
 describe('Fujifilm Wi-Fi image viewing', () => {
-    const clip = Uint8Array.from({ length: 2_500_000 }, (_, index) => index % 251)
+    // Three quarter-megabyte chunks, the last one short: enough to show the chunking, and quick on a slow runner.
+    const clip = Uint8Array.from({ length: 600_000 }, (_, index) => index % 251)
+    /** Compared as bytes: a deep comparison of arrays this long takes seconds. */
+    const sameBytes = (bytes: Uint8Array) => Buffer.compare(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), Buffer.from(clip.buffer, clip.byteOffset, clip.byteLength)) === 0
     const files = [
         { handle: 2, name: 'DSCF0542.JPG', format: 0x3801, bytes: Uint8Array.from([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]) },
         { handle: 3, name: 'DSCF0543.MOV', format: 0x300d, bytes: clip },
@@ -772,7 +777,8 @@ describe('Fujifilm Wi-Fi image viewing', () => {
         const item = (await camera.listMedia()).find(candidate => candidate.name === 'DSCF0543.MOV')
         if (!item) throw new Error('the clip is not listed')
         const bytes = await camera.downloadMedia(item.id)
-        expect(bytes).toEqual(clip)
+        expect(bytes).toHaveLength(clip.length)
+        expect(sameBytes(bytes)).toBe(true)
         // A quarter megabyte a chunk: a megabyte outlasted the timeout when the body's Wi-Fi slowed.
         const chunk = 262_144
         const chunks = sent(body, 0x101b).map(command => command.parameters)
@@ -805,10 +811,13 @@ describe('Fujifilm Wi-Fi image viewing', () => {
         // The first chunk answers after the timeout; the rest answer at once.
         body.late.set(0x101b, 2_500)
         setTimeout(() => body.late.delete(0x101b), 500)
-        expect(await camera.downloadMedia(item.id)).toEqual(clip)
+        const bytes = await camera.downloadMedia(item.id)
+        expect(bytes).toHaveLength(clip.length)
+        expect(sameBytes(bytes)).toBe(true)
         const chunks = sent(body, 0x101b).map(command => command.parameters)
         expect(chunks.slice(0, 2)).toEqual([[3, 0, 262_144], [3, 0, 262_144]])
-    })
+        // The stalled chunk alone waits out its 2.5 seconds, so this test is given room beyond the default five.
+    }, 15_000)
     it('steps to 1/1.3 s under the name it is read back by, 0.8"', async () => {
         const { body, camera } = await remote({ 0xd240: 0x80000000 + 2000 })
         await camera.setControl('shutterSpeed', '0.8"')
