@@ -14,6 +14,7 @@ const TEXT = {
 const NAV = [
     { label: 'Product', href: '/#product' },
     { label: 'Principles', href: '/#principles' },
+    { label: 'Pricing', href: LINKS.pricing },
     { label: 'Docs', href: LINKS.docs },
 ]
 
@@ -60,7 +61,7 @@ interface HomeHeaderProps {
     overScrollingWords?: boolean
 }
 
-/** The site's header: the wordmark, three links and the Experiments menu, GitHub. Fixed to the top of the window, and half as tall on a phone or an upright tablet, where the picture sits right under it. */
+/** The site's header: the wordmark, four links and the Experiments menu, GitHub. Fixed to the top of the window, and half as tall on a phone or an upright tablet, where the picture sits right under it. */
 export function HomeHeader({ className = '', overScrollingWords = false }: HomeHeaderProps) {
     const text = TEXT
     const link = `text-[14px] transition-colors duration-300 ${text.soft} ${text.hover}`
@@ -108,6 +109,7 @@ const COLUMNS = [
         links: [
             ...PRODUCTS.map(product => ({ label: product.name, href: product.href })),
             { label: 'Supported cameras', href: CAMERAS.href },
+            { label: 'Pricing', href: LINKS.pricing },
             { label: 'Docs', href: LINKS.docs },
             { label: 'Changelog', href: LINKS.changelog },
         ],

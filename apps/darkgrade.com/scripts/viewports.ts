@@ -17,7 +17,7 @@ const { values } = parseArgs({
         url: { type: 'string', default: 'http://localhost:3000' },
         out: { type: 'string', default: '/tmp/viewports' },
         only: { type: 'string' },
-        pages: { type: 'string', default: 'home,about,blog,careers,changelog,press-kit,privacy,missing' },
+        pages: { type: 'string', default: 'home,about,blog,careers,changelog,press-kit,pricing,privacy,missing' },
         /** Ask for reduced motion, so the picture holds still and two runs can be compared pixel for pixel. */
         still: { type: 'boolean', default: false },
         /** Draw in WebKit, Safari's engine, instead of Chromium. */
