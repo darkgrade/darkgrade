@@ -1,13 +1,14 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { Group, MathUtils, PerspectiveCamera, SRGBColorSpace, Scene, WebGLRenderer } from 'three'
 
 import { PALETTE, inkMaterials } from '@/app/components/home/looks'
 import { MODEL_CENTRE, createCameraRig } from '@/app/components/scenes/camera-rig'
+import { Surface, requestGpu } from '@/app/components/scenes/gpu'
 import { loadModel } from '@/app/components/scenes/load-model'
-import { viewportSize } from '@/app/components/scenes/materials'
-import { placeCamera } from '@/app/components/scenes/staging'
+import { Painter } from '@/app/components/scenes/paint'
+import { Node, Viewer, degreesToRadians } from '@/app/components/scenes/space'
+import { placeViewer } from '@/app/components/scenes/staging'
 
 /** The part of the 1200 × 630 link card right of its words, in CSS pixels, where the camera turns. */
 export const TURNTABLE_AREA = { x: 800, y: 0, width: 400, height: 630 }
@@ -18,7 +19,7 @@ const VIEW = { fieldOfView: 24, distance: 980, elevation: 12 }
 
 declare global {
     interface Window {
-        /** Draws the camera turned this many degrees from facing the viewer; the canvas keeps the frame. */
+        /** Draws the camera turned this many degrees from facing the viewer; the canvas holds the frame until the page next paints. */
         drawTurntable?: (degrees: number) => void
     }
 }
@@ -33,32 +34,53 @@ export function Turntable() {
     useEffect(() => {
         const canvas = canvasReference.current
         if (!canvas) return
-        const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
-        renderer.outputColorSpace = SRGBColorSpace
-        renderer.setClearColor(0x000000, 0)
-        renderer.setPixelRatio(PIXEL_RATIO)
-        renderer.setSize(TURNTABLE_AREA.width, TURNTABLE_AREA.height, false)
-        viewportSize.value.set(TURNTABLE_AREA.width * PIXEL_RATIO, TURNTABLE_AREA.height * PIXEL_RATIO)
-
-        const scene = new Scene()
-        const viewer = new PerspectiveCamera(VIEW.fieldOfView, TURNTABLE_AREA.width / TURNTABLE_AREA.height, 10, 9000)
-        placeCamera(viewer, MODEL_CENTRE, VIEW.distance, 0, VIEW.elevation)
+        const [width, height] = [TURNTABLE_AREA.width * PIXEL_RATIO, TURNTABLE_AREA.height * PIXEL_RATIO]
+        const viewer = new Viewer(VIEW.fieldOfView, TURNTABLE_AREA.width / TURNTABLE_AREA.height, 10, 9000)
+        placeViewer(viewer, MODEL_CENTRE, VIEW.distance, 0, VIEW.elevation)
         let animationFrame = 0
         let stopped = false
+        let surface: Surface | undefined
 
-        void loadModel('camera').then(model => {
+        void Promise.all([loadModel('camera'), requestGpu()]).then(async ([model, gpu]) => {
+            const painter = await Painter.make(gpu)
             if (stopped) return
+            surface = new Surface(gpu, canvas)
+            surface.resize(width, height)
             const ink = inkMaterials({ rim: PALETTE.gold, rimStrength: 0.1 })
             const rig = createCameraRig(model, ink.look)
             rig.root.position.copy(MODEL_CENTRE).negate()
-            const turn = new Group()
+            const turn = new Node()
             turn.position.copy(MODEL_CENTRE)
             turn.add(rig.root)
-            scene.add(turn)
 
             const draw = (degrees: number) => {
-                turn.rotation.y = MathUtils.degToRad(degrees)
-                renderer.render(scene, viewer)
+                if (!surface) return
+                turn.rotation.y = degreesToRadians(degrees)
+                painter.begin(viewer, width, height)
+                const camera = painter.collect(turn)
+                painter.send()
+                const encoder = gpu.device.createCommandEncoder()
+                const smoothed = surface.smoothed()
+                const pass = encoder.beginRenderPass({
+                    colorAttachments: [
+                        {
+                            view: smoothed.colour,
+                            resolveTarget: surface.texture().createView(),
+                            clearValue: [0, 0, 0, 0],
+                            loadOp: 'clear',
+                            storeOp: 'discard',
+                        },
+                    ],
+                    depthStencilAttachment: {
+                        view: smoothed.depth,
+                        depthClearValue: 1,
+                        depthLoadOp: 'clear',
+                        depthStoreOp: 'discard',
+                    },
+                })
+                painter.paint(pass, camera)
+                pass.end()
+                gpu.device.queue.submit([encoder.finish()])
             }
             const spin = (milliseconds: number) => {
                 draw(((milliseconds / 1000) * 360) / TURN_SECONDS)
@@ -76,13 +98,15 @@ export function Turntable() {
             stopped = true
             cancelAnimationFrame(animationFrame)
             delete window.drawTurntable
-            renderer.dispose()
+            surface?.dispose()
         }
     }, [])
 
     return (
         // The generator's card behind, so the page shows the camera where the motion card puts it.
-        <div style={{ position: 'relative', width: 1200, height: 630, background: 'url(/opengraph-image) 0 0 / cover' }}>
+        <div
+            style={{ position: 'relative', width: 1200, height: 630, background: 'url(/opengraph-image) 0 0 / cover' }}
+        >
             <canvas
                 ref={canvasReference}
                 style={{

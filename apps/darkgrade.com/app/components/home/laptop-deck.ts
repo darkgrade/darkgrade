@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { type Shape, shapeOf } from '@/app/components/scenes/shapes'
 
 /** The top of the laptop's base, in the laptop's own millimetres: x runs across it, z from the hinge towards the front edge. */
 export interface LaptopDeck {
@@ -23,9 +23,9 @@ const LIFT_MILLIMETRES = 0.4
 
 /**
  * The keyboard and the trackpad as lines on the laptop's deck: twelve keys across and four deep,
- * each a rounded outline of its own, and one larger rounded outline below them. Made for LineSegments.
+ * each a rounded outline of its own, and one larger rounded outline below them.
  */
-export function deckMarkings(deck: LaptopDeck): BufferGeometry {
+export function deckMarkings(deck: LaptopDeck): Shape {
     const y = deck.topY + LIFT_MILLIMETRES
     const depth = deck.frontZ - deck.hingeZ
     const segments: number[] = []
@@ -72,7 +72,9 @@ export function deckMarkings(deck: LaptopDeck): BufferGeometry {
         TRACKPAD.cornerMillimetres
     )
 
-    const geometry = new BufferGeometry()
-    geometry.setAttribute('position', new Float32BufferAttribute(segments, 3))
-    return geometry
+    return shapeOf(
+        new Float32Array(segments),
+        Uint32Array.from({ length: segments.length / 3 }, (_, point) => point),
+        'lines'
+    )
 }

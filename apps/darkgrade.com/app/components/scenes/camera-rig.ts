@@ -1,7 +1,8 @@
-import { Box3, BufferGeometry, Group, Matrix4, type Object3D, Vector3 } from 'three'
-
 import type { Model, ModelPiece } from '@/app/components/scenes/load-model'
+import type { Drawing } from '@/app/components/scenes/materials'
 import { islandsOf } from '@/app/components/scenes/mesh-islands'
+import { type Shape, positionsOf } from '@/app/components/scenes/shapes'
+import { Box3, Matrix4, Node, Vector3 } from '@/app/components/scenes/space'
 
 /** Everything on the camera that can move. Angles are radians, lengths millimetres, the rest 0 to 1. */
 export interface CameraPose {
@@ -31,7 +32,7 @@ export interface CameraPose {
 
 export interface RigPiece {
     piece: ModelPiece
-    group: Group
+    group: Node
     explodeOffset: Vector3
     /** Where this piece sits along the lens axis, 0 at the mount and 1 at the front; -1 off the lens. */
     lensFraction: number
@@ -40,7 +41,7 @@ export interface RigPiece {
 }
 
 export interface CameraRig {
-    root: Group
+    root: Node
     pieces: RigPiece[]
     pose: CameraPose
     /** Called for every piece after the pose is applied, to add motion of its own. */
@@ -129,7 +130,10 @@ function explodeOffsetOf(piece: ModelPiece): Vector3 {
 
 function rotationAbout(point: Vector3, axis: Vector3, angle: number, target: Matrix4): Matrix4 {
     scratchRotation.makeRotationAxis(axis, angle)
-    return target.makeTranslation(point.x, point.y, point.z).multiply(scratchRotation).multiply(scratchBack.makeTranslation(-point.x, -point.y, -point.z))
+    return target
+        .makeTranslation(point.x, point.y, point.z)
+        .multiply(scratchRotation)
+        .multiply(scratchBack.makeTranslation(-point.x, -point.y, -point.z))
 }
 
 // Every part of every camera is posed every frame: the matrices that takes are these three, used again, not new ones each time.
@@ -153,32 +157,30 @@ const scratchPoint = new Vector3()
 
 /** The points of the shutter button in a part of the body: of the shapes standing on its axis and no wider than a button, the one that reaches highest. */
 function shutterButtonIn(piece: ModelPiece): { points: Set<number>; bounds: Box3 } | undefined {
-    const positions = piece.solid.getAttribute('position')
+    const positions = positionsOf(piece.solid)
     let found: { points: number[]; bounds: Box3 } | undefined
     for (const points of islandsOf(piece.solid)) {
         const bounds = new Box3()
-        for (const point of points) bounds.expandByPoint(scratchPoint.fromBufferAttribute(positions, point))
+        for (const point of points) bounds.expandByPoint(scratchPoint.fromArray(positions, point * 3))
         const middle = bounds.getCenter(scratchPoint)
-        const onTheAxis = Math.hypot(middle.x - SHUTTER_BUTTON.x, middle.z - SHUTTER_BUTTON.z) < ON_THE_AXIS_WITHIN_MILLIMETRES
-        const narrow = Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) < SHUTTER_BUTTON.widestMillimetres
+        const onTheAxis =
+            Math.hypot(middle.x - SHUTTER_BUTTON.x, middle.z - SHUTTER_BUTTON.z) < ON_THE_AXIS_WITHIN_MILLIMETRES
+        const narrow =
+            Math.max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) < SHUTTER_BUTTON.widestMillimetres
         if (onTheAxis && narrow && (!found || bounds.max.y > found.bounds.max.y)) found = { points, bounds }
     }
     return found && { points: new Set(found.points), bounds: found.bounds }
 }
 
 /** A drawing of the same points as `whole`, keeping only the triangles or lines (`perShape` corners each) whose first corner `keep` accepts. */
-function partOf(whole: BufferGeometry, perShape: number, keep: (point: number) => boolean): BufferGeometry {
-    const corners = whole.getIndex()
+function partOf(whole: Shape, perShape: number, keep: (point: number) => boolean): Shape {
+    const corners = whole.indices
     const kept: number[] = []
-    for (let corner = 0; corners && corner < corners.count; corner += perShape) {
-        if (!keep(corners.getX(corner))) continue
-        for (let offset = 0; offset < perShape; offset++) kept.push(corners.getX(corner + offset))
+    for (let corner = 0; corner < corners.length; corner += perShape) {
+        if (!keep(corners[corner])) continue
+        for (let offset = 0; offset < perShape; offset++) kept.push(corners[corner + offset])
     }
-    const part = new BufferGeometry()
-    for (const [name, attribute] of Object.entries(whole.attributes)) part.setAttribute(name, attribute)
-    part.setIndex(kept)
-    part.boundingSphere = whole.boundingSphere
-    return part
+    return { ...whole, indices: new Uint32Array(kept) }
 }
 
 /** The camera's parts with the shutter button cut out of the body as a part of its own; which part it came from; and the way it faces, which is the way back up from a press. */
@@ -206,10 +208,12 @@ function withShutterButton(pieces: ModelPiece[]): WithShutterButton {
     if (!found) return { pieces }
     const { from, points, bounds } = found
     // The button faces the way its top does: the mean of its normals that point more up than sideways.
-    const normals = from.solid.getAttribute('normal')
+    const { normals } = from.solid.vertices
     const facing = new Vector3()
     for (const point of points) {
-        if (normals.getY(point) > 0.7) facing.add(scratchPoint.fromBufferAttribute(normals, point))
+        const normal = (from.solid.firstVertex + point) * 4
+        if (normals && normals[normal + 1] / 127 > 0.7)
+            facing.add(scratchPoint.fromArray(normals, normal).multiplyScalar(1 / 127))
     }
     if (facing.lengthSq() === 0) facing.set(0, 1, 0)
     const piece: ModelPiece = {
@@ -257,7 +261,8 @@ function applyLensMotion(rigPiece: RigPiece, pose: CameraPose, matrix: Matrix4) 
     const { piece } = rigPiece
     matrix.multiply(scratch.makeTranslation(0, 0, pose.lensDetach * LENS_DETACH_MILLIMETRES))
     if (pose.lensTwist !== 0) matrix.multiply(rotationAbout(LENS_AXIS, AXIS_Z, pose.lensTwist, scratch))
-    if (piece.bounds.min.z > FRONT_BARREL_STARTS_Z) matrix.multiply(scratch.makeTranslation(0, 0, pose.zoomExtension * ZOOM_EXTENSION_MILLIMETRES))
+    if (piece.bounds.min.z > FRONT_BARREL_STARTS_Z)
+        matrix.multiply(scratch.makeTranslation(0, 0, pose.zoomExtension * ZOOM_EXTENSION_MILLIMETRES))
     if (piece.group === 'lens_ring1') matrix.multiply(rotationAbout(LENS_AXIS, AXIS_Z, pose.focusRing, scratch))
     if (piece.group === 'lens_ring2') matrix.multiply(rotationAbout(LENS_AXIS, AXIS_Z, pose.zoomRing, scratch))
     if (piece.group === 'lens_ring3') matrix.multiply(rotationAbout(LENS_AXIS, AXIS_Z, pose.apertureRing, scratch))
@@ -271,28 +276,38 @@ function applyBodyMotion(rigPiece: RigPiece, pose: CameraPose, matrix: Matrix4) 
     if (piece.group === 'screen' || piece.group === 'screen_m') {
         matrix.multiply(rotationAbout(SCREEN_FLIP_HINGE, AXIS_Y, pose.screenFlip, scratch))
     }
-    if (piece.group === 'screen') matrix.multiply(rotationAbout(SCREEN_SWIVEL_HINGE, AXIS_X, pose.screenSwivel, scratch))
+    if (piece.group === 'screen')
+        matrix.multiply(rotationAbout(SCREEN_SWIVEL_HINGE, AXIS_X, pose.screenSwivel, scratch))
     if (piece.group === 'reg1') matrix.multiply(rotationAbout(piece.centre, AXIS_Y, pose.modeDial, scratch))
     if (piece.group === 'reg2') matrix.multiply(rotationAbout(piece.centre, AXIS_Y, pose.rearDial, scratch))
     if (piece.group === 'reg3') matrix.multiply(rotationAbout(piece.centre, AXIS_Y, pose.exposureDial, scratch))
     if (piece.group === 'reg_iso') matrix.multiply(rotationAbout(piece.centre, AXIS_Z, pose.controlWheel, scratch))
     if (rigPiece.pressedAgainst && pose.shutterPress !== 0) {
         const travel = -SHUTTER_BUTTON.travelMillimetres * pose.shutterPress
-        matrix.multiply(scratch.makeTranslation(rigPiece.pressedAgainst.x * travel, rigPiece.pressedAgainst.y * travel, rigPiece.pressedAgainst.z * travel))
+        matrix.multiply(
+            scratch.makeTranslation(
+                rigPiece.pressedAgainst.x * travel,
+                rigPiece.pressedAgainst.y * travel,
+                rigPiece.pressedAgainst.z * travel
+            )
+        )
     }
     if (piece.group !== 'keys') return
-    const pressed = Math.max(pose.keysPress, pose.keysBusy > 0 ? pose.keysBusy * ownPress(piece.index, pose.keysBusySeconds) : 0)
+    const pressed = Math.max(
+        pose.keysPress,
+        pose.keysBusy > 0 ? pose.keysBusy * ownPress(piece.index, pose.keysBusySeconds) : 0
+    )
     if (pressed === 0) return
     const press = dominantAxisOffset(piece.centre, -0.9 * pressed)
     matrix.multiply(scratch.makeTranslation(press.x, press.y, press.z))
 }
 
 /** One camera, drawn with the layers `layersOf` gives each piece. Geometry is shared between rigs. */
-export function createCameraRig(model: Model, layersOf: (piece: ModelPiece) => Object3D[]): CameraRig {
-    const root = new Group()
+export function createCameraRig(model: Model, layersOf: (piece: ModelPiece) => Drawing[]): CameraRig {
+    const root = new Node()
     const { pieces: parts, button } = withShutterButton(model.pieces)
     const pieces: RigPiece[] = parts.map(piece => {
-        const group = new Group()
+        const group = new Node()
         group.matrixAutoUpdate = false
         group.add(...layersOf(piece))
         root.add(group)
@@ -312,11 +327,11 @@ export function createCameraRig(model: Model, layersOf: (piece: ModelPiece) => O
             for (const rigPiece of pieces) {
                 const matrix = rigPiece.group.matrix.identity()
                 const offset = rigPiece.explodeOffset
-                if (pose.explode !== 0) matrix.makeTranslation(offset.x * pose.explode, offset.y * pose.explode, offset.z * pose.explode)
+                if (pose.explode !== 0)
+                    matrix.makeTranslation(offset.x * pose.explode, offset.y * pose.explode, offset.z * pose.explode)
                 if (isLensPiece(rigPiece.piece)) applyLensMotion(rigPiece, pose, matrix)
                 else applyBodyMotion(rigPiece, pose, matrix)
                 rig.perPiece?.(rigPiece, matrix)
-                rigPiece.group.matrixWorldNeedsUpdate = true
             }
         },
     }
