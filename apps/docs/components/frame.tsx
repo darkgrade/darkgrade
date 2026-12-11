@@ -54,6 +54,9 @@ export function AskBar() {
     if (assistantOpen) return null
     return (
         <div className="pointer-events-none sticky bottom-0 z-10 bg-[linear-gradient(to_top,var(--surface)_28px,transparent)] pt-6 pb-3 sm:bg-[linear-gradient(to_top,var(--surface)_40px,transparent)] sm:pt-10 sm:pb-4 lg:pb-6 [@media(max-height:500px)]:bg-[linear-gradient(to_top,var(--surface)_20px,transparent)] [@media(max-height:500px)]:pt-3 [@media(max-height:500px)]:pb-2">
+            {/* Nothing is pressed through the bar's edge: the band over it and everything behind it takes the press, so a
+                link the bar half covers is not a target until the reader scrolls it clear. */}
+            <div aria-hidden className="pointer-events-auto absolute inset-x-0 top-0 bottom-0 sm:top-4" />
             <form
                 className="pointer-events-auto relative rounded-2xl border border-hair bg-background-light focus-within:border-gray-400 dark:bg-background-dark dark:focus-within:border-primary-light"
                 onSubmit={e => {
