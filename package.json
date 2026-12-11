@@ -15,7 +15,9 @@
         "lint": "turbo lint",
         "format": "turbo format",
         "security:check": "bun run scripts/security-check.ts",
-        "security:test": "bun test scripts/tests"
+        "security:test": "bun test scripts/tests",
+        "bench": "bun run --cwd packages/bench start",
+        "bench:call": "bun run --cwd packages/bench call"
     },
     "trustedDependencies": [
         "electron",

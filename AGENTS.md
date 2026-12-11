@@ -74,8 +74,9 @@ Readable, maintainable code first; optimize only what you have measured.
   `apps/darkgrade.com` and `apps/docs` are the sites; `packages/bench` is internal (below). Don't add workspace packages or apps; use
   modules and explicit exports in these. Only an explicit user request changes these boundaries.
 - **The bench:** `packages/bench` (`@darkgrade/bench`, private, never published) is our own camera bench on a
-  Mac: the hardware around the cameras, served as an MCP server (`bun run --cwd packages/bench start`,
-  http://127.0.0.1:8790/mcp; `bun run --cwd packages/bench call <tool> [json]` calls one tool). It owns only
+  Mac: the hardware around the cameras, served as an MCP server. `bun run bench` at the root serves this
+  checkout's code on http://127.0.0.1:8790/mcp and `bun run bench:call <tool> [json]` calls one tool on it, so
+  a pull is all an update takes. It owns only
   what Slate cannot do (Shelly power plugs, hub sockets, HDMI capture adapters and which of them belongs to
   which camera) and never reimplements a camera operation: those come from Slate. Nothing in Slate or the
   CLI imports it, and it is never bundled into a published package.
