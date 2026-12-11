@@ -9,7 +9,7 @@ describe('Leak and workspace boundary checks', () => {
             'apps/testbench/package.json', 'apps/example-web/package.json', 'packages/typescript-config/package.json',
             'apps/drkgrd.co/package.json', 'apps/studio/another-app/package.json'])
             expect(scanSecurityFile(file, '{}').map(f => f.rule)).toContain('unapproved-workspace-package')
-        for (const file of ['packages/slate/package.json', 'packages/cli/package.json',
+        for (const file of ['packages/slate/package.json', 'packages/cli/package.json', 'packages/bench/package.json',
             'apps/darkgrade.com/drkgrd.co/package.json'])
             expect(scanSecurityFile(file, '{}')).toEqual([])
     })

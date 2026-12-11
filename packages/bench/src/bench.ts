@@ -1,0 +1,458 @@
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { usb, type Device } from 'usb'
+import { spawnDisclaimed } from './disclaimed.ts'
+import { hex, normalizeMac, parseCaptureAdapters, parseUsbDevices, type UsbDevice } from './parsing.ts'
+
+/*
+ * The bench's hardware: cameras, the hub sockets they sit in, their Shelly plugs and HDMI capture adapters, and what
+ * belongs to what. Everything is named by a serial number or a MAC address; ports and IP addresses are looked up
+ * fresh, so moving a cable or a new DHCP lease changes nothing.
+ */
+
+const sleep = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds))
+
+/** Polls `done` until it holds or the time is up. */
+export async function waitUntil(
+    timeoutMilliseconds: number,
+    done: () => boolean | Promise<boolean>,
+    everyMilliseconds = 200
+) {
+    for (const started = Date.now(); Date.now() - started < timeoutMilliseconds; await sleep(everyMilliseconds))
+        if (await done()) return true
+    return false
+}
+
+export const waitUntilThere = (timeoutMilliseconds: number, isThere: () => Promise<boolean>) =>
+    waitUntil(timeoutMilliseconds, isThere)
+export const waitUntilGone = (timeoutMilliseconds: number, isThere: () => Promise<boolean>) =>
+    waitUntil(timeoutMilliseconds, async () => !(await isThere()))
+
+async function commandOutput(command: string[], timeoutMilliseconds = 5000) {
+    const child = Bun.spawn(command, { stdout: 'pipe', stderr: 'pipe' })
+    const timer = setTimeout(() => child.kill(), timeoutMilliseconds)
+    const [output, errors] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()])
+    clearTimeout(timer)
+    return output + errors
+}
+
+/** Runs a command that never ends by itself until its output matches. */
+async function firstMatch(command: string[], pattern: RegExp, timeoutMilliseconds: number) {
+    const child = Bun.spawn(command, { stdout: 'pipe', stderr: 'ignore' })
+    const timer = setTimeout(() => child.kill(), timeoutMilliseconds)
+    let output = ''
+    for await (const chunk of child.stdout) if (pattern.test((output += new TextDecoder().decode(chunk)))) break
+    clearTimeout(timer)
+    child.kill()
+    return output.match(pattern)
+}
+
+// Saved state: only what cannot be read back from the hardware.
+
+interface SavedPlug {
+    address?: string
+    /** Only the bench's own plugs are ever switched. */
+    bench?: boolean
+    name?: string
+}
+interface SavedCamera {
+    name: string
+    bus?: number
+    path?: number[]
+    plug?: string
+    capture?: string
+}
+const stateFolder = process.env.BENCH_HOME ?? `${homedir()}/.darkgrade/bench`
+const stateFile = `${stateFolder}/state.json`
+mkdirSync(`${stateFolder}/snapshots`, { recursive: true })
+const saved: { plugs: Record<string, SavedPlug>; cameras: Record<string, SavedCamera> } = existsSync(stateFile)
+    ? JSON.parse(readFileSync(stateFile, 'utf8'))
+    : { plugs: {}, cameras: {} }
+const save = () => writeFileSync(stateFile, JSON.stringify(saved, null, 2))
+
+// Cameras on USB, read from the Mac's device registry: no device is opened.
+
+/** Canon, Nikon, Sony, OM System, Fujifilm, Panasonic, Sigma, Leica. */
+const CAMERA_VENDOR_IDS = new Set([0x04a9, 0x04b0, 0x054c, 0x07b4, 0x04cb, 0x04da, 0x1199, 0x1a98])
+/** What a Sony shows while it is off and charging from the cable. */
+const isSonyCharging = (device: UsbDevice) => device.vendorId === 0x054c && device.productId === 0x0d68
+const isCamera = (device: UsbDevice) =>
+    CAMERA_VENDOR_IDS.has(device.vendorId) && !device.isHub && !isSonyCharging(device)
+
+export const usbDevices = async () => parseUsbDevices(await commandOutput(['ioreg', '-p', 'IOUSB', '-l', '-w0']))
+
+/** A camera's name on the bench: its USB serial, or vendor:product when it reports none (Canon). */
+export const cameraId = (device: UsbDevice) => device.serial ?? `${hex(device.vendorId)}:${hex(device.productId)}`
+
+export const cameraOnUsb = async (id: string) =>
+    (await usbDevices()).find(device => isCamera(device) && cameraId(device) === id)
+
+/** Every camera the bench has seen, with where it last sat and whether it is attached now. */
+export async function cameras() {
+    const attached = (await usbDevices()).filter(isCamera)
+    for (const device of attached)
+        saved.cameras[cameraId(device)] = {
+            ...saved.cameras[cameraId(device)],
+            name: device.name,
+            bus: device.bus,
+            path: device.path,
+        }
+    save()
+    return Object.entries(saved.cameras).map(([id, camera]) => {
+        const device = attached.find(candidate => cameraId(candidate) === id)
+        return { id, ...camera, connected: !!device, linkSpeedBitsPerSecond: device?.linkSpeedBitsPerSecond }
+    })
+}
+
+export async function findCamera(query: string) {
+    const all = await cameras()
+    const wanted = query.toLowerCase()
+    const exact = all.filter(camera => camera.id.toLowerCase() === wanted)
+    const matches = exact.length ? exact : all.filter(camera => camera.name.toLowerCase().includes(wanted))
+    if (matches.length === 1) return matches[0]
+    const known = all.map(camera => `${camera.id} (${camera.name})`).join(', ')
+    throw new Error(`"${query}" matches ${matches.length} cameras; known: ${known}`)
+}
+
+// Hub sockets. Standard port power on both halves of the hub, plus the VIA VT3599's own driver bit: its standard
+// "off" leaves 5 V on the socket, and a camera only sees the cable pulled once that bit is cleared too.
+
+const VIA_VENDOR_ID = 0x2109
+const VT3599_C1_SILICON = '153,53,193'
+const PORT_POWER_FEATURE = 8
+
+function hubTransfer(hub: Device, requestType: number, request: number, value: number, index: number, length = 0) {
+    return new Promise<Buffer>((resolve, reject) =>
+        hub.controlTransfer(requestType, request, value, index, length || Buffer.alloc(0), (error, data) =>
+            error
+                ? reject(new Error(`USB hub request failed: ${error.message}`))
+                : resolve((data as Buffer) ?? Buffer.alloc(0))
+        )
+    )
+}
+const viaRegister = async (hub: Device, address: number) =>
+    (await hubTransfer(hub, 0xc0, 0xf0 | (address >> 12), address & 0xfff, 0, 1))[0]
+
+/** Both halves (USB 2, then USB 3) of the hub a device at `path` hangs from: they share all but the root port. */
+function hubHalves(bus: number, path: number[]) {
+    const sharedPath = path.slice(1, -1)
+    return usb
+        .getDeviceList()
+        .filter(
+            device =>
+                device.deviceDescriptor.bDeviceClass === 9 &&
+                device.busNumber === bus &&
+                device.portNumbers?.length === sharedPath.length + 1 &&
+                sharedPath.every((port, position) => device.portNumbers[position + 1] === port)
+        )
+        .sort((first, second) => first.deviceDescriptor.bcdUSB - second.deviceDescriptor.bcdUSB)
+}
+
+/** Switches the hub socket a device sits in; `path` is the device's own port path. */
+export async function socketPower(bus: number, path: number[], on: boolean) {
+    if (path.length < 2)
+        throw new Error('This device is plugged straight into the Mac; only a hub socket can be switched')
+    const port = path.at(-1)!
+    const hubs = hubHalves(bus, path)
+    if (!hubs.length) throw new Error('The hub for this socket is not attached')
+    hubs.forEach(hub => hub.open())
+    try {
+        const superSpeedHub = hubs.find(hub => hub.deviceDescriptor.bcdUSB >= 0x300)
+        const silicon = async (hub: Device) =>
+            (await Promise.all([0x808e, 0x808f, 0x808c].map(address => viaRegister(hub, address)))).join()
+        const viaHub =
+            superSpeedHub?.deviceDescriptor.idVendor === VIA_VENDOR_ID &&
+            (await silicon(superSpeedHub).catch(() => '')) === VT3599_C1_SILICON
+                ? superSpeedHub
+                : undefined
+        const standardPower = async () => {
+            for (const hub of hubs) await hubTransfer(hub, 0x23, on ? 3 : 1, PORT_POWER_FEATURE, port)
+        }
+        if (!on) await standardPower()
+        if (viaHub) await setViaDriver(viaHub, port, on)
+        if (on) await standardPower()
+        await sleep(200)
+        for (const hub of hubs) {
+            const status = (await hubTransfer(hub, 0xa3, 0, 0, port, 4)).readUInt16LE(0)
+            const powered = !!(status & (hub.deviceDescriptor.bcdUSB >= 0x300 ? 0x200 : 0x100))
+            if (powered !== on) throw new Error(`The hub still reports the socket ${powered ? 'on' : 'off'}`)
+        }
+        return { socket: `bus ${bus} hub ${path.slice(0, -1).join('.')} port ${port}`, on, electricalCutoff: !!viaHub }
+    } finally {
+        hubs.forEach(hub => hub.close())
+    }
+}
+
+async function setViaDriver(hub: Device, port: number, on: boolean) {
+    const driverRegister = 0x8100 + 16 * port
+    const overcurrentFaults = await viaRegister(hub, 0x704d)
+    if (on && overcurrentFaults & (1 << (3 + port)))
+        throw new Error('The hub reports an overcurrent fault on this socket')
+    const current = await viaRegister(hub, driverRegister)
+    const wanted = on ? current | 2 : current & ~2
+    if (wanted !== current) await hubTransfer(hub, 0x40, 0xf8, 0x100 + 16 * port, wanted)
+    if (!!((await viaRegister(hub, driverRegister)) & 2) !== on)
+        throw new Error('The hub did not take the power change')
+}
+
+/**
+ * Unplugs and replugs a device at its hub socket, then waits for it to enumerate afresh. While a socket is off the
+ * Mac is not told the device left, so "back" means a new registry entry, not merely an entry.
+ */
+export async function reconnect(bus: number, path: number[], find: () => Promise<UsbDevice | undefined>) {
+    const entryBefore = (await find())?.entry
+    await socketPower(bus, path, false)
+    await sleep(1500)
+    await socketPower(bus, path, true)
+    return waitUntil(12000, async () => {
+        const device = await find()
+        return !!device && device.entry !== entryBefore
+    })
+}
+
+// Shelly plugs, by MAC.
+
+async function shellyCall(address: string, method: string, parameters?: object) {
+    const response = await fetch(`http://${address}/rpc/${method}`, {
+        method: parameters ? 'POST' : 'GET',
+        body: parameters && JSON.stringify(parameters),
+        signal: AbortSignal.timeout(2500),
+    })
+    return (await response.json()) as Record<string, any>
+}
+
+async function readPlug(address: string) {
+    const status = await shellyCall(address, 'Shelly.GetStatus')
+    const relay = status['switch:0']
+    if (!relay) throw new Error('This Shelly has no relay')
+    const mac = normalizeMac(status.sys.mac)
+    return {
+        mac,
+        address,
+        on: !!relay.output,
+        watts: relay.apower as number,
+        switchedBy: relay.source as string,
+        bench: !!saved.plugs[mac]?.bench,
+        name: saved.plugs[mac]?.name,
+    }
+}
+type Plug = Awaited<ReturnType<typeof readPlug>>
+
+/** Finds every Shelly on the network (they announce themselves) and remembers where each MAC lives now. */
+export async function discoverPlugs(): Promise<Plug[]> {
+    const announcements = await commandOutput(['dns-sd', '-B', '_http._tcp', 'local.'], 1500)
+    const names = [...new Set(announcements.match(/shelly[\w-]+/gi) ?? [])]
+    const found = await Promise.all(
+        names.map(async name => {
+            const lookup = ['dns-sd', '-G', 'v4', `${name}.local`]
+            const address = (await firstMatch(lookup, /\s(\d+\.\d+\.\d+\.\d+)\s/, 1500))?.[1]
+            return address ? readPlug(address).catch(() => undefined) : undefined
+        })
+    )
+    const plugs = found.filter(plug => plug !== undefined)
+    for (const plug of plugs) saved.plugs[plug.mac] = { ...saved.plugs[plug.mac], address: plug.address }
+    save()
+    return plugs
+}
+
+/** The plugs already known, read at their last addresses: fast, with a network search only when a bench plug moved. */
+export async function knownPlugs(): Promise<Plug[]> {
+    const known = Object.entries(saved.plugs).filter(([, plug]) => plug.address)
+    if (!known.length) return discoverPlugs()
+    const read = await Promise.all(
+        known.map(([mac, plug]) =>
+            readPlug(plug.address!).then(
+                found => (found.mac === mac ? found : undefined),
+                () => undefined
+            )
+        )
+    )
+    if (known.some(([, plug], position) => plug.bench && !read[position])) return discoverPlugs()
+    return read.filter(plug => plug !== undefined)
+}
+
+export async function plug(macText: string): Promise<Plug> {
+    const mac = normalizeMac(macText)
+    const lastAddress = saved.plugs[mac]?.address
+    const atLastAddress = lastAddress ? await readPlug(lastAddress).catch(() => undefined) : undefined
+    let found = atLastAddress?.mac === mac ? atLastAddress : undefined
+    for (let searches = 0; !found && searches < 3; searches++)
+        found = (await discoverPlugs()).find(candidate => candidate.mac === mac)
+    if (!found) throw new Error(`Shelly ${mac} is not reachable`)
+    return found
+}
+
+export async function plugPower(macText: string, on: boolean) {
+    const target = await plug(macText)
+    if (!target.bench)
+        throw new Error(`Shelly ${target.mac} is not one of the bench's plugs; adopt it with configure_plug first`)
+    await shellyCall(target.address, 'Switch.Set', { id: 0, on })
+    let confirmed: Plug | undefined
+    await waitUntil(1500, async () => (confirmed = await readPlug(target.address)).on === on, 250)
+    if (confirmed?.on !== on) throw new Error(`Shelly ${target.mac} did not confirm ${on ? 'on' : 'off'}`)
+    return confirmed
+}
+
+export async function configurePlug(macText: string, bench: boolean, name?: string) {
+    const target = await plug(macText)
+    saved.plugs[target.mac] = { ...saved.plugs[target.mac], bench, ...(name ? { name } : {}) }
+    if (!bench) for (const camera of Object.values(saved.cameras)) if (camera.plug === target.mac) delete camera.plug
+    save()
+    return plug(target.mac)
+}
+
+/** Adopts whichever plug has its button pressed in the next seconds: adding a plug without knowing its MAC. */
+export async function adoptPressedPlug(seconds = 10) {
+    const before = await discoverPlugs()
+    let pressed: Plug | undefined
+    await waitUntil(
+        seconds * 1000,
+        async () => {
+            const now = await Promise.all(before.map(old => readPlug(old.address).catch(() => undefined)))
+            pressed = now.find(
+                (plug, position) => plug && plug.on !== before[position].on && plug.switchedBy === 'button'
+            )
+            return !!pressed
+        },
+        500
+    )
+    if (!pressed) throw new Error('No plug button was pressed in time')
+    return configurePlug(pressed.mac, true)
+}
+
+// HDMI capture adapters, by USB serial. ffmpeg is started with responsibility disclaimed (see disclaimed.ts).
+
+/** launchd starts the server with a bare PATH; ffmpeg usually comes from Homebrew. */
+const ffmpegPath = Bun.which('ffmpeg', { PATH: `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin` }) ?? 'ffmpeg'
+
+const captureInput = (selector: string) => [
+    ...[ffmpegPath, '-hide_banner', '-loglevel', 'error', '-f', 'avfoundation'],
+    ...['-pixel_format', 'uyvy422', '-framerate', '30', '-video_device_id', selector, '-i', ':none'],
+]
+
+export const captures = async () =>
+    parseCaptureAdapters(
+        await commandOutput([ffmpegPath, '-hide_banner', '-f', 'avfoundation', '-list_devices', 'true', '-i', ''])
+    )
+
+async function capture(serial: string) {
+    const found = (await captures()).find(adapter => adapter.serial.toLowerCase() === serial.toLowerCase())
+    if (!found) throw new Error(`Capture adapter ${serial} is not attached`)
+    return found
+}
+
+export async function snapshot(serial: string) {
+    const adapter = await capture(serial)
+    const path = `${stateFolder}/snapshots/${adapter.serial}.jpg`
+    const requested = Date.now()
+    const ffmpeg = spawnDisclaimed([...captureInput(adapter.selector), '-frames:v', '1', '-y', path])
+    const finished = await waitUntil(8000, () => ffmpeg.exited(), 50)
+    await ffmpeg.stop()
+    if (!finished || !existsSync(path) || statSync(path).mtimeMs < requested)
+        throw new Error(`No picture from ${adapter.serial}: no HDMI signal, or ffmpeg has no camera permission`)
+    return { capture: adapter.serial, path }
+}
+
+/** Keeps a 16x9 greyscale thumbnail of every adapter's picture fresh, so a feed that goes dark or stops is seen within a second. */
+async function watchCaptures() {
+    const adapters = await captures()
+    const thumbnail = (serial: string) => `${stateFolder}/snapshots/${serial}.watch.pgm`
+    const watchers = adapters.map(adapter =>
+        spawnDisclaimed([
+            ...captureInput(adapter.selector),
+            ...[
+                '-vf',
+                'fps=5,scale=16:9,format=gray',
+                '-update',
+                '1',
+                '-atomic_writing',
+                '1',
+                '-y',
+                thumbnail(adapter.serial),
+            ],
+        ])
+    )
+    const started = Date.now()
+    const isLive = (serial: string) => {
+        const path = thumbnail(serial)
+        if (!existsSync(path)) return false
+        const writtenAt = statSync(path).mtimeMs
+        if (writtenAt < started || Date.now() - writtenAt > 1200) return false
+        const pixels = readFileSync(path).subarray(-144)
+        return pixels.reduce((sum, pixel) => sum + pixel, 0) / pixels.length > 12
+    }
+    return {
+        serials: adapters.map(adapter => adapter.serial),
+        isLive,
+        stop: () => Promise.all(watchers.map(watcher => watcher.stop())),
+    }
+}
+
+// What belongs to what: cut each bench plug in turn and see which camera and which picture go away.
+
+/** Cuts one plug, reports the camera that left USB and the picture that went dark, and restores power. */
+async function cutAndObserve(mac: string, watch: Awaited<ReturnType<typeof watchCaptures>>) {
+    const attachedBefore = (await cameras()).filter(camera => camera.connected).map(camera => camera.id)
+    const liveBefore = watch.serials.filter(watch.isLive)
+    await plugPower(mac, false)
+    let camera: string | undefined
+    let cameraLeftAt = 0
+    let picture: string | undefined
+    await waitUntil(
+        5000,
+        async () => {
+            if (!camera) {
+                const attachedNow = (await cameras()).filter(known => known.connected).map(known => known.id)
+                camera = attachedBefore.find(id => !attachedNow.includes(id))
+                if (camera) cameraLeftAt = Date.now()
+            }
+            picture ??= liveBefore.find(serial => !watch.isLive(serial))
+            return !!camera && (!!picture || Date.now() - cameraLeftAt > 1500)
+        },
+        100
+    )
+    await plugPower(mac, true)
+    return { camera, picture }
+}
+
+/** The wiring test, for every bench plug that is on, or for one. Saves each plug's camera and that camera's picture. */
+export async function identifyWiring(onlyMac?: string) {
+    const started = Date.now()
+    const log: string[] = []
+    const note = (text: string) => log.push(`${((Date.now() - started) / 1000).toFixed(1)}s ${text}`)
+    const [watch, plugs] = await Promise.all([watchCaptures(), discoverPlugs()])
+    try {
+        const targets = plugs.filter(plug => plug.bench && plug.on && (!onlyMac || plug.mac === normalizeMac(onlyMac)))
+        await waitUntil(2000, () => watch.serials.every(watch.isLive), 100)
+        note(
+            `${watch.serials.filter(watch.isLive).length} of ${watch.serials.length} pictures live; ${targets.length} plugs to test`
+        )
+        for (const target of targets) {
+            const { camera, picture } = await cutAndObserve(target.mac, watch)
+            for (const known of Object.values(saved.cameras)) {
+                if (known.plug === target.mac) delete known.plug
+                if (picture && known.capture === picture) delete known.capture
+            }
+            if (camera)
+                Object.assign(saved.cameras[camera], { plug: target.mac, ...(picture ? { capture: picture } : {}) })
+            note(
+                `plug ${target.mac}: camera ${camera ? `${camera} (${saved.cameras[camera].name})` : 'none'}, picture ${picture ?? 'none'}`
+            )
+        }
+        save()
+    } finally {
+        await watch.stop()
+    }
+    const testSeconds = (Date.now() - started) / 1000
+    const stillAway = async () => (await cameras()).filter(camera => !camera.connected && camera.plug && camera.path)
+    await waitUntil(5000, async () => !(await stillAway()).length, 250)
+    await Promise.all(
+        (await stillAway()).map(async camera => {
+            const back = await reconnect(camera.bus!, camera.path!, () => cameraOnUsb(camera.id)).catch(String)
+            note(
+                `${camera.name} did not restart by itself; socket cycled: ${back === true ? 'back' : back || 'still away'}`
+            )
+        })
+    )
+    return { testSeconds, totalSeconds: (Date.now() - started) / 1000, log, cameras: await cameras() }
+}

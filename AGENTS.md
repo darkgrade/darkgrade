@@ -71,8 +71,24 @@ Readable, maintainable code first; optimize only what you have measured.
 
 - **Products:** `packages/slate` (`@darkgrade/slate`: drivers, runtime, CLI behaviour, telemetry,
   schemas) and `packages/cli` (the thin `darkgrade` executable). Studio, the Mac app, is in its own repository.
-  `apps/darkgrade.com` and `apps/docs` are the sites. Don't add workspace packages or apps; use
+  `apps/darkgrade.com` and `apps/docs` are the sites; `packages/bench` is internal (below). Don't add workspace packages or apps; use
   modules and explicit exports in these. Only an explicit user request changes these boundaries.
+- **The bench:** `packages/bench` (`@darkgrade/bench`, private, never published) is our own camera bench on a
+  Mac: the hardware around the cameras, served as an MCP server (`bun run --cwd packages/bench start`,
+  http://127.0.0.1:8790/mcp; `bun run --cwd packages/bench call <tool> [json]` calls one tool). It owns only
+  what Slate cannot do (Shelly power plugs, hub sockets, HDMI capture adapters and which of them belongs to
+  which camera) and never reimplements a camera operation: those come from Slate. Nothing in Slate or the
+  CLI imports it, and it is never bundled into a published package.
+    - Everything is named by a serial number or a MAC address (a camera by its USB serial, or vendor:product
+      when it reports none; a plug by MAC; a capture adapter by serial). Ports, list positions and IP
+      addresses are looked up fresh on every call and never saved as identity.
+    - Only plugs adopted with `configure_plug` are ever switched. `identify_camera_wiring` is how a mapping is
+      made: it cuts each bench plug in turn and saves the camera that left USB and the picture that went dark.
+    - While a hub socket is off the Mac keeps the device's registry entry, so "reconnected" means a new entry.
+      The VIA VT3599 hub needs its own driver bit cleared for a real cutoff; standard port power leaves 5 V on.
+    - ffmpeg (9.1 or later, which opens a capture adapter by serial) is started with responsibility disclaimed
+      (`src/disclaimed.ts`), because the Bun runtime cannot hold the camera permission. Its tests never touch
+      hardware; state is in `~/.darkgrade/bench`, outside the repository.
 - **The CLI wrapper** holds only the entry point, npm packaging, docs and executable smoke checks.
   Command parsing, help, settings actions, diagnostics and benchmark orchestration live in
   `packages/slate/src/cli` (`@darkgrade/slate/cli`). The command tree is one table,
