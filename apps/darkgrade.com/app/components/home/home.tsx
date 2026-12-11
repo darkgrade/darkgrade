@@ -81,9 +81,21 @@ const sceneCode = typeof window === 'undefined' ? undefined : loadSceneCode()
 if (typeof window !== 'undefined')
     for (const model of ['camera', 'studio', 'laptop']) void fetchModelFile(model).catch(() => {})
 
-/** Sets a custom property on an element only when its value is new: setting one, even to what it was, can restyle everything inside. */
+/** What this page last set each property of an element's own style to. Nothing else sets the ones it sets. */
+const lastSet = new WeakMap<HTMLElement, Map<string, string>>()
+
+/**
+ * Sets a property of an element's own style only when its value is new: setting one, even to what it was, can
+ * restyle everything inside, and most of what the picture tells the page each frame is what it told it the
+ * frame before. What was set is remembered here, so nothing is read back from the page to find out.
+ */
 function setWhenChanged(element: HTMLElement | null, property: string, value: string) {
-    if (element && element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value)
+    if (!element) return
+    let set = lastSet.get(element)
+    if (!set) lastSet.set(element, (set = new Map()))
+    if (set.get(property) === value) return
+    set.set(property, value)
+    element.style.setProperty(property, value)
 }
 
 function pixelRatioFor(cssWidth: number, cssHeight: number): number {
@@ -133,6 +145,13 @@ const HEADER_PIXELS = 76
 const STAGE_HEIGHT = 'h-[calc(100dvh-var(--timeline-h))]'
 /** Everything fixed over the page rides up with the last of it when the footer comes in, by `--lift`, so the picture stays where its words are. */
 const LIFTED = '[translate:0_calc(var(--lift,0px)*-1)]'
+/**
+ * Each thing fixed over the picture that is marked with this is a layer of its own for the compositor (home.css),
+ * from when the picture is first drawn. Left to itself the browser decides afresh, as the page scrolls under them,
+ * which of them share a layer, and paints again whichever it regroups: the header's fade was being redrawn through
+ * a whole scroll, and what is redrawn can miss a frame.
+ */
+const OWN_LAYER = 'own-layer'
 const STAGE = `pointer-events-none fixed inset-x-0 top-0 ${LIFTED} ${STAGE_HEIGHT}`
 /** The side of the window the words take: opposite the camera. */
 const LEFT = 'max-w-[min(560px,46%)] narrow:max-w-none'
@@ -169,7 +188,7 @@ function RegistrationMark() {
  */
 function Slates({ head, foot }: { head: RefObject<HTMLDivElement | null>; foot: RefObject<HTMLDivElement | null> }) {
     return (
-        <div aria-hidden="true" data-nosnippet data-lifted className={`${STAGE} z-[7]`}>
+        <div aria-hidden="true" data-nosnippet data-lifted className={`${STAGE} ${OWN_LAYER} z-[7]`}>
             {/* the slate hangs from the foot of the header, which is half as tall in a narrow window; a phone on its side has no room for it */}
             <div className="shell pt-[76px] compact:pt-[38px] short:hidden">
                 <div className={`flex items-center justify-between gap-4 border-t border-hair pt-[10px] ${SLATE}`}>
@@ -334,6 +353,8 @@ export function Home() {
         measureRooms()
         let stop: (() => void) | undefined
         let unmounted = false
+        const header = host.querySelector('header')
+        let headerLayered = false
         void (sceneCode ?? loadSceneCode()).then(([{ runViewport }, { buildCutScene }]) => {
             if (unmounted) return
             stop = runViewport(
@@ -348,9 +369,12 @@ export function Home() {
                             placeCallout(callout, x, y, strength, cameraTopAbove) {
                                 const element = callouts.current.get(callout)
                                 if (!element) return
-                                element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-                                element.style.opacity = strength.toFixed(3)
-                                element.style.setProperty(
+                                setWhenChanged(element, 'opacity', strength.toFixed(3))
+                                // one that cannot be seen is not moved: moving it restyles it and has the page's layers worked out again, every frame
+                                if (strength === 0) return
+                                setWhenChanged(element, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`)
+                                setWhenChanged(
+                                    element,
                                     '--leader',
                                     `${leaderPixels(callout, cameraTopAbove).toFixed(1)}px`
                                 )
@@ -381,33 +405,46 @@ export function Home() {
                                     SHEET_OF_CHAPTER[index] +
                                     (SHEET_OF_CHAPTER[next] - SHEET_OF_CHAPTER[index]) * (chapter - index)
                                 const rolled = `translateY(${((-sheet / SHEETS.length) * 100).toFixed(3)}%)`
-                                if (slateHead.current) slateHead.current.style.transform = rolled
-                                if (slateFoot.current) slateFoot.current.style.transform = rolled
+                                setWhenChanged(slateHead.current, 'transform', rolled)
+                                setWhenChanged(slateFoot.current, 'transform', rolled)
                                 const leavingTheChair = chapter - CHAPTERS.indexOf('principles')
-                                if (principlesWords.current)
-                                    principlesWords.current.style.opacity = (
+                                setWhenChanged(
+                                    principlesWords.current,
+                                    'opacity',
+                                    (
                                         1 - between(leavingTheChair, WORDS.principlesGoFrom, WORDS.principlesGoneBy)
                                     ).toFixed(3)
+                                )
                                 const dream = between(
                                     chapter - CHAPTERS.indexOf('lens'),
                                     WORDS.dreamComesFrom,
                                     WORDS.dreamHereBy
                                 )
                                 if (!dreamWords.current) return
-                                dreamWords.current.style.opacity = dream.toFixed(3)
+                                setWhenChanged(dreamWords.current, 'opacity', dream.toFixed(3))
+                                // The header is a layer of its own until the closing words come up under it. From then the browser
+                                // splits it as it always has: its links would otherwise sit a shade (2 in 255) off where they were.
+                                if (header && (dream === 0) !== headerLayered) {
+                                    headerLayered = dream === 0
+                                    header.classList.toggle(OWN_LAYER, headerLayered)
+                                }
                                 // Only the words themselves take the pointer, and only once they can be seen: the layer they are held in covers the stage.
                                 const words = dreamWords.current.firstElementChild
                                 if (words instanceof HTMLElement)
-                                    words.style.pointerEvents = dream > 0.5 ? 'auto' : 'none'
+                                    setWhenChanged(words, 'pointer-events', dream > 0.5 ? 'auto' : 'none')
                             },
                             placeMonitor(corners, widthOverHeight, strength) {
                                 const element = monitor.current
                                 if (!element) return
                                 const height = MONITOR_WIDTH_PIXELS / widthOverHeight
-                                element.style.height = `${height.toFixed(1)}px`
-                                element.style.opacity = strength.toFixed(3)
+                                setWhenChanged(element, 'height', `${height.toFixed(1)}px`)
+                                setWhenChanged(element, 'opacity', strength.toFixed(3))
                                 if (strength > 0)
-                                    element.style.transform = transformOnto(MONITOR_WIDTH_PIXELS, height, corners)
+                                    setWhenChanged(
+                                        element,
+                                        'transform',
+                                        transformOnto(MONITOR_WIDTH_PIXELS, height, corners)
+                                    )
                                 animateWhileSeen(element, strength > 0)
                             },
                             placeScreen(corners, widthOverHeight, showing) {
@@ -415,14 +452,16 @@ export function Home() {
                                 if (!element) return
                                 const height = SCREEN_WIDTH_PIXELS / widthOverHeight
                                 const shown = Math.max(showing.link, showing.cut)
-                                element.style.height = `${height.toFixed(1)}px`
-                                element.style.opacity = shown.toFixed(3)
+                                setWhenChanged(element, 'height', `${height.toFixed(1)}px`)
+                                setWhenChanged(element, 'opacity', shown.toFixed(3))
                                 if (shown > 0)
-                                    element.style.transform = transformOnto(SCREEN_WIDTH_PIXELS, height, corners)
-                                if (linkLayer.current)
-                                    linkLayer.current.style.opacity = showing.link > showing.cut ? '1' : '0'
-                                if (cutLayer.current)
-                                    cutLayer.current.style.opacity = showing.cut >= showing.link ? '1' : '0'
+                                    setWhenChanged(
+                                        element,
+                                        'transform',
+                                        transformOnto(SCREEN_WIDTH_PIXELS, height, corners)
+                                    )
+                                setWhenChanged(linkLayer.current, 'opacity', showing.link > showing.cut ? '1' : '0')
+                                setWhenChanged(cutLayer.current, 'opacity', showing.cut >= showing.link ? '1' : '0')
                                 animateWhileSeen(linkLayer.current, shown > 0 && showing.link > showing.cut)
                                 animateWhileSeen(cutLayer.current, shown > 0 && showing.cut >= showing.link)
                             },
@@ -552,7 +591,7 @@ export function Home() {
     }
 
     return (
-        <div ref={page} id="top" className="home relative bg-bg text-ink">
+        <div ref={page} id="top" data-layered={ready ? '' : undefined} className="home relative bg-bg text-ink">
             <HomeHeader overScrollingWords={afterTheFilm} />
 
             <canvas
@@ -566,7 +605,7 @@ export function Home() {
                 ref={underWords}
                 aria-hidden="true"
                 data-lifted
-                className={`pointer-events-none fixed inset-x-0 top-0 z-0 hidden h-dvh [translate:0_calc(var(--room-ends-at,36dvh)-40px-var(--lift,0px))] bg-gradient-to-b from-transparent to-bg to-[54px] narrow:block`}
+                className={`pointer-events-none fixed inset-x-0 top-0 z-0 hidden h-dvh ${OWN_LAYER} [translate:0_calc(var(--room-ends-at,36dvh)-40px-var(--lift,0px))] bg-gradient-to-b from-transparent to-bg to-[54px] narrow:block`}
             />
 
             {/* where the words lie over the studio, the picture is dimmed behind them: across the whole stage and fading out sideways, so it has no edge */}
@@ -574,7 +613,7 @@ export function Home() {
                 ref={behindWords}
                 aria-hidden="true"
                 data-lifted
-                className={`${STAGE} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] short:bg-[linear-gradient(to_right,rgba(10,10,11,.94),rgba(10,10,11,.86)_44%,transparent_72%)] opacity-[var(--words-over-picture,0)] narrow:hidden`}
+                className={`${STAGE} ${OWN_LAYER} z-[1] bg-[linear-gradient(to_right,rgba(10,10,11,.88),rgba(10,10,11,.72)_34%,transparent_58%)] short:bg-[linear-gradient(to_right,rgba(10,10,11,.94),rgba(10,10,11,.86)_44%,transparent_72%)] opacity-[var(--words-over-picture,0)] narrow:hidden`}
             />
 
             <main className="relative z-10">
@@ -809,7 +848,7 @@ export function Home() {
                 aria-hidden="true"
                 data-nosnippet
                 data-lifted
-                className={`${STAGE} z-[5] overflow-hidden narrow:hidden short:hidden`}
+                className={`${STAGE} ${OWN_LAYER} z-[5] overflow-hidden narrow:hidden short:hidden`}
             >
                 {staged &&
                     CALLOUTS.map(callout => (
@@ -844,7 +883,12 @@ export function Home() {
             </div>
 
             {/* what runs on the laptop, and what the camera's own monitor says in the menus chapter, each laid over its screen in the picture */}
-            <div aria-hidden="true" data-nosnippet data-lifted className={`${STAGE} z-[6] overflow-hidden`}>
+            <div
+                aria-hidden="true"
+                data-nosnippet
+                data-lifted
+                className={`${STAGE} ${OWN_LAYER} z-[6] overflow-hidden`}
+            >
                 {staged && (
                     <>
                         <CameraErrors frame={monitor} />
@@ -864,7 +908,7 @@ export function Home() {
                 ref={titleBlock}
                 aria-hidden="true"
                 data-nosnippet
-                className="pointer-events-none fixed inset-x-0 bottom-[22px] z-[8] opacity-[var(--first-fold,1)] [@media(max-height:700px)]:hidden"
+                className={`pointer-events-none fixed inset-x-0 bottom-[22px] z-[8] opacity-[var(--first-fold,1)] ${OWN_LAYER} [@media(max-height:700px)]:hidden`}
             >
                 <div className="shell">
                     <TitleBlock document={DOCUMENT_NUMBER} sheet={1} sheets={SHEETS.length} />

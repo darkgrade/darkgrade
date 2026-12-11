@@ -28,6 +28,14 @@
     }
 }
 
+/* What is fixed over the picture and marked is a layer of its own for the compositor once the picture is drawn
+   (home.tsx says why). It is opacity that is named, not transform: transform would snap each box to a whole pixel.
+   It is not for the rising words or the closing words, which it moves by a fraction of a pixel, nor for anything
+   with a blurred backdrop inside it, which would then blur only what is in the layer. */
+.home[data-layered] .own-layer {
+    will-change: opacity;
+}
+
 /* The words of a sheet are held where they stand in the window; the scroll does not carry them
    through it. They rise into place when their sheet arrives and go up and out when it leaves,
    in their own time (rise.ts says which). Without JavaScript they scroll with their sheet. */
