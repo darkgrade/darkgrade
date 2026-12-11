@@ -516,6 +516,35 @@ checks. `dev` and `build` write `.dates.json` from git for the sitemap. The assi
   `DOCS_ASSISTANT_PER_MINUTE`, `NEXT_PUBLIC_DOCS_SITE_URL`, `DOCS_DIST`; keep a Vercel Firewall rate
   limit on `/docs/api/assistant`.
 
+**The home page's picture** (`apps/darkgrade.com/app/components/home` and `scenes`) is drawn every frame
+by the site's own WebGPU renderer, under a page that moves with it. What it costs is measured, never
+judged by eye: `bun run bench` against production builds of the two things compared, each at least
+three times and in turn (CPU time on one build swings by half with the cores a run lands on), and
+`bun run bench -- --stills` / `--same` to show the picture is the same to the pixel.
+- **The page under the picture.** Every style the picture sets on the page each frame goes through
+  `setWhenChanged` (home.tsx), which remembers what it set; nothing is read back from the page, and
+  nothing that cannot be seen is moved. `watch` (motion.ts) reads where things are only in the frame
+  after a scroll, a resize or a new layout, never every frame.
+- **Layers.** What is fixed over the picture is a compositor layer of its own (`own-layer`, home.css),
+  so the browser does not regroup and repaint it as the page scrolls: that repainting is what made
+  the header and the stages flicker. Name `opacity`, not `transform`, which snaps boxes to whole
+  pixels. Do not give one to the rising words (`[data-rise]`), the closing words, the first cut's
+  playhead or anything holding a blurred backdrop: each was tried and moves pixels (by a fraction of
+  a pixel, or by resampling under the laptop's tilt), and the header gives its layer up while the
+  closing words show for the same reason.
+- **Draw calls and passes.** A scene's draw calls are recorded once (`Painter.record`, a render bundle
+  for each layer) and run again while the same drawings are drawn in the same order; a matrix keeps
+  its place in the array sent to the GPU so they can be. The GPU's process pays for every render
+  pass, whatever is drawn in it (the light's ten were a third of its work at a held chapter): before
+  adding one, draw into two targets in a pass that is already there, as the light's streak and glow are.
+- **Memory.** A texture that is cleared when its pass begins and thrown away when it ends (the
+  four-sample colour and depth) is made with `TRANSIENT_ATTACHMENT`.
+- **Tried, and not to be tried again without a new idea:** keeping the light's passes to the tiles
+  light can reach (the dust lights every tile a little, and working out a bound on it for each tile
+  costs the GPU three times what the pass it would shorten does); the timeline without its backdrop
+  blur (the words that pass under it show through); an opaque canvas; the dust in a compute pass, as
+  octagons, or its discs at half size.
+
 **drkgrd.co** (`apps/darkgrade.com/drkgrd.co`) is the short address; it sends visitors to darkgrade.com.
 
 **Docs and crawlers.** darkgrade.com/docs is `apps/docs`, our Next.js app (Vercel project `docs`, from
