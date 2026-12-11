@@ -20,16 +20,36 @@ export function approach(current: number, target: number, ratePerSecond: number,
 
 /** Calls `onChange` whenever `read()` gives a new number, checked once a frame. Returns how to stop. */
 export function watch(read: () => number, onChange: (value: number) => void): () => void {
-    let last = Number.NaN
-    let animationFrame = requestAnimationFrame(function check() {
-        const value = read()
-        if (value !== last) {
-            last = value
-            onChange(value)
+    const watcher: Watcher = { read, onChange, last: Number.NaN }
+    watchers.add(watcher)
+    if (watchers.size === 1) watching = requestAnimationFrame(checkWatchers)
+    return () => {
+        watchers.delete(watcher)
+        if (watchers.size === 0) cancelAnimationFrame(watching)
+    }
+}
+
+interface Watcher {
+    read: () => number
+    onChange: (value: number) => void
+    last: number
+}
+/** Everything watched is read in one frame callback, however much is watched: every value first, then what follows from the ones that changed, so nothing read is made stale by something written. */
+const watchers = new Set<Watcher>()
+let watching = 0
+const changed: Watcher[] = []
+
+function checkWatchers() {
+    for (const watcher of watchers) {
+        const value = watcher.read()
+        if (value !== watcher.last) {
+            watcher.last = value
+            changed.push(watcher)
         }
-        animationFrame = requestAnimationFrame(check)
-    })
-    return () => cancelAnimationFrame(animationFrame)
+    }
+    for (const watcher of changed) watcher.onChange(watcher.last)
+    changed.length = 0
+    if (watchers.size > 0) watching = requestAnimationFrame(checkWatchers)
 }
 
 interface Held {
