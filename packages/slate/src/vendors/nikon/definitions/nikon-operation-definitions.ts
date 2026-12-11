@@ -4,6 +4,7 @@ import { OperationDefinition } from '@ptp/types/operation'
 import { NikonEventListCodec } from '@vendors/nikon/datasets/nikon-event-list-dataset'
 import { NikonLiveViewDatasetCodec } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
+import { nikonReferenceOperations } from '@vendors/nikon/definitions/nikon-reference-operation-definitions'
 
 const required = <const Name extends string>(name: Name, description: string) =>
     ({ name, description, codec: baseCodecs.uint32, required: true }) as const
@@ -70,7 +71,10 @@ export const GetLiveViewImageEx = {
     dataCodec: (registry: PTPRegistry) => new NikonLiveViewDatasetCodec(registry),
 }
 
-export const StartMovieRecord = command(0x920a, 'StartMovieRecord', 'Start video recording (only accepted during live view)')
+/** Z6 III USB/MTP command reference rev 2, 6.2.7.1: an OK response names where the camera is recording. */
+export const StartMovieRecord = operation(0x920a, 'StartMovieRecord', 'Start video recording (only accepted during live view)', 'none', [], [
+    optional('RecordingMedia', 'With OK: 0 the card, 1 an external recorder, 2 both; not valid with any other response'),
+])
 export const EndMovieRecord = command(0x920b, 'EndMovieRecord', 'End video recording')
 
 export const ChangeCameraMode = operation(0x90c2, 'ChangeCameraMode', 'Switch between PC camera mode and remote mode', 'none', [
@@ -217,6 +221,7 @@ export const CompleteWirelessPairing = operation(0x935a, 'CompleteWirelessPairin
  */
 
 export const nikonOperationRegistry = {
+    ...nikonReferenceOperations,
     GetVendorCodes,
     AfDrive,
     AfDriveCancel,

@@ -615,6 +615,30 @@ describe('Nikon recording through the generic Camera', () => {
         expect(listed.find(item => item.name === 'DSC_0002.MOV')?.id).toBe(clip.mediaId)
     })
 
+    it('says at once that a take recorded only to an external recorder left no clip on the card', async () => {
+        // StartMovieRecord answers where it records: 1 is an external recorder alone (command reference 6.2.7.1).
+        const nikon = nikonCamera()
+        nikon.start.mockImplementation(async () => {
+            nikon.body.flags = 0x400
+            ;(nikon.driver as unknown as { recordingMedia?: number }).recordingMedia = 1
+        })
+        nikon.stop.mockImplementation(async () => void (nikon.body.flags = 0))
+        await settled(nikon.camera.startRecording())
+        const from = Date.now()
+        const error = await failure(nikon.camera.stopRecording())
+        expect(error).toBeInstanceOf(CameraClipNotFoundError)
+        expect(String(error)).toContain('external recorder')
+        expect(Date.now() - from).toBeLessThan(5000)
+        // The next take records to the card again and finds its clip.
+        nikon.start.mockImplementation(async () => void (nikon.body.flags = 0x400))
+        nikon.stop.mockImplementation(async () => {
+            nikon.body.flags = 0
+            nikon.finalize('DSC_0003.MOV', 1024)
+        })
+        await settled(nikon.camera.startRecording())
+        expect((await settled(nikon.camera.stopRecording())).name).toBe('DSC_0003.MOV')
+    })
+
     it('maps a prohibited Record that left the body idle to a refusal', async () => {
         const nikon = nikonCamera()
         nikon.start.mockRejectedValue(new Error('Movie recording is prohibited: noCardInserted'))
