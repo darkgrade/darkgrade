@@ -1,36 +1,8 @@
-import {
-    BufferGeometry,
-    CircleGeometry,
-    Color,
-    CustomBlending,
-    DoubleSide,
-    Float32BufferAttribute,
-    Group,
-    LineSegments,
-    MathUtils,
-    Matrix4,
-    Mesh,
-    MeshBasicMaterial,
-    type Object3D,
-    OrthographicCamera,
-    PerspectiveCamera,
-    Plane,
-    PlaneGeometry,
-    Raycaster,
-    Scene,
-    ShaderMaterial,
-    SrcAlphaFactor,
-    Vector2,
-    Vector3,
-    type Vector4,
-    type WebGLRenderer,
-    ZeroFactor,
-} from 'three'
-
 import { CALLOUTS, CHAPTERS, type Callout, type Chapter } from '@/app/components/home/chapters'
 import { makeBackdrop } from '@/app/components/home/cut-backdrop'
 import {
     DUST_SPRITE_PIXELS,
+    type Dust,
     type DustSurface,
     makeRingDust,
     makeSettlingDust,
@@ -51,10 +23,27 @@ import {
     createCameraRig,
     isLensPiece,
 } from '@/app/components/scenes/camera-rig'
+import type { Gpu } from '@/app/components/scenes/gpu'
 import { ANATOMY, isometricLayers } from '@/app/components/scenes/isometric-look'
 import { type Model, type ModelPiece, loadModel, yieldToMain } from '@/app/components/scenes/load-model'
-import { lineMaterial } from '@/app/components/scenes/materials'
-import { placeCamera } from '@/app/components/scenes/staging'
+import { Drawing, flatMaterial, lineMaterial } from '@/app/components/scenes/materials'
+import { Painter } from '@/app/components/scenes/paint'
+import { type Shape, positionsOf, shapeOf } from '@/app/components/scenes/shapes'
+import {
+    Box3,
+    Colour,
+    Matrix4,
+    Node,
+    Plane,
+    Ray,
+    Vector2,
+    Vector3,
+    Viewer,
+    clamp,
+    degreesToRadians,
+    wrap,
+} from '@/app/components/scenes/space'
+import { placeViewer } from '@/app/components/scenes/staging'
 import { type Arrangement, type StandingItem, buildStudioSet, onArc } from '@/app/components/scenes/studio-set'
 
 export { CALLOUTS, CHAPTERS, type Callout, type Chapter }
@@ -448,28 +437,25 @@ const LIGHT_UP_SECONDS = 0.32
 /** Turns a light to face a point on the floor of the set, given in the gear's millimetres. */
 function faceThePoint(item: StandingItem, across: number, back: number) {
     const towards = Math.atan2(across - item.home.x, back - item.home.z)
-    const turn = MathUtils.euclideanModulo(towards - item.homeTurn + Math.PI, Math.PI * 2) - Math.PI
+    const turn = wrap(towards - item.homeTurn + Math.PI, Math.PI * 2) - Math.PI
     if (PANNING_ITEMS.includes(item.placement.item)) item.rig.pose.pan = turn
     else item.rig.root.rotation.y = item.homeTurn + turn
     const away = Math.hypot(across - item.home.x, back - item.home.z)
-    item.rig.pose.tilt = MathUtils.clamp(((away - 2900) / 1000) * 0.16, -MOST_TIP_RADIANS, MOST_TIP_RADIANS)
+    item.rig.pose.tilt = clamp(((away - 2900) / 1000) * 0.16, -MOST_TIP_RADIANS, MOST_TIP_RADIANS)
 }
 
-/** A flat gold disc lying on the floor among the gear. */
-function floorPool(): Mesh<CircleGeometry, MeshBasicMaterial> {
-    const pool = new Mesh(
-        new CircleGeometry(1, 56),
-        new MeshBasicMaterial({
-            color: ANATOMY.lit,
-            transparent: true,
-            opacity: POOL_OPACITY,
-            side: DoubleSide,
-            // One flat colour that writes no depth blends the same in one pass as in three's two (back faces, then
-            // front), and the two passes look the program up again for every draw of every frame.
-            forceSinglePass: true,
-            depthWrite: false,
-        })
-    )
+const POOL_STEPS = 56
+
+/** A flat gold disc lying on the floor among the gear. It hides nothing drawn after it, and both its sides show. */
+function floorPool(): Drawing {
+    const positions = new Float32Array((POOL_STEPS + 2) * 3)
+    const fan = new Uint32Array(POOL_STEPS * 3)
+    for (let step = 0; step <= POOL_STEPS; step++) {
+        const angle = (step / POOL_STEPS) * Math.PI * 2
+        positions.set([Math.cos(angle), Math.sin(angle), 0], (step + 1) * 3)
+    }
+    for (let step = 0; step < POOL_STEPS; step++) fan.set([step + 1, step + 2, 0], step * 3)
+    const pool = new Drawing(shapeOf(positions, fan, 'triangles'), flatMaterial(ANATOMY.lit, POOL_OPACITY), true)
     pool.visible = false
     pool.rotation.x = -Math.PI / 2
     pool.position.y = 3
@@ -478,50 +464,46 @@ function floorPool(): Mesh<CircleGeometry, MeshBasicMaterial> {
 }
 
 /** A shaft of light as a flat gold cone, from a lamp's face down to its pool on the floor. */
-function lightBeam(): { mesh: Mesh; reach(from: Vector3, pool: Vector3, radius: number): void } {
-    const positions = new Float32BufferAttribute(new Float32Array((BEAM_STEPS + 1) * 3), 3)
-    const fan: number[] = []
-    for (let step = 0; step < BEAM_STEPS; step++) fan.push(0, 1 + step, 1 + ((step + 1) % BEAM_STEPS))
-    const geometry = new BufferGeometry()
-    geometry.setAttribute('position', positions)
-    geometry.setIndex(fan)
-    const mesh = new Mesh(
-        geometry,
-        new MeshBasicMaterial({
-            color: ANATOMY.lit,
-            transparent: true,
-            opacity: BEAM_OPACITY,
-            side: DoubleSide,
-            // as the pools: one pass
-            forceSinglePass: true,
-            depthWrite: false,
-        })
-    )
-    mesh.frustumCulled = false
+function lightBeam(): { mesh: Drawing; reach(from: Vector3, pool: Vector3, radius: number): void } {
+    const positions = new Float32Array((BEAM_STEPS + 1) * 3)
+    const fan = new Uint32Array(BEAM_STEPS * 3)
+    for (let step = 0; step < BEAM_STEPS; step++) fan.set([0, 1 + step, 1 + ((step + 1) % BEAM_STEPS)], step * 3)
+    // it is always drawn: it has no ball to be found out of view by
+    const shape: Shape = {
+        vertices: { positions, version: 0 },
+        firstVertex: 0,
+        vertexCount: BEAM_STEPS + 1,
+        indices: fan,
+        topology: 'triangles',
+        bounds: new Box3(),
+    }
     return {
-        mesh,
+        mesh: new Drawing(shape, flatMaterial(ANATOMY.lit, BEAM_OPACITY)),
         reach(from, pool, radius) {
-            positions.setXYZ(0, from.x, from.y, from.z)
+            positions.set([from.x, from.y, from.z])
             for (let step = 0; step < BEAM_STEPS; step++) {
                 const angle = (step / BEAM_STEPS) * Math.PI * 2
-                positions.setXYZ(1 + step, pool.x + Math.cos(angle) * radius, pool.y, pool.z + Math.sin(angle) * radius)
+                positions.set(
+                    [pool.x + Math.cos(angle) * radius, pool.y, pool.z + Math.sin(angle) * radius],
+                    (1 + step) * 3
+                )
             }
-            positions.needsUpdate = true
+            shape.vertices.version++
         },
     }
 }
 
-/** The mesh that draws a part somewhere under `root`. */
-function meshDrawing(root: Object3D, piece: ModelPiece): Object3D | undefined {
-    let found: Object3D | undefined
+/** The surface that draws a part somewhere under `root`. */
+function meshDrawing(root: Node, piece: ModelPiece): Node | undefined {
+    let found: Node | undefined
     root.traverse(child => {
-        if (!found && (child as Mesh).isMesh && (child as Mesh).geometry === piece.solid) found = child
+        if (!found && child instanceof Drawing && child.shape === piece.solid) found = child
     })
     return found
 }
 
 function easeOutBack(value: number): number {
-    const clamped = MathUtils.clamp(value, 0, 1)
+    const clamped = clamp(value, 0, 1)
     const overshoot = 1.70158
     return 1 + (overshoot + 1) * Math.pow(clamped - 1, 3) + overshoot * Math.pow(clamped - 1, 2)
 }
@@ -535,9 +517,9 @@ function detents(seconds: number, stepSeconds: number, stepRadians: number): num
 
 /** The shutter button in the close-up of the controls: the drawing's own dark fill and pale line, turned a little to red. */
 const RECORD_RED = {
-    shadow: new Color('#1c0a09'),
-    light: new Color('#55201a'),
-    line: new Color('#ee7f72'),
+    shadow: new Colour('#1c0a09'),
+    light: new Colour('#55201a'),
+    line: new Colour('#ee7f72'),
     lineOpacity: 0.85,
 }
 
@@ -560,12 +542,12 @@ function detentsThereAndBack(seconds: number, stepSeconds: number, stepRadians: 
 
 /** A surface's corners moved by a matrix, as a surface the dust can stand on. */
 function surfaceOf(piece: ModelPiece, matrix: Matrix4, weight: number, tint: number): DustSurface {
-    const local = piece.solid.getAttribute('position').array as Float32Array
+    const local = positionsOf(piece.solid)
     const positions = new Float32Array(local.length)
     const corner = new Vector3()
     for (let index = 0; index < local.length; index += 3)
         corner.fromArray(local, index).applyMatrix4(matrix).toArray(positions, index)
-    return { positions, triangles: piece.solid.getIndex()!.array, weight, tint }
+    return { positions, triangles: piece.solid.indices, weight, tint }
 }
 
 /** What Slate does to the camera in the Slate chapter: one call every two seconds, round and round. */
@@ -696,28 +678,6 @@ const scratchMatrix = new Matrix4()
 const scratchVector = new Vector3()
 const projected = new Vector3()
 
-/** A sheet over the whole canvas that keeps `uKeep` of what is already drawn, colour and coverage alike. */
-function fadeSheet(): { scene: Scene; camera: OrthographicCamera; material: ShaderMaterial } {
-    const material = new ShaderMaterial({
-        uniforms: { uKeep: { value: 1 } },
-        vertexShader: /* glsl */ `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-        fragmentShader: /* glsl */ `uniform float uKeep; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, uKeep); }`,
-        blending: CustomBlending,
-        blendSrc: ZeroFactor,
-        blendDst: SrcAlphaFactor,
-        blendSrcAlpha: ZeroFactor,
-        blendDstAlpha: SrcAlphaFactor,
-        depthTest: false,
-        depthWrite: false,
-        transparent: true,
-    })
-    const sheet = new Mesh(new PlaneGeometry(2, 2), material)
-    sheet.frustumCulled = false
-    const scene = new Scene()
-    scene.add(sheet)
-    return { scene, camera: new OrthographicCamera(-1, 1, 1, -1, 0, 1), material }
-}
-
 /** The widest the front of the lens is, from its axis: the rim the closing ring takes over from. */
 function lensRimRadius(model: Model): number {
     let radius = 0
@@ -752,9 +712,9 @@ const CLEAR_OF_THE_LID_MILLIMETRES = 40
 function screenOf(model: Model): LaptopScreen {
     const lid = model.pieces.find(piece => piece.surface === 'element')
     if (!lid) throw new Error('The laptop has no screen')
-    const positions = lid.solid.getAttribute('position')
-    const triangles = lid.solid.getIndex()!
-    const corner = (index: number) => new Vector3().fromBufferAttribute(positions, triangles.getX(index))
+    const positions = positionsOf(lid.solid)
+    const triangles = lid.solid.indices
+    const corner = (index: number) => new Vector3().fromArray(positions, triangles[index] * 3)
     const normal = corner(1)
         .sub(corner(0))
         .cross(corner(2).sub(corner(0)))
@@ -763,8 +723,8 @@ function screenOf(model: Model): LaptopScreen {
     const right = new Vector3().crossVectors(up, normal)
     let [left, rightmost, bottom, top] = [Infinity, -Infinity, Infinity, -Infinity]
     const vertex = new Vector3()
-    for (let index = 0; index < positions.count; index++) {
-        vertex.fromBufferAttribute(positions, index).sub(lid.centre)
+    for (let index = 0; index < lid.solid.vertexCount; index++) {
+        vertex.fromArray(positions, index * 3).sub(lid.centre)
         left = Math.min(left, vertex.dot(right))
         rightmost = Math.max(rightmost, vertex.dot(right))
         bottom = Math.min(bottom, vertex.dot(up))
@@ -773,10 +733,10 @@ function screenOf(model: Model): LaptopScreen {
     // The lid's face runs on down behind the keyboard: the display ends a little above where the deck's top meets it.
     const body = model.pieces.find(piece => piece.surface !== 'element')
     if (!body) throw new Error('The laptop has no body')
-    const bodyPositions = body.solid.getAttribute('position')
+    const bodyPositions = positionsOf(body.solid)
     let deckTop = -Infinity
-    for (let index = 0; index < bodyPositions.count; index++) {
-        vertex.fromBufferAttribute(bodyPositions, index)
+    for (let index = 0; index < body.solid.vertexCount; index++) {
+        vertex.fromArray(bodyPositions, index * 3)
         if (vertex.clone().sub(lid.centre).dot(normal) > CLEAR_OF_THE_LID_MILLIMETRES)
             deckTop = Math.max(deckTop, vertex.y)
     }
@@ -808,33 +768,34 @@ function screenOf(model: Model): LaptopScreen {
  * last; a studio whose gear gathers out of dust around it and scatters again; and an ending
  * where the camera itself goes to dust and the dust to a ring where its lens was.
  */
-export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
-    const [cameraModel, studioModel, laptopModel] = await Promise.all([
+export async function buildCutScene(page: CutPage, gpu: Gpu): Promise<ViewportScene> {
+    const [cameraModel, studioModel, laptopModel, painter] = await Promise.all([
         loadModel('camera'),
         loadModel('studio'),
         loadModel('laptop'),
+        Painter.make(gpu),
     ])
     // The scene is built in several turns, so the page can paint and answer between them.
     await yieldToMain()
-    const cameraScene = new Scene()
-    const gearScene = new Scene()
-    const viewer = new PerspectiveCamera(24, 1, 10, 9000)
+    const cameraScene = new Node()
+    const gearScene = new Node()
+    const viewer = new Viewer(24, 1, 10, 9000)
     const ink = inkMaterials({ rim: PALETTE.gold, rimStrength: 0.1 })
     // The shutter button is drawn in materials of its own, the same as the rest until the close-up of the controls turns them red.
     const record = inkMaterials({ rim: PALETTE.gold, rimStrength: 0.1 })
     const recordAtRest = {
-        shadow: (record.fill.uniforms.uShadow.value as Color).clone(),
-        light: (record.fill.uniforms.uLight.value as Color).clone(),
-        line: record.ink.color.clone(),
+        shadow: record.fill.shadow.clone(),
+        light: record.fill.light.clone(),
+        line: record.ink.colour.clone(),
     }
     const rig = createCameraRig(cameraModel, piece =>
         piece.group === SHUTTER_BUTTON_GROUP ? record.look(piece) : ink.look(piece)
     )
     const shot: Shot = { ...BASE_SHOT }
-    const restingGlassLight = (ink.glassFill.uniforms.uLight.value as Color).clone()
-    const glowingGlassLight = new Color('#2f2614')
-    const backdrop = makeBackdrop()
-    const glow = createGlow()
+    const restingGlassLight = ink.glassFill.light.clone()
+    const glowingGlassLight = new Colour('#2f2614')
+    const backdrop = makeBackdrop(gpu)
+    const glow = createGlow(gpu)
     const rimRadius = lensRimRadius(cameraModel)
     const cameraDepth = cameraModel.pieces.reduce(
         (depth, piece) => ({
@@ -902,7 +863,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         widthOverHeight: (glass.max.x - glass.min.x) / (glass.max.y - glass.min.y),
     }
 
-    const cameraMount = new Group()
+    const cameraMount = new Node()
     cameraMount.add(rig.root)
     cameraScene.add(cameraMount)
 
@@ -913,7 +874,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     const tripodHead = studioModel.joints.find(joint => joint.item === 'parabolicLamp' && joint.name === 'pan')
     if (!tripodPiece || !tripodHead) throw new Error('The studio kit has no parabolic lamp tripod')
     const tripodHeight = tripodPiece.bounds.max.y
-    const stand = new Group()
+    const stand = new Node()
     stand.add(...layers.plain(tripodPiece))
     stand.position.set(
         CAMERA_BASE.x - tripodHead.origin[0],
@@ -923,15 +884,15 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
 
     await yieldToMain()
     const set = buildStudioSet(studioModel, INTERVIEW)
-    const studioMount = new Group()
+    const studioMount = new Node()
     studioMount.add(set.turntable)
     gearScene.add(studioMount, stand)
     studioMount.rotation.y = -Math.PI / 4
-    studioMount.updateMatrixWorld(true)
+    studioMount.updateMatrixWorld()
     studioMount.position
         .copy(CAMERA_BASE)
         .sub(set.gear.localToWorld(new Vector3(TRIPOD_AT.across * 1000, tripodHeight, TRIPOD_AT.back * 1000)))
-    studioMount.updateMatrixWorld(true)
+    studioMount.updateMatrixWorld()
     const floorY = set.gear.localToWorld(new Vector3()).y
     const floor = new Plane(new Vector3(0, 1, 0), -floorY)
 
@@ -939,11 +900,11 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     const chair = set.byId('chair')
 
     const crate = set.byId('crate')
-    const laptop = new Group()
+    const laptop = new Node()
     for (const piece of laptopModel.pieces)
         laptop.add(...(piece.surface === 'element' ? layers.gold(piece) : layers.plain(piece)))
     const screen = screenOf(laptopModel)
-    laptop.add(new LineSegments(deckMarkings(screen.deck), lineMaterial(ANATOMY.crease, 0.85)))
+    laptop.add(new Drawing(deckMarkings(screen.deck), lineMaterial(ANATOMY.crease, 0.85)))
     // Where the laptop stands on the set: on top of the crate. The gear's frame is turned to the world's, so its turn is the same in both.
     const laptopOnCrate = set.gear.localToWorld(new Vector3(crate.home.x, crate.rig.size.y, crate.home.z))
     await yieldToMain()
@@ -956,18 +917,19 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     })
     set.gear.add(...pools, ...beams.map(beam => beam.mesh))
     const aim = new Vector2(chair.home.x, chair.home.z)
-    const raycaster = new Raycaster()
+    const pointerRay = new Ray()
     const pointerOnFloor = new Vector3()
-    const pointerInView = new Vector2()
     const headAt = new Vector3()
 
     await yieldToMain()
     const gearDust = makeSettlingDust(
+        gpu,
         narrowWindow ? GEAR_POINTS.narrow : GEAR_POINTS.wide,
         gearSurfaces(),
         GEAR_THROW_MILLIMETRES
     )
     const ringDust = makeRingDust(
+        gpu,
         narrowWindow ? RING_POINTS.narrow : RING_POINTS.wide,
         rig.pieces.map(rigPiece =>
             surfaceOf(
@@ -978,10 +940,11 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
             )
         )
     )
-    const stream = makeStreamDust(STREAM_POINTS)
+    const stream = makeStreamDust(gpu, STREAM_POINTS)
     await yieldToMain()
     // The laptop's dust is laid on the laptop as it is modelled, and is then stood wherever the laptop stands.
     const laptopDust = makeSettlingDust(
+        gpu,
         narrowWindow ? LAPTOP_POINTS.narrow : LAPTOP_POINTS.wide,
         laptopModel.pieces.map(piece =>
             surfaceOf(
@@ -994,11 +957,14 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         LAPTOP_THROW_MILLIMETRES
     )
     await yieldToMain()
-    const laptopScene = new Scene()
-    const dustScene = new Scene()
-    dustScene.add(gearDust.points, ringDust.points, stream.points, laptopDust.points)
-    const fade = fadeSheet()
+    const laptopScene = new Node()
+    /** The clouds of dust, in the order they were made: among clouds the same distance off, the first made is drawn first. */
+    const dusts: Dust[] = [gearDust, ringDust, stream, laptopDust]
+    const dustsShown: { dust: Dust; depth: number; made: number }[] = []
     const ringPlane = new Plane()
+    const ringRight = new Vector3()
+    const ringUp = new Vector3()
+    const streamEnd = new Vector3()
     const stirAt = new Vector3()
     let stirStrength = 0
 
@@ -1008,7 +974,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         // The lights are aimed at the chair, as they are while the gear gathers: dust laid on a light at rest would hang beside it.
         for (const light of lights) faceThePoint(light, chair.home.x, chair.home.z)
         set.update()
-        gearScene.updateMatrixWorld(true)
+        gearScene.updateMatrixWorld()
         const surfaces: DustSurface[] = [surfaceOf(tripodPiece!, stand.matrixWorld, 1, 0)]
         for (const item of set.items) {
             for (const piece of studioModel.pieces.filter(candidate => candidate.group === item.placement.item)) {
@@ -1075,13 +1041,12 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         const made = DRIVEN_CALLS[turn]
         const value = made.values[Math.floor(step / DRIVEN_CALLS.length) % made.values.length]
         const answering = within - STREAM_SHARE
-        pose.focusRing +=
-            (turn === 3 ? Math.sin(MathUtils.clamp(answering / 0.5, 0, 1) * Math.PI) : 0) * 0.9 * shot.driven
+        pose.focusRing += (turn === 3 ? Math.sin(clamp(answering / 0.5, 0, 1) * Math.PI) : 0) * 0.9 * shot.driven
         pose.shutterPress = Math.max(
             pose.shutterPress,
-            (turn === 4 ? Math.sin(MathUtils.clamp(answering / 0.2, 0, 1) * Math.PI) : 0) * shot.driven
+            (turn === 4 ? Math.sin(clamp(answering / 0.2, 0, 1) * Math.PI) : 0) * shot.driven
         )
-        stream.material.uniforms.uProgress.value = within / STREAM_SHARE
+        stream.progress(within / STREAM_SHARE)
         if (shot.driven <= 0.5) return
         if (step !== lastCall) {
             lastCall = step
@@ -1136,7 +1101,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         rig.update()
         cameraMount.scale.setScalar(shot.cameraScale)
         cameraMount.position.copy(CAMERA_BASE).multiplyScalar(1 - shot.cameraScale)
-        cameraMount.updateMatrixWorld(true)
+        cameraMount.updateMatrixWorld()
     }
 
     function poseTheStudio(frame: Frame, drawn: number) {
@@ -1147,8 +1112,8 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         // The lights rest on the chair; the pointer can pull them a little way across the stage.
         let [across, back] = [chair.home.x, chair.home.z]
         if (frame.pointerSeen) {
-            raycaster.setFromCamera(pointerInView.set(frame.pointer.x, -frame.pointer.y), viewer)
-            if (raycaster.ray.intersectPlane(floor, pointerOnFloor)) {
+            pointerRay.setFromViewer(frame.pointer.x, -frame.pointer.y, viewer)
+            if (pointerRay.intersectPlane(floor, pointerOnFloor)) {
                 set.gear.worldToLocal(pointerOnFloor)
                 // The pointer has no pull until the gear has gathered: until then the lights stay where their dust is settling.
                 const pull =
@@ -1175,7 +1140,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
             beams[index].mesh.visible = on
         })
         set.update()
-        set.gear.updateMatrixWorld(true)
+        set.gear.updateMatrixWorld()
         beams.forEach((beam, index) => {
             if (!beam.mesh.visible || !beam.face || !beam.head) return
             set.gear.worldToLocal(beam.head.localToWorld(headAt.copy(beam.face.centre)))
@@ -1188,7 +1153,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         const pointerTip = frame.pointerSeen ? -frame.pointer.y * 4 : 0
         const azimuth = shot.azimuth + (Math.sin(frame.seconds * 0.32) * 7 + pointerTurn) * shot.sway
         const elevation = shot.elevation + (Math.sin(frame.seconds * 0.21) * 2 + pointerTip) * shot.sway
-        viewer.fov = shot.fieldOfView
+        viewer.fieldOfViewDegrees = shot.fieldOfView
         viewer.aspect = frame.width / frame.height
         target.copy(MODEL_CENTRE)
         target.z += shot.lookAhead
@@ -1201,8 +1166,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
             RIM_SHARE_OF_HALF_HEIGHT,
             (narrow ? RIM_SHARE_OF_HALF_WIDTH.narrow : RIM_SHARE_OF_HALF_WIDTH.wide) * viewer.aspect
         )
-        const squareOn =
-            (rimRadius * shot.cameraScale) / (Math.tan(MathUtils.degToRad(shot.fieldOfView / 2)) * rimShare)
+        const squareOn = (rimRadius * shot.cameraScale) / (Math.tan(degreesToRadians(shot.fieldOfView / 2)) * rimShare)
         const { top, bottom } = narrow ? followTheRoom(frame) : ROOM_WITHOUT_A_PAGE
         // a wide window that is short, or nearly square (an iPad's Split View), leaves the picture less of itself beside the words
         const words = page.wordsWindow?.()
@@ -1227,7 +1191,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         const distance = mix(roaming, squareOn, shot.onLens)
         viewer.near = Math.max(10, distance * 0.08)
         viewer.far = distance * 2.5 + 30000
-        placeCamera(viewer, target, distance, azimuth, elevation)
+        placeViewer(viewer, target, distance, azimuth, elevation)
         if (shot.onScreen > 0) faceTheScreen(distance, roomHeight)
         // A narrow window's shots already say where their subject sits in it.
         const awayFromTheWords = shot.shiftRight > 0 ? SHORT_WINDOW.shiftRight * shortness : 0
@@ -1237,14 +1201,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         const screenShiftDown = narrow ? roomMiddle : SCREEN_SHIFT_DOWN
         const shotShiftDown = narrow ? roomMiddle + shot.shiftDown * roomHeight : shot.shiftDown
         const shiftDown = mix(mix(shotShiftDown, screenShiftDown, shot.onScreen), 0, shot.onLens)
-        viewer.setViewOffset(
-            frame.width,
-            frame.height,
-            -shiftRight * frame.width,
-            -shiftDown * frame.height,
-            frame.width,
-            frame.height
-        )
+        viewer.setShift(shiftRight, shiftDown)
         viewer.updateProjectionMatrix()
         viewer.updateMatrixWorld()
     }
@@ -1264,21 +1221,19 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
         laptop.scale.setScalar(Math.exp(mix(Math.log(LAPTOP_BY_CAMERA.scale), Math.log(LAPTOP.scale), settled)))
         const home = shot.laptopOnSet > 0.999 ? gearScene : laptopScene
         if (laptop.parent !== home) home.add(laptop)
-        laptop.updateMatrixWorld(true)
+        laptop.updateMatrixWorld()
     }
 
     /** Aims the particles of the call in flight: from the middle of the laptop's screen to the part of the camera it sets. */
     function aimTheStream(frame: Frame) {
-        const { uniforms } = stream.material
-        uniforms.uOpacity.value = between(shot.driven, 0.6, 1) * (1 - between(shot.laptopOnSet, 0, 0.2))
-        uniforms.uTime.value = frame.seconds
-        uniforms.uSize.value = DUST_SPRITE_PIXELS * (frame.width / frame.cssWidth)
-        stream.points.visible = (uniforms.uOpacity.value as number) > 0.004
-        if (!stream.points.visible) return
-        ;(uniforms.uFrom.value as Vector3).copy(screen.centre).applyMatrix4(laptop.matrixWorld)
-        cameraMount.localToWorld(
-            (uniforms.uTo.value as Vector3).copy(streamTo === 'capture' ? topOf(pieceOf('reg4')) : anchors[streamTo]())
-        )
+        stream.opacity = between(shot.driven, 0.6, 1) * (1 - between(shot.laptopOnSet, 0, 0.2))
+        stream.time = frame.seconds
+        stream.size = DUST_SPRITE_PIXELS * (frame.width / frame.cssWidth)
+        stream.visible = stream.opacity > 0.004
+        if (!stream.visible) return
+        streamEnd.copy(screen.centre).applyMatrix4(laptop.matrixWorld).toArray(stream.from)
+        const landsOn = streamTo === 'capture' ? topOf(pieceOf('reg4')) : anchors[streamTo]()
+        cameraMount.localToWorld(streamEnd.copy(landsOn)).toArray(stream.to)
     }
 
     /**
@@ -1302,18 +1257,20 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
 
     /** Swings the viewer from where it stands towards square on to the laptop's screen, by as much as the shot asks. */
     function faceTheScreen(roamingDistance: number, roomHeight: number) {
-        laptop.updateWorldMatrix(true, false)
+        laptop.updateWorldMatrix()
         const centre = screenCentre.copy(screen.centre).applyMatrix4(laptop.matrixWorld)
         const outwards = screenOutwards.copy(screen.normal).transformDirection(laptop.matrixWorld)
         const halfHeight = (screen.height * laptop.scale.x) / 2
         const share = narrow ? SCREEN_WHEN_NARROW.shareOfWindow : SCREEN_SHARE_OF_WINDOW
-        const halfWindow = Math.tan(MathUtils.degToRad(viewer.fov / 2)) * share
+        const halfWindow = Math.tan(degreesToRadians(viewer.fieldOfViewDegrees / 2)) * share
         const squareOn = Math.max(
             halfHeight / halfWindow,
             (halfHeight * screen.widthOverHeight) / (halfWindow * viewer.aspect),
             narrow
                 ? halfHeight /
-                      (Math.tan(MathUtils.degToRad(viewer.fov / 2)) * SCREEN_WHEN_NARROW.shareOfRoom * roomHeight)
+                      (Math.tan(degreesToRadians(viewer.fieldOfViewDegrees / 2)) *
+                          SCREEN_WHEN_NARROW.shareOfRoom *
+                          roomHeight)
                 : 0
         )
         const from = viewerFrom.copy(viewer.position).sub(target).normalize()
@@ -1340,7 +1297,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
 
     /** Tells the page where the laptop's screen is on the canvas, so what runs on it can be laid over it. */
     function placeTheScreen(frame: Frame, drawn: number) {
-        laptop.updateWorldMatrix(true, false)
+        laptop.updateWorldMatrix()
         const corners = screen.corners.flatMap(corner => {
             projected.copy(corner).applyMatrix4(laptop.matrixWorld).project(viewer)
             return [((projected.x + 1) / 2) * frame.cssWidth, ((1 - projected.y) / 2) * frame.cssHeight]
@@ -1352,17 +1309,15 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     function lightTheLook(frame: Frame) {
         flash = approach(flash, 0, 7, frame.deltaSeconds)
         ink.ink.opacity = shot.lines
-        ink.glassFill.uniforms.uRimStrength.value = 0.55 + shot.glassGlow * 0.9 + flash * 2.5
-        ;(ink.glassFill.uniforms.uLight.value as Color)
-            .copy(restingGlassLight)
-            .lerp(glowingGlassLight, Math.min(1, shot.glassGlow + flash))
-        ink.fill.uniforms.uRimStrength.value = 0.1 + flash * 0.5
-        record.fill.uniforms.uRimStrength.value = ink.fill.uniforms.uRimStrength.value
+        ink.glassFill.rimStrength = 0.55 + shot.glassGlow * 0.9 + flash * 2.5
+        ink.glassFill.light.copy(restingGlassLight).lerp(glowingGlassLight, Math.min(1, shot.glassGlow + flash))
+        ink.fill.rimStrength = 0.1 + flash * 0.5
+        record.fill.rimStrength = ink.fill.rimStrength
         const red = shot.onControls
-        ;(record.fill.uniforms.uShadow.value as Color).copy(recordAtRest.shadow).lerp(RECORD_RED.shadow, red)
-        ;(record.fill.uniforms.uLight.value as Color).copy(recordAtRest.light).lerp(RECORD_RED.light, red)
-        ;(record.hull.uniforms.uColour.value as Color).copy(recordAtRest.line).lerp(RECORD_RED.line, red)
-        record.ink.color.copy(recordAtRest.line).lerp(RECORD_RED.line, red)
+        record.fill.shadow.copy(recordAtRest.shadow).lerp(RECORD_RED.shadow, red)
+        record.fill.light.copy(recordAtRest.light).lerp(RECORD_RED.light, red)
+        record.hull.colour.copy(recordAtRest.line).lerp(RECORD_RED.line, red)
+        record.ink.colour.copy(recordAtRest.line).lerp(RECORD_RED.line, red)
         record.ink.opacity = mix(shot.lines, RECORD_RED.lineOpacity, red)
         backdrop.update(frame, shot)
         // The shutter firing throws more light for a moment.
@@ -1373,7 +1328,7 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
     /** A point on the outside of a lens ring, `degrees` round from the grip side. */
     function anchorOnRing(ring: RigPiece, degrees: number): Vector3 {
         const radius = (ring.piece.bounds.max.x - ring.piece.bounds.min.x) / 2
-        const angle = MathUtils.degToRad(degrees)
+        const angle = degreesToRadians(degrees)
         return scratchVector.set(
             LENS_AXIS.x + Math.cos(angle) * radius,
             LENS_AXIS.y + Math.sin(angle) * radius,
@@ -1428,67 +1383,73 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
 
     function poseTheDust(frame: Frame) {
         const size = DUST_SPRITE_PIXELS * (frame.width / frame.cssWidth)
-        const gear = gearDust.material.uniforms
-        gear.uOpacity.value =
+        gearDust.opacity =
             between(shot.gear, GEAR.dustFrom, GEAR.dustBy) * (1 - between(shot.gear, GEAR.dustGoneFrom, 1)) * shot.ink
-        gear.uScatter.value = 1 - between(shot.gear, GEAR.settlesFrom, GEAR.settlesBy)
-        gear.uTime.value = frame.seconds
-        gear.uSize.value = size
-        gearDust.points.visible = (gear.uOpacity.value as number) > 0.004
+        gearDust.scatter(1 - between(shot.gear, GEAR.settlesFrom, GEAR.settlesBy))
+        gearDust.time = frame.seconds
+        gearDust.size = size
+        gearDust.visible = gearDust.opacity > 0.004
 
-        const arriving = laptopDust.material.uniforms
-        arriving.uOpacity.value =
+        laptopDust.opacity =
             between(shot.laptop, LAPTOP_ARRIVES.dustFrom, LAPTOP_ARRIVES.dustBy) *
             (1 - between(shot.laptop, LAPTOP_ARRIVES.dustGoneFrom, 1)) *
             shot.ink
-        arriving.uScatter.value = 1 - between(shot.laptop, LAPTOP_ARRIVES.settlesFrom, LAPTOP_ARRIVES.settlesBy)
-        arriving.uTime.value = frame.seconds
-        arriving.uSize.value = size
-        laptopDust.points.position.copy(laptop.position)
-        laptopDust.points.rotation.copy(laptop.rotation)
-        laptopDust.points.scale.copy(laptop.scale)
-        laptopDust.points.visible = (arriving.uOpacity.value as number) > 0.004
+        laptopDust.scatter(1 - between(shot.laptop, LAPTOP_ARRIVES.settlesFrom, LAPTOP_ARRIVES.settlesBy))
+        laptopDust.time = frame.seconds
+        laptopDust.size = size
+        laptopDust.node.position.copy(laptop.position)
+        laptopDust.node.rotation.copy(laptop.rotation)
+        laptopDust.node.scale.copy(laptop.scale)
+        laptopDust.visible = laptopDust.opacity > 0.004
 
-        const ring = ringDust.material.uniforms
-        const wave = MathUtils.clamp((shot.swept - DISSOLVE.waveFrom) / (DISSOLVE.waveBy - DISSOLVE.waveFrom), 0, 1)
-        ring.uOpacity.value = between(shot.swept, 0, DISSOLVE.dustBy)
-        ring.uWave.value = mix(
-            cameraDepth.back - WAVE_MARGIN_MILLIMETRES,
-            cameraDepth.front + WAVE_MARGIN_MILLIMETRES,
-            wave
+        const wave = clamp((shot.swept - DISSOLVE.waveFrom) / (DISSOLVE.waveBy - DISSOLVE.waveFrom), 0, 1)
+        ringDust.opacity = between(shot.swept, 0, DISSOLVE.dustBy)
+        ringDust.shape(
+            mix(cameraDepth.back - WAVE_MARGIN_MILLIMETRES, cameraDepth.front + WAVE_MARGIN_MILLIMETRES, wave),
+            between(shot.swept, DISSOLVE.ringFrom, 1),
+            smooth(shot.ring),
+            rimRadius
         )
-        ring.uRingIn.value = between(shot.swept, DISSOLVE.ringFrom, 1)
-        ring.uDream.value = smooth(shot.ring)
-        ring.uTime.value = frame.seconds
-        ring.uSize.value = size
-        ring.uRingRadius.value = rimRadius
+        ringDust.time = frame.seconds
+        ringDust.size = size
         // The dust is the camera's, so it stands where the camera does and at its size.
-        ringDust.points.position.copy(cameraMount.position)
-        ringDust.points.scale.copy(cameraMount.scale)
-        const [right, up] = [ring.uRingRight.value as Vector3, ring.uRingUp.value as Vector3]
-        ;(ring.uRingCentre.value as Vector3).copy(lensFront)
-        right.setFromMatrixColumn(viewer.matrixWorld, 0)
-        up.setFromMatrixColumn(viewer.matrixWorld, 1)
-        ringDust.points.visible = (ring.uOpacity.value as number) > 0.004
-        if (!ringDust.points.visible) return
+        ringDust.node.position.copy(cameraMount.position)
+        ringDust.node.scale.copy(cameraMount.scale)
+        lensFront.toArray(ringDust.centre)
+        ringRight.setFromMatrixColumn(viewer.matrixWorld, 0).toArray(ringDust.right)
+        ringUp.setFromMatrixColumn(viewer.matrixWorld, 1).toArray(ringDust.up)
+        ringDust.visible = ringDust.opacity > 0.004
+        if (!ringDust.visible) return
 
         // Where the pointer meets the plane the ring lies in is where the dust is stirred.
         ringPlane.setFromNormalAndCoplanarPoint(
-            scratchVector.crossVectors(right, up),
+            scratchVector.crossVectors(ringRight, ringUp),
             cameraMount.localToWorld(lensFrontInView.copy(lensFront))
         )
-        raycaster.setFromCamera(pointerInView.set(frame.pointer.x, -frame.pointer.y), viewer)
-        const meets = frame.pointerSeen && raycaster.ray.intersectPlane(ringPlane, stirAt) !== null
+        pointerRay.setFromViewer(frame.pointer.x, -frame.pointer.y, viewer)
+        const meets = frame.pointerSeen && pointerRay.intersectPlane(ringPlane, stirAt) !== null
         if (meets) cameraMount.worldToLocal(stirAt)
         stirStrength = approach(stirStrength, meets ? 1 : 0, 4, frame.deltaSeconds)
-        ;(ring.uStir.value as Vector4).set(stirAt.x, stirAt.y, stirAt.z, stirStrength)
+        ringDust.stir.set([stirAt.x, stirAt.y, stirAt.z, stirStrength])
+    }
+
+    /** Draws the clouds of dust that show, the furthest first, straight onto the canvas. */
+    function drawTheDust(pass: GPURenderPassEncoder, frame: Frame) {
+        dustsShown.length = 0
+        dusts.forEach((dust, made) => {
+            if (!dust.visible) return
+            dust.send(viewer, frame.width, frame.height)
+            dustsShown.push({ dust, made, depth: scratchVector.copy(dust.node.position).project(viewer).z })
+        })
+        dustsShown.sort((first, second) => second.depth - first.depth || first.made - second.made)
+        for (const { dust } of dustsShown) dust.draw(pass)
     }
 
     return {
-        draw(frame, renderer) {
+        draw(frame, surface) {
             const words = page.wordsWindow?.()
             narrow = words ? isNarrowWindow(words.width, words.height) : frame.cssWidth < NARROW_WINDOW_PIXELS
-            chapter = MathUtils.clamp(
+            chapter = clamp(
                 approach(chapter, chapterAt(page.sections), frame.still ? 60 : 4.5, frame.deltaSeconds),
                 0,
                 CHAPTERS.length - 1
@@ -1520,42 +1481,72 @@ export async function buildCutScene(page: CutPage): Promise<ViewportScene> {
             })
 
             // The gear is drawn first and veiled to its share of the camera's strength; the camera goes over it, and one veil then dims the two together.
-            renderer.autoClear = false
-            renderer.clear()
-            if (gearDrawn > 0.004 && cameraDrawn > 0.004) {
-                renderer.render(gearScene, viewer)
-                veil(renderer, Math.min(1, gearDrawn / cameraDrawn))
-            }
             // Until it is on the set the laptop is drawn on its own and veiled to how far it has arrived. That veil falls on the gear too, which is never drawn while the laptop is still arriving.
-            if (laptop.parent === laptopScene && laptopDrawn > 0.004 && cameraDrawn > 0.004) {
-                renderer.render(laptopScene, viewer)
-                veil(renderer, laptopDrawn)
+            painter.begin(viewer, frame.width, frame.height)
+            const shown = cameraDrawn > 0.004
+            const gear = shown && gearDrawn > 0.004 ? painter.collect(gearScene) : undefined
+            const arriving =
+                shown && laptop.parent === laptopScene && laptopDrawn > 0.004 ? painter.collect(laptopScene) : undefined
+            const camera = shown ? painter.collect(cameraScene) : undefined
+            painter.send()
+
+            const encoder = gpu.device.createCommandEncoder()
+            const canvas = surface.texture().createView()
+            // Surfaces and lines are drawn with their edges smoothed, four samples a pixel, and resolved onto the canvas.
+            // Nothing after them has an edge: the dust and the light go straight onto the canvas, one sample a pixel.
+            if (camera) {
+                const smoothed = surface.smoothed()
+                const pass = encoder.beginRenderPass({
+                    colorAttachments: [
+                        {
+                            view: smoothed.colour,
+                            resolveTarget: canvas,
+                            clearValue: [0, 0, 0, 0],
+                            loadOp: 'clear',
+                            storeOp: 'discard',
+                        },
+                    ],
+                    depthStencilAttachment: {
+                        view: smoothed.depth,
+                        depthClearValue: 1,
+                        depthLoadOp: 'clear',
+                        depthStoreOp: 'discard',
+                    },
+                })
+                if (gear) {
+                    painter.paint(pass, gear)
+                    veil(pass, Math.min(1, gearDrawn / cameraDrawn))
+                }
+                if (arriving) {
+                    painter.paint(pass, arriving)
+                    veil(pass, laptopDrawn)
+                }
+                painter.paint(pass, camera)
+                veil(pass, cameraDrawn)
+                pass.end()
             }
-            if (cameraDrawn > 0.004) {
-                renderer.render(cameraScene, viewer)
-                veil(renderer, cameraDrawn)
-            }
-            if (
-                gearDust.points.visible ||
-                ringDust.points.visible ||
-                stream.points.visible ||
-                laptopDust.points.visible
-            )
-                renderer.render(dustScene, viewer)
+            const pass = encoder.beginRenderPass({
+                colorAttachments: [
+                    { view: canvas, clearValue: [0, 0, 0, 0], loadOp: camera ? 'load' : 'clear', storeOp: 'store' },
+                ],
+            })
+            drawTheDust(pass, frame)
             // The backdrop goes under everything drawn so far, and the light that spills from the gold over all of it.
-            renderer.render(backdrop.scene, backdrop.camera)
-            glow.over(renderer, frame)
+            backdrop.draw(pass)
+            pass.end()
+            glow.over(encoder, canvas, frame.width, frame.height)
+            gpu.device.queue.submit([encoder.finish()])
         },
         dispose() {
             backdrop.dispose()
             glow.dispose()
+            painter.dispose()
+            for (const dust of dusts) dust.dispose()
         },
     }
 
     /** Keeps `keep` of everything drawn so far, colour and coverage alike. */
-    function veil(renderer: WebGLRenderer, keep: number) {
-        if (keep >= 0.996) return
-        fade.material.uniforms.uKeep.value = keep
-        renderer.render(fade.scene, fade.camera)
+    function veil(pass: GPURenderPassEncoder, keep: number) {
+        if (keep < 0.996) painter.veil(pass, keep)
     }
 }

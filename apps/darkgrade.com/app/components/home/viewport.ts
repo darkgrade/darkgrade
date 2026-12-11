@@ -1,6 +1,5 @@
-import { SRGBColorSpace, Vector2, WebGLRenderer } from 'three'
-
-import { viewportSize } from '@/app/components/scenes/materials'
+import { type Gpu, Surface, requestGpu } from '@/app/components/scenes/gpu'
+import { Vector2 } from '@/app/components/scenes/space'
 
 /** What a scene is told each time it is drawn. */
 export interface Frame {
@@ -22,18 +21,15 @@ export interface Frame {
     still: boolean
 }
 
-/** A scene a viewport draws: it renders itself, so it may draw several passes. */
+/** A scene a viewport draws: it draws itself on the canvas, in as many passes as it needs. */
 export interface ViewportScene {
-    draw(frame: Frame, renderer: WebGLRenderer): void
+    draw(frame: Frame, surface: Surface): void
     dispose?(): void
 }
 
 export interface ViewportOptions {
     /** Device pixels a CSS pixel at most; 2 unless given. Full-window scenes are cheaper at 1.5. Given the canvas's size in CSS pixels, it may answer differently for different windows. */
     maximumPixelRatio?: number | ((cssWidth: number, cssHeight: number) => number)
-    antialias?: boolean
-    /** Keep the last frame readable, for scenes that are copied or sampled. */
-    preserveDrawingBuffer?: boolean
     /** Called once the scene has been built and drawn for the first time. */
     onReady?: () => void
 }
@@ -46,20 +42,9 @@ const LONGEST_FRAME_SECONDS = 0.1
  */
 export function runViewport(
     canvas: HTMLCanvasElement,
-    build: (renderer: WebGLRenderer) => ViewportScene | Promise<ViewportScene>,
+    build: (gpu: Gpu) => ViewportScene | Promise<ViewportScene>,
     options: ViewportOptions = {}
 ): () => void {
-    const renderer = new WebGLRenderer({
-        canvas,
-        antialias: options.antialias ?? true,
-        alpha: true,
-        powerPreference: 'high-performance',
-        preserveDrawingBuffer: options.preserveDrawingBuffer ?? false,
-    })
-    renderer.outputColorSpace = SRGBColorSpace
-    renderer.setClearColor(0x000000, 0)
-    renderer.localClippingEnabled = true
-
     const maximumPixelRatio = options.maximumPixelRatio ?? 2
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const listening = new AbortController()
@@ -75,6 +60,7 @@ export function runViewport(
         still,
     }
     let scene: ViewportScene | undefined
+    let surface: Surface | undefined
     let onScreen = false
     let stopped = false
     let animationFrame = 0
@@ -83,7 +69,7 @@ export function runViewport(
 
     function tick(milliseconds: number) {
         animationFrame = 0
-        if (stopped || !onScreen || !scene) return
+        if (stopped || !onScreen || !scene || !surface) return
         const bounds = canvas.getBoundingClientRect()
         const most =
             typeof maximumPixelRatio === 'number' ? maximumPixelRatio : maximumPixelRatio(bounds.width, bounds.height)
@@ -91,7 +77,7 @@ export function runViewport(
         const width = Math.round(bounds.width * pixelRatio)
         const height = Math.round(bounds.height * pixelRatio)
         if (width > 0 && height > 0) {
-            if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false)
+            surface.resize(width, height)
             // A frame's own time can be a hair earlier than the moment the viewport was started, which would make the first step run backwards.
             frame.deltaSeconds = Math.max(0, Math.min((milliseconds - lastMilliseconds) / 1000, LONGEST_FRAME_SECONDS))
             if (!still) frame.seconds += frame.deltaSeconds
@@ -99,8 +85,7 @@ export function runViewport(
             frame.height = height
             frame.cssWidth = bounds.width
             frame.cssHeight = bounds.height
-            viewportSize.value.set(width, height)
-            scene.draw(frame, renderer)
+            scene.draw(frame, surface)
             if (!announced) {
                 announced = true
                 options.onReady?.()
@@ -140,14 +125,17 @@ export function runViewport(
     )
     observer.observe(canvas)
 
-    void Promise.resolve(build(renderer)).then(
-        built => {
-            if (stopped) return built.dispose?.()
-            scene = built
-            start()
-        },
-        (error: unknown) => console.error('The scene could not be built', error)
-    )
+    void requestGpu()
+        .then(async gpu => ({ gpu, built: await build(gpu) }))
+        .then(
+            ({ gpu, built }) => {
+                if (stopped) return built.dispose?.()
+                surface = new Surface(gpu, canvas)
+                scene = built
+                start()
+            },
+            (error: unknown) => console.error('The scene could not be built', error)
+        )
 
     return () => {
         stopped = true
@@ -155,6 +143,6 @@ export function runViewport(
         listening.abort()
         observer.disconnect()
         scene?.dispose?.()
-        renderer.dispose()
+        surface?.dispose()
     }
 }

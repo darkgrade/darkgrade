@@ -1,6 +1,6 @@
 /**
  * The names the page and the scene share. They are kept apart from the scene so that the page can read them without
- * loading it: the scene brings three.js with it, half a megabyte that the page asks for only once it is on screen.
+ * loading it: the scene's code is asked for on its own, alongside the page's.
  */
 
 /** The page's sections, in order: the scene holds one shot for each and moves between them as they pass. */

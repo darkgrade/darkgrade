@@ -1,79 +1,118 @@
-import { BackSide, Color, DoubleSide, LineBasicMaterial, ShaderMaterial, Vector2, Vector3 } from 'three'
+import type { Shape } from '@/app/components/scenes/shapes'
+import { Colour, Node } from '@/app/components/scenes/space'
 
-/** The pixel size of the canvas being drawn. Whoever draws sets it first: outlines are a fixed number of pixels wide. */
-export const viewportSize = { value: new Vector2(800, 600) }
+let materialsMade = 0
 
-const TONE_VERTEX = /* glsl */ `
-    varying vec3 vViewNormal;
-    void main() {
-        vViewNormal = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-`
+interface Numbered {
+    /** Counts up as materials are made: surfaces are drawn material by material, in the order they were made. */
+    readonly id: number
+}
 
-const TONE_FRAGMENT = /* glsl */ `
-    varying vec3 vViewNormal;
-    uniform vec3 uShadow;
-    uniform vec3 uLight;
-    uniform vec3 uLightDirection;
-    uniform float uSteps;
-    void main() {
-        vec3 normal = normalize(vViewNormal) * (gl_FrontFacing ? 1.0 : -1.0);
-        float tone = dot(normal, normalize(uLightDirection)) * 0.5 + 0.5;
-        tone = clamp(floor(tone * uSteps + 0.5) / uSteps, 0.0, 1.0);
-        gl_FragColor = vec4(mix(uShadow, uLight, tone), 1.0);
-        #include <colorspace_fragment>
-    }
-`
+/**
+ * A fill between two colours, lit from one fixed direction: in `steps` flat steps of shade, or smoothly when
+ * that is 0, with the `rim` colour added where the surface turns away from the viewer. Both sides are drawn,
+ * so the inside of an open shell shows its fill and not the outline hull behind it, and a little behind the
+ * lines laid over it.
+ */
+export interface ToneMaterial extends Numbered {
+    kind: 'tone'
+    shadow: Colour
+    light: Colour
+    rim: Colour
+    rimPower: number
+    rimStrength: number
+    steps: number
+}
 
-/** A flat fill in a few steps between two colours, lit from one fixed direction. */
-export function toneMaterial(shadow: string, light: string, steps: number): ShaderMaterial {
-    return new ShaderMaterial({
-        vertexShader: TONE_VERTEX,
-        fragmentShader: TONE_FRAGMENT,
-        uniforms: {
-            uShadow: { value: new Color(shadow) },
-            uLight: { value: new Color(light) },
-            uLightDirection: { value: new Vector3(-0.45, 0.75, 0.6) },
-            uSteps: { value: steps },
-        },
-        // Both sides, so the inside of an open shell shows its fill and not the outline hull behind it.
-        side: DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: 1.5,
-        polygonOffsetUnits: 2,
+/** The inverted hull: back faces pushed out a fixed number of pixels, drawn in the line colour, further back than the fill. */
+export interface HullMaterial extends Numbered {
+    kind: 'hull'
+    colour: Colour
+    widthPixels: number
+}
+
+/** Lines one pixel wide. */
+export interface LineMaterial extends Numbered {
+    kind: 'line'
+    colour: Colour
+    opacity: number
+}
+
+/** One flat colour on both sides of a surface, blended over what is behind it and hiding nothing drawn after it. */
+export interface FlatMaterial extends Numbered {
+    kind: 'flat'
+    colour: Colour
+    opacity: number
+}
+
+/** Square dots a fixed number of pixels across, fading from `fadeFrom` of the way out to `reach` from the middle of their floor. */
+export interface DotMaterial extends Numbered {
+    kind: 'dots'
+    colour: Colour
+    sizePixels: number
+    reach: number
+    fadeFrom: number
+}
+
+export type Material = ToneMaterial | HullMaterial | LineMaterial | FlatMaterial | DotMaterial
+
+/** Every material made, in the order of their ids. */
+export const MATERIALS: Material[] = []
+
+function made<Made extends Material>(material: Omit<Made, 'id'>): Made {
+    const numbered = { ...material, id: materialsMade++ } as Made
+    MATERIALS.push(numbered)
+    return numbered
+}
+
+export interface ToneOptions {
+    /** The colour edges catch where the surface turns away from the viewer. */
+    rim?: string
+    rimPower?: number
+    rimStrength?: number
+    /** How many flat steps of shade; smooth when 0 or left out. */
+    steps?: number
+}
+
+export function toneMaterial(shadow: string, light: string, options: ToneOptions = {}): ToneMaterial {
+    return made<ToneMaterial>({
+        kind: 'tone',
+        shadow: new Colour(shadow),
+        light: new Colour(light),
+        rim: new Colour(options.rim ?? light),
+        rimPower: options.rimPower ?? 3,
+        rimStrength: options.rimStrength ?? 0,
+        steps: options.steps ?? 0,
     })
 }
 
-/** The inverted hull: back faces pushed out a fixed number of pixels, drawn in the line colour. */
-export function outlineMaterial(colour: string, widthPixels: number): ShaderMaterial {
-    return new ShaderMaterial({
-        uniforms: { uColour: { value: new Color(colour) }, uWidth: { value: widthPixels }, uViewport: viewportSize },
-        vertexShader: /* glsl */ `
-            uniform float uWidth;
-            uniform vec2 uViewport;
-            void main() {
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                vec3 viewNormal = normalize(normalMatrix * normal);
-                vec2 direction = normalize(viewNormal.xy + vec2(0.00001));
-                gl_Position.xy += direction * uWidth * 2.0 * gl_Position.w / uViewport;
-            }
-        `,
-        fragmentShader: /* glsl */ `
-            uniform vec3 uColour;
-            void main() {
-                gl_FragColor = vec4(uColour, 1.0);
-                #include <colorspace_fragment>
-            }
-        `,
-        side: BackSide,
-        // Further back than the fill, so inside an open shell the fill covers the hull.
-        polygonOffset: true,
-        polygonOffsetFactor: 4,
-        polygonOffsetUnits: 16,
-    })
+export function outlineMaterial(colour: string, widthPixels: number): HullMaterial {
+    return made<HullMaterial>({ kind: 'hull', colour: new Colour(colour), widthPixels })
 }
 
-export function lineMaterial(colour: string, opacity = 1): LineBasicMaterial {
-    return new LineBasicMaterial({ color: colour, transparent: opacity < 1, opacity })
+export function lineMaterial(colour: string, opacity = 1): LineMaterial {
+    return made<LineMaterial>({ kind: 'line', colour: new Colour(colour), opacity })
+}
+
+export function flatMaterial(colour: string, opacity: number): FlatMaterial {
+    return made<FlatMaterial>({ kind: 'flat', colour: new Colour(colour), opacity })
+}
+
+export function dotMaterial(colour: string, sizePixels: number, reach: number, fadeFrom: number): DotMaterial {
+    return made<DotMaterial>({ kind: 'dots', colour: new Colour(colour), sizePixels, reach, fadeFrom })
+}
+
+/** A shape drawn in a material, standing where its parent does unless it is `placed` on its own. */
+export class Drawing extends Node {
+    /** Where its matrix is among those sent to the GPU this frame, and how far off it is: the painter's own notes. */
+    slot = 0
+    depth = 0
+
+    constructor(
+        readonly shape: Shape,
+        readonly material: Material,
+        placed = false
+    ) {
+        super(!placed)
+    }
 }

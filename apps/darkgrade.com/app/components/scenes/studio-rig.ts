@@ -1,11 +1,11 @@
-import { Box3, Group, Matrix4, type Object3D, Vector3 } from 'three'
-
 import type { ModelJoint, ModelPiece } from '@/app/components/scenes/load-model'
+import type { Drawing } from '@/app/components/scenes/materials'
+import { Box3, Matrix4, Node, Vector3 } from '@/app/components/scenes/space'
 
 /** Two ways of drawing a part: as it is, or picked out. */
 export interface RigLayers {
-    plain(piece: ModelPiece): Object3D[]
-    gold(piece: ModelPiece): Object3D[]
+    plain(piece: ModelPiece): Drawing[]
+    gold(piece: ModelPiece): Drawing[]
 }
 
 /**
@@ -15,7 +15,7 @@ export interface RigLayers {
  */
 export interface ItemRig {
     /** Place the item by moving and turning this. */
-    root: Group
+    root: Node
     pose: Record<string, number>
     lit: boolean
     highlighted: boolean
@@ -25,12 +25,12 @@ export interface ItemRig {
 }
 
 interface Body {
-    group: Group
+    group: Node
     /** The joints that move it, the outermost first. */
     chain: ModelJoint[]
     explodeOffset: Vector3
-    plain: Object3D[]
-    gold: Object3D[]
+    plain: Drawing[]
+    gold: Drawing[]
     /** Whether these are the faces a light shines from. */
     shines: boolean[]
 }
@@ -56,11 +56,14 @@ function applyJoint(matrix: Matrix4, joint: ModelJoint, value: number) {
         return
     }
     const [x, y, z] = joint.origin
-    matrix.multiply(step.makeTranslation(x, y, z)).multiply(turn.makeRotationAxis(axis, value)).multiply(step.makeTranslation(-x, -y, -z))
+    matrix
+        .multiply(step.makeTranslation(x, y, z))
+        .multiply(turn.makeRotationAxis(axis, value))
+        .multiply(step.makeTranslation(-x, -y, -z))
 }
 
 export function createItemRig(pieces: ModelPiece[], joints: ModelJoint[], layers: RigLayers): ItemRig {
-    const root = new Group()
+    const root = new Node()
     const bounds = new Box3()
     for (const piece of pieces) bounds.union(piece.bounds)
     const middle = bounds.getCenter(new Vector3())
@@ -70,10 +73,12 @@ export function createItemRig(pieces: ModelPiece[], joints: ModelJoint[], layers
         const name = piece.name.endsWith(LIT_SUFFIX) ? piece.name.slice(0, -LIT_SUFFIX.length) : piece.name
         let body = bodies.get(name)
         if (!body) {
-            const group = new Group()
+            const group = new Node()
             group.matrixAutoUpdate = false
             root.add(group)
-            const chain = joints.filter(joint => joint.bodies.includes(name)).sort((first, second) => depthOf(first, joints) - depthOf(second, joints))
+            const chain = joints
+                .filter(joint => joint.bodies.includes(name))
+                .sort((first, second) => depthOf(first, joints) - depthOf(second, joints))
             body = { group, chain, explodeOffset: new Vector3(), plain: [], gold: [], shines: [] }
             bodies.set(name, body)
         }
@@ -104,9 +109,13 @@ export function createItemRig(pieces: ModelPiece[], joints: ModelJoint[], layers
             const explode = rig.pose.explode ?? 0
             for (const body of bodies.values()) {
                 const matrix = body.group.matrix.identity()
-                if (explode !== 0) matrix.makeTranslation(body.explodeOffset.x * explode, body.explodeOffset.y * explode, body.explodeOffset.z * explode)
+                if (explode !== 0)
+                    matrix.makeTranslation(
+                        body.explodeOffset.x * explode,
+                        body.explodeOffset.y * explode,
+                        body.explodeOffset.z * explode
+                    )
                 for (const joint of body.chain) applyJoint(matrix, joint, rig.pose[joint.name] ?? 0)
-                body.group.matrixWorldNeedsUpdate = true
                 // Three layers a piece, in the same order plain and gold: show one of each pair.
                 for (let index = 0; index < body.plain.length; index++) {
                     const gold = rig.highlighted || (rig.lit && body.shines[index])

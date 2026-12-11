@@ -1,9 +1,7 @@
-import { Box3, BufferAttribute, BufferGeometry, Vector3 } from 'three'
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-
 import { fetchModelFile, forgetModelFile } from '@/app/components/scenes/model-files'
-
-import { deriveLines } from '@/app/components/scenes/derive-lines'
+import type { ReadModel } from '@/app/components/scenes/model-worker'
+import type { Shape, Vertices } from '@/app/components/scenes/shapes'
+import { Box3, Vector3 } from '@/app/components/scenes/space'
 
 /** What a part is made of, as far as the drawing cares: glass and lit faces are picked out in gold. */
 export type SurfaceKind = 'body' | 'lensBarrel' | 'glass' | 'element'
@@ -15,8 +13,8 @@ export interface ModelPiece {
     /** The item the part belongs to: a group of the camera's parts, or one item of the studio kit. */
     group: string
     surface: SurfaceKind
-    solid: BufferGeometry
-    crease: BufferGeometry
+    solid: Shape
+    crease: Shape
     bounds: Box3
     centre: Vector3
 }
@@ -43,20 +41,11 @@ export interface Model {
     joints: ModelJoint[]
 }
 
-/** The camera, one each of the nine items of a photo studio, or an open laptop. All are in millimetres. */
-export type ModelName = 'camera' | 'studio' | 'laptop'
-
 /**
- * The description at the head of a model file. A file is
- * gzip([uint32 length of the description][description as JSON][one Draco mesh a part]).
+ * The camera, one each of the nine items of a photo studio, or an open laptop. All are in millimetres. A file
+ * is gzip([uint32 length of the description][description as JSON][one Draco mesh a part]).
  */
-interface Description {
-    joints?: ModelJoint[]
-    parts: { name: string; group: string; material: string; byteStart: number; byteLength: number }[]
-}
-
-const MODEL_FOLDER = '/models'
-const CREASE_DEGREES = 32
+export type ModelName = 'camera' | 'studio' | 'laptop'
 
 const SURFACE_OF_MATERIAL: Record<string, SurfaceKind> = {
     sony_a7rv_kit: 'body',
@@ -69,8 +58,8 @@ const SURFACE_OF_MATERIAL: Record<string, SurfaceKind> = {
 }
 
 /**
- * Lets the browser paint and answer input before the work that follows. Decoding a model, working
- * out its lines and building a scene from it are each long enough to hold a frame back on their own.
+ * Lets the browser paint and answer input before the work that follows. Building a scene from its models is
+ * long enough to hold a frame back on its own.
  */
 export function yieldToMain(): Promise<void> {
     const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
@@ -78,74 +67,56 @@ export function yieldToMain(): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, 0))
 }
 
-async function gunzip(compressed: ArrayBuffer): Promise<ArrayBuffer> {
-    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))
-    return new Response(stream).arrayBuffer()
-}
-
-let dracoLoader: DRACOLoader | undefined
-let loading = 0
-
-function decodeDraco(mesh: ArrayBuffer): Promise<BufferGeometry> {
-    const loader = (dracoLoader ??= new DRACOLoader().setDecoderPath(`${MODEL_FOLDER}/draco/`))
-    return new Promise((resolve, reject) => loader.parse(mesh, resolve, reject))
-}
-
 /**
- * The decoder is a pool of workers, each with its own copy of the WebAssembly decoder and its memory. They are
- * let go when the last model being loaded is in, and made again should another be asked for.
+ * A model is read by a worker of its own, which holds the Draco decoder and its memory, and is let go as soon
+ * as the model is in: nothing is decoded on the page's own thread, and nothing of the decoder is kept.
  */
-function releaseDecoder() {
-    if (--loading > 0) return
-    dracoLoader?.dispose()
-    dracoLoader = undefined
-}
-
-async function readPiece(part: Description['parts'][number], meshes: Uint8Array, index: number): Promise<ModelPiece> {
-    const decoded = await decodeDraco(meshes.slice(part.byteStart, part.byteStart + part.byteLength).buffer)
-    // Each part's lines are worked out in a turn of its own.
-    await yieldToMain()
-    const positions = decoded.getAttribute('position').array as Float32Array
-    const decodedNormals = decoded.getAttribute('normal').array
-    const normals = new Int8Array(decodedNormals.length)
-    for (let index = 0; index < normals.length; index++) normals[index] = Math.round(decodedNormals[index] * 127)
-    const decodedTriangles = decoded.getIndex()
-    if (!decodedTriangles) throw new Error(`${part.name} has no triangles`)
-    const triangles = new Uint32Array(decodedTriangles.array)
-
-    const solid = new BufferGeometry()
-    solid.setAttribute('position', new BufferAttribute(positions, 3))
-    solid.setAttribute('normal', new BufferAttribute(normals, 3, true))
-    solid.setIndex(new BufferAttribute(triangles, 1))
-    solid.computeBoundingSphere()
-
-    const crease = new BufferGeometry()
-    crease.setAttribute('position', solid.getAttribute('position'))
-    crease.setIndex(new BufferAttribute(deriveLines(positions, triangles, CREASE_DEGREES).crease, 1))
-    crease.boundingSphere = solid.boundingSphere
-
-    const bounds = new Box3().setFromBufferAttribute(solid.getAttribute('position') as BufferAttribute)
-    return {
-        index,
-        name: part.name,
-        group: part.group,
-        surface: SURFACE_OF_MATERIAL[part.material] ?? 'body',
-        solid,
-        crease,
-        bounds,
-        centre: bounds.getCenter(new Vector3()),
-    }
+function readInWorker(file: ArrayBuffer): Promise<ReadModel> {
+    const worker = new Worker(new URL('./model-worker.ts', import.meta.url))
+    return new Promise<ReadModel>((resolve, reject) => {
+        worker.onmessage = (event: MessageEvent<ReadModel | { failed: string }>) => {
+            if ('failed' in event.data) reject(new Error(event.data.failed))
+            else resolve(event.data)
+        }
+        worker.onerror = event => reject(new Error(event.message))
+        worker.postMessage(file, [file])
+    }).finally(() => worker.terminate())
 }
 
 async function load(name: ModelName): Promise<Model> {
-    const container = new Uint8Array(await gunzip(await fetchModelFile(name)))
+    const read = await readInWorker(await fetchModelFile(name))
     forgetModelFile(name)
-    await yieldToMain()
-    const descriptionBytes = new DataView(container.buffer).getUint32(0, true)
-    const description = JSON.parse(new TextDecoder().decode(container.subarray(4, 4 + descriptionBytes))) as Description
-    const meshes = container.subarray(4 + descriptionBytes)
-    const pieces = await Promise.all(description.parts.map((part, index) => readPiece(part, meshes, index)))
-    return { pieces, joints: description.joints ?? [] }
+    const vertices: Vertices = { positions: read.positions, normals: read.normals, version: 0 }
+    const pieces = read.parts.map((part, index): ModelPiece => {
+        const bounds = new Box3()
+        bounds.min.fromArray(part.box, 0)
+        bounds.max.fromArray(part.box, 3)
+        const centre = bounds.getCenter(new Vector3())
+        const shape = { vertices, firstVertex: part.firstVertex, vertexCount: part.vertexCount, bounds }
+        const ball = { centre, radius: part.radius }
+        const { firstTriangleIndex, triangleIndexCount, firstLineIndex, lineIndexCount } = part
+        return {
+            index,
+            name: part.name,
+            group: part.group,
+            surface: SURFACE_OF_MATERIAL[part.material] ?? 'body',
+            solid: {
+                ...shape,
+                ball,
+                indices: read.triangles.subarray(firstTriangleIndex, firstTriangleIndex + triangleIndexCount),
+                topology: 'triangles',
+            },
+            crease: {
+                ...shape,
+                ball,
+                indices: read.lines.subarray(firstLineIndex, firstLineIndex + lineIndexCount),
+                topology: 'lines',
+            },
+            bounds,
+            centre,
+        }
+    })
+    return { pieces, joints: read.joints as ModelJoint[] }
 }
 
 const pending = new Map<ModelName, Promise<Model>>()
@@ -154,9 +125,7 @@ const pending = new Map<ModelName, Promise<Model>>()
 export function loadModel(name: ModelName): Promise<Model> {
     let model = pending.get(name)
     if (!model) {
-        loading++
         model = load(name)
-        void model.then(releaseDecoder, releaseDecoder)
         pending.set(name, model)
     }
     return model

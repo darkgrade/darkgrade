@@ -1,5 +1,5 @@
 /**
- * The bytes of a model file, fetched once. This file knows nothing of three.js, so a page can ask for a model's
+ * The bytes of a model file, fetched once. This file knows nothing of the scene, so a page can ask for a model's
  * bytes before the code that reads them has arrived, and the two downloads run side by side, not one after the other.
  */
 

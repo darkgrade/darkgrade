@@ -76,11 +76,7 @@ export function runSitePicture(canvas: HTMLCanvasElement, framing: PictureFramin
             shot.distance *= framing.standBack
         },
     }
-    const stop = runViewport(canvas, () => buildCutScene(page), {
-        maximumPixelRatio: 2,
-        preserveDrawingBuffer: true,
-        onReady,
-    })
+    const stop = runViewport(canvas, gpu => buildCutScene(page, gpu), { maximumPixelRatio: 2, onReady })
     return {
         labels: () =>
             CALLOUTS.flatMap(callout => {

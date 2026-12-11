@@ -71,7 +71,7 @@ const NARROW_WINDOW_PIXELS = 900
 const MOST_PIXELS_WHEN_NARROW = 2_300_000
 
 /**
- * The scene and three.js under it are a chunk of their own, asked for here as soon as this file runs in a browser:
+ * The scene and what draws it are a chunk of their own, asked for here as soon as this file runs in a browser:
  * before React has taken over the page, so that the download runs alongside it and does not wait for it.
  */
 const loadSceneCode = () =>
@@ -338,92 +338,97 @@ export function Home() {
             if (unmounted) return
             stop = runViewport(
                 target,
-                () =>
-                    buildCutScene({
-                        sections: CHAPTERS.map(chapter => sections.current.get(chapter)!),
-                        // the words are laid out for the window, so it, not the canvas under the timeline, says how they and the picture share it
-                        wordsWindow: () => ({ width: innerWidth, height: innerHeight }),
-                        roomFor: chapter => rooms.get(SHEET_OF_SHOT[chapter] ?? chapter) ?? { top: 0, bottom: 0 },
-                        placeCallout(callout, x, y, strength, cameraTopAbove) {
-                            const element = callouts.current.get(callout)
-                            if (!element) return
-                            element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-                            element.style.opacity = strength.toFixed(3)
-                            element.style.setProperty(
-                                '--leader',
-                                `${leaderPixels(callout, cameraTopAbove).toFixed(1)}px`
-                            )
+                gpu =>
+                    buildCutScene(
+                        {
+                            sections: CHAPTERS.map(chapter => sections.current.get(chapter)!),
+                            // the words are laid out for the window, so it, not the canvas under the timeline, says how they and the picture share it
+                            wordsWindow: () => ({ width: innerWidth, height: innerHeight }),
+                            roomFor: chapter => rooms.get(SHEET_OF_SHOT[chapter] ?? chapter) ?? { top: 0, bottom: 0 },
+                            placeCallout(callout, x, y, strength, cameraTopAbove) {
+                                const element = callouts.current.get(callout)
+                                if (!element) return
+                                element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+                                element.style.opacity = strength.toFixed(3)
+                                element.style.setProperty(
+                                    '--leader',
+                                    `${leaderPixels(callout, cameraTopAbove).toFixed(1)}px`
+                                )
+                            },
+                            setReading(callout, text) {
+                                const element = readings.current.get(callout)
+                                if (element) element.textContent = text
+                            },
+                            // told to the desk itself: kept here, every request typed, sent and answered would draw the whole page again
+                            typeCall: request => slateDesk.current?.typeCall(request),
+                            logCall: (request, call) => slateDesk.current?.logCall(request, call),
+                            answerCall: () => slateDesk.current?.answerCall(),
+                            showState(state) {
+                                // each on the one element that reads it, and only when it moves: a property set on the page restyles all of it
+                                setWhenChanged(cutLayer.current, '--cut', state.cut.toFixed(4))
+                                setWhenChanged(recordingLight, '--rolling', state.rolling.toFixed(3))
+                                setWhenChanged(
+                                    behindWords.current,
+                                    '--words-over-picture',
+                                    state.wordsOverPicture.toFixed(3)
+                                )
+                                setWhenChanged(underWords.current, '--room-ends-at', `${state.roomEndsAt.toFixed(1)}px`)
+                            },
+                            showChapter(chapter) {
+                                const index = Math.min(SHEET_OF_CHAPTER.length - 1, Math.floor(chapter))
+                                const next = Math.min(SHEET_OF_CHAPTER.length - 1, index + 1)
+                                const sheet =
+                                    SHEET_OF_CHAPTER[index] +
+                                    (SHEET_OF_CHAPTER[next] - SHEET_OF_CHAPTER[index]) * (chapter - index)
+                                const rolled = `translateY(${((-sheet / SHEETS.length) * 100).toFixed(3)}%)`
+                                if (slateHead.current) slateHead.current.style.transform = rolled
+                                if (slateFoot.current) slateFoot.current.style.transform = rolled
+                                const leavingTheChair = chapter - CHAPTERS.indexOf('principles')
+                                if (principlesWords.current)
+                                    principlesWords.current.style.opacity = (
+                                        1 - between(leavingTheChair, WORDS.principlesGoFrom, WORDS.principlesGoneBy)
+                                    ).toFixed(3)
+                                const dream = between(
+                                    chapter - CHAPTERS.indexOf('lens'),
+                                    WORDS.dreamComesFrom,
+                                    WORDS.dreamHereBy
+                                )
+                                if (!dreamWords.current) return
+                                dreamWords.current.style.opacity = dream.toFixed(3)
+                                // Only the words themselves take the pointer, and only once they can be seen: the layer they are held in covers the stage.
+                                const words = dreamWords.current.firstElementChild
+                                if (words instanceof HTMLElement)
+                                    words.style.pointerEvents = dream > 0.5 ? 'auto' : 'none'
+                            },
+                            placeMonitor(corners, widthOverHeight, strength) {
+                                const element = monitor.current
+                                if (!element) return
+                                const height = MONITOR_WIDTH_PIXELS / widthOverHeight
+                                element.style.height = `${height.toFixed(1)}px`
+                                element.style.opacity = strength.toFixed(3)
+                                if (strength > 0)
+                                    element.style.transform = transformOnto(MONITOR_WIDTH_PIXELS, height, corners)
+                                animateWhileSeen(element, strength > 0)
+                            },
+                            placeScreen(corners, widthOverHeight, showing) {
+                                const element = laptopScreen.current
+                                if (!element) return
+                                const height = SCREEN_WIDTH_PIXELS / widthOverHeight
+                                const shown = Math.max(showing.link, showing.cut)
+                                element.style.height = `${height.toFixed(1)}px`
+                                element.style.opacity = shown.toFixed(3)
+                                if (shown > 0)
+                                    element.style.transform = transformOnto(SCREEN_WIDTH_PIXELS, height, corners)
+                                if (linkLayer.current)
+                                    linkLayer.current.style.opacity = showing.link > showing.cut ? '1' : '0'
+                                if (cutLayer.current)
+                                    cutLayer.current.style.opacity = showing.cut >= showing.link ? '1' : '0'
+                                animateWhileSeen(linkLayer.current, shown > 0 && showing.link > showing.cut)
+                                animateWhileSeen(cutLayer.current, shown > 0 && showing.cut >= showing.link)
+                            },
                         },
-                        setReading(callout, text) {
-                            const element = readings.current.get(callout)
-                            if (element) element.textContent = text
-                        },
-                        // told to the desk itself: kept here, every request typed, sent and answered would draw the whole page again
-                        typeCall: request => slateDesk.current?.typeCall(request),
-                        logCall: (request, call) => slateDesk.current?.logCall(request, call),
-                        answerCall: () => slateDesk.current?.answerCall(),
-                        showState(state) {
-                            // each on the one element that reads it, and only when it moves: a property set on the page restyles all of it
-                            setWhenChanged(cutLayer.current, '--cut', state.cut.toFixed(4))
-                            setWhenChanged(recordingLight, '--rolling', state.rolling.toFixed(3))
-                            setWhenChanged(
-                                behindWords.current,
-                                '--words-over-picture',
-                                state.wordsOverPicture.toFixed(3)
-                            )
-                            setWhenChanged(underWords.current, '--room-ends-at', `${state.roomEndsAt.toFixed(1)}px`)
-                        },
-                        showChapter(chapter) {
-                            const index = Math.min(SHEET_OF_CHAPTER.length - 1, Math.floor(chapter))
-                            const next = Math.min(SHEET_OF_CHAPTER.length - 1, index + 1)
-                            const sheet =
-                                SHEET_OF_CHAPTER[index] +
-                                (SHEET_OF_CHAPTER[next] - SHEET_OF_CHAPTER[index]) * (chapter - index)
-                            const rolled = `translateY(${((-sheet / SHEETS.length) * 100).toFixed(3)}%)`
-                            if (slateHead.current) slateHead.current.style.transform = rolled
-                            if (slateFoot.current) slateFoot.current.style.transform = rolled
-                            const leavingTheChair = chapter - CHAPTERS.indexOf('principles')
-                            if (principlesWords.current)
-                                principlesWords.current.style.opacity = (
-                                    1 - between(leavingTheChair, WORDS.principlesGoFrom, WORDS.principlesGoneBy)
-                                ).toFixed(3)
-                            const dream = between(
-                                chapter - CHAPTERS.indexOf('lens'),
-                                WORDS.dreamComesFrom,
-                                WORDS.dreamHereBy
-                            )
-                            if (!dreamWords.current) return
-                            dreamWords.current.style.opacity = dream.toFixed(3)
-                            // Only the words themselves take the pointer, and only once they can be seen: the layer they are held in covers the stage.
-                            const words = dreamWords.current.firstElementChild
-                            if (words instanceof HTMLElement) words.style.pointerEvents = dream > 0.5 ? 'auto' : 'none'
-                        },
-                        placeMonitor(corners, widthOverHeight, strength) {
-                            const element = monitor.current
-                            if (!element) return
-                            const height = MONITOR_WIDTH_PIXELS / widthOverHeight
-                            element.style.height = `${height.toFixed(1)}px`
-                            element.style.opacity = strength.toFixed(3)
-                            if (strength > 0)
-                                element.style.transform = transformOnto(MONITOR_WIDTH_PIXELS, height, corners)
-                            animateWhileSeen(element, strength > 0)
-                        },
-                        placeScreen(corners, widthOverHeight, showing) {
-                            const element = laptopScreen.current
-                            if (!element) return
-                            const height = SCREEN_WIDTH_PIXELS / widthOverHeight
-                            const shown = Math.max(showing.link, showing.cut)
-                            element.style.height = `${height.toFixed(1)}px`
-                            element.style.opacity = shown.toFixed(3)
-                            if (shown > 0) element.style.transform = transformOnto(SCREEN_WIDTH_PIXELS, height, corners)
-                            if (linkLayer.current)
-                                linkLayer.current.style.opacity = showing.link > showing.cut ? '1' : '0'
-                            if (cutLayer.current)
-                                cutLayer.current.style.opacity = showing.cut >= showing.link ? '1' : '0'
-                            animateWhileSeen(linkLayer.current, shown > 0 && showing.link > showing.cut)
-                            animateWhileSeen(cutLayer.current, shown > 0 && showing.cut >= showing.link)
-                        },
-                    }),
+                        gpu
+                    ),
                 { maximumPixelRatio: pixelRatioFor, onReady: () => setReady(true) }
             )
         })
