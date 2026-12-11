@@ -21,11 +21,11 @@ Sending an operation the camera does not list stalls its USB pipe until the port
 
 ### Other Fujifilm bodies, tethered over USB
 
-Bodies with a USB tethered-shooting mode (the X-T, X-H, X-S and GFX lines) list their own choices for each setting, which an X100VI does not. For those Slate has code that no Darkgrade camera has run: it is built from libgphoto2 and the capability list an X-T4 gave it.
+Bodies with a USB tethered-shooting mode (the X-T, X-H, X-S and GFX lines) list their own choices for each setting, which an X100VI does not. For those Slate has code that no Darkgrade camera has run: it follows the capability list of an X-T4 and has not been confirmed on a camera.
 
-- **Settings**, from the camera's own lists: ISO, exposure compensation, metering, white balance, colour temperature, film simulation, photo format, JPEG quality, RAW compression, live-view quality, focus mode and self-timer. The aperture's choices are the lens's own list. The camera lists no shutter speeds, so Slate writes one from libgphoto2's table and the camera decides. The exposure mode is reported and follows the dials.
-- **Take a photo** and **autofocus**, with the sequences libgphoto2 sends. Slate takes control from the camera's own dials for the first of these and gives it back when you disconnect. A photo waits for the camera's focus verdict, and none is taken when focus fails. With RAW + JPEG, Slate returns the JPEG.
-- **Live view**, read one frame at a time from the camera as libgphoto2 does. It pauses for a photo or autofocus.
+- **Settings**, from the camera's own lists: ISO, exposure compensation, metering, white balance, colour temperature, film simulation, photo format, JPEG quality, RAW compression, live-view quality, focus mode and self-timer. The aperture's choices are the lens's own list. The camera lists no shutter speeds, so Slate writes one from its own table and the camera decides. The exposure mode is reported and follows the dials.
+- **Take a photo** and **autofocus**. Slate takes control from the camera's own dials for the first of these and gives it back when you disconnect. A photo waits for the camera's focus verdict, and none is taken when focus fails. With RAW + JPEG, Slate returns the JPEG.
+- **Live view**, read one frame at a time from the camera. It pauses for a photo or autofocus.
 - No video or focus point over USB.
 
 ## Remote shooting is over Wi-Fi

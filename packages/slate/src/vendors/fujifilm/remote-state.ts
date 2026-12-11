@@ -6,7 +6,7 @@ import { formatAperture, formatShutterSpeed } from '@camera/settings/values'
  *   descriptors, the settings the body lets a remote change;
  * - property 0xD212 answers the values that changed since it was last read: a count, then a
  *   property code (UINT16) and its value (UINT32) each.
- * Both layouts follow libgphoto2 ptp.c (ptp_fuji_getevents) and libfuji fuji.c.
+ * Both layouts follow libfuji fuji.c; the Wi-Fi one was read from an X100VI.
  */
 
 export interface FujifilmRemoteDescriptor {
@@ -193,7 +193,7 @@ export function fujifilmCompensationSteps(values: readonly number[] | undefined)
 }
 
 /**
- * White balances from the cited tables (libgphoto2 config.c, fujifilm-ptp-recipes properties.md);
+ * White balances from fujifilm-ptp-recipes properties.md;
  * 6 is ISO 15740's Tungsten. A code outside it is shown as its number.
  */
 export const fujifilmWhiteBalances: Readonly<Record<number, string>> = {
@@ -298,7 +298,7 @@ export const fujifilmImageSizes: Readonly<Record<number, readonly [size: string,
 
 /**
  * The exposure times a tethered body takes at 0x500D, each with the nominal time it stands for in
- * seconds (libgphoto2 config.c fuji_new_shutterspeed): microseconds on the true doubling scale, so
+ * seconds: microseconds on the true doubling scale, so
  * 19686 is 1/50 s and 64000000 is 60 s; above that the values are codes 30 apart that
  * stand for 2, 4, 8, 15, 30 and 60 minutes.
  */
@@ -334,11 +334,11 @@ export function fujifilmTetherIsoLabel(raw: number): string {
     return (raw | 0) < 0 ? 'Auto' : `ISO ${raw}`
 }
 
-/** 0xD022 over USB in tethered shooting (libgphoto2 config.c fuji_rawcompression). */
+/** RawCompression (0xD022, named in libfuji lib/fujiptp.h) over USB in tethered shooting. The three values are not read from a camera yet. */
 export const fujifilmRawCompressions: Readonly<Record<number, string>> = { 1: 'Uncompressed', 2: 'Lossless', 3: 'Compressed' }
 
 /**
- * 0xD174 over USB in tethered shooting (libgphoto2 config.c fuji_liveviewsize: 1 XGA, 2 VGA, 3 QVGA),
+ * LiveViewImageSize (0xD174, named in libfuji lib/fujiptp.h) over USB in tethered shooting: 1 XGA, 2 VGA, 3 QVGA,
  * under the names Slate gives the same three picture sizes on a Nikon.
  */
 export const fujifilmLiveViewSizes: Readonly<Record<number, string>> = { 1: 'High', 2: 'Medium', 3: 'Low' }

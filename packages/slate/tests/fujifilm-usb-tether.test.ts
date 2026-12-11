@@ -1,7 +1,7 @@
 /**
  * A Fujifilm over USB in tethered-shooting mode, through the public Camera API, against a scripted
- * body that answers with the descriptors an X-T4 (firmware 1.00) gave libgphoto2
- * (cameras/fuji-xt4.txt). Unlike an X100VI, such a body lists its own choices.
+ * body that answers with the descriptors in an X-T4's capability dump (firmware 1.00).
+ * Unlike an X100VI, such a body lists its own choices.
  */
 import { Camera } from '@camera/index'
 import { CameraRefusedError } from '@camera/errors'
@@ -225,14 +225,14 @@ describe('Fujifilm over USB, tethered shooting (X-T4 descriptors)', () => {
         expect(sent.filter(command => command.code === 0x1016)).toHaveLength(0)
     })
 
-    it('takes a photo the way libgphoto2 does: computer priority, half-press, focus verdict, release, the new file', async () => {
+    it('takes a photo in order: computer priority, half-press, focus verdict, release, the new file', async () => {
         const { camera, actions, priorities, wrongWidths } = connected()
         expect((await camera.getCapabilities()).operations?.takePhoto).toMatchObject({ supported: true })
         const photo = await camera.takePhoto({ destination: 'computer' })
         expect(photo).toMatchObject({ name: 'DSCF0042.JPG' })
         expect(photo.data).toEqual(JPEG)
         expect(actions).toEqual([0x0200, 0x0304])
-        // libgphoto2 keeps the computer's priority after a photo; it goes back to the body on disconnect.
+        // The computer's priority is kept after a photo; it goes back to the body on disconnect.
         expect(priorities).toEqual([2])
         await camera.takePhoto()
         expect(priorities).toEqual([2])
@@ -291,13 +291,13 @@ describe('Fujifilm over USB, tethered shooting (X-T4 descriptors)', () => {
         expect(priorities).toEqual([2, 1])
     })
 
-    it('releases on a verdict that is neither focused nor failed, as libgphoto2 does (manual focus)', async () => {
+    it('releases on a verdict that is neither focused nor failed (manual focus)', async () => {
         const { camera, actions } = connected({ focus: 0 })
         expect(await camera.takePhoto({ destination: 'computer' })).toMatchObject({ name: 'DSCF0042.JPG' })
         expect(actions).toEqual([0x0200, 0x0304])
     })
 
-    it('focuses with libgphoto2\'s focus drive and reports the body\'s verdict', async () => {
+    it('focuses with the focus drive and reports the body\'s verdict', async () => {
         const focused = connected()
         expect(await focused.camera.autofocus()).toBe('acquired')
         expect(focused.actions).toEqual([0x9300, 0x0005])

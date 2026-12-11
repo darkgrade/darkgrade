@@ -471,35 +471,36 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
 - A body that is switched off drops its sockets: the transport then reports not connected, live view
   fails at once instead of returning a buffered frame, and the next connect opens a new session
   without a disconnect first (simulated body).
-- Tethered USB bodies (never run on hardware; built from libgphoto2 `library.c camera_fuji_capture`,
-  `config.c` and `cameras/fuji-xt4.txt`, copy in `~/src/fujifilm-references`): a body that answers a
+- Tethered USB bodies (never run on hardware; property codes named in libfuji `lib/fujiptp.h` at 59034fb7 and
+  listed in an X-T4's capability dump, firmware 1.00; the action values and sequences below have no second
+  source): a body that answers a
   descriptor for a look setting, focus mode (0x500A), self-timer delay (0x5012, milliseconds) or RAW
   compression (0xD022) is offered its own listed values under Fujifilm names, on any model; the
-  live view picture size (0xD174, libgphoto2's XGA/VGA/QVGA) is liveViewQuality under the names
+  live view picture size (0xD174: XGA, VGA, QVGA) is liveViewQuality under the names
   Slate gives the same sizes on a Nikon (High, Medium, Low), never run on a camera; the
   X100VI's measured sets apply only where no descriptor answers. The exposure program is named and
-  never offered. A body advertising 0xD208 and InitiateCapture takes a photo as libgphoto2 does:
+  never offered. A body advertising 0xD208 and InitiateCapture takes a photo in this order:
   action 0x0200 + InitiateCapture, poll 0xD209 (1 busy, 2 focused, 3 failed), action 0x0304 +
   InitiateCapture, then the new object handle; 0x0004 lets the half-press go whenever no release
   followed it (failed focus, busy at the deadline, a status read or release that failed). Priority
-  0xD207 = 2 is taken before the first photo, focus, live view frame or setting write and kept, as
-  libgphoto2 keeps it from connect; it returns to 1 on disconnect and after a failed focus.
-  libgphoto2's 0xD38C = 1 is not written: the X-T4 names that code a lens zoom position. Autofocus is
-  libgphoto2's focus drive: 0x9300 then 0x0005, 0xA000 then 0x0006 in manual focus (0x500A = 1),
-  0x9100 then 0x0001 with no verdict on an X-Pro2. Live view (`camera_capture_preview`): InitiateOpenCapture
+  0xD207 = 2 is taken before the first photo, focus, live view frame or setting write and kept;
+  it returns to 1 on disconnect and after a failed focus.
+  0xD38C is never written: libfuji and the X-T4 name that code a lens zoom position. Autofocus is
+  a focus drive: 0x9300 then 0x0005, 0xA000 then 0x0006 in manual focus (0x500A = 1),
+  0x9100 then 0x0001 with no verdict on an X-Pro2. Live view: InitiateOpenCapture
   once, then GetObjectInfo, GetObject and DeleteObject on handle 0x80000001 per frame; a release or
   autofocus ends the open capture first (TerminateOpenCapture names its transaction, read with
   `transactionOf`), and so does disconnect. Tethered operations, setting reads and writes included, run one at a time, as Wi-Fi's do. A USB
   connect resets the open capture, the taken priority and the cached device info.
   Exposure over tether: ISO 0x500F is read as 32 bits, -1/-2/-3 are Auto settings and one Auto is
   offered (the one in use, else the first); the exposure time 0x500D is microseconds on the doubling
-  scale, named and written from libgphoto2's `fuji_new_shutterspeed` table (an X-T4 lists none, so
+  scale, named and written from the table in `remote-state.ts` (an X-T4 lists none, so
   `stepsShutterSpeed()` is true there and a time outside the table is never sent); the aperture's
   choices are the lens's list 0xD38D where 0x5007 lists none.
-  The release follows on any focus verdict but failed (3), as libgphoto2 does; the 10 s focus
-  deadline is Slate's (libgphoto2 has none). The wait for the file is 35 s plus twice the exposure,
+  The release follows on any focus verdict but failed (3); the 10 s focus
+  deadline is Slate's. The wait for the file is 35 s plus twice the exposure,
   read from the table (values above 64000000 are codes for minutes); bulb and a code the table lacks
-  get about two hours, as in libgphoto2. A new handle whose GetObjectInfo fails is asked again on the
+  get about two hours. A new handle whose GetObjectInfo fails is asked again on the
   next pass. Of a RAW + JPEG pair the JPEG is
   returned, as on a Nikon: a file that is not a JPEG waits 1 s for its pair.
   Tests: `tests/fujifilm-usb-tether.test.ts`.

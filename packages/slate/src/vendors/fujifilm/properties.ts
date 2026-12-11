@@ -73,7 +73,7 @@ export const FujiBatteryInfo = {
     codec: registry => registry.codecs.string,
 } as const satisfies PropertyDefinition<string>
 
-/** The f-numbers the attached lens offers, in hundredths, as text: `350,400,450` on an X-T4's 18-135mm (libgphoto2 cameras/fuji-xt4.txt). */
+/** The f-numbers the attached lens offers, in hundredths, as text: `350,400,450` on an X-T4's 18-135mm (its capability dump; LensFNumberList in libfuji lib/fujiptp.h). */
 export const FujiLensFNumberList = {
     code: 0xd38d,
     name: 'FujiLensFNumberList',
@@ -115,7 +115,7 @@ export const FujiRemoteFlashMode = scalar(0x500c, 'FujiRemoteFlashMode', 'Remote
  * fuji-cam-wifi-tool capabilities.hpp names TIMER_OFF, TIMER_2SEC and TIMER_10SEC. Not yet written on hardware.
  */
 export const FujiRemoteSelfTimer = scalar(0x5012, 'FujiRemoteSelfTimer', 'Remote-shooting self-timer')
-/** The standard ExposureTime code as a tethered body counts it, in microseconds: 64000000 is its 60 seconds (libgphoto2 library.c). */
+/** The standard ExposureTime code as a tethered body counts it, in microseconds: 64000000 is its 60 seconds. Not read from a camera yet. */
 export const FujiExposureMicroseconds = wide(0x500d, 'FujiExposureMicroseconds', 'Tethered-shooting exposure time in microseconds')
 /** The standard ExposureIndex code as a tethered body lists it: the ISO number, or -1, -2 and -3 (as 32-bit two's complement) for its three Auto settings. */
 export const FujiTetherISO = wide(0x500f, 'FujiTetherISO', 'Tethered-shooting sensitivity: an ISO number, or a negative Auto setting')

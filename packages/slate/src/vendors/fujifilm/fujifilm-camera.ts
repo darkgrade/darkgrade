@@ -174,19 +174,20 @@ const WIFI_CHUNK_BYTES = 256 * 1024
 /** How many times one download chunk is asked for when the body's Wi-Fi stalls under it. */
 const WIFI_CHUNK_ATTEMPTS = 3
 /**
- * Tethered shooting over USB, as libgphoto2 does it (camlibs/ptp2/library.c camera_fuji_capture and
- * config.c fuji_action): an action is written to 0xD208 and InitiateCapture carries it out. Built
- * from that source and an X-T4's capability list (cameras/fuji-xt4.txt); not run on such a body.
+ * Tethered shooting over USB: an action is written to CameraAction (0xD208) and InitiateCapture carries
+ * it out. The property codes are named in libfuji (lib/fujiptp.h at 59034fb7) and listed by an X-T4
+ * (firmware 1.00) in its capability dump. The action values and the order they are sent in have not
+ * run on a camera and no second source confirms them.
  */
 const TETHER_HALF_PRESS = 0x0200
 const TETHER_RELEASE_HALF_PRESS = 0x0004
 const TETHER_SHOOT = 0x0304
-/** [start, stop] actions of libgphoto2's focus drive: the AF modes, manual focus, and the X-Pro2 in an AF mode. */
+/** [start, stop] actions of a focus drive: the AF modes, manual focus, and the X-Pro2 in an AF mode. Not run on a camera. */
 const TETHER_AF_DRIVE = [0x9300, 0x0005] as const
 const TETHER_AF_DRIVE_MANUAL = [0xa000, 0x0006] as const
 const TETHER_AF_DRIVE_XPRO2 = [0x9100, 0x0001] as const
 const TETHER_FOCUS_MODE_MANUAL = 1
-/** From this value up 0x500D is a code, not microseconds; one the table lacks is waited for about two hours, as libgphoto2 does (the wait is twice the time). */
+/** From this value up 0x500D is a code, not microseconds; one the table lacks is waited for about two hours (the wait is twice the time). */
 const TETHER_LONG_EXPOSURE_CODES = 10_079_368
 const TETHER_UNKNOWN_EXPOSURE_SECONDS = 3630
 const TETHER_AF_BUSY = 1
@@ -195,13 +196,13 @@ const TETHER_AF_FAILED = 3
 const TETHER_PRIORITY_CAMERA = 1
 const TETHER_PRIORITY_COMPUTER = 2
 const TETHER_FOCUS_TIMEOUT_MS = 10_000
-/** libgphoto2 waits 35 seconds for the file, and twice the exposure more for a long one. */
+/** The file is waited for 35 seconds, and twice the exposure more for a long one. Not measured on a camera. */
 const TETHER_FILE_TIMEOUT_MS = 35_000
 type TetherFile = { info: ObjectInfo; objectHandle: number }
 /** How long a RAW listed first waits for its JPEG pair. */
 const TETHER_PAIR_GRACE_MS = 1_000
 const ASSOCIATION = 0x3001
-/** Where a tethered body keeps its newest live view frame (libgphoto2 library.c, camera_capture_preview). */
+/** Where a tethered body keeps its newest live view frame. Not read from a camera yet. */
 const TETHER_LIVE_VIEW_OBJECT = 0x80000001
 const TETHER_LIVE_VIEW_TRIES = 40
 const INVALID_OBJECT_HANDLE = 0x2009
@@ -787,7 +788,7 @@ export class FujifilmCamera extends VendorExtensionCamera {
      * Kelvin, film simulation, image quality) and answers GetDevicePropValue and SetDevicePropValue for
      * it, but no descriptor, so the standard read finds nothing. Each advertised one is read by value;
      * choices exist only for the model they were measured on, and any other body's are read-only.
-     * In tethered shooting a body answers the descriptor (an X-T4's, libgphoto2 cameras/fuji-xt4.txt):
+     * In tethered shooting a body answers the descriptor (an X-T4's capability dump, firmware 1.00):
      * its own list is then the choices, on any model, under the same names. Not run on such a body.
      */
     private async observeUsbLook(requested?: CameraControlId, deviceInfo?: DeviceInfo): Promise<ControlObservation> {
@@ -1116,7 +1117,7 @@ export class FujifilmCamera extends VendorExtensionCamera {
             const look = this.usbLook().find(([id, property]) => id === write.id && property.name === write.state.source.name)
             // The exposure program is never offered, so no write of it arrives here.
             return this.exclusive(write.id, async () => {
-                // libgphoto2 holds the computer's priority for everything it writes to a tethered body.
+                // The computer's priority is held for everything written to a tethered body.
                 if (await this.tethers()) await this.takeTetherPriority()
                 return look && look[0] !== 'exposureMode' ? this.writeUsbLook(write, look[1]) : super.writeControlValue(write)
             })
@@ -1441,7 +1442,7 @@ export class FujifilmCamera extends VendorExtensionCamera {
 
     /**
      * Starts focusing and waits for the body's verdict: focused, failed, or undefined when it stays
-     * busy. libgphoto2 waits without limit; the deadline is Slate's.
+     * busy. The deadline is Slate's own: nothing says how long a body may take.
      */
     private async tetherFocus(start = TETHER_HALF_PRESS): Promise<number | undefined> {
         await this.tetherAction(start)
@@ -1459,9 +1460,9 @@ export class FujifilmCamera extends VendorExtensionCamera {
     }
 
     /**
-     * The computer's priority, taken once and kept until disconnect: libgphoto2 takes it when it
-     * connects and keeps it through live view, focus and photos. (It also writes 0xD38C = 1 then;
-     * the X-T4 names that code a lens zoom position, so Slate leaves it alone.)
+     * The computer's priority (PriorityMode 0xD207), taken once and kept until disconnect, through live
+     * view, focus and photos. 0xD38C is not written with it: libfuji and the X-T4 both name that code a
+     * lens zoom position.
      */
     private async takeTetherPriority(): Promise<void> {
         if (this.tetherPrioritized) return
@@ -1485,11 +1486,11 @@ export class FujifilmCamera extends VendorExtensionCamera {
         return [InitiateOpenCapture, TerminateOpenCapture, GetObjectInfo, GetObject, DeleteObject].every(operation => advertised.includes(operation.code))
     }
 
-    /** Ends the open capture live view runs in; libgphoto2 does this before every release. */
+    /** Ends the open capture live view runs in, before every release. */
     private async endTetherLiveView(): Promise<void> {
         const transaction = this.openCapture
         if (transaction === undefined) return
-        // Forgotten before it is ended, as libgphoto2 does: one refused end does not block every later release.
+        // Forgotten before it is ended: one refused end does not block every later release.
         this.openCapture = undefined
         const ended = await this.send(this.registry.operations.TerminateOpenCapture, { TransactionID: transaction })
         if (ended.code !== OK.code) throw new PTPResponseError(ended.code, undefined, { operation: 'TerminateOpenCapture' })
@@ -1502,7 +1503,7 @@ export class FujifilmCamera extends VendorExtensionCamera {
     private async tetherLiveViewFrame(): Promise<LiveViewFrame> {
         const { InitiateOpenCapture, GetObjectInfo, GetObject, DeleteObject } = this.registry.operations
         await this.takeTetherPriority()
-        // libgphoto2 asks up to five times while the body says it is busy.
+        // Asked up to five times while the body says it is busy.
         for (let attempt = 0; this.openCapture === undefined; attempt += 1, await this.waitMs(100)) {
             const opened = await this.send(InitiateOpenCapture, { StorageID: 0, ObjectFormatCode: 0 })
             if (opened.code === OK.code) this.openCapture = this.transactionOf(opened)
@@ -1539,7 +1540,7 @@ export class FujifilmCamera extends VendorExtensionCamera {
                 let released = false
                 try {
                     const focus = await this.tetherFocus()
-                    // libgphoto2 releases on any verdict but "failed".
+                    // The release follows any verdict but "failed".
                     if (focus === TETHER_AF_FAILED || focus === undefined)
                         throw new CameraRefusedError('takePhoto', focus === TETHER_AF_FAILED ? 'The camera did not focus, so no photo was taken' : 'The camera did not finish focusing, so no photo was taken')
                     await this.tetherAction(TETHER_SHOOT)
@@ -1547,14 +1548,14 @@ export class FujifilmCamera extends VendorExtensionCamera {
                 } finally {
                     if (!released) {
                         await this.tetherAction(TETHER_RELEASE_HALF_PRESS).catch(() => undefined)
-                        // libgphoto2 hands the priority back after a focus that failed.
+                        // The priority goes back to the body after a focus that failed.
                         await this.tetherPriority(TETHER_PRIORITY_CAMERA).catch(() => undefined)
                         this.tetherPrioritized = false
                     }
                 }
                 // A long exposure and its dark frame come before the file. Above 60 s the value is a
                 // code for minutes, so the time comes from the table; bulb and a code the table lacks
-                // get the two hours libgphoto2 allows.
+                // get two hours.
                 const seconds = fujifilmTetherShutters.get(exposure) ?? (exposure >= TETHER_LONG_EXPOSURE_CODES ? TETHER_UNKNOWN_EXPOSURE_SECONDS : exposure / 1_000_000)
                 const wait = TETHER_FILE_TIMEOUT_MS + (Number.isFinite(seconds) && seconds > 0 ? 2000 * seconds : 0)
                 // Of a RAW + JPEG pair the JPEG is the photo returned, as on a Nikon: a file that is not
@@ -1592,7 +1593,7 @@ export class FujifilmCamera extends VendorExtensionCamera {
     }
 
     /**
-     * libgphoto2's focus drive (config.c _put_Fuji_AFDrive): the action depends on the focus mode,
+     * A focus drive: the action depends on the focus mode,
      * the body's verdict is read, and the focus lock is let go. An X-Pro2 has its own pair and gives
      * no verdict.
      */
