@@ -317,6 +317,30 @@ export interface Layer {
     surfaceMaterials: number[]
     /** Everything blended, the furthest first. */
     blended: Drawing[]
+    /** The surfaces in the order they are drawn, and the blended after them: each as it was last recorded for the GPU. */
+    recorded: [Recording, Recording]
+}
+
+/**
+ * Draw calls kept by the GPU to be run again. A scene is hundreds of calls a frame, and each is checked and
+ * carried to the GPU's process one by one; while the same drawings are drawn in the same order, the calls
+ * of the frame before are run again as one.
+ */
+interface Recording {
+    drawings: Drawing[]
+    bundle: GPURenderBundle | undefined
+    /** What the calls are bound to, which a larger array of matrices replaces. */
+    frameGroup: GPUBindGroup | undefined
+    /** The models the calls draw from: one that has moved is sent again before they run. */
+    vertices: Vertices[]
+}
+
+const newRecording = (): Recording => ({ drawings: [], bundle: undefined, frameGroup: undefined, vertices: [] })
+
+function sameDrawings(first: Drawing[], second: Drawing[]): boolean {
+    if (first.length !== second.length) return false
+    for (let index = 0; index < first.length; index++) if (first[index] !== second[index]) return false
+    return true
 }
 
 function isBlended(material: Material): boolean {
@@ -333,8 +357,9 @@ export class Painter {
     private readonly materialData = new Float32Array(MOST_MATERIALS * MATERIAL_FLOATS)
     private slots = 0
     private stamp = 0
-    private readonly layers: Layer[] = []
-    private layersUsed = 0
+    private readonly layers = new Map<Node, Layer>()
+    private readonly order: Drawing[] = []
+    private readonly format: GPUTextureFormat
     private readonly unsent: Shape[] = []
     private readonly view = new Matrix4()
     /** View and projection as one, for telling how far off things are and what is out of view. */
@@ -347,6 +372,7 @@ export class Painter {
         private readonly pipelines: Pipelines
     ) {
         this.device = gpu.device
+        this.format = gpu.format
         this.frameBuffer = gpu.device.createBuffer({
             size: FRAME_FLOATS * 4,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -362,8 +388,6 @@ export class Painter {
     /** Starts a frame seen by `viewer` on a picture `width` by `height` pixels. */
     begin(viewer: Viewer, width: number, height: number) {
         this.stamp++
-        this.slots = 0
-        this.layersUsed = 0
         this.view.copy(viewer.matrixWorldInverse)
         this.toScreen.multiplyMatrices(viewer.projectionMatrix, this.view)
         this.frame.set(viewer.projectionForGpu.elements)
@@ -381,7 +405,11 @@ export class Painter {
 
     /** Works out where everything under `root` stands, and lists what of it is to be drawn. */
     collect(root: Node): Layer {
-        const layer = (this.layers[this.layersUsed++] ??= { surfaces: [], surfaceMaterials: [], blended: [] })
+        let layer = this.layers.get(root)
+        if (!layer) {
+            layer = { surfaces: [], surfaceMaterials: [], blended: [], recorded: [newRecording(), newRecording()] }
+            this.layers.set(root, layer)
+        }
         for (const id of layer.surfaceMaterials) layer.surfaces[id].length = 0
         layer.surfaceMaterials.length = 0
         layer.blended.length = 0
@@ -418,10 +446,13 @@ export class Painter {
         const world = drawing.matrixWorld
         const { shape, material } = drawing
         if (shape.ball && this.outOfView(world, shape.ball)) return
-        if (world.stamp !== this.stamp) {
-            world.stamp = this.stamp
+        // a matrix keeps its place among those sent from frame to frame, so the calls that name it can be run again
+        if (world.slot < 0) {
             world.slot = this.slots++
             if (this.slots * 16 > this.placements.length) this.grow()
+        }
+        if (world.stamp !== this.stamp) {
+            world.stamp = this.stamp
             Matrix4.multiplyInto(this.placements, world.slot * 16, this.view, world)
         }
         drawing.slot = world.slot
@@ -506,40 +537,71 @@ export class Painter {
 
     /** Draws a collected scene in a pass of four samples a pixel with depth. */
     paint(pass: GPURenderPassEncoder, layer: Layer) {
+        const { order } = this
+        const [surfaces, blended] = layer.recorded
+        order.length = 0
+        for (const id of layer.surfaceMaterials) for (const drawing of layer.surfaces[id]) order.push(drawing)
+        this.record(surfaces, order)
+        this.record(blended, layer.blended)
+        // executing recorded calls leaves the pass with nothing set, as the veil after them expects
+        if (surfaces.bundle && blended.bundle) return pass.executeBundles([surfaces.bundle, blended.bundle])
+        if (surfaces.bundle ?? blended.bundle) pass.executeBundles([(surfaces.bundle ?? blended.bundle)!])
+    }
+
+    /** Records the calls that draw `drawings` in turn, unless the calls recorded last are the same, and sends any model of theirs that has moved. */
+    private record(recording: Recording, drawings: Drawing[]) {
+        const current = recording.frameGroup === this.frameGroup && sameDrawings(recording.drawings, drawings)
+        if (!current) this.recordAfresh(recording, drawings)
+        for (const vertices of recording.vertices) {
+            const sent = sentVertices.get(vertices)!
+            if (sent.version === vertices.version) continue
+            this.device.queue.writeBuffer(sent.positions, 0, vertices.positions as GPUAllowSharedBufferSource)
+            sent.version = vertices.version
+        }
+    }
+
+    private recordAfresh(recording: Recording, drawings: Drawing[]) {
         const { pipelines } = this
+        recording.frameGroup = this.frameGroup
+        recording.drawings.length = 0
+        recording.vertices.length = 0
+        recording.bundle = undefined
+        if (drawings.length === 0) return
+        const calls = this.device.createRenderBundleEncoder({
+            colorFormats: [this.format],
+            depthStencilFormat: DEPTH_FORMAT,
+            sampleCount: SAMPLES,
+        })
         let pipeline: GPURenderPipeline | undefined
         let material: Material | undefined
         let vertices: Vertices | undefined
         let indices: GPUBuffer | undefined
-        pass.setBindGroup(0, this.frameGroup)
-        const draw = (drawing: Drawing) => {
+        calls.setBindGroup(0, this.frameGroup)
+        for (const drawing of drawings) {
             const { shape } = drawing
+            recording.drawings.push(drawing)
             if (drawing.material !== material) {
                 material = drawing.material
                 const wanted = pipelines.of[material.kind]
                 if (wanted !== pipeline) {
-                    pass.setPipeline((pipeline = wanted))
+                    calls.setPipeline((pipeline = wanted))
                     // a pipeline of positions alone and one with facings as well take different buffers
                     vertices = undefined
                 }
-                pass.setBindGroup(1, pipelines.materialGroup, [material.id * MATERIAL_BYTES])
+                calls.setBindGroup(1, pipelines.materialGroup, [material.id * MATERIAL_BYTES])
             }
             if (shape.vertices !== vertices) {
                 vertices = shape.vertices
                 const sent = sentVertices.get(vertices)!
-                if (sent.version !== vertices.version) {
-                    this.device.queue.writeBuffer(sent.positions, 0, vertices.positions as GPUAllowSharedBufferSource)
-                    sent.version = vertices.version
-                }
-                pass.setVertexBuffer(0, sent.positions)
-                if (material.kind !== 'line' && material.kind !== 'flat') pass.setVertexBuffer(1, sent.normals)
+                if (!recording.vertices.includes(vertices)) recording.vertices.push(vertices)
+                calls.setVertexBuffer(0, sent.positions)
+                if (material.kind !== 'line' && material.kind !== 'flat') calls.setVertexBuffer(1, sent.normals)
             }
             const sent = sentShapes.get(shape)!
-            if (sent.indices !== indices) pass.setIndexBuffer((indices = sent.indices), sent.format)
-            pass.drawIndexed(shape.indices.length, 1, sent.first, shape.firstVertex, drawing.slot)
+            if (sent.indices !== indices) calls.setIndexBuffer((indices = sent.indices), sent.format)
+            calls.drawIndexed(shape.indices.length, 1, sent.first, shape.firstVertex, drawing.slot)
         }
-        for (const id of layer.surfaceMaterials) layer.surfaces[id].forEach(draw)
-        layer.blended.forEach(draw)
+        recording.bundle = calls.finish()
     }
 
     /** Keeps `keep` of everything drawn so far in the pass, colour and cover alike. */
