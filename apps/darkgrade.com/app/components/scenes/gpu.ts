@@ -70,7 +70,10 @@ export class Surface {
     smoothed(): { colour: GPUTextureView; depth: GPUTextureView } {
         if (this.smoothedViews) return this.smoothedViews
         const size = [this.width, this.height]
-        const usage = GPUTextureUsage.RENDER_ATTACHMENT
+        // Both are cleared when their pass begins and thrown away when it ends (the colour is resolved onto the canvas),
+        // so they are asked for as transient: a GPU that draws in tiles then keeps no memory for them at all, where four
+        // samples of colour and depth were some 200 MB at a wide window. A browser without the flag (it is undefined) keeps them as before.
+        const usage = GPUTextureUsage.RENDER_ATTACHMENT | (GPUTextureUsage.TRANSIENT_ATTACHMENT ?? 0)
         const { device, format } = this.gpu
         this.smoothedColour = device.createTexture({ size, format, sampleCount: SAMPLES, usage })
         this.smoothedDepth = device.createTexture({ size, format: DEPTH_FORMAT, sampleCount: SAMPLES, usage })
