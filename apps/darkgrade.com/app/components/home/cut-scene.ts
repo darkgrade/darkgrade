@@ -334,12 +334,13 @@ const MOVES: Partial<Record<Chapter, [number, number]>> = {
 }
 
 /** Which chapter is at the middle of the window, as a number: 2.5 is halfway from the third to the fourth. */
-function chapterAt(sections: HTMLElement[]): number {
+function chapterAt(sheets: SheetPlaces): number {
     const middle = innerHeight / 2
+    const scrolled = scrollY
+    const { tops, heights } = sheets.read()
     let previousCentre = 0
-    for (let index = 0; index < sections.length; index++) {
-        const bounds = sections[index].getBoundingClientRect()
-        const centre = bounds.top + bounds.height / 2
+    for (let index = 0; index < tops.length; index++) {
+        const centre = tops[index] - scrolled + heights[index] / 2
         if (middle <= centre) {
             if (index === 0) return 0
             const [starts, ends] = MOVES[CHAPTERS[index]] ?? USUAL_MOVE
@@ -348,7 +349,43 @@ function chapterAt(sections: HTMLElement[]): number {
         }
         previousCentre = centre
     }
-    return sections.length - 1
+    return tops.length - 1
+}
+
+/**
+ * Where the page's sheets are down the page, and how tall. A sheet is measured when the page is laid out
+ * again (its size or the page's changes), not every frame: where it is in the window is then its place less
+ * the scroll, which costs no reading of the layout.
+ */
+interface SheetPlaces {
+    read(): { tops: Float64Array; heights: Float64Array }
+    dispose(): void
+}
+
+function watchSheetPlaces(sections: HTMLElement[]): SheetPlaces {
+    const places = { tops: new Float64Array(sections.length), heights: new Float64Array(sections.length) }
+    let stale = true
+    const observer = new ResizeObserver(() => {
+        stale = true
+    })
+    for (const section of sections) observer.observe(section)
+    // Anything else on the page that grows or shrinks moves the sheets under it.
+    observer.observe(document.body)
+    return {
+        read() {
+            if (stale) {
+                stale = false
+                const scrolled = scrollY
+                sections.forEach((section, index) => {
+                    const bounds = section.getBoundingClientRect()
+                    places.tops[index] = bounds.top + scrolled
+                    places.heights[index] = bounds.height
+                })
+            }
+            return places
+        },
+        dispose: () => observer.disconnect(),
+    }
 }
 
 /** The parts the manifesto deletes: everything a hand would press or turn, and the monitor. It keeps the shutter button, which is part of the body, and the collar round it. */
@@ -1002,7 +1039,8 @@ export async function buildCutScene(page: CutPage, gpu: Gpu): Promise<ViewportSc
     let aimedAtLens = 0
     const screenOutwards = new Vector3()
     const viewerFrom = new Vector3()
-    const cutSection = page.sections[CHAPTERS.indexOf('cut')]
+    const sheets = watchSheetPlaces(page.sections)
+    const cutSheet = CHAPTERS.indexOf('cut')
     const turned = {
         busySeconds: 0,
         callSeconds: 0,
@@ -1013,7 +1051,7 @@ export async function buildCutScene(page: CutPage, gpu: Gpu): Promise<ViewportSc
         exposure: 0,
         exposureTo: 0,
     }
-    let chapter = chapterAt(page.sections)
+    let chapter = chapterAt(sheets)
     let lastCall = -1
     let lastAnswer = -1
     let lastTyped = -1
@@ -1450,7 +1488,7 @@ export async function buildCutScene(page: CutPage, gpu: Gpu): Promise<ViewportSc
             const words = page.wordsWindow?.()
             narrow = words ? isNarrowWindow(words.width, words.height) : frame.cssWidth < NARROW_WINDOW_PIXELS
             chapter = clamp(
-                approach(chapter, chapterAt(page.sections), frame.still ? 60 : 4.5, frame.deltaSeconds),
+                approach(chapter, chapterAt(sheets), frame.still ? 60 : 4.5, frame.deltaSeconds),
                 0,
                 CHAPTERS.length - 1
             )
@@ -1470,8 +1508,8 @@ export async function buildCutScene(page: CutPage, gpu: Gpu): Promise<ViewportSc
             placeTheScreen(frame, gearDrawn)
             placeTheMonitor(frame)
             // The cut assembles as its sheet passes through the window, not as the viewer arrives at the screen.
-            const cutBounds = cutSection.getBoundingClientRect()
-            const through = (innerHeight / 2 - cutBounds.top) / cutBounds.height
+            const { tops, heights } = sheets.read()
+            const through = (innerHeight / 2 - (tops[cutSheet] - scrollY)) / heights[cutSheet]
             page.showState({
                 cut: between(through, CUT_ASSEMBLES.from, CUT_ASSEMBLES.by),
                 rolling: shot.rolling * between(shot.gear, GEAR.drawnFrom, GEAR.drawnBy),
@@ -1538,6 +1576,7 @@ export async function buildCutScene(page: CutPage, gpu: Gpu): Promise<ViewportSc
             gpu.device.queue.submit([encoder.finish()])
         },
         dispose() {
+            sheets.dispose()
             backdrop.dispose()
             glow.dispose()
             painter.dispose()
