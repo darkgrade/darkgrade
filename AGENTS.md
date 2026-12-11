@@ -74,16 +74,19 @@ Readable, maintainable code first; optimize only what you have measured.
   `apps/darkgrade.com` and `apps/docs` are the sites; `packages/bench` is internal (below). Don't add workspace packages or apps; use
   modules and explicit exports in these. Only an explicit user request changes these boundaries.
 - **The bench:** `packages/bench` (`@darkgrade/bench`, private, never published) is our own camera bench on a
-  Mac. Its one command, `darkgrade-bench`, serves Slate's camera tools for every attached camera together with
-  the bench's own tools for the hardware around them (Shelly power plugs, hub sockets, HDMI capture adapters
-  and which of them belongs to which camera): `darkgrade-bench mcp` on standard input and output,
-  `darkgrade-bench serve` on http://127.0.0.1:8790/mcp. `bun run bench` at the root builds Slate and serves
-  this checkout's code, `bun run bench:call <tool> [json]` calls one tool on it, and `bun run bench:link` puts
-  `darkgrade-bench` on the PATH (Bun's global bin), so a pull is all an update takes.
+  Mac. Its one command, `bench`, serves Slate's camera tools for every attached camera together with the
+  bench's own tools for the hardware around them (Shelly power plugs, hub sockets, HDMI capture adapters and
+  which of them belongs to which camera). Four ways start it: `bench` itself (`bench mcp` on standard input
+  and output, `bench serve` on http://127.0.0.1:8790/mcp; with neither it serves over HTTP in a terminal and
+  on standard input and output when an app started it), `bun run bench` at the root (builds Slate and serves
+  this checkout over HTTP), `darkgrade bench` and `darkgrade mcp --bench`. `bun run bench:call <tool> [json]`
+  calls one tool on the HTTP server and `bun run bench:link` puts `bench` on the PATH (Bun's global bin), so
+  a pull is all an update takes.
     - The bench imports Slate (the workspace's built package); nothing in Slate or the CLI imports the bench,
-      and it is never bundled into a published package. `darkgrade mcp --bench` (a hidden flag) only starts
-      `darkgrade-bench mcp` when it is on the PATH. The published `darkgrade mcp` stays one camera at a time;
-      several cameras at once is the bench's job.
+      and it is never bundled into a published package. `darkgrade bench` and `darkgrade mcp --bench` (both
+      hidden from help, the manual page and completions) only start the `bench` command when it is on the
+      PATH. The published `darkgrade mcp` stays one camera at a time; several cameras at once is the bench's
+      job.
     - It never reimplements a camera operation: those are Slate's generated tools, registered with
       `registerCameraTools` and a provider (`src/slate.ts`) that opens a camera when a tool first names it,
       closes it five seconds after its last operation (not while it records), and holds the same lease

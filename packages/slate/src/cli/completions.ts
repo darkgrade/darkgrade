@@ -1,4 +1,12 @@
-import { globalFlags, programName, rootCommand, visibleFlags, type CommandDefinition, type CompletionShell } from '@cli/commands'
+import {
+    globalFlags,
+    programName,
+    rootCommand,
+    visibleCommands,
+    visibleFlags,
+    type CommandDefinition,
+    type CompletionShell,
+} from '@cli/commands'
 
 interface CompletionNode {
     /** The command words typed so far, without the program name. */
@@ -10,14 +18,14 @@ interface CompletionNode {
 
 function completionNodes(command: CommandDefinition = rootCommand, words: string[] = []): CompletionNode[] {
     const flags = [...visibleFlags(command), ...globalFlags].map(flag => ({ word: `--${flag.name}`, summary: flag.summary, takesValue: !!flag.value }))
-    const children = (command.commands ?? []).map(child => ({ word: child.name, summary: child.summary }))
+    const children = visibleCommands(command).map(child => ({ word: child.name, summary: child.summary }))
     const first = command.arguments?.[0]
     const choices = (first?.choices ?? []).map(choice => ({ word: choice, summary: first!.name }))
-    const rootChildren = (rootCommand.commands ?? []).map(child => ({ word: child.name, summary: child.summary }))
+    const rootChildren = visibleCommands(rootCommand).map(child => ({ word: child.name, summary: child.summary }))
     const helpTopics = command.name === 'help' ? rootChildren : []
     return [
         { words, subcommands: children.map(child => child.word), candidates: [...children, ...choices, ...helpTopics, ...flags] },
-        ...(command.commands ?? []).flatMap(child => completionNodes(child, [...words, child.name])),
+        ...visibleCommands(command).flatMap(child => completionNodes(child, [...words, child.name])),
     ]
 }
 

@@ -8,6 +8,7 @@ import {
     heldOperations,
     programName,
     resolveCommand,
+    visibleCommands,
     visibleFlags,
     type CommandDefinition,
     type CompletionShell,
@@ -136,7 +137,7 @@ function unknownCommand(path: readonly CommandDefinition[], word: string): Usage
     const parent = path[path.length - 1]
     const suggestion = closestMatch(
         word,
-        (parent.commands ?? []).map(command => command.name)
+        visibleCommands(parent).map(command => command.name)
     )
     if (suggestion)
         return new UsageError(
@@ -416,8 +417,8 @@ async function runCommand(
                 throw new Error(
                     '--bench serves every attached camera and keeps its own files: leave out --camera and --output'
                 )
-            const { runBenchMcp } = await import('@cli/bench')
-            return runBenchMcp()
+            const { runBench } = await import('@cli/bench')
+            return runBench(['mcp'])
         }
         const { parseCameraId } = await import('@cli/camera-selection')
         const { runMcpCommand } = await import('@cli/mcp')
@@ -444,6 +445,10 @@ interface LeafCommandContext {
 
 /** The top-level commands without subcommands, by name; telemetry and camera have their own tables. */
 const leafCommands: Record<string, (context: LeafCommandContext) => Promise<number> | number> = {
+    async bench() {
+        const { runBench } = await import('@cli/bench')
+        return runBench([])
+    },
     version({ json, host, terminal, versionLine }) {
         const { node } = process.versions
         terminal.print(

@@ -1,4 +1,13 @@
-import { argumentUsage, commandLine, documentationUrl, globalFlags, issuesUrl, programName, visibleFlags } from '@cli/commands'
+import {
+    argumentUsage,
+    commandLine,
+    documentationUrl,
+    globalFlags,
+    issuesUrl,
+    programName,
+    visibleCommands,
+    visibleFlags,
+} from '@cli/commands'
 import type { CommandDefinition, FlagDefinition } from '@cli/commands'
 import type { Paint } from '@cli/terminal'
 
@@ -45,7 +54,7 @@ const longestListedGroup = 12
 
 /** Leaf commands under a group are listed by their full path; a long group is one row that points to its own help. */
 function listedCommands(command: CommandDefinition, prefix = ''): { label: string; command: CommandDefinition }[] {
-    return (command.commands ?? []).flatMap(child => {
+    return visibleCommands(command).flatMap(child => {
         if (!child.commands || prefix)
             return [{ label: [prefix + child.name, ...(child.arguments ?? []).map(argumentUsage)].join(' '), command: child }]
         if (child.commands.length <= longestListedGroup) return listedCommands(child, `${child.name} `)

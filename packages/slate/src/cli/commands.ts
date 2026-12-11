@@ -33,6 +33,8 @@ export interface CommandDefinition {
     flags?: readonly FlagDefinition[]
     examples?: readonly string[]
     commands?: readonly CommandDefinition[]
+    /** Works, but is left out of help, the manual page, completions and suggestions. */
+    hidden?: boolean
 }
 
 export const programName = 'darkgrade'
@@ -334,6 +336,11 @@ export const rootCommand: CommandDefinition = {
         },
         telemetry,
         {
+            name: 'bench',
+            summary: "Serve Darkgrade's own bench: every attached camera, and the hardware around them",
+            hidden: true,
+        },
+        {
             name: 'completions',
             summary: 'Print a shell completion script',
             description: 'Prints a script that completes commands and flags when you press Tab.',
@@ -385,6 +392,8 @@ export function commandsFor(word: string): string[] {
 }
 
 export const visibleFlags = (command: CommandDefinition) => (command.flags ?? []).filter(flag => !flag.hidden)
+export const visibleCommands = (command: CommandDefinition) =>
+    (command.commands ?? []).filter(child => !child.hidden)
 
 /** A short choice list is spelled out; a long one (every drive mode a brand names) keeps the argument's name. */
 export const argumentUsage = (argument: ArgumentDefinition) => {

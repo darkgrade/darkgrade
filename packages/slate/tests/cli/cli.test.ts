@@ -129,28 +129,31 @@ test('help, version, completions and the manual page answer in every standard fo
     }
 })
 
-test('mcp --bench hands the session to darkgrade-bench when it is on the PATH, and says so when it is not', async () => {
+test('bench and mcp --bench hand the session to the bench command when it is on the PATH, and say so when it is not', async () => {
     const { chmod, writeFile } = await import('node:fs/promises')
     const directory = await mkdtemp(join(tmpdir(), 'darkgrade-bench-'))
-    type Failure = { code: number; stdout: string; stderr: string }
-    const run = (path: string, ...flags: string[]) =>
-        promisify(execFile)(process.execPath, command('mcp', '--bench', ...flags), {
-            env: { ...process.env, PATH: path },
-        }).catch((failure: Failure) => failure)
+    type Outcome = { code?: number; stdout: string; stderr: string }
+    const run = (path: string, ...words: string[]) =>
+        promisify(execFile)(process.execPath, command(...words), { env: { ...process.env, PATH: path } }).catch(
+            (failure: Outcome) => failure
+        )
     try {
-        const missing = (await run(directory)) as Failure
+        const missing: Outcome = await run(directory, 'mcp', '--bench')
         assert.equal(missing.code, 1)
-        assert.match(missing.stderr, /--bench needs the darkgrade-bench command, and it is not on your PATH/)
+        assert.match(missing.stderr, /the bench is the separate bench command, and it is not on your PATH/)
 
-        const bench = join(directory, 'darkgrade-bench')
-        await writeFile(bench, '#!/bin/sh\necho "bench ran with: $*"\nexit 7\n')
+        const bench = join(directory, 'bench')
+        await writeFile(bench, '#!/bin/sh\necho "bench ran with: [$*]"\nexit 7\n')
         await chmod(bench, 0o755)
-        const handed = (await run(`${directory}:/bin:/usr/bin`)) as Failure
-        assert.equal(handed.code, 7, "the bench command's exit code is the CLI's")
-        assert.match(handed.stdout, /bench ran with: mcp/)
+        const path = `${directory}:/bin:/usr/bin`
+        const fromFlag: Outcome = await run(path, 'mcp', '--bench')
+        assert.equal(fromFlag.code, 7, "the bench command's exit code is the CLI's")
+        assert.match(fromFlag.stdout, /bench ran with: \[mcp\]/)
+        assert.match((await run(path, 'bench')).stdout, /bench ran with: \[\]/)
+        assert.match((await run(path, 'mcp', '--bench', '--camera', '054c:0e78')).stderr, /leave out --camera/)
 
-        const withCamera = (await run(`${directory}:/bin:/usr/bin`, '--camera', '054c:0e78')) as Failure
-        assert.match(withCamera.stderr, /leave out --camera and --output/)
+        const help: Outcome = await run(path, '--help')
+        assert.doesNotMatch(help.stdout, /bench\b(?!mark)/, 'the bench is ours alone, so help does not list it')
     } finally {
         await rm(directory, { recursive: true, force: true })
     }

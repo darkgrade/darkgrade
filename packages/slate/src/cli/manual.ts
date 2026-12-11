@@ -1,4 +1,13 @@
-import { commandLine, documentationUrl, globalFlags, issuesUrl, programName, rootCommand, visibleFlags } from '@cli/commands'
+import {
+    commandLine,
+    documentationUrl,
+    globalFlags,
+    issuesUrl,
+    programName,
+    rootCommand,
+    visibleCommands,
+    visibleFlags,
+} from '@cli/commands'
 import type { CommandDefinition, FlagDefinition } from '@cli/commands'
 import { usageLine } from '@cli/help'
 
@@ -13,12 +22,12 @@ const flagEntry = (flag: FlagDefinition) => [
 
 function leafCommands(command: CommandDefinition, path: CommandDefinition[]): CommandDefinition[][] {
     const here = [...path, command]
-    return command.commands ? command.commands.flatMap(child => leafCommands(child, here)) : [here]
+    return command.commands ? visibleCommands(command).flatMap(child => leafCommands(child, here)) : [here]
 }
 
 /** The manual page as roff source, section 1. `npm install -g` installs it for `man darkgrade`. */
 export function manualPage(version = 'development'): string {
-    const commands = (rootCommand.commands ?? []).flatMap(command => leafCommands(command, [rootCommand]))
+    const commands = visibleCommands(rootCommand).flatMap(command => leafCommands(command, [rootCommand]))
     return [
         `.TH ${programName.toUpperCase()} 1 "" "${programName} ${roff(version)}" "Darkgrade"`,
         '.SH NAME',

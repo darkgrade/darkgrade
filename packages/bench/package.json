@@ -24,6 +24,6 @@
         "vitest": "^4.1.12"
     },
     "bin": {
-        "darkgrade-bench": "src/main.ts"
+        "bench": "src/main.ts"
     }
 }
