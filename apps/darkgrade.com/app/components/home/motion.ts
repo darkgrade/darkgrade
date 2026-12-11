@@ -18,14 +18,23 @@ export function approach(current: number, target: number, ratePerSecond: number,
     return target + (current - target) * Math.exp(-ratePerSecond * deltaSeconds)
 }
 
-/** Calls `onChange` whenever `read()` gives a new number, checked once a frame. Returns how to stop. */
+/**
+ * Calls `onChange` whenever `read()` gives a new number. What is read is where things are in the window, which
+ * moves only when the page is scrolled, the window resized or the page laid out to a new size: it is read in
+ * the frame after any of those, and not at all while the page is still. Returns how to stop.
+ */
 export function watch(read: () => number, onChange: (value: number) => void): () => void {
     const watcher: Watcher = { read, onChange, last: Number.NaN }
+    if (watchers.size === 0) startListening()
     watchers.add(watcher)
-    if (watchers.size === 1) watching = requestAnimationFrame(checkWatchers)
+    checkNextFrame()
     return () => {
         watchers.delete(watcher)
-        if (watchers.size === 0) cancelAnimationFrame(watching)
+        if (watchers.size > 0) return
+        cancelAnimationFrame(checking)
+        checking = 0
+        listening?.abort()
+        resized?.disconnect()
     }
 }
 
@@ -36,10 +45,26 @@ interface Watcher {
 }
 /** Everything watched is read in one frame callback, however much is watched: every value first, then what follows from the ones that changed, so nothing read is made stale by something written. */
 const watchers = new Set<Watcher>()
-let watching = 0
+let checking = 0
+let listening: AbortController | undefined
+let resized: ResizeObserver | undefined
 const changed: Watcher[] = []
 
+function startListening() {
+    listening = new AbortController()
+    const options = { passive: true, signal: listening.signal }
+    addEventListener('scroll', checkNextFrame, options)
+    addEventListener('resize', checkNextFrame, options)
+    resized = new ResizeObserver(checkNextFrame)
+    resized.observe(document.body)
+}
+
+function checkNextFrame() {
+    if (checking === 0) checking = requestAnimationFrame(checkWatchers)
+}
+
 function checkWatchers() {
+    checking = 0
     for (const watcher of watchers) {
         const value = watcher.read()
         if (value !== watcher.last) {
@@ -49,7 +74,6 @@ function checkWatchers() {
     }
     for (const watcher of changed) watcher.onChange(watcher.last)
     changed.length = 0
-    if (watchers.size > 0) watching = requestAnimationFrame(checkWatchers)
 }
 
 interface Held {
