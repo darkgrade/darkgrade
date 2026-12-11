@@ -129,6 +129,33 @@ test('help, version, completions and the manual page answer in every standard fo
     }
 })
 
+test('mcp --bench hands the session to darkgrade-bench when it is on the PATH, and says so when it is not', async () => {
+    const { chmod, writeFile } = await import('node:fs/promises')
+    const directory = await mkdtemp(join(tmpdir(), 'darkgrade-bench-'))
+    type Failure = { code: number; stdout: string; stderr: string }
+    const run = (path: string, ...flags: string[]) =>
+        promisify(execFile)(process.execPath, command('mcp', '--bench', ...flags), {
+            env: { ...process.env, PATH: path },
+        }).catch((failure: Failure) => failure)
+    try {
+        const missing = (await run(directory)) as Failure
+        assert.equal(missing.code, 1)
+        assert.match(missing.stderr, /--bench needs the darkgrade-bench command, and it is not on your PATH/)
+
+        const bench = join(directory, 'darkgrade-bench')
+        await writeFile(bench, '#!/bin/sh\necho "bench ran with: $*"\nexit 7\n')
+        await chmod(bench, 0o755)
+        const handed = (await run(`${directory}:/bin:/usr/bin`)) as Failure
+        assert.equal(handed.code, 7, "the bench command's exit code is the CLI's")
+        assert.match(handed.stdout, /bench ran with: mcp/)
+
+        const withCamera = (await run(`${directory}:/bin:/usr/bin`, '--camera', '054c:0e78')) as Failure
+        assert.match(withCamera.stderr, /leave out --camera and --output/)
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
 test('mcp serves the camera tools on stdio, holding the camera itself, and exits when the app disconnects', async () => {
     const { spawn } = await import('node:child_process')
     const child = spawn(process.execPath, command('mcp'), { stdio: ['pipe', 'pipe', 'ignore'] })

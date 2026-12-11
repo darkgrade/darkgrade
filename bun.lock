@@ -111,7 +111,11 @@
     "packages/bench": {
       "name": "@darkgrade/bench",
       "version": "0.1.0",
+      "bin": {
+        "darkgrade-bench": "src/main.ts",
+      },
       "dependencies": {
+        "@darkgrade/slate": "workspace:*",
         "@modelcontextprotocol/server": "2.3.0",
         "usb": "^2.11.0",
         "zod": "4.6.6",

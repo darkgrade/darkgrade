@@ -6,7 +6,7 @@
     "license": "Apache-2.0",
     "type": "module",
     "scripts": {
-        "start": "bun src/server.ts",
+        "start": "bun src/main.ts serve",
         "call": "bun src/call.ts",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "test": "vitest run",
@@ -14,6 +14,7 @@
         "format": "prettier --write ."
     },
     "dependencies": {
+        "@darkgrade/slate": "workspace:*",
         "@modelcontextprotocol/server": "2.3.0",
         "usb": "^2.11.0",
         "zod": "4.6.6"
@@ -21,5 +22,8 @@
     "devDependencies": {
         "@types/bun": "^1.3.14",
         "vitest": "^4.1.12"
+    },
+    "bin": {
+        "darkgrade-bench": "src/main.ts"
     }
 }

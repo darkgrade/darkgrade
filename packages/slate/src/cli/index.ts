@@ -411,6 +411,14 @@ async function runCommand(
     if (path[1].name === 'camera') return runCameraCommand(path, remaining, terminal)
     const { flags: commandFlags, argument } = parseCommandArguments(path, remaining)
     if (command.name === 'mcp') {
+        if (commandFlags.has('bench')) {
+            if (commandFlags.has('camera') || commandFlags.has('output'))
+                throw new Error(
+                    '--bench serves every attached camera and keeps its own files: leave out --camera and --output'
+                )
+            const { runBenchMcp } = await import('@cli/bench')
+            return runBenchMcp()
+        }
         const { parseCameraId } = await import('@cli/camera-selection')
         const { runMcpCommand } = await import('@cli/mcp')
         const chosen = commandFlags.get('camera')

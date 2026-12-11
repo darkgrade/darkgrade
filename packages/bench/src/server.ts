@@ -1,8 +1,13 @@
-import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
+import { registerCameraTools, toolError } from '@darkgrade/slate/runtime/mcp'
+import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
 import * as bench from './bench.ts'
+import { assertSafeToCut, cameraClient, checkCamera, releaseAllCameras } from './slate.ts'
 
-/* The bench as an MCP server on http://127.0.0.1:8790/mcp. Tool names are the Linux test bench's. */
+/*
+ * The bench's MCP server: Slate's camera tools for every attached camera, plus the bench's own for the hardware
+ * around them. Bench tool names are the Linux test bench's.
+ */
 
 const sleep = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds))
 
@@ -19,7 +24,9 @@ async function status() {
     return {
         cameras: cameras.map(camera => ({
             id: camera.id,
-            name: camera.name,
+            name: camera.info?.model ?? camera.name,
+            firmware: camera.info?.firmware,
+            bodySerial: camera.info?.bodySerial,
             connected: camera.connected,
             linkSpeedBitsPerSecond: camera.linkSpeedBitsPerSecond,
             socket:
@@ -42,9 +49,10 @@ async function status() {
     }
 }
 
-async function cameraPower(query: string, on: boolean) {
+async function cameraPower(query: string, on: boolean, force = false) {
     const camera = await bench.findCamera(query)
     if (!camera.plug) throw new Error(`${camera.name} has no plug assigned; run identify_camera_wiring`)
+    if (!on) await assertSafeToCut(camera.id, force)
     const wasOnUsb = !!(await bench.cameraOnUsb(camera.id))
     await bench.plugPower(camera.plug, on)
     const onUsb = async () => !!(await bench.cameraOnUsb(camera.id))
@@ -55,23 +63,52 @@ async function cameraPower(query: string, on: boolean) {
     return { camera: camera.id, on, socketCycled: true, connected }
 }
 
-async function recoverCamera(query: string) {
-    const off = await cameraPower(query, false)
+async function powerCycle(id: string) {
+    const off = await cameraPower(id, false, true)
     if (!off.leftUsb) {
-        await cameraPower(query, true)
+        await cameraPower(id, true)
         throw new Error('The camera stayed on with its plug off (USB power or a battery?); plug switched back on')
     }
     await sleep(2000)
-    return cameraPower(query, true)
+    return cameraPower(id, true)
 }
 
-async function usbReconnect(query: string) {
+/** A camera that answers is left alone; a silent one gets Slate's software recovery, and a power cycle only if that fails. */
+async function recoverCamera(query: string, force = false) {
+    const camera = await bench.findCamera(query)
+    const before = camera.connected ? await checkCamera(camera.id) : 'silent'
+    if (before === 'answers') return { camera: camera.id, status: 'already-ready' }
+    if (before !== 'silent') await assertSafeToCut(camera.id, force)
+    if (camera.connected && before === 'silent') {
+        const software = await cameraClient.operation(camera.id, 'recover').catch(() => undefined)
+        const report = software?.result as { recovered?: boolean } | undefined
+        if (report?.recovered) return { camera: camera.id, status: 'recovered', by: 'software', report }
+    }
+    const power = await powerCycle(camera.id)
+    const after = 'connected' in power && power.connected ? await checkCamera(camera.id) : 'silent'
+    return { ...power, status: after === 'answers' ? 'recovered' : 'failed', by: 'power' }
+}
+
+async function usbReconnect(query: string, force = false) {
     const camera = await bench.findCamera(query)
     if (!camera.path) throw new Error(`${camera.name} has never been seen on USB`)
-    return {
-        camera: camera.id,
-        connected: await bench.reconnect(camera.bus!, camera.path, () => bench.cameraOnUsb(camera.id)),
-    }
+    await assertSafeToCut(camera.id, force)
+    const connected = await bench.reconnect(camera.bus!, camera.path, () => bench.cameraOnUsb(camera.id))
+    return { camera: camera.id, connected }
+}
+
+async function plugPower(mac: string, on: boolean, force = false) {
+    const plug = await bench.plug(mac)
+    const powered = (await bench.cameras()).find(camera => camera.plug === plug.mac)
+    if (!on && powered) await assertSafeToCut(powered.id, force)
+    return bench.plugPower(plug.mac, on)
+}
+
+async function identifyWiring(mac?: string, force = false) {
+    const attached = (await bench.cameras()).filter(camera => camera.connected)
+    if (!force) for (const camera of attached) await assertSafeToCut(camera.id)
+    await releaseAllCameras()
+    return bench.identifyWiring(mac)
 }
 
 async function captureReconnect(serial: string) {
@@ -99,25 +136,22 @@ async function captureList() {
     }))
 }
 
-function createServer() {
+export function createServer() {
     const server = new McpServer(
-        { name: 'darkgrade-bench', version: '0.1.0' },
+        { name: 'darkgrade-bench', version: '0.2.0' },
         {
             capabilities: { tools: {} },
             instructions:
-                'Cameras are named by USB serial (or vendor:product, or part of the name), plugs by MAC, capture adapters by serial. Run identify_camera_wiring after anything is added, removed or moved.',
+                'Every camera_ tool from Slate takes a camera: its USB serial (or vendor:product, or part of its name or model). Plugs are named by MAC, capture adapters by serial. A camera is opened when a tool first names it and closed a few seconds after its last operation. Tools that cut power or USB refuse while the camera records or another program holds it, unless force is set. Run identify_camera_wiring after anything is added, removed or moved.',
         }
     )
-    const camera = z.string().describe('Camera serial, vendor:product, or part of its name')
+    const camera = z.string().describe('Camera serial, vendor:product, or part of its name or model')
     const plug = z.string().describe('Shelly MAC address')
     const capture = z.string().describe('Capture adapter serial')
-    const tool = (
-        name: string,
-        description: string,
-        shape: z.ZodRawShape,
-        physical: boolean,
-        work: (input: any) => Promise<unknown>
-    ) =>
+    const force = z.boolean().optional().describe('Cut even if the camera is recording or open in another program')
+    const on = z.boolean()
+    type Work = (input: any) => Promise<unknown>
+    const tool = (name: string, description: string, shape: z.ZodRawShape, physical: boolean, work: Work) =>
         server.registerTool(
             name,
             {
@@ -130,110 +164,92 @@ function createServer() {
                     const result = await (physical ? inOrder(() => work(input)) : work(input))
                     return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] }
                 } catch (error) {
-                    return {
-                        isError: true,
-                        content: [
-                            { type: 'text' as const, text: error instanceof Error ? error.message : String(error) },
-                        ],
-                    }
+                    return toolError(error)
                 }
             }
         )
+    const reads = false
+    const acts = true
     tool(
         'bench_status',
-        'Every camera with its hub socket, Shelly plug and HDMI capture adapter, plus anything unassigned. Reads only.',
+        'Every camera with its hub socket, Shelly plug and HDMI capture adapter, plus anything unassigned. Opens no camera.',
         {},
-        false,
+        reads,
         status
     )
     tool(
         'shelly_discover',
-        'Every Shelly on the network with MAC, address, relay state and watts. Reads only.',
+        'Every Shelly on the network with MAC, address, relay state and watts.',
         {},
-        false,
+        reads,
         bench.discoverPlugs
     )
     tool(
         'configure_plug',
         "Mark a Shelly as one of the bench's plugs (only those are ever switched). With no plug given, adopts the plug whose button is pressed in the next 10 seconds.",
         { plug: plug.optional(), displayName: z.string().optional() },
-        true,
+        acts,
         input => (input.plug ? bench.configurePlug(input.plug, true, input.displayName) : bench.adoptPressedPlug())
     )
-    tool('remove_plug', 'Stop treating a Shelly as a bench plug. Does not switch it.', { plug }, true, input =>
+    tool('remove_plug', 'Stop treating a Shelly as a bench plug. Does not switch it.', { plug }, acts, input =>
         bench.configurePlug(input.plug, false)
     )
-    tool('plug_power', 'Switch a bench plug and confirm the relay state.', { plug, on: z.boolean() }, true, input =>
-        bench.plugPower(input.plug, input.on)
+    tool('plug_power', 'Switch a bench plug and confirm the relay state.', { plug, on, force }, acts, input =>
+        plugPower(input.plug, input.on, input.force)
     )
-    tool('plug_identify', "Flash a Shelly's light without switching its relay.", { plug }, true, input =>
+    tool('plug_identify', "Flash a Shelly's light without switching its relay.", { plug }, acts, input =>
         identifyPlug(input.plug)
     )
     tool(
         'camera_power',
         "Switch a camera's dummy-battery plug. Power-off reports whether the camera left USB; power-on waits for it and cycles its hub socket if it does not start.",
-        { camera, on: z.boolean() },
-        true,
-        input => cameraPower(input.camera, input.on)
+        { camera, on, force },
+        acts,
+        input => cameraPower(input.camera, input.on, input.force)
     )
     tool(
         'camera_usb_reconnect',
         "Cut and restore the camera's hub socket (a real unplug on the VIA hub) and wait for it to enumerate again.",
-        { camera },
-        true,
-        input => usbReconnect(input.camera)
+        { camera, force },
+        acts,
+        input => usbReconnect(input.camera, input.force)
     )
     tool(
         'bench_recover_camera',
-        'Power the camera off for two seconds and on again, then make sure it is back on USB.',
-        { camera },
-        true,
-        input => recoverCamera(input.camera)
+        "Bring a camera back. One that answers is left alone; a silent one gets Slate's software recovery (camera_recover), and only if that fails is its power cycled and its hub socket reset.",
+        { camera, force },
+        acts,
+        input => recoverCamera(input.camera, input.force)
     )
     tool(
         'camera_usb_topology',
-        'Where a camera sits: bus, hub path, socket and link speed. Reads only.',
+        'Where a camera sits: bus, hub path, socket and link speed. Opens no camera.',
         { camera },
-        false,
+        reads,
         input => bench.findCamera(input.camera)
     )
     tool(
         'identify_camera_wiring',
         'The wiring test: cuts each bench plug in turn (all of them, or one), sees which camera leaves USB and which HDMI picture goes dark, restores power and saves the mapping. About two seconds a camera.',
-        { plug: plug.optional() },
-        true,
-        input => bench.identifyWiring(input.plug)
+        { plug: plug.optional(), force },
+        acts,
+        input => identifyWiring(input.plug, input.force)
     )
-    tool(
-        'video_capture_list',
-        'HDMI capture adapters by serial, with their paired cameras. Reads only.',
-        {},
-        false,
-        captureList
-    )
+    tool('video_capture_list', 'HDMI capture adapters by serial, with their paired cameras.', {}, reads, captureList)
     tool(
         'video_capture_snapshot',
         'Save one frame from a capture adapter and return its path.',
         { capture },
-        false,
+        reads,
         input => bench.snapshot(input.capture)
     )
     tool(
         'video_capture_reconnect',
         "Cut and restore a capture adapter's hub socket and wait for it to enumerate again.",
         { capture },
-        true,
+        acts,
         input => captureReconnect(input.capture)
     )
+    registerCameraTools(server, cameraClient)
     return server
 }
-
-const handler = createMcpHandler(createServer, { onerror: error => console.error(error) })
-const server = Bun.serve({
-    hostname: process.env.MCP_HTTP_HOST ?? '127.0.0.1',
-    port: Number(process.env.MCP_HTTP_PORT ?? 8790),
-    idleTimeout: 255,
-    fetch: request =>
-        new URL(request.url).pathname === '/mcp' ? handler.fetch(request) : new Response('POST /mcp', { status: 404 }),
-})
-console.error(`bench MCP on http://${server.hostname}:${server.port}/mcp`)

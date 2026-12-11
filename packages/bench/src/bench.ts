@@ -61,8 +61,15 @@ interface SavedCamera {
     path?: number[]
     plug?: string
     capture?: string
+    /** What the camera said of itself the last time Slate opened it. */
+    info?: CameraInfo
 }
-const stateFolder = process.env.BENCH_HOME ?? `${homedir()}/.darkgrade/bench`
+export interface CameraInfo {
+    model: string
+    firmware: string
+    bodySerial: string
+}
+export const stateFolder = process.env.BENCH_HOME ?? `${homedir()}/.darkgrade/bench`
 const stateFile = `${stateFolder}/state.json`
 mkdirSync(`${stateFolder}/snapshots`, { recursive: true })
 const saved: { plugs: Record<string, SavedPlug>; cameras: Record<string, SavedCamera> } = existsSync(stateFile)
@@ -104,13 +111,22 @@ export async function cameras() {
     })
 }
 
+export function rememberCameraInfo(id: string, info: CameraInfo) {
+    if (!saved.cameras[id]) return
+    saved.cameras[id].info = info
+    save()
+}
+
 export async function findCamera(query: string) {
     const all = await cameras()
     const wanted = query.toLowerCase()
     const exact = all.filter(camera => camera.id.toLowerCase() === wanted)
-    const matches = exact.length ? exact : all.filter(camera => camera.name.toLowerCase().includes(wanted))
+    const texts = (camera: (typeof all)[number]) => [camera.name, camera.info?.model, camera.info?.bodySerial]
+    const matches = exact.length
+        ? exact
+        : all.filter(camera => texts(camera).some(text => text?.toLowerCase().includes(wanted)))
     if (matches.length === 1) return matches[0]
-    const known = all.map(camera => `${camera.id} (${camera.name})`).join(', ')
+    const known = all.map(camera => `${camera.id} (${camera.info?.model ?? camera.name})`).join(', ')
     throw new Error(`"${query}" matches ${matches.length} cameras; known: ${known}`)
 }
 

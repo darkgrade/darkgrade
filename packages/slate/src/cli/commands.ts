@@ -321,6 +321,11 @@ export const rootCommand: CommandDefinition = {
                     value: 'folder',
                     summary: 'Save photos and downloads here (default: Pictures/Darkgrade in your home folder)',
                 },
+                {
+                    name: 'bench',
+                    summary: "Serve Darkgrade's own bench instead: every attached camera, and the hardware around them",
+                    hidden: true,
+                },
             ],
             examples: [
                 'claude mcp add darkgrade -- npx -y darkgrade mcp',

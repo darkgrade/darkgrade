@@ -53,6 +53,8 @@ jobs:
             - name: Slate package exports
               run: npm run test:package --prefix packages/slate
             - run: npm run test --prefix packages/cli
+            - name: Bench type check and tests (against the built Slate; no hardware)
+              run: npm run typecheck --prefix packages/bench && npm run test --prefix packages/bench
             - run: docker build -f packages/slate/telemetry/Dockerfile -t telemetry-check .
             - name: Test actual HTTP service
               run: |

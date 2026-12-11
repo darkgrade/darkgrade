@@ -16,7 +16,8 @@
         "format": "turbo format",
         "security:check": "bun run scripts/security-check.ts",
         "security:test": "bun test scripts/tests",
-        "bench": "bun run --cwd packages/bench start",
+        "bench": "bun run --cwd packages/slate build && bun run --cwd packages/bench start",
+        "bench:link": "bun run --cwd packages/slate build && bun link --cwd packages/bench",
         "bench:call": "bun run --cwd packages/bench call"
     },
     "trustedDependencies": [
