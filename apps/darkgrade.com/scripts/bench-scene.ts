@@ -7,11 +7,22 @@
  *   bun run bench -- --url http://localhost:3000 --out /tmp/bench/branch.json [--seconds 6] [--width 1728 --height 1000 --scale 2]
  *   bun run bench -- --compare /tmp/bench/before.json,/tmp/bench/after.json
  *
+ * And whether two builds draw the same picture, pixel for pixel, at each place a chapter is held:
+ *
+ *   bun run bench -- --url http://localhost:3000 --stills /tmp/bench/stills-branch
+ *   bun run bench -- --same /tmp/bench/stills-before,/tmp/bench/stills-after
+ *
+ * For the stills the page's frames are counted, not timed: every frame is told it came a sixtieth of a second
+ * after the last, and only while the bench says so, so two builds are shown the very same run of frames. Take a
+ * set alone (two at once disturb each other's transitions), and always the whole set: a place's picture depends
+ * on the places before it. A build taken twice should come out the same; if one place does not (the menus
+ * chapter's errors are still arriving now and then), take the set again.
+ *
  * The GPU's power is read with macmon (brew install macmon), and is left out without it.
  */
 import { type Browser, type CDPSession, type Page, chromium } from '@playwright/test'
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 
 const { values } = parseArgs({
@@ -24,6 +35,10 @@ const { values } = parseArgs({
         scale: { type: 'string', default: '2' },
         /** Two or more results to set side by side, comma-separated; nothing is measured. */
         compare: { type: 'string' },
+        /** A folder to put a still of each held place in, instead of measuring. */
+        stills: { type: 'string' },
+        /** Two folders of stills to compare pixel by pixel, comma-separated. */
+        same: { type: 'string' },
     },
 })
 
@@ -200,6 +215,124 @@ async function open(browser: Browser): Promise<{ page: Page; session: CDPSession
     return { page, session, readyMilliseconds: performance.now() - started }
 }
 
+/** How many frames the picture is given to settle at each place, and how long whatever the page animates in its own time is given after. */
+const STILL_FRAMES = 480
+const STILL_SETTLE_SECONDS = 2
+/** Where anything that runs on for ever (the first cut's playhead) is stopped for its still. */
+const STILL_ANIMATION_MILLISECONDS = 1000
+
+async function takeStills(folder: string) {
+    mkdirSync(folder, { recursive: true })
+    const browser = await chromium.launch({ headless: false, args: LAUNCH })
+    const context = await browser.newContext({ viewport: WINDOW, deviceScaleFactor: Number(values.scale) })
+    const page = await context.newPage()
+    await page.addInitScript(() => {
+        const counted = window as unknown as { framesToRun: number }
+        counted.framesToRun = 0
+        let milliseconds = 0
+        let lastFrame = -1
+        const requestFrame = window.requestAnimationFrame.bind(window)
+        window.requestAnimationFrame = callback =>
+            requestFrame(now => {
+                // every callback of one real frame is told the same counted time
+                if (now !== lastFrame && counted.framesToRun > 0) {
+                    counted.framesToRun--
+                    milliseconds += 1000 / 60
+                }
+                lastFrame = now
+                callback(milliseconds)
+            })
+        performance.now = () => milliseconds
+    })
+    await page.goto(values.url)
+    await page.waitForSelector('canvas.opacity-100', { timeout: 60_000 })
+    await sleep(1.5)
+    const realFrames = (count: number) =>
+        page.evaluate(
+            frames =>
+                new Promise<void>(resolve => {
+                    let left = frames
+                    requestAnimationFrame(function step() {
+                        if (--left <= 0) resolve()
+                        else requestAnimationFrame(step)
+                    })
+                }),
+            count
+        )
+    for (const { name, top } of await stops(page)) {
+        await page.evaluate(to => scrollTo({ top: to, behavior: 'instant' }), top)
+        await realFrames(3)
+        await page.evaluate(
+            frames => ((window as unknown as { framesToRun: number }).framesToRun = frames),
+            STILL_FRAMES
+        )
+        await page.waitForFunction(() => (window as unknown as { framesToRun: number }).framesToRun === 0, undefined, {
+            timeout: 60_000,
+        })
+        await sleep(STILL_SETTLE_SECONDS)
+        await page.evaluate(at => {
+            for (const animation of document.getAnimations()) {
+                if (animation.playState !== 'running') continue
+                animation.pause()
+                animation.currentTime = at
+            }
+        }, STILL_ANIMATION_MILLISECONDS)
+        await realFrames(4)
+        await page.screenshot({ path: `${folder}/${name}.png` })
+        await page.evaluate(at => {
+            for (const animation of document.getAnimations())
+                if (animation.playState === 'paused' && animation.currentTime === at) animation.play()
+        }, STILL_ANIMATION_MILLISECONDS)
+        console.error(`${name}.png`)
+    }
+    await browser.close()
+}
+
+/** Compares two folders of stills, and exits with 1 unless every pixel of every still is the same. */
+async function sameStills(first: string, second: string) {
+    const browser = await chromium.launch()
+    const page = await browser.newPage()
+    await page.setContent('<canvas></canvas>')
+    let differing = 0
+    for (const file of readdirSync(first)
+        .filter(name => name.endsWith('.png'))
+        .sort()) {
+        const pictures = [first, second].map(folder => readFileSync(`${folder}/${file}`).toString('base64'))
+        const { pixels, most } = await page.evaluate(async ([one, other]) => {
+            const canvas = document.querySelector('canvas')!
+            const context = canvas.getContext('2d', { willReadFrequently: true })!
+            const pixelsOf = async (png: string) => {
+                const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob())
+                canvas.width = picture.width
+                canvas.height = picture.height
+                context.drawImage(picture, 0, 0)
+                return context.getImageData(0, 0, picture.width, picture.height).data
+            }
+            const [here, there] = [await pixelsOf(one), await pixelsOf(other)]
+            let pixels = here.length === there.length ? 0 : Math.max(here.length, there.length) / 4
+            let most = 0
+            for (let at = 0; at < Math.min(here.length, there.length); at += 4) {
+                const apart = Math.max(
+                    Math.abs(here[at] - there[at]),
+                    Math.abs(here[at + 1] - there[at + 1]),
+                    Math.abs(here[at + 2] - there[at + 2])
+                )
+                if (apart === 0) continue
+                pixels++
+                most = Math.max(most, apart)
+            }
+            return { pixels, most }
+        }, pictures)
+        if (pixels > 0) differing++
+        console.log(
+            file.padEnd(28) + (pixels === 0 ? 'identical' : `${pixels} pixels differ, by ${most} of 255 at most`)
+        )
+    }
+    await browser.close()
+    console.log(differing === 0 ? 'every still is identical' : `${differing} stills differ`)
+    process.exitCode = differing === 0 ? 0 : 1
+}
+
 function megabytesOf(process: number): number {
     const report = spawnSync('footprint', [String(process)], { encoding: 'utf8' }).stdout ?? ''
     const found = /Footprint:\s*([\d.]+)\s*(KB|MB|GB)/.exec(report)
@@ -251,9 +384,13 @@ async function run(): Promise<Result> {
     await session.send('HeapProfiler.collectGarbage')
     const { usedSize } = (await session.send('Runtime.getHeapUsage')) as { usedSize: number }
     const { processInfo } = (await browserSession.send('SystemInfo.getProcessInfo')) as {
-        processInfo: { type: string; id: number }[]
+        processInfo: { type: string; id: number; cpuTime: number }[]
     }
-    const pageProcess = processInfo.filter(process => process.type === 'renderer').at(-1)?.id ?? 0
+    // the browser keeps spare renderers about: the page's is the one that has done the work
+    const pageProcess =
+        processInfo
+            .filter(process => process.type === 'renderer')
+            .sort((first, second) => second.cpuTime - first.cpuTime)[0]?.id ?? 0
     const gpuProcess = processInfo.find(process => process.type === 'GPU')?.id ?? 0
     const memory = {
         heapMegabytes: usedSize / 1e6,
@@ -334,6 +471,8 @@ function compare(files: string[]) {
 }
 
 if (values.compare) compare(values.compare.split(','))
+else if (values.same) await sameStills(...(values.same.split(',') as [string, string]))
+else if (values.stills) await takeStills(values.stills)
 else {
     const result = await run()
     writeFileSync(values.out, JSON.stringify(result, null, 2))
