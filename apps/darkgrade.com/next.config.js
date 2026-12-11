@@ -82,6 +82,15 @@ const nextConfig = {
                 destination: `/docs/${docs}`,
                 permanent: true,
             })),
+            // A docs page asked for without /docs. The docs' pages carry their sidebar's addresses that way in their
+            // own data, and search engines try every address they read.
+            {
+                source: '/:folder(studio|ai|cli|slate|functionality|cameras|overview)/:page+',
+                destination: '/docs/:folder/:page+',
+                permanent: true,
+            },
+            // Slate's pages under its first name, likewise.
+            { source: '/link/:page*', destination: '/docs/slate/:page*', permanent: true },
             // Temporary until there is a download to point at.
             { source: '/download', destination: '/docs/studio', permanent: false },
             // The roadmap page is gone; its address is still linked from outside.
