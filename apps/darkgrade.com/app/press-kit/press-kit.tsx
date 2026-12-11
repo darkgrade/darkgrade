@@ -35,6 +35,8 @@ const DOCUMENT_NUMBER = 'DG-PK-001'
 const ZIP_FILENAME = 'darkgrade-press-kit.zip'
 /** The words of the page as a file in the zip, beside the images. */
 const BOILERPLATE_FILENAME = 'boilerplate.md'
+/** How far below the screen the preview still is, in CSS pixels, when the scene behind it starts drawing. */
+const PREVIEW_HEAD_START = 200
 /** Where the backdrop is cropped to behind the banners and the full-bleed square, 0 = its top edge, 1 = its foot. */
 const BACKDROP_POSITION_Y = 0.5
 /** The picture behind the link preview card: the camera as Slate drives it, with its four readings pinned to it. The laptop is left out, and the camera stands to the right of the words. */
@@ -148,12 +150,15 @@ export function PressKit() {
         // left running they would draw the home page's whole scene twice a frame for as long as the page is open, unseen.
         let drawn = 0
         let running = true
+        let cardPicture: SitePicture | undefined
+        let backdrop: SitePicture | undefined
         const stop = () => {
             if (!running) return
             running = false
+            near.disconnect()
             runningCardPictureRef.current = null
-            cardPicture.stop()
-            backdrop.stop()
+            cardPicture?.stop()
+            backdrop?.stop()
         }
         const copied = () => {
             captureMoment()
@@ -162,9 +167,19 @@ export function PressKit() {
             // and they give back the memory their frames were drawn in
             for (const canvas of [liveCardPicture, liveBackdrop]) canvas.width = canvas.height = 1
         }
-        const cardPicture = runSitePicture(liveCardPicture, CARD_PICTURE, copied)
-        const backdrop = runSitePicture(liveBackdrop, BACKDROP_PICTURE, copied)
-        runningCardPictureRef.current = cardPicture
+        // The scene is the page's one heavy piece of work, and on a phone the preview it is drawn for is a screen
+        // down: it starts when the preview is nearly in view, so a reader who never scrolls never pays for it.
+        const near = new IntersectionObserver(
+            entries => {
+                if (!running || cardPicture || !entries.some(entry => entry.isIntersecting)) return
+                near.disconnect()
+                cardPicture = runSitePicture(liveCardPicture, CARD_PICTURE, copied)
+                backdrop = runSitePicture(liveBackdrop, BACKDROP_PICTURE, copied)
+                runningCardPictureRef.current = cardPicture
+            },
+            { rootMargin: `${PREVIEW_HEAD_START}px` }
+        )
+        if (previewCanvasRef.current) near.observe(previewCanvasRef.current)
         return stop
     }, [captureMoment])
 

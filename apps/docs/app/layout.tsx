@@ -18,7 +18,16 @@ import '../style.css'
 // Both faces are darkgrade.com's, loaded by next/font: served from this site, preloaded, and each with a fallback
 // sized to match, so text does not move when the face arrives. Public Sans is the text, Fragment Mono code and readings.
 const sans = Public_Sans({ subsets: ['latin'], variable: '--font-site-sans', display: 'swap' })
-const mono = Fragment_Mono({ subsets: ['latin'], weight: '400', variable: '--font-site-mono', display: 'swap' })
+// Its stand-in while it loads is the reader's own monospace, not next/font's resized Arial: every monospace sets a
+// character about 0.6em wide, as Fragment Mono does, so a table of names keeps its line breaks when the face lands.
+const mono = Fragment_Mono({
+    subsets: ['latin'],
+    weight: '400',
+    variable: '--font-site-mono',
+    display: 'swap',
+    adjustFontFallback: false,
+    fallback: ['ui-monospace', 'Menlo', 'Consolas', 'monospace'],
+})
 
 export const metadata: Metadata = {
     metadataBase: new URL(ORIGIN),
