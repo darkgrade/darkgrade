@@ -163,6 +163,17 @@ describe.skipIf(!available)('the HTML a crawler reads', () => {
         expect(twice).toEqual([])
     }, 120_000)
 
+    test('sends the script in <head> as text, not as a reference to code still to load', async () => {
+        // Hydration waits inside <head> for such a reference, and on a slow connection React loses its place there
+        // and redraws the page (error 418). A value from a 'use client' file is sent as one: keep it in lib/.
+        const page = (await html('overview'))!
+        const head =
+            /\\"head\\",null,\{\\"children\\":\[\\"\$\\",\\"script\\",null,\{\\"dangerouslySetInnerHTML\\":\{\\"__html\\":\\"(.{12})/.exec(
+                page
+            )
+        expect(head?.[1]).toBe('(function(){')
+    })
+
     test('skips no heading level, and names the rows of a table with nothing in its corner', async () => {
         const wrong = await each(allPaths(), (path, page) => {
             const served = markup(page)

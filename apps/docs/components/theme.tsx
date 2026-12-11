@@ -1,13 +1,10 @@
 'use client'
 
+import { THEME_KEY as KEY } from '@/lib/theme-script'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 type Choice = 'system' | 'light' | 'dark'
-const KEY = 'docs-theme'
-
-/** Runs before paint, so a dark reader never sees a white flash. */
-export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem('${KEY}')||'system';var d=c==='dark'||(c==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){}})()`
 
 function apply(choice: Choice) {
     const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
