@@ -137,13 +137,13 @@ function Primary({ primary }: { primary: NonNullable<Props['primary']> }) {
         <a
             id="topbar-cta-button"
             href={primary.href}
-            aria-label={primary.label}
             target="_blank"
             rel="noreferrer"
             className="flex h-8 items-center gap-2 pl-1 text-sm font-medium whitespace-nowrap text-gray-600 hover:text-gray-900 dark:text-white/90 dark:hover:text-white"
         >
             <span className="text-gray-700 dark:text-white/90">{primary.icon}</span>
-            <span className="@max-[880px]:hidden">{primary.label}</span>
+            {/* Where there is no room for the words they are still the link's name, read aloud. */}
+            <span className="@max-[880px]:sr-only">{primary.label}</span>{' '}
             {primary.stars !== undefined && (
                 <span className="flex items-center gap-1 text-gray-500 dark:text-white/60">
                     <Star className="size-4" strokeWidth={1.5} />

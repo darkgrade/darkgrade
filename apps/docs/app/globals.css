@@ -105,7 +105,7 @@
     --g200: #eae6dc;
     --g300: #c3bfb6;
     --g400: #a09d97;
-    --g500: #817f7b;
+    --g500: #868481;
     --g600: #5f5d5a;
     --g700: #3b3a38;
     --g800: #232322;
@@ -363,7 +363,7 @@ body {
             margin-top: calc(var(--typeset-flow) * 1.15);
         }
     }
-    .typeset :where(h3) {
+    .typeset :where(h3:not(.step-title)) {
         font-size: 1.1875em;
         letter-spacing: -0.02em;
     }

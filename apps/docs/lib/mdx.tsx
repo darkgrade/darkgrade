@@ -76,10 +76,56 @@ function rehypeHeadingIds() {
     }
 }
 
+/** The components steps are written with, and the attribute that names their titles' heading. */
+interface JsxNode {
+    type: string
+    name?: string
+    depth?: number
+    attributes?: { type: string; name?: string; value?: unknown }[]
+    children?: JsxNode[]
+}
+
+/** A step's title is a heading one level under the heading its steps follow, so no level is skipped. */
+function remarkStepHeadings() {
+    return (tree: MdastRoot) => {
+        let depth = 1
+        const walk = (node: JsxNode) => {
+            if (node.type === 'heading' && node.depth) depth = node.depth
+            const steps = node.name === 'Steps' && node.attributes
+            if (steps && !steps.some(attribute => attribute.name === 'titleSize'))
+                steps.push({ type: 'mdxJsxAttribute', name: 'titleSize', value: `h${Math.min(depth + 1, 6)}` })
+            node.children?.forEach(walk)
+        }
+        walk(tree as JsxNode)
+    }
+}
+
+/** A table with no word in its corner is read across: the first cell of each row heads that row. */
+function rehypeRowHeaders() {
+    return (tree: HastRoot) => {
+        visit(tree, 'element', (table: Element) => {
+            if (table.tagName !== 'table') return
+            const rows = (section: string) =>
+                table.children
+                    .filter((child): child is Element => child.type === 'element' && child.tagName === section)
+                    .flatMap(child => child.children)
+                    .filter((row): row is Element => row.type === 'element' && row.tagName === 'tr')
+            const first = (row: Element) => row.children.find((cell): cell is Element => cell.type === 'element')
+            const corner = rows('thead').map(first)[0]
+            if (!corner || toString(corner).trim()) return
+            for (const cell of rows('tbody').map(first)) if (cell?.tagName === 'td') cell.properties.role = 'rowheader'
+        })
+    }
+}
+
 const shiki: Pluggable = [
     rehypeShiki,
     {
         themes: { light: 'github-light', dark: 'dark-plus' },
+        // GitHub's light theme sets four colours under 4.5:1 on the code block's ground: the same hues, darker.
+        colorReplacements: {
+            'github-light': { '#d73a49': '#cf222e', '#e36209': '#a8480a', '#22863a': '#1a7f37', '#6a737d': '#59636e' },
+        },
         defaultColor: false,
         lazy: true,
         fallbackLanguage: 'text',
@@ -98,8 +144,8 @@ const shiki: Pluggable = [
 export async function renderMdx(source: string) {
     const { default: Content } = await evaluate(source, {
         ...runtime,
-        remarkPlugins: [remarkGfm, remarkBlocks, remarkMermaid],
-        rehypePlugins: [rehypeHeadingIds, shiki],
+        remarkPlugins: [remarkGfm, remarkBlocks, remarkMermaid, remarkStepHeadings],
+        rehypePlugins: [rehypeHeadingIds, rehypeRowHeaders, shiki],
         development: false,
     })
     return <Content components={mdxComponents} />
