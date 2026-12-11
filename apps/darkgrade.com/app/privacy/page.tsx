@@ -4,7 +4,8 @@ import { Privacy } from '@/app/components/privacy/privacy'
 
 const PAGE = {
     title: 'Privacy · Darkgrade',
-    description: 'Data we collect, why we collect it, which services we use, and the controls you have.',
+    description:
+        'The data Darkgrade’s site, Studio, the CLI and Slate collect, why we collect it, which services we use, and the controls you have.',
     path: '/privacy',
 }
 

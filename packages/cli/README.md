@@ -31,4 +31,4 @@ Needs Node.js 22.18 or later, on macOS or Linux. Put a Sony's USB mode at **PC R
 The CLI is one of Darkgrade's products, with [Studio](https://darkgrade.com/docs/studio) (a Mac app),
 [MCP](https://darkgrade.com/docs/ai) (camera tools for AI apps) and [Slate](https://darkgrade.com/docs/slate)
 (the TypeScript library under all of them). It is in alpha. Questions and camera reports:
-[Discord](https://discord.gg/fbDbdJv9dX) or [GitHub issues](https://github.com/darkgrade/darkgrade/issues).
+[Discord](https://discord.com/invite/fbDbdJv9dX) or [GitHub issues](https://github.com/darkgrade/darkgrade/issues).

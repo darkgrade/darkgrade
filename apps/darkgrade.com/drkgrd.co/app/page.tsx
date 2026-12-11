@@ -31,7 +31,7 @@ const LINKS = [
     { label: 'The site', detail: 'darkgrade.com', href: 'https://darkgrade.com' },
     { label: 'Watch it in action', detail: 'YouTube', href: 'https://www.youtube.com/watch?v=tsNWxj-pmU4' },
     { label: 'Read the code', detail: 'GitHub', href: 'https://github.com/darkgrade/darkgrade' },
-    { label: 'Talk to us', detail: 'Discord', href: 'https://discord.gg/fbDbdJv9dX' },
+    { label: 'Talk to us', detail: 'Discord', href: 'https://discord.com/invite/fbDbdJv9dX' },
     { label: 'Read the docs', detail: 'darkgrade.com/docs', href: 'https://darkgrade.com/docs/overview' },
 ]
 

@@ -53,7 +53,7 @@ http://127.0.0.1:7461/mcp
   <Accordion title="Claude Desktop">
     - Quit Claude completely (<kbd>⌘</kbd> <kbd>Q</kbd>) and reopen it after editing `claude_desktop_config.json`. Closing the window is not enough.
     - Check the file is valid JSON: one missing comma hides every server.
-    - `mcp-remote` needs [Node.js](https://nodejs.org). If Claude reports that it can't find `npx`, give the full path, which `which npx` prints in a terminal:
+    - `mcp-remote` needs [Node.js](https://nodejs.org/en). If Claude reports that it can't find `npx`, give the full path, which `which npx` prints in a terminal:
 
       ```json
       {
@@ -91,7 +91,7 @@ http://127.0.0.1:7461/mcp
 
 | Symptom | Cause and fix |
 | --- | --- |
-| The server fails to start, or shows no tools | `npx` needs [Node.js](https://nodejs.org) 22.18 or newer on your `PATH`. Run `npx darkgrade doctor` in a terminal to check Node and the USB driver. In Claude Desktop, give `npx` by its full path, as under [Claude Desktop](#the-tools-dont-appear). |
+| The server fails to start, or shows no tools | `npx` needs [Node.js](https://nodejs.org/en) 22.18 or newer on your `PATH`. Run `npx darkgrade doctor` in a terminal to check Node and the USB driver. In Claude Desktop, give `npx` by its full path, as under [Claude Desktop](#the-tools-dont-appear). |
 | `Unknown command "mcp"`: `darkgrade` has no `mcp` command | `npx` ran an older build of the CLI that it had already downloaded. Run `npx -y darkgrade@latest mcp` once in a terminal, or write `darkgrade@latest` in place of `darkgrade` in your app's entry. With a global install, run `npm install -g darkgrade@latest`. |
 | `No camera is attached over USB. Connect one, switch it on and set it for computer control.` | The server found no camera when a tool first needed one. Plug it in, switch it on and set its USB mode ([Set up the camera](/slate/getting_started/camera-compatibility#set-up-the-camera)), then ask again: the server looks again on the next call. |
 | `No camera … is attached over USB.` | The camera named by `--camera VID:PID` is not attached. `npx darkgrade cameras` lists the ids that are. |

@@ -66,7 +66,7 @@ Values are Slate's spellings, the same on every brand: `'1/250'`, `'f/2.8'`, `'I
 
 ## Darkgrade Studio (for creatives)
 
-Studio is a Mac app for Apple silicon. It is in alpha and its download is not public yet: someone who does not have it asks for a build on Discord (https://discord.gg/fbDbdJv9dX). Its page: https://darkgrade.com/docs/studio.
+Studio is a Mac app for Apple silicon. It is in alpha and its download is not public yet: someone who does not have it asks for a build on Discord (https://discord.com/invite/fbDbdJv9dX). Its page: https://darkgrade.com/docs/studio.
 
 - Plug in a Sony, Canon or Nikon camera over USB and switch it on. Studio connects by itself and shows the live picture. On a Sony, set USB Connection Mode to PC Remote on the camera first.
 - **Return** takes a photo. **F** focuses. Click the picture to focus there. Settings are in the sidebar.

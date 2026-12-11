@@ -13,10 +13,10 @@ Describe the shot, and Claude runs the camera. Darkgrade MCP is a Model Context 
 | Way | Choose it when | You need |
 | --- | --- | --- |
 | [**Studio**](#with-studio) | You are on a Mac and want no code, with the live picture and every change on screen | [Darkgrade Studio](/studio) |
-| [**One command**](#without-studio-one-command): `npx darkgrade mcp` | You have no Studio, or you are not on a Mac | [Node.js](https://nodejs.org) 22.18 or newer |
+| [**One command**](#without-studio-one-command): `npx darkgrade mcp` | You have no Studio, or you are not on a Mac | [Node.js](https://nodejs.org/en) 22.18 or newer |
 | [**Your own server**](/ai/server#write-the-server) | You want several cameras, HTTP or your own rules | [Slate](/slate/getting_started/quickstart), the TypeScript library |
 
-**You need** a Sony, Canon or Nikon camera on a USB cable (Darkgrade works with [Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility)) and an AI app on the same computer. For the first way you also need a Mac with [Darkgrade Studio](/studio) (in alpha: ask for a build on [Discord](https://discord.gg/fbDbdJv9dX)).
+**You need** a Sony, Canon or Nikon camera on a USB cable (Darkgrade works with [Sony, Canon and Nikon cameras](/slate/getting_started/camera-compatibility)) and an AI app on the same computer. For the first way you also need a Mac with [Darkgrade Studio](/studio) (in alpha: ask for a build on [Discord](https://discord.com/invite/fbDbdJv9dX)).
 
 <AgentSetup product="mcp" />
 
@@ -24,7 +24,7 @@ Describe the shot, and Claude runs the camera. Darkgrade MCP is a Model Context 
 
 <Steps>
   <Step title="Open Studio with your camera">
-    Open Studio (in alpha: ask for a build on [Discord](https://discord.gg/fbDbdJv9dX)), plug in your camera and switch it on (steps 1 and 2 of the [Studio quickstart](/studio)). Studio connects to it by itself and shows its live picture.
+    Open Studio (in alpha: ask for a build on [Discord](https://discord.com/invite/fbDbdJv9dX)), plug in your camera and switch it on (steps 1 and 2 of the [Studio quickstart](/studio)). Studio connects to it by itself and shows its live picture.
   </Step>
   <Step title="Turn on the camera tools">
     In Studio, open **Darkgrade Studio → Settings…** (<kbd>⌘</kbd> <kbd>,</kbd>) and turn on **Let AI apps control the camera** under **Integrations**. Studio shows **Running** and the **Server address**:
@@ -58,7 +58,7 @@ Describe the shot, and Claude runs the camera. Darkgrade MCP is a Model Context 
 
 ## Without Studio: one command
 
-No Studio, or not on a Mac? The [Darkgrade CLI](/cli) serves the same camera tools itself. `npx darkgrade mcp` runs an MCP server that holds the attached camera, with no Studio and no code. It needs [Node.js](https://nodejs.org) 22.18 or newer and runs on macOS and Linux.
+No Studio, or not on a Mac? The [Darkgrade CLI](/cli) serves the same camera tools itself. `npx darkgrade mcp` runs an MCP server that holds the attached camera, with no Studio and no code. It needs [Node.js](https://nodejs.org/en) 22.18 or newer and runs on macOS and Linux.
 
 <Steps>
   <Step title="Plug in your camera">

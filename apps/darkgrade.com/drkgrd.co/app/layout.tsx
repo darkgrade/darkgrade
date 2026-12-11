@@ -10,7 +10,7 @@ const siteMono = Fragment_Mono({ subsets: ['latin'], weight: '400', variable: '-
 // The same title and description as darkgrade.com's home page (app/components/page-metadata.ts there).
 const TITLE = 'Darkgrade — Camera control for Sony, Canon and Nikon'
 const DESCRIPTION =
-    'Darkgrade runs a Sony, Canon or Nikon camera from your computer: Studio for Mac, MCP tools for Claude and Cursor, the darkgrade CLI and Slate, a TypeScript library.'
+    'Darkgrade runs a Sony, Canon or Nikon camera from your computer: Studio for Mac, MCP tools for Claude and Cursor, the darkgrade CLI and the Slate library.'
 
 export const metadata: Metadata = {
     metadataBase: new URL('https://drkgrd.co'),

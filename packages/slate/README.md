@@ -35,5 +35,5 @@ Needs Node.js 22.18 or later, on macOS or Linux. Put a Sony's USB mode at **PC R
 Slate is the library under Darkgrade's other products: [Studio](https://darkgrade.com/docs/studio) (a Mac
 app), [MCP](https://darkgrade.com/docs/ai) (camera tools for AI apps) and the
 [CLI](https://darkgrade.com/docs/cli) (`npx darkgrade`). It is in alpha: names and behaviour can change
-between releases. Questions and camera reports: [Discord](https://discord.gg/fbDbdJv9dX) or
+between releases. Questions and camera reports: [Discord](https://discord.com/invite/fbDbdJv9dX) or
 [GitHub issues](https://github.com/darkgrade/darkgrade/issues).

@@ -132,6 +132,27 @@ describe('every page, as the code writes its head', () => {
         }
     })
 
+    test('a description is as long as a search result shows whole: 100 to 160 characters', () => {
+        const wrong = pages.filter(page => page.description!.length < 100 || page.description!.length > 160)
+        expect(wrong.map(page => `${page.path}: ${page.description!.length}`)).toEqual([])
+    })
+
+    test('the FAQ states each of its questions with its answer', () => {
+        const page = loadPage('overview/faq')!
+        const webPage = typed(graphOf(page), 'FAQPage')!
+        expect(webPage['@id']).toBe(`${url(page)}#webpage`)
+        const stated = webPage.mainEntity as { '@type': string; name: string; acceptedAnswer: { text: string } }[]
+        const asked = [...page.body.matchAll(/^## (.+\?)$/gm)].map(match => match[1])
+        expect(asked.length).toBeGreaterThan(20)
+        expect(stated.map(question => question.name)).toEqual(asked)
+        for (const question of stated) {
+            expect(question['@type']).toBe('Question')
+            expect(question.acceptedAnswer.text.length, question.name).toBeGreaterThan(40)
+            expect(question.acceptedAnswer.text, question.name).not.toMatch(/[\[\]<>]|\]\(/)
+        }
+        expect(typed(graphOf(loadPage('overview/help')!), 'FAQPage')).toBeUndefined()
+    })
+
     test('one address a page, the same in the canonical, the share card and the sitemap', async () => {
         const params = generateStaticParams()
         expect(params.length).toBe(pages.length)

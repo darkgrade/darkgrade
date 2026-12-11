@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 /** The home page's title and description; the layout uses the same pair for any page without its own. */
 export const SITE_TITLE = 'Darkgrade — Camera control for Sony, Canon and Nikon'
 export const SITE_DESCRIPTION =
-    'Darkgrade runs a Sony, Canon or Nikon camera from your computer: Studio for Mac, MCP tools for Claude and Cursor, the darkgrade CLI and Slate, a TypeScript library.'
+    'Darkgrade runs a Sony, Canon or Nikon camera from your computer: Studio for Mac, MCP tools for Claude and Cursor, the darkgrade CLI and the Slate library.'
 
 /** The account link previews credit on X. */
 const X_SITE = '@darkgradehq'

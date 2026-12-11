@@ -446,7 +446,7 @@ const PRODUCTS: { name: string; folder: string; line: string }[] = [
     {
         name: 'Studio',
         folder: 'studio',
-        line: 'for creatives: the Mac app, with the live picture, every setting, the shutter and voice control. In alpha: the download is not public yet, ask for a build on Discord (https://discord.gg/fbDbdJv9dX).',
+        line: 'for creatives: the Mac app, with the live picture, every setting, the shutter and voice control. In alpha: the download is not public yet, ask for a build on Discord (https://discord.com/invite/fbDbdJv9dX).',
     },
     {
         name: 'MCP',

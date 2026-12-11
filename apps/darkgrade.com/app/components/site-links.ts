@@ -1,6 +1,6 @@
 export const LINKS = {
     github: 'https://github.com/darkgrade/darkgrade',
-    discord: 'https://discord.gg/fbDbdJv9dX',
+    discord: 'https://discord.com/invite/fbDbdJv9dX',
     youtube: 'https://www.youtube.com/watch?v=tsNWxj-pmU4',
     docs: 'https://darkgrade.com/docs/overview',
     commits: 'https://github.com/darkgrade/darkgrade/commits/main',
