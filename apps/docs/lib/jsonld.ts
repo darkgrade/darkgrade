@@ -1,5 +1,5 @@
 import { hrefOf, navFor, ORIGIN, SITE } from './config'
-import { loadPage, type Page } from './content'
+import { loadPage, sections, type Page } from './content'
 import { firstPublished, lastModified } from './dates'
 
 // What a page is, for search engines: Organization, WebSite, WebPage, BreadcrumbList and TechArticle, with the @ids
@@ -106,6 +106,20 @@ export const PRODUCTS = [
     },
 ]
 type Product = (typeof PRODUCTS)[number]
+
+/** The page of questions and answers, which search engines read as an FAQPage. */
+const FAQ_PATH = 'overview/faq'
+
+/** A page's questions, each with the text under it as its answer: every heading that ends in a question mark. */
+function questions(page: Page) {
+    return sections(page)
+        .filter(section => section.heading?.endsWith('?') && section.text)
+        .map(section => ({
+            '@type': 'Question',
+            name: section.heading,
+            acceptedAnswer: { '@type': 'Answer', text: section.text },
+        }))
+}
 
 const landingOf = (product: Product) => product.landing.find(path => loadPage(path)) ?? product.landing[0]
 
@@ -218,6 +232,7 @@ export function pageGraph(page: Page) {
         ...(published && { datePublished: published }),
         ...(modified && { dateModified: modified }),
     }
+    const faq = page.path === FAQ_PATH ? questions(page) : []
     return {
         '@context': 'https://schema.org',
         '@graph': [
@@ -232,7 +247,7 @@ export function pageGraph(page: Page) {
                 isPartOf: { '@id': `${SITE}/#website` },
             },
             {
-                '@type': 'WebPage',
+                '@type': faq.length > 0 ? ['WebPage', 'FAQPage'] : 'WebPage',
                 '@id': `${url}#webpage`,
                 url,
                 name: headline,
@@ -241,6 +256,7 @@ export function pageGraph(page: Page) {
                 ...dates,
                 isPartOf: { '@id': WEBSITE },
                 ...(introduces && { about: { '@id': product.node['@id'] } }),
+                ...(faq.length > 0 && { mainEntity: faq }),
                 ...(crumbs.length > 1 && { breadcrumb: { '@id': `${url}#breadcrumb` } }),
             },
             ...(crumbs.length > 1

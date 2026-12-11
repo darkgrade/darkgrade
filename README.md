@@ -16,7 +16,7 @@ every supported body.
 
 ## Studio
 
-Needs a Mac with Apple silicon. Studio is in alpha: ask for a build on [Discord](https://discord.gg/fbDbdJv9dX).
+Needs a Mac with Apple silicon. Studio is in alpha: ask for a build on [Discord](https://discord.com/invite/fbDbdJv9dX).
 
 ## MCP
 
@@ -64,4 +64,4 @@ try {
 
 MCP, the CLI and Slate need Node.js 22.18 or later, on macOS or Linux. Darkgrade is in alpha: names and
 behaviour can change between releases. Questions and camera reports:
-[Discord](https://discord.gg/fbDbdJv9dX) or [GitHub issues](https://github.com/darkgrade/darkgrade/issues).
+[Discord](https://discord.com/invite/fbDbdJv9dX) or [GitHub issues](https://github.com/darkgrade/darkgrade/issues).

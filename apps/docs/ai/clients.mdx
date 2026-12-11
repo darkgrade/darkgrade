@@ -15,7 +15,7 @@ Pick what serves the tools. Each app's section below has both entries.
 | | With Studio | Without Studio: one command |
 | --- | --- | --- |
 | **What it is** | The Mac app serves the tools while it is open | The [Darkgrade CLI](/cli/mcp) serves them; your AI app starts it |
-| **You need** | A Mac with [Darkgrade Studio](/studio) | [Node.js](https://nodejs.org) 22.18 or newer, on macOS or Linux |
+| **You need** | A Mac with [Darkgrade Studio](/studio) | [Node.js](https://nodejs.org/en) 22.18 or newer, on macOS or Linux |
 | **Your app is given** | The address `http://127.0.0.1:7461/mcp` | The command `npx` with the arguments `-y darkgrade mcp` |
 | **Server name in the examples** | `darkgrade-studio` | `darkgrade` |
 
@@ -73,7 +73,7 @@ Check it with `claude mcp list`, or type `/mcp` inside Claude Code. To take it o
 
 ### Claude Desktop
 
-Claude Desktop's config file starts each server as a command. [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) is a small relay: Claude starts it, and it passes every call on to Studio. It needs [Node.js](https://nodejs.org) installed.
+Claude Desktop's config file starts each server as a command. [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) is a small relay: Claude starts it, and it passes every call on to Studio. It needs [Node.js](https://nodejs.org/en) installed.
 
 <Steps>
   <Step title="Open the config file">
@@ -127,7 +127,7 @@ Claude Desktop's config file starts each server as a command. [`mcp-remote`](htt
 
 ### Cursor
 
-<Button href="https://cursor.com/en/install-mcp?name=darkgrade-studio&config=eyJ1cmwiOiJodHRwOi8vMTI3LjAuMC4xOjc0NjEvbWNwIn0%3D" icon="plus">Add to Cursor</Button>
+<Button href="https://cursor.com/install-mcp?name=darkgrade-studio&config=eyJ1cmwiOiJodHRwOi8vMTI3LjAuMC4xOjc0NjEvbWNwIn0%3D" icon="plus">Add to Cursor</Button>
 
 The button opens Cursor, which asks you to confirm the server. To add it by hand, put this in `~/.cursor/mcp.json` (every project) or `.cursor/mcp.json` in one project:
 
@@ -141,7 +141,7 @@ The button opens Cursor, which asks you to confirm the server. To add it by hand
 
 Without Studio, use this button, or this entry in the same file:
 
-<Button href="https://cursor.com/en/install-mcp?name=darkgrade&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhcmtncmFkZSIsIm1jcCJdfQ%3D%3D" icon="plus" secondary>Add to Cursor, without Studio</Button>
+<Button href="https://cursor.com/install-mcp?name=darkgrade&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhcmtncmFkZSIsIm1jcCJdfQ%3D%3D" icon="plus" secondary>Add to Cursor, without Studio</Button>
 
 ```json
 {
