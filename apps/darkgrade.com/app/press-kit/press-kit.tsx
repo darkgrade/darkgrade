@@ -269,7 +269,7 @@ export function PressKit() {
                             className="shrink-0 cursor-pointer rounded-[10px] border border-hair px-4 py-[10px] text-left transition-[border-color,background,color] duration-[250ms] hover:border-gold aria-pressed:border-[rgba(244,198,110,.5)] aria-pressed:bg-gold-dim aria-pressed:text-gold"
                         >
                             <div className="text-[13px]">{format.tabLabel}</div>
-                            <div className="mt-[2px] font-mono text-[10.5px] tracking-[.06em] text-ink-52">
+                            <div className="mt-[2px] font-mono text-[10.5px] tracking-[.06em] text-ink-62">
                                 {formatDimensions(format)}
                             </div>
                         </button>

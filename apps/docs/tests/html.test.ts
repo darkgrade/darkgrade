@@ -163,6 +163,21 @@ describe.skipIf(!available)('the HTML a crawler reads', () => {
         expect(twice).toEqual([])
     }, 120_000)
 
+    test('skips no heading level, and names the rows of a table with nothing in its corner', async () => {
+        const wrong = await each(allPaths(), (path, page) => {
+            const served = markup(page)
+            const levels = [...served.matchAll(/<h([1-6])\b/g)].map(match => Number(match[1]))
+            const skipped = levels.filter((level, index) => index > 0 && level > levels[index - 1] + 1).length
+            // A table whose head opens with an empty cell is read across: each row's first cell heads it.
+            const unnamed = [...served.matchAll(/<table\b[\s\S]*?<\/table>/g)]
+                .filter(([table]) => /<thead><tr><td\b[^>]*><\/td>/.test(table))
+                .flatMap(([table]) => table.split('<tbody>')[1]?.match(/<tr\b[^>]*><td\b[^>]*>/g) ?? [])
+                .filter(cell => !cell.includes('role="rowheader"')).length
+            return skipped || unnamed ? `${path}: ${skipped} skipped levels, ${unnamed} unnamed rows` : undefined
+        })
+        expect(wrong).toEqual([])
+    }, 120_000)
+
     test('breaks no name with a tag, and heads no column with an empty header cell', async () => {
         const wrong = await each(allPaths(), (path, page) => {
             const served = markup(page)
