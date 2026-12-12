@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planRelativeAdjustment as plan } from '@camera/settings/relative-adjustment'
+import { applyRelativeAdjustment as apply, planRelativeAdjustment as plan, undoRelativeAdjustment as undo } from '@camera/settings/relative-adjustment'
 
 const knob = (value: string, ...allowedValues: string[]) => ({ value, allowedValues, writable: true, enabled: true })
 describe('planRelativeAdjustment', () => {
@@ -26,5 +26,74 @@ describe('planRelativeAdjustment', () => {
         for (const iso of [undefined, {...knob('ISO 400','ISO 800'),enabled:false}, knob('Auto','ISO 800'),knob('ISO 400','ISO 200')])
             expect(() => plan({iso},{stops:1})).toThrow(/No writable setting/)
         for (const stops of [0,NaN,Infinity]) expect(() => plan({},{stops})).toThrow(/finite, nonzero/)
+    })
+})
+
+const manual = 'Color Temperature', optIn = { allowModeChange: true }
+function body() {
+    const wb = knob('Auto', 'Auto', manual), temperature = { ...knob('5200'), range: { minimum: 3000, maximum: 6500, step: 100 } }
+    const writes: string[] = []
+    return { wb, temperature, writes,
+        async controls() { return { whiteBalance: wb, colorTemperature: wb.value === manual ? temperature : undefined } },
+        async set(id: string, value: string) {
+            writes.push(value)
+            if (id === 'whiteBalance') wb.value = value
+            else temperature.value = value
+            return { value }
+        },
+    }
+}
+
+describe('relative temperature workflow', () => {
+    it('enters offered manual mode, plans with newly available bounds, and undoes both writes in reverse', async () => {
+        const camera = body()
+        const changes = await apply(camera, { kelvin: 175 }, optIn)
+        expect(await undo(camera, changes)).toEqual([{ setting: 'colorTemperature', to: '5200' }, { setting: 'whiteBalance', to: 'Auto' }])
+        expect(camera.writes).toEqual([manual, '5400', '5200', 'Auto'])
+    })
+    it('requires opt-in, a valid delta and a writable round trip from the observed mode', async () => {
+        const camera = body()
+        await expect(apply(camera, { kelvin: 200 })).rejects.toThrow(/manual Kelvin/)
+        await expect(apply(camera, { kelvin: 0 }, optIn)).rejects.toThrow(/nonzero/)
+        for (const patch of [{ writable: false }, { writable: true, allowedValues: ['Auto'] }, { allowedValues: [manual] }]) {
+            Object.assign(camera.wb, patch)
+            await expect(apply(camera, { kelvin: 200 }, optIn)).rejects.toThrow(/manual Kelvin/)
+        }
+        expect(camera.writes).toEqual([])
+    })
+    it('restores the mode when the new capabilities cannot move or the temperature write fails', async () => {
+        const camera = body()
+        camera.temperature.writable = false
+        await expect(apply(camera, { kelvin: 200 }, optIn)).rejects.toThrow(/No writable/)
+        expect(camera.writes).toEqual([manual, 'Auto'])
+        camera.temperature.writable = true
+        const set = camera.set
+        camera.set = async (id, value) => {
+            if (id === 'colorTemperature') throw Error('write refused')
+            return set(id, value)
+        }
+        await expect(apply(camera, { kelvin: 200 }, optIn)).rejects.toThrow(/write refused/)
+        expect(camera.writes).toEqual([manual, 'Auto', manual, 'Auto'])
+    })
+    it('does not roll back over an externally changed mode', async () => {
+        const camera = body(), set = camera.set
+        camera.set = async (id, value) => {
+            if (id === 'colorTemperature') { camera.wb.value = 'Daylight'; throw Error('write refused') }
+            return set(id, value)
+        }
+        await expect(apply(camera, { kelvin: 200 }, optIn)).rejects.toThrow(/write refused.*could not restore/)
+        expect(camera.writes).toEqual([manual])
+    })
+    it.each(['temperature', 'wb'] as const)('refuses the entire undo on an external %s change', async key => {
+        const camera = body(), changes = await apply(camera, { kelvin: 200 }, optIn)
+        camera[key].value = key === 'wb' ? 'Daylight' : '5600'
+        await expect(undo(camera, changes)).rejects.toThrow(/leaving it untouched/)
+        expect(camera.writes).toEqual([manual, '5400'])
+    })
+    it('checks again before restoring the original mode', async () => {
+        const camera = body(), changes = await apply(camera, { kelvin: 200 }, optIn), set = camera.set
+        camera.set = async (id, value) => { const observed = await set(id, value); camera.temperature.value = '6000'; return observed }
+        await expect(undo(camera, changes)).rejects.toThrow(/leaving it untouched/)
+        expect(camera.writes).toEqual([manual, '5400', '5200'])
     })
 })

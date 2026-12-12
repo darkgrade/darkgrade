@@ -78,6 +78,13 @@ export const kebabCase = (name: string) => words(name).join('-')
 
 const immediateOperations = new Set(['stopZoom', 'stopRecording'])
 
+const previewExclusive = new Set(['takePhoto', 'startRecording', 'setPhotoVideoMode', 'listMedia', 'getMediaPreview', 'downloadMedia'])
+
+/** Whether the host must stop its native preview pump around this operation. */
+export function suspendsNativePreview(name: string, args: OperationInput): boolean {
+    return previewExclusive.has(name) || (name === 'setControl' && args.id === 'photoVideoMode')
+}
+
 let surfaces: SurfaceOperation[] | undefined
 
 /** Every public operation with its MCP and CLI names, in Camera's declaration order. */

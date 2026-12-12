@@ -12,7 +12,7 @@ import * as standard from '@ptp/definitions/property-definitions'
 import { cameraToolDefinitions } from '@runtime/mcp'
 import { Camera } from '@camera/index'
 import { protocolSession } from '@camera/protocol-session'
-import { runOperation, surfaceOperation, surfaceOperations } from '@runtime/operations'
+import { runOperation, surfaceOperation, surfaceOperations, suspendsNativePreview } from '@runtime/operations'
 import { fakeTransport } from '@tests/fixtures/camera-fixtures'
 import { cameraOperationsPath, cameraOperationsSource } from '@scripts/generate-camera-operations'
 import { canonControlProperties } from '@vendors/canon/control-properties'
@@ -26,6 +26,13 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 describe('generated camera operations', () => {
+    it('suspends native preview for exclusive operations and either way of changing capture mode', () => {
+        for (const name of ['takePhoto', 'startRecording', 'setPhotoVideoMode', 'listMedia', 'getMediaPreview', 'downloadMedia'])
+            expect(suspendsNativePreview(name, {})).toBe(true)
+        expect(suspendsNativePreview('setControl', { id: 'photoVideoMode' })).toBe(true)
+        expect(suspendsNativePreview('setControl', { id: 'whiteBalance' })).toBe(false)
+        expect(suspendsNativePreview('getCapabilities', {})).toBe(false)
+    })
     it("reads inputs from Camera's signatures and summaries from its doc comments", () => {
         expect(surfaceOperation('setFocusPoint')?.parameters).toEqual([
             expect.objectContaining({ name: 'x', type: 'number', required: true, argument: 0 }),

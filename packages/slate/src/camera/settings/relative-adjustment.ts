@@ -1,9 +1,12 @@
 import type { CameraControlId, CameraControlState } from '@camera/controls'
+import { CameraConfirmationError } from '@camera/confirmation'
 import { CameraUnsupportedError } from '@camera/errors'
 import { parseExposureTime } from '@camera/exposure-time'
 import { formatExposureCompensation } from '@camera/settings/values'
 
 type Observed = Pick<CameraControlState, 'value' | 'allowedValues' | 'range' | 'enabled' | 'writable'>
+type Controls = Partial<Record<CameraControlId, Observed>>
+const manualKelvin = 'Color Temperature'
 type Adjustment = { stops: number } | { kelvin: number }
 const exposureOrder = ['exposureCompensation', 'iso', 'aperture', 'shutterSpeed'] as const
 type Axis = (typeof exposureOrder)[number] | 'colorTemperature'
@@ -23,15 +26,19 @@ function position(id: Axis, value: string, current: string): number {
     return NaN
 }
 
+function validateDelta(delta: number) {
+    if (!Number.isFinite(delta) || delta === 0) throw new RangeError('Request a finite, nonzero relative change.')
+}
+
 /** Plan one relative move from fresh capabilities. No I/O; write the returned choice through setControl
  * and retain its confirmed readback for undo. Absolute setters still accept only exact values.
  */
-export function planRelativeAdjustment(controls: Partial<Record<CameraControlId, Observed>>, request: Adjustment): {
+export function planRelativeAdjustment(controls: Controls, request: Adjustment): {
     id: Axis; from: string; value: string
 } {
     const kelvin = 'kelvin' in request, delta = kelvin ? request.kelvin : request.stops
-    if (!Number.isFinite(delta) || delta === 0) throw new RangeError('Request a finite, nonzero relative change.')
-    if (kelvin && controls.whiteBalance?.value !== 'Color Temperature')
+    validateDelta(delta)
+    if (kelvin && controls.whiteBalance?.value !== manualKelvin)
         throw new CameraUnsupportedError('colorTemperature', 'Choose a manual Kelvin white balance before adjusting temperature.')
     const axes: readonly Axis[] = kelvin ? ['colorTemperature'] : exposureOrder
     for (const id of axes) {
@@ -56,4 +63,71 @@ export function planRelativeAdjustment(controls: Partial<Record<CameraControlId,
     }
     throw new CameraUnsupportedError(kelvin ? 'colorTemperature' : 'exposureCompensation',
         'No writable setting can move in that direction in the current camera mode.')
+}
+
+interface AdjustmentCamera {
+    /** Always read current capabilities from the same camera. */
+    controls(): Promise<Controls>
+    /** Return the confirmed setControl observation, not the request. */
+    set(id: CameraControlId, value: string): Promise<Pick<CameraControlState, 'value'>>
+}
+
+type Change = { id: CameraControlId; from: string; to: string }
+
+async function write(camera: AdjustmentCamera, id: CameraControlId, value: string) {
+    const observed = (await camera.set(id, value)).value
+    if (observed !== value) throw new CameraConfirmationError(id, value, observed ?? null)
+}
+
+/** Apply a relative move. Only explicit workflows may enter manual Kelvin; setters never do. */
+export async function applyRelativeAdjustment(camera: AdjustmentCamera, request: Adjustment, options: { allowModeChange?: boolean } = {}): Promise<Change[]> {
+    let controls = await camera.controls()
+    const balance = controls.whiteBalance, initialMode = balance?.value
+    const changes: Change[] = []
+    let switched = false
+    try {
+        if ('kelvin' in request) {
+            validateDelta(request.kelvin)
+            if (initialMode !== manualKelvin) {
+                if (!options.allowModeChange || !balance?.enabled || !balance.writable || !initialMode ||
+                    !balance.allowedValues?.includes(manualKelvin) || !balance.allowedValues.includes(initialMode))
+                    throw new CameraUnsupportedError('colorTemperature', 'A writable, restorable manual Kelvin white balance is required.')
+                switched = true
+                await write(camera, 'whiteBalance', manualKelvin)
+                controls = await camera.controls()
+            }
+            // Even an already-manual balance is a precondition for undoing the Kelvin write.
+            changes.push({ id: 'whiteBalance', from: initialMode, to: manualKelvin })
+        }
+        const { id, from, value } = planRelativeAdjustment(controls, request)
+        await write(camera, id, value)
+        return [...changes, { id, from, to: value }]
+    } catch (error) {
+        if (switched && initialMode) {
+            try {
+                const current = (await camera.controls()).whiteBalance?.value
+                if (current === manualKelvin) await write(camera, 'whiteBalance', initialMode)
+                else if (current !== initialMode) throw new Error('White balance changed or is unknown; left untouched.')
+            } catch (rollback) {
+                throw new Error(`${error}; could not restore white balance: ${rollback}`, { cause: error })
+            }
+        }
+        throw error
+    }
+}
+
+/** Check every affected setting before each reverse write, including values already restored. */
+export async function undoRelativeAdjustment(camera: AdjustmentCamera, changes: readonly Change[]) {
+    const expected = changes.map(change => ({ ...change }))
+    const restored: { setting: CameraControlId; to: string }[] = []
+    for (const change of [...expected].reverse()) {
+        if (change.from === change.to) continue
+        const controls = await camera.controls()
+        if (expected.some(({ id, to }) => controls[id]?.value !== to))
+            throw new Error('A setting changed since the adjustment; leaving it untouched.')
+        await write(camera, change.id, change.from)
+        change.to = change.from
+        restored.push({ setting: change.id, to: change.from })
+    }
+    return restored
 }

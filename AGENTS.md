@@ -190,7 +190,8 @@ cycles.
   `shutterSpeed` is the one id for exposure duration and angle (search aliases); conversion needs the
   actual frame rate. Never guess units, round to the nearest choice or treat registry presence as
   availability. A setting write never changes another setting or mode to make itself writable (except
-  Sony ISO, which switches gain mode). Preserve Bulb/Time/flash-sync, read-only, empty and ambiguous
+  Sony ISO, which switches gain mode). A relative workflow may explicitly opt into a restorable manual
+  Kelvin mode switch; undo checks all affected observations before each reverse write. Preserve Bulb/Time/flash-sync, read-only, empty and ambiguous
   choices, idle and session guards and failed readbacks. `setControl()` returns confirmed observations;
   hosts show those, never the request. After a failed refresh Studio keeps its last observations with
   choices disabled, and clears them on disconnect. A transport never claims parity with another
