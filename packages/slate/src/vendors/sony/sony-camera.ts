@@ -1,3 +1,4 @@
+import type { PreparedLiveView } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import { CameraConfirmationError } from '@camera/confirmation'
 import type {
@@ -45,7 +46,7 @@ import {
 import { recognizedDescriptorValues } from '@ptp/datasets/device-prop-desc-dataset'
 import { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
-import { OK, SessionAlreadyOpen } from '@ptp/definitions/response-definitions'
+import { DeviceBusy, OK, SessionAlreadyOpen } from '@ptp/definitions/response-definitions'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import type { CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
@@ -1033,6 +1034,18 @@ export class SonyCamera extends GenericCamera {
             await this.returnToShooting()
             await this.startLiveView()
             return this.readLiveViewFrame(includeInfo, includeData)
+        }
+    }
+
+    async prepareNativeLiveView(): Promise<PreparedLiveView> {
+        await this.showFaceFramesWhileDetecting()
+        await this.captureLiveView({ includeInfo: false, includeData: false })
+        return {
+            recipe: { operation: this.registry.operations.GetObject.code, parameters: [SONY_LIVE_VIEW_OBJECT_HANDLE], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
+                busyCodes: [SONY_ACCESS_DENIED, DeviceBusy.code], layout: { kind: 'ranges', littleEndian: true,
+                    image: { offsetAt: 0, lengthAt: 4 }, metadata: { offsetAt: 8, lengthAt: 12 } } },
+            focusFrames: bytes => parseSonyFocalFrameInfo(bytes).frames,
+            stop: () => this.stopLiveView(),
         }
     }
 

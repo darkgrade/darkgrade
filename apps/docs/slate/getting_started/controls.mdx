@@ -8,6 +8,8 @@ description: "How Slate models camera settings: setting ids, one spelling per va
 
 Read and change any camera setting by one name on every brand, and build a settings UI that shows only what the camera offers right now.
 
+`getCapabilities().groups` lists ordered `{id, label, controls}` sections. Each `controls` entry is an id in the same snapshot, including read-only settings. Empty sections are omitted.
+
 Slate maps each brand's properties to 33 **settings**. A setting has an id (`iso`), and its values have one spelling on every brand (`'ISO 800'`). You read what a camera offers with [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) and write in one of two ways:
 
 ```typescript

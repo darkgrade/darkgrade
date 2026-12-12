@@ -36,6 +36,8 @@ export interface TransportInterface {
      */
     isLittleEndian(): boolean
 
+    /** Replaces the callback for physical device loss (not an explicit close). */
+    onDisconnect?(handler: () => void): void
     on?(handler: (event: PTPEvent) => void): void
     off?(handler: (event: PTPEvent) => void): void
 }

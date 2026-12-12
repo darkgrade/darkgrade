@@ -1,3 +1,4 @@
+import type { PreparedLiveView } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
 import type {
@@ -63,7 +64,7 @@ import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
 import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
-import type { NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
+import { NikonLiveViewDatasetCodec, type NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
 import { NIKON_MOVIE_AF_AREA_VALUES, NIKON_STILL_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NotLiveView, OutOfFocus, SilentReleaseBusy } from '@vendors/nikon/definitions/nikon-response-definitions'
@@ -1184,6 +1185,7 @@ export class NikonCamera extends GenericCamera {
      */
     override subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
         const stopEmitted = super.subscribe(event, handler)
+        if (event === 'disconnected') return stopEmitted
         if (++this.#eventListeners === 1 && !this.#eventTimer) this.scheduleEventPoll()
         let attached = true
         return () => {
@@ -1476,6 +1478,17 @@ export class NikonCamera extends GenericCamera {
         if (capabilities?.advertisedOperations && !capabilities.advertisedOperations.includes(recInMedia.code))
             options.computerOnly = unsupported(sdramUnadvertised)
         return options
+    }
+
+    async prepareNativeLiveView(): Promise<PreparedLiveView> {
+        await this.enableLiveView()
+        const codec = new NikonLiveViewDatasetCodec(this.registry)
+        return {
+            recipe: { operation: this.registry.operations.GetLiveViewImageEx.code, parameters: [], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
+                busyCodes: [DeviceBusy.code], layout: { kind: 'ranges', littleEndian: false, image: { offsetAt: 8, lengthAt: 12 }, metadata: { lengthAt: 8 } } },
+            focusFrames: bytes => nikonFocusFrames(codec.decodeHeader(bytes)),
+            stop: async () => { if (this.ownsLiveView) await this.disableLiveView() },
+        }
     }
 
     async getLiveViewFrame({ overlay }: { overlay: boolean }): Promise<LiveViewFrame> {

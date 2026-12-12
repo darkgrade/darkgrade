@@ -21,7 +21,7 @@ export interface CanonLiveViewPosition {
 }
 
 /** A segment's little-endian words, or undefined when it is absent or not `count` words (any count when omitted). */
-function segmentWords(frame: CanonLiveViewFrame, type: number, count?: number): number[] | undefined {
+function segmentWords(frame: Pick<CanonLiveViewFrame, 'segments'>, type: number, count?: number): number[] | undefined {
     const data = frame.segments.find(segment => segment.type === type)?.data
     if (!data || data.length % 4 || (count !== undefined && data.length !== count * 4)) return undefined
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
@@ -35,7 +35,7 @@ function segmentWords(frame: CanonLiveViewFrame, type: number, count?: number): 
  * area it sends none. Flags bit 0 is set while the shutter is half-pressed, focused or not, so no frame is ever
  * reported in focus. Magnified live view is not mapped yet: it reports none.
  */
-export function canonFocusFrames(frame: CanonLiveViewFrame): FocusFrame[] {
+export function canonFocusFrames(frame: Pick<CanonLiveViewFrame, 'segments'>): FocusFrame[] {
     const list = segmentWords(frame, 8)
     const visible = segmentWords(frame, 19, 4)
     if (!list?.length || !visible || segmentWords(frame, 4, 1)?.[0] !== 1) return []
@@ -100,29 +100,36 @@ export class CanonLiveViewDatasetCodec extends CustomCodec<CanonLiveViewFrame> {
     }
 
     decode(buffer: Uint8Array, offset = 0): { value: CanonLiveViewFrame; bytesRead: number } {
-        if (!Number.isInteger(offset) || offset < 0 || offset > buffer.length)
-            throw new Error('Invalid Canon live-view dataset offset')
-        const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
-        const segments: CanonLiveViewFrame['segments'] = []
+        const segments = canonSegments(buffer, offset)
         let image: Uint8Array | undefined
-        let position = offset
-        while (position < buffer.length) {
-            if (buffer.length - position < 8) throw new Error('Truncated Canon live-view segment header')
-            const length = view.getUint32(position, true)
-            const type = view.getUint32(position + 4, true)
-            if (length < 8 || length > buffer.length - position)
-                throw new Error(`Invalid Canon live-view segment length ${length}`)
-            const data = buffer.subarray(position + 8, position + length)
-            segments.push({ type, data })
+        for (const { type, data } of segments) {
             if ([1, 9, 11].includes(type) && data[0] === 0xff && data[1] === 0xd8) {
                 if (data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9)
                     throw new Error('Truncated Canon live-view JPEG')
                 image ??= data
             }
-            position += length
         }
         if (!image)
             throw new Error('Canon viewfinder data contains no JPEG frame; the current output format may be unsupported')
-        return { value: { image, segments }, bytesRead: position - offset }
+        return { value: { image, segments }, bytesRead: buffer.length - offset }
     }
+}
+
+export function canonSegments(buffer: Uint8Array, offset = 0) {
+    if (!Number.isInteger(offset) || offset < 0 || offset > buffer.length)
+        throw new Error('Invalid Canon live-view dataset offset')
+    const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+    const segments: CanonLiveViewFrame['segments'] = []
+    let position = offset
+    while (position < buffer.length) {
+        if (buffer.length - position < 8) throw new Error('Truncated Canon live-view segment header')
+        const length = view.getUint32(position, true)
+        const type = view.getUint32(position + 4, true)
+        if (length < 8 || length > buffer.length - position)
+            throw new Error(`Invalid Canon live-view segment length ${length}`)
+        const data = buffer.subarray(position + 8, position + length)
+        segments.push({ type, data })
+        position += length
+    }
+    return segments
 }

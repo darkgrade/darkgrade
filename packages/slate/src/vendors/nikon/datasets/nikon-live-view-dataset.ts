@@ -64,6 +64,14 @@ export class NikonLiveViewDatasetCodec extends CustomCodec<NikonLiveViewDataset>
     }
 
     decode(buffer: Uint8Array, offset = 0): { value: NikonLiveViewDataset; bytesRead: number } {
+        return this.read(buffer, offset, false)
+    }
+
+    decodeHeader(buffer: Uint8Array): NikonLiveViewDataset {
+        return this.read(buffer, 0, true).value
+    }
+
+    private read(buffer: Uint8Array, offset: number, headerOnly: boolean) {
         if (!Number.isSafeInteger(offset) || offset < 0 || buffer.length - offset < 16)
             throw new Error('Nikon live-view dataset has an incomplete header')
         const u8 = new Uint8Codec()
@@ -87,7 +95,8 @@ export class NikonLiveViewDatasetCodec extends CustomCodec<NikonLiveViewDataset>
         const displayInfoSize = read(u32, 4)
         const liveViewImageSize = read(u32, 4)
         const headerEnd = offset + displayInfoSize
-        const imageEnd = headerEnd + liveViewImageSize
+        const imageEnd = headerOnly ? headerEnd : headerEnd + liveViewImageSize
+        if (headerOnly && headerEnd !== buffer.length) throw new Error('Unexpected Nikon metadata length')
         if (displayInfoSize < 56 || headerEnd > buffer.length || imageEnd > buffer.length)
             throw new Error('Nikon live-view dataset is shorter than its declared header or image')
         // Older headers end before the modern movie/temperature fields. JPEG bytes

@@ -1237,6 +1237,7 @@ interface TransportInterface {
     getType: () => TransportType
     connectionKind?: () => 'usb' | 'wifi' | 'ip'
     isLittleEndian: () => boolean
+    onDisconnect?: (handler: () => void) => void
     on?: (handler: (event: PTPEvent) => void) => void
     off?: (handler: (event: PTPEvent) => void) => void
 }
@@ -1303,6 +1304,12 @@ The connection as [`Camera.getInfo()`](/slate/getting_started/camera#getinfo) re
 <ResponseField name="isLittleEndian" type="() => boolean">
 
 Get endianness for this transport PTP datasets and both USB and PTP/IP packet fields use little-endian encoding.
+
+</ResponseField>
+
+<ResponseField name="onDisconnect?" type="(handler: () => void) => void">
+
+Replaces the callback for physical device loss (not an explicit close).
 
 </ResponseField>
 

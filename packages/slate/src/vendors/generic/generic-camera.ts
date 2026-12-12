@@ -1,3 +1,4 @@
+import type { NativeLiveViewReader, NativeLiveViewRecipe } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import type {
     CameraCapabilities,
@@ -178,7 +179,15 @@ export interface StorageRecording {
 export class GenericCamera {
     protected emitter = new EventEmitter()
     public vendorId: number | null = null
-    public sessionId: number | null = null
+    private currentSessionId: number | null = null
+    private sessionRevision = 0
+    get sessionId(): number | null { return this.currentSessionId }
+    set sessionId(id: number | null) {
+        if (id !== this.currentSessionId) this.sessionRevision++
+        this.currentSessionId = id
+    }
+    /** Distinguishes two connections even when the body requires the same numeric session id. */
+    get sessionGeneration(): number { return this.sessionRevision }
     private transactionId = 0
     private transactionQueue: Promise<void> = Promise.resolve()
     private needsResynchronization = false
@@ -294,6 +303,7 @@ export class GenericCamera {
         )
         this.registry = createPTPRegistry(transport.isLittleEndian())
 
+        this.transport.onDisconnect?.(() => this.noteTransportLoss())
         this.transport.on?.(event => this.handleEvent(event))
         for (const [method, operation, transition] of [
             ['sendStartRecording', 'record_start', 'start'],
@@ -402,10 +412,13 @@ export class GenericCamera {
     async disconnect(): Promise<void> {
         if (this.recovery?.status === 'pending')
             throw new PTPRecoveryRequiredError('Transport recovery is still running; disconnect must wait', this.lastFailure)
-        this.emitter.removeAllListeners()
+        const generation = this.sessionGeneration
+        const hadSession = this.sessionId !== null
         try {
             await this.closeSessionAndTransport()
         } finally {
+            if (hadSession && this.sessionId === null && this.disconnectedGeneration !== generation) this.emitter.emit('disconnected', undefined)
+            this.emitter.removeAllListeners()
             this.diagnosticSettings.clear()
         }
     }
@@ -599,10 +612,7 @@ export class GenericCamera {
         maxDataLength?: number
     ): Promise<OperationResponse<Op>> {
         const transaction = () => this.sendTransaction(operation, params, data, maxDataLength)
-        const result = this.transactionQueue.then(transaction, transaction)
-        // Keep the chain alive after a rejection so one failed transaction cannot wedge the queue.
-        this.transactionQueue = result.then(() => undefined, () => undefined)
-        const response = await result
+        const response = await this.queueTransaction(transaction)
         for (const observe of this.responseObservers) observe(operation.name, response.code)
         if (response.code !== OK.code) {
             noteCallResponse(response.code)
@@ -617,6 +627,43 @@ export class GenericCamera {
             /* A diagnostics failure must not turn a completed camera read into a failure. */
         }
         return response
+    }
+
+    private queueTransaction<T>(transaction: () => Promise<T>): Promise<T> {
+        const result = this.transactionQueue.then(transaction)
+        this.transactionQueue = result.then(() => undefined, () => undefined)
+        return result
+    }
+
+    readNativeFrame(recipe: NativeLiveViewRecipe, generation: number, read: NativeLiveViewReader) {
+        return this.queueTransaction(async () => {
+            if (!this.transport.isConnected()) this.noteTransportLoss()
+            if (this.sessionGeneration !== generation) throw new PTPDisconnectedError('Native preview session ended')
+            await this.resynchronizeIfNeeded()
+            const sessionId = this.sessionId
+            if (sessionId === null || this.sessionGeneration !== generation) throw new PTPDisconnectedError('Native preview session replaced')
+            const transactionId = this.getNextTransactionId()
+            const timeoutMilliseconds = this.channel.timeoutFor(recipe.maxDataLength)
+            try {
+                const result = await read({ ...recipe, transactionId, sessionId, timeoutMilliseconds })
+                if (!Number.isInteger(result.code) || result.code < 0 || result.code > 0xffff)
+                    throw new Error('Invalid native response code')
+                return result
+            } catch (cause) {
+                this.needsResynchronization = true
+                this.lastFailure = { operation: 'native live view', transactionId, cause }
+                if (!this.transport.isConnected()) this.noteTransportLoss()
+                throw cause
+            }
+        })
+    }
+
+    private disconnectedGeneration = -1
+    private noteTransportLoss(): void {
+        if (this.sessionId === null) return
+        this.disconnectedGeneration = this.sessionGeneration
+        this.sessionId = null
+        this.emitter.emit('disconnected', undefined)
     }
 
     private async explain(operation: number, response: { code: number }) {
@@ -640,6 +687,7 @@ export class GenericCamera {
         // Everything that can fail locally fails before a transaction ID is spent or a byte is sent,
         // so a strict camera never sees a gap in transaction IDs or a command without its data phase.
         if (!this.transport.isConnected()) {
+            this.noteTransportLoss()
             throw new PTPDisconnectedError('the camera is not connected', { operation: operation.name })
         }
         if (operation.dataDirection === 'in' && !data) throw new Error('Data required for dataDirection=in')
@@ -841,7 +889,7 @@ export class GenericCamera {
                 this.lastFailure = { operation: operation.name, transactionId, cause: error }
             }
             // Transport errors keep their own type; a transport that went away also ended the session.
-            if (!this.transport.isConnected()) this.sessionId = null
+            if (!this.transport.isConnected()) this.noteTransportLoss()
             throw error
         }
     }
@@ -1575,6 +1623,10 @@ export class GenericCamera {
     }
 
     subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
+        if (event === 'disconnected') {
+            this.emitter.on(event, handler)
+            return () => { this.emitter.off(event, handler) }
+        }
         return emittedEvents(this, event, handler)
     }
 
@@ -1609,13 +1661,20 @@ export class GenericCamera {
 const EVENT_DEFINITION_NAMES: Record<CameraEventName, readonly string[]> = {
     settingsChanged: ['DevicePropChanged', 'SDIE_DevicePropChanged'],
     mediaAdded: ['ObjectAdded', 'SDIE_ObjectAdded'],
+    batteryChanged: ['DevicePropChanged', 'SDIE_DevicePropChanged'],
+    cardChanged: ['StoreAdded', 'StoreRemoved', 'StoreFull', 'StorageInfoChanged', 'ObjectAdded', 'ObjectRemoved', 'SDIE_ContentInfoListChanged', 'SDIE_MediaProfileChanged', 'SDIE_DevicePropChanged'],
+    recordingChanged: ['MovieRecordStarted', 'MovieRecordComplete', 'MovieRecordInterrupted', 'SDIE_MovieRecOperationResults', 'SDIE_DevicePropChanged'],
+    disconnected: [],
 }
 
 /** Events the driver emits as they arrive: the USB interrupt pipe, or Canon's own event loop. */
 function emittedEvents(driver: GenericCamera, event: CameraEventName, handler: CameraEventHandler): () => void {
     const events: Record<string, EventDefinition> = driver.registry.events
     const definitions = Object.values(events).filter(definition => EVENT_DEFINITION_NAMES[event].includes(definition.name))
-    const listener = () => handler()
+    const listener = (params: Record<string, unknown>) => {
+        if (event === 'batteryChanged' && 'DevicePropCode' in params && params.DevicePropCode !== 0x5001) return
+        handler()
+    }
     for (const definition of definitions) driver.on(definition, listener)
     return () => {
         for (const definition of definitions) driver.off(definition, listener)

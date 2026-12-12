@@ -76,6 +76,11 @@ What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves
 
 ```typescript
 interface CameraCapabilities {
+    groups?: {
+        id: string
+        label: string
+        controls: CameraControlId[]
+    }[]
     observedAt: number
     controls: Partial<Record<CameraControlId, CameraControlState>>
     advertisedOperations: number[] | null
@@ -87,6 +92,14 @@ interface CameraCapabilities {
 ```
 
 <Expandable title="CameraCapabilities fields">
+
+<ResponseField name="groups?" type="{ id: string; label: string; controls: CameraControlId[] }[]">
+
+Ordered groups of observed control ids for presentation, not evidence of writability.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ResponseField>
 
 <ResponseField name="observedAt" type="number">
 

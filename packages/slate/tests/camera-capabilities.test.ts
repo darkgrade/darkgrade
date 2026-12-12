@@ -141,7 +141,10 @@ describe('Nikon capabilities from real descriptor codecs', () => {
     })
     it('uses movie/photo extensions and extended angle ids without mode-changing commands', async () => {
         const fixture = nikonFixture()
-        expect((await fixture.camera.getCapabilities()).controls.shutterSpeed?.source.code).toBe(0xd1a8)
+        const { groups, controls } = await fixture.camera.getCapabilities()
+        expect(groups?.flatMap(group => group.controls).sort()).toEqual(Object.keys(controls).sort())
+        expect(groups?.find(group => group.id === 'exposure')?.controls).toContain('shutterSpeed')
+        expect(controls.shutterSpeed?.source.code).toBe(0xd1a8)
         fixture.properties.get(0x1d074)!.value = 2
         const angle = (await fixture.camera.getCapabilities()).controls.shutterSpeed!
         expect(angle.source.code).toBe(0x1d075)

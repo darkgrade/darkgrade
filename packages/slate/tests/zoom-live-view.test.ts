@@ -926,6 +926,18 @@ describe('zoom on bodies without a zoom command', () => {
 })
 
 describe('getLiveViewFrame', () => {
+    it('sets up Sony native preview without fetching an image and reads only the focal-info section', async () => {
+        const { camera, sent } = sonyBody()
+        const session = protocolSession(camera)
+        session.driver.sessionId = 1
+        const recipe = await session.prepareNativeLiveView()
+        expect(recipe).toMatchObject({ operation: 0x1009, parameters: [0xffffc002], layout: { kind: 'ranges', littleEndian: true, image: { offsetAt: 0, lengthAt: 4 }, metadata: { offsetAt: 8, lengthAt: 12 } } })
+        const result = await session.readNativeLiveView(async () => ({ code: OK, metadata: a7vFocalFrames }))
+        expect(result.focusFrames[0]).toMatchObject({ kind: 'focus', centerX: 500 / 640, centerY: 400 / 480 })
+        expect(sent).not.toContain('GetObject'); expect(sent).not.toContain('GetObjectInfo')
+        await session.stopNativeLiveView()
+    })
+
     it('returns no Sony focal frames for a truncated dataset', () => {
         expect(parseSonyFocalFrameInfo(new Uint8Array(10)).frames).toEqual([])
     })

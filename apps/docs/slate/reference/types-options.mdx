@@ -211,11 +211,17 @@ type CameraEventHandler = () => void
 
 ### CameraEventName
 
-`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+Notifications delivered by Camera.on, including observed loss of the camera session.
 
 ```typescript
-type CameraEventName = 'settingsChanged' | 'mediaAdded'
+type CameraEventName = typeof cameraEvents[number]
 ```
+
+<Accordion title="Every value (6)">
+
+`settingsChanged` `mediaAdded` `batteryChanged` `cardChanged` `recordingChanged` `disconnected`
+
+</Accordion>
 
 ### CameraOptions
 

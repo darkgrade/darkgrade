@@ -25,14 +25,18 @@ camera.on('mediaAdded', async () => {
 })
 ```
 
-## The two events
+## Named events
 
 | Event | Fires when |
 | ----- | ---------- |
 | `settingsChanged` | A setting changed on the camera. Then read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do). |
 | `mediaAdded` | A new photo or clip is on the card. Then read [`listMedia()`](/functionality/media#list-photos-and-clips). |
+| `batteryChanged` | Power may have changed. Read `getBattery()`. |
+| `cardChanged` | A store or its contents may have changed. Read `getCardStatus()`. |
+| `recordingChanged` | Movie state may have changed. Read `getRecordingState()`; unknown is not idle. |
+| `disconnected` | The session was closed or its transport reported device loss. Clear cached observations. |
 
-Handlers take no arguments. An event says that something changed, not what: read the camera for the new state.
+Not every camera announces every change. Some property notifications identify no property; coalesce refreshes and compare the readings before updating the display. Handlers take no arguments. An event says that something changed, not what: read the camera for the new state.
 
 ## Subscribe and unsubscribe
 

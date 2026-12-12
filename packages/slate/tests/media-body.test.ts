@@ -543,6 +543,21 @@ describe('card and media on a simulated generic PTP body', () => {
         expect(state.downloads).toEqual([])
     })
 
+    it('invalidates battery and card readings separately and detaches every handler with off', () => {
+        const { camera, emit } = genericCamera()
+        const battery = vi.fn(), card = vi.fn()
+        camera.on('batteryChanged', battery); camera.on('cardChanged', card)
+        emit({ code: 0x4006, parameters: [0x5007], transactionId: 0 })
+        expect(battery).not.toHaveBeenCalled(); expect(card).not.toHaveBeenCalled()
+        emit({ code: 0x4006, parameters: [0x5001], transactionId: 0 })
+        emit({ code: 0x4005, parameters: [1], transactionId: 0 })
+        expect(battery).toHaveBeenCalledOnce(); expect(card).toHaveBeenCalledOnce()
+        camera.off('batteryChanged'); camera.off('cardChanged')
+        emit({ code: 0x4006, parameters: [0x5001], transactionId: 0 })
+        emit({ code: 0x4004, parameters: [1], transactionId: 0 })
+        expect(battery).toHaveBeenCalledOnce(); expect(card).toHaveBeenCalledOnce()
+    })
+
     it('delivers settingsChanged and mediaAdded from the standard events until off()', async () => {
         const { camera, emit } = genericCamera()
         const settings = vi.fn()
@@ -960,7 +975,11 @@ describe('a simulated Sony body', () => {
         const media = vi.fn()
         camera.on('settingsChanged', settings)
         camera.on('mediaAdded', media)
+        const battery = vi.fn(), card = vi.fn(), recording = vi.fn()
+        camera.on('batteryChanged', battery); camera.on('cardChanged', card); camera.on('recordingChanged', recording)
         emit({ code: 0xc203, parameters: [0], transactionId: 0 })
+        expect(battery).toHaveBeenCalledOnce(); expect(card).toHaveBeenCalledOnce(); expect(recording).toHaveBeenCalledOnce()
+        emit({ code: 0xc224, parameters: [0], transactionId: 0 }); expect(recording).toHaveBeenCalledTimes(2)
         emit({ code: 0xc201, parameters: [0x21], transactionId: 0 })
         emit({ code: 0x4002, parameters: [0x22], transactionId: 0 })
         // A card save announces itself through the card index (slot 1, event type 1).
@@ -976,6 +995,17 @@ describe('a simulated Sony body', () => {
 })
 
 describe('Canon events', () => {
+    it('invalidates EOS status when its observed value changes, not on repeated reads', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const spy = vi.fn()
+        for (const name of ['recordingChanged', 'batteryChanged', 'cardChanged'] as const) camera.on(name, () => spy(name))
+        for (const state of [0, 1, 1]) {
+            queueEvents([canonValue(0xd1b8, state ? 4 : 0), canonValue(0xd111, state), canonValue(0xd11b, 10 - state)])
+            await driver.refreshEventProperties()
+        }
+        expect(spy.mock.calls.flat()).toEqual(['recordingChanged', 'batteryChanged', 'cardChanged'])
+    })
+
     it('maps EOS property and new-object records to the public events', async () => {
         const { camera, driver, queueEvents } = canonCamera()
         const settings = vi.fn()

@@ -167,7 +167,25 @@ export interface CameraControlState {
     unrecognized?: UnrecognizedValues
 }
 
+const controlGroups = [
+    ['exposure', 'Exposure', ['exposureMode', 'shutterSpeed', 'aperture', 'iso', 'exposureCompensation', 'meteringMode', 'flashMode']],
+    ['color', 'Colour', ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile']],
+    ['focus', 'Focus', ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
+    ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
+    ['photo', 'Photo', ['photoFormat', 'photoSize', 'aspectRatio', 'jpegQuality', 'rawCompression']],
+    ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'audioLevel']],
+] as const satisfies readonly (readonly [string, string, readonly CameraControlId[]])[]
+
+export function observedControlGroups(observed: CameraCapabilities['controls']) {
+    return controlGroups.flatMap(([id, label, ids]) => {
+        const controls = ids.filter(id => observed[id] !== undefined)
+        return controls.length ? [{ id, label, controls }] : []
+    })
+}
+
 export interface CameraCapabilities {
+    /** Ordered groups of observed control ids for presentation, not evidence of writability. */
+    groups?: { id: string; label: string; controls: CameraControlId[] }[]
     observedAt: number
     /** Current descriptor/event observations, not a permanent model-level support guarantee. */
     controls: Partial<Record<CameraControlId, CameraControlState>>

@@ -1062,7 +1062,7 @@ const groups: Group[] = [
     },
     {
         title: 'Events',
-        intro: 'Two named events say when to read again: read `getCapabilities()` after `settingsChanged` and `listMedia()` after `mediaAdded`. Events are Slate only; the CLI streams them with `darkgrade camera watch`.',
+        intro: 'Named events invalidate settings, media, battery, cards and recording observations. Clear them on `disconnected`. Events are Slate only; the CLI streams them with `darkgrade camera watch`.',
         methods: ['on', 'off'],
         guides: [['Camera events', '/slate/guides/events']],
     },
@@ -2060,7 +2060,7 @@ const exportNotes: Record<string, string> = {
     isVerifiedFeature: 'Whether a vendor feature is confirmed on that model in `verifiedFeatureModels`.',
     DEFAULT_TRANSACTION_POLICY: `The \`TransactionPolicy\` a camera uses unless told otherwise: ${policy.timeoutMilliseconds! / 1000} s per phase, up to ${policy.deviceBusyRetries} DeviceBusy retries within ${policy.deviceBusyBudgetMilliseconds! / 1000} s.`,
     FocusResult: 'Whether `autofocus` confirmed focus: `acquired`, `not-acquired` or `unknown`.',
-    CameraEventName: 'The events `on` delivers: `settingsChanged` and `mediaAdded`.',
+    CameraEventName: 'The session and status events `on` delivers.',
     CameraPower: "A camera's battery and power reading, as `readCameraPower` returns it.",
     TakeCameraState: "One camera's part in a take: its state, when it started and stopped, and its clips.",
     ExposureTime: 'A shutter speed as a duration in seconds, an angle in degrees, or a named mode (`bulb`, `time`, `flash-sync`, `auto`).',

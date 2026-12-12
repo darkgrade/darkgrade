@@ -7,6 +7,8 @@ import type {
     CameraRecordingState,
     OperationAvailability,
 } from '@camera/controls'
+import { observedControlGroups } from '@camera/controls'
+import { cameraEvents } from '@camera/driver'
 import type {
     Battery,
     Overheating,
@@ -169,7 +171,7 @@ export class Camera {
         const driver = supported(this, 'getCapabilities')
         const capabilities = await driver.getCapabilities()
         await driver.capabilitiesObserved?.(capabilities)
-        return { ...capabilities, operations: await readOperationAvailability(driver, capabilities) }
+        return { ...capabilities, groups: observedControlGroups(capabilities.controls), operations: await readOperationAvailability(driver, capabilities) }
     }
 
     /**
@@ -384,12 +386,11 @@ export class Camera {
 
     // ----------------------------------------------------------------------------------- Events
 
-    /** Called when a setting changes on the camera (`settingsChanged`) or a new photo or clip lands (`mediaAdded`). */
+    /** Listens for camera changes. Status notifications invalidate their corresponding getter, not a guessed value. */
     on(event: CameraEventName, handler: CameraEventHandler): void {
         if (typeof event !== 'string')
             throw new TypeError('Raw PTP events are subscribed through protocolSession(camera).on')
-        if (event !== 'settingsChanged' && event !== 'mediaAdded')
-            throw new TypeError(`Camera events are settingsChanged and mediaAdded, not ${String(event)}`)
+        if (!cameraEvents.includes(event)) throw new TypeError(`Unknown camera event ${String(event)}`)
         const stop = supported(this, 'subscribe', 'on').subscribe(event, handler)
         cameraContext(this).namedSubscriptions.push({ event, handler, stop })
     }

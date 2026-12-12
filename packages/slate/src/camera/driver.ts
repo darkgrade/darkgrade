@@ -293,8 +293,10 @@ export interface Overheating {
     level: 'normal' | 'warm' | 'hot'
 }
 
-/** `settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card. */
-export type CameraEventName = 'settingsChanged' | 'mediaAdded'
+/** Status events are invalidations; read the corresponding getter for the new observation. */
+export const cameraEvents = ['settingsChanged', 'mediaAdded', 'batteryChanged', 'cardChanged', 'recordingChanged', 'disconnected'] as const
+/** Notifications delivered by Camera.on, including observed loss of the camera session. */
+export type CameraEventName = typeof cameraEvents[number]
 
 export type CameraEventHandler = () => void
 

@@ -269,7 +269,7 @@ const cameraCommands: CommandDefinition = {
             name: 'watch',
             summary: 'Prints a line each time a setting changes on the camera or a new photo or clip lands',
             description:
-                "Opens the camera and streams its events (the library's on('settingsChanged') and on('mediaAdded')) " +
+                "Opens the camera and streams its camera status and media events " +
                 'until Ctrl-C or --duration. Reads only.',
             section: 'Camera',
             flags: [duration, camera, json],

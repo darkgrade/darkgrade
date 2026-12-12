@@ -36,6 +36,21 @@ describe('Canon live-view framing', () => {
     const codec = new CanonLiveViewDatasetCodec(createCanonRegistry(true))
     const jpeg = Uint8Array.of(0xff, 0xd8, 0xff, 0xd9)
 
+    it('describes only focus metadata to a native host and restores the prior output', async () => {
+        const { camera, writes } = connectedCamera()
+        const { recipe, focusFrames, stop } = await camera.prepareNativeLiveView()
+        expect(recipe).toMatchObject({ operation: 0x9153, parameters: [0x200000, 0, 0], layout: { kind: 'segments', littleEndian: true, headerBytes: 8, lengthAt: 0, typeAt: 4, imageTypes: [1, 9, 11], metadataTypes: [4, 8, 19] } })
+        const words = (type: number, values: number[]) => {
+            const data = new Uint8Array(values.length * 4)
+            values.forEach((value, i) => new DataView(data.buffer).setUint32(i * 4, value, true))
+            return segment(type, data)
+        }
+        const metadata = Uint8Array.of(...words(4, [1]), ...words(8, [1, 0, 0, 10, 15, 10, 20]), ...words(19, [0, 0, 100, 100]))
+        expect(focusFrames(metadata)).toEqual([{ kind: 'focus', focused: false, centerX: .15, centerY: .25, width: .1, height: .2 }])
+        expect(() => focusFrames(metadata.subarray(1))).toThrow()
+        await stop(); expect(writes.at(-1)).toBe(1)
+    })
+
     it('reads the R6 III header, JPEG, unknown metadata and terminal segment with a nonzero buffer offset', () => {
         const parts = [
             segment(0xffffffff, new Uint8Array(36)),

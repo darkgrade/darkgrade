@@ -453,6 +453,14 @@ Every setting's current value and choices, which operations this camera supports
 
 <Expandable title="CameraCapabilities fields">
 
+<ResponseField name="groups?" type="{ id: string; label: string; controls: CameraControlId[] }[]">
+
+Ordered groups of observed control ids for presentation, not evidence of writability.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ResponseField>
+
 <ResponseField name="observedAt" type="number">
 
 When the camera was read, in milliseconds since the Unix epoch (`Date.now()`).
@@ -1716,7 +1724,7 @@ Also called *sync clock*, *set camera time*.
 
 ## Events
 
-Two named events say when to read again: read `getCapabilities()` after `settingsChanged` and `listMedia()` after `mediaAdded`. Events are Slate only; the CLI streams them with `darkgrade camera watch`.
+Named events invalidate settings, media, battery, cards and recording observations. Clear them on `disconnected`. Events are Slate only; the CLI streams them with `darkgrade camera watch`.
 
 Guide: [Camera events](/slate/guides/events)
 
@@ -1728,13 +1736,13 @@ CLI `darkgrade camera watch` · No MCP tool
 on(event: CameraEventName, handler: CameraEventHandler): void
 ```
 
-Called when a setting changes on the camera (`settingsChanged`) or a new photo or clip lands (`mediaAdded`).
+Listens for camera changes. Status notifications invalidate their corresponding getter, not a guessed value.
 
 **Parameters**
 
 <ParamField path="event" type="CameraEventName" required>
 
-`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+Notifications delivered by Camera.on, including observed loss of the camera session.
 
 See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
 
@@ -1779,7 +1787,7 @@ Stops `handler`, or every handler of the event when none is given.
 
 <ParamField path="event" type="CameraEventName" required>
 
-`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+Notifications delivered by Camera.on, including observed loss of the camera session.
 
 See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
 

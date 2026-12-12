@@ -1,3 +1,4 @@
+import type { PreparedLiveView } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
 import { unrecognizedValueLabel, type UnrecognizedValues } from '@camera/controls'
@@ -34,7 +35,7 @@ import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
 import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-extended-device-info-dataset'
 import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
-import { canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
+import { canonSegments, canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
 import { canonControlProperties } from '@vendors/canon/control-properties'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendors/generic/body-mode'
@@ -788,6 +789,17 @@ export class CanonCamera extends GenericCamera {
         await this.withoutPolling(() => this.disableLiveView())
     }
 
+    async prepareNativeLiveView(): Promise<PreparedLiveView> {
+        await this.startLiveView()
+        return {
+            recipe: { operation: this.registry.operations.CanonGetViewfinderData.code, parameters: [0x200000, 0, 0], maxDataLength: 0x200000,
+                busyCodes: [DeviceBusy.code, this.registry.responses.ObjectNotReady.code], layout: { kind: 'segments', littleEndian: true,
+                    headerBytes: 8, lengthAt: 0, typeAt: 4, imageTypes: [1, 9, 11], metadataTypes: [4, 8, 19] } },
+            focusFrames: bytes => canonFocusFrames({ segments: canonSegments(bytes) }),
+            stop: () => this.stopLiveView(),
+        }
+    }
+
     async captureViewfinderFrame(): Promise<CanonLiveViewFrame> {
         this.assertOperationSupported(this.registry.operations.CanonGetViewfinderData.code)
         return this.withoutPolling(async () => {
@@ -990,6 +1002,7 @@ export class CanonCamera extends GenericCamera {
     private processEvents(events: CanonEventRecord[], emitGenericEvents = true): void {
         let settingsChanged = false
         for (const event of events) {
+            if (event.object && emitGenericEvents) this.emitter.emit('eos:cardChanged', undefined)
             if (event.object) for (const watcher of this.addedObjectWatchers) watcher(event.object)
             if (event.rawData)
                 for (const listener of this.rawEventListeners) listener({ code: event.code, data: event.rawData.slice() })
@@ -1001,7 +1014,13 @@ export class CanonCamera extends GenericCamera {
             const announcesChoices = event.allowedValueData !== undefined || event.allowedValues !== undefined
             if (event.code === 0xc18a && propertyCode !== undefined && announcesChoices)
                 this.recordChoices(event, propertyCode)
-            if (propertyCode !== undefined && this.settingRecordChanged(event, propertyCode)) settingsChanged = true
+            if (propertyCode === undefined) continue
+            const { CanonRecordStatus, CanonAvailableShots } = this.registry.properties
+            const status = propertyCode === CanonRecordStatus.code ? 'recordingChanged' : propertyCode === CanonAvailableShots.code ? 'cardChanged' : propertyCode === 0xd111 ? 'batteryChanged' : undefined
+            if (!status && !CANON_SETTING_CODES.has(propertyCode)) continue
+            if (!this.settingRecordChanged(event, propertyCode)) continue
+            if (!status) settingsChanged = true
+            else if (emitGenericEvents) this.emitter.emit(`eos:${status}`, undefined)
         }
         if (settingsChanged && emitGenericEvents) for (const listener of this.settingsListeners) listener()
     }
@@ -1011,7 +1030,7 @@ export class CanonCamera extends GenericCamera {
      * when its bytes differ from the last ones seen. The first observation after connect is a baseline.
      */
     private settingRecordChanged(event: CanonEventRecord, code: number): boolean {
-        if (!CANON_SETTING_CODES.has(code) || (event.code !== 0xc189 && event.code !== 0xc18a)) return false
+        if (event.code !== 0xc189 && event.code !== 0xc18a) return false
         const bytes =
             event.code === 0xc189
                 ? event.valueData && bytesToHex(event.valueData)
@@ -1169,6 +1188,12 @@ export class CanonCamera extends GenericCamera {
 
     /** EOS GetEvent records: a setting's value or choices changed, or a new file reached the card. */
     override subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
+        if (event !== 'settingsChanged' && event !== 'mediaAdded') {
+            const stop = super.subscribe(event, handler)
+            if (event === 'disconnected') return stop
+            this.emitter.on(`eos:${event}`, handler)
+            return () => { this.emitter.off(`eos:${event}`, handler); stop() }
+        }
         const listeners = event === 'settingsChanged' ? this.settingsListeners : this.addedObjectWatchers
         const listener = () => handler()
         listeners.add(listener)

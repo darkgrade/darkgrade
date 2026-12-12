@@ -27,7 +27,11 @@ describe('Nikon event polling', () => {
         camera.on(camera.registry.events.MovieRecordComplete, complete)
         camera.on(camera.registry.events.MovieRecordInterrupted, interrupted)
         camera.on(camera.registry.events.DevicePropChanged, property)
-        expect(await vendorDriver(wrapper, NikonCamera).pollEvents()).toEqual(recorded)
+        const changed = vi.fn()
+        wrapper.on('recordingChanged', changed)
+        try { expect(await vendorDriver(wrapper, NikonCamera).pollEvents()).toEqual(recorded) }
+        finally { wrapper.off('recordingChanged', changed) }
+        expect(changed).toHaveBeenCalledTimes(2)
         expect(object).toHaveBeenCalledWith({ ObjectHandle: 0xffff0001 })
         expect(complete).toHaveBeenCalledWith({ RecordKind: 2, StopCode: 3 })
         expect(interrupted).toHaveBeenCalledWith({ ErrorCode: 2, RecordKind: 0 })

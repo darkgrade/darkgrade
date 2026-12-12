@@ -1,3 +1,6 @@
+import type { NativeLiveViewReader, NativeLiveViewRecipe, PreparedLiveView } from '@camera/native-live-view'
+import type { FocusFrame } from '@camera/driver'
+import { TransportType } from '@transport/interfaces/transport-types'
 import { CanonCamera, type CanonNetworkState, type CanonPropertyState, type CanonUnknownPropertyState } from '@vendors/canon/canon-camera'
 import { CameraUnsupportedError } from '@camera/errors'
 import type { GenericCamera, StandardPropertyState } from '@vendors/generic/generic-camera'
@@ -24,6 +27,9 @@ export type LiveViewPanDirection = 'up' | 'down' | 'left' | 'right'
  * `@darkgrade/slate/protocol`. It shares the Camera's session and driver; it never opens its own.
  */
 export interface ProtocolSession {
+    prepareNativeLiveView(): Promise<NativeLiveViewRecipe>
+    readNativeLiveView(read: NativeLiveViewReader): Promise<{ code: number; focusFrames: FocusFrame[] }>
+    stopNativeLiveView(): Promise<void>
     /** The vendor driver serving the Camera now. connect() replaces it once the body's vendor is known. */
     readonly driver: CameraDriverInstance
     /** The current driver's operation, property, event and response definitions. */
@@ -119,9 +125,39 @@ const sony = vendorDriver(() => SonyCamera, 'Sony cameras')
 const nikon = vendorDriver(() => NikonCamera, 'Nikon cameras')
 const canon = vendorDriver(() => CanonCamera, 'Canon EOS cameras')
 
+// JSON-only data; also works in a JavaScriptCore context without structuredClone.
+const copyRecipe = (recipe: NativeLiveViewRecipe): NativeLiveViewRecipe => JSON.parse(JSON.stringify(recipe))
+
 function createProtocolSession(camera: Camera): ProtocolSession {
     const driver = () => cameraContext(camera).driver
+    const ordered = <T>(action: () => Promise<T>) => cameraContext(camera).controlsQueue.run('camera', action)
+    let active: { body: GenericCamera; generation: number; view: PreparedLiveView } | undefined
+    const current = () => active && active.body === driver() && active.body.sessionGeneration === active.generation ? active : undefined
     return {
+        prepareNativeLiveView: () => ordered(async () => {
+            const body = driver()
+            const existing = current()
+            if (existing) return copyRecipe(existing.view.recipe)
+            if (body.sessionId === null || cameraContext(camera).transport.getType() !== TransportType.USB || !('prepareNativeLiveView' in body))
+                throw new CameraUnsupportedError('native live view', 'A connected native live-view USB session is required')
+            const generation = body.sessionGeneration
+            const view = await body.prepareNativeLiveView()
+            if (body !== driver() || body.sessionGeneration !== generation) throw new Error('Native preview session ended during setup')
+            active = { body, generation, view }
+            return copyRecipe(view.recipe)
+        }),
+        readNativeLiveView: read => ordered(async () => {
+            const state = current()
+            if (!state) throw new Error('Prepare native live view first')
+            const { code, metadata } = await state.body.readNativeFrame(copyRecipe(state.view.recipe), state.generation, read)
+            if (metadata.byteLength > 65536) throw new Error('Unexpected native live-view metadata length')
+            return { code, focusFrames: code === 0x2001 && metadata.byteLength ? state.view.focusFrames(metadata) : [] }
+        }),
+        stopNativeLiveView: () => ordered(async () => {
+            const state = current()
+            if (state) await state.view.stop()
+            active = undefined
+        }),
         get driver() { return driver() },
         get registry() { return driver().registry },
         get vendorId() { return driver().vendorId },
