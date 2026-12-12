@@ -55,10 +55,11 @@ const deviceInfo = (
     registry: Registry,
     { manufacturer, model, firmware }: { manufacturer: string; model: string; firmware: string },
     devicePropertiesSupported: number[],
-    operationsSupportedRaw: number[]
+    operationsSupportedRaw: number[],
+    eventsSupportedRaw: number[] = []
 ): DeviceInfo =>
     encodedDeviceInfo(registry, {
-        operationsSupportedRaw,
+        operationsSupportedRaw, eventsSupportedRaw,
         devicePropertiesSupported,
         manufacturer,
         model,
@@ -151,6 +152,7 @@ function standardCard(
         // The second entry is an empty slot's placeholder.
         storageIds: [0x00010001, 0x00020000],
         clock: '20260101T000000',
+        eventsSupportedRaw: [] as number[],
         clockApplies: true,
         clockWritable: true,
         clockResponse: 0x2001,
@@ -168,7 +170,7 @@ function standardCard(
                         options.identity,
                         options.clock === false ? [0x5001] : [0x5001, 0x5011],
                         // GetDeviceInfo, the storage and object listing, GetObject, GetPartialObject; GetThumb optional.
-                        [0x1001, 0x1004, 0x1005, 0x1007, 0x1008, 0x1009, 0x101b, ...(options.thumbnails === false ? [] : [0x100a])]
+                        [0x1001, 0x1004, 0x1005, 0x1007, 0x1008, 0x1009, 0x101b, ...(options.thumbnails === false ? [] : [0x100a])], state.eventsSupportedRaw
                     ),
                 }
             case 'GetStorageIDs':
@@ -995,6 +997,23 @@ describe('a simulated Sony body', () => {
 })
 
 describe('Canon events', () => {
+    it('invalidates the listing for EOS object and store records, not a new shots-remaining estimate', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const inventory = vi.fn()
+        camera.on('mediaInventoryChanged', inventory)
+        const word = driver.registry.codecs.uint32
+        const record = (code: number) => concatenate([word.encode(12), word.encode(code), word.encode(1)])
+        const status = vi.fn(); camera.on('cardChanged', status)
+        queueEvents([canonValue(0xd11b, 40), canonValue(0xd11b, 39), record(0xc184), record(0xc185)])
+        await driver.refreshEventProperties(); expect(inventory).not.toHaveBeenCalled()
+        expect(status).toHaveBeenCalledTimes(3)
+        for (const code of [0xc181, 0xc1a7, 0xc1b6, 0xc182, 0xc187, 0xc188, 0xc1a8, 0xc1b7, 0xc192, 0xc193]) {
+            queueEvents([record(code)])
+            await driver.refreshEventProperties(); expect(inventory, code.toString(16)).toHaveBeenCalledOnce()
+            inventory.mockClear()
+        }
+    })
+
     it('invalidates EOS status when its observed value changes, not on repeated reads', async () => {
         const { camera, driver, queueEvents } = canonCamera()
         const spy = vi.fn()
@@ -1130,6 +1149,27 @@ describe('Nikon originals over 4 GiB', () => {
 })
 
 describe('Nikon event pump', () => {
+    it('distinguishes Nikon GetEventEx storage estimates, card objects, and memory-only captures', async () => {
+        const { camera, driver, state, queue } = nikonCamera()
+        const inventory = vi.fn(), status = vi.fn()
+        camera.on('mediaInventoryChanged', inventory); camera.on('cardChanged', status)
+        const poll = async (code: number, parameters: number[]) => {
+            queue.push([{ code, parameters }]); await driver.pollEvents()
+        }
+        try {
+            await poll(0x400c, [1]); expect(inventory).toHaveBeenCalledOnce() // no DeviceInfo evidence yet
+            inventory.mockClear(); status.mockClear()
+            state.eventsSupportedRaw = [0x4002, 0x4003, 0x4004, 0x4005, 0x4007]
+            await camera.getInfo()
+            await poll(0x400c, [1]); await poll(0x400a, [1]); expect(status).toHaveBeenCalledTimes(2)
+            await poll(0xc101, [1]); await poll(0xc102, []); await poll(0xc108, [1, 0]) // external recorder
+            expect(inventory).not.toHaveBeenCalled()
+            for (const code of [...state.eventsSupportedRaw, 0x400d, 0x400e, 0xc108, 0xc105]) {
+                await poll(code, [0, 0]); expect(inventory, code.toString(16)).toHaveBeenCalledOnce(); inventory.mockClear()
+            }
+        } finally { camera.off('mediaInventoryChanged'); camera.off('cardChanged') }
+    })
+
     it('polls only while a listener exists and delivers the queued events', async () => {
         vi.useFakeTimers()
         const { camera, queue, polls } = nikonCamera()

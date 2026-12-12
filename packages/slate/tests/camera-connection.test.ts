@@ -48,21 +48,39 @@ const deviceInfo = (driver: GenericCamera, fields: Partial<DeviceInfo> = {}) =>
     encodedDeviceInfo(driver.registry, { vendorExtensionID: 0x11, operationsSupportedRaw: [0x1001, 0x1002, 0x1003], ...identity, ...fields })
 
 /** Simulated Sony body: the SDIO session and authentication, then the two host-preference writes. */
-function sonyBody() {
-    const camera = new Camera({ vendorId: 0x054c, transport: transport(), firstContact: false })
+function sonyBody(eventsSupportedRaw: number[] = []) {
+    const peer = transport()
+    const subscribe = vi.spyOn(peer, 'on')
+    const emit = (code: number, parameters: number[] = []) => subscribe.mock.calls.at(-1)![0]({ code, parameters, transactionId: 0 })
+    const camera = new Camera({ vendorId: 0x054c, transport: peer, firstContact: false })
     const driver = protocolSession(camera).driver as SonyCamera
     const sent: string[] = []
     vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
         sent.push(operation.name)
-        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(driver) }
+        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(driver, { eventsSupportedRaw }) }
         return { code: 0x2001 }
     }) as never)
     vi.spyOn(driver, 'refreshPropertyStates').mockResolvedValue([])
     const writes = vi.spyOn(driver, 'set').mockResolvedValue(undefined)
-    return { camera, driver, sent, writes }
+    return { camera, driver, sent, writes, emit }
 }
 
 describe('connect', () => {
+    it.each([0xc234, 0xc229, undefined])('separates Sony status from inventory with advertised list signal %s', async signal => {
+        const { camera, emit } = sonyBody(signal ? [signal] : [])
+        await camera.connect({ observeOnly: true })
+        const inventory = vi.fn(), status = vi.fn()
+        camera.on('mediaInventoryChanged', inventory); camera.on('cardChanged', status)
+        emit(0xc203, [0]); expect(status).toHaveBeenCalledOnce()
+        expect(inventory).toHaveBeenCalledTimes(signal ? 0 : 1)
+        for (const code of [0xc201, 0xc202, 0xc206, 0xc210, 0xc229, 0xc234, 0xc20b, 0xc240]) {
+            inventory.mockClear(); emit(code, [1, 2]); expect(inventory, code.toString(16)).toHaveBeenCalledOnce()
+        }
+        camera.off('mediaInventoryChanged'); inventory.mockClear()
+        emit(0xc203); emit(0xc234); expect(inventory).not.toHaveBeenCalled()
+        await camera.disconnect()
+    })
+
     it('opens a Sony remote session that claims host priority and saves to the card', async () => {
         const { camera, sent, writes } = sonyBody()
         await camera.connect()

@@ -294,7 +294,7 @@ export interface Overheating {
 }
 
 /** Status events are invalidations; read the corresponding getter for the new observation. */
-export const cameraEvents = ['settingsChanged', 'mediaAdded', 'batteryChanged', 'cardChanged', 'recordingChanged', 'disconnected'] as const
+export const cameraEvents = ['settingsChanged', 'mediaAdded', 'mediaInventoryChanged', 'batteryChanged', 'cardChanged', 'recordingChanged', 'disconnected'] as const
 /** Notifications delivered by Camera.on, including observed loss of the camera session. */
 export type CameraEventName = typeof cameraEvents[number]
 

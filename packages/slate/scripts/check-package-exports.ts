@@ -152,6 +152,7 @@ try {
         void [named, leases, HardwareCoordinator, importable]
         const camera = new Camera()
         configureSlateTelemetry(undefined)
+        camera.on('mediaInventoryChanged', () => {}); camera.off('mediaInventoryChanged')
         // @ts-expect-error Raw PTP events are subscribed through protocolSession(camera).on.
         camera.on(genericEventRegistry.ObjectAdded, () => {})
         protocolSession(camera).on(genericEventRegistry.ObjectAdded, params => void params.ObjectHandle)

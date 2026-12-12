@@ -1627,7 +1627,7 @@ export class SonyCamera extends GenericCamera {
      * Sony session without a model, firmware or body fingerprint in diagnostics. Read it once per
      * connection. A refusal is not a connection failure: the session is already usable. */
     private async readIdentityForDiagnostics(): Promise<void> {
-        this.#announcesCardIndex = undefined
+        this.#cardIndexSignal = undefined
         try {
             this.noteCardIndexEvent(await this.send(this.registry.operations.GetDeviceInfo, {}))
         } catch (error) {
@@ -1726,7 +1726,7 @@ export class SonyCamera extends GenericCamera {
     /** The card-index watch armed before Record, which names the clip after Stop. */
     #clipWatch?: SonyCardIndexWatch
     /** Whether this session's DeviceInfo lists the card-index event, so a new file's media id can be read once saved. */
-    #announcesCardIndex?: boolean
+    #cardIndexSignal?: 'typed' | 'untyped' | 'none'
     /** The highest-numbered card-index content this session read, so a lookup lists only newer contents. */
     #newestContent?: SonyNewestContent & { sessionId: number | null }
 
@@ -1808,6 +1808,13 @@ export class SonyCamera extends GenericCamera {
 
     override subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
         const stopEmitted = super.subscribe(event, handler)
+        if (event === 'mediaInventoryChanged') {
+            // Without an advertised card-index signal, don't drop the body's broad invalidation.
+            const changed = this.registry.events.SDIE_DevicePropChanged
+            const fallback = () => { if (!this.#cardIndexSignal || this.#cardIndexSignal === 'none') handler() }
+            this.on(changed, fallback)
+            return () => { this.off(changed, fallback); stopEmitted() }
+        }
         if (event !== 'mediaAdded') return stopEmitted
         const stopIndex = this.onCardIndexAddition(handler)
         return () => {
@@ -1831,13 +1838,16 @@ export class SonyCamera extends GenericCamera {
 
     private noteCardIndexEvent(information: { data?: { eventsSupportedRaw?: unknown } }): boolean {
         const events = information.data?.eventsSupportedRaw
-        return (this.#announcesCardIndex =
-            Array.isArray(events) && events.includes(this.registry.events.SDIE_ContentInfoListChanged.code))
+        const { SDIE_ContentInfoListChanged, SDIE_ContentInfoListChangedOld } = this.registry.events
+        this.#cardIndexSignal = Array.isArray(events) && events.includes(SDIE_ContentInfoListChanged.code) ? 'typed'
+            : Array.isArray(events) && events.includes(SDIE_ContentInfoListChangedOld.code) ? 'untyped' : 'none'
+        return this.#cardIndexSignal === 'typed'
     }
 
     /** From the DeviceInfo connect read, or read now when that read failed. */
     private async announcesCardIndex(): Promise<boolean> {
-        return this.#announcesCardIndex ?? this.noteCardIndexEvent(await this.send(this.registry.operations.GetDeviceInfo, {}))
+        if (this.#cardIndexSignal !== undefined) return this.#cardIndexSignal === 'typed'
+        return this.noteCardIndexEvent(await this.send(this.registry.operations.GetDeviceInfo, {}))
     }
 
     /**
@@ -1960,7 +1970,7 @@ export class SonyCamera extends GenericCamera {
     /** Sony describes a card photo only in the copy it sends the computer, and names it without one only from its card index. */
     protected override photoOptions(capabilities?: CameraCapabilities): Record<PhotoOption, OperationAvailability> {
         const options = super.photoOptions(capabilities)
-        if (this.#announcesCardIndex === false) options.withoutDownload = unsupported(sonyNamesByCopy)
+        if (this.#cardIndexSignal !== undefined && this.#cardIndexSignal !== 'typed') options.withoutDownload = unsupported(sonyNamesByCopy)
         return options
     }
 

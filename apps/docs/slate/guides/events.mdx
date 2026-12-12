@@ -31,6 +31,7 @@ camera.on('mediaAdded', async () => {
 | ----- | ---------- |
 | `settingsChanged` | The body reported a settings change, or a local `setControl` (including a typed setter) confirmed its write. Read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do). |
 | `mediaAdded` | A new photo or clip is on the card. Then read [`listMedia()`](/functionality/media#list-photos-and-clips). |
+| `mediaInventoryChanged` | The file listing may be stale (including removal, replacement, or an ambiguous notification on a body without distinct inventory signals). Re-read `listMedia()` when needed; establish a fresh baseline on reconnect. Counts are not file identities. |
 | `batteryChanged` | Power may have changed. Read `getBattery()`. |
 | `cardChanged` | A store or its contents may have changed. Read `getCardStatus()`. |
 | `recordingChanged` | Movie state may have changed. Read `getRecordingState()`; unknown is not idle. |

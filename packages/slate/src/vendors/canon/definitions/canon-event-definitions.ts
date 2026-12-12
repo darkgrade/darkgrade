@@ -42,6 +42,16 @@ export const CanonObjectAddedEx64 = objectAdded(0xc1a7, 'CanonObjectAddedEx64', 
 export const CanonObjectAddedEx64LFN = objectAdded(0xc1b6, 'CanonObjectAddedEx64LFN', 'Canon EOS object added to the card (long file name)')
 
 export const canonEventRegistry = {
+    // EOS GetEvent codes from libgphoto2 camlibs/ptp2/ptp.h. The code alone invalidates the listing.
+    CanonObjectRemoved: event(0xc182, 'CanonObjectRemoved', 'EOS card object removed', []),
+    CanonStorageStatusChanged: event(0xc184, 'CanonStorageStatusChanged', 'EOS storage status changed', []),
+    CanonStorageInfoChanged: event(0xc185, 'CanonStorageInfoChanged', 'EOS storage information changed', []),
+    CanonStoreAdded: event(0xc192, 'CanonStoreAdded', 'EOS card store added', []),
+    CanonStoreRemoved: event(0xc193, 'CanonStoreRemoved', 'EOS card store removed', []),
+    CanonObjectInfoChangedEx: event(0xc187, 'CanonObjectInfoChangedEx', 'EOS card object metadata changed', []),
+    CanonObjectInfoChangedEx64: event(0xc1a8, 'CanonObjectInfoChangedEx64', 'EOS card object metadata changed', []),
+    CanonObjectInfoChangedEx64LFN: event(0xc1b7, 'CanonObjectInfoChangedEx64LFN', 'EOS card object metadata changed', []),
+    CanonObjectContentChanged: event(0xc188, 'CanonObjectContentChanged', 'EOS card object contents changed', []),
     CanonValueChanged,
     CanonAllowedValuesChanged,
     CanonObjectAddedEx,

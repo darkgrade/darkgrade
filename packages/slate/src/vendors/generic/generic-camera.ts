@@ -1473,7 +1473,7 @@ export class GenericCamera {
     // Driver contract (`@camera/driver`): the standard PTP operations every driver inherits. Brands
     // differ through the hooks they override; this module imports no brand driver.
     #mediaGroup?: MediaCapability
-    #info?: { sessionId: number | null; info: DriverCameraInfo }
+    #info?: { generation: number; info: DriverCameraInfo; hasInventoryEvents: boolean }
     #clockCheck?: { sessionId: number | null; reason: string | undefined }
 
     /** The card-media group; Sony overrides it with its own card index. */
@@ -1489,7 +1489,7 @@ export class GenericCamera {
     /** Make, model and firmware from GetDeviceInfo, read once per session. */
     async getInfo(): Promise<DriverCameraInfo> {
         return reportingRefusals('getInfo', async () => {
-            if (this.#info && this.#info.sessionId === this.sessionId) return { ...this.#info.info }
+            if (this.#info?.generation === this.sessionGeneration) return { ...this.#info.info }
             const response = await this.send(this.registry.operations.GetDeviceInfo, {})
             if (response.code !== OK.code)
                 throw new CameraRefusedError(
@@ -1508,7 +1508,11 @@ export class GenericCamera {
                 ...(lensMount && { lensMount }),
                 connection: this.connectionKind(),
             }
-            this.#info = { sessionId: this.sessionId, info }
+            const { ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged } = this.registry.events
+            const advertised = response.data.eventsSupportedRaw
+            const hasInventoryEvents = [ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged]
+                .every(event => advertised?.includes(event.code))
+            this.#info = { generation: this.sessionGeneration, info, hasInventoryEvents }
             return { ...info }
         })
     }
@@ -1627,7 +1631,15 @@ export class GenericCamera {
             this.emitter.on(event, handler)
             return () => { this.emitter.off(event, handler) }
         }
-        return emittedEvents(this, event, handler)
+        const stop = emittedEvents(this, event, handler)
+        if (event !== 'mediaInventoryChanged') return stop
+        // Without advertised object/store notifications, capacity may be our only wake-up.
+        const ambiguousStatus = () => {
+            if (!this.#info?.hasInventoryEvents || this.#info.generation !== this.sessionGeneration) handler()
+        }
+        const { StorageInfoChanged, StoreFull } = this.registry.events
+        this.on(StorageInfoChanged, ambiguousStatus); this.on(StoreFull, ambiguousStatus)
+        return () => { stop(); this.off(StorageInfoChanged, ambiguousStatus); this.off(StoreFull, ambiguousStatus) }
     }
 
     /**
@@ -1661,8 +1673,17 @@ export class GenericCamera {
 const EVENT_DEFINITION_NAMES: Record<CameraEventName, readonly string[]> = {
     settingsChanged: ['DevicePropChanged', 'SDIE_DevicePropChanged'],
     mediaAdded: ['ObjectAdded', 'SDIE_ObjectAdded'],
+    mediaInventoryChanged: [
+        'ObjectAdded', 'ObjectRemoved', 'ObjectInfoChanged', 'StoreAdded', 'StoreRemoved', 'CaptureComplete', 'UnreportedStatus',
+        'SDIE_ObjectAdded', 'SDIE_ObjectRemoved', 'SDIE_CapturedEvent', 'SDIE_MediaProfileChanged',
+        'SDIE_ContentInfoListChangedOld', 'SDIE_ContentInfoListChanged', 'SDIE_MediaFormatResult', 'SDIE_DeleteContentResult',
+        'MovieRecordComplete', 'MovieRecordInterrupted',
+        'CanonObjectAddedEx', 'CanonObjectAddedEx64', 'CanonObjectAddedEx64LFN', 'CanonObjectRemoved',
+        'CanonStoreAdded', 'CanonStoreRemoved', 'CanonObjectContentChanged', 'CanonObjectInfoChangedEx',
+        'CanonObjectInfoChangedEx64', 'CanonObjectInfoChangedEx64LFN',
+    ],
     batteryChanged: ['DevicePropChanged', 'SDIE_DevicePropChanged'],
-    cardChanged: ['StoreAdded', 'StoreRemoved', 'StoreFull', 'StorageInfoChanged', 'ObjectAdded', 'ObjectRemoved', 'SDIE_ContentInfoListChanged', 'SDIE_MediaProfileChanged', 'SDIE_DevicePropChanged'],
+    cardChanged: ['StoreAdded', 'StoreRemoved', 'StoreFull', 'StorageInfoChanged', 'ObjectAdded', 'ObjectRemoved', 'SDIE_ContentInfoListChanged', 'SDIE_MediaProfileChanged', 'SDIE_DevicePropChanged', 'CanonStoreAdded', 'CanonStoreRemoved', 'CanonStorageInfoChanged', 'CanonStorageStatusChanged'],
     recordingChanged: ['MovieRecordStarted', 'MovieRecordComplete', 'MovieRecordInterrupted', 'SDIE_MovieRecOperationResults', 'SDIE_DevicePropChanged'],
     disconnected: [],
 }
@@ -1673,6 +1694,7 @@ function emittedEvents(driver: GenericCamera, event: CameraEventName, handler: C
     const definitions = Object.values(events).filter(definition => EVENT_DEFINITION_NAMES[event].includes(definition.name))
     const listener = (params: Record<string, unknown>) => {
         if (event === 'batteryChanged' && 'DevicePropCode' in params && params.DevicePropCode !== 0x5001) return
+        if (event === 'mediaInventoryChanged' && params.RecordKind === 1) return // Nikon USB §6.4.2: external recorder only
         handler()
     }
     for (const definition of definitions) driver.on(definition, listener)
