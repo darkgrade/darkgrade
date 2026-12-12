@@ -1,7 +1,8 @@
-import type { NativeLiveViewReader, NativeLiveViewRecipe, PreparedLiveView } from '@camera/native-live-view'
+import type { NativeLiveViewReader, NativeLiveViewRecipe, NativeOverlayRegion, PreparedLiveView } from '@camera/native-live-view'
 import type { FocusFrame } from '@camera/driver'
 import { TransportType } from '@transport/interfaces/transport-types'
 import { CanonCamera, type CanonNetworkState, type CanonPropertyState, type CanonUnknownPropertyState } from '@vendors/canon/canon-camera'
+import { overlayUnsupported } from '@vendors/generic/generic-operations'
 import { CameraUnsupportedError } from '@camera/errors'
 import type { GenericCamera, StandardPropertyState } from '@vendors/generic/generic-camera'
 import type { Camera } from '@camera/index'
@@ -29,6 +30,8 @@ export type LiveViewPanDirection = 'up' | 'down' | 'left' | 'right'
 export interface ProtocolSession {
     prepareNativeLiveView(): Promise<NativeLiveViewRecipe>
     readNativeLiveView(read: NativeLiveViewReader): Promise<{ code: number; focusFrames: FocusFrame[] }>
+    setNativeDisplayOverlay(enabled: boolean): Promise<void>
+    readNativeDisplayOverlay(read: NativeLiveViewReader): Promise<{ code: number; busy: boolean; region?: NativeOverlayRegion }>
     stopNativeLiveView(): Promise<void>
     /** The vendor driver serving the Camera now. connect() replaces it once the body's vendor is known. */
     readonly driver: CameraDriverInstance
@@ -131,7 +134,7 @@ const copyRecipe = (recipe: NativeLiveViewRecipe): NativeLiveViewRecipe => JSON.
 function createProtocolSession(camera: Camera): ProtocolSession {
     const driver = () => cameraContext(camera).driver
     const ordered = <T>(action: () => Promise<T>) => cameraContext(camera).controlsQueue.run('camera', action)
-    let active: { body: GenericCamera; generation: number; view: PreparedLiveView } | undefined
+    let active: { body: GenericCamera; generation: number; view: PreparedLiveView; overlayEnabled?: boolean } | undefined
     const current = () => active && active.body === driver() && active.body.sessionGeneration === active.generation ? active : undefined
     return {
         prepareNativeLiveView: () => ordered(async () => {
@@ -159,6 +162,22 @@ function createProtocolSession(camera: Camera): ProtocolSession {
             const state = current()
             if (state) await state.view.stop()
             active = undefined
+        }),
+        setNativeDisplayOverlay: enabled => ordered(async () => {
+            const state = current()
+            if (!state) throw new Error('Prepare native live view first')
+            if (!state.view.overlay) throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
+            await state.view.overlay.configure(enabled)
+            state.overlayEnabled = enabled
+        }),
+        readNativeDisplayOverlay: read => ordered(async () => {
+            const state = current(), overlay = state?.view.overlay
+            if (!state) throw new Error('Prepare native live view first')
+            if (!overlay) throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
+            if (!state.overlayEnabled) throw new Error('Enable display overlay first')
+            const { code, metadata } = await state.body.readNativeFrame(copyRecipe(overlay.recipe), state.generation, read)
+            if (metadata.byteLength > 65536) throw new Error('Unexpected native overlay metadata length')
+            return { code, busy: overlay.recipe.busyCodes.includes(code), region: code === 0x2001 ? overlay.region(metadata) : undefined }
         }),
         get driver() { return driver() },
         get registry() { return driver().registry },

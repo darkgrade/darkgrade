@@ -938,6 +938,22 @@ describe('getLiveViewFrame', () => {
         await session.stopNativeLiveView()
     })
 
+    it('negotiates a separate native OSD read without fetching PNG bytes through the JS transport', async () => {
+        const { camera, sent, writes } = sonyBody()
+        const session = protocolSession(camera); session.driver.sessionId = 1
+        await session.prepareNativeLiveView(); await session.setNativeDisplayOverlay(true)
+        const meta = new Uint8Array(new Uint32Array([101, 1, 720, 480, 360, 240, 720, 480, 0]).buffer)
+        const result = await session.readNativeDisplayOverlay(async request => {
+            expect(request).toMatchObject({ operation: 0x9238, parameters: [], sessionId: 1, layout: { kind: 'ranges', format: 'png' } })
+            return { code: OK, metadata: meta }
+        })
+        expect(result.region).toEqual({ x: 0, y: 0, width: 1, height: 1, degrees: 0 })
+        expect(sent).not.toContain('SDIO_GetOsdImage')
+        await session.stopNativeLiveView()
+        expect(writes.filter(w => w.code === OSD_IMAGE_MODE).map(w => w.raw)).toEqual([1, 0])
+        await expect(session.readNativeDisplayOverlay(async () => ({ code: OK, metadata: meta }))).rejects.toThrow('Prepare')
+    })
+
     it('returns no Sony focal frames for a truncated dataset', () => {
         expect(parseSonyFocalFrameInfo(new Uint8Array(10)).frames).toEqual([])
     })

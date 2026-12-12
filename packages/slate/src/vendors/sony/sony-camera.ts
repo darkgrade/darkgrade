@@ -81,7 +81,7 @@ import type { SonyExtendedDeviceInfo } from '@vendors/sony/datasets/sdi-ext-devi
 import type { SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
 import { parseLiveViewDataset } from '@vendors/sony/datasets/sony-live-view-dataset'
 import { completePreview } from '@vendors/generic/jpeg-end'
-import { parseOsdImageDataset, type OsdImageMetaInfo } from '@vendors/sony/datasets/sony-osd-image-dataset'
+import { parseOsdImageDataset, parseOsdMetaInfo, type OsdImageMetaInfo } from '@vendors/sony/datasets/sony-osd-image-dataset'
 import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
 import { parseSonyFocalFrameInfo, type SonyFocalFrame } from '@vendors/sony/focal-frame-info'
 import { sonyFocalLengthMillimetres, sonyLens } from '@vendors/sony/lens'
@@ -727,16 +727,19 @@ export class SonyCamera extends GenericCamera {
         this.osdImageModeEnabled = enabled
     }
 
+    private async configureOsdOutput(enabled: boolean): Promise<void> {
+        if (this.osdImageModeEnabled === enabled) return
+        await this.setOsdImageMode(enabled)
+        if (enabled) await new Promise(resolve => setTimeout(resolve, SONY_OSD_ENABLE_SETTLE_MS))
+    }
+
     /**
      * Reads the camera's current on-screen display (menus, dialogs, shooting info) as an
      * RGBA PNG, so a host can show what the body's monitor shows without HDMI. Enables
      * OsdImageMode on first use; it is switched off again on disconnect.
      */
     async captureOsdImage(): Promise<SonyOsdImage> {
-        if (!this.osdImageModeEnabled) {
-            await this.setOsdImageMode(true)
-            await new Promise(resolve => setTimeout(resolve, SONY_OSD_ENABLE_SETTLE_MS))
-        }
+        await this.configureOsdOutput(true)
         const response = await this.send(this.registry.operations.SDIO_GetOsdImage, {})
         this.assertOk(response.code, 'Sony OSD image')
         if (!response.data?.length) throw new Error('Sony OSD image returned no data')
@@ -1041,11 +1044,28 @@ export class SonyCamera extends GenericCamera {
         await this.showFaceFramesWhileDetecting()
         await this.captureLiveView({ includeInfo: false, includeData: false })
         return {
+            overlay: {
+                recipe: { operation: this.registry.operations.SDIO_GetOsdImage.code, parameters: [], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
+                    busyCodes: [SONY_ACCESS_DENIED, DeviceBusy.code], layout: { kind: 'ranges', format: 'png', littleEndian: true,
+                        image: { offsetAt: 0, lengthAt: 4 }, metadata: { offsetAt: 8, lengthAt: 12 } } },
+                configure: async enabled => {
+                    if (!this.propertyCache.has(this.registry.properties.OsdImageMode.code)) await this.refreshPropertyStates()
+                    if (!this.listPropertyStates().some(state => state.name === 'OsdImageMode'))
+                        throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
+                    await this.configureOsdOutput(enabled)
+                },
+                region: bytes => {
+                    const m = parseOsdMetaInfo(bytes, this.registry)
+                    if (!m?.liveViewPositionExists || !m.osdWidth || !m.osdHeight || !m.liveViewWidth || !m.liveViewHeight) return undefined
+                    return { x: (m.liveViewPositionX - m.liveViewWidth/2) / m.osdWidth, y: (m.liveViewPositionY - m.liveViewHeight/2) / m.osdHeight,
+                        width: m.liveViewWidth / m.osdWidth, height: m.liveViewHeight / m.osdHeight, degrees: m.degree }
+                },
+            },
             recipe: { operation: this.registry.operations.GetObject.code, parameters: [SONY_LIVE_VIEW_OBJECT_HANDLE], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
                 busyCodes: [SONY_ACCESS_DENIED, DeviceBusy.code], layout: { kind: 'ranges', littleEndian: true,
                     image: { offsetAt: 0, lengthAt: 4 }, metadata: { offsetAt: 8, lengthAt: 12 } } },
             focusFrames: bytes => parseSonyFocalFrameInfo(bytes).frames,
-            stop: () => this.stopLiveView(),
+            stop: async () => { try { await this.configureOsdOutput(false) } finally { await this.stopLiveView() } },
         }
     }
 

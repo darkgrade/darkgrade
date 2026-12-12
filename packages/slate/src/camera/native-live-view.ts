@@ -2,7 +2,7 @@ import type { FocusFrame } from '@camera/driver'
 
 /** Offsets address the PTP DATA payload, never the enclosing 12-byte container header. */
 export type NativePayloadLayout =
-    | { kind: 'ranges'; littleEndian: boolean; image: { offsetAt: number; lengthAt: number }; metadata: { offsetAt?: number; lengthAt: number } }
+    | { kind: 'ranges'; format?: 'png'; littleEndian: boolean; image: { offsetAt: number; lengthAt: number }; metadata: { offsetAt?: number; lengthAt: number } }
     | { kind: 'segments'; littleEndian: boolean; headerBytes: number; lengthAt: number; typeAt: number; imageTypes: number[]; metadataTypes: number[] }
 
 export interface NativeLiveViewRecipe {
@@ -16,7 +16,13 @@ export interface NativeLiveViewRecipe {
 export type NativeLiveViewRequest = NativeLiveViewRecipe & { sessionId: number; transactionId: number; timeoutMilliseconds: number }
 /** Completes only after the command, data (if any) and matching response have settled. Never returns image bytes. */
 export type NativeLiveViewReader = (request: NativeLiveViewRequest) => Promise<{ code: number; metadata: Uint8Array }>
+export interface NativeOverlayRegion { x: number; y: number; width: number; height: number; degrees: number }
 export interface PreparedLiveView {
+    overlay?: {
+        recipe: NativeLiveViewRecipe
+        configure(enabled: boolean): Promise<void>
+        region(metadata: Uint8Array): NativeOverlayRegion | undefined
+    }
     recipe: NativeLiveViewRecipe
     /** Runs after the native transaction releases the wire. May queue vendor setup before the next tick. */
     afterResponse?(code: number): Promise<void>
