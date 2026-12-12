@@ -291,6 +291,32 @@ describe.each(vendors)('exposure settings on a simulated %s body', (_vendor, sim
     })
 })
 
+it('invalidates capabilities after direct and typed writes on a silent PTP body', async () => {
+    const { camera, body, writes } = descriptorCamera(0x1234, standardBody())
+    const refresh = vi.fn(() => camera.getCapabilities())
+    camera.on('settingsChanged', refresh)
+    const before = (await camera.getCapabilities()).controls
+    expect(before.iso?.value).toBe('ISO 100')
+    expect(before.aperture?.value).toBe('f/2.8')
+    await expect(camera.setIso('ISO 3200')).rejects.toBeInstanceOf(CameraRefusedError)
+    expect(refresh).not.toHaveBeenCalled()
+
+    body[0x5007]!.current = 400 // Another unannounced change: not part of the request or write result.
+    await camera.setControl('iso', '800')
+    expect(refresh.mock.calls).toEqual([[]])
+    const { controls } = await refresh.mock.results[0]!.value
+    expect(controls.iso?.value).toBe('ISO 800')
+    expect(controls.aperture?.value).toBe('f/4')
+
+    await camera.setIso('ISO 100')
+    expect(refresh.mock.calls).toEqual([[], []])
+    expect((await refresh.mock.results[1]!.value).controls.iso?.value).toBe('ISO 100')
+    camera.off('settingsChanged', refresh)
+    await camera.setIso('ISO 800')
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(writes.map(write => write.raw)).toEqual([800, 100, 800])
+})
+
 describe('exposure vocabulary', () => {
     it('offers only the current Sony family and maps Movie Manual to Manual', async () => {
         const body = sonyBody()

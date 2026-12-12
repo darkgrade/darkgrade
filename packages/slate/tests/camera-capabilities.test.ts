@@ -616,11 +616,14 @@ describe('standard PTP ranged exposure confirmation', () => {
     it('still throws a typed mismatch when the camera keeps a different exposure', async () => {
         vi.useFakeTimers()
         const f = fixture(false)
+        const changed = vi.fn()
+        f.camera.on('settingsChanged', changed)
         const pending = f.camera.setControl('shutterSpeed', '1/100').catch(error => error)
         await vi.advanceTimersByTimeAsync(2100)
         const error = await pending
         expect(error).toBeInstanceOf(CameraConfirmationError)
         expect(error).toMatchObject({ operation: 'shutterSpeed', expected: '0.01', observed: '1/50' })
+        expect(changed).not.toHaveBeenCalled()
         expect(f.write).toHaveBeenCalledOnce()
     })
 })

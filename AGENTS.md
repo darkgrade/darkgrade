@@ -193,7 +193,7 @@ cycles.
   Sony ISO, which switches gain mode). A relative workflow may explicitly opt into a restorable manual
   Kelvin mode switch; undo checks all affected observations before each reverse write. Preserve Bulb/Time/flash-sync, read-only, empty and ambiguous
   choices, idle and session guards and failed readbacks. `setControl()` returns confirmed observations;
-  hosts show those, never the request. After a failed refresh Studio keeps its last observations with
+  it invalidates `settingsChanged` after success even if the body sends no event. Hosts re-read capabilities, never echo the request. After a failed refresh Studio keeps its last observations with
   choices disabled, and clears them on disconnect. A transport never claims parity with another
   without adapter evidence.
 - **No type escapes.** No `any`, `as any`, `as never` or `as unknown as` in camera code.

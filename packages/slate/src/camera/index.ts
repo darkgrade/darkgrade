@@ -192,6 +192,7 @@ export class Camera {
         return onCameraQueue(this, async () => {
             const written = await driver.setControl(id, value, context)
             driver.settingWritten?.(id)
+            invalidateAfterCommand(this, 'settingsChanged')
             return written
         })
     }
@@ -320,7 +321,7 @@ export class Camera {
      */
     async startRecording(): Promise<void> {
         await supported(this, 'startRecording').startRecording()
-        invalidateRecordingState(this)
+        invalidateAfterCommand(this, 'recordingChanged')
     }
 
     /**
@@ -334,7 +335,7 @@ export class Camera {
             return await driver.stopRecording()
         } finally {
             // The body may have stopped even if clip finalization or setup restoration failed.
-            invalidateRecordingState(this)
+            invalidateAfterCommand(this, 'recordingChanged')
         }
     }
 
@@ -606,15 +607,15 @@ async function refuseWhileRecording(camera: Camera): Promise<void> {
     throw new CameraRefusedError('takePhoto', `The camera is ${activity}; stop it before taking a photo`)
 }
 
-/** A local recording command invalidates the same getter as a physical movie event. */
-function invalidateRecordingState(camera: Camera): void {
+/** A local command invalidates the same observation as a notification from the body. */
+function invalidateAfterCommand(camera: Camera, changed: 'recordingChanged' | 'settingsChanged'): void {
     const { namedSubscriptions, logger } = cameraContext(camera)
     for (const { event, handler } of [...namedSubscriptions]) {
-        if (event !== 'recordingChanged') continue
+        if (event !== changed) continue
         try {
             handler()
         } catch (error) {
-            logger.addLog({ type: 'console', level: 'warn', consoleLevel: 'warn', args: ['recordingChanged listener failed', String(error)] })
+            logger.addLog({ type: 'console', level: 'warn', consoleLevel: 'warn', args: [`${event} listener failed`, String(error)] })
         }
     }
 }

@@ -29,7 +29,7 @@ camera.on('mediaAdded', async () => {
 
 | Event | Fires when |
 | ----- | ---------- |
-| `settingsChanged` | A setting changed on the camera. Then read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do). |
+| `settingsChanged` | The body reported a settings change, or a local `setControl` (including a typed setter) confirmed its write. Read [`getCapabilities()`](/functionality/connection#what-the-camera-can-do). |
 | `mediaAdded` | A new photo or clip is on the card. Then read [`listMedia()`](/functionality/media#list-photos-and-clips). |
 | `batteryChanged` | Power may have changed. Read `getBattery()`. |
 | `cardChanged` | A store or its contents may have changed. Read `getCardStatus()`. |
