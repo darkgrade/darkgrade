@@ -2,6 +2,9 @@
 export interface UsbDevice {
     /** The registry's id for this attachment: a device that enumerates again gets a new one. */
     entry: string
+    address?: number
+    containerId?: string
+    exclusiveOwner?: string
     vendorId: number
     productId: number
     serial?: string
@@ -46,6 +49,9 @@ export function parseUsbDevices(registryText: string): UsbDevice[] {
                 {
                     entry: block.match(/id (0x[0-9a-f]+)/)?.[1] ?? '',
                     vendorId: number('idVendor'),
+                    address: Number.isInteger(number('USB Address')) ? number('USB Address') : undefined,
+                    containerId: text('kUSBContainerID'),
+                    exclusiveOwner: text('UsbExclusiveOwner'),
                     productId: number('idProduct'),
                     serial: text('USB Serial Number'),
                     name: text('USB Product Name') ?? 'USB device',
