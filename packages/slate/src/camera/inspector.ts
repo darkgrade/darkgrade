@@ -22,6 +22,7 @@ interface InspectorCommand {
 interface InspectorActions {
     kind: 'actions'
     label: string
+    accessibilityLabel?: string
     actions: (InspectorCommand & { label: string; title: string; release?: InspectorCommand })[]
 }
 
@@ -39,7 +40,13 @@ const lens: Entry[] = [['digitalZoom'], ['imageStabilization']]
 const photo: Entry[] = [['photoFormat', 'Format'], ['photoSize', 'Size'], ['aspectRatio', 'Aspect'], ['jpegQuality'], ['rawCompression'], ['driveMode'], ['shutterType']]
 const video: Entry[] = [['videoFormat', 'Format'], ['videoQuality', 'Quality'], ['frameRate'], ['audioRecording', 'Audio'], ['audioLevel']]
 
-function display(id: CameraControlId, value: string): string {
+function display(id: CameraControlId, value: string, observedJpegQuality?: string): string {
+    if (id === 'exposureCompensation' && /^(?:0\.0|[+-]\d+\.\d)$/.test(value))
+        return `${value === '0.0' ? '±0' : value.replace(/\.0$/, '')} EV`
+    if (id === 'colorTemperature' && /^[1-9]\d*$/.test(value)) return `${value} K`
+    if (id === 'videoQuality') return value.replace(/^(\d+)x(\d+)$/, '$1 × $2')
+    if (id === 'photoFormat' && /^(?:L|M|S)[1-3]?$/.test(value) && (observedJpegQuality === 'Fine' || observedJpegQuality === 'Normal'))
+        return `${value} ${observedJpegQuality.toLowerCase()}`
     if (id === 'iso') return value.replace(/^ISO (?=\d)/, '')
     if (id === 'aperture') return value.replace(/^f\//, 'ƒ/')
     if (id === 'photoVideoMode') return value === 'photo' ? 'Photo' : value === 'video' ? 'Movie' : value
@@ -47,13 +54,13 @@ function display(id: CameraControlId, value: string): string {
 }
 
 /** The switch is a presentation of two specific choices, never an inference from the current value alone. */
-function controlRow(state: ObservedControl, label: string = cameraControlDefinitions[state.id].label): InspectorControl {
+function controlRow(state: ObservedControl, label: string = cameraControlDefinitions[state.id].label, observedJpegQuality?: string): InspectorControl {
     const { id, value, allowedValues = [], range } = state
     const numeric = isNumericControl(id)
     const choices = allowedValues.flatMap(raw => {
         const value = numeric ? numberSettingInput(raw) : raw
         // A numeric write must reproduce the exact spelling in the advertised choices.
-        return value !== undefined && String(value) === raw ? [{ label: display(id, raw), value }] : []
+        return value !== undefined && String(value) === raw ? [{ label: display(id, raw, raw === state.value ? observedJpegQuality : undefined), value }] : []
     })
     const onOff = (id === 'subjectDetection' || id === 'continuousAutofocus') && !state.unrecognized?.choices?.length &&
         (value === 'On' || value === 'Off') && choices.length === 2 && allowedValues.includes('On') && allowedValues.includes('Off')
@@ -63,7 +70,7 @@ function controlRow(state: ObservedControl, label: string = cameraControlDefinit
     const segments = id === 'photoVideoMode' && allowedValues.length > 0 && allowedValues.every(mode => mode === 'photo' || mode === 'video')
     return {
         kind: onOff ? 'switch' : segments ? 'segments' : ranged ? 'range' : 'choice',
-        control: id, label, ...(value === undefined ? {} : { displayValue: display(id, value) }), choices,
+        control: id, label, ...(value === undefined ? {} : { displayValue: display(id, value, observedJpegQuality) }), choices,
         enabled: state.enabled && state.writable && (choices.length > 0 || ranged),
     }
 }
@@ -74,14 +81,14 @@ function focusSteps(): InspectorActions {
         title: (direction === 'near' ? '‹' : '›').repeat({ small: 1, medium: 2, large: 3 }[size]),
         operation: 'nudgeFocus' as const, args: { direction, size },
     }))
-    return { kind: 'actions', label: 'Manual focus steps', actions: [...steps('near', ['large', 'medium', 'small']), ...steps('far', ['small', 'medium', 'large'])] }
+    return { kind: 'actions', label: 'Manual focus', accessibilityLabel: 'Manual focus steps', actions: [...steps('near', ['large', 'medium', 'small']), ...steps('far', ['small', 'medium', 'large'])] }
 }
 
 /** Pure presentation of one capabilities observation. No additional camera reads, inferred support or writes. */
 export function inspectorSections(controls: Partial<Record<CameraControlId, ObservedControl>>, operations?: CameraCapabilities['operations']): InspectorSection[] {
     const rows = (entries: Entry[], subsection?: string) => entries.flatMap(([id, label]) => {
         const state = controls[id]
-        return state?.id === id ? [{ ...controlRow(state, label), ...(subsection && { subsection }) }] : []
+        return state?.id === id ? [{ ...controlRow(state, label, controls.jpegQuality?.value), ...(subsection && { subsection }) }] : []
     })
     const focusRows: InspectorSection['rows'] = rows(focus)
     if (operations?.nudgeFocus?.supported) focusRows.push(focusSteps())
@@ -101,7 +108,12 @@ export function inspectorSections(controls: Partial<Record<CameraControlId, Obse
 
 /** Derived anew on each read, including when native preview changes the available controls. */
 export function inspectorPresentation({ controls, operations }: Pick<CameraCapabilities, 'controls' | 'operations'>) {
+    const quality = controls.liveViewQuality
+    const readings = [quality?.value, ...(quality?.allowedValues ?? [])]
+    const previewLabels = Object.fromEntries(readings.flatMap(value =>
+        value === 'High' || value === 'Low' ? [[value, value === 'High' ? 'HQ' : 'LQ']] : []))
     return {
+        ...(Object.keys(previewLabels).length ? { shortcutLabels: { previewQuality: previewLabels } } : {}),
         inspector: inspectorSections(controls, operations),
         shortcuts: controls.liveViewQuality ? { previewQuality: 'liveViewQuality' as const } : {},
     }

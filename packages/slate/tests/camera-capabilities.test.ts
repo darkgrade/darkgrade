@@ -698,12 +698,32 @@ describe('camera inspector', () => {
         expect(control('photoVideoMode')).toMatchObject({ kind: 'segments', choices: [{ label: 'Photo', value: 'photo' }, { label: 'Movie', value: 'video' }] })
         expect(control('audioRecording')).toMatchObject({ kind: 'choice' })
         expect(control('audioLevel')).toMatchObject({ enabled: false, displayValue: '47', choices: [] })
-        expect(control('colorTemperature')).toMatchObject({ choices: expect.arrayContaining([{ label: '5200', value: 5200 }]) })
+        expect(control('colorTemperature')).toMatchObject({ displayValue: '5200 K', choices: expect.arrayContaining([{ label: '5200 K', value: 5200 }]) })
+        expect(control('exposureCompensation')).toMatchObject({ displayValue: '±0 EV', choices: expect.arrayContaining([
+            { label: '±0 EV', value: '0.0' }, { label: '+1 EV', value: '+1.0' }, { label: '-0.7 EV', value: '-0.7' },
+        ]) })
+        expect(control('videoQuality')).toMatchObject({ displayValue: '1920 × 1080', enabled: false })
+        expect(control('videoFormat')).toMatchObject({ displayValue: mainInspector.controls.videoFormat.value })
+        expect(control('photoFormat')).toMatchObject({ displayValue: 'L fine', choices: expect.arrayContaining([
+            { label: 'L fine', value: 'L' }, { label: 'M', value: 'M' }, { label: 'RAW', value: 'RAW' },
+        ]) })
         expect(rows.filter(row => row.kind === 'switch').map(row => row.label)).toEqual(['Continuous AF', 'Eye tracking'])
+    })
+    it.each([
+        ['L', undefined, 'L'], ['L', 'Unknown', 'L'], ['L', 'Normal', 'L normal'], ['RAW', 'Fine', 'RAW'],
+        ['RAW+L', 'Fine', 'RAW+L'], [undefined, 'Fine', undefined],
+    ])('only annotates a reported JPEG size and quality (%s, %s)', (format, quality, displayValue) => {
+        const controls = mainControls()
+        controls.photoFormat!.value = format
+        if (quality === undefined) delete controls.jpegQuality
+        else controls.jpegQuality!.value = quality
+        const row = inspectorSections(controls).flatMap(section => section.rows).find(row => 'control' in row && row.control === 'photoFormat')
+        expect(row && 'control' in row && row.displayValue).toBe(displayValue)
     })
     it('advertises both ends of a hold or neither, and all six distinct focus step commands in UI order', () => {
         expect(inspectorSections({}, { startZoom: { supported: true }, nudgeFocus: { supported: false } })).toEqual([])
         const rows = inspectorSections({}, Object.fromEntries(['nudgeFocus', 'resetFocusPoint', 'startZoom', 'stopZoom'].map(name => [name, { supported: true }]))).flatMap(section => section.rows)
+        expect(rows[0]).toMatchObject({ label: 'Manual focus', accessibilityLabel: 'Manual focus steps' })
         const actions = rows.flatMap(row => row.kind === 'actions' ? row.actions : [])
         expect(actions.map(({ operation, args }) => [operation, ...Object.values(args)])).toEqual([
             ['nudgeFocus', 'near', 'large'], ['nudgeFocus', 'near', 'medium'], ['nudgeFocus', 'near', 'small'],

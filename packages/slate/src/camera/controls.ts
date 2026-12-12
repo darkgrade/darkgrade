@@ -189,6 +189,8 @@ export interface CameraCapabilities {
     inspector?: InspectorSection[]
     /** References to observed controls used by dedicated UI surfaces. */
     shortcuts?: { previewQuality?: CameraControlId }
+    /** Optional compact labels keyed by observed raw reading/choice, not additional choices. */
+    shortcutLabels?: { previewQuality?: Record<string, string> }
     /** Ordered groups of observed control ids for presentation, not evidence of writability. */
     groups?: { id: string; label: string; controls: CameraControlId[] }[]
     observedAt: number
