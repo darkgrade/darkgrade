@@ -1489,7 +1489,8 @@ export class GenericCamera {
     /** Make, model and firmware from GetDeviceInfo, read once per session. */
     async getInfo(): Promise<DriverCameraInfo> {
         return reportingRefusals('getInfo', async () => {
-            if (this.#info?.generation === this.sessionGeneration) return { ...this.#info.info }
+            const generation = this.sessionGeneration
+            if (this.#info?.generation === generation) return { ...this.#info.info }
             const response = await this.send(this.registry.operations.GetDeviceInfo, {})
             if (response.code !== OK.code)
                 throw new CameraRefusedError(
@@ -1497,6 +1498,7 @@ export class GenericCamera {
                     `The camera refused GetDeviceInfo (0x${response.code.toString(16).padStart(4, '0')})`
                 )
             if (!response.data) throw new PTPDecodeError('GetDeviceInfo returned no device dataset')
+            if (this.sessionGeneration !== generation) throw new PTPDisconnectedError('Camera session changed during GetDeviceInfo')
             const { manufacturer, model, deviceVersion, serialNumber } = response.data
             const vendor = vendorEntry(this.vendorId)
             const lensMount = vendor?.lensMount?.(model.trim())
@@ -1512,7 +1514,7 @@ export class GenericCamera {
             const advertised = response.data.eventsSupportedRaw
             const hasInventoryEvents = [ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged]
                 .every(event => advertised?.includes(event.code))
-            this.#info = { generation: this.sessionGeneration, info, hasInventoryEvents }
+            this.#info = { generation, info, hasInventoryEvents }
             return { ...info }
         })
     }

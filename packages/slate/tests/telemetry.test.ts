@@ -1,3 +1,5 @@
+import { Camera } from '@camera/index'
+import { protocolSession } from '@camera/protocol-session'
 import { configureSlateTelemetry, slateTelemetry } from '@core/telemetry'
 import { sdkTelemetry } from '@vendors/sony/sdk-telemetry'
 import { createApplicationDiagnostics } from '@contribute/application'
@@ -147,6 +149,61 @@ test('telemetry retains the native single event handler across attachment, recon
         expect(events).toHaveBeenCalledTimes(6)
     } finally {
         client.close()
+    }
+})
+
+test.each([false, true])('a late DeviceInfo cannot become the reopened identity or inventory policy (replacement already read: %s)', async primed => {
+    const { client } = await telemetryClient({ disabled: () => true })
+    const registry = createPTPRegistry(true)
+    const codec = new DeviceInfoCodec(registry)
+    let opens = 0
+    const { transport, sent } = answeringTransport(({ code, transactionId }) => {
+        const ok = ptpContainer(3, 0x2001, transactionId)
+        if (code === 0x1002) opens++
+        if (code !== 0x1001) return [ok]
+        const first = opens === 1
+        // Opposite advertisements: the old reply would suppress a needed wake-up, or add a spurious one.
+        const advertisesInventory = first ? !primed : primed
+        const data = encodedDeviceInfo(registry, {
+            model: first ? 'Old' : 'New', serialNumber: first ? '123' : '456',
+            eventsSupportedRaw: advertisesInventory ? [0x4002, 0x4003, 0x4004, 0x4005, 0x4007] : [],
+        })
+        return [ptpContainer(2, code, transactionId, codec.encode(data)), ok]
+    }, { connected: false })
+    const on = vi.fn<NonNullable<TransportInterface['on']>>()
+    const camera = new Camera({ transport: Object.assign(transport, { on, telemetryEvidence: 'hardware' }), firstContact: false })
+    // Hold only the old body's fingerprint, after its wire response has left the transaction queue.
+    let entered!: () => void, release!: () => void
+    const hashing = new Promise<void>(resolve => { entered = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const digest = crypto.subtle.digest.bind(crypto.subtle)
+    const delayed = vi.spyOn(crypto.subtle, 'digest').mockImplementationOnce(async (...args) => {
+        entered(); await gate; return digest(...args)
+    })
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0) // OpenSession(1) both times
+    try {
+        await camera.connect()
+        const driver = protocolSession(camera).driver
+        const late = camera.getInfo().catch((error: unknown) => error)
+        await hashing
+        await camera.disconnect()
+        await camera.connect()
+        expect(protocolSession(camera).driver).toBe(driver)
+        expect(sent.filter(command => command.code === 0x1002).map(command => command.parameters)).toEqual([[1], [1]])
+        if (primed) expect((await camera.getInfo()).model).toBe('New')
+        release()
+        const outcome = await late
+        const inventory = vi.fn(), status = vi.fn()
+        camera.on('mediaInventoryChanged', inventory); camera.on('cardChanged', status)
+        on.mock.calls.at(-1)![0]({ code: 0x400c, transactionId: 0, parameters: [1] })
+        expect(status).toHaveBeenCalledOnce()
+        expect.soft(inventory).toHaveBeenCalledTimes(primed ? 0 : 1)
+        expect.soft(await camera.getInfo()).toMatchObject({ model: 'New', serialNumber: '456' })
+        expect.soft(sent.filter(command => command.code === 0x1001)).toHaveLength(2)
+        expect(outcome).toMatchObject({ name: 'CameraOutcomeUnknownError', operation: 'getInfo', cause: { name: 'PTPDisconnectedError' } })
+    } finally {
+        release(); delayed.mockRestore(); random.mockRestore(); client.close()
+        await camera.disconnect()
     }
 })
 
