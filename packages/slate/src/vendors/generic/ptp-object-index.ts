@@ -59,9 +59,8 @@ export async function handedTo(onChunk: MediaChunkHandler, chunk: Uint8Array, of
 }
 
 /**
- * The card's objects through standard PTP handles, for one session at a time. Handles are stable
- * within a PTP session, so each object's info is read once per session; a new session (a
- * reconnect, or Sony leaving playback) starts over.
+ * The card's objects through standard PTP handles. Listings reuse ObjectInfo within a session;
+ * resolving an id for a transfer verifies it against the camera.
  */
 export class PtpObjectIndex {
     private sessionId: number | null = null
@@ -102,21 +101,25 @@ export class PtpObjectIndex {
         return response.data.filter(storageId => (storageId & 0xffff) !== 0)
     }
 
+    private async objectHandles(operation: string, storageId: number): Promise<Set<number>> {
+        const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
+        if (response.code !== OK.code || !Array.isArray(response.data))
+            throw refused(operation, 'to list the files on its card', response.code)
+        return new Set(response.data)
+    }
+
     /** Every file on the given storages (all populated ones by default); folders are left out. */
     async list(operation: string, storageIds?: number[]): Promise<IndexedObject[]> {
         this.currentSession()
         const thumbnails = await this.thumbnailsSupported(operation)
         const listed: IndexedObject[] = []
         for (const storageId of storageIds ?? (await this.storageIds(operation))) {
-            const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
-            if (response.code !== OK.code || !Array.isArray(response.data))
-                throw refused(operation, 'to list the files on its card', response.code)
-            const present = new Set(response.data)
+            const present = await this.objectHandles(operation, storageId)
             for (const [objectHandle, indexed] of this.objects)
                 if (indexed?.storageId === storageId && !present.has(objectHandle)) this.objects.delete(objectHandle)
-            for (const objectHandle of response.data) {
+            for (const objectHandle of present) {
                 if (!this.objects.has(objectHandle))
-                    this.objects.set(objectHandle, await this.readObject(storageId, objectHandle, thumbnails))
+                    this.objects.set(objectHandle, (await this.readObject(storageId, objectHandle, thumbnails)) ?? null)
                 const indexed = this.objects.get(objectHandle)
                 if (indexed) listed.push(indexed)
             }
@@ -131,12 +134,13 @@ export class PtpObjectIndex {
 
     /**
      * The object a media id names in this session: its handle when a fresh read shows it still holds the same file,
-     * otherwise the file of that name and size found by listing the card again.
+     * otherwise a unique fresh match on the original storage, never a namesake on another card.
      */
     async resolve(operation: string, reference: ObjectMediaReference): Promise<IndexedObject> {
         this.currentSession()
         const matches = (indexed: IndexedObject | null | undefined): indexed is IndexedObject =>
             !!indexed &&
+            indexed.info.storageID === reference.storageId &&
             indexed.info.filename === reference.name &&
             (reference.sizeBytes === undefined || indexed.item.sizeBytes === reference.sizeBytes)
         // Always read the handle's info again: the file may have been deleted on the camera since.
@@ -146,22 +150,39 @@ export class PtpObjectIndex {
             this.objects.set(reference.objectHandle, fresh)
             return fresh
         }
-        const found = (await this.list(operation)).find(matches)
+        // A renumbered card can have reused sibling handles too. Cached information cannot
+        // establish either the identity of a candidate or the absence of a second match.
+        let found: IndexedObject | undefined
+        if ((await this.storageIds(operation)).includes(reference.storageId)) {
+            for (const handle of await this.objectHandles(operation, reference.storageId)) {
+                const indexed = handle === reference.objectHandle
+                    ? fresh
+                    : await this.readObject(reference.storageId, handle, thumbnails)
+                if (indexed === undefined || (indexed && indexed.info.storageID !== reference.storageId))
+                    throw new CameraRefusedError(operation, `Cannot verify ${reference.name} on its original card`)
+                this.objects.set(handle, indexed)
+                if (!matches(indexed)) continue
+                if (found) throw new CameraRefusedError(operation, `More than one file matches ${reference.name} on its card`)
+                found = indexed
+            }
+        }
         if (!found) throw new CameraRefusedError(operation, `${reference.name} is no longer on the card`)
         return found
     }
 
-    /** Folders, and objects the camera will not describe, come back as null: there is nothing to show. */
-    private async readObject(storageId: number, objectHandle: number, thumbnails: boolean): Promise<IndexedObject | null> {
+    /** A folder is a known non-file (null); an unreadable handle is unknown (undefined). */
+    private async readObject(storageId: number, objectHandle: number, thumbnails: boolean): Promise<IndexedObject | null | undefined> {
+        this.objects.delete(objectHandle)
+        this.folders.delete(objectHandle)
         let response
         try {
             response = await this.driver.send(GetObjectInfo, { ObjectHandle: objectHandle })
         } catch (error) {
-            if (error instanceof PTPResponseError) return null
+            if (error instanceof PTPResponseError) return undefined
             throw error
         }
         const info = response.data
-        if (response.code !== OK.code || !info) return null
+        if (response.code !== OK.code || !info) return undefined
         if (info.associationType !== 0 || info.objectFormat === ASSOCIATION_FORMAT) {
             this.folders.set(objectHandle, info.filename)
             return null

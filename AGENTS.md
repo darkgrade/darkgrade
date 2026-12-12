@@ -309,6 +309,9 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
 - Detach a discarded driver's telemetry before constructing its replacement. Internal transport
   helpers stay out of the packed declarations.
 
+- A standard PTP media id is scoped to its storage. Verify its handle before a transfer; if it no longer
+  matches, only rebind to a unique fresh name/size match on that storage, never from a cached listing.
+
 **Sony**
 - Originals over 4 GiB report ObjectInfo size 0xffffffff: read the size with GetObjectPropList for the
   exact handle (ObjectSize, UINT64), since bodies may advertise GetObjectPropDesc and answer 0x2005.
