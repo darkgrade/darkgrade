@@ -120,7 +120,13 @@ export class Camera {
      */
     async connect(options: ConnectOptions = {}): Promise<void> {
         if (typeof options !== 'object' || options === null || 'usb' in options || 'ip' in options)
-            throw new TypeError('Camera.connect takes { observeOnly?, device? }; pass a device descriptor as { device }')
+            throw new TypeError('Camera.connect takes { observeOnly?, device?, expectedIdentity? }; pass a device descriptor as { device }')
+        if (options.expectedIdentity !== undefined) {
+            const { model, serialNumber } = options.expectedIdentity ?? {}
+            if (typeof model !== 'string' || !model.trim() || typeof serialNumber !== 'string' || !/[\p{L}1-9]/u.test(serialNumber))
+                throw new TypeError('A pinned connection requires a model and a usable PTP serial number')
+            options = { ...options, expectedIdentity: { model, serialNumber } }
+        }
         return withPublicErrors('connect', () => openCamera(this, options))
     }
 
@@ -548,7 +554,7 @@ async function openCameraSession(camera: Camera, options: ConnectOptions): Promi
     context.deviceDescriptor = descriptor
     // Preserve the caller-owned partial session for standard protocol diagnostics when
     // vendor initialization is refused. The caller closes it with disconnect() in finally.
-    await supported(camera, 'openSession', 'connect').openSession(descriptor, { observeOnly: options.observeOnly === true })
+    await supported(camera, 'openSession', 'connect').openSession(descriptor, { observeOnly: options.observeOnly === true, ...(options.expectedIdentity && { expectedIdentity: options.expectedIdentity }) })
     if (context.options.firstContact !== false) {
         const { recordFirstContact } = await import('@workflows/first-contact')
         await recordFirstContact(camera)

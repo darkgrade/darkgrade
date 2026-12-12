@@ -13,6 +13,7 @@ import type {
     CameraEventHandler,
     CameraEventName,
     CameraInfo,
+    ConnectOptions,
     DriverCameraInfo,
     CameraOperationName,
     CardStatus,
@@ -1482,8 +1483,20 @@ export class GenericCamera {
     }
 
     /** Sony's remote session overrides this to say whether it may write its two host preferences. */
-    async openSession(device: DeviceDescriptor | undefined, _options: { observeOnly: boolean }): Promise<void> {
+    async openSession(device: DeviceDescriptor | undefined, options: ConnectOptions): Promise<void> {
         await this.connect(device)
+        if (options.expectedIdentity) await this.verifySessionIdentity(options.expectedIdentity)
+    }
+
+    protected async verifySessionIdentity(expected: NonNullable<ConnectOptions['expectedIdentity']>): Promise<void> {
+        try {
+            const observed = await this.getInfo()
+            if (observed.model !== expected.model || observed.serialNumber !== expected.serialNumber)
+                throw new CameraRefusedError('connect', 'Camera identity changed during recovery.')
+        } catch (error) {
+            await this.disconnect()
+            throw error
+        }
     }
 
     /** Make, model and firmware from GetDeviceInfo, read once per session. */

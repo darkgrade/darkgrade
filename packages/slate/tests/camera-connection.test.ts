@@ -91,6 +91,33 @@ describe('connect', () => {
         ])
     })
 
+    it('a verified reopen checks model and serial before configuring the authenticated Sony', async () => {
+        const { camera, writes } = sonyBody()
+        const events: string[] = []
+        try {
+            await camera.connect({ expectedIdentity: { model: identity.model, serialNumber: 'replacement' } })
+            events.push('admitted')
+        } catch (error) { events.push(String(error)) }
+        expect({ preferenceWrites: writes.mock.calls.map(([p]) => p.name), events }).toEqual({ preferenceWrites: [], events: [expect.stringContaining('identity changed')] })
+        await camera.disconnect()
+    })
+
+    it('still configures a matching pinned Sony, unless the caller requested observation only', async () => {
+        for (const observeOnly of [false, true]) {
+            const { camera, writes } = sonyBody()
+            await camera.connect({ expectedIdentity: { model: identity.model, serialNumber: identity.serialNumber }, observeOnly })
+            expect(writes).toHaveBeenCalledTimes(observeOnly ? 0 : 2)
+            await camera.disconnect()
+        }
+    })
+
+    it('does not open a transport for an incomplete physical pin', async () => {
+        const { camera, sent } = sonyBody()
+        for (const serialNumber of ['', '000000'])
+            await expect(camera.connect({ expectedIdentity: { model: identity.model, serialNumber } })).rejects.toThrow('PTP serial')
+        expect(sent).toEqual([])
+    })
+
     it('observeOnly opens the same Sony session without changing a setting', async () => {
         const { camera, driver, sent, writes } = sonyBody()
         const opened = vi.spyOn(driver, 'connect')

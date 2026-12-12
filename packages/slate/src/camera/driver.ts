@@ -22,6 +22,8 @@ export interface ConnectOptions {
      * destination. Default false.
      */
     observeOnly?: boolean
+    /** A previously observed physical body. Refuse a different session before applying host preferences. */
+    expectedIdentity?: { model: string; serialNumber: string }
     /** The body to open, when it differs from the `device` given to the constructor. */
     device?: DeviceDescriptor
 }
@@ -312,7 +314,7 @@ export type CameraEventHandler = () => void
  */
 export interface CameraSession {
     /** Opens the PTP session and whatever the vendor's session prepares; observeOnly changes no saved setting. */
-    openSession(device: DeviceDescriptor | undefined, options: { observeOnly: boolean }): Promise<void>
+    openSession(device: DeviceDescriptor | undefined, options: { observeOnly: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] }): Promise<void>
     /** Without `name`, which `Camera.getInfo()` adds from the make, model and USB id. */
     getInfo(): Promise<DriverCameraInfo>
     /** Every setting's value and choices (without `operations`, which Camera adds). */

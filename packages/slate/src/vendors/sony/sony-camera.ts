@@ -15,6 +15,7 @@ import {
     type CameraEventHandler,
     type CameraEventName,
     type Clip,
+    type ConnectOptions,
     type ConfirmedPhotoFile,
     type FocusFrame,
     type FocusPointOptions,
@@ -365,7 +366,7 @@ export class SonyCamera extends GenericCamera {
     /** When the full property inventory was last read (performance.now()), for reusing a fresh snapshot. */
     private propertyStatesReadAtMs?: number
     private sessionDevice?: DeviceDescriptor
-    private sessionOptions: { mode?: 'remote' | 'menus'; configure?: boolean } = {}
+    private sessionOptions: { mode?: 'remote' | 'menus'; configure?: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] } = {}
     private osdImageModeEnabled = false
     private propertyCache = new Map<number, SonyDevicePropDesc>()
     private manualIsoChoices?: SonyPropertyState['allowedValues']
@@ -389,7 +390,7 @@ export class SonyCamera extends GenericCamera {
 
     async connect(
         device?: DeviceDescriptor,
-        options: { mode?: 'remote' | 'menus'; configure?: boolean } = {}
+        options: { mode?: 'remote' | 'menus'; configure?: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] } = {}
     ): Promise<void> {
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
@@ -415,6 +416,7 @@ export class SonyCamera extends GenericCamera {
         await this.authenticate()
         // Before the first property read, so that inventory is attributed and not re-sent each connection.
         await this.readIdentityForDiagnostics()
+        if (options.expectedIdentity) await this.verifySessionIdentity(options.expectedIdentity)
         await this.refreshPropertyStates()
 
         if (options.mode === 'menus' || options.configure === false) return
@@ -1740,9 +1742,9 @@ export class SonyCamera extends GenericCamera {
 
     override async openSession(
         device: DeviceDescriptor | undefined,
-        { observeOnly }: { observeOnly: boolean }
+        { observeOnly, expectedIdentity }: ConnectOptions
     ): Promise<void> {
-        await this.connect(device, { configure: !observeOnly })
+        await this.connect(device, { configure: !observeOnly, ...(expectedIdentity && { expectedIdentity }) })
     }
 
     /**
