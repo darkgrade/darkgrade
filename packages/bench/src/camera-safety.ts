@@ -18,12 +18,13 @@ export function refuseUnsafeCamera(check: CameraCheck | undefined) {
 export async function requireIdle(camera: Pick<Camera, 'connect' | 'getInfo' | 'getRecordingState' | 'disconnect'>) {
     try {
         await camera.connect({ observeOnly: true })
-        await camera.getInfo()
+        const info = await camera.getInfo()
         const state = await camera.getRecordingState()
         if (state !== 'idle') {
             if (state !== 'unknown') refuseUnsafeCamera('recording')
             throw new Error('Cannot prove recording is idle')
         }
+        return info
     } catch (error) {
         if (cameraBusy(error)) refuseUnsafeCamera('busy')
         if (/OpenSession: no send phase completion|OpenSession.*timed out/i.test(String(error)))

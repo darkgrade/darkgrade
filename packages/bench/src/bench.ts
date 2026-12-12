@@ -208,7 +208,11 @@ async function switchOpenedSocket(hubs: Device[], viaHub: Device | undefined, po
 }
 
 /** Pin both verified hub handles across the cut AND restoration. Never look up a replacement by path. */
-export async function reconnectSingleSocket(socket: Socket, finalCheck: () => void) {
+export async function reconnectSingleSocket(
+    socket: Socket,
+    finalCheck: () => void | Promise<void>,
+    whileOff = () => sleep(1500)
+) {
     const live = usb.getDeviceList()
     const matches = (d: Device, expected: UsbDevice) =>
         d.busNumber === expected.bus &&
@@ -245,10 +249,10 @@ export async function reconnectSingleSocket(socket: Socket, finalCheck: () => vo
         }
         const viaHub = await viaDriverHub(opened)
         if (!viaHub) throw new Error('Unverified VIA driver: no socket write')
-        finalCheck()
+        await finalCheck()
         try {
             await switchOpenedSocket(opened, viaHub, socket.port, false)
-            await sleep(1500)
+            await whileOff()
         } finally {
             await switchOpenedSocket(opened, viaHub, socket.port, true)
         }
