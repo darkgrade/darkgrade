@@ -317,7 +317,8 @@ export class Camera {
      * as `setAudioRecording` (or the camera's own menu) left it; startRecording never changes it.
      */
     async startRecording(): Promise<void> {
-        return supported(this, 'startRecording').startRecording()
+        await supported(this, 'startRecording').startRecording()
+        invalidateRecordingState(this)
     }
 
     /**
@@ -326,7 +327,13 @@ export class Camera {
      * appeared; called again after a failed restore, it retries only the restore.
      */
     async stopRecording(): Promise<Clip> {
-        return supported(this, 'stopRecording').stopRecording()
+        const driver = supported(this, 'stopRecording')
+        try {
+            return await driver.stopRecording()
+        } finally {
+            // The body may have stopped even if clip finalization or setup restoration failed.
+            invalidateRecordingState(this)
+        }
     }
 
     // ------------------------------------------------------------------------------------ Media
@@ -595,6 +602,19 @@ async function refuseWhileRecording(camera: Camera): Promise<void> {
     if (state !== 'recording' && state !== 'starting' && state !== 'stopping') return
     const activity = state === 'recording' ? 'recording' : `${state} a recording`
     throw new CameraRefusedError('takePhoto', `The camera is ${activity}; stop it before taking a photo`)
+}
+
+/** A local recording command invalidates the same getter as a physical movie event. */
+function invalidateRecordingState(camera: Camera): void {
+    const { namedSubscriptions, logger } = cameraContext(camera)
+    for (const { event, handler } of [...namedSubscriptions]) {
+        if (event !== 'recordingChanged') continue
+        try {
+            handler()
+        } catch (error) {
+            logger.addLog({ type: 'console', level: 'warn', consoleLevel: 'warn', args: ['recordingChanged listener failed', String(error)] })
+        }
+    }
 }
 
 /** Moves every named listener to the driver chosen on connect, as raw protocol listeners move. */

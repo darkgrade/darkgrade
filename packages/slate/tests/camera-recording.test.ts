@@ -238,7 +238,11 @@ describe('Sony recording through the generic Camera', () => {
         const sony = sonyCamera()
         await settled(sony.camera.startRecording())
         sony.body.stopWorks = false
+        const changed = vi.fn(() => sony.camera.getRecordingState())
+        sony.camera.on('recordingChanged', changed)
         const error = await failure(sony.camera.stopRecording())
+        expect(changed.mock.calls).toEqual([[]])
+        await expect(changed.mock.results[0]!.value).resolves.toBe('recording')
         expect(error).toBeInstanceOf(CameraConfirmationError)
         expect(error).toMatchObject({ expected: 'idle', observed: 'recording' })
         expect(sony.stop).toHaveBeenCalledOnce()
@@ -265,11 +269,15 @@ describe('Sony recording through the generic Camera', () => {
     it('says so when the camera stopped but no new clip reached the card, after restoring the mode', async () => {
         const sony = sonyCamera()
         await settled(sony.camera.startRecording())
+        const changed = vi.fn(() => sony.camera.getRecordingState())
+        sony.camera.on('recordingChanged', changed)
         sony.stop.mockImplementation(async () => {
             sony.body.recording = 0
         })
         const error = await failure(sony.camera.stopRecording())
         expect(error).toBeInstanceOf(CameraClipNotFoundError)
+        expect(changed.mock.calls).toEqual([[]])
+        await expect(changed.mock.results[0]!.value).resolves.toBe('idle')
         expect(error).toBeInstanceOf(CameraOutcomeUnknownError)
         expect(sony.modeWrites).toEqual([sonyMovieManual, sonyManual])
         expect(await sony.camera.getRecordingState()).toBe('idle')
@@ -603,6 +611,28 @@ function nikonCamera(options: { firstContact?: boolean } = {}) {
 }
 
 describe('Nikon recording through the generic Camera', () => {
+    it('invalidates confirmed public transitions without any Nikon movie events', async () => {
+        const { camera } = nikonCamera()
+        const changed = vi.fn(() => camera.getRecordingState())
+        const removed = vi.fn()
+        camera.on('recordingChanged', removed)
+        camera.on('recordingChanged', changed)
+        camera.off('recordingChanged', removed)
+        expect(changed).not.toHaveBeenCalled()
+
+        await settled(camera.startRecording())
+        expect(changed.mock.calls).toEqual([[]])
+        await expect(changed.mock.results[0]!.value).resolves.toBe('recording')
+        await settled(camera.stopRecording())
+        expect(changed.mock.calls).toEqual([[], []])
+        await expect(changed.mock.results[1]!.value).resolves.toBe('idle')
+
+        camera.off('recordingChanged')
+        await settled(camera.startRecording())
+        expect(changed).toHaveBeenCalledTimes(2)
+        expect(removed).not.toHaveBeenCalled()
+    })
+
     it('confirms Record from the fresh movie-status descriptor and sizes a clip over 4 GiB', async () => {
         const nikon = nikonCamera()
         await settled(nikon.camera.startRecording())
@@ -643,9 +673,12 @@ describe('Nikon recording through the generic Camera', () => {
                 nikon.finalize('DSC_0002.MOV', 2048)
             }, 1000)
         })
+        const changed = vi.fn()
+        nikon.camera.on('recordingChanged', changed)
         const stopping = nikon.camera.stopRecording()
         await vi.advanceTimersByTimeAsync(500)
         expect(await nikon.camera.getRecordingState()).toBe('stopping')
+        expect(changed).not.toHaveBeenCalled()
         expect(await settled(stopping)).toEqual({ mediaId: 'ptp:10001:2:2048:DSC_0002.MOV', name: 'DSC_0002.MOV', sizeBytes: 2048 })
         expect(nikon.stop).toHaveBeenCalledOnce()
     })
@@ -653,11 +686,15 @@ describe('Nikon recording through the generic Camera', () => {
     it('keeps the take across a reconnect that preserved the interrupted session, and finds its clip', async () => {
         const nikon = nikonCamera({ firstContact: false })
         sessionLifecycle(nikon.driver, { keep: true })
+        const changed = vi.fn()
+        nikon.camera.on('recordingChanged', changed)
         await settled(nikon.camera.startRecording())
+        expect(changed).toHaveBeenCalledOnce()
         await nikon.camera.disconnect()
         await nikon.camera.connect()
         expect(await nikon.camera.getRecordingState()).toBe('recording')
         expect((await settled(nikon.camera.stopRecording())).name).toBe('DSC_0002.MOV')
+        expect(changed).toHaveBeenCalledOnce()
         expect(nikon.stop).toHaveBeenCalledOnce()
     })
 })
