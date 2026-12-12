@@ -7,17 +7,23 @@
  */
 
 /**
- * GATT characteristics, by UUID. The caller connects, bonds and subscribes; Slate owns no radio.
- * Subscribe to the access-point state and, for the clock, to the date-sync state
- * (`fujifilmBluetooth.dateSyncState`) before calling Slate, and keep each characteristic's
- * indications until they are asked for: the body sends its time request once, right after the
- * subscription, and one that arrived before the call must still be handed over.
+ * GATT characteristics, by UUID. The caller connects and bonds; Slate owns no radio. Keep each
+ * subscribed characteristic's indications until they are asked for: the body sends its time request
+ * once, right after the subscription, and one that arrived before it was asked for must still be
+ * handed over.
  */
 export interface FujifilmBluetoothChannel {
     read(characteristic: string): Promise<Uint8Array>
     write(characteristic: string, value: Uint8Array): Promise<void>
-    /** The next indication of a characteristic the caller has subscribed to; undefined when none comes in time. */
+    /** The next indication of a characteristic that is subscribed; undefined when none comes in time. */
     nextIndication(characteristic: string, timeoutMilliseconds: number): Promise<Uint8Array | undefined>
+    /**
+     * Start a characteristic's indications or notifications. False, or a throw, when the body has no
+     * such characteristic. With it, Slate subscribes to `fujifilmBluetoothSubscriptions` itself, at
+     * the point of the handshake where the body expects it. Without it, subscribe to that whole list
+     * yourself before calling Slate.
+     */
+    subscribe?(characteristic: string): Promise<boolean>
 }
 
 export const fujifilmBluetooth = {
@@ -36,6 +42,29 @@ export const fujifilmBluetooth = {
     /** Why the body is busy, as a 16-bit reason (FUJIFILM XApp 2.7.6, BTStateErrorDetails); an idle X100VI reads 0. */
     busyReason: '1587b102-0b6d-4b63-9226-66fcc6d17387',
 } as const
+
+/**
+ * What a Fujifilm app subscribes to once it has named itself (libfuji at 59034fb7, lib/bluetooth.c; the
+ * same set in FujiKit at becd89398116, Sources/FujiKit/BLE/FujiBLE.swift). A secure X100VI (firmware
+ * 1.32) has 11 of them. Measured on that body on 2026-12-11: with only the access-point and date-sync
+ * states subscribed, it started its network for remote shooting and accepted the TCP connection, then
+ * never answered the Wi-Fi registration and showed NOT FOUND; with this set it answered at once.
+ */
+export const fujifilmBluetoothSubscriptions: readonly string[] = [
+    fujifilmBluetooth.accessPointState,
+    'bd17ba04-b76b-4892-a545-b73ba1f74dae',
+    fujifilmBluetooth.dateSyncState,
+    'ad06c7b7-f41a-46f4-a29a-712055319122',
+    '7170fd5a-56d9-4c19-b043-7a7047d8e1a0',
+    fujifilmBluetooth.networkName,
+    '75823784-fbb7-4b71-abae-cd9a34072e3c',
+    'e6692c5c-b7cd-44f4-95fc-eda07ce32560',
+    'aab609c4-94dd-4d89-bc60-665d5090b828',
+    '2a125640-706d-4dd1-b420-c0f4ab93c361',
+    '82a9f452-c5ce-4ef5-8203-3fc9a47f8171',
+    'deef7187-3f43-4364-9e22-11a8c8a15951',
+    'c95d91ae-b247-4d6d-8661-7dd5d6a0f85b',
+]
 
 /** What the body is asked to start its Wi-Fi for; it then takes only that kind of client. */
 const REMOTE_SHOOTING = 4
@@ -97,7 +126,12 @@ export interface FujifilmWifiNetwork {
  * shooting. Returns the network to join; `connectFujifilmWifiCamera` takes it from there. The body
  * answers busy while a USB cable is attached or a menu is open. Keep the Bluetooth link until the
  * Wi-Fi session answers: a body that loses its client on both radios gives up. Never logs the
- * passphrase and does not pair: the first pairing, with its six-digit comparison, is the caller's.
+ * passphrase and does not pair: the first pairing, with its six-digit comparison, is the operating
+ * system's (`pairFujifilmBluetooth` holds the link through it).
+ *
+ * The handshake runs in the order the body accepted it: status read and acknowledged, client name,
+ * then the subscriptions (`fujifilmBluetoothSubscriptions`, made here when the channel can
+ * subscribe), the clock if asked, the network, and the launch.
  */
 export async function requestFujifilmWifi(
     channel: FujifilmBluetoothChannel,
@@ -118,6 +152,8 @@ export async function requestFujifilmWifi(
     // What the body sent, acknowledged in its last byte; never a value kept from an earlier connection.
     await channel.write(fujifilmBluetooth.secureStatus, Uint8Array.from([status[0], status[1], status[2], 0x20]))
     await channel.write(fujifilmBluetooth.clientName, Uint8Array.from([...name, 0]))
+    // A body that started its network for a client without these subscriptions ignores that client's Wi-Fi registration.
+    if (channel.subscribe) for (const characteristic of fujifilmBluetoothSubscriptions) await channel.subscribe(characteristic).catch(() => false)
     // Before the launch, as FUJIFILM's app orders it: a body that did not ask is left alone, which is not a failure of the wake.
     // The clock is a courtesy of the wake: a body that asks and then refuses the time still gets its Wi-Fi started.
     if (options.setClock && (await fujifilmClockRequested(channel, Math.min(CLOCK_REQUEST_MS, timeout))))
@@ -149,6 +185,43 @@ export async function requestFujifilmWifi(
         await channel.write(fujifilmBluetooth.functionLaunch, launch)
     }
     return { ssid, password }
+}
+
+/**
+ * The first pairing of a controller with a secure body (firmware 1.30 and later), over a link the
+ * caller has opened to a body showing its PAIRING screen. The status characteristic needs an
+ * encrypted link: the first read fails, and that failure is what makes the operating system start
+ * bonding and show its six-digit comparison (macOS: a system dialog; Linux: the BlueZ agent's
+ * confirmation). Both sides must confirm. Meanwhile this keeps the link and reads again every
+ * `intervalMilliseconds`, since dropping it makes the body cancel the pairing. Once a read succeeds
+ * it acknowledges the status and names the controller, as every later connection does.
+ *
+ * Right after the code is confirmed the body drops the link and waits for the bonded controller: a
+ * read that then fails is thrown, and the caller reconnects and calls this again (it then succeeds
+ * at once). Measured on an X100VI at firmware 1.32 on 2026-12-11 with macOS 27 and CoreBluetooth.
+ */
+export async function pairFujifilmBluetooth(
+    channel: FujifilmBluetoothChannel,
+    options: { clientName?: string; attempts?: number; intervalMilliseconds?: number } = {}
+): Promise<void> {
+    const name = new TextEncoder().encode(options.clientName ?? 'Darkgrade')
+    if (!name.length || name.length > 29) throw new Error('Fujifilm Bluetooth client name must be 1–29 bytes')
+    const attempts = options.attempts ?? 30
+    const interval = options.intervalMilliseconds ?? 2_000
+    let status: Uint8Array | undefined
+    let failure: unknown
+    for (let attempt = 0; attempt < attempts && !status; attempt += 1) {
+        try {
+            status = await channel.read(fujifilmBluetooth.secureStatus)
+        } catch (error) {
+            failure = error
+            await new Promise(resolve => setTimeout(resolve, interval))
+        }
+    }
+    if (!status) throw new Error(`Fujifilm camera did not complete pairing: ${failure instanceof Error ? failure.message : String(failure)}`)
+    if (status.length < 4) throw new Error('Fujifilm camera sent no pairing status; it may be a basic (firmware 1.1x) body, which pairs with a key instead')
+    await channel.write(fujifilmBluetooth.secureStatus, Uint8Array.from([status[0], status[1], status[2], 0x20]))
+    await channel.write(fujifilmBluetooth.clientName, Uint8Array.from([...name, 0]))
 }
 
 /** The zone a clock is set for: minutes east of UTC in standard time, and whether summer time is on. */

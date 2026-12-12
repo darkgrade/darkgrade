@@ -366,6 +366,15 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
 - In remote shooting GetDeviceInfo answers OK with no dataset. State is the 0xD212 list and
   descriptors come from 0x902B. takePhoto names its file by entering viewing and describing the first
   handle of 0xD621.
+- Bluetooth order on every connection: read status f557d96b, write it back with byte 3 = 0x20, write
+  the client name, then subscribe to `fujifilmBluetoothSubscriptions` (libfuji's set; 11 of 13 exist on
+  an X100VI fw 1.32), then launch. A body woken with only the access-point and date-sync states
+  subscribed starts its network and accepts TCP on 55740, then never answers the registration and
+  shows NOT FOUND (measured 2026-12-11; a capture showed the 82 bytes delivered and acknowledged).
+  `requestFujifilmWifi` subscribes when the channel has `subscribe()`. First pairing is the OS's:
+  `pairFujifilmBluetooth` keeps reading through the numeric comparison; the body drops the link once
+  the codes are confirmed, and the next connection's read succeeds. While the camera showed NOT FOUND
+  its launches answered busy (reason 2) until the message was cleared with BACK.
 - The clock is set over Bluetooth only (`setFujifilmClock`, XApp's 12-byte UTC write); no PTP
   operation sets it. A body applies the time only right after it asked: a 01 00 notification on
   date-sync state f9150137, once, on the first connection after power-on or wake (GeoShutter

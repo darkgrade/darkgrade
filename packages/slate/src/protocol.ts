@@ -107,7 +107,7 @@ export { readNikonWirelessStatus } from '@vendors/nikon/wireless-status'
 export { connectNikonWifiCamera, type NikonWifiConnectionOptions } from '@vendors/nikon/wifi-camera'
 export { requestNikonWifi, type NikonSmartDeviceChannel } from '@vendors/nikon/bluetooth-wifi'
 export { connectFujifilmWifiCamera, type FujifilmWifiConnectionOptions } from '@vendors/fujifilm/wifi-camera'
-export { requestFujifilmWifi, setFujifilmClock, FujifilmClockNotRequestedError, fujifilmClockBytes, type FujifilmClockZone, type FujifilmBluetoothChannel, type FujifilmWifiNetwork } from '@vendors/fujifilm/bluetooth-wifi'
+export { requestFujifilmWifi, pairFujifilmBluetooth, fujifilmBluetoothSubscriptions, fujifilmBluetooth, setFujifilmClock, FujifilmClockNotRequestedError, fujifilmClockBytes, type FujifilmClockZone, type FujifilmBluetoothChannel, type FujifilmWifiNetwork } from '@vendors/fujifilm/bluetooth-wifi'
 export { discoverNikonWifiCameras, type NikonWifiAdvertisement } from '@vendors/nikon/wifi-discovery'
 
 // Wireless pairing: Bluetooth remotes

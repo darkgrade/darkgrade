@@ -30,32 +30,16 @@ Bodies with a USB tethered-shooting mode (the X-T, X-H, X-S and GFX lines) list 
 
 ## Remote shooting is over Wi-Fi
 
-The camera starts its own Wi-Fi network when a paired device asks it to over Bluetooth, and one session then both shoots and reads the card. Three steps:
+The camera starts its own Wi-Fi network when a paired device asks it to over Bluetooth, and one session then both shoots and reads the card. Slate has no Bluetooth stack: your program holds the link (CoreBluetooth on a Mac, BlueZ on Linux) and hands Slate a channel that reads, writes and subscribes to characteristics by UUID. Four steps:
 
-1. **Bluetooth.** Pair once on the camera (**Bluetooth/SMARTPHONE SETTING → PAIRING**) and confirm the code. Slate has no Bluetooth stack: your program holds the link and passes it to `requestFujifilmWifi()`, which asks the camera to start its Wi-Fi and returns the network name and password.
-2. **Join the camera's network.** The camera is `192.168.0.1` on it.
-3. **Connect.** `connectFujifilmWifiCamera()` returns a `Camera`, the same one every other brand gives you.
+1. **Pair once.** On the camera, open **Bluetooth/SMARTPHONE SETTING → PAIRING**, connect to it and call `pairFujifilmBluetooth()`. Its first read needs an encrypted link, so the operating system starts pairing and shows a six-digit code (a system dialog on a Mac). Confirm it on the computer and press OK on the camera. Keep the link meanwhile: `pairFujifilmBluetooth()` reads again every 2 seconds, and a dropped link cancels the pairing. Right after the codes are confirmed the camera drops the link; reconnect and call it again, and it finishes at once. Later connections need no menu.
+2. **Wake the camera's Wi-Fi.** On every connection afterwards, `requestFujifilmWifi()` identifies the computer, subscribes to the camera's notifications (`fujifilmBluetoothSubscriptions`) and asks for remote shooting. It returns the network name and password. Give the channel a `subscribe()`, or subscribe to that whole list yourself before the call: a camera woken without them accepts the connection, then ignores it and shows **NOT FOUND**. Keep the Bluetooth link open until the Wi-Fi session answers.
+3. **Join the camera's network.** It is hidden, so join it by name. The camera is `192.168.0.1` and gives the computer a `192.168.0.x` address. On a Mac, find the Wi-Fi device with `networksetup -listallhardwareports`, then run `networksetup -setairportnetwork <device> <name> <password>`. A Mac on Ethernet keeps its other connection; a Mac on Wi-Fi alone leaves its own network for the session.
+4. **Connect.** `connectFujifilmWifiCamera()` returns a `Camera`, the same one every other brand gives you. Pass `localAddress` (the address the camera gave the computer) when the computer has another network too.
 
-The camera refuses to start its Wi-Fi while a USB cable is attached, a menu is open or it is in playback.
+On a Mac, the app that talks Bluetooth needs Bluetooth access in **System Settings → Privacy & Security → Bluetooth**. Programs run from Terminal are covered by Terminal's entry; over SSH, add `/usr/libexec/sshd-keygen-wrapper`.
 
-## What a Fujifilm can do
-
-Measured through Slate on an X100VI:
-
-| Works | Notes |
-| --- | --- |
-| [Shutter speed](/functionality/exposure), [aperture](/functionality/exposure), [ISO](/functionality/exposure) and [exposure compensation](/functionality/exposure) | Shutter speed and aperture move one step at a time, so a far value takes a moment. |
-| [Autofocus](/functionality/focus) and [focus on a point](/functionality/focus) | The point snaps to a 13 by 9 grid. |
-| [Live view](/functionality/live-view) | 640 by 480 frames. |
-| [Take a photo](/functionality/photos) | Saved to the card and returned with its name and size, or downloaded when the destination is the computer. Naming the file takes about five seconds a shot, and a 12 MB download about eight more. |
-| [White balance](/functionality/color) and [look](/functionality/color) | Look is the film simulation, all 20. |
-| [Record video](/functionality/video) | Slate switches the camera to movie mode itself, whatever the drive dial shows, and back to stills for a photo. Starting takes about a second. Movie mode has its own ISO, which Slate reads and sets while the camera is in it. |
-| [List, preview and download card files](/functionality/media) | Slate switches the camera to image viewing for these and back for the next shot or live view frame, about a second each way. About 1 MB a second. |
-| Flash and self-timer | Off or on; off, 2 s or 10 s. |
-| [Battery](/functionality/power) and card status | The battery is a level, not a percentage. Card status is shots and movie seconds remaining. |
-| Read only: photo format, JPEG quality, photo size, aspect ratio, exposure mode, focus mode, shutter type | Reported, not settable. Shutter type is the shutter in use, Mechanical or Electronic, as FUJIFILM's app shows it. An X100VI says it accepts a write to photo format, exposure mode or focus mode, then puts its own value back within a second; the last two are its dials and switch. |
-| [Events](/functionality/connection#events) | `mediaAdded` fires once a photo is saved, about three seconds after the release. `settingsChanged` fires within about a second of a setting changing, whoever changed it: the camera sends no such event over Wi-Fi, so Slate reads its state once a second while you listen. |
-| [Overheating](/functionality/power) | Only the camera's shutdown warning: `hot` at it, `normal` otherwise. Not yet seen on a real camera. |
+The camera refuses to start its Wi-Fi while a USB cable is attached, a menu is open, it is in playback or it shows a message such as NOT FOUND. Press BACK on the camera to clear the message.
 
 ### Good to know
 
@@ -82,12 +66,13 @@ Measured through Slate on an X100VI:
 ## First steps with a Fujifilm
 
 ```typescript Slate
-import { connectFujifilmWifiCamera, requestFujifilmWifi } from '@darkgrade/slate/protocol'
+import { connectFujifilmWifiCamera, pairFujifilmBluetooth, requestFujifilmWifi } from '@darkgrade/slate/protocol'
 
-// `channel` is your Bluetooth link to the paired camera.
+// `channel` is your Bluetooth link to the camera, with read, write, subscribe and nextIndication.
+await pairFujifilmBluetooth(channel) // the first time only, with the camera on its PAIRING screen
 const network = await requestFujifilmWifi(channel)
-// Join network.ssid with network.password, then:
-const camera = await connectFujifilmWifiCamera({ localAddress: '192.168.0.132' })
+// Join network.ssid with network.password, keeping the Bluetooth link, then:
+const { camera } = await connectFujifilmWifiCamera({ localAddress: addressOnTheCameraNetwork })
 try {
     await camera.setIso('ISO 800')
     await camera.takePhoto()

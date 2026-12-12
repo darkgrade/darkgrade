@@ -2,7 +2,9 @@
 import {
     fujifilmAccessPointUp,
     fujifilmBluetooth as uuid,
+    fujifilmBluetoothSubscriptions,
     fujifilmClockBytes,
+    pairFujifilmBluetooth,
     requestFujifilmWifi,
     setFujifilmClock,
     FujifilmClockNotRequestedError,
@@ -92,6 +94,85 @@ describe('Fujifilm Bluetooth Wi-Fi wake', () => {
         expect([[0x01, 0x80], [0x03, 0x80], [0x00, 0x80], [0x02, 0x80], [1], [0]].map(state => fujifilmAccessPointUp(Uint8Array.from(state)))).toEqual([
             true, true, false, undefined, true, false,
         ])
+    })
+})
+
+describe('Fujifilm Bluetooth subscriptions', () => {
+    // An X100VI at firmware 1.32 has 11 of the 13; the two it lacks refuse the subscription.
+    const absent = new Set(['2a125640-706d-4dd1-b420-c0f4ab93c361', 'deef7187-3f43-4364-9e22-11a8c8a15951'])
+    function subscribing(states: number[][]) {
+        const { channel, writes } = body(states)
+        const order: string[] = []
+        const subscribed: string[] = []
+        const traced: FujifilmBluetoothChannel = {
+            ...channel,
+            write: async (characteristic, value) => (order.push(`write ${characteristic}`), channel.write(characteristic, value)),
+            subscribe: async characteristic => {
+                order.push(`subscribe ${characteristic}`)
+                if (absent.has(characteristic)) throw new Error('no such characteristic')
+                subscribed.push(characteristic)
+                return true
+            },
+        }
+        return { channel: traced, writes, order, subscribed }
+    }
+
+    it('subscribes to the whole set after naming itself and before the launch, passing over what the body lacks', async () => {
+        const { channel, order, subscribed } = subscribing([[0x01, 0x80]])
+        await requestFujifilmWifi(channel)
+        const firstSubscription = order.findIndex(step => step.startsWith('subscribe'))
+        expect(order.slice(0, firstSubscription)).toEqual([`write ${uuid.secureStatus}`, `write ${uuid.clientName}`])
+        expect(order.filter(step => step.startsWith('subscribe'))).toEqual(fujifilmBluetoothSubscriptions.map(characteristic => `subscribe ${characteristic}`))
+        expect(order.at(-1)).toBe(`write ${uuid.functionLaunch}`)
+        expect(subscribed).toHaveLength(11)
+        expect(fujifilmBluetoothSubscriptions).toContain(uuid.accessPointState)
+        expect(fujifilmBluetoothSubscriptions).toContain(uuid.dateSyncState)
+    })
+
+    it('leaves subscribing to a channel that cannot', async () => {
+        const { channel, writes } = body([[0x01, 0x80]])
+        await requestFujifilmWifi(channel)
+        expect(writes.map(([characteristic]) => characteristic)).toEqual([uuid.secureStatus, uuid.clientName, uuid.functionLaunch])
+    })
+})
+
+describe('Fujifilm Bluetooth pairing', () => {
+    function pairing(failures: number) {
+        const writes: Array<[string, number[]]> = []
+        let reads = 0
+        const channel: FujifilmBluetoothChannel = {
+            read: async () => {
+                reads += 1
+                // While the six-digit codes are compared, an encrypted read fails.
+                if (reads <= failures) throw new Error('Encryption is insufficient')
+                return Uint8Array.from([0x21, 0x85, 0x20, 0x00])
+            },
+            write: async (characteristic, value) => void writes.push([characteristic, [...value]]),
+            nextIndication: async () => undefined,
+        }
+        return { channel, writes, reads: () => reads }
+    }
+
+    it('keeps reading through the comparison, then acknowledges and names itself', async () => {
+        const { channel, writes, reads } = pairing(3)
+        await pairFujifilmBluetooth(channel, { clientName: 'Studio', intervalMilliseconds: 1 })
+        expect(reads()).toBe(4)
+        expect(writes).toEqual([
+            [uuid.secureStatus, [0x21, 0x85, 0x20, 0x20]],
+            [uuid.clientName, [...ascii('Studio'), 0]],
+        ])
+    })
+
+    it('gives up with the last failure after its attempts, writing nothing', async () => {
+        const { channel, writes, reads } = pairing(100)
+        await expect(pairFujifilmBluetooth(channel, { attempts: 4, intervalMilliseconds: 1 })).rejects.toThrow(/did not complete pairing: Encryption is insufficient/)
+        expect(reads()).toBe(4)
+        expect(writes).toEqual([])
+    })
+
+    it('refuses a client name the body cannot take', async () => {
+        await expect(pairFujifilmBluetooth(pairing(0).channel, { clientName: '' })).rejects.toThrow(/1–29 bytes/)
+        await expect(pairFujifilmBluetooth(pairing(0).channel, { clientName: 'x'.repeat(30) })).rejects.toThrow(/1–29 bytes/)
     })
 })
 
