@@ -60,7 +60,7 @@ import {
     supported,
     unsupported,
 } from '@vendors/generic/generic-operations'
-import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
+import { encodeMediaId, mediaKind, objectMediaReference } from '@vendors/generic/media-id'
 import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
@@ -1628,8 +1628,8 @@ export class NikonCamera extends GenericCamera {
 
     /** A clip named with the id `listMedia()` gives the same card object. */
     private async clipFile(objectHandle: number, info: ObjectInfo): Promise<Clip> {
-        const { objectCompressedSize: reported, filename: name, storageID: storageId } = info
-        const mediaId = encodeMediaId({ source: 'object', storageId, objectHandle, name, ...(reported !== OBJECT_SIZE_UNREPORTED && { sizeBytes: reported }) })
+        const { objectCompressedSize: reported, filename: name } = info
+        const mediaId = encodeMediaId(objectMediaReference(objectHandle, info))
         return { mediaId, name, sizeBytes: await this.fullObjectSize(objectHandle, reported, 'stopRecording') }
     }
 

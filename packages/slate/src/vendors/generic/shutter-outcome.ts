@@ -1,7 +1,7 @@
 import type { ConfirmedPhotoFile } from '@camera/driver'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
-import { encodeMediaId, type MediaReference } from '@vendors/generic/media-id'
+import { encodeMediaId, objectMediaReference } from '@vendors/generic/media-id'
 import { isTypedFailure, messageOf, withCause } from '@vendors/generic/typed-failure'
 
 const operation = 'takePhoto'
@@ -103,13 +103,7 @@ export function cardObjectFile(capture: DriverCapture, wantsData: boolean, inclu
             `The photo ${info.filename} was taken, but the camera did not name its card object`
         )
     const sizeBytes = info.objectCompressedSize
-    const reference: MediaReference = {
-        source: 'object',
-        storageId: info.storageID,
-        objectHandle: capture.objectHandle,
-        name: info.filename,
-        sizeBytes,
-    }
+    const reference = objectMediaReference(capture.objectHandle, info)
     return { mediaId: encodeMediaId(reference), name: info.filename, sizeBytes, ...(data && { data }), ...(includeInfo && { info }) }
 }
 

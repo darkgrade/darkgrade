@@ -52,11 +52,11 @@ const deviceInfo = (registry: PTPRegistry, model: string, properties: number[], 
     encodedDeviceInfo(registry, { model, devicePropertiesSupported: properties, operationsSupportedRaw: operations })
 
 /** A card of movie files: GetStorageIDs, GetStorageInfo, GetObjectHandles and GetObjectInfo replies. */
-function simulatedCard(registry: PTPRegistry, accessCapability = 0) {
+function simulatedCard(registry: PTPRegistry, accessCapability = 0, captureDate = '') {
     const files = new Map<number, { name: string; bytes: number }>([[1, { name: 'C0001.MP4', bytes: 1000 }]])
     const objectInfo = (handle: number) => {
         const file = files.get(handle)!
-        return encodedObjectInfo(registry, { objectFormat: 0x300d, objectCompressedSize: file.bytes, filename: file.name })
+        return encodedObjectInfo(registry, { objectFormat: 0x300d, objectCompressedSize: file.bytes, filename: file.name, captureDate })
     }
     const storageInfo = () => {
         const codec = new StorageInfoCodec(registry)
@@ -399,7 +399,7 @@ function canonCamera(
     const camera = new Camera({ vendorId: 0x04a9, transport: transport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     const registry = driver.registry
-    const card = simulatedCard(registry, options.access ?? 0)
+    const card = simulatedCard(registry, options.access ?? 0, '20261124T120000')
     const values = new Map<number, number>([
         [canonEvent.destination, 0],
         [canonEvent.captureDestination, options.captureDestination ?? 2],
@@ -464,7 +464,7 @@ function canonCamera(
 
 /** The id listMedia gives the clip: the same card object, name and size. */
 const canonClipId = (objectHandle: number) =>
-    encodeMediaId({ source: 'object', storageId: 0x10001, objectHandle, name: 'MVI_0002.MP4', sizeBytes: 8192 })
+    encodeMediaId({ source: 'object', storageId: 0x10001, objectHandle, name: 'MVI_0002.MP4', sizeBytes: 8192, captureDate: '20261124T120000' })
 
 describe('Canon recording through the generic Camera', () => {
     it('selects movie mode, records once, returns the clip and selects photo mode again', async () => {
@@ -473,7 +473,9 @@ describe('Canon recording through the generic Camera', () => {
         await settled(canon.camera.startRecording())
         expect(canon.commands).toEqual(['CanonMovieSelectSwitchOn'])
         expect(await canon.camera.getRecordingState()).toBe('recording')
-        expect(await settled(canon.camera.stopRecording())).toEqual({ mediaId: canonClipId(2), name: 'MVI_0002.MP4', sizeBytes: 8192 })
+        const clip = await settled(canon.camera.stopRecording())
+        expect(clip).toEqual({ mediaId: canonClipId(2), name: 'MVI_0002.MP4', sizeBytes: 8192 })
+        expect((await canon.camera.listMedia()).find(item => item.name === clip.name)?.id).toBe(clip.mediaId)
         expect(canon.commands).toEqual(['CanonMovieSelectSwitchOn', 'CanonMovieSelectSwitchOff'])
         expect(canon.start).toHaveBeenCalledOnce()
         expect(canon.stop).toHaveBeenCalledOnce()

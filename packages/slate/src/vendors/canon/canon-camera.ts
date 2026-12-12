@@ -59,12 +59,11 @@ import {
     unsupported,
     wait,
 } from '@vendors/generic/generic-operations'
-import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
+import { encodeMediaId, mediaKind, objectMediaReference } from '@vendors/generic/media-id'
 import { recordingCapability, type VendorRecording } from '@vendors/generic/recording-lifecycle'
 import { afterShutterRelease, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { readCameraStorages } from '@vendors/generic/storage'
 import { CanonRegistry, createCanonRegistry } from '@vendors/registry'
-import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 
 const MAXIMUM_INITIAL_EVENT_ROUNDS = 64
 /** EDSDK shutter result for a half-press whose autofocus failed (EDSDKErrors.h TAKE_PICTURE_AF_NG). */
@@ -1479,10 +1478,10 @@ export class CanonCamera extends GenericCamera {
                 try {
                     const [movie] = await watch.next(clipFinalizationMilliseconds, 'movie')
                     const info = movie!.info
-                    const sizeBytes = info.objectCompressedSize === OBJECT_SIZE_UNREPORTED ? undefined : info.objectCompressedSize
-                    const reference = { source: 'object', storageId: info.storageID, objectHandle: movie!.handle, name: info.filename } as const
+                    const reference = objectMediaReference(movie!.handle, info)
+                    const { sizeBytes } = reference
                     return {
-                        mediaId: encodeMediaId({ ...reference, ...(sizeBytes !== undefined && { sizeBytes }) }),
+                        mediaId: encodeMediaId(reference),
                         name: info.filename,
                         ...(sizeBytes !== undefined && { sizeBytes }),
                     }

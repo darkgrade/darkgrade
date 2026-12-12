@@ -428,9 +428,12 @@ describe('media ids', () => {
     it('round-trip names with separators and refuse anything else', () => {
         const object = { source: 'object', storageId: 0x10001, objectHandle: 0x2a, name: 'A:B%C.JPG', sizeBytes: 12 } as const
         expect(decodeMediaId('listMedia', encodeMediaId(object))).toEqual(object)
+        const observed = { ...object, captureDate: '20261201T090000.1+0100', widthPixels: 6000, heightPixels: 4000 }
+        expect(decodeMediaId('listMedia', encodeMediaId(observed))).toEqual(observed)
         const content = { source: 'sony-content', slot: 2, contentId: 9, fileId: 1, name: 'C0001.MP4', sizeBytes: 0x1_0000_0000 } as const
         expect(decodeMediaId('listMedia', encodeMediaId(content))).toEqual(content)
-        for (const id of ['', 'ptp:1:2', 'sony:3:1:1:1:x', 'ptp:zz:1::a', 'other:1:2:3:4'])
+        for (const id of ['', 'ptp:1:2', 'sony:3:1:1:1:x', 'ptp:zz:1::a', 'other:1:2:3:4',
+            'ptp:1:2:3:%ZZ:6000:4000:x', 'ptp:1:2:3::0:4000:x', 'ptp:1:2:3::6000:bad:x', 'ptp:1:2:3::::x'])
             expect(() => decodeMediaId('downloadMedia', id)).toThrow(CameraRefusedError)
     })
 })

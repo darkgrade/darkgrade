@@ -68,6 +68,7 @@ const objectReference = (objectHandle: number, name: string): MediaReference => 
     objectHandle,
     name,
     sizeBytes: jpeg.length,
+    captureDate: '20261124T120000',
 })
 
 /**

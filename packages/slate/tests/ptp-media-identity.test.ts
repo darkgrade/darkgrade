@@ -10,9 +10,27 @@ import { describe, expect, it } from 'vitest'
 
 const storage = 0x20001,
     otherCard = 0x10001
-const original = { handle: 17, storage, name: 'IMG_0001.JPG', bytes: [1, 2, 3], thumb: 0x51, folder: false }
+const original = {
+    handle: 17,
+    storage,
+    name: 'IMG_0001.JPG',
+    bytes: [1, 2, 3],
+    thumb: 0x51,
+    folder: false,
+    captureDate: '20261201T090000.1',
+    width: 6000,
+    height: 4000,
+}
 const namesake = { ...original, handle: 34, bytes: [4, 5, 6], thumb: 0x52 }
 const replacement = { ...original, name: 'IMG_0002.JPG', bytes: [7, 8, 9], thumb: 0x53 }
+const reissued = {
+    ...original,
+    captureDate: '20261209T100000.2',
+    width: 3000,
+    height: 2000,
+    bytes: [0xa1, 0xa2, 0xa3],
+    thumb: 0x54,
+}
 const jpeg = (marker: number) => [0xff, 0xd8, marker, 0xff, 0xd9]
 
 /** Only the USB transport is simulated. Both metadata and payload are taken from the addressed file. */
@@ -46,6 +64,9 @@ async function listedCard(...initial: (typeof original)[]) {
                         encodedObjectInfo(registry, {
                             filename: file.name,
                             storageID: file.storage,
+                            captureDate: file.captureDate,
+                            imagePixWidth: file.width,
+                            imagePixHeight: file.height,
                             objectCompressedSize: file.bytes.length,
                             objectFormat: file.folder ? 0x3001 : 0x3801,
                             associationType: file.folder ? 1 : 0,
@@ -91,6 +112,84 @@ describe('PTP media identity on the wire', () => {
             expect(commands().slice(0, -1)).toEqual([[0x1008, 17], [0x1004], [0x1007, storage, 0, 0], [0x1008, 51]])
         }
     )
+
+    it.each(['getMediaPreview', 'downloadMedia'] as const)(
+        '%s checks the selected observation without a host relist',
+        async operation => {
+            const { camera, files, id, fetches } = await listedCard()
+            files.set(17, reissued)
+            await expect(camera[operation](id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(fetches()).toEqual([])
+            const [current] = await camera.listMedia()
+            expect(current).toMatchObject({
+                name: original.name,
+                sizeBytes: 3,
+                capturedAt: '2026-12-09T10:00:00',
+                widthPixels: 3000,
+                heightPixels: 2000,
+            })
+            expect(current!.id).not.toBe(id)
+            expect([...(await camera[operation](current!.id))]).toEqual(
+                operation === 'downloadMedia' ? reissued.bytes : jpeg(reissued.thumb)
+            )
+        }
+    )
+
+    it.each([
+        ['capture date alone', { captureDate: '20261201T090000.2' }],
+        ['width alone', { width: 3000 }],
+        ['height alone', { height: 2000 }],
+        ['date no longer reported', { captureDate: '' }],
+        ['dimensions no longer reported', { width: 0, height: 0 }],
+    ] as const)('does not silently drop a listed constraint: %s', async (_reason, change) => {
+        const { camera, files, id, fetches } = await listedCard()
+        files.set(17, { ...original, ...change, bytes: reissued.bytes })
+        await expect(camera.downloadMedia(id)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(fetches()).toEqual([])
+    })
+
+    it('rebinds to the unique full observation among same-card namesakes', async () => {
+        const { camera, files, id, fetches } = await listedCard()
+        files.set(17, reissued)
+        files.set(34, { ...namesake, width: 3000 })
+        files.set(51, { ...original, handle: 51 })
+        expect([...(await camera.downloadMedia(id))]).toEqual(original.bytes)
+        expect(fetches()).toEqual([[0x101b, 51, 0, 3]])
+    })
+
+    it('cannot prove a rebind unique when a plausible sibling stops reporting its date', async () => {
+        const { camera, files, id, fetches } = await listedCard()
+        files.delete(17)
+        files.set(51, { ...original, handle: 51 })
+        files.set(34, { ...namesake, captureDate: '' })
+        await expect(camera.getMediaPreview(id)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(fetches()).toEqual([])
+    })
+
+    it('requires only fields observed at issuance, even when later ObjectInfo is richer', async () => {
+        const { camera, files, id, fetches } = await listedCard({ ...original, captureDate: '', width: 0 })
+        files.set(17, original)
+        await camera.downloadMedia(id)
+        expect(fetches()).toEqual([[0x101b, 17, 0, 3]])
+        files.set(17, { ...original, height: 0 })
+        await expect(camera.downloadMedia(id)).rejects.toBeInstanceOf(CameraRefusedError)
+        expect(fetches()).toHaveLength(1)
+    })
+
+    it('retains historical name/optional-size lookup, not a fabricated prior observation', async () => {
+        const { camera, files, fetches } = await listedCard()
+        const prefix = 'ptp:20001:11:'
+        files.set(17, reissued)
+        expect([...(await camera.downloadMedia(prefix + '3:IMG_0001.JPG'))]).toEqual(reissued.bytes)
+        files.delete(17)
+        files.set(51, { ...reissued, handle: 51, bytes: [4, 5] })
+        await expect(camera.downloadMedia(prefix + '3:IMG_0001.JPG')).rejects.toBeInstanceOf(CameraRefusedError)
+        expect([...(await camera.downloadMedia(prefix + ':IMG_0001.JPG'))]).toEqual([4, 5])
+        expect(fetches()).toEqual([
+            [0x101b, 17, 0, 3],
+            [0x101b, 51, 0, 2],
+        ])
+    })
 
     it('does not take the first namesake on another storage when handles are renumbered', async () => {
         const { camera, files, id, fetches } = await listedCard({ ...namesake, storage: otherCard })

@@ -6,8 +6,7 @@ import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import { cardSlotNumbers } from '@vendors/generic/media-id'
 import { GetDeviceInfo, GetObjectHandles, GetObjectInfo, GetStorageIDs, GetThumb } from '@ptp/definitions/operation-definitions'
 import { OK } from '@ptp/definitions/response-definitions'
-import { encodeMediaId, mediaKind, ptpDateToIso, type ObjectMediaReference } from '@vendors/generic/media-id'
-import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
+import { encodeMediaId, mediaKind, objectMediaReference, ptpDateToIso, type ObjectMediaReference } from '@vendors/generic/media-id'
 
 const ASSOCIATION_FORMAT = 0x3001
 
@@ -16,6 +15,24 @@ export interface IndexedObject {
     objectHandle: number
     info: ObjectInfo
     item: MediaItem
+}
+
+/** A missing previously observed field is not a match, nor proof that a namesake is a different file. */
+function compareObject(reference: ObjectMediaReference, indexed: IndexedObject): 'match' | 'different' | 'incomplete' {
+    const { info } = indexed
+    if (info.storageID !== reference.storageId || info.filename !== reference.name ||
+        (reference.sizeBytes !== undefined && indexed.item.sizeBytes !== reference.sizeBytes)) return 'different'
+    let incomplete = false
+    for (const [expected, current] of [
+        [reference.captureDate, indexed.item.capturedAt && info.captureDate],
+        [reference.widthPixels, info.imagePixWidth],
+        [reference.heightPixels, info.imagePixHeight],
+    ]) {
+        if (expected === undefined) continue
+        if (!current) incomplete = true
+        else if (current !== expected) return 'different'
+    }
+    return incomplete ? 'incomplete' : 'match'
 }
 
 type ObjectDriver = Pick<GenericCamera, 'send' | 'sessionId'>
@@ -138,15 +155,10 @@ export class PtpObjectIndex {
      */
     async resolve(operation: string, reference: ObjectMediaReference): Promise<IndexedObject> {
         this.currentSession()
-        const matches = (indexed: IndexedObject | null | undefined): indexed is IndexedObject =>
-            !!indexed &&
-            indexed.info.storageID === reference.storageId &&
-            indexed.info.filename === reference.name &&
-            (reference.sizeBytes === undefined || indexed.item.sizeBytes === reference.sizeBytes)
         // Always read the handle's info again: the file may have been deleted on the camera since.
         const thumbnails = await this.thumbnailsSupported(operation)
         const fresh = await this.readObject(reference.storageId, reference.objectHandle, thumbnails)
-        if (matches(fresh)) {
+        if (fresh && compareObject(reference, fresh) === 'match') {
             this.objects.set(reference.objectHandle, fresh)
             return fresh
         }
@@ -161,7 +173,11 @@ export class PtpObjectIndex {
                 if (indexed === undefined || (indexed && indexed.info.storageID !== reference.storageId))
                     throw new CameraRefusedError(operation, `Cannot verify ${reference.name} on its original card`)
                 this.objects.set(handle, indexed)
-                if (!matches(indexed)) continue
+                if (!indexed) continue
+                const identity = compareObject(reference, indexed)
+                if (identity === 'different') continue
+                if (identity === 'incomplete')
+                    throw new CameraRefusedError(operation, `Cannot verify ${reference.name} on its original card`)
                 if (found) throw new CameraRefusedError(operation, `More than one file matches ${reference.name} on its card`)
                 found = indexed
             }
@@ -187,13 +203,12 @@ export class PtpObjectIndex {
             this.folders.set(objectHandle, info.filename)
             return null
         }
-        const name = info.filename || `object-${objectHandle}`
-        const reportedSize = info.objectCompressedSize
-        const sizeBytes = reportedSize === OBJECT_SIZE_UNREPORTED ? undefined : reportedSize
+        const reference = objectMediaReference(objectHandle, info, storageId)
+        const { name, sizeBytes } = reference
         const capturedAt = ptpDateToIso(info.captureDate)
         const kind = mediaKind(name)
         const item: MediaItem = {
-            id: encodeMediaId({ source: 'object', storageId, objectHandle, name, ...(sizeBytes !== undefined && { sizeBytes }) }),
+            id: encodeMediaId(reference),
             name,
             kind,
             slot: this.slots.get(storageId) ?? storageId >>> 16,
