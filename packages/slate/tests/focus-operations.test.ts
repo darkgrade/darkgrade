@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 const transport = () =>
-    fakeTransport({ connect: async () => undefined, disconnect: async () => undefined, getType: () => 'USB' })
+    fakeTransport({ connect: async () => undefined, disconnect: async () => undefined, getType: () => 'usb' })
 
 // ------------------------------------------------------------------------------------------- Sony
 
@@ -830,13 +830,23 @@ describe('focus on a simulated Canon body', () => {
         // With the computer's live view off the camera reports no size, so there is no setting to read or write.
         const off = canonCamera()
         off.body.values.get(off.properties.CanonLiveViewMode.code)!.current = 1
-        expect((await off.camera.getCapabilities()).controls.liveViewQuality).toBeUndefined()
+        const before = await off.camera.getCapabilities()
+        expect(before.controls.liveViewQuality).toBeUndefined()
+        expect(before.shortcuts?.previewQuality).toBeUndefined()
         await expect(off.camera.setLiveViewQuality('Low')).rejects.toBeInstanceOf(CameraUnsupportedError)
-        await off.camera.getLiveViewFrame()
+        const session = protocolSession(off.camera)
+        session.driver.sessionId = 1
+        await session.prepareNativeLiveView()
+        const refreshed = await off.camera.getCapabilities()
+        expect(refreshed.shortcuts?.previewQuality).toBe('liveViewQuality')
+        expect(refreshed.controls[refreshed.shortcuts!.previewQuality!]).toMatchObject({ value: 'High', allowedValues: ['Low', 'High'] })
         expect(off.writes).toEqual([{ code: off.properties.CanonLiveViewMode.code, value: 3 }])
         expect(await off.camera.getLiveViewQuality()).toBe('High')
         expect(await off.camera.setLiveViewQuality('Low')).toBe('Low')
         expect(off.writes.at(-1)).toEqual({ code: off.properties.CanonLiveViewMode.code, value: 5 })
+
+        await session.stopNativeLiveView()
+        expect((await off.camera.getCapabilities()).shortcuts?.previewQuality).toBeUndefined()
 
         const on = canonCamera()
         expect(await on.camera.setLiveViewQuality('Low')).toBe('Low')

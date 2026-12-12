@@ -81,7 +81,7 @@ function focusSteps(): InspectorActions {
 export function inspectorSections(controls: Partial<Record<CameraControlId, ObservedControl>>, operations?: CameraCapabilities['operations']): InspectorSection[] {
     const rows = (entries: Entry[], subsection?: string) => entries.flatMap(([id, label]) => {
         const state = controls[id]
-        return state ? [{ ...controlRow(state, label), ...(subsection && { subsection }) }] : []
+        return state?.id === id ? [{ ...controlRow(state, label), ...(subsection && { subsection }) }] : []
     })
     const focusRows: InspectorSection['rows'] = rows(focus)
     if (operations?.nudgeFocus?.supported) focusRows.push(focusSteps())
@@ -95,6 +95,14 @@ export function inspectorSections(controls: Partial<Record<CameraControlId, Obse
         { id: 'colour', label: 'Colour', rows: rows(colour) },
         { id: 'focus', label: 'Focus', rows: focusRows },
         { id: 'lens', label: 'Lens', rows: [...lensRows, ...rows(lens)] },
-        { id: 'recording', label: 'Recording', rows: [...rows([['photoVideoMode', 'Photo or video']]), ...rows(photo, 'Photo'), ...rows(video, 'Video'), ...rows([['liveViewQuality']])] },
+        { id: 'recording', label: 'Recording', rows: [...rows([['photoVideoMode', 'Photo or video']]), ...rows(photo, 'Photo'), ...rows(video, 'Video')] },
     ].filter(section => section.rows.length > 0)
+}
+
+/** Derived anew on each read, including when native preview changes the available controls. */
+export function inspectorPresentation({ controls, operations }: Pick<CameraCapabilities, 'controls' | 'operations'>) {
+    return {
+        inspector: inspectorSections(controls, operations),
+        shortcuts: controls.liveViewQuality ? { previewQuality: 'liveViewQuality' as const } : {},
+    }
 }

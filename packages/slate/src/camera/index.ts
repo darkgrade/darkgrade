@@ -1,4 +1,4 @@
-import { inspectorSections } from '@camera/inspector'
+import { inspectorPresentation } from '@camera/inspector'
 import { bindCameraContext, cameraContext, type CameraContext } from '@camera/camera-context'
 import type {
     CameraCapabilities,
@@ -173,7 +173,7 @@ export class Camera {
         const capabilities = await driver.getCapabilities()
         await driver.capabilitiesObserved?.(capabilities)
         const operations = await readOperationAvailability(driver, capabilities)
-        return { ...capabilities, groups: observedControlGroups(capabilities.controls), operations, inspector: inspectorSections(capabilities.controls, operations) }
+        return { ...capabilities, groups: observedControlGroups(capabilities.controls), operations, ...inspectorPresentation({ controls: capabilities.controls, operations }) }
     }
 
     /**
