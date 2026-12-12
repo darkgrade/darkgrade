@@ -143,6 +143,7 @@ export class PtpObjectIndex {
                     if ('item' in cached) listed.push(cached)
                 } else {
                     const fresh = await this.readObject(storageId, objectHandle, thumbnails)
+                    if (fresh === undefined) throw new CameraRefusedError(operation, 'Could not verify the complete card listing. Read the card again.')
                     if (fresh) listed.push(fresh)
                 }
             }
