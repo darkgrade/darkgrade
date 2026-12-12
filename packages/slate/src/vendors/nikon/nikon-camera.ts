@@ -601,8 +601,7 @@ export class NikonCamera extends GenericCamera {
         for (let attempt = 0; attempt < 20; attempt += 1) {
             response = await this.send(operation, {}, undefined, this.liveViewBufferSize + this.bufferPadding)
             if (response.code === NotLiveView.code) {
-                this.liveViewStatus = 'OFF'
-                await this.enableLiveView()
+                await this.restartStaleLiveView()
                 continue
             }
             if (response.code !== DeviceBusy.code) break
@@ -1480,12 +1479,25 @@ export class NikonCamera extends GenericCamera {
         return options
     }
 
+    private async restartStaleLiveView(): Promise<void> {
+        // NotLiveView is stronger evidence than the cached/advertised LiveViewStatus.
+        this.liveViewStatus = 'OFF'
+        await this.enableLiveView()
+    }
+
     async prepareNativeLiveView(): Promise<PreparedLiveView> {
         await this.enableLiveView()
         const codec = new NikonLiveViewDatasetCodec(this.registry)
+        let restarts = 0
         return {
             recipe: { operation: this.registry.operations.GetLiveViewImageEx.code, parameters: [], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
-                busyCodes: [DeviceBusy.code], layout: { kind: 'ranges', littleEndian: false, image: { offsetAt: 8, lengthAt: 12 }, metadata: { lengthAt: 8 } } },
+                busyCodes: [DeviceBusy.code, NotLiveView.code], layout: { kind: 'ranges', littleEndian: false, image: { offsetAt: 8, lengthAt: 12 }, metadata: { lengthAt: 8 } } },
+            afterResponse: async code => {
+                if (code === OK.code) restarts = 0
+                if (code !== NotLiveView.code) return
+                if (++restarts > 2) throw new PTPResponseError(code, 'Nikon still reports NotLiveView after two restarts')
+                await this.restartStaleLiveView()
+            },
             focusFrames: bytes => nikonFocusFrames(codec.decodeHeader(bytes)),
             stop: async () => { if (this.ownsLiveView) await this.disableLiveView() },
         }

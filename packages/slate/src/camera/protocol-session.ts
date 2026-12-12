@@ -150,6 +150,8 @@ function createProtocolSession(camera: Camera): ProtocolSession {
             const state = current()
             if (!state) throw new Error('Prepare native live view first')
             const { code, metadata } = await state.body.readNativeFrame(copyRecipe(state.view.recipe), state.generation, read)
+            if (!current()) throw new Error('Native preview session ended during frame read')
+            await state.view.afterResponse?.(code)
             if (metadata.byteLength > 65536) throw new Error('Unexpected native live-view metadata length')
             return { code, focusFrames: code === 0x2001 && metadata.byteLength ? state.view.focusFrames(metadata) : [] }
         }),

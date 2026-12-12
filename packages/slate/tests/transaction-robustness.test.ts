@@ -162,6 +162,27 @@ it('keeps a native preview quantum ahead of the next command; only a Nikon heade
     expect(usb.commands).toHaveLength(1)
 })
 
+it('rearms Nikon after a native NotLiveView response on the same queue, with a bounded retry', async () => {
+    const usb = new ScriptedTransport(({ transactionId }) => [ok(transactionId)])
+    const session = protocolSession(new Camera({ vendorId: 0x04b0, transport: usb }))
+    const driver = session.driver
+    if (!(driver instanceof NikonCamera)) throw new Error('Expected Nikon')
+    driver.sessionId = 1
+    vi.spyOn(driver, 'get').mockResolvedValue('ON')
+    const recipe = await session.prepareNativeLiveView()
+    expect(recipe.busyCodes).toContain(0xa00b)
+    const ids: number[] = []
+    const tick = (code: number) => session.readNativeLiveView(async request => {
+        ids.push(request.transactionId); return { code, metadata: new Uint8Array() }
+    })
+    await tick(0xa00b); await tick(0x2001); await tick(0xa00b); await tick(0xa00b)
+    await expect(tick(0xa00b)).rejects.toThrow('two restarts')
+    expect(ids).toEqual([1, 4, 5, 8, 11])
+    expect(usb.commands.map(c => c.operation)).toEqual(Array(3).fill([0x9201, 0x90c8]).flat())
+    await session.stopNativeLiveView()
+    expect(usb.commands.slice(-2).map(c => c.operation)).toEqual([0x9202, 0x90c8])
+})
+
 it('retains all five rejected Canon write attempts with their exact transaction IDs', async () => {
     // Replay the observed response pattern, not an invented R8 property dump.
     // 0xd1b8 is the test's explicit request; the original upload omitted that payload.

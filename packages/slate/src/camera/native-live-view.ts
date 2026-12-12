@@ -18,6 +18,8 @@ export type NativeLiveViewRequest = NativeLiveViewRecipe & { sessionId: number; 
 export type NativeLiveViewReader = (request: NativeLiveViewRequest) => Promise<{ code: number; metadata: Uint8Array }>
 export interface PreparedLiveView {
     recipe: NativeLiveViewRecipe
+    /** Runs after the native transaction releases the wire. May queue vendor setup before the next tick. */
+    afterResponse?(code: number): Promise<void>
     focusFrames(metadata: Uint8Array): FocusFrame[]
     stop(): Promise<void>
 }
