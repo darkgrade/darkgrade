@@ -30,6 +30,8 @@ export type LiveViewPanDirection = 'up' | 'down' | 'left' | 'right'
 export interface ProtocolSession {
     prepareNativeLiveView(): Promise<NativeLiveViewRecipe>
     readNativeLiveView(read: NativeLiveViewReader): Promise<{ code: number; focusFrames: FocusFrame[] }>
+    /** Whether the current prepared view offers an overlay, without enabling it or probing the device. */
+    readonly nativeDisplayOverlayAvailable: boolean
     setNativeDisplayOverlay(enabled: boolean): Promise<void>
     readNativeDisplayOverlay(read: NativeLiveViewReader): Promise<{ code: number; busy: boolean; region?: NativeOverlayRegion }>
     stopNativeLiveView(): Promise<void>
@@ -165,6 +167,7 @@ function createProtocolSession(camera: Camera): ProtocolSession {
             if (state) await state.view.stop()
             active = undefined
         }),
+        get nativeDisplayOverlayAvailable() { return Boolean(current()?.view.overlay) },
         setNativeDisplayOverlay: enabled => ordered(async () => {
             const state = current()
             if (!state) throw new Error('Prepare native live view first')

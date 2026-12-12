@@ -155,7 +155,10 @@ function sonyBody(
     } = {}
 ) {
     const mechanics = options.lens ?? A6700_PZ_16_50
-    const camera = new Camera({ vendorId: 0x054c, transport: transport() })
+    let detach!: () => void
+    const link = transport()
+    link.onDisconnect = handler => { detach = handler }
+    const camera = new Camera({ vendorId: 0x054c, transport: link })
     const driver = protocolSession(camera).driver as SonyCamera
     const registry = driver.registry
     const properties = new Map<number, SonyProperty>()
@@ -344,7 +347,7 @@ function sonyBody(
         throw new Error(`Unexpected Sony operation ${operation.name}`)
     }
     vi.spyOn(driver, 'send').mockImplementation(send as never)
-    return { camera, body, sent, zoomCommands, writes }
+    return { camera, body, sent, zoomCommands, writes, detach }
 }
 
 /** The AF and display fields of a Nikon live-view header that the focus-frame tests vary. */
@@ -926,6 +929,27 @@ describe('zoom on bodies without a zoom command', () => {
 })
 
 describe('getLiveViewFrame', () => {
+    it.each([
+        { vendor: 'Sony', fixture: sonyBody, available: true },
+        { vendor: 'Canon', fixture: canonBody, available: false },
+    ])('reports native overlay availability on $vendor without sending a command', async ({ fixture, available }) => {
+        const { camera, sent } = fixture()
+        const session = protocolSession(camera)
+        const check = async (expected: boolean) => {
+            const before = sent.length
+            expect(session.nativeDisplayOverlayAvailable).toBe(expected)
+            await new Promise<void>(resolve => setImmediate(resolve)) // include commands queued by the read
+            expect(sent).toHaveLength(before)
+        }
+        await check(false)
+        session.driver.sessionId = 1
+        await check(false)
+        await session.prepareNativeLiveView()
+        await check(available)
+        await session.stopNativeLiveView()
+        await check(false)
+    })
+
     it('sets up Sony native preview without fetching an image and reads only the focal-info section', async () => {
         const { camera, sent } = sonyBody()
         const session = protocolSession(camera)
@@ -939,7 +963,7 @@ describe('getLiveViewFrame', () => {
     })
 
     it('prepares Sony native frames on the shooting session established after card playback', async () => {
-        const { camera } = sonyBody()
+        const { camera, detach, sent } = sonyBody()
         const session = protocolSession(camera), body = session.driver as SonyCamera
         body.sessionId = 1
         Reflect.set(body, 'mediaReadSinceShooting', true)
@@ -954,7 +978,13 @@ describe('getLiveViewFrame', () => {
             expect(request.sessionId).toBe(2)
             return { code: OK, metadata: a7vFocalFrames }
         })
-        body.sessionId = null; body.sessionId = 2 // reuse of a numeric ID is not authorization
+        const before = sent.length
+        expect(session.nativeDisplayOverlayAvailable).toBe(true)
+        detach()
+        expect(session.nativeDisplayOverlayAvailable).toBe(false)
+        body.sessionId = 2 // reuse of a numeric ID is not authorization
+        expect(session.nativeDisplayOverlayAvailable).toBe(false)
+        expect(sent).toHaveLength(before)
         const stale = vi.fn()
         await expect(session.readNativeLiveView(stale)).rejects.toThrow('Prepare')
         expect(stale).not.toHaveBeenCalled()
