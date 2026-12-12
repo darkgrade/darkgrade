@@ -18,6 +18,8 @@ export type NativeLiveViewRequest = NativeLiveViewRecipe & { sessionId: number; 
 export type NativeLiveViewReader = (request: NativeLiveViewRequest) => Promise<{ code: number; metadata: Uint8Array }>
 export interface NativeOverlayRegion { x: number; y: number; width: number; height: number; degrees: number }
 export interface PreparedLiveView {
+    /** Only when this driver's own preparation deliberately reopened the same device. */
+    reopenedGeneration?: number
     overlay?: {
         recipe: NativeLiveViewRecipe
         configure(enabled: boolean): Promise<void>

@@ -145,8 +145,10 @@ function createProtocolSession(camera: Camera): ProtocolSession {
                 throw new CameraUnsupportedError('native live view', 'A connected native live-view USB session is required')
             const generation = body.sessionGeneration
             const view = await body.prepareNativeLiveView()
-            if (body !== driver() || body.sessionGeneration !== generation) throw new Error('Native preview session ended during setup')
-            active = { body, generation, view }
+            const preparedGeneration = view.reopenedGeneration ?? generation
+            if (body !== driver() || body.sessionId === null || body.sessionGeneration !== preparedGeneration)
+                throw new Error('Native preview session ended during setup')
+            active = { body, generation: preparedGeneration, view }
             return copyRecipe(view.recipe)
         }),
         readNativeLiveView: read => ordered(async () => {

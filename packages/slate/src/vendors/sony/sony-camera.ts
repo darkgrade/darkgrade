@@ -1023,11 +1023,20 @@ export class SonyCamera extends GenericCamera {
         return { info: includeInfo ? info : undefined, data }
     }
 
-    async captureLiveView({ includeInfo = true, includeData = true } = {}): Promise<SonyLiveViewImage> {
-        if (this.mediaReadSinceShooting) await this.returnToShooting()
+    // A verified idle playback exit may reopen this very body. Only that intentional
+    // transition is allowed to bind a new native recipe to a different generation.
+    private async prepareLiveViewOutput(): Promise<number | undefined> {
+        let reopened = false
+        if (this.mediaReadSinceShooting) reopened = await this.returnToShooting()
         else if (this.shootingResumeNeeded) await this.resumeShooting()
         else await this.disableContentTransferMode()
+        const reopenedGeneration = reopened ? this.sessionGeneration : undefined
         await this.startLiveView()
+        return reopenedGeneration
+    }
+
+    async captureLiveView({ includeInfo = true, includeData = true } = {}): Promise<SonyLiveViewImage> {
+        await this.prepareLiveViewOutput()
         try {
             return await this.readLiveViewFrame(includeInfo, includeData)
         } catch (error) {
@@ -1042,8 +1051,9 @@ export class SonyCamera extends GenericCamera {
 
     async prepareNativeLiveView(): Promise<PreparedLiveView> {
         await this.showFaceFramesWhileDetecting()
-        await this.captureLiveView({ includeInfo: false, includeData: false })
+        const reopenedGeneration = await this.prepareLiveViewOutput()
         return {
+            reopenedGeneration,
             overlay: {
                 recipe: { operation: this.registry.operations.SDIO_GetOsdImage.code, parameters: [], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
                     busyCodes: [SONY_ACCESS_DENIED, DeviceBusy.code], layout: { kind: 'ranges', format: 'png', littleEndian: true,

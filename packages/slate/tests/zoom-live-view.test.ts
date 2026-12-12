@@ -938,6 +938,39 @@ describe('getLiveViewFrame', () => {
         await session.stopNativeLiveView()
     })
 
+    it('prepares Sony native frames on the shooting session established after card playback', async () => {
+        const { camera } = sonyBody()
+        const session = protocolSession(camera), body = session.driver as SonyCamera
+        body.sessionId = 1
+        Reflect.set(body, 'mediaReadSinceShooting', true)
+        // Verified idle playback deliberately reopens this same device before enabling output.
+        const shooting = vi.spyOn(body, 'returnToShooting').mockImplementation(async () => {
+            body.sessionId = null; body.sessionId = 2
+            return true
+        })
+        await session.prepareNativeLiveView()
+        expect(shooting).toHaveBeenCalledOnce()
+        await session.readNativeLiveView(async request => {
+            expect(request.sessionId).toBe(2)
+            return { code: OK, metadata: a7vFocalFrames }
+        })
+        body.sessionId = null; body.sessionId = 2 // reuse of a numeric ID is not authorization
+        const stale = vi.fn()
+        await expect(session.readNativeLiveView(stale)).rejects.toThrow('Prepare')
+        expect(stale).not.toHaveBeenCalled()
+    })
+
+    it('rejects external session replacement during Sony setup, even on a previously idle body', async () => {
+        const { camera } = sonyBody(), session = protocolSession(camera)
+        const body = session.driver as SonyCamera
+        body.sessionId = 1
+        vi.spyOn(body, 'set').mockImplementationOnce(async () => { body.sessionId = null; body.sessionId = 1 })
+        await expect(session.prepareNativeLiveView()).rejects.toThrow('session ended during setup')
+        const stale = vi.fn()
+        await expect(session.readNativeLiveView(stale)).rejects.toThrow('Prepare')
+        expect(stale).not.toHaveBeenCalled()
+    })
+
     it('negotiates a separate native OSD read without fetching PNG bytes through the JS transport', async () => {
         const { camera, sent, writes } = sonyBody()
         const session = protocolSession(camera); session.driver.sessionId = 1
