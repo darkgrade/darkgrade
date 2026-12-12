@@ -97,6 +97,33 @@ async function listedCard(...initial: (typeof original)[]) {
 }
 
 describe('PTP media identity on the wire', () => {
+    it('reads an unknown ObjectInfo on the next explicit inventory, without re-reading known files', async () => {
+        const { camera, files, refusals, commands } = await listedCard()
+        files.set(34, { ...namesake, name: 'IMG_0034.JPG' })
+        refusals.set(0x1008, 34)
+        expect((await camera.listMedia()).map(item => item.name)).toEqual([original.name])
+        refusals.clear()
+        expect((await camera.listMedia()).map(item => item.name)).toContain('IMG_0034.JPG')
+        expect(commands().filter(([op]) => op === 0x1008)).toEqual([[0x1008, 34], [0x1008, 34]])
+    })
+
+    it('retires a known folder observed absent before a photo reuses its handle', async () => {
+        const { camera, files, commands } = await listedCard({ ...namesake, folder: true, name: '101TEST' })
+        await camera.listMedia()
+        expect(commands().filter(([op]) => op === 0x1008)).toEqual([])
+        files.delete(34)
+        await camera.listMedia()
+        files.set(34, { ...replacement, handle: 34 })
+        expect((await camera.listMedia()).map(item => item.name)).toContain(replacement.name)
+        expect(commands().filter(([op]) => op === 0x1008)).toEqual([[0x1008, 34]])
+    })
+
+    it('does not paint a cached file from another storage when the same address is reissued', async () => {
+        const { camera, files } = await listedCard()
+        files.set(17, { ...replacement, storage: otherCard })
+        expect(await camera.listMedia()).toMatchObject([{ name: replacement.name, slot: 1 }])
+    })
+
     it.each(['getMediaPreview', 'downloadMedia'] as const)(
         '%s rebinds a reused handle to the unique file on the original storage',
         async operation => {
