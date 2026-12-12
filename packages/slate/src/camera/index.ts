@@ -173,7 +173,7 @@ export class Camera {
         const capabilities = await driver.getCapabilities()
         await driver.capabilitiesObserved?.(capabilities)
         const operations = await readOperationAvailability(driver, capabilities)
-        return { ...capabilities, groups: observedControlGroups(capabilities.controls), operations, ...inspectorPresentation({ controls: capabilities.controls, operations }) }
+        return { ...capabilities, groups: observedControlGroups(capabilities.controls), operations, ...inspectorPresentation({ ...capabilities, operations }) }
     }
 
     /**

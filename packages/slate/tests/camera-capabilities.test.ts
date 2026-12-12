@@ -23,7 +23,7 @@ import { protocolSession } from '@camera/protocol-session'
 import { deviceInfo, fakeTransport as transport, propertyDescriptor, sonyPropertyInventory, vendorCodeList } from '@tests/fixtures/camera-fixtures'
 import mainInspector from './fixtures/main-f56d42e-inspector.json'
 import { inspectorSections } from '@camera/inspector'
-import type { CameraControlId } from '@camera/controls'
+import type { CameraCapabilities, CameraControlId } from '@camera/controls'
 
 afterEach(() => vi.useRealTimers())
 
@@ -725,12 +725,31 @@ describe('camera inspector', () => {
         const rows = inspectorSections({}, Object.fromEntries(['nudgeFocus', 'resetFocusPoint', 'startZoom', 'stopZoom'].map(name => [name, { supported: true }]))).flatMap(section => section.rows)
         expect(rows[0]).toMatchObject({ label: 'Manual focus', accessibilityLabel: 'Manual focus steps' })
         const actions = rows.flatMap(row => row.kind === 'actions' ? row.actions : [])
-        expect(actions.map(({ operation, args }) => [operation, ...Object.values(args)])).toEqual([
+        expect(actions.map(({ operation, args }) => [operation, ...Object.values(args ?? {})])).toEqual([
             ['nudgeFocus', 'near', 'large'], ['nudgeFocus', 'near', 'medium'], ['nudgeFocus', 'near', 'small'],
             ['nudgeFocus', 'far', 'small'], ['nudgeFocus', 'far', 'medium'], ['nudgeFocus', 'far', 'large'], ['resetFocusPoint'],
             ['startZoom', 'out', 'medium'], ['startZoom', 'in', 'medium'],
         ])
         expect(actions.slice(-2).map(action => action.release)).toEqual(Array(2).fill({ operation: 'stopZoom', args: {} }))
+    })
+    it('keeps lens readbacks separate from zoom availability and disabled faces free of commands', () => {
+        const name = 'RF24-105mm F4 L IS USM', reason = 'Power zoom needs a power-zoom lens or adapter; the attached lens reports no power-zoom position'
+        const rows = (lens: CameraCapabilities['lens'], operations?: CameraCapabilities['operations']) => inspectorSections({}, operations, lens).flatMap(s => s.rows)
+        const blocked = rows({ name, focalLengthMillimetres: null }, { startZoom: { supported: false, reason }, stopZoom: { supported: true } })
+        expect(blocked).toMatchObject([{ kind: 'readout', label: name, detail: 'Focal length not reported', actions: ['out', 'in'].map(direction => ({ label: `Zoom ${direction} (hold)`, unavailable: true, reason })) }])
+        const row = blocked[0]
+        expect(row.kind === 'readout' && row.actions.every(a => !('operation' in a || 'args' in a || 'release' in a))).toBe(true)
+        expect(rows({ name, focalLengthMillimetres: 42.5 })).toEqual([{ kind: 'readout', label: name, detail: '42.5 mm', actions: [] }])
+        expect(rows({ name: null, focalLengthMillimetres: 28 })).toEqual([{ kind: 'readout', label: '28 mm', actions: [] }])
+        expect(rows({ name: null, focalLengthMillimetres: null })).toEqual([])
+        expect(rows(undefined, { startZoom: { supported: true }, stopZoom: { supported: false, reason: 'Cannot stop' } })).toMatchObject([{ actions: [{ unavailable: true, reason: 'Cannot stop' }, { unavailable: true, reason: 'Cannot stop' }] }])
+    })
+    it('only describes point placement and restoration when available', () => {
+        const controls = mainControls()
+        const hints = (operations: CameraCapabilities['operations']) => inspectorSections(controls, operations).flatMap(s => s.rows.filter(r => r.kind === 'hint').map(r => r.label))
+        expect(hints({ resetFocusPoint: { supported: true } })).toEqual([])
+        expect(hints({ setFocusPoint: { supported: true } })).toEqual(['Click the picture to focus there.'])
+        expect(hints({ setFocusPoint: { supported: true }, resetFocusPoint: { supported: true } })[0]).toContain('or reset the focus point.')
     })
     it('does not conflate multi-state subject detection with a switch or create choices from a range', () => {
         const controls = mainControls()
