@@ -129,7 +129,7 @@ export class PtpObjectIndex {
     }
 
     /** Every file on the given storages (all populated ones by default); folders are left out. */
-    async list(operation: string, storageIds?: number[]): Promise<IndexedObject[]> {
+    async list(operation: string, storageIds?: number[], { fresh = false } = {}): Promise<IndexedObject[]> {
         this.currentSession()
         const thumbnails = await this.thumbnailsSupported(operation)
         const listed: IndexedObject[] = []
@@ -138,7 +138,7 @@ export class PtpObjectIndex {
             for (const [objectHandle, indexed] of this.objects)
                 if (indexed.storageId === storageId && !present.has(objectHandle)) this.objects.delete(objectHandle)
             for (const objectHandle of present) {
-                const cached = this.objects.get(objectHandle)
+                const cached = fresh ? undefined : this.objects.get(objectHandle)
                 if (cached?.storageId === storageId) {
                     if ('item' in cached) listed.push(cached)
                 } else {

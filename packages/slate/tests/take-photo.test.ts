@@ -209,7 +209,8 @@ function sonyBody() {
     }
     vi.spyOn(driver, 'send').mockImplementation(send as never)
     const expected: Expected = {
-        reference: { source: 'sony-content', slot: 1, contentId: 7, fileId: 2, name: 'DSC00001.JPG', sizeBytes: cardFile.length },
+        reference: { source: 'sony-content', slot: 1, contentId: 7, fileId: 2, name: 'DSC00001.JPG', sizeBytes: cardFile.length,
+            observation: { path: 'DCIM/101MSDCF/DSC00001.JPG', createdUtcMs: Date.UTC(2026, 10, 24, 12) } },
         sizeBytes: cardFile.length,
         card: cardFile,
         // The host transfer is a reduced copy; the computer gets the card file.

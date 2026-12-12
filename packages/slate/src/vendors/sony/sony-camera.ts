@@ -76,7 +76,7 @@ import {
 import { recordingCapability, type VendorRecording } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { createSonyRegistry, type SonyRegistry } from '@vendors/registry'
-import { parseSonyContentInfoList, type SonyContentInfoList } from '@vendors/sony/content-info-list'
+import { parseSonyContentInfoList, SonyContentListError, type SonyContentInfoList } from '@vendors/sony/content-info-list'
 import type { SonyExtendedDeviceInfo } from '@vendors/sony/datasets/sdi-ext-device-info-dataset'
 import type { SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
 import { parseLiveViewDataset } from '@vendors/sony/datasets/sony-live-view-dataset'
@@ -760,25 +760,26 @@ export class SonyCamera extends GenericCamera {
      * contents otherwise never showed its newest file (darkgrade01, 2026-11-25).
      */
     async listContents(
-        options: { slot?: 1 | 2; limit?: number; sinceUtcMs?: number } = {}
+        options: { slot?: 1 | 2; limit?: number; sinceUtcMs?: number; retryStatusError?: boolean } = {}
     ): Promise<SonyContentInfoList> {
         const limit = options.limit ?? SONY_CONTENT_LIST_LIMIT
         const contents = new Map<number, SonyContentInfoList['contents'][number]>()
         let sinceUtcMs = Math.max(0, Math.floor(options.sinceUtcMs ?? 0))
-        let list: SonyContentInfoList = { version: 0, listCreatedUtcMs: 0, slot: options.slot ?? 1, contents: [] }
+        const slot = options.slot ?? 1
         for (let page = 0; page < SONY_CONTENT_LIST_MAX_PAGES; page++) {
-            list = await this.readContentPage(options.slot ?? 1, limit, sinceUtcMs)
+            const { recordCount, ...list } = await this.readContentPage(slot, limit, sinceUtcMs, options.retryStatusError ?? true)
+            if (list.slot !== slot) throw new SonyContentListError(`Sony returned slot ${list.slot} for slot ${slot}`)
             const before = contents.size
             for (const content of list.contents) contents.set(content.contentId, content)
-            if (list.contents.length < limit || contents.size === before) break
+            if (recordCount < limit) return { ...list, contents: [...contents.values()] }
             const next = Math.max(...list.contents.map(content => content.createdUtcMs)) - SONY_CONTENT_LIST_OVERLAP_MS
-            if (next <= sinceUtcMs) break
+            if (contents.size === before || next <= sinceUtcMs) break
             sinceUtcMs = next
         }
-        return { ...list, contents: [...contents.values()] }
+        throw new SonyContentListError('Cannot verify the complete Sony card index')
     }
 
-    private async readContentPage(slot: 1 | 2, limit: number, sinceUtcMs: number): Promise<SonyContentInfoList> {
+    private async readContentPage(slot: 1 | 2, limit: number, sinceUtcMs: number, retryStatusError: boolean) {
         const since = BigInt(sinceUtcMs)
         const response = await this.sendCardIndexRead(
             this.registry.operations.SDIO_GetContentInfoList,
@@ -790,10 +791,11 @@ export class SonyCamera extends GenericCamera {
                 Extra2: 0,
             },
             SONY_CONTENT_LIST_MAX_BYTES,
-            'Sony content list'
+            'Sony content list',
+            retryStatusError
         )
         if (!(response.data instanceof Uint8Array) || response.data.length === 0)
-            return { version: 0, listCreatedUtcMs: 0, slot, contents: [] }
+            throw new SonyContentListError('Sony returned no card index')
         return parseSonyContentInfoList(response.data)
     }
 
@@ -815,7 +817,8 @@ export class SonyCamera extends GenericCamera {
                 Type: options.size === 'screennail' ? 2 : 1,
             },
             SONY_CONTENT_PREVIEW_MAX_BYTES,
-            'Sony content preview'
+            'Sony content preview',
+            false
         )
         if (!(response.data instanceof Uint8Array) || response.data.length === 0)
             throw new Error('The camera returned no preview')
@@ -1507,18 +1510,19 @@ export class SonyCamera extends GenericCamera {
     /**
      * A card-index read (the list, a preview) out of content-transfer mode, which the camera answers
      * with CameraStatusError (0xA106) while still in it: an FX2 after a download, 2/2 (darkgrade02,
-     * 2026-11-25). Still CameraStatusError, the read is asked once more after a short settle: it
-     * is a read, which changes nothing on the camera.
+     * 2026-11-25). Still CameraStatusError, the read is asked once more after a short settle, but
+     * not during identity verification or a payload request: a content address can be reused.
      */
     private async sendCardIndexRead<Op extends OperationDefinition>(
         operation: Op,
         params: OperationParams<Op>,
         maxDataLength: number,
-        action: string
+        action: string,
+        retryStatusError: boolean
     ): Promise<OperationResponse<Op>> {
         await this.disableContentTransferMode()
         let response = await this.send(operation, params, undefined, maxDataLength)
-        if (response.code === SONY_CAMERA_STATUS_ERROR) {
+        if (retryStatusError && response.code === SONY_CAMERA_STATUS_ERROR) {
             await this.waitMs(SONY_CAMERA_STATUS_SETTLE_MS)
             response = await this.send(operation, params, undefined, maxDataLength)
         }

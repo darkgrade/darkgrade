@@ -35,6 +35,8 @@ export interface SonyContentMediaReference {
     fileId: number
     name: string
     sizeBytes: number
+    /** Historical ids recorded only the basename. */
+    observation?: { path: string; createdUtcMs: number }
 }
 
 export type MediaReference = ObjectMediaReference | SonyContentMediaReference
@@ -54,7 +56,9 @@ export function encodeMediaId(reference: MediaReference): string {
             ? [encodeURIComponent(captureDate ?? ''), widthPixels ?? '', heightPixels ?? ''] : []
         return [OBJECT_PREFIX, storageId.toString(16), objectHandle.toString(16), sizeBytes ?? '', ...observed, name].join(':')
     }
-    return [SONY_CONTENT_PREFIX, reference.slot, reference.contentId, reference.fileId, reference.sizeBytes, name].join(':')
+    const file = reference.observation
+        ? [reference.observation.createdUtcMs, encodeURIComponent(reference.observation.path)] : [name]
+    return [SONY_CONTENT_PREFIX, reference.slot, reference.contentId, reference.fileId, reference.sizeBytes, ...file].join(':')
 }
 
 const unknownId = (operation: string, id: string) =>
@@ -102,13 +106,18 @@ export function decodeMediaId(operation: string, id: string): MediaReference {
         if (storageId !== undefined && objectHandle !== undefined && (parts[3] === '' || sizeBytes !== undefined))
             return { source: 'object', storageId, objectHandle, name, ...(sizeBytes !== undefined && { sizeBytes }), ...objectObservation(operation, id, parts) }
     }
-    if (parts.length === 6 && parts[0] === SONY_CONTENT_PREFIX && name) {
+    if ((parts.length === 6 || parts.length === 7) && parts[0] === SONY_CONTENT_PREFIX && name) {
         const slot = wholeNumber(parts[1])
         const contentId = wholeNumber(parts[2])
         const fileId = wholeNumber(parts[3])
         const sizeBytes = wholeNumber(parts[4])
-        if ((slot === 1 || slot === 2) && contentId !== undefined && fileId !== undefined && sizeBytes !== undefined)
-            return { source: 'sony-content', slot, contentId, fileId, name, sizeBytes }
+        if ((slot !== 1 && slot !== 2) || contentId === undefined || contentId > 0xffffffff ||
+            fileId === undefined || fileId > 0xffff || sizeBytes === undefined) throw unknownId(operation, id)
+        const reference = { source: 'sony-content', slot, contentId, fileId, name, sizeBytes } as const
+        if (parts.length === 6) return reference
+        const createdUtcMs = wholeNumber(parts[5]), basename = name.split('/').pop()
+        if (createdUtcMs === undefined || !basename) throw unknownId(operation, id)
+        return { ...reference, name: basename, observation: { path: name, createdUtcMs } }
     }
     throw unknownId(operation, id)
 }

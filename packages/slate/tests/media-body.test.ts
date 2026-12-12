@@ -250,7 +250,8 @@ function sonyCamera() {
         dateTimeResponse: 0x2001,
         previewResponse: 0x2001,
         previewMarkers: new Map<string, number>(),
-        slotReply: 1,
+        slot: 1,
+        slotReply: undefined as number | undefined,
         storageIds: [0x00010001],
         unreadableHandle: 0,
         truncateLastContent: false,
@@ -317,7 +318,7 @@ function sonyCamera() {
                 if (body.transfer) return { code: 0xa106 } // CameraStatusError in content-transfer mode (FX2)
                 if (body.statusErrors > 0 && body.statusErrors--) return { code: 0xa106 }
                 if (body.listResponse !== 0x2001) return { code: body.listResponse }
-                expect(parameters.Extra1).toBe(1)
+                expect(parameters.Extra1).toBe(body.slot)
                 // Oldest first, from the creation time asked, at most ContentLimit contents.
                 const since = Number(parameters.CreateTimeLower) + Number(parameters.CreateTimeUpper) * 2 ** 32
                 body.listQueries.push(since)
@@ -325,7 +326,7 @@ function sonyCamera() {
                     .filter(content => content.createdLocalMs >= since)
                     .sort((left, right) => left.createdLocalMs - right.createdLocalMs)
                     .slice(0, Number(parameters.ContentLimit))
-                const wire = sonyContentList(body.slotReply, page)
+                const wire = sonyContentList(body.slotReply ?? body.slot, page)
                 // Lose the final record at its exact boundary, leaving the announced count unchanged.
                 return { code: 0x2001, data: body.truncateLastContent ? wire.slice(0, sonyContentList(1, page.slice(0, -1)).length) : wire }
             }
@@ -833,7 +834,7 @@ describe('a simulated Sony body', () => {
         expect(getObject).toHaveBeenCalledWith(0x22, 0x1_2345_6789, undefined, undefined)
         // A preview right after a download leaves content-transfer mode first, as the camera needs.
         expect(await camera.getMediaPreview(photo.id, 'thumbnail')).toEqual(jpeg(1))
-        expect(body.transferModeChanges).toEqual(['ENABLE', 'DISABLE'])
+        expect(body.transferModeChanges).toEqual(['ENABLE', 'DISABLE', 'ENABLE', 'DISABLE'])
     })
 
     it('leaves content-transfer mode before listing the card index after a download, as the FX2 needs', async () => {
@@ -1052,6 +1053,34 @@ describe('a simulated Sony body', () => {
             expect(body.downloads).toEqual([0x21, 0x35])
             const enumerated = vi.mocked(driver.send).mock.calls.filter(([op]) => op.name === 'GetObjectHandles')
             expect(enumerated.map(([, parameters]) => parameters)).toEqual([{ StorageID: original.storageId }, { StorageID: original.storageId }])
+        })
+
+        it.each(['different', 'unlisted'])('refuses a name/size match with a %s PTP parent', async reason => {
+            const { camera, id, card, body } = await selectedPhoto()
+            card[0]!.parent = 0x55
+            if (reason === 'different') card.push({ ...card[0]!, handle: 0x55, folder: true, name: '101MSDCF' })
+            await expect(camera.downloadMedia(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(body.downloads).toEqual([])
+        })
+
+        it('preserves unique legacy transfers on slot two and never falls back to slot one', async () => {
+            const { camera, body, card } = sonyCamera()
+            const id = 'sony:2:7:9:4:DSC00001.ARW'
+            body.slot = 2
+            body.storageIds = [0x00010001, 0x00020001]
+            card.push({ ...card[0]!, handle: 0x42, storageId: 0x00020001, bytes: otherBytes })
+            expect(await camera.downloadMedia(id)).toEqual(otherBytes)
+            body.storageIds[1] = 0x00020000
+            await expect(camera.downloadMedia(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(body.downloads).toEqual([0x42])
+        })
+
+        it.each(['verification', 'preview'] as const)('does not retry a refused %s request', async stage => {
+            const { camera, id, body, commands } = await selectedPhoto()
+            if (stage === 'verification') body.statusErrors = 1
+            else body.previewResponse = 0xa106
+            await expect(camera.getMediaPreview(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(commands()).toEqual(['SDIO_GetContentInfoList', ...(stage === 'preview' ? ['SDIO_GetContentCompressedData'] : [])])
         })
 
         it.each(['wrong slot', 'truncated', 'stalled page'] as const)('does not resolve against an unverified content inventory: %s', async reason => {

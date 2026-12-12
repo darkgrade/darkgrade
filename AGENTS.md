@@ -316,6 +316,10 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
   on its observed storage, retire absent handles, and never treat unreadable metadata as a known folder.
 
 **Sony**
+- Sony content/file numbers are addresses, even in the listing session. Before a preview or download,
+  verify the selected slot, full path, size and observed creation time against a complete current
+  card index. Historical ids constrain only basename and size. Download only on a unique join to
+  fresh ObjectInfo on that slot; never break ties with a cached handle or a 32-bit size sentinel.
 - Originals over 4 GiB report ObjectInfo size 0xffffffff: read the size with GetObjectPropList for the
   exact handle (ObjectSize, UINT64), since bodies may advertise GetObjectPropDesc and answer 0x2005.
 - The card index answers oldest first, at most 1000 a query: page it (2 s overlap, merged by content
