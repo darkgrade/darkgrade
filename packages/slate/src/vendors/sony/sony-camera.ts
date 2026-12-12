@@ -402,7 +402,7 @@ export class SonyCamera extends GenericCamera {
         const functionMode = options.mode === 'menus' ? 'CONTENT_TRANSFER' : 'REMOTE_AND_CONTENT_TRANSFER'
         await this.connectTransport({ ...device, ...(this.vendorId && { vendorId: this.vendorId }) })
 
-        const sessionId = (this.sessionId = this.createSessionId())
+        const sessionId = this.createSessionId()
         const open = () =>
             this.send(this.registry.operations.SDIO_OpenSession, { SessionId: sessionId, FunctionMode: functionMode })
         let openResult = await open()
@@ -411,6 +411,7 @@ export class SonyCamera extends GenericCamera {
             openResult = await open()
         }
         this.assertOk(openResult.code, 'Sony OpenSession')
+        this.sessionId = sessionId
         await this.authenticate()
         // Before the first property read, so that inventory is attributed and not re-sent each connection.
         await this.readIdentityForDiagnostics()

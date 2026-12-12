@@ -227,12 +227,12 @@ const openOperations = { 0x054c: 'SDIO_OpenSession', 0x04a9: 'OpenSession', 0x04
 function bodyAnswering(vendorId: keyof typeof openOperations, open: () => Promise<{ code: number }>) {
     const camera = new Camera({ vendorId, transport: transport(), keepAlive: false, firstContact: false })
     const driver = protocolSession(camera).driver
-    vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
+    const send = vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
         if (operation.name === openOperations[vendorId]) return open()
         if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(driver) }
         return { code: 0x2001 }
     }) as never)
-    return { camera, driver }
+    return { camera, driver, send }
 }
 
 describe('connection failures', () => {
@@ -244,19 +244,20 @@ describe('connection failures', () => {
     ] as const
 
     it.each(vendors)('reports a refused session opening on 0x%s (%s) as CameraRefusedError, keeping the PTP error', async vendorId => {
-        const { camera, driver } = bodyAnswering(vendorId, async () => ({ code: 0x2019 }))
+        const { camera, driver, send } = bodyAnswering(vendorId, async () => ({ code: 0x2019 }))
         const failure = await camera.connect().catch(error => error)
         expect(failure).toBeInstanceOf(CameraRefusedError)
         expect(failure).toMatchObject({ operation: 'connect' })
         expect(failure.cause).toBeInstanceOf(PTPResponseError)
         expect(failure.cause.code).toBe(0x2019)
-        // The Sony driver keeps its requested session id after a failed SDIO_OpenSession (unchanged here).
-        if (vendorId !== 0x054c) expect(driver.sessionId).toBeNull()
+        expect(driver.sessionId).toBeNull()
+        await camera.disconnect()
+        expect(send.mock.calls.map(([operation]) => operation.name)).not.toContain('CloseSession')
     })
 
     it.each(vendors)('reports an unanswered session opening on 0x%s (%s) as CameraOutcomeUnknownError, sent once', async vendorId => {
         let opens = 0
-        const { camera, driver } = bodyAnswering(vendorId, async () => {
+        const { camera, driver, send } = bodyAnswering(vendorId, async () => {
             opens++
             throw new PTPTimeoutError('response', 2000, { operation: openOperations[vendorId] })
         })
@@ -265,8 +266,20 @@ describe('connection failures', () => {
         expect(failure).toMatchObject({ operation: 'connect' })
         expect(failure.cause).toBeInstanceOf(PTPTimeoutError)
         expect(opens).toBe(1)
-        // The Sony driver keeps its requested session id after a failed SDIO_OpenSession (unchanged here).
-        if (vendorId !== 0x054c) expect(driver.sessionId).toBeNull()
+        expect(driver.sessionId).toBeNull()
+        await camera.disconnect()
+        expect(send.mock.calls.map(([operation]) => operation.name)).not.toContain('CloseSession')
+    })
+
+    it('closes the owned Sony session when authentication fails after open', async () => {
+        const { camera, driver } = sonyBody()
+        const send = vi.mocked(driver.send)
+        send.mockResolvedValueOnce({ code: 0x2001 }).mockResolvedValueOnce({ code: 0x200f })
+        await expect(camera.connect({ observeOnly: true })).rejects.toThrow(CameraRefusedError)
+        expect(driver.sessionId).not.toBeNull()
+        await camera.disconnect()
+        expect(send.mock.calls.map(([operation]) => operation.name)).toEqual(['SDIO_OpenSession', 'SDIO_Connect', 'CloseSession'])
+        expect(driver.sessionId).toBeNull()
     })
 
     it.each([0x04b0, 0x1234] as const)('connects 0x%s after a refused attempt on the same Camera', async vendorId => {
