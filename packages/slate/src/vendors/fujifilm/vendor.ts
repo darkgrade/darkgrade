@@ -8,5 +8,5 @@ export const fujifilmVendor: VendorEntry = {
     usbSetup: 'Set the connection setting to USB Tether Shooting Auto (PC Shoot on older models), not Card Reader.',
     utility: 'FUJIFILM X Acquire',
     registry: createFujifilmRegistry,
-    driver: 'extension',
+    driver: 'dedicated',
 }

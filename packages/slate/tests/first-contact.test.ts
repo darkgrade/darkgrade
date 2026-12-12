@@ -12,7 +12,7 @@ const information = new DeviceInfoCodec(createPTPRegistry(true))
 const fujifilm: DeviceInfo = encodedDeviceInfo(createPTPRegistry(true), {
     vendorExtensionID: 0x0e,
     operationsSupportedRaw: [0x1001, 0x1002, 0x1003, 0x1004, 0x1014, 0x100e, 0x1009],
-    devicePropertiesSupported: [0x5001, 0x5011, 0xdf01, 0xdf02],
+    devicePropertiesSupported: [0x5001, 0x5011, 0xdf7e, 0xdf7f],
     manufacturer: 'FUJIFILM',
     model: 'X100VI',
     deviceVersion: '1.10',
@@ -67,12 +67,12 @@ describe('unknown-vendor benchmark inventory', () => {
         try {
             const result = await runBenchmark(camera)
             const read = source.commands.filter(command => command.code === 0x1014).map(command => command.parameter)
-            expect(read).toEqual([0x5001, 0xdf01, 0xdf02])
+            expect(read).toEqual([0x5001, 0xdf7e, 0xdf7f])
             expect(result.profile.descriptorShapes).toEqual(
                 read.map(property => ({ property, dataType: 4, writable: false, form: 0 }))
             )
             expect(result.profile.datasets).toContainEqual(
-                expect.objectContaining({ type: 'unknown', category: 'property', code: 0xdf01, advertised: true })
+                expect.objectContaining({ type: 'unknown', category: 'property', code: 0xdf7e, advertised: true })
             )
             expect(JSON.stringify(result)).not.toContain('PRIVATE_SERIAL')
         } finally {

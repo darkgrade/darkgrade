@@ -2,20 +2,27 @@
 title: "Fujifilm PTP device property codes"
 seoTitle: "Fujifilm PTP device property codes"
 sidebarTitle: "Fujifilm"
-description: "The 39 Fujifilm PTP device property codes Slate names (0xd001–0xd321), with datatype, access and values: FujiFilmSimulation 0xd001, FujiDynamicRange 0xd007."
+description: "The 69 Fujifilm PTP device property codes (0x5005–0xdf2a), with datatype, access and values: FujiRemoteWhiteBalance 0x5005, FujiRemoteFocusMode 0x500a."
 eyebrow: "For developers"
 ---
 
-The 39 device properties Slate defines for Fujifilm cameras. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
+The 69 device properties Slate defines for Fujifilm cameras: Fujifilm's own codes, and 7 standard codes Fujifilm gives its own values. A device [property](/slate/ptp-reference#properties) is one numbered value on the camera, such as ISO or battery level.
 
-Slate has no Fujifilm driver: a Fujifilm camera runs on the standard driver, which never sends these. They are defined so that you can use them through [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access) and so that logs show their names. None has been checked on a camera. What a Fujifilm camera can do is under [Other brands](/slate/getting_started/camera-compatibility#other-brands).
+Slate's [settings](/slate/getting_started/controls) read and write these for you: an entry's **Camera API** line names the setting that uses it. To read or write one directly, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
 **Other properties** [Standard PTP](/slate/ptp-reference/property-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-property-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-property-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-property-definitions) · [Nikon format](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions) · [Nikon shooting](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions)
 
-<Accordion title="All 39 properties">
+<Accordion title="All 69 properties">
 
 | Property | Description |
 | --- | --- |
+| [`FujiRemoteWhiteBalance`](#fujiremotewhitebalance-0x5005) | `0x5005` Remote-shooting white balance. |
+| [`FujiRemoteFocusMode`](#fujiremotefocusmode-0x500a) | `0x500a` Remote-shooting focus mode, set by the body's own switch. |
+| [`FujiRemoteFlashMode`](#fujiremoteflashmode-0x500c) | `0x500c` Remote-shooting flash. |
+| [`FujiExposureMicroseconds`](#fujiexposuremicroseconds-0x500d) | `0x500d` Tethered-shooting exposure time in microseconds. |
+| [`FujiTetherISO`](#fujitetheriso-0x500f) | `0x500f` Tethered-shooting sensitivity: an ISO number, or a negative Auto setting. |
+| [`FujiRemoteSelfTimer`](#fujiremoteselftimer-0x5012) | `0x5012` Remote-shooting self-timer. |
+| [`FujiSelfTimerDelay`](#fujiselftimerdelay-0x5012) | `0x5012` Tethered-shooting self-timer delay in milliseconds. |
 | [`FujiFilmSimulation`](#fujifilmsimulation-0xd001) | `0xd001` Shooting film simulation code. |
 | [`FujiDynamicRange`](#fujidynamicrange-0xd007) | `0xd007` Shooting dynamic range percentage. |
 | [`FujiColor`](#fujicolor-0xd008) | `0xd008` Shooting color setting, raw Fujifilm value. |
@@ -23,12 +30,17 @@ Slate has no Fujifilm driver: a Fujifilm camera runs on the standard driver, whi
 | [`FujiWhiteBalanceShiftRed`](#fujiwhitebalanceshiftred-0xd00b) | `0xd00b` Signed red white-balance shift. |
 | [`FujiWhiteBalanceShiftBlue`](#fujiwhitebalanceshiftblue-0xd00c) | `0xd00c` Signed blue white-balance shift. |
 | [`FujiColorTemperature`](#fujicolortemperature-0xd017) | `0xd017` Shooting color temperature. |
+| [`FujiJpegQuality`](#fujijpegquality-0xd018) | `0xd018` JPEG quality, from the image quality code. |
 | [`FujiImageQuality`](#fujiimagequality-0xd018) | `0xd018` Shooting image-format code. |
 | [`FujiNoiseReduction`](#fujinoisereduction-0xd01c) | `0xd01c` Shooting noise reduction, raw Fujifilm code. |
+| [`FujiRawCompression`](#fujirawcompression-0xd022) | `0xd022` RAW compression code. |
 | [`FujiGrainEffect`](#fujigraineffect-0xd023) | `0xd023` Shooting grain-effect code. |
+| [`FujiRemoteISO`](#fujiremoteiso-0xd02a) | `0xd02a` Remote-shooting sensitivity. |
+| [`FujiRemoteMovieISO`](#fujiremotemovieiso-0xd02b) | `0xd02b` Remote-shooting sensitivity in movie mode. |
 | [`FujiDynamicRangePriority`](#fujidynamicrangepriority-0xd02e) | `0xd02e` Dynamic-range priority code. |
 | [`FujiColorChromeFxBlue`](#fujicolorchromefxblue-0xd030) | `0xd030` Shooting Color Chrome FX Blue code. |
 | [`FujiClarity`](#fujiclarity-0xd032) | `0xd032` Shooting clarity, raw Fujifilm value. |
+| [`FujiLiveViewImageSize`](#fujiliveviewimagesize-0xd174) | `0xd174` Tethered live view picture size: 1 XGA, 2 VGA, 3 QVGA. |
 | [`FujiSmoothSkin`](#fujismoothskin-0xd189) | `0xd189` Shooting smooth-skin effect code. |
 | [`FujiPresetSlot`](#fujipresetslot-0xd18c) | `0xd18c` Select custom preset slot; X-T50 captured slots 1 through 7. |
 | [`FujiPresetImageSize`](#fujipresetimagesize-0xd18e) | `0xd18e` Selected preset image-size code. |
@@ -53,10 +65,76 @@ Slate has no Fujifilm driver: a Fujifilm camera runs on the standard driver, whi
 | [`FujiPresetClarity`](#fujipresetclarity-0xd1a2) | `0xd1a2` Selected preset signed clarity times ten. |
 | [`FujiPresetLongExposureNoiseReduction`](#fujipresetlongexposurenoisereduction-0xd1a3) | `0xd1a3` Selected preset long-exposure noise-reduction code. |
 | [`FujiPresetColorSpace`](#fujipresetcolorspace-0xd1a4) | `0xd1a4` Selected preset color-space code. |
+| [`FujiPriorityMode`](#fujiprioritymode-0xd207) | `0xd207` Tethered-shooting priority: 1 camera, 2 computer. |
+| [`FujiCaptureControl`](#fujicapturecontrol-0xd208) | `0xd208` Tethered-shooting action that the next InitiateCapture carries out. |
+| [`FujiAfStatus`](#fujiafstatus-0xd209) | `0xd209` Tethered-shooting autofocus state: 1 busy, 2 focused, 3 failed. |
+| [`FujiViewCompression`](#fujiviewcompression-0xd226) | `0xd226` Image viewing: 2 asks for the files as stored. |
+| [`FujiViewRealSize`](#fujiviewrealsize-0xd227) | `0xd227` Image viewing: 1 makes ObjectInfo carry the stored size. |
+| [`FujiViewFolderVersion`](#fujiviewfolderversion-0xd22b) | `0xd22b` Image viewing: read before the dates are listed. |
+| [`FujiRemoteShutterSpeed`](#fujiremoteshutterspeed-0xd240) | `0xd240` Remote-shooting shutter speed. |
+| [`FujiRemoteImageSize`](#fujiremoteimagesize-0xd241) | `0xd241` Remote-shooting photo size, from the size and aspect code. |
+| [`FujiRemoteAspectRatio`](#fujiremoteaspectratio-0xd241) | `0xd241` Remote-shooting aspect ratio, from the size and aspect code. |
+| [`FujiRemoteShutterType`](#fujiremoteshuttertype-0xd243) | `0xd243` Remote-shooting shutter in use: 0 mechanical, 1 electronic. |
+| [`FujiRemoteDriveMode`](#fujiremotedrivemode-0xd246) | `0xd246` Remote-shooting still or movie mode. |
 | [`FujiHighlightTone`](#fujihighlighttone-0xd320) | `0xd320` Shooting highlight tone, raw Fujifilm value. |
 | [`FujiShadowTone`](#fujishadowtone-0xd321) | `0xd321` Shooting shadow tone, raw Fujifilm value. |
+| [`FujiBatteryInfo`](#fujibatteryinfo-0xd36b) | `0xd36b` Battery state as text, the percentage first. |
+| [`FujiLensFNumberList`](#fujilensfnumberlist-0xd38d) | `0xd38d` F-numbers the attached lens offers, in hundredths, as text. |
+| [`FujiViewHandles`](#fujiviewhandles-0xd621) | `0xd621` Image viewing: the card's object handles, read as a list. |
+| [`FujiCameraState`](#fujicamerastate-0xdf00) | `0xdf00` What the body started its Wi-Fi for; 6 is remote shooting. |
+| [`FujiClientState`](#fujiclientstate-0xdf01) | `0xdf01` The mode the client asks for; 22 is remote shooting with live view. |
+| [`FujiViewVersion`](#fujiviewversion-0xdf28) | `0xdf28` Read and written back unchanged before image viewing. |
+| [`FujiRemoteSessionVersion`](#fujiremotesessionversion-0xdf2a) | `0xdf2a` Read and written back unchanged before remote shooting opens. |
 
 </Accordion>
+
+## FujiRemoteWhiteBalance (`0x5005`)
+
+Remote-shooting white balance.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Overrides** standard [WhiteBalance](/slate/ptp-reference/property-definitions#whitebalance-0x5005)
+
+**Same code, other vendors** Sony [WhiteBalance](/slate/ptp-reference/vendors/sony/sony-property-definitions#whitebalance-0x5005) · Nikon [WhiteBalance](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#whitebalance-0x5005)
+
+## FujiRemoteFocusMode (`0x500a`)
+
+Remote-shooting focus mode, set by the body's own switch.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Overrides** standard [FocusMode](/slate/ptp-reference/property-definitions#focusmode-0x500a)
+
+**Same code, other vendors** Sony [FocusMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#focusmode-0x500a) · Nikon [FocusMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#focusmode-0x500a)
+
+## FujiRemoteFlashMode (`0x500c`)
+
+Remote-shooting flash.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Overrides** standard [FlashMode](/slate/ptp-reference/property-definitions#flashmode-0x500c)
+
+**Same code, other vendors** Sony [FlashMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#flashmode-0x500c) · Nikon [FlashMode](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#flashmode-0x500c)
+
+## FujiExposureMicroseconds (`0x500d`)
+
+Tethered-shooting exposure time in microseconds.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Overrides** standard [ExposureTime](/slate/ptp-reference/property-definitions#exposuretime-0x500d)
+
+## FujiTetherISO (`0x500f`)
+
+Tethered-shooting sensitivity: an ISO number, or a negative Auto setting.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write · **Overrides** standard [ExposureIndex](/slate/ptp-reference/property-definitions#exposureindex-0x500f)
+
+## FujiRemoteSelfTimer (`0x5012`)
+
+Remote-shooting self-timer.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Overrides** standard [CaptureDelay](/slate/ptp-reference/property-definitions#capturedelay-0x5012) · **Also defined as** [FujiSelfTimerDelay](#fujiselftimerdelay-0x5012) on this page
+
+## FujiSelfTimerDelay (`0x5012`)
+
+Tethered-shooting self-timer delay in milliseconds.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Overrides** standard [CaptureDelay](/slate/ptp-reference/property-definitions#capturedelay-0x5012) · **Also defined as** [FujiRemoteSelfTimer](#fujiremoteselftimer-0x5012) on this page
 
 ## FujiFilmSimulation (`0xd001`)
 
@@ -114,11 +192,19 @@ Shooting color temperature.
 
 **Also known as** [`PTP_DPC_FUJI_ColorTemperature`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2871) in libgphoto2
 
+## FujiJpegQuality (`0xd018`)
+
+JPEG quality, from the image quality code.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Also defined as** [FujiImageQuality](#fujiimagequality-0xd018) on this page
+
+**Also known as** [`PTP_DPC_FUJI_Quality`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2872) in libgphoto2
+
 ## FujiImageQuality (`0xd018`)
 
 Shooting image-format code.
 
-**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Also defined as** [FujiJpegQuality](#fujijpegquality-0xd018) on this page
 
 **Also known as** [`PTP_DPC_FUJI_Quality`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2872) in libgphoto2
 
@@ -132,6 +218,14 @@ Shooting noise reduction, raw Fujifilm code.
 
 **Also known as** [`PTP_DPC_FUJI_NoiseReduction`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2876) in libgphoto2
 
+## FujiRawCompression (`0xd022`)
+
+RAW compression code.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_RawCompression`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2881) in libgphoto2
+
 ## FujiGrainEffect (`0xd023`)
 
 Shooting grain-effect code.
@@ -139,6 +233,22 @@ Shooting grain-effect code.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
 **Also known as** [`PTP_DPC_FUJI_GrainEffect`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2882) in libgphoto2
+
+## FujiRemoteISO (`0xd02a`)
+
+Remote-shooting sensitivity.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_ExposureIndex`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2890) in libgphoto2
+
+## FujiRemoteMovieISO (`0xd02b`)
+
+Remote-shooting sensitivity in movie mode.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_MovieISO`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2891) in libgphoto2
 
 ## FujiDynamicRangePriority (`0xd02e`)
 
@@ -165,6 +275,14 @@ Shooting clarity, raw Fujifilm value.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
 **Also known as** [`PTP_DPC_FUJI_Clarity`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2895) in libgphoto2
+
+## FujiLiveViewImageSize (`0xd174`)
+
+Tethered live view picture size: 1 XGA, 2 VGA, 3 QVGA.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_LiveViewImageSize`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2972) in libgphoto2
 
 ## FujiSmoothSkin (`0xd189`)
 
@@ -318,6 +436,92 @@ Selected preset color-space code.
 
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
+## FujiPriorityMode (`0xd207`)
+
+Tethered-shooting priority: 1 camera, 2 computer.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Same code, other vendors** Sony [OsdImageMode](/slate/ptp-reference/vendors/sony/sony-property-definitions#osdimagemode-0xd207)
+
+**Also known as** [`PTP_DPC_FUJI_PriorityMode`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L2994) in libgphoto2
+
+## FujiCaptureControl (`0xd208`)
+
+Tethered-shooting action that the next InitiateCapture carries out.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## FujiAfStatus (`0xd209`)
+
+Tethered-shooting autofocus state: 1 busy, 2 focused, 3 failed.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_AFStatus`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3018) in libgphoto2
+
+## FujiViewCompression (`0xd226`)
+
+Image viewing: 2 asks for the files as stored.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## FujiViewRealSize (`0xd227`)
+
+Image viewing: 1 makes ObjectInfo carry the stored size.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## FujiViewFolderVersion (`0xd22b`)
+
+Image viewing: read before the dates are listed.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+## FujiRemoteShutterSpeed (`0xd240`)
+
+Remote-shooting shutter speed.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+**Same code, other vendors** Sony [CreativeStyle](/slate/ptp-reference/vendors/sony/sony-property-definitions#creativestyle-0xd240)
+
+**Also known as** [`PTP_DPC_FUJI_ShutterSpeed2`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3036) in libgphoto2
+
+## FujiRemoteImageSize (`0xd241`)
+
+Remote-shooting photo size, from the size and aspect code.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Also defined as** [FujiRemoteAspectRatio](#fujiremoteaspectratio-0xd241) on this page
+
+**Same code, other vendors** Sony [MovieFileFormat](/slate/ptp-reference/vendors/sony/sony-property-definitions#moviefileformat-0xd241)
+
+**Also known as** [`PTP_DPC_FUJI_ImageAspectRatio`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3037) in libgphoto2
+
+## FujiRemoteAspectRatio (`0xd241`)
+
+Remote-shooting aspect ratio, from the size and aspect code.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write · **Also defined as** [FujiRemoteImageSize](#fujiremoteimagesize-0xd241) on this page
+
+**Same code, other vendors** Sony [MovieFileFormat](/slate/ptp-reference/vendors/sony/sony-property-definitions#moviefileformat-0xd241)
+
+**Also known as** [`PTP_DPC_FUJI_ImageAspectRatio`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3037) in libgphoto2
+
+## FujiRemoteShutterType (`0xd243`)
+
+Remote-shooting shutter in use: 0 mechanical, 1 electronic.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read only
+
+**Same code, other vendors** Canon [CanonDigitalZoom](/slate/ptp-reference/vendors/canon/canon-property-definitions#canondigitalzoom-0xd243)
+
+## FujiRemoteDriveMode (`0xd246`)
+
+Remote-shooting still or movie mode.
+
+**Datatype** [UINT8](/slate/ptp-reference/datatype-definitions#uint8-0x2) · **Access** read and write
+
 ## FujiHighlightTone (`0xd320`)
 
 Shooting highlight tone, raw Fujifilm value.
@@ -333,3 +537,51 @@ Shooting shadow tone, raw Fujifilm value.
 **Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
 
 **Also known as** [`PTP_DPC_FUJI_ShadowTone`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3041) in libgphoto2
+
+## FujiBatteryInfo (`0xd36b`)
+
+Battery state as text, the percentage first.
+
+**Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read only
+
+**Also known as** [`PTP_DPC_FUJI_BatteryInfo2`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3078) in libgphoto2
+
+## FujiLensFNumberList (`0xd38d`)
+
+F-numbers the attached lens offers, in hundredths, as text.
+
+**Datatype** [STR](/slate/ptp-reference/datatype-definitions#str-0xffff) · **Access** read only
+
+**Also known as** [`PTP_DPC_FUJI_LensFNumberList`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3093) in libgphoto2
+
+## FujiViewHandles (`0xd621`)
+
+Image viewing: the card's object handles, read as a list.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+## FujiCameraState (`0xdf00`)
+
+What the body started its Wi-Fi for; 6 is remote shooting.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+## FujiClientState (`0xdf01`)
+
+The mode the client asks for; 22 is remote shooting with live view.
+
+**Datatype** [UINT16](/slate/ptp-reference/datatype-definitions#uint16-0x4) · **Access** read and write
+
+**Also known as** [`PTP_DPC_FUJI_InitSequence`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L3097) in libgphoto2
+
+## FujiViewVersion (`0xdf28`)
+
+Read and written back unchanged before image viewing.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write
+
+## FujiRemoteSessionVersion (`0xdf2a`)
+
+Read and written back unchanged before remote shooting opens.
+
+**Datatype** [UINT32](/slate/ptp-reference/datatype-definitions#uint32-0x6) · **Access** read and write

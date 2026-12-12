@@ -268,6 +268,10 @@ export async function writeCameraControl<Id extends CameraControlId>(
                 throw new CameraRefusedError(id, 'Requested exposure time is outside the camera range')
             requested = String(numeric) + (state.source.name === 'MovieShutterAngle' ? '°' : '')
         } else if (exposureCause) throw notWritable()
+        // A dial the camera lists no stops for, on a driver that says it steps there (Fujifilm's remote
+        // shutter): the driver steps to the value or refuses it. No other driver is handed an unlisted value.
+        else if (driver.stepsShutterSpeed() && !unwritable && state.allowedValues === undefined && !state.range)
+            requested = formatShutterSpeed(parseExposureTime(value as ExposureTimeInput))
         else throw new CameraRefusedError(id, 'Requested exposure time is not advertised by the camera')
     } else {
         // A number setting is typed as a number, but the capabilities list it as strings ("2500"): accept

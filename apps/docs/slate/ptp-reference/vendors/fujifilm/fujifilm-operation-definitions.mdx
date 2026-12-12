@@ -1,20 +1,91 @@
 ---
 title: "Fujifilm PTP operation codes"
-seoTitle: "Fujifilm PTP operation codes"
+seoTitle: "Fujifilm PTP operation codes (0x9020–0x9055)"
 sidebarTitle: "Fujifilm"
-description: "The one Fujifilm PTP operation code Slate names, with parameters and data phase: FujiGetDeviceInfo 0x902b."
+description: "The 13 Fujifilm PTP operation codes (0x9020–0x9055), with parameters and data phase: FujiStartRecording 0x9020, FujiStopRecording 0x9021 and 11 more."
 eyebrow: "For developers"
 ---
 
-Slate names one Fujifilm operation code, `0x902b`: `FujiGetDeviceInfo`. It returns data, and is an [operation](/slate/ptp-reference#operations) like the [standard ones](/slate/ptp-reference/operation-definitions).
+The 13 operations Slate defines for Fujifilm cameras, beside the [standard ones](/slate/ptp-reference/operation-definitions). An [operation](/slate/ptp-reference#operations) is one command the computer sends the camera: a code, up to five parameters, an optional data phase, then a [response code](/slate/ptp-reference/response-definitions).
 
-Fujifilm has no driver in Slate: a Fujifilm camera opens with the standard driver, which never sends it. To send it to a Fujifilm camera yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access). It has not been checked on a Fujifilm camera; [Other brands](/slate/getting_started/camera-compatibility#other-brands) says what one can do.
+[`Camera`](/slate/getting_started/camera) methods send the ones they need for you: an entry's **Camera API** line names the method it serves. To send one yourself, use [`protocolSession(camera)`](/slate/getting_started/camera#protocol-access).
 
 **Other operations** [Standard PTP](/slate/ptp-reference/operation-definitions) · [Canon](/slate/ptp-reference/vendors/canon/canon-operation-definitions) · [Sony](/slate/ptp-reference/vendors/sony/sony-operation-definitions) · [Nikon](/slate/ptp-reference/vendors/nikon/nikon-operation-definitions) · [Panasonic](/slate/ptp-reference/vendors/panasonic/panasonic-operation-definitions) · [Olympus](/slate/ptp-reference/vendors/olympus/olympus-operation-definitions) · [Leica](/slate/ptp-reference/vendors/leica/leica-operation-definitions) · [Sigma](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions)
 
 | Operation | Description |
 | --- | --- |
+| [`FujiStartRecording`](#fujistartrecording-0x9020) | `0x9020` Starts a movie when FujiRemoteDriveMode is movie. Hardware-verified on an X100VI. |
+| [`FujiStopRecording`](#fujistoprecording-0x9021) | `0x9021` Stops the movie FujiStartRecording began. Hardware-verified on an X100VI. |
+| [`FujiGetLastImage`](#fujigetlastimage-0x9022) | `0x9022` Preview JPEG of the last photo. Hardware-verified on an X100VI (21 KB after a release). |
+| [`FujiFocusAtPoint`](#fujifocusatpoint-0x9026) | `0x9026` Moves the AF point, focuses there and holds focus. Hardware-verified on an X100VI. |
+| [`FujiUnlockFocus`](#fujiunlockfocus-0x9027) | `0x9027` Releases the focus FujiFocusAtPoint holds; the AF point stays. Hardware-verified on an X100VI. |
 | [`FujiGetDeviceInfo`](#fujigetdeviceinfo-0x902b) | `0x902b` Fujifilm vendor device-information list; returned undecoded. Not hardware-verified. |
+| [`FujiStepShutterSpeed`](#fujistepshutterspeed-0x902c) | `0x902c` One shutter-speed step. Hardware-verified on an X100VI (1/125 to 1/200 and back); ignored while its shutter dial is on A. |
+| [`FujiStepFNumber`](#fujistepfnumber-0x902d) | `0x902d` One aperture step. Hardware-verified on an X100VI (f/2 to f/2.2 and back). |
+| [`FujiStepExposureBias`](#fujistepexposurebias-0x902e) | `0x902e` One `exposure-compensation` step. Hardware-verified on an X100VI (0 to +0.3 and back). |
+| [`FujiGetImportFolders`](#fujigetimportfolders-0x9050) | `0x9050` Image viewing: the card's folders. Hardware-verified on an X100VI (129 bytes). |
+| [`FujiGetImportDates`](#fujigetimportdates-0x9053) | `0x9053` Image viewing: the dates with files. Hardware-verified on an X100VI (31 bytes). |
+| [`FujiGetViewObjectInfo`](#fujigetviewobjectinfo-0x9054) | `0x9054` Image viewing: extended ObjectInfo. Hardware-verified on an X100VI (142 bytes). |
+| [`FujiGetViewThumb`](#fujigetviewthumb-0x9055) | `0x9055` Image viewing: extended thumbnail. Hardware-verified on an X100VI (31 KB). |
+
+## FujiStartRecording (`0x9020`)
+
+Starts a movie when FujiRemoteDriveMode is movie. Hardware-verified on an X100VI.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_FUJI_InitiateMovieCapture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1058) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`StorageID`](/slate/ptp-reference#storageid)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Zero. |
+| [`ObjectFormatCode`](/slate/ptp-reference#objectformatcode)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Zero. |
+
+## FujiStopRecording (`0x9021`)
+
+Stops the movie FujiStartRecording began. Hardware-verified on an X100VI.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_FUJI_TerminateMovieCapture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1059) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `StartTransactionID`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Transaction id of the FujiStartRecording that began the clip. |
+
+## FujiGetLastImage (`0x9022`)
+
+Preview JPEG of the last photo. Hardware-verified on an X100VI (21 KB after a release).
+
+**Data direction** camera → computer
+
+**Also known as** [`PTP_OC_FUJI_GetCapturePreview`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1060) in libgphoto2
+
+## FujiFocusAtPoint (`0x9026`)
+
+Moves the AF point, focuses there and holds focus. Hardware-verified on an X100VI.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_FUJI_SetFocusPoint`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1061) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Point`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The AF point as 0x0302XXYY: column XX and row YY. |
+
+## FujiUnlockFocus (`0x9027`)
+
+Releases the focus FujiFocusAtPoint holds; the AF point stays. Hardware-verified on an X100VI.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_FUJI_ResetFocusPoint`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1062) in libgphoto2
 
 ## FujiGetDeviceInfo (`0x902b`)
 
@@ -25,3 +96,88 @@ Fujifilm vendor device-information list; returned undecoded. Not hardware-verifi
 **Same code, other vendors** Sigma [SigmaGetCamViewFrame](/slate/ptp-reference/vendors/sigma/sigma-operation-definitions#sigmagetcamviewframe-0x902b)
 
 **Also known as** [`PTP_OC_FUJI_GetDeviceInfo`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1063) in libgphoto2
+
+## FujiStepShutterSpeed (`0x902c`)
+
+One shutter-speed step. Hardware-verified on an X100VI (1/125 to 1/200 and back); ignored while its shutter dial is on A.
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_FUJI_SetShutterSpeed`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1064) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Direction`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 for the next larger value, 0 for the next smaller. |
+
+## FujiStepFNumber (`0x902d`)
+
+One aperture step. Hardware-verified on an X100VI (f/2 to f/2.2 and back).
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_FUJI_SetAperture`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1065) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Direction`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 for the next larger value, 0 for the next smaller. |
+
+## FujiStepExposureBias (`0x902e`)
+
+One exposure-compensation step. Hardware-verified on an X100VI (0 to +0.3 and back).
+
+**Data direction** no data phase
+
+**Also known as** [`PTP_OC_FUJI_SetExposureCompensation`](https://github.com/gphoto/libgphoto2/blob/02d92fea8a269eb94330a4eade204ba799433606/camlibs/ptp2/ptp.h#L1066) in libgphoto2
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `Direction`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | 1 for the next larger value, 0 for the next smaller. |
+
+## FujiGetImportFolders (`0x9050`)
+
+Image viewing: the card's folders. Hardware-verified on an X100VI (129 bytes).
+
+**Data direction** camera → computer
+
+## FujiGetImportDates (`0x9053`)
+
+Image viewing: the dates with files. Hardware-verified on an X100VI (31 bytes).
+
+**Data direction** camera → computer
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| `First`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | First entry. |
+| `Count`<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | Entries asked for. |
+
+## FujiGetViewObjectInfo (`0x9054`)
+
+Image viewing: extended ObjectInfo. Hardware-verified on an X100VI (142 bytes).
+
+**Data direction** camera → computer
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The object asked about; 0x10000001 opens the listing. |
+
+## FujiGetViewThumb (`0x9055`)
+
+Image viewing: extended thumbnail. Hardware-verified on an X100VI (31 KB).
+
+**Data direction** camera → computer
+
+**Parameters**
+
+| Parameter | Description |
+| --- | --- |
+| [`ObjectHandle`](/slate/ptp-reference#objecthandle)<br />[`uint32`](/slate/ptp-reference/datatype-definitions#uint32-0x6) | The object asked about; 0x10000001 opens the listing. |
