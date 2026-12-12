@@ -49,3 +49,5 @@ export { exposureSeconds, matchExposureTime, parseExposureTime } from '@camera/e
 export type { ExposureContext, ExposureTime, ExposureTimeInput } from '@camera/exposure-time'
 
 export { applyRelativeAdjustment, planRelativeAdjustment, undoRelativeAdjustment } from '@camera/settings/relative-adjustment'
+
+export type { InspectorSection } from '@camera/inspector'

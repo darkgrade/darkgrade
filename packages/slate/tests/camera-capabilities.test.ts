@@ -21,6 +21,9 @@ import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
 import { deviceInfo, fakeTransport as transport, propertyDescriptor, sonyPropertyInventory, vendorCodeList } from '@tests/fixtures/camera-fixtures'
+import mainInspector from './fixtures/main-f56d42e-inspector.json'
+import { inspectorSections } from '@camera/inspector'
+import type { CameraControlId } from '@camera/controls'
 
 afterEach(() => vi.useRealTimers())
 
@@ -141,7 +144,8 @@ describe('Nikon capabilities from real descriptor codecs', () => {
     })
     it('uses movie/photo extensions and extended angle ids without mode-changing commands', async () => {
         const fixture = nikonFixture()
-        const { groups, controls } = await fixture.camera.getCapabilities()
+        const { groups, controls, inspector } = await fixture.camera.getCapabilities()
+        expect(inspector?.[0].rows[0]).toMatchObject({ kind: 'choice', label: 'Shutter', control: 'shutterSpeed', displayValue: '1/60' })
         expect(groups?.flatMap(group => group.controls).sort()).toEqual(Object.keys(controls).sort())
         expect(groups?.find(group => group.id === 'exposure')?.controls).toContain('shutterSpeed')
         expect(controls.shutterSpeed?.source.code).toBe(0xd1a8)
@@ -441,7 +445,9 @@ describe('photo controls in Slate\'s spelling on every vendor', () => {
             return { code: 0x2001, data: sonyPropertyInventory(driver.registry, [flash]) }
         }
         vi.spyOn(driver, 'send').mockImplementation(send as never)
-        expect((await camera.getCapabilities()).controls.flashMode).toMatchObject({ value: 'Fill', allowedValues: ['Fill', 'Slow sync', 'Rear sync'] })
+        const { controls, inspector } = await camera.getCapabilities()
+        expect(inspector?.flatMap(section => section.rows)).toContainEqual(expect.objectContaining({ control: 'flashMode', choices: ['Fill', 'Slow sync', 'Rear sync'].map(value => ({ label: value, value })) }))
+        expect(controls.flashMode).toMatchObject({ value: 'Fill', allowedValues: ['Fill', 'Slow sync', 'Rear sync'] })
         expect(await camera.setFlashMode('Off').catch(error => error)).toBeInstanceOf(CameraRefusedError)
         expect(writes).toEqual([])
         expect(await camera.setFlashMode('Slow sync')).toBe('Slow sync')
@@ -668,4 +674,50 @@ describe.each([0x054c, 0x04a9, 0])('vendor %i application control confirmation',
         expect(f.write).toHaveBeenCalledTimes(2)
     })
 
+})
+
+// Controls from main f56d42e's black-box camera.json, with the ordered labels and ISO menu
+// transcribed from its shooting-normal.json and choices.json DOM captures. No live camera.
+function mainControls() {
+    const controls: Parameters<typeof inspectorSections>[0] = {}
+    for (const id of Object.keys(cameraControlDefinitions) as CameraControlId[]) {
+        const state = mainInspector.controls[id]
+        if (state) controls[id] = { id, value: state.value, allowedValues: [...state.options], enabled: state.enabled, writable: state.enabled }
+    }
+    return controls
+}
+
+describe('camera inspector', () => {
+    it('replays the observed main sections, row order and choices without additional capabilities', () => {
+        const inspector = inspectorSections(mainControls())
+        expect(inspector.map(({ label, rows }) => [label, rows.map(row => row.label)])).toEqual(Object.entries(mainInspector.sectionLabels))
+        const rows = inspector.flatMap(section => section.rows)
+        const control = (id: CameraControlId) => rows.find(row => 'control' in row && row.control === id)
+        expect(control('iso')).toMatchObject({ kind: 'choice', choices: mainInspector.isoOptions.map(label => ({ label, value: label === 'Auto' ? label : `ISO ${label}` })) })
+        expect(control('aperture')).toMatchObject({ displayValue: 'ƒ/4', choices: expect.arrayContaining([{ label: 'ƒ/4', value: 'f/4' }]) })
+        expect(control('photoVideoMode')).toMatchObject({ kind: 'segments', choices: [{ label: 'Photo', value: 'photo' }, { label: 'Movie', value: 'video' }] })
+        expect(control('audioRecording')).toMatchObject({ kind: 'choice' })
+        expect(control('audioLevel')).toMatchObject({ enabled: false, displayValue: '47', choices: [] })
+        expect(control('colorTemperature')).toMatchObject({ choices: expect.arrayContaining([{ label: '5200', value: 5200 }]) })
+        expect(rows.filter(row => row.kind === 'switch').map(row => row.label)).toEqual(['Continuous AF', 'Eye tracking'])
+    })
+    it('advertises both ends of a hold or neither, and all six distinct focus step commands in UI order', () => {
+        expect(inspectorSections({}, { startZoom: { supported: true }, nudgeFocus: { supported: false } })).toEqual([])
+        const rows = inspectorSections({}, Object.fromEntries(['nudgeFocus', 'resetFocusPoint', 'startZoom', 'stopZoom'].map(name => [name, { supported: true }]))).flatMap(section => section.rows)
+        const actions = rows.flatMap(row => row.kind === 'actions' ? row.actions : [])
+        expect(actions.map(({ operation, args }) => [operation, ...Object.values(args)])).toEqual([
+            ['nudgeFocus', 'near', 'large'], ['nudgeFocus', 'near', 'medium'], ['nudgeFocus', 'near', 'small'],
+            ['nudgeFocus', 'far', 'small'], ['nudgeFocus', 'far', 'medium'], ['nudgeFocus', 'far', 'large'], ['resetFocusPoint'],
+            ['startZoom', 'out', 'medium'], ['startZoom', 'in', 'medium'],
+        ])
+        expect(actions.slice(-2).map(action => action.release)).toEqual(Array(2).fill({ operation: 'stopZoom', args: {} }))
+    })
+    it('does not conflate multi-state subject detection with a switch or create choices from a range', () => {
+        const controls = mainControls()
+        controls.subjectDetection!.allowedValues!.push('Auto')
+        controls.audioLevel = { id: 'audioLevel', enabled: true, writable: true, value: '42', range: { minimum: 0, maximum: 63, step: 1 } }
+        const rows = inspectorSections(controls).flatMap(section => section.rows)
+        expect(rows).toContainEqual(expect.objectContaining({ control: 'subjectDetection', kind: 'choice' }))
+        expect(rows).toContainEqual(expect.objectContaining({ control: 'audioLevel', kind: 'range', enabled: true, choices: [] }))
+    })
 })

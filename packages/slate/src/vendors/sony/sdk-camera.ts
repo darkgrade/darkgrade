@@ -1,3 +1,4 @@
+import { inspectorSections } from '@camera/inspector'
 import {
     SONY_CAMERA_BUTTONS,
     SONY_FULL_PRESS_HOLD_MILLISECONDS,
@@ -187,7 +188,8 @@ export class SonyWifiCamera implements Partial<Omit<CameraSession, 'stopRecordin
     }
 
     async getCapabilities(): Promise<CameraCapabilities> {
-        return sonySdkCapabilities(await this.getSonyPropertyStates())
+        const capabilities = sonySdkCapabilities(await this.getSonyPropertyStates())
+        return { ...capabilities, inspector: inspectorSections(capabilities.controls) }
     }
 
     async setControl<Id extends CameraControlId>(

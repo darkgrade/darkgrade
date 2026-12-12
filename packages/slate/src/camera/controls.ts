@@ -1,3 +1,4 @@
+import type { InspectorSection } from '@camera/inspector'
 import type { ExposureContext, ExposureTime, ExposureTimeInput } from '@camera/exposure-time'
 import type { CameraOperationName } from '@camera/driver'
 import type { TypedSettingMethods } from '@camera/settings/typed-settings'
@@ -184,6 +185,8 @@ export function observedControlGroups(observed: CameraCapabilities['controls']) 
 }
 
 export interface CameraCapabilities {
+    /** Ordered inspector controls and supported actions for this observation. */
+    inspector?: InspectorSection[]
     /** Ordered groups of observed control ids for presentation, not evidence of writability. */
     groups?: { id: string; label: string; controls: CameraControlId[] }[]
     observedAt: number
