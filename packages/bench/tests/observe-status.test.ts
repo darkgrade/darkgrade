@@ -45,3 +45,10 @@ test('no exit-code-only, stale or incomplete observations', () => {
     expect(() => checkReceipt(0, raw, 'old', 'cam', 'ptp')).toThrow()
     expect(checkReceipt(0, raw, 'ok', 'cam', 'ptp').state).toBe('unknown')
 })
+test('a pending USB close cannot mask the initial session-open failure or produce a recording state', async () => {
+    const calls: string[] = [], reader = mock('idle', calls)
+    reader.connect = async () => { throw Error('OpenSession timed out') }
+    reader.disconnect = async () => { throw Error('request still pending') }
+    await expect(observation(reader, 'ptp', () => {})).rejects.toThrow(/OpenSession timed out.*request still pending/)
+    expect(calls).toEqual([])
+})
