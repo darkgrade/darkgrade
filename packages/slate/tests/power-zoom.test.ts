@@ -42,7 +42,7 @@ function canonBody({ powerZoomLens, positionUpdate }: { powerZoomLens: boolean; 
     return { camera, drives, response }
 }
 
-function nikonBody({ lensType }: { lensType: bigint }) {
+function nikonBody({ lensType }: { lensType?: bigint }) {
     const camera = new Camera({ vendorId: 0x04b0, transport: fakeTransport() })
     const driver = protocolSession(camera).driver as NikonCamera
     driver.sessionId = 1
@@ -55,7 +55,7 @@ function nikonBody({ lensType }: { lensType: bigint }) {
             zooms.push(parameters)
             return response
         }
-        if (parameters.DevicePropCode === 0xd0e7)
+        if (parameters.DevicePropCode === 0xd0e7 && lensType !== undefined)
             return { code: 0x2001, data: propertyDescriptor(driver.registry, { code: 0xd0e7, datatype: 8, current: lensType, writable: false }, true) }
         return { code: 0x200a }
     }
@@ -125,6 +125,15 @@ describe('Nikon power zoom', () => {
         await expect(camera.startZoom('in', { speed: 'fast' })).rejects.toBeInstanceOf(CameraUnsupportedError)
         await expect(camera.startZoom('sideways' as never, { speed: 'fast' })).rejects.toBeInstanceOf(CameraRefusedError)
         await expect(camera.stopZoom()).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(zooms).toEqual([])
+    })
+
+    it('does not identify the lens as non-motorized when its type was not reported', async () => {
+        const { camera, zooms } = nikonBody({})
+        const reason = 'The camera did not report whether the attached lens supports power zoom'
+        expect((await camera.getCapabilities()).operations).toMatchObject({ startZoom: { supported: false, reason }, stopZoom: { supported: false, reason } })
+        await expect(camera.startZoom('in', { speed: 'slow' })).rejects.toThrow(reason)
+        await expect(camera.stopZoom()).rejects.toThrow(reason)
         expect(zooms).toEqual([])
     })
 

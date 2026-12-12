@@ -1416,8 +1416,10 @@ export class NikonCamera extends GenericCamera {
             if (error instanceof PTPResponseError) return undefined
             throw error
         })
-        const lensType = typeof lens?.currentValueRaw === 'bigint' || typeof lens?.currentValueRaw === 'number' ? BigInt(lens.currentValueRaw) : 0n
-        if ((lensType & NIKON_POWER_ZOOM_LENS) === 0n) return 'Power zoom needs a power-zoom lens; the attached lens is not one'
+        const raw = lens?.currentValueRaw
+        if (typeof raw !== 'bigint' && !(typeof raw === 'number' && Number.isSafeInteger(raw)))
+            return 'The camera did not report whether the attached lens supports power zoom'
+        if ((BigInt(raw) & NIKON_POWER_ZOOM_LENS) === 0n) return 'Power zoom needs a power-zoom lens; the attached lens is not one'
     }
 
     /** Starts power zoom (in is tele) and returns; it stops after ZOOM_SAFETY_STOP_MILLISECONDS by itself. */
