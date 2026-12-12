@@ -157,3 +157,15 @@ describe('a stop wins over a start still being prepared', () => {
     })
 })
 
+
+// These are explicit calls from the client, not an automatic retry of an ambiguous Stop.
+it.each(['Canon', 'Nikon'])('%s: repeated refused Stops after an accepted Start never acknowledge idle', async brand => {
+    vi.useFakeTimers()
+    const { camera, response } = brand === 'Canon' ? canonBody({ powerZoomLens: true }) : nikonBody({ lensType: 0x100n })
+    await camera.startZoom('in', { speed: 'slow' })
+    response.code = 0x2019
+    await expect(camera.stopZoom()).rejects.toBeInstanceOf(CameraRefusedError)
+    await expect(camera.stopZoom()).rejects.toBeInstanceOf(CameraRefusedError)
+    response.code = 0x2001
+    await expect(camera.stopZoom()).resolves.toBeUndefined()
+})
