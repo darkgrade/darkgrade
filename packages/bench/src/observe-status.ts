@@ -3,8 +3,9 @@ import { Camera } from '@darkgrade/slate'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { exactCamera } from './replug-guards.ts'
-import { verifyHost } from './replug-host.ts'
+import { uiFilter, uiSocket } from './replug-guards.ts'
+import { walkInventory } from './walk-proof.ts'
+import { read, verifyHost } from './replug-host.ts'
 
 type Reader = Pick<Camera, 'connect' | 'disconnect' | 'getInfo' | 'getRecordingState'>
 export async function observation(camera: Reader, serial: string, progress: (phase: string) => void) {
@@ -56,8 +57,10 @@ async function run() {
     const [mode, selector, serial, ...extra] = process.argv.slice(2)
     if (!['--observe', '--worker'].includes(mode) || extra.length || !/^[a-zA-Z0-9_-]{1,80}$/.test(serial ?? ''))
         throw Error('Usage: --observe vid:pid:USB_SERIAL known_PTP_serial')
-    const filter = exactCamera(selector)
-    verifyHost(selector)
+    const pin = selector.length === 9 ? serial : undefined
+    const filter = uiFilter(selector, pin)
+    verifyHost(selector, undefined, pin)
+    if (pin) uiSocket(walkInventory(read('/usr/sbin/ioreg', '-p', 'IOUSB', '-l', '-w0')), selector, pin)
     if (mode === '--worker') {
         const nonce = process.env.SLATE_OBSERVATION_NONCE
         if (!nonce) throw Error('Missing observer nonce')

@@ -14,7 +14,7 @@ export const read = (file: string, ...args: string[]) =>
     }).trimEnd()
 const leaseScript = realpathSync(fileURLToPath(new URL('../../slate/scripts/camera-lease.ts', import.meta.url)))
 
-export function verifyHost(selector: string, ui?: { pid: number; executable: string; pin?: string }) {
+export function verifyHost(selector: string, ui?: { pid: number; executable: string; pin?: string }, observationPin?: string) {
     if (
         process.platform !== 'darwin' ||
         process.env.SLATE_HARDWARE_TESTS !== '1' ||
@@ -37,7 +37,7 @@ export function verifyHost(selector: string, ui?: { pid: number; executable: str
         hostname(),
         rows,
         process.pid,
-        ui?.pin
+        ui?.pin ?? observationPin
     )
     const pid = String(claim.processId)
     const args = read('/bin/ps', '-ww', '-p', pid, '-o', 'args=').trim()
