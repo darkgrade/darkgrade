@@ -64,6 +64,14 @@ describe('Canon polled event replay', () => {
         expect(decoded.value[1].rawData).toEqual(words(0x80000518, 0xaabbccdd))
     })
 
+    it('keeps short property bytes for the typed codec without inventing a uint32 event parameter', () => {
+        const short = Uint8Array.of(0x12, 0x34)
+        const [partial, zero] = codec.decode(concat(words(14, 0xc189, 0xd105), short, words(16, 0xc189, 0xd055, 0))).value
+        expect(partial?.parameters).toEqual([0xd105])
+        expect(partial?.valueData).toEqual(short)
+        expect(zero?.parameters).toEqual([0xd055, 0])
+    })
+
     it('rejects malformed records and incomplete lists instead of publishing partial choices', () => {
         for (const payload of [
             words(4, 0xc189),

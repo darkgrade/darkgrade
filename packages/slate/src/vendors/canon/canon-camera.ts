@@ -1009,7 +1009,7 @@ export class CanonCamera extends GenericCamera {
             const parameters = event.parameters.map(Number)
             if (emitGenericEvents) this.handleEvent({ code: event.code, parameters, transactionId: 0 })
             const [propertyCode, rawValue] = parameters
-            if (event.code === 0xc189 && propertyCode !== undefined && rawValue !== undefined)
+            if (event.code === 0xc189 && propertyCode !== undefined)
                 this.recordValue(event, propertyCode, rawValue)
             const announcesChoices = event.allowedValueData !== undefined || event.allowedValues !== undefined
             if (event.code === 0xc18a && propertyCode !== undefined && announcesChoices)
@@ -1046,7 +1046,7 @@ export class CanonCamera extends GenericCamera {
         return Object.values(this.registry.properties).find(property => property.code === code)
     }
 
-    private recordValue(event: CanonEventRecord, code: number, rawValue: number): void {
+    private recordValue(event: CanonEventRecord, code: number, rawValue: number | undefined): void {
         const property = this.findProperty(code)
         const rememberRaw = (encoded?: Uint8Array) =>
             this.unknownPropertyCache.set(code, {
@@ -1056,7 +1056,8 @@ export class CanonCamera extends GenericCamera {
             })
         if (!property) return void rememberRaw(event.valueData)
         const codec = this.resolveCodec(property.codec)
-        const encoded = event.valueData || this.registry.codecs.uint32.encode(rawValue)
+        const encoded = event.valueData ?? (rawValue === undefined ? undefined : this.registry.codecs.uint32.encode(rawValue))
+        if (!encoded) return
         const existing = this.propertyCache.get(property)
         const choices = existing?.unrecognized?.choices
         let current: PropertyValue
@@ -1067,7 +1068,7 @@ export class CanonCamera extends GenericCamera {
             const unrecognized = { ...(choices && { choices }), value: canonRawLabel(encoded) }
             this.propertyCache.set(property, { allowed: existing?.allowed, unrecognized })
             rememberRaw(encoded)
-            if (encoded.length === 4) this.recordUnrecognizedValue(code, rawValue, false)
+            if (encoded.length === 4) this.recordUnrecognizedValue(code, this.registry.codecs.uint32.decode(encoded).value, false)
             return
         }
         this.propertyCache.set(property, { current, allowed: existing?.allowed, ...(choices && { unrecognized: { choices } }) })

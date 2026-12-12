@@ -19,7 +19,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-function canonBody({ powerZoomLens }: { powerZoomLens: boolean }) {
+function canonBody({ powerZoomLens, positionUpdate }: { powerZoomLens: boolean; positionUpdate?: Uint8Array }) {
     const camera = new Camera({ vendorId: 0x04a9, transport: fakeTransport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     const advertised = [0x9116, 0x914d]
@@ -34,7 +34,9 @@ function canonBody({ powerZoomLens }: { powerZoomLens: boolean }) {
         }
         expect(operation.name).toBe('CanonGetEventData')
         // A power-zoom lens or adapter gives 0xD055 a value; an R6 Mark III with an RF24-105 F4 L sent it with none.
-        return { code: 0x2001, data: canonEvents(driver.registry, [canonValue(0xd1c2, 0), ...(powerZoomLens ? [canonValue(0xd055, 412)] : [])]) }
+        const records = [canonValue(0xd1c2, 0), ...(powerZoomLens ? [canonValue(0xd055, 412)] : [])]
+        if (positionUpdate) records.push(positionUpdate)
+        return { code: 0x2001, data: canonEvents(driver.registry, records) }
     }
     vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
     return { camera, drives, response }
@@ -78,6 +80,18 @@ describe('Canon power zoom', () => {
         await camera.startZoom('out', { speed: 'medium' })
         await vi.advanceTimersByTimeAsync(ZOOM_SAFETY_STOP_MILLISECONDS + 10)
         expect(drives).toEqual([0x01, 0x00])
+    })
+
+    it('withdraws a previously valued position when the position update has no value word', async () => {
+        const positionUpdate = canonValue(0xd055, 0).slice(0, 12) // size, event, property; no value bytes
+        new DataView(positionUpdate.buffer).setUint32(0, positionUpdate.length, true)
+        const { camera, drives } = canonBody({ powerZoomLens: true, positionUpdate })
+        const { operations } = await camera.getCapabilities()
+        expect(operations?.startZoom?.supported).toBe(false)
+        expect(operations?.stopZoom?.supported).toBe(false)
+        await expect(camera.startZoom('in', { speed: 'slow' })).rejects.toBeInstanceOf(CameraUnsupportedError)
+        await expect(camera.stopZoom()).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(drives).toEqual([])
     })
 
     it('refuses an ordinary lens before sending anything, and reports a refused start', async () => {
