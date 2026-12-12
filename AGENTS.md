@@ -312,7 +312,8 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
 - A standard PTP media id is scoped to its storage. Verify its handle before a transfer; if it no longer
   matches, only rebind to a unique fresh match on that storage, never from a cached listing. Listings and
   capture receipts include the observed capture date and pixel dimensions in the id; never drop an old
-  observation to make a match, or invent one for a historical name/size id.
+  observation to make a match, or invent one for a historical name/size id. Cache a file or folder only
+  on its observed storage, retire absent handles, and never treat unreadable metadata as a known folder.
 
 **Sony**
 - Originals over 4 GiB report ObjectInfo size 0xffffffff: read the size with GetObjectPropList for the

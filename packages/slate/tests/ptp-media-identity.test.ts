@@ -37,7 +37,9 @@ const jpeg = (marker: number) => [0xff, 0xd8, marker, 0xff, 0xd9]
 async function listedCard(...initial: (typeof original)[]) {
     const registry = createPTPRegistry(true)
     const ids = GetObjectHandles.dataCodec(registry)
+    const storages = new Set([otherCard, storage])
     const files = new Map([original, ...initial].map(file => [file.handle, file]))
+    const movedDuringRead = new Map<number, number>()
     const refusals = new Map<number, number>() // opcode → handle
     const { transport, sent } = answeringTransport(({ code, parameters: [address, offset, length], transactionId }) => {
         if (address !== undefined && refusals.get(code) === address)
@@ -53,7 +55,7 @@ async function listedCard(...initial: (typeof original)[]) {
                 )
                 break
             case 0x1004:
-                data = ids.encode([otherCard, storage])
+                data = ids.encode([...storages])
                 break
             case 0x1007:
                 data = ids.encode([...files.values()].filter(f => f.storage === address).map(f => f.handle))
@@ -63,7 +65,7 @@ async function listedCard(...initial: (typeof original)[]) {
                     data = new ObjectInfoCodec(registry).encode(
                         encodedObjectInfo(registry, {
                             filename: file.name,
-                            storageID: file.storage,
+                            storageID: movedDuringRead.get(file.handle) ?? file.storage,
                             captureDate: file.captureDate,
                             imagePixWidth: file.width,
                             imagePixHeight: file.height,
@@ -93,7 +95,7 @@ async function listedCard(...initial: (typeof original)[]) {
     sent.length = 0
     const commands = () => sent.map(({ code, parameters }) => [code, ...parameters])
     const fetches = () => commands().filter(([code]) => [0x1009, 0x100a, 0x101b].includes(code!))
-    return { camera, files, refusals, id: item.id, commands, fetches }
+    return { camera, files, storages, movedDuringRead, refusals, id: item.id, commands, fetches }
 }
 
 describe('PTP media identity on the wire', () => {
@@ -122,6 +124,27 @@ describe('PTP media identity on the wire', () => {
         const { camera, files } = await listedCard()
         files.set(17, { ...replacement, storage: otherCard })
         expect(await camera.listMedia()).toMatchObject([{ name: replacement.name, slot: 1 }])
+    })
+
+    it('retires an absent storage and updates the listed slot when the inventory changes', async () => {
+        const { camera, files, storages, commands } = await listedCard(namesake)
+        storages.delete(otherCard)
+        expect((await camera.listMedia()).map(item => item.slot)).toEqual([1, 1])
+        expect(commands().filter(([op]) => op === 0x1008)).toEqual([])
+        storages.delete(storage)
+        expect(await camera.listMedia()).toEqual([])
+        files.set(17, replacement)
+        storages.add(storage)
+        expect((await camera.listMedia()).map(item => item.name)).toContain(replacement.name)
+    })
+
+    it('does not issue an ID when ObjectInfo disagrees with the enumerated storage', async () => {
+        const { camera, files, movedDuringRead } = await listedCard()
+        files.set(34, { ...replacement, handle: 34 })
+        movedDuringRead.set(34, otherCard)
+        expect((await camera.listMedia()).map(item => item.name)).toEqual([original.name])
+        movedDuringRead.clear()
+        expect((await camera.listMedia()).map(item => item.name)).toContain(replacement.name)
     })
 
     it.each(['getMediaPreview', 'downloadMedia'] as const)(

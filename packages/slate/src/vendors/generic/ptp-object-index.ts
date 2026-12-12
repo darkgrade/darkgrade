@@ -81,9 +81,7 @@ export async function handedTo(onChunk: MediaChunkHandler, chunk: Uint8Array, of
  */
 export class PtpObjectIndex {
     private sessionId: number | null = null
-    private objects = new Map<number, IndexedObject | null>()
-    /** Each folder's name by its handle, as listed this session. */
-    private folders = new Map<number, string>()
+    private objects = new Map<number, IndexedObject | { storageId: number; folder: string }>()
     /** Each storage's card slot, from the last GetStorageIDs. */
     private slots = new Map<number, number>()
     private thumbnailsAdvertised?: boolean
@@ -94,7 +92,6 @@ export class PtpObjectIndex {
         if (this.driver.sessionId === this.sessionId) return
         this.sessionId = this.driver.sessionId
         this.objects.clear()
-        this.folders.clear()
         this.thumbnailsAdvertised = undefined
     }
 
@@ -115,6 +112,12 @@ export class PtpObjectIndex {
         if (response.code !== OK.code || !Array.isArray(response.data))
             throw refused(operation, 'to list its cards', response.code)
         this.slots = cardSlotNumbers(response.data)
+        for (const [handle, cached] of this.objects) {
+            const slot = this.slots.get(cached.storageId)
+            if (slot === undefined) this.objects.delete(handle)
+            else if ('item' in cached && cached.item.slot !== slot)
+                this.objects.set(handle, { ...cached, item: { ...cached.item, slot } })
+        }
         return response.data.filter(storageId => (storageId & 0xffff) !== 0)
     }
 
@@ -133,12 +136,15 @@ export class PtpObjectIndex {
         for (const storageId of storageIds ?? (await this.storageIds(operation))) {
             const present = await this.objectHandles(operation, storageId)
             for (const [objectHandle, indexed] of this.objects)
-                if (indexed?.storageId === storageId && !present.has(objectHandle)) this.objects.delete(objectHandle)
+                if (indexed.storageId === storageId && !present.has(objectHandle)) this.objects.delete(objectHandle)
             for (const objectHandle of present) {
-                if (!this.objects.has(objectHandle))
-                    this.objects.set(objectHandle, (await this.readObject(storageId, objectHandle, thumbnails)) ?? null)
-                const indexed = this.objects.get(objectHandle)
-                if (indexed) listed.push(indexed)
+                const cached = this.objects.get(objectHandle)
+                if (cached?.storageId === storageId) {
+                    if ('item' in cached) listed.push(cached)
+                } else {
+                    const fresh = await this.readObject(storageId, objectHandle, thumbnails)
+                    if (fresh) listed.push(fresh)
+                }
             }
         }
         return listed
@@ -146,7 +152,8 @@ export class PtpObjectIndex {
 
     /** The name of the folder an object is in, when the listing showed it (`100NZ6_3`). */
     folderName(indexed: IndexedObject): string | undefined {
-        return this.folders.get(indexed.info.parentObject)
+        const parent = this.objects.get(indexed.info.parentObject)
+        return parent?.storageId === indexed.storageId && 'folder' in parent ? parent.folder : undefined
     }
 
     /**
@@ -158,10 +165,7 @@ export class PtpObjectIndex {
         // Always read the handle's info again: the file may have been deleted on the camera since.
         const thumbnails = await this.thumbnailsSupported(operation)
         const fresh = await this.readObject(reference.storageId, reference.objectHandle, thumbnails)
-        if (fresh && compareObject(reference, fresh) === 'match') {
-            this.objects.set(reference.objectHandle, fresh)
-            return fresh
-        }
+        if (fresh && compareObject(reference, fresh) === 'match') return fresh
         // A renumbered card can have reused sibling handles too. Cached information cannot
         // establish either the identity of a candidate or the absence of a second match.
         let found: IndexedObject | undefined
@@ -170,9 +174,8 @@ export class PtpObjectIndex {
                 const indexed = handle === reference.objectHandle
                     ? fresh
                     : await this.readObject(reference.storageId, handle, thumbnails)
-                if (indexed === undefined || (indexed && indexed.info.storageID !== reference.storageId))
+                if (indexed === undefined)
                     throw new CameraRefusedError(operation, `Cannot verify ${reference.name} on its original card`)
-                this.objects.set(handle, indexed)
                 if (!indexed) continue
                 const identity = compareObject(reference, indexed)
                 if (identity === 'different') continue
@@ -189,7 +192,6 @@ export class PtpObjectIndex {
     /** A folder is a known non-file (null); an unreadable handle is unknown (undefined). */
     private async readObject(storageId: number, objectHandle: number, thumbnails: boolean): Promise<IndexedObject | null | undefined> {
         this.objects.delete(objectHandle)
-        this.folders.delete(objectHandle)
         let response
         try {
             response = await this.driver.send(GetObjectInfo, { ObjectHandle: objectHandle })
@@ -198,9 +200,9 @@ export class PtpObjectIndex {
             throw error
         }
         const info = response.data
-        if (response.code !== OK.code || !info) return undefined
+        if (response.code !== OK.code || !info || info.storageID !== storageId) return undefined
         if (info.associationType !== 0 || info.objectFormat === ASSOCIATION_FORMAT) {
-            this.folders.set(objectHandle, info.filename)
+            this.objects.set(objectHandle, { storageId, folder: info.filename })
             return null
         }
         const reference = objectMediaReference(objectHandle, info, storageId)
@@ -217,6 +219,8 @@ export class PtpObjectIndex {
             ...(info.imagePixWidth > 0 && info.imagePixHeight > 0 && { widthPixels: info.imagePixWidth, heightPixels: info.imagePixHeight }),
             previews: thumbnails && info.thumbCompressedSize > 0 ? ['thumbnail'] : [],
         }
-        return { storageId, objectHandle, info, item }
+        const indexed = { storageId, objectHandle, info, item }
+        this.objects.set(objectHandle, indexed)
+        return indexed
     }
 }
