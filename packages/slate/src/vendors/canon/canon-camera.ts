@@ -1139,6 +1139,8 @@ export class CanonCamera extends GenericCamera {
             if (encoded.length === 4) this.recordUnrecognizedValue(code, this.registry.codecs.uint32.decode(encoded).value, false)
             return
         }
+        // A newer decoded observation supersedes the raw fallback for this property only.
+        this.unknownPropertyCache.delete(code)
         this.propertyCache.set(property, { current, allowed: existing?.allowed, ...(choices && { unrecognized: { choices } }) })
     }
 
