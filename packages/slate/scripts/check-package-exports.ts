@@ -301,6 +301,8 @@ try {
         camera.setColorTemperature(5600)
         const look: Promise<PictureStyle> = camera.setPictureStyle('Standard')
         const profile: Promise<PictureProfile> = camera.setPictureProfile('PP8')
+        // @ts-expect-error An observed read-only Canon Log status is not a profile setter choice.
+        camera.setPictureProfile('Canon Log off')
         const mode: Promise<PhotoVideoMode> = camera.setPhotoVideoMode('video')
         const drive: Promise<DriveMode> = camera.setDriveMode('Continuous high')
         sdk.setWhiteBalance('Underwater Auto')

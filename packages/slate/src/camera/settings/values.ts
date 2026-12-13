@@ -204,7 +204,7 @@ export function numberSettingInput(value: unknown): number | undefined {
  */
 export type PictureStyle = CodecValue<'pictureStyle'>
 
-/** A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`). */
+/** The camera's observed picture profile or movie gamma, including read-only Canon Log status. */
 export type PictureProfile = CodecValue<'pictureProfile'>
 
 /** AF-S, AF-C or MF, and the other modes a body offers (AF-A, DMF, AF-F, ...). Canon One-Shot is AF-S. */

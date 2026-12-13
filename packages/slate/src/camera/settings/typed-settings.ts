@@ -47,7 +47,7 @@ import {
     type VideoQuality,
     type WhiteBalance,
 } from '@camera/settings/values'
-import { namedControlValues, videoCodecValueNames } from '@vendors/control-properties'
+import { namedControlValues, videoCodecValueNames, type WritableCodecValue } from '@vendors/control-properties'
 
 /**
  * The types of one typed setting.
@@ -78,7 +78,7 @@ export interface TypedSettingTypes {
     whiteBalance: SettingTypes<WhiteBalance>
     colorTemperature: SettingTypes<ColorTemperature>
     pictureStyle: SettingTypes<PictureStyle>
-    pictureProfile: SettingTypes<PictureProfile>
+    pictureProfile: SettingTypes<PictureProfile, WritableCodecValue<'pictureProfile'>>
     focusMode: SettingTypes<FocusMode>
     focusArea: SettingTypes<FocusArea>
     subjectDetection: SettingTypes<SubjectDetection>

@@ -62,11 +62,10 @@ type PropertyFor<Id extends CameraControlId> = (typeof controlProperties)[Contro
  * its literal names; a free-form codec contributes `string`, which a typed setting must replace with
  * a canonical type (as `ShutterSpeed` does) before it gets a typed accessor.
  */
-export type CodecValue<Id extends CameraControlId> = PropertyFor<Id> extends infer Property
-    ? Property extends { codec: infer Codec }
-        ? CodecType<Codec>
-        : never
-    : never
+type DecodedProperty<P> = P extends {codec: infer Codec} ? CodecType<Codec> : never
+export type CodecValue<Id extends CameraControlId> = DecodedProperty<PropertyFor<Id>>
+/** Get-only property values need not be legal setter inputs on any camera. */
+export type WritableCodecValue<Id extends CameraControlId> = DecodedProperty<Exclude<PropertyFor<Id>, {access:'Get'}>>
 
 type VideoSettingId = 'videoFormat' | 'videoQuality' | 'frameRate' | 'audioRecording'
 

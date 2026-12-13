@@ -1054,7 +1054,6 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "PP LUT 2",
                     "PP LUT 3",
                     "PP LUT 4",
-                    "Canon Log off",
                     "SDR"
                 ],
                 "required": true,
