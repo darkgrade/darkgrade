@@ -84,7 +84,7 @@ export class PtpObjectIndex {
     private objects = new Map<number, IndexedObject | { storageId: number; folder: string; root: boolean }>()
     /** Each storage's card slot, from the last GetStorageIDs. */
     private slots = new Map<number, number>()
-    private thumbnailsAdvertised?: boolean
+    private advertisedOperations?: Set<number>
 
     constructor(private readonly driver: ObjectDriver) {}
 
@@ -92,18 +92,22 @@ export class PtpObjectIndex {
         if (this.driver.sessionId === this.sessionId) return
         this.sessionId = this.driver.sessionId
         this.objects.clear()
-        this.thumbnailsAdvertised = undefined
+        this.advertisedOperations = undefined
     }
 
     /** Whether DeviceInfo advertises GetThumb; read once per session. */
     async thumbnailsSupported(operation: string): Promise<boolean> {
+        return this.advertises(operation, GetThumb.code)
+    }
+
+    async advertises(operation: string, code: number): Promise<boolean> {
         this.currentSession()
-        if (this.thumbnailsAdvertised === undefined) {
+        if (!this.advertisedOperations) {
             const response = await this.driver.send(GetDeviceInfo, {})
             if (response.code !== OK.code || !response.data) throw refused(operation, 'its device information', response.code)
-            this.thumbnailsAdvertised = response.data.operationsSupportedRaw.includes(GetThumb.code)
+            this.advertisedOperations = new Set(response.data.operationsSupportedRaw)
         }
-        return this.thumbnailsAdvertised
+        return this.advertisedOperations.has(code)
     }
 
     /** Populated storages; an empty-slot placeholder (low word zero) is not a readable card. */

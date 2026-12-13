@@ -1,3 +1,6 @@
+import type { MediaCapability } from '@vendors/generic/capability-groups'
+import { ptpMediaCapability } from '@vendors/generic/ptp-media'
+import { GetLargeThumb } from '@vendors/nikon/definitions/nikon-operation-definitions'
 import type { PreparedLiveView } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
@@ -141,6 +144,15 @@ export interface NikonFocusPointResult {
 const sdramUnadvertised = 'The camera does not advertise InitiateCaptureRecInMedia, its release to SDRAM'
 
 export class NikonCamera extends GenericCamera {
+    #nikonMedia?: MediaCapability
+    protected override async mediaGroup(): Promise<MediaCapability> {
+        return (this.#nikonMedia ??= ptpMediaCapability(this, {
+            operation: GetLargeThumb,
+            // Verified on NEF; don't promise a larger JPEG/clip until observed on those formats.
+            accepts: item => item.kind === 'photo' && /\.nef$/i.test(item.name),
+        }))
+    }
+
     private cameraMode: 'PC_CAMERA' | 'REMOTE' | 'UNKNOWN' = 'UNKNOWN'
     private liveViewMode: 'PHOTO' | 'VIDEO' | 'UNKNOWN' = 'UNKNOWN'
     private applicationMode: 'ON' | 'OFF' | 'UNKNOWN' = 'UNKNOWN'

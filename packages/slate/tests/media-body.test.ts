@@ -157,6 +157,7 @@ function standardCard(
         clockWritable: true,
         clockResponse: 0x2001,
         refuseThumbnails: false,
+        extraOperations: [] as number[],
         refuseDownloads: false,
         downloads: [] as number[],
     }
@@ -170,7 +171,7 @@ function standardCard(
                         options.identity,
                         options.clock === false ? [0x5001] : [0x5001, 0x5011],
                         // GetDeviceInfo, the storage and object listing, GetObject, GetPartialObject; GetThumb optional.
-                        [0x1001, 0x1004, 0x1005, 0x1007, 0x1008, 0x1009, 0x101b, ...(options.thumbnails === false ? [] : [0x100a])], state.eventsSupportedRaw
+                        [0x1001, 0x1004, 0x1005, 0x1007, 0x1008, 0x1009, 0x101b, ...(options.thumbnails === false ? [] : [0x100a]), ...state.extraOperations], state.eventsSupportedRaw
                     ),
                 }
             case 'GetStorageIDs':
@@ -186,6 +187,7 @@ function standardCard(
                 const file = files.find(candidate => candidate.handle === parameters.ObjectHandle)
                 return file ? { code: 0x2001, data: objectInfo(registry, file) } : { code: 0x2009 }
             }
+            case 'GetLargeThumb': return { code: state.refuseThumbnails ? 0x2019 : 0x2001, data: jpeg(0x52) }
             case 'GetThumb': {
                 if (state.refuseThumbnails) return { code: 0x2019 }
                 const file = files.find(candidate => candidate.handle === parameters.ObjectHandle)
@@ -1206,6 +1208,24 @@ describe('Canon events', () => {
         await driver.refreshEventProperties()
         expect(settings).toHaveBeenCalledOnce()
     })
+})
+
+it('opens an advertised Nikon NEF preview without downloading the original or substituting the row thumbnail', async () => {
+    const { camera, driver, state, files } = nikonCamera()
+    files.find(f => f.handle === 0x11)!.name = 'DSC_0001.NEF'
+    const find = async () => (await camera.listMedia()).find(f => f.name === 'DSC_0001.NEF')!
+    const small = await find(); expect(small.previews).toEqual(['thumbnail'])
+    await expect(camera.getMediaPreview(small.id,'preview')).rejects.toBeInstanceOf(CameraUnsupportedError)
+    state.extraOperations.push(0x90c4); driver.sessionId = 6
+    const item = await find(); expect(item.previews).toEqual(['thumbnail','preview'])
+    expect(await camera.getMediaPreview(item.id,'thumbnail')).toEqual(jpeg(0x51))
+    expect(await camera.getMediaPreview(item.id,'preview')).toEqual(jpeg(0x52))
+    state.refuseThumbnails = true
+    await expect(camera.getMediaPreview(item.id,'preview')).rejects.toBeInstanceOf(CameraRefusedError)
+    files.find(f => f.handle === 0x11)!.name='different.NEF'
+    await expect(camera.getMediaPreview(item.id,'preview')).rejects.toBeInstanceOf(CameraRefusedError)
+    expect(vi.mocked(driver.send).mock.calls.filter(([op])=>op.name==='GetLargeThumb').map(([,args])=>args)).toEqual([{ObjectHandle:0x11},{ObjectHandle:0x11}])
+    expect(state.downloads).toEqual([])
 })
 
 describe('getInfo', () => {
