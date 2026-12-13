@@ -399,12 +399,36 @@ export const CanonEyeDetection = enumProperty(0xd12c, 'CanonEyeDetection', 'Eye 
     { value: 3, name: 'Right Eye', description: "The subject's right eye" },
 ])
 
-/**
- * Movie recording level of the built-in microphone (EDSDK 13.21.10 §5.2.123, kEdsPropID_MovieRecVolume_IntMic -> 0xD25E): 0 to 63.
- * Settable only with sound recording at Manual (§6.31.2). An R6 Mark III reports 47 with no choices or range and offers
- * only On and Off for sound recording in either mode; every write returned DeviceBusy (darkgrade02, 2026-12-03), so
- * Slate reports the level read only.
- */
+// Camera Connect 3.6.11.7, CPtpCamera setters; filter labels per EDSDK §5.2.107.
+export const CanonColorMode = enumProperty(0xd273, 'CanonColorMode', 'Active colour family', 'uint32', [
+    { value: 0, name: 'Picture Style', description: 'Picture Style' },
+    { value: 1, name: 'Custom Picture', description: 'Custom Picture' },
+    { value: 2, name: 'Color Filter', description: 'Color Filter' },
+])
+export const CanonColorFilter = enumProperty(0xd251, 'CanonColorFilter', 'Colour filter preset', 'uint32', [
+    { value: 0, name: 'Off', description: 'Off' },
+    { value: 1, name: 'PaleTeal&Orange', description: 'PaleTeal&Orange' },
+    { value: 2, name: 'RetroGreen', description: 'RetroGreen' },
+    { value: 3, name: 'Sepiatone', description: 'Sepiatone' },
+    { value: 4, name: 'StoryBlue', description: 'StoryBlue' },
+    { value: 5, name: 'StoryMagenta', description: 'StoryMagenta' },
+    { value: 6, name: 'StoryTeal&Orange', description: 'StoryTeal&Orange' },
+    { value: 7, name: 'ClearLightBlue', description: 'ClearLightBlue' },
+    { value: 8, name: 'ClearPurple', description: 'ClearPurple' },
+    { value: 9, name: 'ClearAmber', description: 'ClearAmber' },
+    { value: 10, name: 'BrightWhite', description: 'BrightWhite' },
+    { value: 11, name: 'BrightAmber', description: 'BrightAmber' },
+    { value: 12, name: 'TastyCool', description: 'TastyCool' },
+    { value: 13, name: 'TastyWarm', description: 'TastyWarm' },
+    { value: 14, name: 'AccentRed', description: 'AccentRed' },
+    { value: 15, name: 'NegativeFilmTone', description: 'NegativeFilmTone' },
+    { value: 16, name: 'PositiveFilmTone', description: 'PositiveFilmTone' },
+])
+export const CanonBuiltInMicMode = enumProperty(0xd259, 'CanonBuiltInMicMode', 'Built-in microphone level mode', 'uint32', [
+    { value: 0, name: 'Auto', description: 'Auto' },
+    { value: 1, name: 'Manual', description: 'Manual' },
+])
+/** Recording gain, writable in movie mode with the built-in input in Manual (EDSDK §6.31). */
 export const CanonMovieRecVolumeIntMic = uint32Property(0xd25e, 'CanonMovieRecVolumeIntMic', 'Built-in microphone recording level, 0 to 63')
 
 /** Lens IS (EDSDK 13.21.10 §5.2.119, kEdsPropID_LensIsSetting -> 0xD295): 0 Normal, 1 IS Force OFF. */
@@ -559,6 +583,7 @@ export const canonPropertyRegistry = {
     CanonSilentShutter,
     CanonShutterType,
     CanonMovieRecVolumeIntMic,
+    CanonColorMode, CanonColorFilter, CanonBuiltInMicMode,
     CanonDigitalZoom,
     CanonMovieServoAutofocus,
     CanonLiveViewMode,

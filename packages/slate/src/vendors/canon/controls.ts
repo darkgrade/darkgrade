@@ -59,11 +59,19 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
             ...(state.unrecognized && { unrecognized: state.unrecognized }),
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
+    const current = (name:string) => states.find(state => state.name === name)?.value
+    const filterActive = current('CanonColorMode') === 'Color Filter'
+    const micActive = videoMode && current('CanonMovieSoundRecording') === 'On'
+    const manual = micActive && current('CanonBuiltInMicMode') === 'Manual'
     const raw = camera.listPropertyStates()
     const dial = camera.releasedSoftwareDial()
     const all = [
         ...(dial === undefined ? [] : [{code: softwareDial.code, name:softwareDial.name, value:dial, allowedValues:[2,3], writable:true}]),
-        ...states.filter(state => videoMode || state.name !== 'CanonLogGamma'),
+        ...states.filter(({name}) => (videoMode && !filterActive || name !== 'CanonLogGamma') &&
+            (filterActive || name !== 'CanonColorFilter') && (micActive || name !== 'CanonBuiltInMicMode'))
+            .map(state => state.name === 'CanonMovieRecVolumeIntMic' && manual && typeof state.value === 'number' &&
+                Number.isInteger(state.value) && state.value >= 0 && state.value <= 63 && !state.allowedValues?.length
+                ? {...state, writable:true, range:{minimum:0, maximum:63, step:1}} : state),
         ...canonSubjectViewStates(camera, states),
         ...canonMovieRecordViewStates(raw),
         ...canonStillFormatViewStates(raw),

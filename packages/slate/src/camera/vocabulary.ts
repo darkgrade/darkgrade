@@ -201,8 +201,10 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonPictureControl', 'NikonMoviePictureControl'],
         sony: ['CreativeLook', 'CreativeStyle'],
     },
+    colorMode: { canon: ['CanonColorMode'] },
+    microphoneLevelMode: { canon: ['CanonBuiltInMicMode'] },
     pictureProfile: {
-        canon: ['CanonLogGamma'],
+        canon: ['CanonLogGamma', 'CanonColorFilter'],
         nikon: ['NikonToneMode', 'NikonMovieH265ToneMode', 'NikonMovieProResToneMode', 'NikonMovieNRawToneMode', 'NikonMovieProResRawToneMode'],
         sony: ['PictureProfile'],
     },
@@ -309,7 +311,7 @@ let vocabulary: readonly CameraTerm[] | undefined
 
 // These IDs are accepted by setControl but have no dedicated accessor. Type-check the
 // distinction without pulling the vendor value tables into the vocabulary importer.
-const genericControls = { isoControlMode: true, silentShooting: true } satisfies Record<Exclude<CameraControlId,TypedSettingId>,true>
+const genericControls = { isoControlMode: true, silentShooting: true, colorMode: true, microphoneLevelMode: true } satisfies Record<Exclude<CameraControlId,TypedSettingId>,true>
 
 /** Every canonical term: operations, settings, driver hooks, then tools and commands. */
 export function cameraVocabulary(): readonly CameraTerm[] {

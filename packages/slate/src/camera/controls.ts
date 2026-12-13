@@ -42,6 +42,8 @@ export const cameraControlDefinitions = {
         label: 'Look',
         aliases: ['look', 'picture style', 'picture control', 'creative look', 'creative style', 'film simulation'],
     },
+    colorMode: { label: 'Color mode', aliases: ['colour family', 'color family'] },
+    microphoneLevelMode: { label: 'Built-in mic mode', aliases: ['microphone gain mode'] },
     pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log', 'tone mode', 'N-Log', 'HLG'] },
     focusMode: {
         label: 'Focus mode',
@@ -172,11 +174,11 @@ export interface CameraControlState {
 
 const controlGroups = [
     ['exposure', 'Exposure', ['exposureMode', 'shutterSpeed', 'aperture', 'isoControlMode', 'iso', 'exposureCompensation', 'meteringMode', 'flashMode']],
-    ['color', 'Colour', ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile']],
+    ['color', 'Colour', ['whiteBalance', 'colorTemperature', 'colorMode', 'pictureStyle', 'pictureProfile']],
     ['focus', 'Focus', ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
     ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'silentShooting', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
     ['photo', 'Photo', ['photoFormat', 'photoSize', 'aspectRatio', 'jpegQuality', 'rawCompression']],
-    ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'audioLevel']],
+    ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'microphoneLevelMode', 'audioLevel']],
 ] as const satisfies readonly (readonly [string, string, readonly CameraControlId[]])[]
 
 export function observedControlGroups(observed: CameraCapabilities['controls']) {
