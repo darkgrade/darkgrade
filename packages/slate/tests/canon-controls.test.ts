@@ -64,6 +64,11 @@ describe('Canon card recording destination', () => {
 })
 
 describe('Canon camera controls', () => {
+    it.each([[24, 'Color Temperature 2'], [25, 'Color Temperature 3'], [26, 'Color Temperature 4']] as const)('names saved white-balance slot %i', (wire,name) => {
+        const registry=createCanonRegistry(true), codec=registry.properties.CanonWhiteBalance.codec(registry)
+        expect(codec.decode(Uint8Array.of(wire,0,0,0)).value).toBe(name)
+        expect(codec.encode(name)[0]).toBe(wire)
+    })
     it('decodes the independent silent switch without equating it to the electronic shutter type', () => {
         const registry = createCanonRegistry(true), property = registry.properties.CanonSilentShutter
         expect(property.code).toBe(0xd129)

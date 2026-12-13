@@ -88,6 +88,9 @@ export async function applyRelativeAdjustment(camera: AdjustmentCamera, request:
     try {
         if ('kelvin' in request) {
             validateDelta(request.kelvin)
+            // Choosing another saved Kelvin slot is not consent to edit slot 1.
+            if (/^Color Temperature [234]$/.test(initialMode ?? ''))
+                throw new CameraUnsupportedError('colorTemperature', 'Relative Kelvin editing is not verified for this saved preset.')
             if (initialMode !== manualKelvin) {
                 if (!options.allowModeChange || !balance?.enabled || !balance.writable || !initialMode ||
                     !balance.allowedValues?.includes(manualKelvin) || !balance.allowedValues.includes(initialMode))

@@ -45,6 +45,11 @@ function body() {
 }
 
 describe('relative temperature workflow', () => {
+    it.each([2,3,4])('never silently moves preset %d to the first Kelvin slot', async n => {
+        const camera = body(); camera.wb.value = 'Color Temperature ' + n; camera.wb.allowedValues.push(camera.wb.value)
+        await expect(apply(camera,{kelvin:100},optIn)).rejects.toThrow(/saved preset/)
+        expect(camera.writes).toEqual([])
+    })
     it('enters offered manual mode, plans with newly available bounds, and undoes both writes in reverse', async () => {
         const camera = body()
         const changes = await apply(camera, { kelvin: 175 }, optIn)

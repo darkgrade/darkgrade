@@ -301,6 +301,10 @@ export const CanonWhiteBalance = enumProperty(0xd109, 'CanonWhiteBalance', 'Cano
     { value: 20, name: 'PC Custom 4', description: 'PC custom white balance 4' },
     { value: 21, name: 'PC Custom 5', description: 'PC custom white balance 5' },
     { value: 23, name: 'Auto White Priority', description: 'Auto white balance, white priority' },
+    // Canon EDSDK 13.21.10 §5.2.35: saved Kelvin slots, not Kelvin temperatures.
+    { value: 24, name: 'Color Temperature 2', description: 'Color temperature preset 2' },
+    { value: 25, name: 'Color Temperature 3', description: 'Color temperature preset 3' },
+    { value: 26, name: 'Color Temperature 4', description: 'Color temperature preset 4' },
 ])
 
 export const CanonWhiteBalanceAdjustA = uint16Property(0xd10b, 'CanonWhiteBalanceAdjustA', 'Canon White Balance Adjust A')

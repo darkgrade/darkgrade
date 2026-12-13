@@ -925,6 +925,9 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "PC Custom 4",
                     "PC Custom 5",
                     "Auto White Priority",
+                    "Color Temperature 2",
+                    "Color Temperature 3",
+                    "Color Temperature 4",
                     "Same as photo",
                     "Natural Light Auto"
                 ],
