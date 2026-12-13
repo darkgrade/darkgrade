@@ -51,9 +51,10 @@ describe('Sony settings Canon and Nikon already had', () => {
         expect((await camera.getCapabilities()).controls.rawCompression).toMatchObject({ value: 'Compressed', allowedValues: ['Lossless', 'Compressed'] })
         expect(await camera.setRawCompression('Lossless')).toBe('Lossless')
         expect(writes).toEqual([{ code: 0xd288, value: 6 }])
-        // The FX2's other values (2 to 5) have not been seen in a file: they are not offered or written.
+        // Four captured FX2 ARWs established code 5 Uncompressed and codes 2/3/4 lossless L/M/S.
+        // Plain Lossless (6, a6700) is still not one of this body's choices.
         const fx2 = sonyBody([{ code: 0xd288, current: 1, choices: [5, 2, 3, 4, 1] }])
-        expect((await fx2.camera.getCapabilities()).controls.rawCompression?.allowedValues).toEqual(['Compressed'])
+        expect((await fx2.camera.getCapabilities()).controls.rawCompression?.allowedValues).toEqual(['Uncompressed','Lossless (L)','Lossless (M)','Lossless (S)','Compressed'])
         await expect(fx2.camera.setRawCompression('Lossless')).rejects.toBeInstanceOf(CameraRefusedError)
         expect(fx2.writes).toEqual([])
     })

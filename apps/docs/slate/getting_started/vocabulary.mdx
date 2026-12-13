@@ -13,7 +13,7 @@ A word here only finds the name. Whether your camera can do it is in [what the c
 
 ## One name, spelled for each product
 
-A name is snake_case after `camera_` as an MCP tool, kebab-case after `darkgrade camera` in the CLI, and camelCase in Slate. A setting has a getter and a setter. Here are `takePhoto` and the `whiteBalance` setting:
+A name is snake_case after `camera_` as an MCP tool, kebab-case after `darkgrade camera` in the CLI, and camelCase in Slate. A typed setting has a getter and a setter. Here are `takePhoto` and the `whiteBalance` setting:
 
 | Product | Spelling |
 | --- | --- |
@@ -93,12 +93,12 @@ The PTP operations, properties and events behind each method, as Slate names the
 
 ## Settings
 
-Each setting has an id. Its getter, setter, tools and commands are spelled from it as above, and [set any setting](/functionality/connection#set-any-setting) takes the id itself.
+Each setting has an id. Typed settings have getters, setters, tools and commands spelled from their ids as above. Generic controls have no dedicated accessor; [set any setting](/functionality/connection#set-any-setting) takes the id itself.
 
 | Setting | Id, also called |
 | --- | --- |
 | [Shutter speed](/functionality/exposure#shutter-speed) | [`shutterSpeed`](/slate/reference/settings-exposure#shutter-speed)<br/>shutter angle, shutterAngle, exposureTime, exposure time |
-| ISO control | [`isoControlMode`](/slate/reference/settings#iso-control)<br/>ISO control mode, automatic ISO gain, manual ISO gain |
+| ISO control | [`isoControlMode`](/slate/reference/settings#iso-control) · generic control<br/>ISO control mode, automatic ISO gain, manual ISO gain |
 | [ISO](/functionality/exposure#iso) | [`iso`](/slate/reference/settings-exposure#iso)<br/>sensitivity, exposure index, gain, EI |
 | [Aperture](/functionality/exposure#aperture) | [`aperture`](/slate/reference/settings-exposure#aperture)<br/>f number, f-stop, iris, T-stop |
 | [Exposure mode](/functionality/exposure#exposure-mode) | [`exposureMode`](/slate/reference/settings-exposure#exposure-mode)<br/>exposure program, shooting mode, PASM, mode dial |
@@ -124,7 +124,7 @@ Each setting has an id. Its getter, setter, tools and commands are spelled from 
 | [Flash](/functionality/photos#flash) | [`flashMode`](/slate/reference/settings-photos#flash)<br/>flash mode |
 | [Image stabilisation](/functionality/zoom#image-stabilisation) | [`imageStabilization`](/slate/reference/settings-zoom#image-stabilisation)<br/>image stabilization, stabilization, stabilisation, IBIS, SteadyShot, steady shot, vibration reduction, VR, lens IS |
 | [Audio level](/functionality/video#audio-level) | [`audioLevel`](/slate/reference/settings-video#audio-level)<br/>audio input level, recording level, record level, mic level, microphone level, audio input sensitivity |
-| Silent shooting | [`silentShooting`](/slate/reference/settings#silent-shooting)<br/>silent shutter, silent mode |
+| Silent shooting | [`silentShooting`](/slate/reference/settings#silent-shooting) · generic control<br/>silent shutter, silent mode |
 | [Shutter type](/functionality/photos#shutter-type) | [`shutterType`](/slate/reference/settings-photos#shutter-type)<br/>electronic shutter, electronic front curtain, front curtain, EFCS |
 | [Video format](/functionality/video#video-format) | [`videoFormat`](/slate/reference/settings-video#video-format)<br/>codec, movie format, movieFormat, recording format, video file type, movie file type |
 | [Video quality](/functionality/video#video-quality) | [`videoQuality`](/slate/reference/settings-video#video-quality)<br/>resolution, bit rate, bitrate, record setting, movie setting, movieSetting, movie quality, movie rec size, frame size, video size, movie size |
@@ -143,7 +143,7 @@ The PTP properties each setting reads and writes, as Slate names them. A linked 
 | ISO control | **Sony** [`GainControlSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#gaincontrolsetting-0xd01c) |
 | ISO | **PTP** [`ExposureIndex`](/slate/ptp-reference/property-definitions#exposureindex-0x500f)<br/>**Sony** [`Iso`](/slate/ptp-reference/vendors/sony/sony-property-definitions#iso-0xd21e)<br/>**Canon** [`CanonIso`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoniso-0xd103)<br/>**Nikon** [`NikonMovieISO`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmovieiso-0xd1aa) |
 | Aperture | **PTP** [`FNumber`](/slate/ptp-reference/property-definitions#fnumber-0x5007)<br/>**Sony** [`Aperture`](/slate/ptp-reference/vendors/sony/sony-property-definitions#aperture-0x5007)<br/>**Canon** [`CanonAperture`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonaperture-0xd101)<br/>**Nikon** [`NikonMovieFNumber`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviefnumber-0xd1a9) |
-| Exposure mode | **PTP** [`ExposureProgramMode`](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e)<br/>**Canon** [`CanonAutoExposureMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105) |
+| Exposure mode | **PTP** [`ExposureProgramMode`](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e)<br/>**Canon** [`CanonAutoExposureMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105), `CanonSoftwareExposureDial` |
 | Exposure compensation | **PTP** [`ExposureBiasCompensation`](/slate/ptp-reference/property-definitions#exposurebiascompensation-0x5010)<br/>**Sony** [`ExposureCompensation`](/slate/ptp-reference/vendors/sony/sony-property-definitions#exposurecompensation-0x5010)<br/>**Canon** [`CanonExpCompensation`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonexpcompensation-0xd104)<br/>**Nikon** [`NikonMovieExposureBiasCompensation`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposurebiascompensation-0xd1ab) |
 | Metering | **PTP** [`ExposureMeteringMode`](/slate/ptp-reference/property-definitions#exposuremeteringmode-0x500b)<br/>**Canon** [`CanonMeteringMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonmeteringmode-0xd107)<br/>**Nikon** [`NikonMovieExposureMeteringMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieexposuremeteringmode-0xd1af) |
 | Photo / video | **Nikon** [`LiveViewSelector`](/slate/ptp-reference/vendors/nikon/nikon-property-definitions#liveviewselector-0xd1a6) |

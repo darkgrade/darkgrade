@@ -268,3 +268,8 @@ describe('the vocabulary', () => {
         expect(description('camera_set_raw_compression')).toMatch(/NEF compression/)
     })
 })
+
+it('keeps generic-only settings discoverable without inventing published accessors', () => {
+    for (const id of ['silentShooting','isoControlMode']) expect(cameraVocabulary().find(t=>t.name===id)?.names).toEqual([id])
+    expect(cameraVocabulary().find(t=>t.name==='exposureMode')?.names).toEqual(['exposureMode','getExposureMode','setExposureMode'])
+})
