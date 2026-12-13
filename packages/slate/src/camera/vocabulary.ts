@@ -202,6 +202,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         sony: ['CreativeLook', 'CreativeStyle'],
     },
     pictureProfile: {
+        canon: ['CanonLogGamma'],
         nikon: ['NikonToneMode', 'NikonMovieH265ToneMode', 'NikonMovieProResToneMode', 'NikonMovieNRawToneMode', 'NikonMovieProResRawToneMode'],
         sony: ['PictureProfile'],
     },
