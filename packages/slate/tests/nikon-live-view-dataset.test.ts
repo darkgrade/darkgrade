@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NikonLiveViewDatasetCodec } from '@vendors/nikon/datasets/nikon-live-view-dataset'
+import { nikonAudioMeters, NikonLiveViewDatasetCodec } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { createNikonRegistry } from '@vendors/registry'
 
 describe('NikonLiveViewDatasetCodec', () => {
@@ -70,4 +70,17 @@ describe('NikonLiveViewDatasetCodec', () => {
         expect(value.afFrames[1]).toEqual({ size: { horizontal: 217, vertical: 217 }, center: { horizontal: 2598, vertical: 1254 } })
         expect(value.afFrames[95]!.center).toEqual({ horizontal: 9, vertical: 9 })
     })
+})
+
+it('reads stereo bars only from a complete v2.1 movie header, including genuine silence', () => {
+    const h = new Uint8Array(1033).subarray(9), v = new DataView(h.buffer, h.byteOffset, h.length)
+    v.setUint16(0, 2); v.setUint16(2, 1); v.setUint32(8, 1024)
+    expect(nikonAudioMeters(h, 'VIDEO')).toEqual([{level:0, peak:0}, {level:0, peak:0}])
+    h.set([14, 7, 1, 2], 824)
+    expect(nikonAudioMeters(h, 'VIDEO')).toEqual([{level:1/14, peak:1}, {level:2/14, peak:0.5}])
+    for (const mode of ['PHOTO', 'UNKNOWN'] as const) expect(nikonAudioMeters(h, mode)).toBeUndefined()
+    for (const cut of [0, 16, 512, 827, 828]) expect(nikonAudioMeters(h.subarray(0,cut),'VIDEO')).toBeUndefined()
+    h[825]=255; expect(nikonAudioMeters(h,'VIDEO')).toBeUndefined(); h[825]=7
+    v.setUint16(2,2); expect(nikonAudioMeters(h,'VIDEO')).toBeUndefined(); v.setUint16(2,1)
+    v.setUint32(8,512); expect(nikonAudioMeters(h,'VIDEO')).toBeUndefined()
 })

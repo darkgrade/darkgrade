@@ -1,5 +1,16 @@
 import { CustomCodec, Int32Codec, Uint16Codec, Uint32Codec, Uint8Codec } from '@ptp/types/codec'
 
+/** Z6 III USB/MTP §9.7.1: stereo peak and current bar indices in a 2.1 display-info header.
+ * An idle photo preview also has four zero bytes here; it is not a silent movie reading. */
+export function nikonAudioMeters(header: Uint8Array, mode: 'PHOTO' | 'VIDEO' | 'UNKNOWN') {
+    if (mode !== 'VIDEO' || header.byteLength !== 1024) return undefined
+    const view = new DataView(header.buffer, header.byteOffset, header.byteLength)
+    if (view.getUint16(0) !== 2 || view.getUint16(2) !== 1 || view.getUint32(8) !== header.length) return undefined
+    const bars = header.subarray(824, 828)
+    if (bars.some(value => value > 14)) return undefined
+    return [0, 1].map(i => ({ level: bars[i + 2]! / 14, peak: bars[i]! / 14 }))
+}
+
 /**
  * Nikon LiveViewObject DataSet (with version), Nikon PTP Reference §9.7.1.
  * All multi-byte values are big-endian on every transport; the specification does not say so,

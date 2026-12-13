@@ -67,7 +67,7 @@ import { encodeMediaId, mediaKind, objectMediaReference } from '@vendors/generic
 import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
-import { NikonLiveViewDatasetCodec, type NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
+import { nikonAudioMeters, NikonLiveViewDatasetCodec, type NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
 import { NIKON_MOVIE_AF_AREA_VALUES, NIKON_STILL_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NotLiveView, OutOfFocus, SilentReleaseBusy } from '@vendors/nikon/definitions/nikon-response-definitions'
@@ -1547,6 +1547,7 @@ export class NikonCamera extends GenericCamera {
                 if (++restarts > 2) throw new PTPResponseError(code, 'Nikon still reports NotLiveView after two restarts')
                 await this.restartStaleLiveView()
             },
+            audioMeters: bytes => nikonAudioMeters(bytes, this.liveViewMode),
             focusFrames: bytes => nikonFocusFrames(codec.decodeHeader(bytes)),
             stop: async () => { if (this.ownsLiveView) await this.disableLiveView() },
         }
