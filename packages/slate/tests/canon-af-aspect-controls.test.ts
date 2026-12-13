@@ -469,3 +469,23 @@ describe('Canon drive mode with auto exposure bracketing', () => {
         expect((await camera.getCapabilities()).controls.driveMode).toMatchObject({ value: 'Single', allowedValues: ['Single', 'Continuous high'] })
     })
 })
+
+describe('Canon movie Log gamma readback (not Picture Style)', () => {
+    it('names only the gamma proven by a same-session original clip and refuses writes', async () => {
+        const { camera, writes } = canonBody({ [FIXED_MOVIE]: {current:1}, 0xd176: {current:0,choices:[0,1]} })
+        const profile=(await camera.getCapabilities()).controls.pictureProfile
+        expect(profile).toMatchObject({value:'Canon Log off',writable:false,source:{code:0xd176}})
+        expect(await camera.getPictureProfile()).toBe('Canon Log off')
+        await expect(camera.setControl('pictureProfile','Other')).rejects.toThrow()
+        expect(writes).toEqual([])
+    })
+    it('does not infer movie gamma from a missing event, a still-mode value, or Picture Style',async()=>{
+        const unavailable: Record<number,{current:number}>[] = [{[FIXED_MOVIE]:{current:1},0xd110:{current:0}},{0xd176:{current:0}}]
+        for (const properties of unavailable) {
+            const {camera}=canonBody(properties)
+            expect((await camera.getCapabilities()).controls.pictureProfile).toBeUndefined()
+        }
+        const {camera}=canonBody({[FIXED_MOVIE]:{current:1},0xd176:{current:3}})
+        await expect(camera.getPictureProfile()).rejects.toThrow()
+    })
+})

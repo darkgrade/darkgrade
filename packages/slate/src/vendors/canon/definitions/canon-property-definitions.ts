@@ -341,6 +341,12 @@ export const CanonImageFormat = codecProperty(0xd120, 'CanonImageFormat', 'Canon
 
 export const CanonImageFormatSd = codecProperty(0xd122, 'CanonImageFormatSd', 'Canon still-image recording format for the SD card', UINT16, registry => new CanonImageFormatCodec(registry))
 
+/** EOS movie gamma (libgphoto2 CanonLogGamma). The R6 III reported UINT32 0 throughout a take
+ * whose original MP4 reported CanonLogVersion OFF. No other wire value or write is verified. */
+export const CanonLogGamma = { ...enumProperty(0xd176, 'CanonLogGamma', 'Movie Canon Log gamma', 'uint32', [
+    { value: 0, name: 'Canon Log off', description: 'Canon Log gamma is off (not the Picture Style)' },
+]), access: 'Get' } as const
+
 export const CanonAeModeDial = uint16Property(0xd138, 'CanonAeModeDial', 'Canon AE Mode Dial', 'Get')
 export const CanonPictureStyleExStandard = uint16Property(0xd157, 'CanonPictureStyleExStandard', 'Canon Picture Style Ex Standard')
 export const CanonExposureSimMode = uint16Property(0xd1b7, 'CanonExposureSimMode', 'Canon Exposure Simulation Mode')
@@ -535,6 +541,7 @@ export const canonPropertyRegistry = {
     CanonWhiteBalanceXB,
     CanonColorSpace,
     CanonPictureStyle,
+    CanonLogGamma,
     CanonAutoPowerOff,
     CanonUtcTime,
     CanonModelId,

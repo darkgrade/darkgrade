@@ -39,6 +39,7 @@ export const canonControlProperties = {
     whiteBalance: [canon.CanonWhiteBalance],
     colorTemperature: [canon.CanonColorTemperature],
     pictureStyle: [canon.CanonPictureStyle],
+    pictureProfile: [canon.CanonLogGamma],
     focusMode: [canon.CanonMovieServoAutofocus, canon.CanonFocusMode],
     focusArea: [canon.CanonLiveViewAutofocusMode],
     continuousAutofocus: [canon.CanonContinuousAutofocus],

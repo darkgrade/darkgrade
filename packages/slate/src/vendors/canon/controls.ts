@@ -63,7 +63,7 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
     const dial = camera.releasedSoftwareDial()
     const all = [
         ...(dial === undefined ? [] : [{code: softwareDial.code, name:softwareDial.name, value:dial, allowedValues:[2,3], writable:true}]),
-        ...states,
+        ...states.filter(state => videoMode || state.name !== 'CanonLogGamma'),
         ...canonSubjectViewStates(camera, states),
         ...canonMovieRecordViewStates(raw),
         ...canonStillFormatViewStates(raw),
