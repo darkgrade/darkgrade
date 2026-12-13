@@ -1832,6 +1832,14 @@ export class SonyCamera extends GenericCamera {
 
     override subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
         const stopEmitted = super.subscribe(event, handler)
+        if (event === 'recordingChanged') {
+            const { SDIE_DevicePropChanged, SDIE_MovieRecOperationResults } = this.registry.events
+            // The FX2 sends the same reserved zero on unrelated property changes even during
+            // a take. Its advertised movie result wakes the observer on both Start and Stop.
+            const broad = () => { if (!this.reportsEvent(SDIE_MovieRecOperationResults.code)) handler() }
+            this.on(SDIE_DevicePropChanged, broad)
+            return () => { this.off(SDIE_DevicePropChanged, broad); stopEmitted() }
+        }
         if (event === 'mediaInventoryChanged') {
             // Without an advertised card-index signal, don't drop the body's broad invalidation.
             const changed = this.registry.events.SDIE_DevicePropChanged

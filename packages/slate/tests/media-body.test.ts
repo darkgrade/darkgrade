@@ -230,7 +230,7 @@ function liveViewDataset(image: Uint8Array): Uint8Array {
 }
 
 /** Simulated Sony body: SDIO inventory with card, battery and mode properties, content list, transfer. */
-function sonyCamera() {
+function sonyCamera(advertisedEvents: number[] = []) {
     const { transport, emit } = simulatedTransport()
     const camera = new Camera({ vendorId: 0x054c, transport })
     const driver = protocolSession(camera).driver as SonyCamera
@@ -314,7 +314,7 @@ function sonyCamera() {
             case 'GetDeviceInfo':
                 return {
                     code: 0x2001,
-                    data: deviceInfo(driver.registry, { manufacturer: 'Sony Corporation', model: 'ILCE-7M5', firmware: '1.00' }, [], [0x1001]),
+                    data: deviceInfo(driver.registry, { manufacturer: 'Sony Corporation', model: 'ILCE-7M5', firmware: '1.00' }, [], [0x1001], advertisedEvents),
                 }
             case 'SDIO_GetContentInfoList': {
                 if (body.transfer) return { code: 0xa106 } // CameraStatusError in content-transfer mode (FX2)
@@ -1134,6 +1134,20 @@ describe('a simulated Sony body', () => {
         vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000))
         await expect(unconfirmed.camera.setClock()).rejects.toBeInstanceOf(CameraOutcomeUnknownError)
         for (const { body } of [refused, rejected, unconfirmed]) expect(body.dateTimeWrites).toHaveLength(1)
+    })
+
+    it('does not retire an FX2 take on a general property hint when its session offers movie-result events', async () => {
+        const { camera, driver, emit } = sonyCamera([0xc203, 0xc224])
+        const recording = vi.fn(), settings = vi.fn()
+        camera.on('recordingChanged', recording); camera.on('settingsChanged', settings)
+        const broad = () => emit({code:0xc203,parameters:[0],transactionId:0})
+        const result = () => emit({code:0xc224,parameters:[1],transactionId:0})
+        broad(); expect(recording).toHaveBeenCalledTimes(1) // unknown session inventory
+        await camera.getInfo(); broad(); broad(); expect(settings).toHaveBeenCalledTimes(3)
+        expect(recording).toHaveBeenCalledTimes(1)
+        result(); result(); expect(recording).toHaveBeenCalledTimes(3) // not a boolean: both transitions wake the reader
+        driver.sessionId = 8; broad(); expect(recording).toHaveBeenCalledTimes(4)
+        camera.off('recordingChanged', recording); broad(); result(); expect(recording).toHaveBeenCalledTimes(4)
     })
 
     it('delivers settingsChanged and mediaAdded from its own event codes until off()', async () => {

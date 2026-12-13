@@ -1474,8 +1474,13 @@ export class GenericCamera {
     // Driver contract (`@camera/driver`): the standard PTP operations every driver inherits. Brands
     // differ through the hooks they override; this module imports no brand driver.
     #mediaGroup?: MediaCapability
-    #info?: { generation: number; info: DriverCameraInfo; hasInventoryEvents: boolean }
+    #info?: { generation: number; info: DriverCameraInfo; hasInventoryEvents: boolean; advertised: ReadonlySet<number> }
     #clockCheck?: { sessionId: number | null; reason: string | undefined }
+
+    /** No USB read from an interrupt handler. Unknown or superseded inventory means fallback. */
+    protected reportsEvent(code: number): boolean {
+        return this.#info?.generation === this.sessionGeneration && this.#info.advertised.has(code)
+    }
 
     /** The card-media group; Sony overrides it with its own card index. */
     protected async mediaGroup(): Promise<MediaCapability> {
@@ -1527,7 +1532,7 @@ export class GenericCamera {
             const advertised = response.data.eventsSupportedRaw
             const hasInventoryEvents = [ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged]
                 .every(event => advertised?.includes(event.code))
-            this.#info = { generation, info, hasInventoryEvents }
+            this.#info = { generation, info, hasInventoryEvents, advertised: new Set(advertised) }
             return { ...info }
         })
     }
@@ -1699,7 +1704,7 @@ const EVENT_DEFINITION_NAMES: Record<CameraEventName, readonly string[]> = {
     ],
     batteryChanged: ['DevicePropChanged', 'SDIE_DevicePropChanged'],
     cardChanged: ['StoreAdded', 'StoreRemoved', 'StoreFull', 'StorageInfoChanged', 'ObjectAdded', 'ObjectRemoved', 'SDIE_ContentInfoListChanged', 'SDIE_MediaProfileChanged', 'SDIE_DevicePropChanged', 'CanonStoreAdded', 'CanonStoreRemoved', 'CanonStorageInfoChanged', 'CanonStorageStatusChanged'],
-    recordingChanged: ['MovieRecordStarted', 'MovieRecordComplete', 'MovieRecordInterrupted', 'SDIE_MovieRecOperationResults', 'SDIE_DevicePropChanged'],
+    recordingChanged: ['MovieRecordStarted', 'MovieRecordComplete', 'MovieRecordInterrupted', 'SDIE_MovieRecOperationResults'],
     disconnected: [],
 }
 
