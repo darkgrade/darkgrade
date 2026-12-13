@@ -1210,10 +1210,11 @@ describe('Canon events', () => {
     })
 })
 
-it('opens an advertised Nikon NEF preview without downloading the original or substituting the row thumbnail', async () => {
+it.each(['NEF', 'JPG', 'jpeg'])('opens an advertised Nikon %s preview without downloading the original or substituting the row thumbnail', async ext => {
+    const name = `DSC_0001.${ext}`
     const { camera, driver, state, files } = nikonCamera()
-    files.find(f => f.handle === 0x11)!.name = 'DSC_0001.NEF'
-    const find = async () => (await camera.listMedia()).find(f => f.name === 'DSC_0001.NEF')!
+    files.find(f => f.handle === 0x11)!.name = name
+    const find = async () => (await camera.listMedia()).find(f => f.name === name)!
     const small = await find(); expect(small.previews).toEqual(['thumbnail'])
     await expect(camera.getMediaPreview(small.id,'preview')).rejects.toBeInstanceOf(CameraUnsupportedError)
     state.extraOperations.push(0x90c4); driver.sessionId = 6

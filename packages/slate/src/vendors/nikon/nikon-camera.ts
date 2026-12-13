@@ -148,8 +148,8 @@ export class NikonCamera extends GenericCamera {
     protected override async mediaGroup(): Promise<MediaCapability> {
         return (this.#nikonMedia ??= ptpMediaCapability(this, {
             operation: GetLargeThumb,
-            // Verified on NEF; don't promise a larger JPEG/clip until observed on those formats.
-            accepts: item => item.kind === 'photo' && /\.nef$/i.test(item.name),
+            // Verified with NEF and JPEG originals. Clips and other formats are not established.
+            accepts: item => item.kind === 'photo' && /\.(?:nef|jpe?g)$/i.test(item.name),
         }))
     }
 
