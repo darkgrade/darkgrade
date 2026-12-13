@@ -249,6 +249,8 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonVibrationReduction', 'NikonMovieVibrationReduction'],
         sony: ['ImageStabilizationSteadyShot', 'MovieImageStabilizationSteadyShot'],
     },
+    silentShooting: { canon: ['CanonSilentShutter'], sony: ['SilentMode'] },
+    isoControlMode: { sony: ['GainControlSetting'] },
     shutterType: { canon: ['CanonShutterType'], nikon: ['NikonShutterType'], sony: ['ShutterType'] },
     audioLevel: { canon: ['CanonMovieRecVolumeIntMic'], nikon: ['NikonMovieMicrophoneLevelValue'], sony: ['AudioInputMasterLevel'] },
     audioRecording: { canon: ['CanonMovieSoundRecording'], nikon: ['NikonMovieMicrophoneLevel'], sony: ['AudioRecording'] },
