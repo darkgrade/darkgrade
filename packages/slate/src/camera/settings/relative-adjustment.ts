@@ -51,9 +51,13 @@ export function planRelativeAdjustment(controls: Controls, request: Adjustment):
         if (!choices.length && control.range && (id === 'colorTemperature' || id === 'exposureCompensation')) {
             const { minimum, maximum, step } = control.range
             if (!(step > 0 && minimum <= maximum)) continue
-            const ticks = Math.min(Math.floor((maximum - minimum) / step), Math.max(0, Math.round((target - minimum) / step)))
-            const value = minimum + ticks * step
-            choices = [id === 'exposureCompensation' ? formatExposureCompensation(value) : String(value)]
+            const last = Math.floor((maximum - minimum) / step)
+            const nearest = Math.min(last, Math.max(0, Math.round((target - minimum) / step)))
+            // Rounding can land on the current value. Consider its directional neighbor
+            // before abandoning this axis; an explicit allowedValues list does the same.
+            choices = [nearest, nearest + Math.sign(delta)].filter(t => t >= 0 && t <= last)
+                .map(t => minimum + t * step)
+                .map(value => id === 'exposureCompensation' ? formatExposureCompensation(value) : String(value))
         }
         let best: string | undefined, distance = Infinity
         for (const value of choices) {

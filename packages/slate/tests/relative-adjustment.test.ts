@@ -22,6 +22,19 @@ describe('planRelativeAdjustment', () => {
         expect(plan({...controls,colorTemperature:knob('5500','5000','5600','6000')},{kelvin:200}).value).toBe('5600')
         expect(() => plan({...controls,whiteBalance:knob('Daylight')},{kelvin:-100})).toThrow(/manual Kelvin/)
     })
+    it('uses the same nearest directional tick for a range as for its explicit choices', () => {
+        const ranged = { ...knob('0.0'), range: { minimum: -1, maximum: 1, step: 0.5 } }
+        const iso = knob('ISO 400', 'ISO 200', 'ISO 800')
+        for (const stops of [0.1, -0.1]) {
+            const offered = plan({ iso, exposureCompensation: knob('0.0', '-1.0', '-0.5', '0.0', '+0.5', '+1.0') }, { stops })
+            expect(plan({ iso, exposureCompensation: ranged }, { stops })).toEqual(offered)
+        }
+        // At the end of the range there really is no higher compensation; only then use ISO.
+        expect(plan({ iso, exposureCompensation: { ...ranged, value: '+1.0' } }, { stops: 0.1 }).id).toBe('iso')
+        const kelvin = { ...knob('5200'), range: { minimum: 2500, maximum: 10000, step: 100 } }
+        for (const [delta, expected] of [[25, '5300'], [-25, '5100']] as const)
+            expect(plan({ colorTemperature: kelvin, whiteBalance: knob('Color Temperature') }, { kelvin: delta }).value).toBe(expected)
+    })
     it('refuses absent, locked, unknown, nonnumeric and exhausted choices', () => {
         for (const iso of [undefined, {...knob('ISO 400','ISO 800'),enabled:false}, knob('Auto','ISO 800'),knob('ISO 400','ISO 200')])
             expect(() => plan({iso},{stops:1})).toThrow(/No writable setting/)
