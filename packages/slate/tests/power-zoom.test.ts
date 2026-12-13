@@ -42,7 +42,7 @@ function canonBody({ powerZoomLens, positionUpdate }: { powerZoomLens: boolean; 
     return { camera, drives, response }
 }
 
-function nikonBody({ lensType }: { lensType?: bigint }) {
+function nikonBody({ lensType, datatype = 8 }: { lensType?: number | bigint; datatype?: number }) {
     const camera = new Camera({ vendorId: 0x04b0, transport: fakeTransport() })
     const driver = protocolSession(camera).driver as NikonCamera
     driver.sessionId = 1
@@ -56,7 +56,7 @@ function nikonBody({ lensType }: { lensType?: bigint }) {
             return response
         }
         if (parameters.DevicePropCode === 0xd0e7 && lensType !== undefined)
-            return { code: 0x2001, data: propertyDescriptor(driver.registry, { code: 0xd0e7, datatype: 8, current: lensType, writable: false }, true) }
+            return { code: 0x2001, data: propertyDescriptor(driver.registry, { code: 0xd0e7, datatype, current: lensType, writable: false }, true) }
         return { code: 0x200a }
     }
     vi.spyOn(driver as unknown as { sendTransaction: typeof send }, 'sendTransaction').mockImplementation(send)
@@ -110,6 +110,22 @@ describe('Canon power zoom', () => {
 })
 
 describe('Nikon power zoom', () => {
+    it('never treats a 32-bit descriptor with bit 8 set as the 64-bit lens capabilities', async () => {
+        const { camera, zooms } = nikonBody({ lensType: 0x100, datatype: 6 })
+        expect((await camera.getCapabilities()).operations?.startZoom?.supported).toBe(false)
+        await expect(camera.startZoom('in', { speed: 'slow' })).rejects.toBeInstanceOf(CameraUnsupportedError)
+        await expect(camera.stopZoom()).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(zooms).toEqual([])
+    })
+
+    it('does not send a protocol write to the read-only physical lens type', async () => {
+        const { camera } = nikonBody({ lensType: 0x80n })
+        const driver = protocolSession(camera).driver as NikonCamera
+        const send = vi.spyOn(driver, 'send')
+        await expect(driver.set(driver.registry.properties.NikonLensTypeML, 0x100n)).rejects.toThrow('not writable')
+        expect(send).not.toHaveBeenCalled()
+    })
+
     it('drives a power-zoom lens with PowerZoomDrive: start, direction, speed 0 to 10, and stop', async () => {
         const { camera, zooms } = nikonBody({ lensType: 0x190n })
         expect((await camera.getCapabilities()).operations).toMatchObject({ startZoom: { supported: true }, stopZoom: { supported: true } })
