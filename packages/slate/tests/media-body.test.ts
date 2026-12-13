@@ -1232,6 +1232,31 @@ describe('Canon events', () => {
         expect(spy.mock.calls.flat()).toEqual(['recordingChanged', 'batteryChanged', 'cardChanged'])
     })
 
+    it('invalidates lens capabilities when zoom becomes usable or unavailable, not on every motor step', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const settings = vi.fn()
+        camera.on('settingsChanged', settings)
+        const missing = canonValue(0xd055, 0).slice(0, 12)
+        new DataView(missing.buffer).setUint32(0, 12, true)
+        for (const [record, count] of [[missing, 0], [canonValue(0xd055, 0), 1], [canonValue(0xd055, 411), 1], [missing, 2], [missing, 2]] as const) {
+            queueEvents([record]); await driver.refreshEventProperties()
+            expect(settings).toHaveBeenCalledTimes(count)
+        }
+    })
+
+    it('refreshes the inspector once for a batch that changes the lens, not for a repeated name', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const settings = vi.fn()
+        camera.on('settingsChanged', settings)
+        const lens = canonValue(0xd1d8, 0x00464552), position = canonValue(0xd055, 0)
+        queueEvents([lens, position]); await driver.refreshEventProperties()
+        expect(settings).toHaveBeenCalledOnce()
+        queueEvents([lens, position]); await driver.refreshEventProperties()
+        expect(settings).toHaveBeenCalledOnce()
+        queueEvents([canonValue(0xd1d8, 0)]); await driver.refreshEventProperties()
+        expect(settings).toHaveBeenCalledTimes(2)
+    })
+
     it('maps EOS property and new-object records to the public events', async () => {
         const { camera, driver, queueEvents } = canonCamera()
         const settings = vi.fn()

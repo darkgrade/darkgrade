@@ -94,6 +94,16 @@ describe('Canon power zoom', () => {
         expect(drives).toEqual([])
     })
 
+    it('does not mistake the first word of a longer EOS dataset for a motor position', async () => {
+        const record = new Uint8Array(20)
+        record.set(canonValue(0xd055, 412))
+        new DataView(record.buffer).setUint32(0, record.length, true)
+        const { camera, drives } = canonBody({ powerZoomLens: false, positionUpdate: record })
+        expect((await camera.getCapabilities()).operations?.startZoom?.supported).toBe(false)
+        await expect(camera.startZoom('in', { speed: 'slow' })).rejects.toBeInstanceOf(CameraUnsupportedError)
+        expect(drives).toEqual([])
+    })
+
     it('refuses an ordinary lens before sending anything, and reports a refused start', async () => {
         const plain = canonBody({ powerZoomLens: false })
         expect((await plain.camera.getCapabilities()).operations?.startZoom).toMatchObject({ supported: false, reason: expect.stringContaining('power-zoom lens') })

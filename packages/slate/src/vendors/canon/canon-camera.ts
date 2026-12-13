@@ -37,6 +37,7 @@ import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-exte
 import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
 import { canonSegments, canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
+import { CANON_LENS_NAME } from '@vendors/canon/lens'
 import { canonControlProperties } from '@vendors/canon/control-properties'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendors/generic/body-mode'
 import { standardClockUnavailable } from '@vendors/generic/standard-clock'
@@ -1036,6 +1037,8 @@ export class CanonCamera extends GenericCamera {
     }
 
     private processEvents(events: CanonEventRecord[], emitGenericEvents = true): void {
+        const lensName = () => this.unknownPropertyCache.get(CANON_LENS_NAME)?.valueDataHex
+        const previousLens = lensName(), previouslyPositioned = this.hasPowerZoomPosition()
         let settingsChanged = false
         for (const event of events) {
             if (event.object && emitGenericEvents) this.emitter.emit('eos:cardChanged', undefined)
@@ -1058,7 +1061,9 @@ export class CanonCamera extends GenericCamera {
             if (!status) settingsChanged = true
             else if (emitGenericEvents) this.emitter.emit(`eos:${status}`, undefined)
         }
-        if (settingsChanged && emitGenericEvents) for (const listener of this.settingsListeners) listener()
+        // The inspector consumes the settled batch. A motor moving between valid positions does not change its controls.
+        if (emitGenericEvents && (settingsChanged || previousLens !== lensName() || previouslyPositioned !== this.hasPowerZoomPosition()))
+            for (const listener of this.settingsListeners) listener()
     }
 
     /**
@@ -1304,6 +1309,11 @@ export class CanonCamera extends GenericCamera {
         return this.performAutofocus(CANON_FOCUS_DURATION_MILLISECONDS)
     }
 
+    private hasPowerZoomPosition(): boolean {
+        // EDSDK Evf_PowerZoom_CurPosition is one UInt32. A choice list or an opaque dataset is not a position.
+        return this.unknownPropertyCache.get(CANON_POWER_ZOOM_POSITION)?.valueDataHex?.length === 8
+    }
+
     /**
      * Why power zoom cannot be driven now, or undefined. A power-zoom lens or adapter gives the power-zoom position
      * (0xD055, EDSDK Evf_PowerZoom_CurPosition) a value; an R6 Mark III with an RF24-105 F4 L reported it with none
@@ -1311,7 +1321,7 @@ export class CanonCamera extends GenericCamera {
      */
     private powerZoomUnavailable(): string | undefined {
         if (!this.supportedOperations?.has(this.registry.operations.CanonDrivePowerZoom.code)) return 'The camera does not advertise DrivePowerZoom'
-        if (this.unknownPropertyCache.get(CANON_POWER_ZOOM_POSITION)?.rawValue === undefined)
+        if (!this.hasPowerZoomPosition())
             return 'Power zoom needs a power-zoom lens or adapter; the attached lens reports no power-zoom position'
     }
 
