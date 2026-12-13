@@ -742,6 +742,16 @@ describe('Sony zoom', () => {
 
     // On the bench a6700 (2026-11-25), a zoomTo(25) right after a 300 ms press from 25 read the
     // ZoomDistance the lens had shown before the press (it trails 0.16–0.4 s) and returned at once at 29.
+    it('actually reverses one measured half-millimetre rocker detent instead of accepting its neighbour', async () => {
+        vi.useFakeTimers()
+        const { camera, zoomCommands } = sonyBody({ lens: { ...A6700_PZ_16_50, rate: () => 0.8, coast: () => 0.1, stepMillimetres: 0.5, readMs: 40 }, position: 17, lensRange: { minimum: 16, maximum: 35 }, lensName: 'Observed PZ 16-35mm' })
+        await onFakeClock(() => camera.startZoom('in', { speed: 'slow' })); await vi.advanceTimersByTimeAsync(480)
+        await onFakeClock(() => camera.stopZoom())
+        expect((await onFakeClock(() => camera.getCapabilities())).lens?.focalLengthMillimetres).toBe(17.5)
+        expect(await zoomTo(camera, 17)).toBe(17)
+        expect(zoomCommands).toEqual([1, 0, -1, 0])
+    })
+
     it('waits after stopZoom until the lens has come to rest, so a zoomTo right after starts from where it is', async () => {
         vi.useFakeTimers()
         const { camera, body } = a6700({}, 25)

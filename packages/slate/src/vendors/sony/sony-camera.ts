@@ -393,6 +393,7 @@ export class SonyCamera extends GenericCamera {
         device?: DeviceDescriptor,
         options: { mode?: 'remote' | 'menus'; configure?: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] } = {}
     ): Promise<void> {
+        this.#rocker = undefined
         this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
@@ -442,6 +443,7 @@ export class SonyCamera extends GenericCamera {
     }
 
     async disconnect(): Promise<void> {
+        this.#rocker = undefined
         this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
@@ -1738,6 +1740,7 @@ export class SonyCamera extends GenericCamera {
     )
     /** When Slate last stopped a zoom it started, until the reading is seen to hold still: the lens may still be coasting. */
     #zoomStoppedAtMs?: number
+    #rocker?: { name: string; from: number; landed?: number }
     /** How each lens has moved at each speed in this session, learned from zoomTo landings. */
     readonly #zoomMotion = new Map<string, ZoomMotion>()
     /** Per lens name: the speed zoomTo drives in place of speed 1, for a lens far slower than the bench's. */
@@ -2232,7 +2235,10 @@ export class SonyCamera extends GenericCamera {
         requireZoom(direction, options?.speed)
         const states = await this.refreshPropertyStates()
         if (!remoteZoomAvailable(states)) throw new CameraUnsupportedError('startZoom', zoomUnavailableReason)
-        await this.#zoom.start('startZoom', direction, options.speed, stopsAtStart)
+        const lens = sonyLens(states)
+        this.#rocker = undefined
+        if (await this.#zoom.start('startZoom', direction, options.speed, stopsAtStart) && options.speed === 'slow' && lens?.name && lens.focalLengthMillimetres != null && this.#zoom.stops === stopsAtStart)
+            this.#rocker = { name: lens.name, from: lens.focalLengthMillimetres }
     }
 
     /**
@@ -2243,7 +2249,11 @@ export class SonyCamera extends GenericCamera {
      */
     async stopZoom(): Promise<void> {
         await this.#zoom.stop()
-        if (this.zoomSettling) await this.settledFocalLength(false).catch(() => undefined)
+        const stroke = this.#rocker
+        if (this.zoomSettling) {
+            const landed = await this.settledFocalLength(false).catch(() => undefined)
+            if (stroke && this.#rocker === stroke) stroke.landed = landed
+        }
     }
 
     /** True for a while after Slate stopped a zoom, until the reading is seen to hold still. */
@@ -2282,6 +2292,14 @@ export class SonyCamera extends GenericCamera {
         }
         const target = focalLengthMillimetres
         const arrived = (landed: number) => Math.abs(landed - target) <= ZOOM_ARRIVAL_TOLERANCE_MILLIMETRES
+        const stroke = this.#rocker; this.#rocker = undefined
+        // A *measured* single half-mm detent on the slow rocker is not rounding noise. Reverse that
+        // exact stroke once, never infer a fine step from the requested number or a lens model.
+        if (stroke?.landed === start && stroke.from === target && Math.abs(start-target) === 0.5 && stroke.name === sonyLens(states)?.name) {
+            const pass = await this.zoomPass(start,target,'slow','slow',states,stopsAtStart,ZOOM_REVERSAL_MILLISECONDS,false,true)
+            if (!pass.interrupted && !arrived(pass.landed)) throw new CameraOutcomeUnknownError('zoomTo', `Lens settled at ${pass.landed} mm after returning toward ${target} mm`)
+            return pass.landed
+        }
         if (arrived(start)) return start
 
         const scaleBefore = zoomScale(states)
@@ -2389,7 +2407,8 @@ export class SonyCamera extends GenericCamera {
         states: readonly SonyPropertyState[],
         stopsAtStart: number,
         startMilliseconds: number,
-        learn: boolean
+        learn: boolean,
+        oneDetent = false
     ): Promise<{ landed: number; interrupted: boolean; sent: boolean; stalled: boolean; drivenMilliseconds: number }> {
         const direction: ZoomDirection = aim > from ? 'in' : 'out'
         const sign = direction === 'in' ? 1 : -1
@@ -2407,7 +2426,7 @@ export class SonyCamera extends GenericCamera {
         const deadline = Date.now() + ZOOM_SAFETY_STOP_MILLISECONDS
         try {
             while (Date.now() < deadline && this.#zoom.stops === stopsAtStart) {
-                const untilStop = movement.millisecondsUntilStop(aim, Date.now())
+                const untilStop = oneDetent ? Infinity : movement.millisecondsUntilStop(aim, Date.now())
                 if (untilStop < ZOOM_POLL_MILLISECONDS + lastReadMs) {
                     if (untilStop > 0) await this.waitMs(Math.round(untilStop))
                     onEstimate = this.#zoom.stops === stopsAtStart
@@ -2419,6 +2438,7 @@ export class SonyCamera extends GenericCamera {
                 lastReadMs = Date.now() - readStartMs
                 if (current === null) break
                 movement.observe(current, Date.now())
+                if (oneDetent && current !== from) break
                 if (current !== last) {
                     last = current
                     lastChangeMs = Date.now()
