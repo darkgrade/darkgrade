@@ -503,6 +503,19 @@ describe('focus on a simulated Nikon body', () => {
         expect(await camera.autofocus()).toBe('not-acquired')
     })
 
+    it('rejects an actual Z6 III cropped header before changing AF area, tracking, point or lens', async () => {
+        const {camera,calls}=nikonCamera({afArea:{current:0x8011,choices:[0x8011,0x8000]}})
+        const session=protocolSession(camera), header=nikonLiveView({centerX:0,centerY:0,judgement:0,driving:0,afModeState:0}).slice(0,56)
+        const v=new DataView(header.buffer,header.byteOffset);v.setUint16(18,4032);v.setUint16(20,512);v.setUint16(22,342);v.setUint16(24,3023);v.setUint16(26,2016);v.setUint16(48,0);v.setUint16(50,0)
+        let reads=0
+        session.setNativeMetadataReader(async request=>{expect(request.operation).toBe(0x9428);reads++;return {code:0x2001,metadata:header}})
+        await expect(camera.setFocusPoint(0.65,0.4)).rejects.toThrow('normal magnification');expect(reads).toBe(1)
+        expect(calls.map(c=>c.name)).not.toContain('GetLiveViewImageEx') // no ordinary JS transport frame request
+        expect(calls.some(c=>['SetDevicePropValueEx','StartTracking','ChangeAfArea','AfDrive'].includes(c.name))).toBe(false)
+        session.setNativeMetadataReader(async()=>({code:0x2001,metadata:new Uint8Array(65537)}))
+        await expect(camera.setFocusPoint(.5,.5)).rejects.toThrow('Oversized Nikon metadata')
+    })
+
     it('places a point on the whole-size AF plane and confirms the AF frame moved there', async () => {
         const { camera, calls } = nikonCamera()
         await camera.setFocusPoint(0.25, 0.75)

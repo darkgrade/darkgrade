@@ -621,10 +621,14 @@ export class NikonCamera extends GenericCamera {
         }
         if (!response || response.code !== OK.code || !response.data?.liveViewImage)
             throw new Error(`Nikon GetLiveViewImageEx failed with response ${response ? `0x${response.code.toString(16)}` : 'unknown'}`)
-        const { liveViewImage, reserved, afFrameData, autoCaptureSubjectDetection, reservedEnd, ...metadata } = response.data
+        return { data: response.data.liveViewImage, nikonMetadata: this.rememberMetadata(response.data) }
+    }
+
+    private rememberMetadata(dataset: NikonLiveViewDataset): NikonLiveViewMetadata {
+        const { liveViewImage, reserved, afFrameData, autoCaptureSubjectDetection, reservedEnd, ...metadata } = dataset
         if (metadata.imagingTemperatureStatus !== undefined)
             this.lastImagingTemperature = { status: metadata.imagingTemperatureStatus, at: Date.now() }
-        return { data: liveViewImage, nikonMetadata: metadata }
+        return metadata
     }
 
     /**
@@ -651,7 +655,7 @@ export class NikonCamera extends GenericCamera {
                     if (prohibition !== undefined && prohibition & NIKON_LIVE_VIEW_TOO_HOT) return { level: 'hot' as const }
                     throw new CameraUnsupportedError('getOverheating', NIKON_TEMPERATURE_NEEDS_LIVE_VIEW)
                 }
-                await this.captureLiveView({ includeData: true })
+                await this.freshFocusMetadata()
             }
             const status = this.lastImagingTemperature?.status
             const level = status === undefined ? undefined : NIKON_TEMPERATURE_LEVELS[status]
@@ -697,6 +701,21 @@ export class NikonCamera extends GenericCamera {
     }
 
     private async freshFocusMetadata(): Promise<NikonLiveViewMetadata> {
+        if (this.nativeMetadataReader) {
+            const reader = this.nativeMetadataReader, generation = this.sessionGeneration
+            const view = await this.prepareNativeLiveView()
+            for (let attempt=0; attempt<20; attempt++) {
+                const {code,metadata} = await this.readNativeFrame(view.recipe,generation,reader)
+                await view.afterResponse?.(code)
+                if (code === OK.code) {
+                    if (metadata.byteLength > 65536) throw new Error('Oversized Nikon metadata')
+                    return this.rememberMetadata(new NikonLiveViewDatasetCodec(this.registry).decodeHeader(metadata))
+                }
+                if (!view.recipe.busyCodes.includes(code)) throw new Error(`Nikon metadata read refused (0x${code.toString(16)})`)
+                await this.waitMs(10)
+            }
+            throw new Error('Nikon live metadata is not ready')
+        }
         const frame = await this.captureLiveView({ includeInfo: false, includeData: true })
         if (!frame.nikonMetadata) throw new Error('Nikon live view returned no focus metadata')
         return frame.nikonMetadata
@@ -739,10 +758,9 @@ export class NikonCamera extends GenericCamera {
             ...(options.focus === false ? [] : [operations.AfDrive, operations.AfDriveCancel]),
         ])
         const before = await this.freshFocusMetadata()
+        requireUncroppedPoint(before)
         const width = before.wholeSize?.horizontal,
             height = before.wholeSize?.vertical
-        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2)
-            throw new Error('Nikon live view returned invalid AF coordinate dimensions')
         const deviceX = Math.round(x * (width - 1)),
             deviceY = Math.round(y * (height - 1))
         const response = await this.send(operations.ChangeAfArea, { X: deviceX, Y: deviceY })
@@ -1229,6 +1247,7 @@ export class NikonCamera extends GenericCamera {
      */
     async setFocusPoint(x: number, y: number, options: FocusPointOptions): Promise<void> {
         requirePoint(x, y)
+        requireUncroppedPoint(await publicOutcome('setFocusPoint', () => this.freshFocusMetadata()))
         const tracks = await publicOutcome('setFocusPoint', () => this.tracksFocusPoint())
         if (!tracks) await publicOutcome('setFocusPoint', () => this.usePositionedFocusArea())
         const placed = await publicOutcome('setFocusPoint', () =>
@@ -1279,10 +1298,9 @@ export class NikonCamera extends GenericCamera {
             ...(options.focus === false ? [] : [operations.AfDrive, operations.AfDriveCancel]),
         ])
         const before = await this.freshFocusMetadata()
+        requireUncroppedPoint(before)
         const width = before.wholeSize?.horizontal,
             height = before.wholeSize?.vertical
-        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2)
-            throw new Error('Nikon live view returned invalid AF coordinate dimensions')
         const deviceX = Math.round(x * (width - 1)),
             deviceY = Math.round(y * (height - 1))
         let metadata = before
@@ -1736,6 +1754,17 @@ const NIKON_FOCUS_POINT_CHOICES = ['Single Point', 'Pinpoint']
 const NIKON_TRACKING_CHOICES = ['Auto Area']
 /** Between an ignored StartTracking and the one sent again: a placed point became tracking within 0.8 s on the Z5 II. */
 const NIKON_TRACKING_SETTLE_MILLISECONDS = 500
+
+// In camera-side magnification the Z6 III reports a cropped display and no verifiable AF box.
+// The placement opcode addresses the whole sensor, not this crop. Never send full-plane coordinates for it.
+function requireUncroppedPoint(m:NikonLiveViewMetadata) {
+    const width=m.wholeSize?.horizontal, height=m.wholeSize?.vertical
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width<2 || height<2)
+        throw new Error('Nikon live view returned invalid AF coordinate dimensions')
+    if (m.displayAreaSize?.horizontal > 0 && m.displayAreaSize?.vertical > 0 &&
+        (m.displayAreaSize.horizontal !== m.wholeSize?.horizontal || m.displayAreaSize.vertical !== m.wholeSize?.vertical))
+        throw new CameraRefusedError('setFocusPoint', 'Return the camera’s live view to normal magnification before placing a focus point.')
+}
 
 /** Whether live view reports an AF frame that holds this point (within half its size), in whole-size coordinates. */
 function frameHolds(metadata: NikonLiveViewMetadata, x: number, y: number, width: number, height: number): boolean {

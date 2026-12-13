@@ -636,6 +636,9 @@ export class GenericCamera {
         return result
     }
 
+    /** Optional host delegate for operations which need live metadata, never the compressed picture. */
+    nativeMetadataReader?: NativeLiveViewReader
+
     readNativeFrame(recipe: NativeLiveViewRecipe, generation: number, read: NativeLiveViewReader) {
         return this.queueTransaction(async () => {
             if (!this.transport.isConnected()) this.noteTransportLoss()

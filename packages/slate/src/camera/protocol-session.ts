@@ -28,6 +28,7 @@ export type LiveViewPanDirection = 'up' | 'down' | 'left' | 'right'
  * `@darkgrade/slate/protocol`. It shares the Camera's session and driver; it never opens its own.
  */
 export interface ProtocolSession {
+    setNativeMetadataReader(reader: NativeLiveViewReader): void
     prepareNativeLiveView(): Promise<NativeLiveViewRecipe>
     readNativeLiveView(read: NativeLiveViewReader): Promise<{ code: number; focusFrames: FocusFrame[] }>
     /** Whether the current prepared view offers an overlay, without enabling it or probing the device. */
@@ -139,6 +140,7 @@ function createProtocolSession(camera: Camera): ProtocolSession {
     let active: { body: GenericCamera; generation: number; view: PreparedLiveView; overlayEnabled?: boolean } | undefined
     const current = () => active && active.body === driver() && active.body.sessionGeneration === active.generation ? active : undefined
     return {
+        setNativeMetadataReader: reader => { driver().nativeMetadataReader = reader },
         prepareNativeLiveView: () => ordered(async () => {
             const body = driver()
             const existing = current()
