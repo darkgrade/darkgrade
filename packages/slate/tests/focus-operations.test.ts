@@ -530,6 +530,19 @@ describe('focus on a simulated Nikon body', () => {
         expect(calls.filter(x=>x.name.startsWith('Set')).map(x=>x.parameters)).toEqual([{DevicePropCode:0xd1bd},{DevicePropCode:0xd1bd}])
     })
 
+    it('withdraws point placement and its inspector hint in a camera-magnified view, then restores both', async () => {
+        const { camera, calls } = nikonCamera({ zoom: 0, afArea: { current: 0x8000, choices: [0x8000] },
+            advertised: ['GetVendorCodes', 'ChangeAfArea', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx'] })
+        for (const [view, enabled] of [['Full frame', true], ['1024 px wide', false], ['Full frame', true]] as const) {
+            if ((await camera.getCapabilities()).controls.cameraFocusView?.value !== view) await camera.setControl('cameraFocusView', view)
+            const caps = await camera.getCapabilities()
+            expect(caps.controls.cameraFocusView?.value).toBe(view)
+            expect(caps.operations?.setFocusPoint?.supported).toBe(enabled)
+            expect(caps.inspector?.flatMap(section => section.rows).some(row => row.kind === 'hint' && row.label.includes('Click the picture'))).toBe(enabled)
+        }
+        expect(calls.some(call => ['StartLiveView', 'ChangeAfArea', 'AfDrive'].includes(call.name))).toBe(false)
+    })
+
     it('checks the reported magnifier before any focus write when movie HDMI leaves a full USB plane and no box', async () => {
         const {camera,calls}=nikonCamera({zoom:1024,advertised:['GetVendorCodes','ChangeAfArea','GetLiveViewImageEx','DeviceReady','StartLiveView']})
         const session=protocolSession(camera)

@@ -76,6 +76,7 @@ import { prepareNikonManualExposure } from '@vendors/nikon/manual-exposure'
 import { type NikonCaptureCompression, withNikonRawCompression } from '@vendors/nikon/raw-capture'
 import { NIKON_LIVE_VIEW_TOO_HOT, readNikonLiveViewProhibition, readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { nikonStorageCanRecord } from '@vendors/nikon/card-storage'
+import { NIKON_FULL_FOCUS_VIEW } from '@vendors/nikon/control-values'
 import { observeNikonControls, writeNikonControl } from '@vendors/nikon/controls'
 import { readCameraCapabilities } from '@vendors/camera-controls'
 import type { ControlWrite } from '@vendors/generic/control-observation'
@@ -1726,6 +1727,9 @@ export class NikonCamera extends GenericCamera {
     private async focusPointAvailability(capabilities: CameraCapabilities): Promise<OperationAvailability> {
         const advertised = operationsAdvertised(capabilities, this.focusOperations('focusPoint'))
         if (!advertised.supported) return advertised
+        // Reuse the descriptor in this snapshot; do not start or fetch live view just to admit a tap.
+        const focusView = capabilities.controls.cameraFocusView?.value
+        if (focusView !== undefined && focusView !== NIKON_FULL_FOCUS_VIEW) return unsupported(nikonNormalZoomReason)
         const operations = this.registry.operations
         const tracking = operationsAdvertised(capabilities, [operations.StartTracking, operations.EndTracking]).supported
         const area = capabilities.controls.focusArea

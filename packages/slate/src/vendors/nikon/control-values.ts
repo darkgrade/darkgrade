@@ -9,12 +9,14 @@ export type NikonFocusModeLabel = (typeof NIKON_STILL_FOCUS_MODE_LABELS)[keyof t
 const nikonFocusModeLabels: Readonly<Record<number, NikonFocusModeLabel>> = NIKON_FOCUS_MODE_LABELS
 const nikonStillFocusModeLabels: Readonly<Record<number, NikonFocusModeLabel>> = NIKON_STILL_FOCUS_MODE_LABELS
 
+export const NIKON_FULL_FOCUS_VIEW = 'Full frame'
+
 /** Decode Nikon's scalar extensions in one place. Standard decoded properties stay untouched. */
 export function nikonControlLabel(propertyName: string, value: string | number | bigint): string {
     const numeric = Number(value)
     if (propertyName === 'NikonMovieShutterSpeed' || propertyName === 'NikonPhotoShutterSpeed')
         return nikonShutterLabel(numeric)
-    if (propertyName === 'NikonLiveViewZoomArea') return numeric === 0 ? 'Full frame' : `${numeric} px wide`
+    if (propertyName === 'NikonLiveViewZoomArea') return numeric === 0 ? NIKON_FULL_FOCUS_VIEW : `${numeric} px wide`
     if (propertyName === 'MovieShutterAngle') {
         if (!Number.isInteger(numeric) || numeric <= 0 || numeric > 36000)
             throw new Error('Invalid Nikon shutter angle')
