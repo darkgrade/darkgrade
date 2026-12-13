@@ -72,9 +72,14 @@ export function sonyCounterpartExposureProgram(value: unknown): string | undefin
 }
 
 /** The other half's program when the body advertises it now; undefined otherwise. */
-export function sonyAdvertisedCounterpart(program: { value: unknown; allowedValues?: readonly unknown[] }): string | undefined {
+export function sonyAdvertisedCounterpart(program: { value: unknown; allowedValues?: readonly unknown[] }, previousPhoto?: string): string | undefined {
     const counterpart = sonyCounterpartExposureProgram(program.value)
-    return counterpart !== undefined && program.allowedValues?.includes(counterpart) ? counterpart : undefined
+    const choices = program.allowedValues
+    if (counterpart !== undefined && choices?.includes(counterpart)) return counterpart
+    const flexible = 'Movie Flexible Exposure'
+    if (sonyExposureProgramKind(program.value) === 'photo' && choices?.includes(flexible)) return flexible
+    if (program.value === flexible && previousPhoto !== undefined && choices?.includes(previousPhoto)) return previousPhoto
+    return undefined
 }
 
 /** Preserve the descriptor's width and every vendor bit, including unknown modes. */

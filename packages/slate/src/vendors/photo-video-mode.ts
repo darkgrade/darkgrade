@@ -56,12 +56,12 @@ function controlState(
 }
 
 /** Sony: the composite view of ExposureProgramMode, or undefined when the body does not publish it. */
-export function sonyPhotoVideoModeState(states: readonly SonyPropertyState[]): CameraControlState | undefined {
+export function sonyPhotoVideoModeState(states: readonly SonyPropertyState[], previousPhoto?: string): CameraControlState | undefined {
     const program = states.find(state => state.code === exposureProgramCode)
     if (!program || typeof program.rawValue !== 'number') return undefined
     const current = program.unrecognized?.value === undefined ? sonyExposureProgramKind(program.value) : undefined
     const choices: PhotoVideoMode[] = current
-        ? [current, ...(sonyAdvertisedCounterpart(program) !== undefined ? [otherMode(current)] : [])]
+        ? [current, ...(sonyAdvertisedCounterpart(program, previousPhoto) !== undefined ? [otherMode(current)] : [])]
         : []
     return controlState(program, current, program.rawValue, choices, program.writable, program.enabled)
 }

@@ -392,6 +392,7 @@ export class SonyCamera extends GenericCamera {
         device?: DeviceDescriptor,
         options: { mode?: 'remote' | 'menus'; configure?: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] } = {}
     ): Promise<void> {
+        this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
         this.sessionDevice = device
@@ -440,6 +441,7 @@ export class SonyCamera extends GenericCamera {
     }
 
     async disconnect(): Promise<void> {
+        this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
         if (!this.transport.isConnected()) return super.disconnect()
@@ -1200,11 +1202,17 @@ export class SonyCamera extends GenericCamera {
 
     override readonly captureOptions = { memory: true, withoutAutofocus: true, rawCompression: false }
 
+    // A fresh movie-only connection cannot infer what still program the operator last selected.
+    #flexibleReturn?: { session: number | null; program: string }
+    private get previousFlexiblePhoto(): string | undefined {
+        return this.#flexibleReturn?.session === this.sessionId ? this.#flexibleReturn?.program : undefined
+    }
+
     /** Sony publishes one authoritative live inventory; ISO is composed with its gain mode. */
     override async observeControlStates(): Promise<ControlObservation> {
         const observed = await this.refreshPropertyStates()
         const iso = this.isoControlState(observed)
-        const photoVideoMode = sonyPhotoVideoModeState(observed)
+        const photoVideoMode = sonyPhotoVideoModeState(observed, this.previousFlexiblePhoto)
         return {
             states: observed.map(state => (state.name === 'Iso' && iso ? iso : state)),
             mappings: photoVideoMode?.value === 'video' ? { ...sonyControlProperties, ...sonyMovieControlProperties } : sonyControlProperties,
@@ -1226,13 +1234,15 @@ export class SonyCamera extends GenericCamera {
     override async sendPhotoVideoMode(requested: PhotoVideoMode, state: CameraControlState): Promise<void> {
         // The admission read just refreshed this inventory.
         const program = this.listPropertyStates().find(candidate => candidate.code === state.source.code)
-        const target = program && sonyAdvertisedCounterpart(program)
+        const target = program && sonyAdvertisedCounterpart(program, this.previousFlexiblePhoto)
         if (!program || target === undefined || sonyExposureProgramKind(target) !== requested)
             throw new CameraRefusedError(
                 'photoVideoMode',
                 `The camera advertises no ${requested} counterpart of its current exposure program (${String(program?.value)})`
             )
         await this.set(this.registry.properties.ExposureProgramMode, target)
+        this.#flexibleReturn = target === 'Movie Flexible Exposure' && typeof program.value === 'string'
+            ? { session: this.sessionId, program: program.value } : undefined
     }
 
     /** Holds an advertised still mode across one capture and its transfer, then restores the movie mode. */

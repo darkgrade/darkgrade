@@ -447,6 +447,21 @@ describe('photo / video', () => {
         expect(body.writes).toHaveLength(0)
     })
 
+    it('FX2: only the session that entered flexible movie can restore its exact still program', async () => {
+        const a = sonyCamera(), b = sonyCamera()
+        const p = a.body.properties.get(sonyCodes.exposureProgram)!, q = b.body.properties.get(sonyCodes.exposureProgram)!
+        p.choices = q.choices = [0x00000001, 0x00020003, 0x00078090, 0x00098091]
+        p.current = 0x00020003; q.current = 0x00078090
+        expect(await a.camera.setPhotoVideoMode('video')).toBe('video')
+        expect(p.current).toBe(0x00078090)
+        expect((await b.camera.getCapabilities()).controls.photoVideoMode?.allowedValues).toEqual(['video'])
+        p.choices = [0x00000001, 0x00078090]
+        expect((await a.camera.getCapabilities()).controls.photoVideoMode?.allowedValues).toEqual(['video'])
+        p.choices = q.choices
+        expect(await a.camera.setPhotoVideoMode('photo')).toBe('photo')
+        expect(p.current).toBe(0x00020003)
+    })
+
     it('Sony: an acknowledged program the camera never shows is an unknown outcome, sent once', async () => {
         const { camera, body } = sonyCamera()
         body.applies = false
