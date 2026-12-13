@@ -107,6 +107,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "liveViewQuality",
                     "isoControlMode",
                     "colorMode",
+                    "windFilter",
                     "microphoneLevelMode",
                     "silentShooting"
                 ],

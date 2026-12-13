@@ -43,6 +43,7 @@ export const cameraControlDefinitions = {
         aliases: ['look', 'picture style', 'picture control', 'creative look', 'creative style', 'film simulation'],
     },
     colorMode: { label: 'Color mode', aliases: ['colour family', 'color family'] },
+    windFilter: { label: 'Built-in mic wind filter', aliases: ['wind cut', 'microphone wind filter'] },
     microphoneLevelMode: { label: 'Built-in mic mode', aliases: ['microphone gain mode'] },
     pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log', 'tone mode', 'N-Log', 'HLG'] },
     focusMode: {
@@ -178,7 +179,7 @@ const controlGroups = [
     ['focus', 'Focus', ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
     ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'silentShooting', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
     ['photo', 'Photo', ['photoFormat', 'photoSize', 'aspectRatio', 'jpegQuality', 'rawCompression']],
-    ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'microphoneLevelMode', 'audioLevel']],
+    ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'microphoneLevelMode', 'audioLevel', 'windFilter']],
 ] as const satisfies readonly (readonly [string, string, readonly CameraControlId[]])[]
 
 export function observedControlGroups(observed: CameraCapabilities['controls']) {

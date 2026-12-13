@@ -15,3 +15,11 @@ it('only exposes the effective filter, and only offers the mic gain range in mov
  cache.set(p.CanonMovieSoundRecording,{current:'Off'});expect((await states()).CanonMovieRecVolumeIntMic?.writable).toBe(false);expect((await states()).CanonBuiltInMicMode).toBeUndefined()
  movie=false;expect((await states()).CanonMovieRecVolumeIntMic?.range).toBeUndefined()
 })
+
+it('only offers built-in wind filtering for sound-enabled movies and retains the body’s actual choices',async()=>{
+ const {camera,cache}=canonTestCamera(),p=camera.registry.properties;camera.refreshEventProperties=async()=>{};let movie=false
+ camera.listUnknownPropertyStates=()=>[{code:0xd1c2,codeHex:'0xd1c2',name:'FixedMovie',rawValue:movie?1:0}];const field=async()=>(await observeCanonControls(camera)).states.find(s=>s.name==='CanonBuiltInWindFilter')
+ cache.set(p.CanonBuiltInWindFilter,{current:'On',allowed:['On','Off']});cache.set(p.CanonMovieSoundRecording,{current:'On'});expect(await field()).toBeUndefined();movie=true
+ expect(await field()).toMatchObject({code:0xd263,value:'On',allowedValues:['On','Off'],writable:true});cache.set(p.CanonBuiltInWindFilter,{current:'On'});expect((await field())?.writable).toBe(false)
+ cache.set(p.CanonMovieSoundRecording,{current:'Off'});expect(await field()).toBeUndefined()
+})

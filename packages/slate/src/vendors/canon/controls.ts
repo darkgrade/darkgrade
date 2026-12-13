@@ -68,7 +68,7 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
     const all = [
         ...(dial === undefined ? [] : [{code: softwareDial.code, name:softwareDial.name, value:dial, allowedValues:[2,3], writable:true}]),
         ...states.filter(({name}) => (videoMode && !filterActive || name !== 'CanonLogGamma') &&
-            (filterActive || name !== 'CanonColorFilter') && (micActive || name !== 'CanonBuiltInMicMode'))
+            (filterActive || name !== 'CanonColorFilter') && (micActive || (name !== 'CanonBuiltInMicMode' && name !== 'CanonBuiltInWindFilter')))
             .map(state => state.name === 'CanonMovieRecVolumeIntMic' && manual && typeof state.value === 'number' &&
                 Number.isInteger(state.value) && state.value >= 0 && state.value <= 63 && !state.allowedValues?.length
                 ? {...state, writable:true, range:{minimum:0, maximum:63, step:1}} : state),

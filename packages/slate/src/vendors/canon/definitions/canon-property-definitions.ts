@@ -424,6 +424,12 @@ export const CanonColorFilter = enumProperty(0xd251, 'CanonColorFilter', 'Colour
     { value: 15, name: 'NegativeFilmTone', description: 'NegativeFilmTone' },
     { value: 16, name: 'PositiveFilmTone', description: 'PositiveFilmTone' },
 ])
+// Camera Connect SetWindCut_IntMic; EOS Utility 3.21.11 built-in mic menu tags.
+export const CanonBuiltInWindFilter = enumProperty(0xd263, 'CanonBuiltInWindFilter', 'Built-in microphone wind filter', 'uint32', [
+    { value: 0, name: 'Off', description: 'Disable' },
+    { value: 1, name: 'On', description: 'Enable' },
+    { value: 2, name: 'Auto', description: 'Auto' },
+])
 export const CanonBuiltInMicMode = enumProperty(0xd259, 'CanonBuiltInMicMode', 'Built-in microphone level mode', 'uint32', [
     { value: 0, name: 'Auto', description: 'Auto' },
     { value: 1, name: 'Manual', description: 'Manual' },
@@ -583,7 +589,7 @@ export const canonPropertyRegistry = {
     CanonSilentShutter,
     CanonShutterType,
     CanonMovieRecVolumeIntMic,
-    CanonColorMode, CanonColorFilter, CanonBuiltInMicMode,
+    CanonColorMode, CanonColorFilter, CanonBuiltInMicMode, CanonBuiltInWindFilter,
     CanonDigitalZoom,
     CanonMovieServoAutofocus,
     CanonLiveViewMode,

@@ -41,6 +41,7 @@ export const canonControlProperties = {
     pictureStyle: [canon.CanonPictureStyle],
     colorMode: [canon.CanonColorMode],
     pictureProfile: [canon.CanonColorFilter, canon.CanonLogGamma],
+    windFilter: [canon.CanonBuiltInWindFilter],
     microphoneLevelMode: [canon.CanonBuiltInMicMode],
     focusMode: [canon.CanonMovieServoAutofocus, canon.CanonFocusMode],
     focusArea: [canon.CanonLiveViewAutofocusMode],
