@@ -96,6 +96,10 @@ export async function applyRelativeAdjustment(camera: AdjustmentCamera, request:
                 switched = true
                 await write(camera, 'whiteBalance', manualKelvin)
                 controls = await camera.controls()
+                if (controls.whiteBalance?.value !== manualKelvin) {
+                    switched = false // Do not restore over a mode we no longer own.
+                    throw new CameraConfirmationError('whiteBalance', manualKelvin, controls.whiteBalance?.value ?? null)
+                }
             }
             // Even an already-manual balance is a precondition for undoing the Kelvin write.
             changes.push({ id: 'whiteBalance', from: initialMode!, to: switched ? manualKelvin : initialMode! })

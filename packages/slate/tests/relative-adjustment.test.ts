@@ -56,6 +56,19 @@ describe('relative temperature workflow', () => {
         expect(await undo(camera, changes)).toEqual([{ setting: 'colorTemperature', to: '5200' }, { setting: 'whiteBalance', to: 'Auto' }])
         expect(camera.writes).toEqual([manual, '5400', '5200', 'Auto'])
     })
+    it.each([2, 3, 4])('leaves externally selected preset %i untouched after an acknowledged mode switch', async slot => {
+        const camera = body(), set = camera.set
+        camera.set = async (id, value) => {
+            const reply = await set(id, value)
+            if (id === 'whiteBalance') camera.wb.value = manual + ' ' + slot
+            return reply
+        }
+        camera.controls = async () => ({ whiteBalance: camera.wb, colorTemperature: camera.temperature })
+        await expect(apply(camera, { kelvin: 100 }, optIn)).rejects.toThrow(/white balance/i)
+        expect(camera.writes).toEqual([manual])
+        expect(camera.temperature.value).toBe('5200')
+        expect(camera.wb.value).toBe(manual + ' ' + slot)
+    })
     it('requires opt-in, a valid delta and a writable round trip from the observed mode', async () => {
         const camera = body()
         await expect(apply(camera, { kelvin: 200 })).rejects.toThrow(/manual Kelvin/)
