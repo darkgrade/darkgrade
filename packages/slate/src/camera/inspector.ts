@@ -40,7 +40,7 @@ export interface InspectorSection {
 type Entry = readonly [CameraControlId, string?]
 const exposure: Entry[] = [['shutterSpeed', 'Shutter'], ['aperture'], ['isoControlMode'], ['iso'], ['exposureMode', 'Mode'], ['exposureCompensation', 'Exposure comp.'], ['meteringMode'], ['flashMode']]
 const colour: Entry[] = [['whiteBalance'], ['colorTemperature', 'Temperature'], ['colorMode'], ['pictureStyle'], ['pictureProfile']]
-const focus: Entry[] = [['focusMode', 'Mode'], ['focusArea', 'Area'], ['continuousAutofocus'], ['subjectDetection', 'Eye tracking'], ['detectionSubject', 'Subject'], ['eyeSelection', 'Eye']]
+const focus: Entry[] = [['focusMode', 'Mode'], ['focusArea', 'Area'], ['cameraFocusView'], ['continuousAutofocus'], ['subjectDetection', 'Eye tracking'], ['detectionSubject', 'Subject'], ['eyeSelection', 'Eye']]
 const lens: Entry[] = [['digitalZoom'], ['imageStabilization']]
 const photo: Entry[] = [['photoFormat', 'Format'], ['photoSize', 'Size'], ['aspectRatio', 'Aspect'], ['jpegQuality'], ['rawCompression'], ['driveMode'], ['silentShooting'], ['shutterType']]
 const video: Entry[] = [['videoFormat', 'Format'], ['videoQuality', 'Quality'], ['frameRate'], ['audioRecording', 'Audio'], ['microphoneLevelMode'], ['audioLevel'], ['windFilter']]

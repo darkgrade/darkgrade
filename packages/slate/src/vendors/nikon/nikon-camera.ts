@@ -707,7 +707,7 @@ export class NikonCamera extends GenericCamera {
         if (m.afFrameSize?.horizontal !== 0 || m.afFrameSize?.vertical !== 0) return
         const ops = this.registry.operations
         if (!(await this.deviceInformation()).operationsSupportedRaw.includes(ops.GetVendorCodes.code)) return
-        const code = 0xd1bd // LiveViewZoomArea, UINT16; 0 = entire display
+        const code = this.registry.properties.NikonLiveViewZoomArea.code
         if (!(await this.getVendorPropertyCodes()).includes(code)) return
         const r = await this.send(ops.GetDevicePropDescEx, { DevicePropCode: code })
         const d = r.data

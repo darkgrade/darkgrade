@@ -14,6 +14,7 @@ export function nikonControlLabel(propertyName: string, value: string | number |
     const numeric = Number(value)
     if (propertyName === 'NikonMovieShutterSpeed' || propertyName === 'NikonPhotoShutterSpeed')
         return nikonShutterLabel(numeric)
+    if (propertyName === 'NikonLiveViewZoomArea') return numeric === 0 ? 'Full frame' : `${numeric} px wide`
     if (propertyName === 'MovieShutterAngle') {
         if (!Number.isInteger(numeric) || numeric <= 0 || numeric > 36000)
             throw new Error('Invalid Nikon shutter angle')

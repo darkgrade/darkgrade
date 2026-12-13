@@ -109,6 +109,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "colorMode",
                     "windFilter",
                     "microphoneLevelMode",
+                    "cameraFocusView",
                     "silentShooting"
                 ],
                 "required": true,

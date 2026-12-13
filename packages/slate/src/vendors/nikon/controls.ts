@@ -128,6 +128,7 @@ async function nikonStates(
         if (!property || !advertised.has(property.code)) continue
         try {
             const descriptor = await camera.propertyDescriptor(property)
+            if (name === 'NikonLiveViewZoomArea' && (descriptor.dataType !== 4 || descriptor.formFlag !== 2)) continue
             if (viewed.has(name)) {
                 for (const view of viewed.get(name)!) {
                     rememberNikonView(camera, view, descriptor)

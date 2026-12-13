@@ -457,6 +457,9 @@ function nikonCamera(
                 }),
             }
         if (operation.name === 'GetVendorCodes') return { code: 0x2001, data: Uint8Array.of(1,0,0,0,0xbd,0xd1,0,0) }
+        if (operation.name === 'SetDevicePropValueEx' && parameters.DevicePropCode === 0xd1bd && options.zoom !== undefined) {
+            expect(data).toHaveLength(2); options.zoom = new DataView(data!.buffer,data!.byteOffset).getUint16(0,true); return {code:0x2001}
+        }
         if (operation.name === 'GetDevicePropDescEx' && parameters.DevicePropCode === 0xd1bd && options.zoom !== undefined)
             return {code:0x2001,data:propertyDescriptor(driver.registry,{code:0xd1bd,datatype:4,current:options.zoom,choices:[0,512,1024]},true)}
         if (operation.name === 'GetDevicePropDescEx' && parameters.DevicePropCode === afArea.code && body.afArea)
@@ -517,6 +520,14 @@ describe('focus on a simulated Nikon body', () => {
         expect(calls.some(c=>['SetDevicePropValueEx','StartTracking','ChangeAfArea','AfDrive'].includes(c.name))).toBe(false)
         session.setNativeMetadataReader(async()=>({code:0x2001,metadata:new Uint8Array(65537)}))
         await expect(camera.setFocusPoint(.5,.5)).rejects.toThrow('Oversized Nikon metadata')
+    })
+
+    it('changes only the descriptor-advertised camera focus-check area, never an optical or video zoom',async()=>{
+        const {camera,calls}=nikonCamera({zoom:0,advertised:['GetVendorCodes'],afArea:{current:0x8000,choices:[0x8000]}})
+        await expect(camera.setControl('cameraFocusView','300 px wide')).rejects.toThrow()
+        expect((await camera.setControl('cameraFocusView','1024 px wide')).value).toBe('1024 px wide')
+        expect((await camera.setControl('cameraFocusView','Full frame')).value).toBe('Full frame')
+        expect(calls.filter(x=>x.name.startsWith('Set')).map(x=>x.parameters)).toEqual([{DevicePropCode:0xd1bd},{DevicePropCode:0xd1bd}])
     })
 
     it('checks the reported magnifier before any focus write when movie HDMI leaves a full USB plane and no box', async () => {

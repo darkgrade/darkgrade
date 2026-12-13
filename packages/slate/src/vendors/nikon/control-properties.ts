@@ -48,6 +48,7 @@ export const nikonPhotoControlProperties = {
     // Z bodies have no eye or pre-AF setting: eye AF is subject detection looking for people, continuous AF is AF-C.
     eyeSelection: [nikonView.NikonEyeSelection],
     continuousAutofocus: [nikonView.NikonContinuousAutofocus],
+    cameraFocusView: [nikonFormat.NikonLiveViewZoomArea],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
     pictureProfile: [nikonFormat.NikonToneMode],
     imageStabilization: [nikonFormat.NikonVibrationReduction],
@@ -81,6 +82,7 @@ export const nikonMovieControlProperties = {
     videoQuality: [nikonView.NikonMovieFrameSize],
     frameRate: [nikonView.NikonMovieFrameRate],
     digitalZoom: [nikonFormat.NikonHiResZoom],
+    cameraFocusView: [nikonFormat.NikonLiveViewZoomArea],
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
     audioRecording: [nikonFormat.NikonMovieMicrophoneLevel],
     imageStabilization: [nikonFormat.NikonMovieVibrationReduction],

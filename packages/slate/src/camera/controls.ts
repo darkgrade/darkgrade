@@ -50,6 +50,7 @@ export const cameraControlDefinitions = {
         label: 'Focus mode',
         aliases: ['focus mode', 'One-Shot', 'AI Servo', 'AF-S', 'AF-C', 'AF-F', 'DMF', 'Movie Servo AF', 'movie servo autofocus'],
     },
+    cameraFocusView: { label: 'Camera focus view', aliases: ['camera focus-check magnifier'] },
     focusArea: { label: 'Focus area', aliases: ['focus area', 'AF area', 'AF method', 'AF-area mode'] },
     subjectDetection: {
         label: 'Subject detection',
@@ -176,7 +177,7 @@ export interface CameraControlState {
 const controlGroups = [
     ['exposure', 'Exposure', ['exposureMode', 'shutterSpeed', 'aperture', 'isoControlMode', 'iso', 'exposureCompensation', 'meteringMode', 'flashMode']],
     ['color', 'Colour', ['whiteBalance', 'colorTemperature', 'colorMode', 'pictureStyle', 'pictureProfile']],
-    ['focus', 'Focus', ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
+    ['focus', 'Focus', ['focusMode', 'focusArea', 'cameraFocusView', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
     ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'silentShooting', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
     ['photo', 'Photo', ['photoFormat', 'photoSize', 'aspectRatio', 'jpegQuality', 'rawCompression']],
     ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'microphoneLevelMode', 'audioLevel', 'windFilter']],

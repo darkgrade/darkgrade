@@ -213,7 +213,12 @@ export const NikonShutterType = enumProperty('NikonShutterType', 0xd20d, 'uint8'
     { value: 3, name: 'Electronic shutter', description: 'Electronic shutter' },
 ] as const)
 
+/** Z6 III §6.5.11.6: 0=entire display, other offered values are the focus-check area width in pixels.
+ * These are not focal lengths, recorded digital zoom ratios, or a guarantee of USB movie magnification. */
+export const NikonLiveViewZoomArea = scalarProperty('NikonLiveViewZoomArea', 0xd1bd, 'uint16', 'Camera focus-check area width')
+
 export const nikonFormatPropertyRegistry = {
+    NikonLiveViewZoomArea,
     NikonLensTypeML,
     NikonVibrationReduction,
     NikonMovieVibrationReduction,
