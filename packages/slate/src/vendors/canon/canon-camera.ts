@@ -1048,8 +1048,12 @@ export class CanonCamera extends GenericCamera {
             const parameters = event.parameters.map(Number)
             if (emitGenericEvents) this.handleEvent({ code: event.code, parameters, transactionId: 0 })
             const [propertyCode, rawValue] = parameters
-            if (event.code === 0xc189 && propertyCode !== undefined)
+            if (event.code === 0xc189 && propertyCode !== undefined) {
+                const prior = propertyCode === CANON_LENS_NAME ? lensName() : undefined
                 this.recordValue(event, propertyCode, rawValue)
+                // Do not let the previous lens authorize a drive. Only a subsequent position restores eligibility.
+                if (prior !== undefined && prior !== lensName()) this.unknownPropertyCache.delete(CANON_POWER_ZOOM_POSITION)
+            }
             const announcesChoices = event.allowedValueData !== undefined || event.allowedValues !== undefined
             if (event.code === 0xc18a && propertyCode !== undefined && announcesChoices)
                 this.recordChoices(event, propertyCode)

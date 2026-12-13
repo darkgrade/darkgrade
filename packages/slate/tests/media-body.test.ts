@@ -1255,6 +1255,12 @@ describe('Canon events', () => {
         expect(settings).toHaveBeenCalledOnce()
         queueEvents([canonValue(0xd1d8, 0)]); await driver.refreshEventProperties()
         expect(settings).toHaveBeenCalledTimes(2)
+        const current = () => driver.listUnknownPropertyStates().find(p => p.code === 0xd055)?.rawValue
+        expect(current()).toBeUndefined() // No motor state transfers to a replacement lens.
+        queueEvents([position, lens]); await driver.refreshEventProperties()
+        expect(current()).toBeUndefined() // A position preceding the replacement name is ambiguous.
+        queueEvents([lens, position]); await driver.refreshEventProperties()
+        expect(current()).toBe(0) // Only a subsequent scalar position re-arms the new lens.
     })
 
     it('maps EOS property and new-object records to the public events', async () => {
