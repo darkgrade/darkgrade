@@ -1063,6 +1063,16 @@ describe('a simulated Sony body', () => {
             expect(body.downloads).toEqual([])
         })
 
+        it.each(['match', 'other-second', 'other-date', 'nested', 'legacy'])('checks the complete Sony virtual date folder evidence: %s', async variant => {
+            const { camera, id, card, body } = await selectedPhoto()
+            const file = card[0]!
+            file.parent = 0x55
+            file.captureDate = variant === 'other-second' ? '20261124T090001' : '20261124T090000'
+            card.push({ ...file, handle: 0x55, folder: true, parent: variant === 'nested' ? 0x56 : 0, name: variant === 'other-date' ? '2026-11-23' : '2026-11-24' })
+            if (variant === 'match') expect(await camera.downloadMedia(id)).toEqual(file.bytes)
+            else {await expect(camera.downloadMedia(variant === 'legacy' ? 'sony:1:3:1:4:DSC00001.ARW' : id)).rejects.toBeInstanceOf(CameraRefusedError);expect(body.downloads).toEqual([])}
+        })
+
         it('preserves unique legacy transfers on slot two and never falls back to slot one', async () => {
             const { camera, body, card } = sonyCamera()
             const id = 'sony:2:7:9:4:DSC00001.ARW'

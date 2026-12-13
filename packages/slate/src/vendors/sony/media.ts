@@ -51,6 +51,7 @@ function contentFileReference(slot: 1 | 2, content: SonyContent, file: SonyConte
     return {
         source: 'sony-content' as const,
         slot,
+        createdLocalMs: content.createdLocalMs,
         contentId: content.contentId,
         fileId: file.fileId,
         name: file.path.split('/').pop() || file.path,
@@ -240,8 +241,15 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
                 // Some bodies expose a flat root. If a parent is addressed, it must be verifiable.
                 const expected = content.observation.path.split('/').at(-2)
                 const parent = found.info.parentObject
-                if (expected && parent !== 0 && parent !== 0xffffffff && objects.folderName(found) !== expected)
-                    throw new CameraRefusedError('downloadMedia', `Cannot verify the folder of ${reference.name}`)
+                if (expected && parent !== 0 && parent !== 0xffffffff && objects.folderName(found) !== expected) {
+                    // The FX2 can expose a virtual date folder instead of the physical DCIM directory.
+                    // Require the original indexed identity and the camera's own local timestamp (not the host zone).
+                    const local = new Date(content.createdLocalMs)
+                    const stamp = Number.isFinite(local.getTime()) && content.createdLocalMs > 0 ? local.toISOString().slice(0, 19) : ''
+                    if (!reference.observation?.createdUtcMs || !stamp || objects.folderName(found, true) !== stamp.slice(0, 10) ||
+                        found.info.captureDate !== stamp.replace(/[-:]/g, ''))
+                        throw new CameraRefusedError('downloadMedia', `Cannot verify the folder of ${reference.name}`)
+                }
                 return driver.getObject(found.objectHandle, reference.sizeBytes, options.onProgress, options.signal, ...streamedTo(options))
             })
         },

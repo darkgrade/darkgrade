@@ -81,7 +81,7 @@ export async function handedTo(onChunk: MediaChunkHandler, chunk: Uint8Array, of
  */
 export class PtpObjectIndex {
     private sessionId: number | null = null
-    private objects = new Map<number, IndexedObject | { storageId: number; folder: string }>()
+    private objects = new Map<number, IndexedObject | { storageId: number; folder: string; root: boolean }>()
     /** Each storage's card slot, from the last GetStorageIDs. */
     private slots = new Map<number, number>()
     private thumbnailsAdvertised?: boolean
@@ -152,9 +152,9 @@ export class PtpObjectIndex {
     }
 
     /** The name of the folder an object is in, when the listing showed it (`100NZ6_3`). */
-    folderName(indexed: IndexedObject): string | undefined {
+    folderName(indexed: IndexedObject, rootOnly = false): string | undefined {
         const parent = this.objects.get(indexed.info.parentObject)
-        return parent?.storageId === indexed.storageId && 'folder' in parent ? parent.folder : undefined
+        return parent?.storageId === indexed.storageId && 'folder' in parent && (!rootOnly || parent.root) ? parent.folder : undefined
     }
 
     /**
@@ -203,7 +203,7 @@ export class PtpObjectIndex {
         const info = response.data
         if (response.code !== OK.code || !info || info.storageID !== storageId) return undefined
         if (info.associationType !== 0 || info.objectFormat === ASSOCIATION_FORMAT) {
-            this.objects.set(objectHandle, { storageId, folder: info.filename })
+            this.objects.set(objectHandle, { storageId, folder: info.filename, root: info.parentObject === 0 || info.parentObject === 0xffffffff })
             return null
         }
         const reference = objectMediaReference(objectHandle, info, storageId)
