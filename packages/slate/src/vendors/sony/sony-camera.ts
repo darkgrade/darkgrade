@@ -1196,14 +1196,28 @@ export class SonyCamera extends GenericCamera {
             const remaining = SONY_MOVIE_BUTTON_INTERVAL_MS - (performance.now() - this.movieButtonAttemptedAt)
             if (remaining > 0) await this.waitMs(Math.ceil(remaining))
         }
-        // An acknowledgement can be lost after the body receives DOWN. Its
-        // cleanup release needs the same interval even when the write throws.
+        // The FX2 can report recording before its separate movie-result interrupt arrives.
+        // Keep that interrupt inside the initiating command, not a subsequent Stop preflight.
+        // This is a wake-up only: the recording lifecycle still checks the body's actual state.
+        const result = this.registry.events.SDIE_MovieRecOperationResults
+        let wake!: () => void
+        const advertised = this.reportsEvent(result.code)
+        const arrived = advertised ? new Promise<void>(resolve => { wake = resolve }) : undefined
+        let timer: ReturnType<typeof setTimeout> | undefined
+        if (arrived) this.on(result, wake)
         try {
-            await this.set(this.registry.properties.MovieRecButton, value)
+            try { await this.set(this.registry.properties.MovieRecButton, value) }
+            finally {
+                // A lost write acknowledgement must still space a subsequent cleanup release.
+                this.movieButtonAttemptedAt = performance.now()
+            }
+            if (arrived) {
+                timer = setTimeout(wake, SONY_MOVIE_BUTTON_INTERVAL_MS)
+                await arrived
+            }
         } finally {
-            // Include time spent transmitting the command, rather than counting
-            // it toward the body's interval before the next press or release.
-            this.movieButtonAttemptedAt = performance.now()
+            if (timer !== undefined) clearTimeout(timer)
+            if (arrived) this.off(result, wake)
         }
     }
 

@@ -1136,6 +1136,31 @@ describe('a simulated Sony body', () => {
         for (const { body } of [refused, rejected, unconfirmed]) expect(body.dateTimeWrites).toHaveLength(1)
     })
 
+    it.each(['before write returns','delayed','missing','refused'] as const)('settles an advertised Sony movie result: %s', async timing => {
+        vi.useFakeTimers()
+        const {camera, driver, emit}=sonyCamera([0xc224]); await camera.getInfo()
+        const event=()=>emit({code:0xc224,parameters:[1],transactionId:0})
+        const write=vi.spyOn(driver,'set').mockImplementation(async()=>{
+            if(timing==='before write returns') event()
+            if(timing==='refused') throw new Error('refused movie button')
+        })
+        const off=vi.spyOn(driver,'off')
+        const timers=vi.spyOn(globalThis,"setTimeout"), cleared=vi.spyOn(globalThis,"clearTimeout")
+        let done=false
+        const command=driver.sendStartRecording().then(()=>{done=true})
+        if(timing==='refused') await expect(command).rejects.toThrow('refused movie button')
+        else {
+            await vi.advanceTimersByTimeAsync(0)
+            expect(done).toBe(timing==='before write returns')
+            if(timing==='delayed') { await vi.advanceTimersByTimeAsync(260); expect(done).toBe(false); event() }
+            if(timing==='missing') { await vi.advanceTimersByTimeAsync(1499);expect(done).toBe(false);await vi.advanceTimersByTimeAsync(1) }
+            await command
+        }
+        expect(write).toHaveBeenCalledTimes(1);expect(off).toHaveBeenCalledWith(driver.registry.events.SDIE_MovieRecOperationResults,expect.any(Function))
+        const at=timers.mock.calls.findIndex(([_,ms])=>ms===1500)
+        if(timing!=="refused") {expect(at).toBeGreaterThanOrEqual(0);expect(cleared).toHaveBeenCalledWith(timers.mock.results[at]?.value)}
+    })
+
     it('does not retire an FX2 take on a general property hint when its session offers movie-result events', async () => {
         const { camera, driver, emit } = sonyCamera([0xc203, 0xc224])
         const recording = vi.fn(), settings = vi.fn()
