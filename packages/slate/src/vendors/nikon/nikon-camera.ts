@@ -1856,6 +1856,8 @@ async function publicOutcome<Result>(operation: string, action: () => Promise<Re
  */
 function nikonFocusFrames(metadata: NikonLiveViewMetadata | undefined): FocusFrame[] {
     if (!metadata) return []
+    // In the 2.1 dataset only the first afAreaNumber slots are valid (Z6 III §9.7.1).
+    if (metadata.majorVersion === 2 && metadata.minorVersion === 1 && metadata.afAreaNumber === 0) return []
     const { displayAreaSize, displayCenterCoords, wholeSize } = metadata
     const display =
         displayAreaSize?.horizontal > 0 && displayAreaSize.vertical > 0 && displayCenterCoords

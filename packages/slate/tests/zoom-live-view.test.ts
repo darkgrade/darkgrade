@@ -352,6 +352,7 @@ function sonyBody(
 
 /** The AF and display fields of a Nikon live-view header that the focus-frame tests vary. */
 interface NikonFrameFields {
+    v21AreaCount?: number // A Z6 III may declare fewer valid slots than fit in its fixed header.
     displayAreaSize: { horizontal: number; vertical: number }
     displayCenterCoords: { horizontal: number; vertical: number }
     focusingJudgementResult: number
@@ -369,7 +370,8 @@ function nikonLiveViewObject(fields: NikonFrameFields): Uint8Array {
     const headerSize = 1024
     const wire = new Uint8Array(headerSize + jpeg.length)
     const view = new DataView(wire.buffer)
-    view.setUint16(0, 1) // major version
+    view.setUint16(0, fields.v21AreaCount === undefined ? 1 : 2)
+    view.setUint16(2, fields.v21AreaCount === undefined ? 0 : 1)
     view.setUint32(8, headerSize)
     view.setUint32(12, jpeg.length)
     view.setUint16(16, 6000) // whole size
@@ -384,7 +386,7 @@ function nikonLiveViewObject(fields: NikonFrameFields): Uint8Array {
     view.setUint8(42, fields.focusingJudgementResult)
     const frames: [number, number, number, number][] = fields.subjects ?? [[1500, 1000, 600, 400]]
     view.setUint8(43, fields.subjects ? 1 : 0) // AF mode state: 1 subject detection AF
-    view.setUint8(44, frames.length) // AF area number
+    view.setUint8(44, fields.v21AreaCount ?? frames.length) // AF area number
     view.setUint8(45, fields.selectedSubjectIndex ?? 0)
     view.setUint8(46, fields.trackingState ?? 0)
     frames.forEach(([x, y, width, height], slot) => {
@@ -1119,6 +1121,12 @@ describe('getLiveViewFrame', () => {
         expect(magnified.focusFrames).toEqual([
             { kind: 'focus', focused: false, centerX: 0.5, centerY: 0.5, width: 0.2, height: 0.2 },
         ])
+    })
+
+    it('honors the Z6 III valid-area count rather than the contents of unused AF slots', async () => {
+        const slot: [number,number,number,number] = [3023,2016,293,316]
+        expect((await nikonBody({v21AreaCount:0, subjects:[slot]}).camera.getLiveViewFrame()).focusFrames).toEqual([])
+        expect((await nikonBody({v21AreaCount:1, subjects:[slot,slot]}).camera.getLiveViewFrame()).focusFrames).toHaveLength(1)
     })
 
     it('returns every subject the Nikon detected, the selected one tracking and judged in focus', async () => {
