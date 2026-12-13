@@ -407,6 +407,13 @@ export const CanonLensIsSetting = enumProperty(0xd295, 'CanonLensIsSetting', 'Le
     { value: 1, name: 'IS Force OFF', description: 'IS forced off' },
 ])
 
+/** Independent silent-shutter switch, not ShutterType. libgphoto2 canon_eos_silentshutter:
+ * UINT32 0 Off, 1 On. Only use a body's reported choices. */
+export const CanonSilentShutter = enumProperty(0xd129, 'CanonSilentShutter', 'Silent shutter', 'uint32', [
+    { value: 0, name: 'Off', description: 'Off' },
+    { value: 1, name: 'On', description: 'On' },
+])
+
 /** Shutter mode (EDSDK 13.21.10 §5.2.110, kEdsPropID_ShutterType -> 0xD21A): 0 Elec. 1st-curtain, 2 Mechanical, 3 Electronic. */
 export const CanonShutterType = enumProperty(0xd21a, 'CanonShutterType', 'Shutter mode', 'uint32', [
     { value: 0, name: 'Elec. 1st-curtain', description: 'Electronic first curtain' },
@@ -542,6 +549,7 @@ export const canonPropertyRegistry = {
     CanonSubjectToDetect,
     CanonEyeDetection,
     CanonLensIsSetting,
+    CanonSilentShutter,
     CanonShutterType,
     CanonMovieRecVolumeIntMic,
     CanonDigitalZoom,

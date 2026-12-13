@@ -85,10 +85,11 @@ export const cameraControlDefinitions = {
         label: 'Audio level',
         aliases: ['audio level', 'audio input level', 'recording level', 'record level', 'mic level', 'microphone level', 'audio input sensitivity'],
     },
+    silentShooting: { label: 'Silent shooting', aliases: ['silent shutter', 'silent mode', 'silent shooting'] },
     /** Which shutter takes a photo: mechanical, electronic front curtain, fully electronic, or the camera's choice. */
     shutterType: {
         label: 'Shutter type',
-        aliases: ['shutter type', 'electronic shutter', 'silent shutter', 'electronic front curtain', 'front curtain', 'EFCS'],
+        aliases: ['shutter type', 'electronic shutter', 'electronic front curtain', 'front curtain', 'EFCS'],
     },
     videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format', 'video file type', 'movie file type'] },
     videoQuality: {
@@ -173,7 +174,7 @@ const controlGroups = [
     ['exposure', 'Exposure', ['exposureMode', 'shutterSpeed', 'aperture', 'isoControlMode', 'iso', 'exposureCompensation', 'meteringMode', 'flashMode']],
     ['color', 'Colour', ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile']],
     ['focus', 'Focus', ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
-    ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
+    ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'silentShooting', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
     ['photo', 'Photo', ['photoFormat', 'photoSize', 'aspectRatio', 'jpegQuality', 'rawCompression']],
     ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'audioLevel']],
 ] as const satisfies readonly (readonly [string, string, readonly CameraControlId[]])[]

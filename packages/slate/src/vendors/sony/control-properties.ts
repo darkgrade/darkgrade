@@ -63,6 +63,7 @@ export const sonyControlProperties = {
     audioLevel: [sony.AudioInputMasterLevel],
     // Photo SteadyShot; in video mode `observeControlStates` puts the movie SteadyShot first.
     imageStabilization: [sony.ImageStabilizationSteadyShot],
+    silentShooting: [sony.SilentMode],
     shutterType: [sony.ShutterType],
 } as const satisfies ControlPropertyMap
 

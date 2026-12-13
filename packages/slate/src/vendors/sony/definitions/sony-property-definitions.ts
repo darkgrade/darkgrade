@@ -545,6 +545,11 @@ export const MovieImageStabilizationSteadyShot = sonyProperty(0xd0da, 'MovieImag
     { value: 0x03, name: 'Active', description: 'Active' },
     { value: 0x04, name: 'Dynamic Active', description: 'Dynamic active' },
 ]))
+// libgphoto2 Sony SilentMode; the FX2 reports and restores 2 (On) / 1 (Off).
+export const SilentMode = sonyProperty(0xd0db, 'SilentMode', 'Silent shooting.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'On', description: 'On' },
+]))
 export const ShutterType = sonyProperty(0xd0df, 'ShutterType', 'Sony shutter type.', UINT8, 'GetSet', sonyEnum('uint8', [
     { value: 0x01, name: 'Auto', description: 'Auto' },
     { value: 0x02, name: 'Mechanical', description: 'Mechanical shutter' },
@@ -1212,6 +1217,7 @@ export const sonyPropertyRegistry = {
     FocusPositionCurrentValue,
     ImageStabilizationSteadyShot,
     MovieImageStabilizationSteadyShot,
+    SilentMode,
     ShutterType,
     AudioInputMasterLevel,
     FaceEyeFrameDisplay,

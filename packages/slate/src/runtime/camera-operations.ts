@@ -105,7 +105,8 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "audioRecording",
                     "digitalZoom",
                     "liveViewQuality",
-                    "isoControlMode"
+                    "isoControlMode",
+                    "silentShooting"
                 ],
                 "required": true,
                 "description": "a setting id, as getCapabilities lists them",

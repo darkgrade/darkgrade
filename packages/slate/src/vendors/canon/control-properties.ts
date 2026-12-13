@@ -46,6 +46,7 @@ export const canonControlProperties = {
     jpegQuality: [CanonJpegQuality],
     rawCompression: [CanonRawCompression],
     imageStabilization: [canon.CanonLensIsSetting],
+    silentShooting: [canon.CanonSilentShutter],
     shutterType: [canon.CanonShutterType],
     audioLevel: [canon.CanonMovieRecVolumeIntMic],
     aspectRatio: [canon.CanonMultiAspect],

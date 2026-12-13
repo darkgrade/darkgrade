@@ -683,7 +683,7 @@ describe.each([0x054c, 0x04a9, 0])('vendor %i application control confirmation',
 // transcribed from its shooting-normal.json and choices.json DOM captures. No live camera.
 function mainControls() {
     const controls: Parameters<typeof inspectorSections>[0] = {}
-    for (const id of Object.keys(cameraControlDefinitions) as CameraControlId[]) {
+    for (const id of Object.keys(mainInspector.controls) as (keyof typeof mainInspector.controls)[]) {
         const state = mainInspector.controls[id]
         if (state) controls[id] = { id, value: state.value, allowedValues: [...state.options], enabled: state.enabled, writable: state.enabled }
     }

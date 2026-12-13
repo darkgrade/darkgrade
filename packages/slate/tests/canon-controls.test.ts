@@ -64,6 +64,15 @@ describe('Canon card recording destination', () => {
 })
 
 describe('Canon camera controls', () => {
+    it('decodes the independent silent switch without equating it to the electronic shutter type', () => {
+        const registry = createCanonRegistry(true), property = registry.properties.CanonSilentShutter
+        expect(property.code).toBe(0xd129)
+        expect(property.code).not.toBe(registry.properties.CanonShutterType.code)
+        const codec = property.codec(registry)
+        expect(codec.decode(Uint8Array.of(1,0,0,0)).value).toBe('On')
+        expect(codec.encode('Off')).toEqual(Uint8Array.of(0,0,0,0))
+        expect(() => codec.decode(Uint8Array.of(2,0,0,0))).toThrow()
+    })
     it('preserves the R6 III model identifier high bit from a four-byte property event', () => {
         const registry = createCanonRegistry(true)
         const payload = Uint8Array.of(16, 0, 0, 0, 0x89, 0xc1, 0, 0, 0x16, 0xd1, 0, 0, 0x18, 5, 0, 0x80)
