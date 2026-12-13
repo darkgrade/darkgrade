@@ -235,10 +235,10 @@ describe('Canon EOS R movie record', () => {
 })
 
 describe('Canon image stabilisation and shutter type', () => {
-    it('reads the lens IS setting as On or Off and the shutter mode by its kind (EDSDK §5.2.119, §5.2.110)', async () => {
+    it('reads the lens IS override as Normal or Off and the shutter mode by its kind (EDSDK §5.2.119, §5.2.110)', async () => {
         const { camera, writes } = canonBody({ 0xd295: { current: 0, choices: [1, 0] }, 0xd21a: { current: 2, choices: [0, 2, 3] } })
         const { controls } = await camera.getCapabilities()
-        expect(controls.imageStabilization).toMatchObject({ value: 'On', allowedValues: ['Off', 'On'] })
+        expect(controls.imageStabilization).toMatchObject({ value: 'Normal', allowedValues: ['Off', 'Normal'] })
         expect(controls.shutterType).toMatchObject({ value: 'Mechanical', allowedValues: ['Electronic front curtain', 'Mechanical', 'Electronic'] })
         expect(await camera.setImageStabilization('Off')).toBe('Off')
         expect(await camera.setShutterType('Electronic front curtain')).toBe('Electronic front curtain')
@@ -487,5 +487,25 @@ describe('Canon movie Log gamma readback (not Picture Style)', () => {
         }
         const {camera}=canonBody({[FIXED_MOVIE]:{current:1},0xd176:{current:3}})
         await expect(camera.getPictureProfile()).rejects.toThrow()
+    })
+})
+
+// EDSDK §5.2.119 is a lens-policy control. Normal is not a read of the lens switch or Movie Digital IS.
+describe('Canon lens IS policy',()=>{
+    it('round-trips the documented override without telling the operator the lens is actively stabilizing',async()=>{
+        const {camera,writes}=canonBody({[0xd295]:{current:0,choices:[0,1]}})
+        expect(await camera.getImageStabilization()).toBe('Normal')
+        expect((await camera.getCapabilities()).controls.imageStabilization).toMatchObject({source:{code:0xd295},value:'Normal',allowedValues:['Normal','Off'],writable:true})
+        await expect(camera.setImageStabilization('On')).rejects.toThrow()
+        expect(writes).toEqual([])
+        expect(await camera.setImageStabilization('Off')).toBe('Off')
+        expect(await camera.setImageStabilization('Normal')).toBe('Normal')
+        expect(writes).toEqual([{code:0xd295,value:1},{code:0xd295,value:0}])
+    })
+    it('never infers the IS policy from movie cropping or a recorded clip',async()=>{
+        const {camera,writes}=canonBody({[FIXED_MOVIE]:{current:1},[0xd219]:{current:1,choices:[0,1]}})
+        expect((await camera.getCapabilities()).controls.imageStabilization).toBeUndefined()
+        await expect(camera.getImageStabilization()).rejects.toThrow();await expect(camera.setImageStabilization('Normal')).rejects.toThrow()
+        expect(writes).toEqual([])
     })
 })

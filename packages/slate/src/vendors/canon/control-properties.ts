@@ -169,7 +169,8 @@ const canonDetectionSubjects = {
     Auto: 'Auto',
 } as const satisfies Names<CodecType<typeof CanonDetectionSubject.codec>>
 
-const canonStabilization = { Normal: 'On', 'IS Force OFF': 'Off' } as const satisfies Names<CodecType<typeof canon.CanonLensIsSetting.codec>>
+// EDSDK §5.2.119: this property reports override policy, not physical lens-switch position or Movie Digital IS.
+const canonStabilization = { Normal: 'Normal', 'IS Force OFF': 'Off' } as const satisfies Names<CodecType<typeof canon.CanonLensIsSetting.codec>>
 const canonShutterTypes = {
     'Elec. 1st-curtain': 'Electronic front curtain',
     Mechanical: 'Mechanical',

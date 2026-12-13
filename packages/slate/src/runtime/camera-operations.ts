@@ -1222,6 +1222,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "choices": [
                     "Off",
                     "On",
+                    "Normal",
                     "Same as photo",
                     "Sports",
                     "Active",

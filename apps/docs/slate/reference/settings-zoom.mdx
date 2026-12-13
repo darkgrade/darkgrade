@@ -19,6 +19,8 @@ Read and write one with its typed getter and setter, or with [`setControl`](/sla
 
 ## Image stabilisation
 
+On Canon bodies that report the lens IS override (`0xd295`), `Off` forces lens IS off and `Normal` releases the override. `Normal` does not confirm that the lens switch is on or that Movie Digital IS is enabled. Read the choices from the connected body; do not send `On` in place of `Normal`.
+
 Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it.
 
 Lens and in-body stabilisation together, as each body's menu offers it: Off, On, and a brand's own modes.
@@ -30,9 +32,9 @@ Lens and in-body stabilisation together, as each body's menu offers it: Off, On,
 | How to use it | [Zoom and stabilisation: Image stabilisation](/functionality/zoom#image-stabilisation) |
 | Search words | *image stabilisation*, *image stabilization*, *stabilization*, *stabilisation*, *IBIS*, *SteadyShot*, *steady shot*, *vibration reduction*, *VR*, *lens IS* |
 
-**Values** 6 named values. A camera offers only some of them: `getCapabilities().controls.imageStabilization.allowedValues` lists which, right now.
+**Values** 7 named values. A camera offers only some of them: `getCapabilities().controls.imageStabilization.allowedValues` lists which, right now.
 
-`Off` `On` `Same as photo` `Sports` `Active` `Dynamic Active`
+`Off` `On` `Normal` `Same as photo` `Sports` `Active` `Dynamic Active`
 
 <Accordion title="Protocol properties">
 

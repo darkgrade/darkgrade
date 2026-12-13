@@ -176,6 +176,8 @@ Also called *zoom setting*, *zoom mode*, *zoom range*, *Hi-Res Zoom*, *digital t
 
 ## Image stabilisation
 
+On Canon bodies that report the lens IS override (`0xd295`), `Off` forces lens IS off and `Normal` releases the override. `Normal` does not confirm that the lens switch is on or that Movie Digital IS is enabled. Read the choices from the connected body; do not send `On` in place of `Normal`.
+
 Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it.
 
 <CodeGroup>
@@ -203,9 +205,9 @@ const imageStabilization = await camera.getImageStabilization() // 'On'
 ```
 </CodeGroup>
 
-**Values** `On` `Off` `Active` and more.
+**Values** `On` `Off` `Normal` `Active` and more.
 
-<Accordion title="All values (6)">
+<Accordion title="All values (7)">
 
 `On` `Off` `Active` `Same as photo` `Sports` `Dynamic Active`
 
