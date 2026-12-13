@@ -38,7 +38,7 @@ export interface InspectorSection {
 }
 
 type Entry = readonly [CameraControlId, string?]
-const exposure: Entry[] = [['shutterSpeed', 'Shutter'], ['aperture'], ['iso'], ['exposureMode', 'Mode'], ['exposureCompensation', 'Exposure comp.'], ['meteringMode'], ['flashMode']]
+const exposure: Entry[] = [['shutterSpeed', 'Shutter'], ['aperture'], ['isoControlMode'], ['iso'], ['exposureMode', 'Mode'], ['exposureCompensation', 'Exposure comp.'], ['meteringMode'], ['flashMode']]
 const colour: Entry[] = [['whiteBalance'], ['colorTemperature', 'Temperature'], ['pictureStyle'], ['pictureProfile']]
 const focus: Entry[] = [['focusMode', 'Mode'], ['focusArea', 'Area'], ['continuousAutofocus'], ['subjectDetection', 'Eye tracking'], ['detectionSubject', 'Subject'], ['eyeSelection', 'Eye']]
 const lens: Entry[] = [['digitalZoom'], ['imageStabilization']]

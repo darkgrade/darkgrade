@@ -68,6 +68,7 @@ export const sonyControlProperties = {
 
 /** The movie half of a Sony setting with one property per half: its mapping in video mode. */
 export const sonyMovieControlProperties = {
+    isoControlMode: [sony.GainControlSetting],
     imageStabilization: [sony.MovieImageStabilizationSteadyShot, sony.ImageStabilizationSteadyShot],
 } as const satisfies ControlPropertyMap
 

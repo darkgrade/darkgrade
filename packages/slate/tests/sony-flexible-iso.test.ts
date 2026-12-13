@@ -76,6 +76,16 @@ describe('Sony Flexible Exposure ISO', () => {
         await expect(owner.setControl('iso', 'ISO 100')).rejects.toThrow('not advertised')
         expect(writes).toEqual([{ code: 0xd01c, value: 1 }])
     })
+    it('can request Manual gain before choosing an actually offered movie ISO; no gain writes during observation', async () => {
+        const { owner, writes, setProgram, setIso } = fixture(1)
+        expect((await owner.getCapabilities()).controls.isoControlMode).toBeUndefined()
+        setProgram(0x78090); setIso(0xffffff)
+        expect((await owner.getCapabilities()).controls.isoControlMode).toMatchObject({ value: 'Auto', allowedValues: ['Auto', 'Manual'] })
+        expect(writes).toEqual([])
+        await owner.setControl('isoControlMode', 'Manual'); await owner.setControl('iso', 'ISO 1250')
+        expect(await owner.getIso()).toBe('ISO 1250')
+        await owner.setControl('isoControlMode', 'Auto'); expect(await owner.getIso()).toBe('Auto')
+    })
     it('first seeing Auto, offers only the manual sensitivity the camera reports it returns to', async () => {
         const { owner, writes } = fixture(1)
         expect((await owner.getCapabilities()).controls.iso).toMatchObject({ value: 'Auto', writable: true, allowedValues: ['Auto', 'ISO 1250'] })

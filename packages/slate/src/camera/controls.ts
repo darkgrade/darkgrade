@@ -12,6 +12,7 @@ export const cameraControlDefinitions = {
         label: 'Shutter speed',
         aliases: ['shutter speed', 'shutter angle', 'shutterAngle', 'exposureTime', 'exposure time'],
     },
+    isoControlMode: { label: 'ISO control', aliases: ['ISO control mode', 'automatic ISO gain', 'manual ISO gain'] },
     iso: { label: 'ISO', aliases: ['sensitivity', 'exposure index', 'gain', 'EI'] },
     aperture: { label: 'Aperture', aliases: ['f number', 'f-stop', 'iris', 'T-stop'] },
     /**
@@ -169,7 +170,7 @@ export interface CameraControlState {
 }
 
 const controlGroups = [
-    ['exposure', 'Exposure', ['exposureMode', 'shutterSpeed', 'aperture', 'iso', 'exposureCompensation', 'meteringMode', 'flashMode']],
+    ['exposure', 'Exposure', ['exposureMode', 'shutterSpeed', 'aperture', 'isoControlMode', 'iso', 'exposureCompensation', 'meteringMode', 'flashMode']],
     ['color', 'Colour', ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile']],
     ['focus', 'Focus', ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
     ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
