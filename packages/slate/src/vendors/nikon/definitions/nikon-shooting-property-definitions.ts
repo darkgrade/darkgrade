@@ -26,13 +26,13 @@ export function scalarProperty<const Name extends string>(
 }
 
 /** A 64-bit property read as its raw wire value (a packed record decoded by its reader). */
-export function uint64Property<const Name extends string>(name: Name, code: number, description: string, access: 'Get' | 'GetSet' = 'GetSet') {
+export function uint64Property<const Name extends string>(name: Name, code: number, description: string) {
     return {
         name,
         code,
         description,
         datatype: getDatatypeByName('UINT64')!.code,
-        access,
+        access: 'GetSet',
         codec: registry => registry.codecs.uint64,
     } as const satisfies PropertyDefinition<bigint>
 }

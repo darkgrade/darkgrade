@@ -12,7 +12,7 @@ import { deviceInfo, fakeTransport, propertyDescriptor, vendorCodeList } from '@
 import { canonEvents, canonValue } from '@tests/fixtures/canon-events'
 import type { CanonCamera } from '@vendors/canon/canon-camera'
 import type { NikonCamera } from '@vendors/nikon/nikon-camera'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 afterEach(() => {
     vi.useRealTimers()
@@ -121,6 +121,8 @@ describe('Nikon power zoom', () => {
     it('does not send a protocol write to the read-only physical lens type', async () => {
         const { camera } = nikonBody({ lensType: 0x80n })
         const driver = protocolSession(camera).driver as NikonCamera
+        expectTypeOf(driver.registry.properties.NikonLensTypeML.access).toEqualTypeOf<'Get'>()
+        expectTypeOf(driver.registry.properties.NikonMovieRecordScreenSize.access).toEqualTypeOf<'GetSet'>()
         const send = vi.spyOn(driver, 'send')
         await expect(driver.set(driver.registry.properties.NikonLensTypeML, 0x100n)).rejects.toThrow('not writable')
         expect(send).not.toHaveBeenCalled()
