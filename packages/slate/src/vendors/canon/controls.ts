@@ -82,7 +82,7 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
     // records, and writing one hung two bodies.
     if (!videoMode)
         for (const state of all) if (state.name === 'CanonMovieRecord' || isCanonMovieRecordView(state.name)) state.writable = false
-    const lens = canonLens(camera.listUnknownPropertyStates().find(state => state.code === CANON_LENS_NAME)?.valueDataHex)
+    const lens = canonLens(camera.listUnknownPropertyStates().find(state => state.code === CANON_LENS_NAME)?.valueDataHex, camera.liveFocalLength)
     return {
         states: canonFocusModeStates(all, videoMode),
         mappings: canonControlProperties,

@@ -37,7 +37,7 @@ import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-exte
 import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
 import { canonSegments, canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
-import { CANON_LENS_NAME } from '@vendors/canon/lens'
+import { CANON_LENS_NAME, viewfinderFocalLength } from '@vendors/canon/lens'
 import { canonControlProperties } from '@vendors/canon/control-properties'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendors/generic/body-mode'
 import { standardClockUnavailable } from '@vendors/generic/standard-clock'
@@ -213,6 +213,15 @@ export class CanonCamera extends GenericCamera {
     private addedObjectWatchers = new Set<(object: CanonAddedObject) => void>()
     private pollingLoop?: Promise<void>
     private liveViewEnabled = false
+    private nativeView?: symbol
+    private lensFocalMM: number | null = null
+    get liveFocalLength(): number | null { return this.lensFocalMM }
+    private noteLensFrame(segments: CanonLiveViewFrame['segments']): void {
+        const mm = viewfinderFocalLength(segments)
+        if (mm === this.lensFocalMM) return
+        this.lensFocalMM = mm
+        for (const listener of this.settingsListeners) listener()
+    }
     /** Power zoom by DrivePowerZoom: slow is the lens's slow speed, medium and fast its fast one. */
     #powerZoom = new HeldZoom(async drive => {
         const value = drive === 'stop' ? 0 : (drive.direction === 'in' ? 0x2 : 0x1) | (drive.speed === 'slow' ? 0x10 : 0)
@@ -339,6 +348,8 @@ export class CanonCamera extends GenericCamera {
     }
 
     private clearCachedState(): void {
+        this.nativeView = undefined
+        this.lensFocalMM = null
         this.propertyCache.clear()
         this.unknownPropertyCache.clear()
         this.advertisedPropertyData.clear()
@@ -828,12 +839,17 @@ export class CanonCamera extends GenericCamera {
 
     async prepareNativeLiveView(): Promise<PreparedLiveView> {
         await this.startLiveView()
+        const view = this.nativeView = Symbol()
         return {
             recipe: { operation: this.registry.operations.CanonGetViewfinderData.code, parameters: [0x200000, 0, 0], maxDataLength: 0x200000,
                 busyCodes: [DeviceBusy.code, this.registry.responses.ObjectNotReady.code], layout: { kind: 'segments', littleEndian: true,
-                    headerBytes: 8, lengthAt: 0, typeAt: 4, imageTypes: [1, 9, 11], metadataTypes: [4, 8, 19] } },
-            focusFrames: bytes => canonFocusFrames({ segments: canonSegments(bytes) }),
-            stop: () => this.stopLiveView(),
+                    headerBytes: 8, lengthAt: 0, typeAt: 4, imageTypes: [1, 9, 11], metadataTypes: [4, 8, 19, 33] } },
+            focusFrames: bytes => {
+                const segments = canonSegments(bytes)
+                if (this.nativeView === view) this.noteLensFrame(segments)
+                return canonFocusFrames({ segments })
+            },
+            stop: async () => { if (this.nativeView === view) await this.stopLiveView() },
         }
     }
 
@@ -848,7 +864,10 @@ export class CanonCamera extends GenericCamera {
                     undefined,
                     0x00200000
                 )
-                if (response.code === OK.code && response.data?.image) return response.data
+                if (response.code === OK.code && response.data?.image) {
+                    this.noteLensFrame(response.data.segments)
+                    return response.data
+                }
                 if (response.code !== DeviceBusy.code && response.code !== this.registry.responses.ObjectNotReady.code)
                     this.assertResponseOk(response.code, 'viewfinder read')
                 await wait(100)
@@ -1052,7 +1071,10 @@ export class CanonCamera extends GenericCamera {
                 const prior = propertyCode === CANON_LENS_NAME ? lensName() : undefined
                 this.recordValue(event, propertyCode, rawValue)
                 // Do not let the previous lens authorize a drive. Only a subsequent position restores eligibility.
-                if (prior !== undefined && prior !== lensName()) this.unknownPropertyCache.delete(CANON_POWER_ZOOM_POSITION)
+                if (propertyCode === CANON_LENS_NAME && prior !== lensName()) {
+                    this.lensFocalMM = null
+                    if (prior !== undefined) this.unknownPropertyCache.delete(CANON_POWER_ZOOM_POSITION)
+                }
             }
             const announcesChoices = event.allowedValueData !== undefined || event.allowedValues !== undefined
             if (event.code === 0xc18a && propertyCode !== undefined && announcesChoices)
@@ -1224,6 +1246,8 @@ export class CanonCamera extends GenericCamera {
     }
 
     private async disableLiveView(): Promise<void> {
+        this.nativeView = undefined
+        this.noteLensFrame([])
         if (this.liveViewOriginalOutput !== undefined)
             await this.set(this.registry.properties.CanonLiveViewMode, this.liveViewOriginalOutput)
         this.liveViewOriginalOutput = undefined
