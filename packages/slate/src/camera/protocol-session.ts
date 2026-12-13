@@ -1,4 +1,4 @@
-import type { NativeLiveViewReader, NativeLiveViewRecipe, NativeOverlayRegion, PreparedLiveView } from '@camera/native-live-view'
+import type { MeterChannel, NativeLiveViewReader, NativeLiveViewRecipe, NativeOverlayRegion, PreparedLiveView } from '@camera/native-live-view'
 import type { FocusFrame } from '@camera/driver'
 import { TransportType } from '@transport/interfaces/transport-types'
 import { CanonCamera, type CanonNetworkState, type CanonPropertyState, type CanonUnknownPropertyState } from '@vendors/canon/canon-camera'
@@ -30,7 +30,7 @@ export type LiveViewPanDirection = 'up' | 'down' | 'left' | 'right'
 export interface ProtocolSession {
     setNativeMetadataReader(reader: NativeLiveViewReader): void
     prepareNativeLiveView(): Promise<NativeLiveViewRecipe>
-    readNativeLiveView(read: NativeLiveViewReader): Promise<{ code: number; focusFrames: FocusFrame[] }>
+    readNativeLiveView(read: NativeLiveViewReader): Promise<{ code: number; focusFrames: FocusFrame[]; audioMeters?: MeterChannel[] }>
     /** Whether the current prepared view offers an overlay, without enabling it or probing the device. */
     readonly nativeDisplayOverlayAvailable: boolean
     setNativeDisplayOverlay(enabled: boolean): Promise<void>
@@ -162,7 +162,9 @@ function createProtocolSession(camera: Camera): ProtocolSession {
             if (!current()) throw new Error('Native preview session ended during frame read')
             await state.view.afterResponse?.(code)
             if (metadata.byteLength > 65536) throw new Error('Unexpected native live-view metadata length')
-            return { code, focusFrames: code === 0x2001 && metadata.byteLength ? state.view.focusFrames(metadata) : [] }
+            if (code !== 0x2001 || !metadata.byteLength) return { code, focusFrames: [] }
+            const audioMeters = state.view.audioMeters?.(metadata)
+            return { code, focusFrames: state.view.focusFrames(metadata), ...(audioMeters && { audioMeters }) }
         }),
         stopNativeLiveView: () => ordered(async () => {
             const state = current()

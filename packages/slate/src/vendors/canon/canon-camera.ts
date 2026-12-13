@@ -35,7 +35,7 @@ import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
 import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-extended-device-info-dataset'
 import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
-import { canonSegments, canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
+import { canonAudioMeters, canonSegments, canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
 import { CANON_LENS_NAME, viewfinderFocalLength } from '@vendors/canon/lens'
 import { canonControlProperties } from '@vendors/canon/control-properties'
@@ -843,7 +843,8 @@ export class CanonCamera extends GenericCamera {
         return {
             recipe: { operation: this.registry.operations.CanonGetViewfinderData.code, parameters: [0x200000, 0, 0], maxDataLength: 0x200000,
                 busyCodes: [DeviceBusy.code, this.registry.responses.ObjectNotReady.code], layout: { kind: 'segments', littleEndian: true,
-                    headerBytes: 8, lengthAt: 0, typeAt: 4, imageTypes: [1, 9, 11], metadataTypes: [4, 8, 19, 33] } },
+                    headerBytes: 8, lengthAt: 0, typeAt: 4, imageTypes: [1, 9, 11], metadataTypes: [4, 8, 19, 30, 33] } },
+            audioMeters: bytes => this.nativeView === view ? canonAudioMeters({ segments: canonSegments(bytes) }) : undefined,
             focusFrames: bytes => {
                 const segments = canonSegments(bytes)
                 if (this.nativeView === view) this.noteLensFrame(segments)

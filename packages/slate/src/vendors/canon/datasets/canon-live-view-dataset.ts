@@ -28,6 +28,16 @@ function segmentWords(frame: Pick<CanonLiveViewFrame, 'segments'>, type: number,
     return Array.from({ length: data.length / 4 }, (_, index) => view.getUint32(index * 4, true))
 }
 
+/** EOS R6 III: viewfinder record 30 supplies two current meter indices followed by two peak indices.
+ * Canon's scale counts down towards clipping. The other (older) record type 15 has different units.
+ * An absent or unknown dataset is not silence. Report no readout rather than retaining the last one. */
+export function canonAudioMeters(frame: Pick<CanonLiveViewFrame, 'segments'>) {
+    if (frame.segments.filter(s => s.type === 30).length !== 1) return undefined
+    const values = segmentWords(frame, 30, 4)
+    if (!values || values.some(v => v > 21)) return undefined
+    return [0, 1].map(i => ({ level: (21 - values[i]!) / 21, peak: (21 - values[i + 2]!) / 21 }))
+}
+
 /**
  * The AF frames an EOS body draws over its live view (viewfinder segment 8): a count, then six words per frame
  * (flags, kind, x, y, width, height) in sensor coordinates, shown within the visible area (segment 19) at 1x. On an
