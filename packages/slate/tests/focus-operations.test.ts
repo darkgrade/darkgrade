@@ -431,7 +431,7 @@ function nikonLiveView(frame: {
 
 /** `afArea` advertises the AF-area mode (FocusMeteringMode 0x501C) with these Nikon values. */
 function nikonCamera(
-    options: { advertised?: string[]; afArea?: { current: number; choices: number[] }; afModeState?: number; serialNumber?: string } = {}
+    options: { zoom?: number; advertised?: string[]; afArea?: { current: number; choices: number[] }; afModeState?: number; serialNumber?: string } = {}
 ) {
     const camera = new Camera({ vendorId: 0x04b0, transport: transport() })
     const driver = protocolSession(camera).driver as NikonCamera
@@ -456,6 +456,9 @@ function nikonCamera(
                     serialNumber: options.serialNumber ?? '',
                 }),
             }
+        if (operation.name === 'GetVendorCodes') return { code: 0x2001, data: Uint8Array.of(1,0,0,0,0xbd,0xd1,0,0) }
+        if (operation.name === 'GetDevicePropDescEx' && parameters.DevicePropCode === 0xd1bd && options.zoom !== undefined)
+            return {code:0x2001,data:propertyDescriptor(driver.registry,{code:0xd1bd,datatype:4,current:options.zoom,choices:[0,512,1024]},true)}
         if (operation.name === 'GetDevicePropDescEx' && parameters.DevicePropCode === afArea.code && body.afArea)
             return {
                 code: 0x2001,
@@ -514,6 +517,15 @@ describe('focus on a simulated Nikon body', () => {
         expect(calls.some(c=>['SetDevicePropValueEx','StartTracking','ChangeAfArea','AfDrive'].includes(c.name))).toBe(false)
         session.setNativeMetadataReader(async()=>({code:0x2001,metadata:new Uint8Array(65537)}))
         await expect(camera.setFocusPoint(.5,.5)).rejects.toThrow('Oversized Nikon metadata')
+    })
+
+    it('checks the reported magnifier before any focus write when movie HDMI leaves a full USB plane and no box', async () => {
+        const {camera,calls}=nikonCamera({zoom:1024,advertised:['GetVendorCodes','ChangeAfArea','GetLiveViewImageEx','DeviceReady','StartLiveView']})
+        const session=protocolSession(camera)
+        const header=nikonLiveView({centerX:0,centerY:0,judgement:0,driving:0,afModeState:0}).slice(0,56)
+        header.fill(0,48,52); session.setNativeMetadataReader(async()=>({code:0x2001,metadata:header}))
+        await expect(camera.setFocusPoint(.65,.4,{autofocus:false})).rejects.toThrow('normal magnification')
+        expect(calls.some(c=>['SetDevicePropValueEx','StartTracking','ChangeAfArea','AfDrive'].includes(c.name))).toBe(false)
     })
 
     it('places a point on the whole-size AF plane and confirms the AF frame moved there', async () => {

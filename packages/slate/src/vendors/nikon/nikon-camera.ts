@@ -700,6 +700,22 @@ export class NikonCamera extends GenericCamera {
         return [...drive[action], ...liveView]
     }
 
+    private async requireFocusPlane(m: NikonLiveViewMetadata) {
+        requireUncroppedPoint(m)
+        // Z6 III §6.5.11.6: HDMI in movie mode can leave the USB picture full-frame even with
+        // the body magnifier active. An empty AF box alone is also normal in e.g. auto-area.
+        if (m.afFrameSize?.horizontal !== 0 || m.afFrameSize?.vertical !== 0) return
+        const ops = this.registry.operations
+        if (!(await this.deviceInformation()).operationsSupportedRaw.includes(ops.GetVendorCodes.code)) return
+        const code = 0xd1bd // LiveViewZoomArea, UINT16; 0 = entire display
+        if (!(await this.getVendorPropertyCodes()).includes(code)) return
+        const r = await this.send(ops.GetDevicePropDescEx, { DevicePropCode: code })
+        const d = r.data
+        if (r.code !== OK.code || d?.devicePropertyCode !== code || d.dataType !== 4 || typeof d.currentValueRaw !== 'number')
+            throw new CameraRefusedError('setFocusPoint', 'Could not verify the camera’s live-view magnification before placing a focus point.')
+        if (d.currentValueRaw !== 0) throw new CameraRefusedError('setFocusPoint', nikonNormalZoomReason)
+    }
+
     private async freshFocusMetadata(): Promise<NikonLiveViewMetadata> {
         if (this.nativeMetadataReader) {
             const reader = this.nativeMetadataReader, generation = this.sessionGeneration
@@ -758,7 +774,7 @@ export class NikonCamera extends GenericCamera {
             ...(options.focus === false ? [] : [operations.AfDrive, operations.AfDriveCancel]),
         ])
         const before = await this.freshFocusMetadata()
-        requireUncroppedPoint(before)
+        await this.requireFocusPlane(before)
         const width = before.wholeSize?.horizontal,
             height = before.wholeSize?.vertical
         const deviceX = Math.round(x * (width - 1)),
@@ -1247,7 +1263,7 @@ export class NikonCamera extends GenericCamera {
      */
     async setFocusPoint(x: number, y: number, options: FocusPointOptions): Promise<void> {
         requirePoint(x, y)
-        requireUncroppedPoint(await publicOutcome('setFocusPoint', () => this.freshFocusMetadata()))
+        await publicOutcome('setFocusPoint', async () => this.requireFocusPlane(await this.freshFocusMetadata()))
         const tracks = await publicOutcome('setFocusPoint', () => this.tracksFocusPoint())
         if (!tracks) await publicOutcome('setFocusPoint', () => this.usePositionedFocusArea())
         const placed = await publicOutcome('setFocusPoint', () =>
@@ -1298,7 +1314,7 @@ export class NikonCamera extends GenericCamera {
             ...(options.focus === false ? [] : [operations.AfDrive, operations.AfDriveCancel]),
         ])
         const before = await this.freshFocusMetadata()
-        requireUncroppedPoint(before)
+        await this.requireFocusPlane(before)
         const width = before.wholeSize?.horizontal,
             height = before.wholeSize?.vertical
         const deviceX = Math.round(x * (width - 1)),
@@ -1755,6 +1771,7 @@ const NIKON_TRACKING_CHOICES = ['Auto Area']
 /** Between an ignored StartTracking and the one sent again: a placed point became tracking within 0.8 s on the Z5 II. */
 const NIKON_TRACKING_SETTLE_MILLISECONDS = 500
 
+const nikonNormalZoomReason = 'Return the camera’s live view to normal magnification before placing a focus point.'
 // In camera-side magnification the Z6 III reports a cropped display and no verifiable AF box.
 // The placement opcode addresses the whole sensor, not this crop. Never send full-plane coordinates for it.
 function requireUncroppedPoint(m:NikonLiveViewMetadata) {
@@ -1763,7 +1780,7 @@ function requireUncroppedPoint(m:NikonLiveViewMetadata) {
         throw new Error('Nikon live view returned invalid AF coordinate dimensions')
     if (m.displayAreaSize?.horizontal > 0 && m.displayAreaSize?.vertical > 0 &&
         (m.displayAreaSize.horizontal !== m.wholeSize?.horizontal || m.displayAreaSize.vertical !== m.wholeSize?.vertical))
-        throw new CameraRefusedError('setFocusPoint', 'Return the camera’s live view to normal magnification before placing a focus point.')
+        throw new CameraRefusedError('setFocusPoint', nikonNormalZoomReason)
 }
 
 /** Whether live view reports an AF frame that holds this point (within half its size), in whole-size coordinates. */
