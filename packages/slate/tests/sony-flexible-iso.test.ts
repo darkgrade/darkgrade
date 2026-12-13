@@ -7,7 +7,7 @@ import type { TransportInterface } from '@transport/interfaces/transport.interfa
 import { protocolSession } from '@camera/protocol-session'
 
 function fixture(initialMode = 2) {
-    let mode = initialMode, iso = 1250
+    let mode = initialMode, iso = 1250, program = 1
     let manualChoices = [0xffffff, 100, 1250]
     const writes: Array<{ code: number; value: number }> = []
     const descriptor = (code: number, raw: number, choices: number[], enabled: boolean): SonyDevicePropDesc => ({
@@ -20,6 +20,7 @@ function fixture(initialMode = 2) {
         getSet: 'GET_SET',
     } as SonyDevicePropDesc)
     const inventory = () => [
+        { ...descriptor(0x500e, program, [], true), devicePropertyName: 'ExposureProgramMode', currentValueDecoded: program === 1 ? 'Manual' : 'Movie Flexible Exposure' },
         descriptor(0xd01c, mode, [1, 2], true),
         descriptor(0xd21e, iso, mode === 1 ? [] : manualChoices, mode === 2),
     ]
@@ -50,7 +51,7 @@ function fixture(initialMode = 2) {
         }
         return { code: 0x2001 }
     }) as typeof camera.send
-    return { owner, writes, setManualChoices: (choices: number[]) => { manualChoices = choices }, setIso: (value: number) => { iso = value } }
+    return { owner, writes, setProgram: (p: number) => { program = p }, setManualChoices: (choices: number[]) => { manualChoices = choices }, setIso: (value: number) => { iso = value } }
 }
 
 describe('Sony Flexible Exposure ISO', () => {
@@ -66,6 +67,14 @@ describe('Sony Flexible Exposure ISO', () => {
         await owner.setControl('iso', 'ISO 100')
         expect(await owner.getIso()).toBe('ISO 100')
         expect(writes).toEqual([{ code: 0xd01c, value: 1 }, { code: 0xd01c, value: 2 }, { code: 0xd21e, value: 100 }])
+    })
+    it('does not publish manual sensitivities from the previous exposure program while movie gain is Auto', async () => {
+        const { owner, writes, setProgram, setManualChoices } = fixture()
+        await owner.getCapabilities(); await owner.setControl('iso', 'ISO AUTO')
+        setProgram(0x78090); setManualChoices([1250])
+        expect((await owner.getCapabilities()).controls.iso?.allowedValues).toEqual(['Auto', 'ISO 1250'])
+        await expect(owner.setControl('iso', 'ISO 100')).rejects.toThrow('not advertised')
+        expect(writes).toEqual([{ code: 0xd01c, value: 1 }])
     })
     it('first seeing Auto, offers only the manual sensitivity the camera reports it returns to', async () => {
         const { owner, writes } = fixture(1)

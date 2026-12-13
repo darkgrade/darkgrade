@@ -370,6 +370,7 @@ export class SonyCamera extends GenericCamera {
     private osdImageModeEnabled = false
     private propertyCache = new Map<number, SonyDevicePropDesc>()
     private manualIsoChoices?: SonyPropertyState['allowedValues']
+    private isoProgram?: SonyPropertyState['rawValue']
     private movieButtonAttemptedAt?: number
     private negotiatedProtocolVersion?: number
     vendorId = VendorIDs.SONY
@@ -527,6 +528,10 @@ export class SonyCamera extends GenericCamera {
         // The inventory is authoritative. Probing absent legacy properties can
         // stall newer bodies (FX2 hangs on unadvertised CompressionSetting).
         const states = this.listPropertyStates()
+        // Manual sensitivities cached in Photo do not describe Movie Flexible Exposure (or vice versa).
+        const program = states.find(state => state.name === 'ExposureProgramMode')?.rawValue
+        if (this.isoProgram !== program) this.manualIsoChoices = undefined
+        this.isoProgram = program
         const iso = states.find(state => state.name === 'Iso')
         const gain = states.find(state => state.name === 'GainControlSetting')
         if (iso?.writable && iso.enabled && gain?.value !== 'Auto')
