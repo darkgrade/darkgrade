@@ -1,7 +1,7 @@
 import type { CameraControlId } from '@camera/controls'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { CanonCamera } from '@vendors/canon/canon-camera'
-import { canonControlProperties, canonFocusModeStates } from '@vendors/canon/control-properties'
+import { canonControlProperties, canonFocusModeStates, softwareDial } from '@vendors/canon/control-properties'
 import { CANON_LENS_NAME, canonLens } from '@vendors/canon/lens'
 import {
     propertyWithCode,
@@ -60,7 +60,9 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
     const raw = camera.listPropertyStates()
+    const dial = camera.releasedSoftwareDial()
     const all = [
+        ...(dial === undefined ? [] : [{code: softwareDial.code, name:softwareDial.name, value:dial, allowedValues:[2,3], writable:true}]),
         ...states,
         ...canonSubjectViewStates(camera, states),
         ...canonMovieRecordViewStates(raw),
@@ -86,6 +88,9 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
     const { id, state, requested } = write
     const property = propertyWithCode(driver, state.source.code)
     if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
+    if (id === 'exposureMode' && state.source.name === softwareDial.name) {
+        return driver.setSoftwareDial(Number(write.vendorChoice?.raw), state.value === 'Manual' ? 3 : 2)
+    }
     if (isCanonSubjectView(state.source.name)) {
         const subject = driver.registry.properties.CanonSubjectToDetect
         const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []

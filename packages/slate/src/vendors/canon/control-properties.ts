@@ -25,11 +25,13 @@ import { fNumberLabel, isoLabel, lookup } from '@vendors/generic/control-propert
  * (`canonFocusModeStates` keeps it only then). Canon carries resolution, frame rate, container and
  * compression in one movie record, offered as the video format.
  */
+export const softwareDial = { ...canon.CanonAeModeDial, name: 'CanonSoftwareExposureDial' } as const
+
 export const canonControlProperties = {
     shutterSpeed: [canon.CanonShutterSpeed],
     iso: [canon.CanonIso],
     aperture: [canon.CanonAperture],
-    exposureMode: [canon.CanonAutoExposureMode],
+    exposureMode: [softwareDial, canon.CanonAutoExposureMode],
     exposureCompensation: [canon.CanonExpCompensation],
     meteringMode: [canon.CanonMeteringMode],
     driveMode: [CanonDriveBracket, canon.CanonDriveMode],

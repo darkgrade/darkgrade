@@ -502,6 +502,43 @@ export class CanonCamera extends GenericCamera {
         await this.set(property, value)
     }
 
+    /** Only the verified R6 III still-photo pair. Discovery never takes ownership of a physical dial. */
+    releasedSoftwareDial(): number | undefined {
+        const p = this.registry.properties, dial = this.propertyCache.get(p.CanonAeModeDial)
+        return this.advertisesOperation(this.registry.operations.CanonSetModeDialDisable.code) &&
+            this.propertyCache.get(p.CanonModelId)?.current === 0x80000518 &&
+            this.listUnknownPropertyStates().some(s=>s.name==='FixedMovie' && s.rawValue===0) &&
+            (dial?.current===2 || dial?.current===3) && dial.allowed?.length===1 && dial.allowed[0]===dial.current &&
+            this.propertyCache.get(p.CanonAutoExposureMode)?.current===dial.current ? dial.current : undefined
+    }
+
+    async setSoftwareDial(target:number, original:number):Promise<void> {
+        return this.withoutPolling(async()=>{
+            const generation=this.sessionGeneration, live=()=>{
+                if(this.sessionGeneration!==generation || this.sessionId===null) throw new CameraOutcomeUnknownError('exposureMode','Camera session changed during mode dial selection')
+            }
+            live();await this.refreshEventProperties();live()
+            if((target!==2 && target!==3) || this.releasedSoftwareDial()!==original) throw new CameraRefusedError('exposureMode','Camera mode dial is no longer available')
+            if(target===original)return
+            const p=this.registry.properties, op=this.registry.operations.CanonSetModeDialDisable
+            const toggle=async (Disabled:number)=>{live();const response=await this.send(op,{Disabled});this.assertResponseOk(response.code,op.name)}
+            const observe=async(test:()=>boolean, message:string)=>{
+                for(let i=0;i<16;i++){live();await this.refreshEventProperties();live();if(test())return;await wait(80)}
+                throw new CameraOutcomeUnknownError('exposureMode',message)
+            }
+            try {
+                await toggle(1)
+                await observe(()=>this.getPropertyAllowedValues(p.CanonAeModeDial)?.includes(target)===true,'The camera did not offer the requested exposure mode')
+                if(this.propertyCache.get(p.CanonAeModeDial)?.current!==original || this.propertyCache.get(p.CanonAutoExposureMode)?.current!==original)throw new CameraRefusedError('exposureMode','Exposure mode changed before selection')
+                await this.sendPropertyValue(p.CanonAeModeDial,this.registry.codecs.uint16.encode(target))
+                await observe(()=>this.propertyCache.get(p.CanonAeModeDial)?.current===target && this.propertyCache.get(p.CanonAutoExposureMode)?.current===target,'The camera did not confirm the new exposure mode')
+            } finally {
+                try {await toggle(0)}catch(e){throw new CameraOutcomeUnknownError('exposureMode',`Could not confirm release of the physical mode dial: ${e}`)}
+            }
+            await observe(()=>this.releasedSoftwareDial()===target,'Could not confirm exposure mode after releasing the physical dial')
+        })
+    }
+
     /** Enable manual exposure using the EOS remote AE property and verify its event readback. */
     async setManualExposureMode(): Promise<void> {
         const property = this.registry.properties.CanonAutoExposureMode

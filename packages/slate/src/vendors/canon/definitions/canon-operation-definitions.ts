@@ -78,6 +78,9 @@ export const CanonSetEventMode = command(0x9115, 'CanonSetEventMode', 'Set Event
     ]),
 ], [])
 
+// libgphoto2 ptp_canon_setmodedialdisable. Do not leave physical controls disabled for a session.
+export const CanonSetModeDialDisable = command(0x9088, 'CanonSetModeDialDisable', 'Temporarily override the physical mode dial.', [uint32Parameter('Disabled', '1 for software control; 0 to release')], [])
+
 export const CanonKeepDeviceOn = command(0x911d, 'CanonKeepDeviceOn', 'Reset the Canon EOS automatic power-off timer.', [], [])
 
 export const CanonRemoteReleaseOn = command(0x9128, 'CanonRemoteReleaseOn', 'Remote Release On. First parameter: 1=half press, 2=full press, 3=half+full press. Second parameter: 0=AF enabled, 1=AF disabled (MF).', [
@@ -281,6 +284,7 @@ export const canonOperationRegistry = {
     CanonGetExtendedDeviceInfo,
     CanonSetRemoteMode,
     CanonSetEventMode,
+    CanonSetModeDialDisable,
     CanonKeepDeviceOn,
     CanonRemoteReleaseOn,
     CanonRemoteReleaseOff,
