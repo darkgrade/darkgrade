@@ -195,6 +195,10 @@ export const NikonVibrationReduction = enumProperty('NikonVibrationReduction', 0
     { value: 1, name: 'Normal', description: 'Normal (On with a lens without Sports)' },
     { value: 2, name: 'Sports', description: 'Sports' },
 ] as const)
+/** Z6 III USB/MTP §6.5.3.69. Electronic VR crops movie output independently of optical VR. */
+export const NikonElectronicVR = enumProperty('NikonElectronicVR', 0xd314, 'uint8', 'Movie electronic vibration reduction', [
+    { value: 0, name: 'Off', description: 'Off' }, { value: 1, name: 'On', description: 'On' },
+] as const)
 export const NikonMovieVibrationReduction = enumProperty('NikonMovieVibrationReduction', 0xd1f9, 'uint8', 'Video vibration reduction', [
     { value: 0, name: 'Off', description: 'Off' },
     { value: 1, name: 'Normal', description: 'Normal (On with a lens without Sports)' },
@@ -222,6 +226,7 @@ export const nikonFormatPropertyRegistry = {
     NikonLensTypeML,
     NikonVibrationReduction,
     NikonMovieVibrationReduction,
+    NikonElectronicVR,
     NikonShutterType,
     NikonMovieMicrophoneLevelValue,
     NikonMovieExposureBiasCompensation,

@@ -43,7 +43,7 @@ const colour: Entry[] = [['whiteBalance'], ['colorTemperature', 'Temperature'], 
 const focus: Entry[] = [['focusMode', 'Mode'], ['focusArea', 'Area'], ['cameraFocusView'], ['continuousAutofocus'], ['subjectDetection', 'Eye tracking'], ['detectionSubject', 'Subject'], ['eyeSelection', 'Eye']]
 const lens: Entry[] = [['digitalZoom'], ['imageStabilization']]
 const photo: Entry[] = [['photoFormat', 'Format'], ['photoSize', 'Size'], ['aspectRatio', 'Aspect'], ['jpegQuality'], ['rawCompression'], ['driveMode'], ['silentShooting'], ['shutterType']]
-const video: Entry[] = [['videoFormat', 'Format'], ['videoQuality', 'Quality'], ['frameRate'], ['audioRecording', 'Audio'], ['microphoneLevelMode'], ['audioLevel'], ['windFilter']]
+const video: Entry[] = [['videoFormat', 'Format'], ['videoQuality', 'Quality'], ['frameRate'], ['audioRecording', 'Audio'], ['microphoneLevelMode'], ['audioLevel'], ['windFilter'], ['digitalStabilization']]
 
 function display(id: CameraControlId, value: string, observedJpegQuality?: string): string {
     if (id === 'exposureCompensation' && /^(?:0\.0|[+-]\d+\.\d)$/.test(value))
@@ -67,7 +67,7 @@ function controlRow(state: ObservedControl, label: string = cameraControlDefinit
         // A numeric write must reproduce the exact spelling in the advertised choices.
         return value !== undefined && String(value) === raw ? [{ label: display(id, raw, raw === state.value ? observedJpegQuality : undefined), value }] : []
     })
-    const onOff = (id === 'subjectDetection' || id === 'continuousAutofocus' || id === 'silentShooting' || id === 'windFilter') && !state.unrecognized?.choices?.length &&
+    const onOff = (id === 'subjectDetection' || id === 'continuousAutofocus' || id === 'silentShooting' || id === 'windFilter' || id === 'digitalStabilization') && !state.unrecognized?.choices?.length &&
         (value === 'On' || value === 'Off') && choices.length === 2 && allowedValues.includes('On') && allowedValues.includes('Off')
     if (onOff && choices[0].value === 'On') choices.reverse()
     const ranged = numeric && !allowedValues.length && range !== undefined && Number.isFinite(range.minimum) && Number.isFinite(range.maximum) &&

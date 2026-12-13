@@ -86,6 +86,7 @@ export const nikonMovieControlProperties = {
     liveViewQuality: [nikonFormat.NikonLiveViewImageSize],
     audioRecording: [nikonFormat.NikonMovieMicrophoneLevel],
     imageStabilization: [nikonFormat.NikonMovieVibrationReduction],
+    digitalStabilization: [nikonFormat.NikonElectronicVR],
     audioLevel: [nikonFormat.NikonMovieMicrophoneLevelValue],
     // The tone mode of the current 10-bit file type; `nikonStates` keeps only that one (none for 8-bit).
     pictureProfile: [
