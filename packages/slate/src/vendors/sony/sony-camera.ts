@@ -1870,6 +1870,7 @@ export class SonyCamera extends GenericCamera {
 
     private noteCardIndexEvent(information: { data?: { eventsSupportedRaw?: unknown } }): boolean {
         const events = information.data?.eventsSupportedRaw
+        this.noteAdvertisedEvents(Array.isArray(events) ? events : undefined) // Also on internal playback → shooting reopen.
         const { SDIE_ContentInfoListChanged, SDIE_ContentInfoListChangedOld } = this.registry.events
         this.#cardIndexSignal = Array.isArray(events) && events.includes(SDIE_ContentInfoListChanged.code) ? 'typed'
             : Array.isArray(events) && events.includes(SDIE_ContentInfoListChangedOld.code) ? 'untyped' : 'none'

@@ -1474,12 +1474,16 @@ export class GenericCamera {
     // Driver contract (`@camera/driver`): the standard PTP operations every driver inherits. Brands
     // differ through the hooks they override; this module imports no brand driver.
     #mediaGroup?: MediaCapability
-    #info?: { generation: number; info: DriverCameraInfo; hasInventoryEvents: boolean; advertised: ReadonlySet<number> }
+    #info?: { generation: number; info: DriverCameraInfo; hasInventoryEvents: boolean }
     #clockCheck?: { sessionId: number | null; reason: string | undefined }
 
+    #advertisedEvents?: { generation: number; codes: ReadonlySet<number> }
+    protected noteAdvertisedEvents(codes: readonly number[] | undefined): void {
+        this.#advertisedEvents = { generation: this.sessionGeneration, codes: new Set(codes) }
+    }
     /** No USB read from an interrupt handler. Unknown or superseded inventory means fallback. */
     protected reportsEvent(code: number): boolean {
-        return this.#info?.generation === this.sessionGeneration && this.#info.advertised.has(code)
+        return this.#advertisedEvents?.generation === this.sessionGeneration && this.#advertisedEvents.codes.has(code)
     }
 
     /** The card-media group; Sony overrides it with its own card index. */
@@ -1532,7 +1536,8 @@ export class GenericCamera {
             const advertised = response.data.eventsSupportedRaw
             const hasInventoryEvents = [ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged]
                 .every(event => advertised?.includes(event.code))
-            this.#info = { generation, info, hasInventoryEvents, advertised: new Set(advertised) }
+            this.noteAdvertisedEvents(advertised)
+            this.#info = { generation, info, hasInventoryEvents }
             return { ...info }
         })
     }

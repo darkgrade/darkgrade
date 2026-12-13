@@ -1147,6 +1147,9 @@ describe('a simulated Sony body', () => {
         expect(recording).toHaveBeenCalledTimes(1)
         result(); result(); expect(recording).toHaveBeenCalledTimes(3) // not a boolean: both transitions wake the reader
         driver.sessionId = 8; broad(); expect(recording).toHaveBeenCalledTimes(4)
+        // Internal Sony reopen does its own identity read, not Camera.getInfo().
+        await (driver as unknown as {readIdentityForDiagnostics(): Promise<void>}).readIdentityForDiagnostics()
+        broad(); expect(recording).toHaveBeenCalledTimes(4)
         camera.off('recordingChanged', recording); broad(); result(); expect(recording).toHaveBeenCalledTimes(4)
     })
 
