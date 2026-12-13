@@ -523,6 +523,11 @@ export const AudioRecording = sonyProperty(0xd0d2, 'AudioRecording', 'Sony movie
  */
 export const RawFileCompressionType = sonyProperty(0xd288, 'RawFileCompressionType', 'Sony RAW file type (compression).', UINT8, 'GetSet', sonyEnum('uint8', [
     { value: 0x01, name: 'Compressed', description: 'Compressed RAW' },
+    // FX2: separate ARWs captured and read back via ExifTool at each setting (2026-12-12).
+    { value: 0x02, name: 'Lossless (L)', description: 'Lossless compressed RAW, large' },
+    { value: 0x03, name: 'Lossless (M)', description: 'Lossless compressed RAW, medium' },
+    { value: 0x04, name: 'Lossless (S)', description: 'Lossless compressed RAW, small' },
+    { value: 0x05, name: 'Uncompressed', description: 'Uncompressed RAW' },
     { value: 0x06, name: 'Lossless', description: 'Lossless compressed RAW' },
 ]))
 

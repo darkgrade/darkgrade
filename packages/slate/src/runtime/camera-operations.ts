@@ -276,6 +276,10 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "type": "choice",
                 "choices": [
                     "Compressed",
+                    "Lossless (L)",
+                    "Lossless (M)",
+                    "Lossless (S)",
+                    "Uncompressed",
                     "Lossless",
                     "High efficiency★",
                     "High efficiency"
@@ -1806,6 +1810,10 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "type": "choice",
                 "choices": [
                     "Compressed",
+                    "Lossless (L)",
+                    "Lossless (M)",
+                    "Lossless (S)",
+                    "Uncompressed",
                     "Lossless",
                     "High efficiency★",
                     "High efficiency"

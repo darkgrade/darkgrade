@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 // in thousandths of a stop, FocusArea Wide/Flexible Spot S, every metering and flash mode,
 // DeviceOverheatingState and UsbPowerSupply.
 const registry = createSonyRegistry(true)
-const width = { 0x5010: 'int16', 0xd22c: 'uint16', 0x500b: 'uint16', 0x500c: 'uint16', 0xd251: 'uint8', 0xd150: 'uint8' } as const
+const width = { 0x5010: 'int16', 0xd22c: 'uint16', 0x500b: 'uint16', 0x500c: 'uint16', 0xd251: 'uint8', 0xd150: 'uint8', 0xd288: 'uint8' } as const
 type StringCodec = { encode(value: string): Uint8Array; decode(bytes: Uint8Array): { value: unknown } }
 
 function resolveCodec(definition: (typeof registry.properties)[keyof typeof registry.properties]): StringCodec {
@@ -49,6 +49,12 @@ describe('Sony property codecs', () => {
         [0xd251, 0x00, 'Not Overheating'],
         [0xd251, 0x01, 'Pre-Overheating'],
         [0xd251, 0x02, 'Overheating'],
+        [0xd288, 1, 'Compressed'],
+        [0xd288, 2, 'Lossless (L)'],
+        [0xd288, 3, 'Lossless (M)'],
+        [0xd288, 4, 'Lossless (S)'],
+        [0xd288, 5, 'Uncompressed'],
+        [0xd288, 6, 'Lossless'],
         [0xd150, 0x01, 'Off'],
         [0xd150, 0x02, 'On'],
     ] as const)('property %i decodes %i as %s and encodes it back', (code, raw, label) => {
