@@ -1,3 +1,4 @@
+import {readCameraCapabilities} from '@vendors/camera-controls'
 import {
     canonImageFormatFromPacked,
     CanonImageFormatCodec,
@@ -64,6 +65,17 @@ describe('Canon card recording destination', () => {
 })
 
 describe('Canon camera controls', () => {
+    it('exposes only the active Kelvin register, never a different slot or an inactive value', async () => {
+        const {camera,cache}=testCamera(), p=camera.registry.properties
+        vi.spyOn(camera,'refreshEventProperties').mockResolvedValue(undefined)
+        for(const [i,prop] of [p.CanonColorTemperature,p.CanonColorTemperature2,p.CanonColorTemperature3,p.CanonColorTemperature4].entries())cache.set(prop,{current:5000+i*100,allowed:[4900,5000+i*100]})
+        const read=async()=>(await readCameraCapabilities(camera,'colorTemperature')).controls.colorTemperature
+        for(const [i,wb] of ['Color Temperature','Color Temperature 2','Color Temperature 3','Color Temperature 4'].entries()){
+            cache.set(p.CanonWhiteBalance,{current:wb}); expect(await read()).toMatchObject({value:String(5000+i*100),source:{code:[0xd10a,0xd28b,0xd28c,0xd28d][i]}})
+        }
+        cache.delete(p.CanonColorTemperature4); expect(await read()).toBeUndefined()
+        cache.set(p.CanonWhiteBalance,{current:'Daylight'}); expect(await read()).toBeUndefined()
+    })
     it.each([[24, 'Color Temperature 2'], [25, 'Color Temperature 3'], [26, 'Color Temperature 4']] as const)('names saved white-balance slot %i', (wire,name) => {
         const registry=createCanonRegistry(true), codec=registry.properties.CanonWhiteBalance.codec(registry)
         expect(codec.decode(Uint8Array.of(wire,0,0,0)).value).toBe(name)

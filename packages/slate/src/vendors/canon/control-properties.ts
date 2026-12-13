@@ -37,7 +37,7 @@ export const canonControlProperties = {
     driveMode: [CanonDriveBracket, canon.CanonDriveMode],
     liveViewQuality: [CanonLiveViewQuality],
     whiteBalance: [canon.CanonWhiteBalance],
-    colorTemperature: [canon.CanonColorTemperature],
+    colorTemperature: [canon.CanonColorTemperature, canon.CanonColorTemperature2, canon.CanonColorTemperature3, canon.CanonColorTemperature4],
     pictureStyle: [canon.CanonPictureStyle],
     colorMode: [canon.CanonColorMode],
     pictureProfile: [canon.CanonColorFilter, canon.CanonLogGamma],

@@ -7,6 +7,7 @@ import { formatExposureCompensation } from '@camera/settings/values'
 type Observed = Pick<CameraControlState, 'value' | 'allowedValues' | 'range' | 'enabled' | 'writable'>
 type Controls = Partial<Record<CameraControlId, Observed>>
 const manualKelvin = 'Color Temperature'
+const inKelvinMode = (s?:string) => /^Color Temperature(?: [234])?$/.test(s ?? '')
 type Adjustment = { stops: number } | { kelvin: number }
 const exposureOrder = ['exposureCompensation', 'iso', 'aperture', 'shutterSpeed'] as const
 type Axis = (typeof exposureOrder)[number] | 'colorTemperature'
@@ -38,7 +39,7 @@ export function planRelativeAdjustment(controls: Controls, request: Adjustment):
 } {
     const kelvin = 'kelvin' in request, delta = kelvin ? request.kelvin : request.stops
     validateDelta(delta)
-    if (kelvin && controls.whiteBalance?.value !== manualKelvin)
+    if (kelvin && !inKelvinMode(controls.whiteBalance?.value))
         throw new CameraUnsupportedError('colorTemperature', 'Choose a manual Kelvin white balance before adjusting temperature.')
     const axes: readonly Axis[] = kelvin ? ['colorTemperature'] : exposureOrder
     for (const id of axes) {
@@ -88,10 +89,7 @@ export async function applyRelativeAdjustment(camera: AdjustmentCamera, request:
     try {
         if ('kelvin' in request) {
             validateDelta(request.kelvin)
-            // Choosing another saved Kelvin slot is not consent to edit slot 1.
-            if (/^Color Temperature [234]$/.test(initialMode ?? ''))
-                throw new CameraUnsupportedError('colorTemperature', 'Relative Kelvin editing is not verified for this saved preset.')
-            if (initialMode !== manualKelvin) {
+            if (!inKelvinMode(initialMode)) {
                 if (!options.allowModeChange || !balance?.enabled || !balance.writable || !initialMode ||
                     !balance.allowedValues?.includes(manualKelvin) || !balance.allowedValues.includes(initialMode))
                     throw new CameraUnsupportedError('colorTemperature', 'A writable, restorable manual Kelvin white balance is required.')
@@ -100,7 +98,7 @@ export async function applyRelativeAdjustment(camera: AdjustmentCamera, request:
                 controls = await camera.controls()
             }
             // Even an already-manual balance is a precondition for undoing the Kelvin write.
-            changes.push({ id: 'whiteBalance', from: initialMode, to: manualKelvin })
+            changes.push({ id: 'whiteBalance', from: initialMode!, to: switched ? manualKelvin : initialMode! })
         }
         const { id, from, value } = planRelativeAdjustment(controls, request)
         await write(camera, id, value)

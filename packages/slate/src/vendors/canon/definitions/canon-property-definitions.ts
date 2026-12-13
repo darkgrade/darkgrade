@@ -534,6 +534,9 @@ export const CanonNetworkServerRegion = uint32Property(0xd14a, 'CanonNetworkServ
 export const CanonNetworkCommunicationMode = uint32Property(0xd175, 'CanonNetworkCommunicationMode', 'Canon network communication mode')
 export const CanonWftStatus = uint32Property(0xd1a3, 'CanonWftStatus', 'Canon wireless file transmitter status', 'Get')
 export const CanonColorTemperature = uint32Property(0xd10a, 'CanonColorTemperature', 'White-balance color temperature in kelvin.')
+export const CanonColorTemperature2 = uint32Property(0xd28b, 'CanonColorTemperature2', 'White-balance preset 2 temperature in kelvin.')
+export const CanonColorTemperature3 = uint32Property(0xd28c, 'CanonColorTemperature3', 'White-balance preset 3 temperature in kelvin.')
+export const CanonColorTemperature4 = uint32Property(0xd28d, 'CanonColorTemperature4', 'White-balance preset 4 temperature in kelvin.')
 
 export const CanonLiveViewAutofocusMode = enumProperty(0xd1ba, 'CanonLiveViewAutofocusMode', 'Live-view AF area/system (EDSDK Evf_AFMode).', 'uint32', [
     { value: 0, name: 'quick', description: 'Quick AF' },
@@ -567,7 +570,7 @@ export const canonPropertyRegistry = {
     CanonMeteringMode,
     CanonFocusMode,
     CanonWhiteBalance,
-    CanonColorTemperature,
+    CanonColorTemperature, CanonColorTemperature2, CanonColorTemperature3, CanonColorTemperature4,
     CanonLiveViewAutofocusMode,
     CanonWhiteBalanceAdjustA,
     CanonWhiteBalanceAdjustB,
