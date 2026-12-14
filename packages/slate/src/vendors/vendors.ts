@@ -54,3 +54,10 @@ export function vendorEntry(vendorId: number | null | undefined): VendorEntry | 
 export function vendorOfManufacturer(manufacturer: string): VendorEntry | undefined {
     return vendorTable.find(entry => entry.manufacturer?.test(manufacturer))
 }
+
+/** Classify a USB identity without opening a session, including a body running on cable power alone. */
+export function usbCameraProfile({ vendorId, productId }: { vendorId: number; productId: number }) {
+    const vendor = vendorEntry(vendorId)
+    if (!vendor) return undefined
+    return { charging: productId === vendor.chargingProductId, externalPower: vendor.externalPower?.(productId) }
+}

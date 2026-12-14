@@ -26,6 +26,8 @@ export type LiveViewPanDirection = 'up' | 'down' | 'left' | 'right'
 export interface ProtocolSession {
     /** The vendor driver serving the Camera now. connect() replaces it once the body's vendor is known. */
     readonly driver: CameraDriverInstance
+    /** A fresh check for recording and any pending writes the driver can detect. */
+    getShutdownState(): Promise<'idle' | 'busy' | 'unknown'>
     /** The current driver's operation, property, event and response definitions. */
     readonly registry: CameraDriverInstance['registry']
     readonly vendorId: number | null
@@ -123,6 +125,12 @@ function createProtocolSession(camera: Camera): ProtocolSession {
     const driver = () => cameraContext(camera).driver
     return {
         get driver() { return driver() },
+        async getShutdownState() {
+            const current = driver()
+            if ('getShutdownState' in current) return current.getShutdownState()
+            const state = await camera.getRecordingState()
+            return state === 'idle' || state === 'unknown' ? state : 'busy'
+        },
         get registry() { return driver().registry },
         get vendorId() { return driver().vendorId },
         get sessionId() { return driver().sessionId },

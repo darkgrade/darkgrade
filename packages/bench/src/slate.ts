@@ -1,4 +1,5 @@
 import { Camera, type DiscoveredCamera } from '@darkgrade/slate'
+import { protocolSession } from '@darkgrade/slate/protocol'
 import { CameraRuntime, HardwareBusyError, type CameraClient, type CameraProvider } from '@darkgrade/slate/runtime'
 import { FileOwnershipStore, HardwareCoordinator } from '@darkgrade/slate/runtime/ownership'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -17,6 +18,7 @@ interface OpenCamera {
     camera: Camera
     lease: { release(): void }
     recording: boolean
+    displayEntry?: string
     idleTimer?: ReturnType<typeof setTimeout>
 }
 const openCameras = new Map<string, OpenCamera>()
@@ -77,7 +79,8 @@ const provider: CameraProvider = {
     async saveFile(id, file) {
         const folder = `${bench.stateFolder}/files/${id.replace(':', '-')}`
         await mkdir(folder, { recursive: true })
-        const path = `${folder}/${Date.now()}-${file.name}`
+        // A continuous USB preview should not archive every frame.
+        const path = file.role === 'frame' ? `${folder}/latest-frame.jpg` : `${folder}/${Date.now()}-${file.name}`
         await writeFile(path, file.data)
         return path
     },
@@ -85,14 +88,14 @@ const provider: CameraProvider = {
 const runtime = new CameraRuntime(provider)
 
 /** After an operation: what it changed about the session, and when the camera may be closed. */
-function settle(id: string, operation: string) {
+function settle(id: string, operation?: string) {
     const open = openCameras.get(id)
     if (!open) return
     if (operation === 'startRecording') open.recording = true
     if (operation === 'stopRecording') open.recording = false
     // recover() and disconnect() leave the session closed; the next call opens a fresh one.
     if (operation === 'recover' || operation === 'disconnect') return void releaseCamera(id)
-    if (operationsRunning.get(id) || open.recording) return
+    if (operationsRunning.get(id) || open.recording || open.displayEntry) return
     open.idleTimer = setTimeout(() => void releaseCamera(id), IDLE_CLOSE_MILLISECONDS)
 }
 
@@ -106,13 +109,15 @@ export const cameraClient: CameraClient = {
         try {
             return await runtime.operation(id, operation, input)
         } finally {
-            operationsRunning.set(id, operationsRunning.get(id)! - 1)
+            const remaining = operationsRunning.get(id)! - 1
+            if (remaining) operationsRunning.set(id, remaining)
+            else operationsRunning.delete(id)
             settle(id, operation)
         }
     },
 }
 
-export type CameraCheck = 'answers' | 'recording' | 'silent' | 'busy'
+export type CameraCheck = 'answers' | 'recording' | 'silent' | 'busy' | 'unverified'
 
 /** Asks the camera, through Slate, how it is: answering, recording, not answering, or held by another program. */
 export async function checkCamera(id: string): Promise<CameraCheck> {
@@ -121,16 +126,73 @@ export async function checkCamera(id: string): Promise<CameraCheck> {
     } catch (error) {
         return error instanceof HardwareBusyError ? 'busy' : 'silent'
     }
-    const recording = await cameraClient.operation(id, 'getRecordingState').catch(() => undefined)
-    return recording && recording.result !== 'idle' && recording.result !== 'unknown' ? 'recording' : 'answers'
+    const open = openCameras.get(id)
+    if (!open) return 'unverified'
+    clearTimeout(open.idleTimer)
+    try {
+        const state = await protocolSession(open.camera)
+            .getShutdownState()
+            .catch(() => 'unknown')
+        if (state === 'unknown') return 'unverified'
+        return state === 'idle' ? 'answers' : 'recording'
+    } finally {
+        settle(id)
+    }
 }
 
 /** Refuses to cut power or USB under a recording, or under another program's session. Closes the bench's own session. */
 export async function assertSafeToCut(id: string, force = false) {
     const connected = !!(await bench.cameraOnUsb(id))
     const check = connected && !force ? await checkCamera(id) : undefined
-    await releaseCamera(id)
-    if (check === 'recording') throw new Error('The camera is recording; stop it first, or pass force')
+    if (check === 'silent' || check === 'unverified')
+        throw new Error('Recording state unavailable. Verify the body is idle before using force.')
+    if (check === 'recording') throw new Error('The camera is recording or writing to its card. Wait for it to finish.')
     if (check === 'busy')
         throw new HardwareBusyError('The camera is open in another program (Studio?); close it there, or pass force')
+    await releaseCamera(id)
+}
+
+/** Reserve the missing camera under its last USB identity through the entire startup. */
+export async function coldStartCamera(id: string) {
+    const camera = await bench.findCamera(id)
+    if (camera.connected) return true
+    if (!camera.usbMatch) throw new Error('Missing USB identity for startup')
+    const suffix = id === camera.usbMatch ? '' : ':' + id
+    const lease = coordinator.claim('usb-camera:' + camera.usbMatch + suffix, 'bench startup')
+    try {
+        return await bench.coldStart(id)
+    } finally {
+        lease.release()
+    }
+}
+
+/** Share the selected camera's display session and lease with the normal camera tools. */
+export async function maintainDisplay(id: string) {
+    if (operationsRunning.has(id)) return
+    const { capture } = await bench.findCamera(id)
+    const device =
+        capture && (await bench.captures()).some(adapter => adapter.serial === capture)
+            ? await bench.cameraOnUsb(id)
+            : undefined
+    if (operationsRunning.has(id)) return
+    const current = openCameras.get(id)
+    if (current?.displayEntry) {
+        if (current.recording || current.displayEntry === device?.entry) return
+        // Losing HDMI must not interrupt an active camera operation. Resume ordinary idle close.
+        delete current.displayEntry
+        settle(id)
+        return
+    }
+    if (!device || (await checkCamera(id)) !== 'answers') return
+    const open = openCameras.get(id)
+    if (!open || open.recording || operationsRunning.has(id)) return
+    clearTimeout(open.idleTimer)
+    try {
+        // One live frame starts the picture. Slate already handles session heartbeats.
+        await open.camera.getLiveViewFrame({ overlay: false })
+        open.displayEntry = device.entry
+    } catch (error) {
+        if (!operationsRunning.has(id) && !open.recording) await releaseCamera(id)
+        throw error
+    }
 }

@@ -1539,6 +1539,13 @@ export class NikonCamera extends GenericCamera {
         }
     }
 
+    /** A movie can have stopped while the camera is still writing images to its card. */
+    async getShutdownState(): Promise<'idle' | 'busy' | 'unknown'> {
+        const status = await readNikonRecordingStatus(this)
+        if (!status?.confirmed) return 'unknown'
+        return status.recording || status.bufferedImages ? 'busy' : 'idle'
+    }
+
     async getRecordingState(): Promise<CameraRecordingState> {
         return this.recording().getRecordingState()
     }
