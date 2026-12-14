@@ -80,3 +80,9 @@ export function hasPicture(pixels: Uint8Array) {
     const reference = [2, 20, 8, 25, 45, 47, 54, 44]
     return [0, 15, 128, 143, 70, 71, 72, 73].some((index, i) => Math.abs(pixels[index] - reference[i]) > 4)
 }
+
+/** USB 2 and SuperSpeed hubs expose PORT_POWER in different bits of wPortStatus. */
+export function portStatus(status: number, usbVersion: number) {
+    const powered = !!(status & (usbVersion >= 0x300 ? 0x200 : 0x100))
+    return { powered, connected: powered && !!(status & 1) }
+}

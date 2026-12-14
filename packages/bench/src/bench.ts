@@ -3,7 +3,15 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { homedir } from 'node:os'
 import { usb, type Device } from 'usb'
 import { spawnDisclaimed } from './disclaimed.ts'
-import { hasPicture, hex, normalizeMac, parseCaptureAdapters, parseUsbDevices, type UsbDevice } from './parsing.ts'
+import {
+    hasPicture,
+    hex,
+    normalizeMac,
+    parseCaptureAdapters,
+    parseUsbDevices,
+    portStatus,
+    type UsbDevice,
+} from './parsing.ts'
 import { startOnExternalPower } from './startup.ts'
 
 /*
@@ -163,6 +171,32 @@ function hubHalves(bus: number, path: number[]) {
         .sort((first, second) => first.deviceDescriptor.bcdUSB - second.deviceDescriptor.bcdUSB)
 }
 
+// libusb shares device handles. A concurrent status request must not close the hub during a switch.
+let hubQueue = Promise.resolve()
+function withHubs<T>(hubs: Device[], run: () => Promise<T>) {
+    const result = hubQueue.then(async () => {
+        const opened: Device[] = []
+        try {
+            for (const hub of hubs) {
+                hub.open()
+                opened.push(hub)
+            }
+            return await run()
+        } finally {
+            for (const hub of opened) hub.close()
+        }
+    })
+    hubQueue = result.then(
+        () => {},
+        () => {}
+    )
+    return result
+}
+
+async function readPort(hub: Device, port: number) {
+    return portStatus((await hubTransfer(hub, 0xa3, 0, 0, port, 4)).readUInt16LE(0), hub.deviceDescriptor.bcdUSB)
+}
+
 /** Switches the hub socket a device sits in; `path` is the device's own port path. */
 export async function socketPower(bus: number, path: number[], on: boolean) {
     if (path.length < 2)
@@ -170,8 +204,7 @@ export async function socketPower(bus: number, path: number[], on: boolean) {
     const port = path.at(-1)!
     const hubs = hubHalves(bus, path)
     if (!hubs.length) throw new Error('The hub for this socket is not attached')
-    hubs.forEach(hub => hub.open())
-    try {
+    return withHubs(hubs, async () => {
         const superSpeedHub = hubs.find(hub => hub.deviceDescriptor.bcdUSB >= 0x300)
         const silicon = async (hub: Device) =>
             (await Promise.all([0x808e, 0x808f, 0x808c].map(address => viaRegister(hub, address)))).join()
@@ -188,14 +221,11 @@ export async function socketPower(bus: number, path: number[], on: boolean) {
         if (on) await standardPower()
         await sleep(200)
         for (const hub of hubs) {
-            const status = (await hubTransfer(hub, 0xa3, 0, 0, port, 4)).readUInt16LE(0)
-            const powered = !!(status & (hub.deviceDescriptor.bcdUSB >= 0x300 ? 0x200 : 0x100))
+            const { powered } = await readPort(hub, port)
             if (powered !== on) throw new Error(`The hub still reports the socket ${powered ? 'on' : 'off'}`)
         }
         return { socket: `bus ${bus} hub ${path.slice(0, -1).join('.')} port ${port}`, on, electricalCutoff: !!viaHub }
-    } finally {
-        hubs.forEach(hub => hub.close())
-    }
+    })
 }
 
 async function setViaDriver(hub: Device, port: number, on: boolean) {
@@ -351,9 +381,26 @@ const captureInput = (selector: string) => [
 /** Camera inventory and plug discovery still work on a USB-only host without ffmpeg. */
 export async function captures() {
     try {
-        return parseCaptureAdapters(
+        const listed = parseCaptureAdapters(
             await commandOutput([ffmpegPath, '-hide_banner', '-f', 'avfoundation', '-list_devices', 'true', '-i', ''])
         )
+        if (!listed.length) return []
+        // Both AVFoundation and ioreg can retain a Cam Link after its hub socket loses power.
+        // Only override discovery when the paired hub confirms the disconnect.
+        const devices = await usbDevices().catch(() => [])
+        const detached = new Set<string>()
+        for (const { serial } of listed) {
+            const device = devices.find(d => d.vendorId === 0x0fd9 && d.serial === serial)
+            if (!device || !isViaPair(device.bus, device.path)) continue
+            const hubs = hubHalves(device.bus, device.path)
+            const port = device.path[device.path.length - 1]
+            const connected = await withHubs(hubs, async () => {
+                for (const hub of hubs) if ((await readPort(hub, port)).connected) return true
+                return false
+            }).catch(() => true)
+            if (!connected) detached.add(serial)
+        }
+        return listed.filter(adapter => !detached.has(adapter.serial))
     } catch (error) {
         console.error('Capture adapter discovery unavailable:', String(error))
         return []
