@@ -8,6 +8,8 @@ import { VendorExtensionCamera } from '@vendors/generic/vendor-extension-camera'
 import { NikonEventListCodec } from '@vendors/nikon/datasets/nikon-event-list-dataset'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import { createCanonRegistry, createNikonRegistry, createSonyRegistry } from '@vendors/registry'
+import { nikonOperationRegistry } from '@vendors/nikon/definitions/nikon-operation-definitions'
+import { nikonReferenceOperations } from '@vendors/nikon/definitions/nikon-reference-operation-definitions'
 import { answeringTransport, ptpContainer } from '@tests/fixtures/ptp-wire'
 import { describe, expect, it } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
@@ -189,4 +191,39 @@ it('expresses legacy Sony protocol 2.00 without a version-3 option word', async 
     await protocolSession(camera).send(registry.operations.SDIO_SetExtDevicePropValue, {DevicePropCode: 0xd25a}, Uint8Array.of(1, 0))
     await protocolSession(camera).send(registry.operations.SDIO_ControlDevice, {sdiControlCode: 0xd2c2}, Uint8Array.of(2, 0))
     expect(commands).toEqual([[0x9202, 200], [0x9202, 300, 1], [0x9205, 0xd25a], [0x9207, 0xd2c2]])
+})
+
+describe('Nikon operations named from the Z6 III command reference', () => {
+    const definitions = Object.values(nikonReferenceOperations)
+
+    it('gives each code one definition, none of them a code a driver already uses under another name', () => {
+        const every = Object.values(nikonOperationRegistry)
+        expect(new Set(every.map(definition => definition.code)).size).toBe(every.length)
+        expect(new Set(every.map(definition => definition.name)).size).toBe(every.length)
+        expect(definitions).toHaveLength(59)
+        for (const definition of definitions) {
+            expect(definition.code).toBeGreaterThanOrEqual(0x9000)
+            expect(definition.description.length).toBeGreaterThan(10)
+        }
+    })
+
+    it('sends the parameters in the order the reference gives, with no data phase where it has none', async () => {
+        const { camera, commands, dataPhases } = cameraFor(VendorIDs.NIKON)
+        const session = protocolSession(camera)
+        await session.send(nikonReferenceOperations.ChangeMonitorOff, { MonitorOffStatus: 1 })
+        await session.send(nikonReferenceOperations.ChangeAELock, { LockValue: 1, LockType: 1 })
+        await session.send(nikonReferenceOperations.SetFlickerReductionShutterSpeed, { Direction: 0, Steps: 3 })
+        await session.send(nikonReferenceOperations.ClearEvent, {})
+        expect(commands).toEqual([[0x9422, 1], [0x9426, 1, 1], [0x9463, 0, 3], [0x9461]])
+        expect(dataPhases).toEqual([])
+    })
+
+    it('decodes the response parameters the reference lists', async () => {
+        // GetVideoCodec answers in its response: 0x01 H.265 at 10 bits here.
+        const { transport } = answeringTransport(container => [ptpContainer(3, 0x2001, container.transactionId, Uint8Array.of(0x01, 0, 0, 0, 10, 0, 0, 0))])
+        const camera = new Camera({ transport, vendorId: VendorIDs.NIKON })
+        const response = await protocolSession(camera).send(nikonReferenceOperations.GetVideoCodec, { ObjectHandle: 0x00010042 })
+        expect(response.code).toBe(0x2001)
+        expect(response.parameters).toEqual([0x01, 10])
+    })
 })

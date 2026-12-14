@@ -50,7 +50,8 @@ export const NikonMovieRecordScreenSize = uint64Property(
 )
 
 /** Lens type bits (§6.5.10.2, from bit 0, a mount adapter): bit 4 VR, bit 5 DX, bit 7 distortion correction always on, bit 8 a power-zoom lens. The Z6 III bench lens reads 0x80. */
-export const NikonLensTypeML = uint64Property('NikonLensTypeML', 0xd0e7, 'Attached Z-mount lens type bits')
+/** Read-only (Z6 III USB/MTP command reference rev 2, 6.5.10.2). */
+export const NikonLensTypeML = { ...uint64Property('NikonLensTypeML', 0xd0e7, 'Attached Z-mount lens type bits'), access: 'Get' } as const
 
 /**
  * "AF-area mode" for photos on Z bodies (Z6 III reference §6.5.2.65, Z5 II §6.5.2.64), which list it among their vendor

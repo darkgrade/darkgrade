@@ -294,6 +294,12 @@ function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] }
         writes: [[0x00010100, 0x00010101]] as number[][],
         refuses: false,
         presses: 0,
+        /** Releases the body answers with DeviceBusy (0x2019) before it takes one. */
+        busyReleases: 0,
+        /** Every InitiateCaptureRecInMedia sent, taken or not. */
+        releases: 0,
+        /** What DeviceReady answers after a release, one per poll, before OK. */
+        readyAnswers: [] as number[],
         outOfFocus: false,
         afModes: [] as number[],
         /** InitiateCaptureRecInMedia targets: 0 the card, 1 SDRAM. */
@@ -346,6 +352,8 @@ function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] }
                 },
             }
         if (operation.name === 'InitiateCaptureRecInMedia') {
+            body.releases++
+            if (body.busyReleases > 0 && body.busyReleases--) return { code: 0x2019 }
             body.presses++
             body.afModes.push(Number(parameters.AfMode))
             body.targets.push(Number(parameters.Target))
@@ -375,6 +383,7 @@ function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] }
             const name = names.get(handle)
             return name ? { code: 0x2001, data: objectInfo(camera, name) } : { code: 0x2009 }
         }
+        if (operation.name === 'DeviceReady' && body.presses > 0 && body.readyAnswers.length) return { code: body.readyAnswers.shift()! }
         return { code: 0x2001 }
     }
     vi.spyOn(driver, 'send').mockImplementation(send as never)
@@ -649,6 +658,31 @@ describe('takePhoto outcomes around the release', () => {
         expect(refused).toBeInstanceOf(CameraRefusedError)
         expect(refused.message).toContain('could not focus')
         expect(body.presses).toBe(2)
+    })
+
+    it('sends a Nikon release again while the body answers DeviceBusy, and reports the refusal when it stays busy', async () => {
+        // A Z6 III answered the release with DeviceBusy after DeviceReady said OK (telemetry, 2026-12-10).
+        const { camera, body } = nikonBody({ recInMedia: true })
+        body.busyReleases = 2
+        expect((await camera.takePhoto()).name).toBe('DSC_0001.JPG')
+        expect([body.releases, body.presses]).toEqual([3, 1])
+        body.busyReleases = 10
+        const refused = await camera.takePhoto().catch(error => error)
+        expect(refused).toBeInstanceOf(CameraRefusedError)
+        expect(refused.message).toContain('0x2019')
+        // One release and three resends, then the camera's answer; the body took none of them.
+        expect([body.releases, body.presses]).toEqual([3 + 4, 1])
+    })
+
+    it('waits through every release-busy answer to DeviceReady, and still fails on one that is not', async () => {
+        // Command reference 6.2.2.11: Bulb (0xA200), Silent (0xA201) and MovieFrame (0xA202) release busy all mean
+        // the release is still being made.
+        const { camera, body } = nikonBody({ recInMedia: true })
+        body.readyAnswers = [0xa200, 0xa201, 0xa202, 0x2019]
+        expect((await camera.takePhoto()).name).toBe('DSC_0001.JPG')
+        expect(body.readyAnswers).toEqual([])
+        body.readyAnswers = [0xa204]
+        expect(String(await camera.takePhoto().catch(error => error))).toContain('DeviceReady')
     })
 
     it('takes the Nikon RAW once no JPEG follows it within the pair grace', async () => {

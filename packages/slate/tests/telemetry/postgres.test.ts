@@ -911,31 +911,33 @@ test('busy replies are warnings with their own signals, issues name the command 
         WHERE installation_id=$1 ORDER BY session_id,signal`,[user.installId])).rows
     try{
         await upload({manufacturer:'Canon.Inc',model:'Canon EOS R6 Mark III'},[
-            {sessionId:canon,code:0x2019},{sessionId:canon,code:0xa102},{sessionId:canon,code:0x2002}])
+            {sessionId:canon,code:0x2019},{sessionId:canon,code:0xa102},{sessionId:canon,code:0x2002},{sessionId:canon,code:0xa201}])
         // A response carries the opcode it answers; attach says observation began on an open connection.
         await upload({manufacturer:'Nikon',model:'Z 6_3'},[{sessionId:nikon,code:0x2001},
             {sessionId:nikon,kind:'attach',direction:'lifecycle',code:undefined},
             {sessionId:nikon,code:0x2019,commandCode:0x90c8},{sessionId:nikon,code:0x2002,commandCode:0x9207},
-            {sessionId:nikon,code:0xa102,commandCode:0x9207}])
+            {sessionId:nikon,code:0xa102,commandCode:0x9207},{sessionId:nikon,code:0xa201,commandCode:0x90c8},
+            {sessionId:nikon,code:0xa200,commandCode:0x90c8},{sessionId:nikon,code:0xa202,commandCode:0x90c8}])
 
         const before=await summaries()
-        assert.deepEqual(before.find(row=>row.session_id===canon),{session_id:canon,events:3,errors:1,signals:3},
-            'DeviceBusy and Canon ObjectNotReady are signals, not errors')
-        assert.deepEqual(before.find(row=>row.session_id===nikon),{session_id:nikon,events:5,errors:2,signals:3},
-            'a busy DeviceReady poll is a warning; 0xA102 is an error on a Nikon body')
+        assert.deepEqual(before.find(row=>row.session_id===canon),{session_id:canon,events:4,errors:2,signals:4},
+            'DeviceBusy and Canon ObjectNotReady are signals, not errors; 0xA201 is an error on a Canon body')
+        assert.deepEqual(before.find(row=>row.session_id===nikon),{session_id:nikon,events:8,errors:2,signals:6},
+            'a busy DeviceReady poll is a warning, answered DeviceBusy or SilentReleaseBusy; 0xA102 is an error on a Nikon body')
         const kept=await signals()
         assert.deepEqual(kept.filter(row=>row.session_id===canon).map(row=>row.signal),
-            ['response:0x2002','response:0x2019','response:0xa102:object-not-ready'])
+            ['response:0x2002','response:0x2019','response:0xa102:object-not-ready','response:0xa201'])
         assert.deepEqual(kept.filter(row=>row.session_id===nikon).map(row=>row.signal),
-            ['attach','ok','response:0x2002','response:0x2019:device-ready','response:0xa102'])
+            ['attach','ok','response:0x2002','response:0x2019:device-ready','response:0xa102','response:0xa200:bulb-release-busy',
+             'response:0xa201:silent-release-busy','response:0xa202:movie-frame-release-busy'])
         assert.ok(kept.every(row=>row.latest.toISOString()===occurred),'a signal is dated when its events happened')
 
         const report=await database.operator.report({days:1,installation:user.installId})
         assert.deepEqual(report.issues.map(issue=>[issue.manufacturer,issue.code,issue.command_code]).sort(),
-            [['Canon.Inc',0x2002,null],['Nikon',0xa102,0x9207],['Nikon',0x2002,0x9207]],'busy replies are left out of Issues')
+            [['Canon.Inc',0xa201,null],['Canon.Inc',0x2002,null],['Nikon',0xa102,0x9207],['Nikon',0x2002,0x9207]],'busy replies are left out of Issues')
         assert.ok(report.issues.every(issue=>issue.latest.toISOString()===occurred&&+issue.latest_received_at>+issue.latest),
             'an issue is dated when it happened, not when it was uploaded')
-        assert.equal(report.summary.errors,3)
+        assert.equal(report.summary.errors,4)
 
         // A response code also selects the readings of it named apart, in sessions and in Issues.
         const busy=await database.operator.report({days:1,installation:user.installId,signal:'response:0x2019'})
@@ -948,6 +950,7 @@ test('busy replies are warnings with their own signals, issues name the command 
             .map(item=>[item.value,item.label])
         assert.deepEqual(await label('poll'),[['response:0x2019:device-ready','Device busy · 0x2019 (DeviceReady poll)']])
         assert.deepEqual(await label('not ready'),[['response:0xa102:object-not-ready','Object not ready · 0xA102']])
+        assert.deepEqual(await label('silent'),[['response:0xa201:silent-release-busy','Silent release busy · 0xA201']])
         assert.deepEqual(await label('attached'),[['attach','Attached to an open connection']])
 
         // The rebuild derives exactly what the triggers kept.
