@@ -33,9 +33,10 @@ try {
 | **Canon** | PTP/IP: `IPTransport` with `vendorId: VendorIDs.CANON`. |
 | **Nikon** | PTP/IP: [`connectNikonWifiCamera`](#nikon-discover-pair-and-connect) for a paired camera, or `IPTransport` with `vendorId: VendorIDs.NIKON`. |
 | **Sony** | Not PTP/IP: [`SonyWifiCamera`](#sony-uses-its-own-sdk), over Sony's Camera Remote SDK. |
+| **Fujifilm** | Not PTP/IP: [`connectFujifilmWifiCamera`](/cameras/fujifilm), over the camera's own Wi-Fi after a Bluetooth wake. Experimental, on an X100VI. |
 | **Other brands** | PTP/IP with standard operations only: `IPTransport` with no `vendorId`. |
 
-Support over Wi-Fi is partial on every brand, and USB is the complete path: see [Camera compatibility](/slate/getting_started/camera-compatibility#what-each-brand-supports). Only Slate opens a camera over a network: Studio, MCP and the `darkgrade` CLI connect over USB.
+Support over Wi-Fi is partial on Canon, Nikon and Sony, where USB is the complete path, and Wi-Fi is a Fujifilm's only control path: see [Camera compatibility](/slate/getting_started/camera-compatibility#what-each-brand-supports). Only Slate opens a camera over a network: Studio, MCP and the `darkgrade` CLI connect over USB.
 
 <Note>
 `IPTransport` and the pairing helpers come from `@darkgrade/slate/protocol`, the [unsupported protocol entry](/slate/guides/protocol): its names follow each brand's protocol and can change between releases. `IPTransport` uses `node:net`, so it runs in Node.js, not in a browser.

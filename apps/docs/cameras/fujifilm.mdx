@@ -1,0 +1,93 @@
+---
+title: "Control a Fujifilm camera from your computer"
+seoTitle: "Control a Fujifilm X100VI from a computer over Wi-Fi"
+sidebarTitle: "Fujifilm"
+description: "Control a Fujifilm X100VI from Slate over the camera's own Wi-Fi: what works, what the dials decide, and how the Bluetooth wake and Wi-Fi session fit together."
+---
+
+Darkgrade controls a Fujifilm X100VI from [Slate](/slate) over the camera's own Wi-Fi, with plain PTP and no Fujifilm SDK. This is experimental and was measured on one body, an X100VI on firmware 1.32. [Studio](/studio), [MCP](/ai) and the [CLI](/cli) do not reach a Fujifilm yet.
+
+## USB gives very little
+
+An X100VI has three USB connection modes, and none of them is remote shooting:
+
+| USB mode | What Slate gets |
+| --- | --- |
+| USB RAW CONV./BACKUP RESTORE | Camera info, the battery as a percentage, and five settings to read and set: white balance, colour temperature, film simulation, photo format and JPEG quality. No photo, no live view, no exposure settings. |
+| USB CARD READER | Camera info and the card's files. The battery is not reported here: the camera gives a level on a scale Slate cannot turn into a percentage. |
+| USB WEBCAM | Nothing: the camera has no PTP interface in this mode. |
+
+Sending an operation the camera does not list stalls its USB pipe until the port is reset, so Slate only sends what the camera advertises.
+
+### Other Fujifilm bodies, tethered over USB
+
+Bodies with a USB tethered-shooting mode (the X-T, X-H, X-S and GFX lines) list their own choices for each setting, which an X100VI does not. For those Slate has code that no Darkgrade camera has run: it follows the capability list of an X-T4 and has not been confirmed on a camera.
+
+- **Settings**, from the camera's own lists: ISO, exposure compensation, metering, white balance, colour temperature, film simulation, photo format, JPEG quality, RAW compression, live-view quality, focus mode and self-timer. The aperture's choices are the lens's own list. The camera lists no shutter speeds, so Slate writes one from its own table and the camera decides. The exposure mode is reported and follows the dials.
+- **Take a photo** and **autofocus**. Slate takes control from the camera's own dials for the first of these and gives it back when you disconnect. A photo waits for the camera's focus verdict, and none is taken when focus fails. With RAW + JPEG, Slate returns the JPEG.
+- **Live view**, read one frame at a time from the camera. It pauses for a photo or autofocus.
+- No video or focus point over USB.
+
+## Remote shooting is over Wi-Fi
+
+The camera starts its own Wi-Fi network when a paired device asks it to over Bluetooth, and one session then both shoots and reads the card. Slate has no Bluetooth stack: your program holds the link (CoreBluetooth on a Mac, BlueZ on Linux) and hands Slate a channel that reads, writes and subscribes to characteristics by UUID. Four steps:
+
+1. **Pair once.** On the camera, open **Bluetooth/SMARTPHONE SETTING → PAIRING**, connect to it and call `pairFujifilmBluetooth()`. Its first read needs an encrypted link, so the operating system starts pairing and shows a six-digit code (a system dialog on a Mac). Confirm it on the computer and press OK on the camera. Keep the link meanwhile: `pairFujifilmBluetooth()` reads again every 2 seconds, and a dropped link cancels the pairing. Right after the codes are confirmed the camera drops the link; reconnect and call it again, and it finishes at once. Later connections need no menu.
+2. **Wake the camera's Wi-Fi.** On every connection afterwards, `requestFujifilmWifi()` identifies the computer, subscribes to the camera's notifications (`fujifilmBluetoothSubscriptions`) and asks for remote shooting. It returns the network name and password. Give the channel a `subscribe()`, or subscribe to that whole list yourself before the call: a camera woken without them accepts the connection, then ignores it and shows **NOT FOUND**. Keep the Bluetooth link open until the Wi-Fi session answers.
+3. **Join the camera's network.** It is hidden, so join it by name. The camera is `192.168.0.1` and gives the computer a `192.168.0.x` address. On a Mac, find the Wi-Fi device with `networksetup -listallhardwareports`, then run `networksetup -setairportnetwork <device> <name> <password>`. A Mac on Ethernet keeps its other connection; a Mac on Wi-Fi alone leaves its own network for the session.
+4. **Connect.** `connectFujifilmWifiCamera()` returns a `Camera`, the same one every other brand gives you. Pass `localAddress` (the address the camera gave the computer) when the computer has another network too.
+
+On a Mac, the app that talks Bluetooth needs Bluetooth access in **System Settings → Privacy & Security → Bluetooth**. Programs run from Terminal are covered by Terminal's entry; over SSH, add `/usr/libexec/sshd-keygen-wrapper`.
+
+The camera refuses to start its Wi-Fi while a USB cable is attached, a menu is open, it is in playback or it shows a message such as NOT FOUND. Press BACK on the camera to clear the message.
+
+### Good to know
+
+- **The dials decide the exposure mode.** A dial on A leaves that value to the camera, and Slate reports it read-only. With the shutter dial, aperture ring and ISO dial on real values the camera is in Manual and all three can be set.
+- **A remote value does not outlive the session.** The dials' positions come back when you reconnect.
+- A shutter speed or aperture between two of the camera's steps is refused, and the setting is put back.
+- Focus mode is the switch on the body; it is reported and cannot be set.
+- The clock is set over Bluetooth, not PTP. A camera takes the time only when it has just asked for it, which it does once, on the first Bluetooth connection after it is switched on or wakes. `setFujifilmClock()` waits for that request and throws `FujifilmClockNotRequestedError` when none comes; `requestFujifilmWifi({ setClock: true })` answers it during the wake. Slate has seen an X100VI (firmware 1.32) drop every time it was sent without being asked, and apply it when Slate's clock bytes were written right after its request: the next photo was stamped the 60 seconds ahead that was written.
+- The camera keeps one live view connection for the session. Live view pauses while it reads the card.
+- Slate runs one operation at a time on a Fujifilm, because each may switch the camera between shooting and image viewing. A live view poll waits while a photo is named or a file downloads.
+- A photo comes back without a name when the camera does not confirm the save in time; it is still on the card.
+- Recording state is `unknown` when Slate cannot tell: after a start or stop the camera did not answer, or in a movie mode Slate did not set.
+- Disconnecting while a clip records stops the clip first, because a later session cannot stop it.
+- `recover()` checks that the session still answers and keeps it open. Closing a session ends the camera's Wi-Fi, so a camera that no longer answers has to be woken over Bluetooth again.
+
+## Fujifilm's words
+
+| Fujifilm says | In Darkgrade |
+| --- | --- |
+| Film simulation | [Look](/functionality/color#look) |
+| Exposure compensation dial | [Exposure compensation](/functionality/exposure) |
+| AF-S, AF-C, MF | [Focus modes](/functionality/focus#focus-mode) |
+
+## First steps with a Fujifilm
+
+```typescript Slate
+import { connectFujifilmWifiCamera, pairFujifilmBluetooth, requestFujifilmWifi } from '@darkgrade/slate/protocol'
+
+// `channel` is your Bluetooth link to the camera, with read, write, subscribe and nextIndication.
+await pairFujifilmBluetooth(channel) // the first time only, with the camera on its PAIRING screen
+const network = await requestFujifilmWifi(channel)
+// Join network.ssid with network.password, keeping the Bluetooth link, then:
+const { camera } = await connectFujifilmWifiCamera({ localAddress: addressOnTheCameraNetwork })
+try {
+    await camera.setIso('ISO 800')
+    await camera.takePhoto()
+} finally {
+    await camera.disconnect()
+}
+```
+
+## Fujifilm PTP reference
+
+Over Wi-Fi the camera speaks PTP containers on TCP port 55740, with its events on 55741 and live view on 55742. Fujifilm's USB vendor ID is `04cb`.
+
+<CardGroup cols={2}>
+  <Card title="Fujifilm properties" icon="sliders-horizontal" href="/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions">Fujifilm's device properties.</Card>
+  <Card title="Fujifilm operations" icon="terminal" href="/slate/ptp-reference/vendors/fujifilm/fujifilm-operation-definitions">From the dial steps to the focus point.</Card>
+</CardGroup>
+
+Other brands: [Sony](/cameras/sony), [Canon](/cameras/canon) and [Nikon](/cameras/nikon).

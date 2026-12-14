@@ -359,6 +359,17 @@ describe('exposure vocabulary', () => {
         ])
     })
 
+    it('sends no shutter speed to a body that is writable and lists none: only a driver that steps is handed one', async () => {
+        const body: Body = {
+            0x500e: property(6, 0x00000001, [0x00000001]),
+            0xd20d: property(6, (1 << 16) | 125, []),
+        }
+        const { camera, writes } = sonyCamera(body)
+        expect((await camera.getCapabilities()).controls.shutterSpeed).toMatchObject({ value: '1/125', writable: true })
+        expect(await camera.setShutterSpeed('1/250').catch(error => error)).toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+    })
+
     it('refuses a value the camera does not offer the same way whether or not the control is writable now', async () => {
         const body: Body = {
             0x500e: property(6, 0x00000001, [0x00000001]),

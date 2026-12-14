@@ -1584,7 +1584,7 @@ async function main() {
             `You do not need this reference to use Slate: \`Camera\` covers every supported operation by name. Use it when you read a protocol trace, see a raw code in an error, or send commands yourself. New to the protocol? Start with [What is PTP?](/slate/getting_started/what-is-ptp).\n\n` +
             `## Find a code\n\n` +
             table(['Maker', 'Definitions'], map) +
-            `Slate has drivers for ${list(['sony', 'canon', 'nikon'].filter(brand => dedicated.has(brand)).map(brandName))}. For ${list(brandsShown.filter(brand => brand !== 'ptp' && !dedicated.has(brand)).map(brandName))}, these are the codes Slate knows by name: a camera from any other brand opens with the standard PTP driver, which sends none of them. See [Other brands](/slate/getting_started/camera-compatibility#other-brands).\n\n` +
+            `Slate has drivers for ${list(brandsShown.filter(brand => dedicated.has(brand)).map(brandName))}. For ${list(brandsShown.filter(brand => brand !== 'ptp' && !dedicated.has(brand)).map(brandName))}, these are the codes Slate knows by name: a camera from any other brand opens with the standard PTP driver, which sends none of them. See [Other brands](/slate/getting_started/camera-compatibility#other-brands).\n\n` +
             `Have only a number from a trace or an error? The [PTP code lookup](${REF}/code-index) lists all ${codeIndexTotal} codes in numeric order, with every maker's meaning of each.\n\n` +
             `Also: [Datatypes](${REF}/datatype-definitions) · [Vendor IDs](${REF}/vendor-ids) · [Datasets](#datasets) · [Types](#types)\n\n` +
             `Each kind of code has its own range, so a code's first digit usually says what it is:\n\n` +

@@ -213,7 +213,7 @@
                     },
                     {
                         "group": "Cameras",
-                        "pages": ["cameras/sony", "cameras/canon", "cameras/nikon"]
+                        "pages": ["cameras/sony", "cameras/canon", "cameras/nikon", "cameras/fujifilm"]
                     },
                     {
                         "group": "Functionality",
