@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { createMcpHandler } from '@modelcontextprotocol/server'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
-import { createServer } from './server.ts'
+import { createServer, maintainCanon } from './server.ts'
 import { releaseAllCameras } from './slate.ts'
 
 /*
@@ -27,6 +27,7 @@ if (command === 'mcp') {
     process.stdin.once('end', () => void stop())
     process.stdin.once('close', () => void stop())
 } else if (command === 'serve') {
+    if (process.env.BENCH_KEEP_CANON_AWAKE) maintainCanon(process.env.BENCH_KEEP_CANON_AWAKE)
     const handler = createMcpHandler(createServer, { onerror: onError })
     const server = Bun.serve({
         hostname: process.env.MCP_HTTP_HOST ?? '127.0.0.1',

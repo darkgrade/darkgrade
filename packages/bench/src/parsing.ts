@@ -72,3 +72,11 @@ export function parseCaptureAdapters(listingText: string): CaptureAdapter[] {
         })
     )
 }
+
+/** A dark scene with camera overlays can average under 12. A black Cam Link frame is flat. */
+export function hasPicture(pixels: Uint8Array) {
+    if (pixels.length !== 144 || Math.max(...pixels) - Math.min(...pixels) < 6) return false
+    // The Cam Link switches from black to a stationary gradient with a white mark in the middle.
+    const reference = [2, 20, 8, 25, 45, 47, 54, 44]
+    return [0, 15, 128, 143, 70, 71, 72, 73].some((index, i) => Math.abs(pixels[index] - reference[i]) > 4)
+}

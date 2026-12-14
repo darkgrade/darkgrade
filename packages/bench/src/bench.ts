@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { homedir } from 'node:os'
 import { usb, type Device } from 'usb'
 import { spawnDisclaimed } from './disclaimed.ts'
-import { hex, normalizeMac, parseCaptureAdapters, parseUsbDevices, type UsbDevice } from './parsing.ts'
+import { hasPicture, hex, normalizeMac, parseCaptureAdapters, parseUsbDevices, type UsbDevice } from './parsing.ts'
+import { startOnExternalPower } from './startup.ts'
 
 /*
  * The bench's hardware: cameras, the hub sockets they sit in, their Shelly plugs and HDMI capture adapters, and what
@@ -10,7 +11,7 @@ import { hex, normalizeMac, parseCaptureAdapters, parseUsbDevices, type UsbDevic
  * fresh, so moving a cable or a new DHCP lease changes nothing.
  */
 
-const sleep = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds))
+const sleep = (milliseconds: number) => new Promise<void>(resolve => setTimeout(resolve, milliseconds))
 
 /** Polls `done` until it holds or the time is up. */
 export async function waitUntil(
@@ -56,6 +57,7 @@ interface SavedPlug {
     name?: string
 }
 interface SavedCamera {
+    usbMatch?: string
     name: string
     bus?: number
     path?: number[]
@@ -100,6 +102,7 @@ export async function cameras() {
     for (const device of attached)
         saved.cameras[cameraId(device)] = {
             ...saved.cameras[cameraId(device)],
+            usbMatch: `${hex(device.vendorId)}:${hex(device.productId)}`,
             name: device.name,
             bus: device.bus,
             path: device.path,
@@ -217,9 +220,12 @@ async function setViaDriver(hub: Device, port: number, on: boolean) {
  */
 export async function reconnect(bus: number, path: number[], find: () => Promise<UsbDevice | undefined>) {
     const entryBefore = (await find())?.entry
-    await socketPower(bus, path, false)
-    await sleep(1500)
-    await socketPower(bus, path, true)
+    try {
+        await socketPower(bus, path, false)
+        await sleep(1500)
+    } finally {
+        await socketPower(bus, path, true)
+    }
     return waitUntil(12000, async () => {
         const device = await find()
         return !!device && device.entry !== entryBefore
@@ -357,15 +363,26 @@ async function capture(serial: string) {
     return found
 }
 
-export async function snapshot(serial: string) {
+export async function snapshot(serial: string, includeJpeg = false) {
     const adapter = await capture(serial)
-    const path = `${stateFolder}/snapshots/${adapter.serial}.jpg`
+    const path = `${stateFolder}/snapshots/${adapter.serial}${includeJpeg ? '.preview' : ''}.jpg`
     const requested = Date.now()
-    const ffmpeg = spawnDisclaimed([...captureInput(adapter.selector), '-frames:v', '1', '-y', path])
+    const filter = includeJpeg ? ['-vf', 'scale=960:-2'] : []
+    const ffmpeg = spawnDisclaimed([
+        ...captureInput(adapter.selector),
+        ...filter,
+        '-frames:v',
+        '1',
+        '-atomic_writing',
+        '1',
+        '-y',
+        path,
+    ])
     const finished = await waitUntil(8000, () => ffmpeg.exited(), 50)
     await ffmpeg.stop()
     if (!finished || !existsSync(path) || statSync(path).mtimeMs < requested)
         throw new Error(`No picture from ${adapter.serial}: no HDMI signal, or ffmpeg has no camera permission`)
+    if (includeJpeg) return { capture: adapter.serial, jpeg: readFileSync(path).toString('base64') }
     return { capture: adapter.serial, path }
 }
 
@@ -395,7 +412,7 @@ async function watchCaptures() {
         const writtenAt = statSync(path).mtimeMs
         if (writtenAt < started || Date.now() - writtenAt > 1200) return false
         const pixels = readFileSync(path).subarray(-144)
-        return pixels.reduce((sum, pixel) => sum + pixel, 0) / pixels.length > 12
+        return hasPicture(pixels)
     }
     return {
         serials: adapters.map(adapter => adapter.serial),
@@ -410,24 +427,27 @@ async function watchCaptures() {
 async function cutAndObserve(mac: string, watch: Awaited<ReturnType<typeof watchCaptures>>) {
     const attachedBefore = (await cameras()).filter(camera => camera.connected).map(camera => camera.id)
     const liveBefore = watch.serials.filter(watch.isLive)
-    await plugPower(mac, false)
     let camera: string | undefined
     let cameraLeftAt = 0
     let picture: string | undefined
-    await waitUntil(
-        5000,
-        async () => {
-            if (!camera) {
-                const attachedNow = (await cameras()).filter(known => known.connected).map(known => known.id)
-                camera = attachedBefore.find(id => !attachedNow.includes(id))
-                if (camera) cameraLeftAt = Date.now()
-            }
-            picture ??= liveBefore.find(serial => !watch.isLive(serial))
-            return !!camera && (!!picture || Date.now() - cameraLeftAt > 1500)
-        },
-        100
-    )
-    await plugPower(mac, true)
+    try {
+        await plugPower(mac, false)
+        await waitUntil(
+            5000,
+            async () => {
+                if (!camera) {
+                    const attachedNow = (await cameras()).filter(known => known.connected).map(known => known.id)
+                    camera = attachedBefore.find(id => !attachedNow.includes(id))
+                    if (camera) cameraLeftAt = Date.now()
+                }
+                picture ??= liveBefore.find(serial => !watch.isLive(serial))
+                return !!camera && (!!picture || Date.now() - cameraLeftAt > 1500)
+            },
+            100
+        )
+    } finally {
+        await plugPower(mac, true)
+    }
     return { camera, picture }
 }
 
@@ -436,21 +456,26 @@ export async function identifyWiring(onlyMac?: string) {
     const started = Date.now()
     const log: string[] = []
     const note = (text: string) => log.push(`${((Date.now() - started) / 1000).toFixed(1)}s ${text}`)
+    const tested = new Set<string>()
     const [watch, plugs] = await Promise.all([watchCaptures(), discoverPlugs()])
     try {
         const targets = plugs.filter(plug => plug.bench && plug.on && (!onlyMac || plug.mac === normalizeMac(onlyMac)))
-        await waitUntil(2000, () => watch.serials.every(watch.isLive), 100)
+        await waitUntil(7000, () => watch.serials.every(watch.isLive), 100)
         note(
             `${watch.serials.filter(watch.isLive).length} of ${watch.serials.length} pictures live; ${targets.length} plugs to test`
         )
         for (const target of targets) {
             const { camera, picture } = await cutAndObserve(target.mac, watch)
+            if (!camera) {
+                note(`plug ${target.mac}: no camera left USB`)
+                continue
+            }
+            tested.add(camera)
             for (const known of Object.values(saved.cameras)) {
                 if (known.plug === target.mac) delete known.plug
                 if (picture && known.capture === picture) delete known.capture
             }
-            if (camera)
-                Object.assign(saved.cameras[camera], { plug: target.mac, ...(picture ? { capture: picture } : {}) })
+            Object.assign(saved.cameras[camera], { plug: target.mac, capture: picture })
             note(
                 `plug ${target.mac}: camera ${camera ? `${camera} (${saved.cameras[camera].name})` : 'none'}, picture ${picture ?? 'none'}`
             )
@@ -460,7 +485,8 @@ export async function identifyWiring(onlyMac?: string) {
         await watch.stop()
     }
     const testSeconds = (Date.now() - started) / 1000
-    const stillAway = async () => (await cameras()).filter(camera => !camera.connected && camera.plug && camera.path)
+    const stillAway = async () =>
+        (await cameras()).filter(camera => !camera.connected && camera.plug && camera.path && tested.has(camera.id))
     await waitUntil(5000, async () => !(await stillAway()).length, 250)
     await Promise.all(
         (await stillAway()).map(async camera => {
@@ -471,4 +497,60 @@ export async function identifyWiring(onlyMac?: string) {
         })
     )
     return { testSeconds, totalSeconds: (Date.now() - started) / 1000, log, cameras: await cameras() }
+}
+
+/** Only an absent camera with confirmed wiring and empty (or Sony charging) socket may use this fallback. */
+export async function coldStart(id: string) {
+    const camera = saved.cameras[id]
+    if (!camera?.plug || !camera.capture || !camera.path || camera.bus === undefined) return false
+    const { plug: mac, capture: serial, path, bus } = camera
+    const present = async () => !!(await cameraOnUsb(id))
+    // Reconnecting USB early can leave a Z5 II in a restricted session that answers only basic reads.
+    const z5ii = camera.usbMatch === '04b0:0456'
+    for (const hold of [z5ii ? 8000 : 2000, 60000] as const) {
+        const supply = await plug(mac)
+        if (!supply.bench || !supply.on || !(supply.watts < 0.5)) return false
+        const devices = await usbDevices()
+        if (devices.some(device => isCamera(device) && cameraId(device) === id)) return true
+        const adapter = devices.find(device => device.serial === serial && device.vendorId === 0x0fd9)
+        if (!adapter) throw new Error('Mapped capture is unavailable')
+        requireViaPair(adapter.bus, adapter.path)
+        const occupied = devices.filter(
+            device =>
+                device.bus === bus &&
+                device.path.length === path.length &&
+                path.slice(1).every((port, index) => device.path[index + 1] === port)
+        )
+        if (occupied.some(device => !isSonyCharging(device) || !camera.usbMatch?.startsWith('054c:')))
+            throw new Error('Camera socket is occupied')
+        requireViaPair(bus, path)
+        await startOnExternalPower(
+            {
+                usb: on => socketPower(bus, path, on),
+                hdmi: on => socketPower(adapter.bus, adapter.path, on),
+                supply: on => plugPower(mac, on),
+            },
+            sleep,
+            hold,
+            z5ii
+        )
+        if (await waitUntilThere(12000, present)) return true
+    }
+    return false
+}
+
+function requireViaPair(bus: number, path: number[]) {
+    const hubs = hubHalves(bus, path)
+    if (
+        path.length < 2 ||
+        path[path.length - 1] < 1 ||
+        path[path.length - 1] > 4 ||
+        hubs.length !== 2 ||
+        hubs.some(
+            hub => hub.deviceDescriptor.idVendor !== VIA_VENDOR_ID || hub.deviceDescriptor.bcdDevice !== 0x0134
+        ) ||
+        hubs[0].deviceDescriptor.idProduct !== 0x2822 ||
+        hubs[1].deviceDescriptor.idProduct !== 0x0822
+    )
+        throw new Error('Expected a paired VIA hub with an external socket')
 }
