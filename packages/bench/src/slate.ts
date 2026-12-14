@@ -79,7 +79,8 @@ const provider: CameraProvider = {
     async saveFile(id, file) {
         const folder = `${bench.stateFolder}/files/${id.replace(':', '-')}`
         await mkdir(folder, { recursive: true })
-        const path = `${folder}/${Date.now()}-${file.name}`
+        // A continuous USB preview should not archive every frame.
+        const path = file.role === 'frame' ? `${folder}/latest-frame.jpg` : `${folder}/${Date.now()}-${file.name}`
         await writeFile(path, file.data)
         return path
     },
@@ -168,12 +169,19 @@ export async function coldStartCamera(id: string) {
 /** Share the selected camera's display session and lease with the normal camera tools. */
 export async function maintainDisplay(id: string) {
     if (operationsRunning.has(id)) return
-    const device = await bench.cameraOnUsb(id)
+    const { capture } = await bench.findCamera(id)
+    const device =
+        capture && (await bench.captures()).some(adapter => adapter.serial === capture)
+            ? await bench.cameraOnUsb(id)
+            : undefined
     if (operationsRunning.has(id)) return
     const current = openCameras.get(id)
     if (current?.displayEntry) {
         if (current.recording || current.displayEntry === device?.entry) return
-        await releaseCamera(id)
+        // Losing HDMI must not interrupt an active camera operation. Resume ordinary idle close.
+        delete current.displayEntry
+        settle(id)
+        return
     }
     if (!device || (await checkCamera(id)) !== 'answers') return
     const open = openCameras.get(id)

@@ -94,7 +94,8 @@ Readable, maintainable code first; optimize only what you have measured.
     - USB identity and external power constraints belong in Slate's vendor entries. Slate checks for pending
       writes and handles session heartbeats. The bench requests a live frame through Camera, then
       holds the lease. Only an explicitly selected `BENCH_DISPLAY_CAMERA` keeps a
-      display session open across the normal idle timeout.
+      display session open across the normal idle timeout, and only with its paired capture attached.
+      Camera power, USB discovery and plug wiring work without HDMI. A missing picture does not erase a pairing.
     - Everything is named by a serial number or a MAC address (a camera by its USB serial, or vendor:product
       when it reports none; a plug by MAC; a capture adapter by serial); a camera is also found by part of its
       name or model. Ports, list positions and IP addresses are looked up fresh on every call and never saved

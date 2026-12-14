@@ -348,10 +348,17 @@ const captureInput = (selector: string) => [
     ...['-pixel_format', 'uyvy422', '-framerate', '30', '-video_device_id', selector, '-i', ':none'],
 ]
 
-export const captures = async () =>
-    parseCaptureAdapters(
-        await commandOutput([ffmpegPath, '-hide_banner', '-f', 'avfoundation', '-list_devices', 'true', '-i', ''])
-    )
+/** Camera inventory and plug discovery still work on a USB-only host without ffmpeg. */
+export async function captures() {
+    try {
+        return parseCaptureAdapters(
+            await commandOutput([ffmpegPath, '-hide_banner', '-f', 'avfoundation', '-list_devices', 'true', '-i', ''])
+        )
+    } catch (error) {
+        console.error('Capture adapter discovery unavailable:', String(error))
+        return []
+    }
+}
 
 async function capture(serial: string) {
     const found = (await captures()).find(adapter => adapter.serial.toLowerCase() === serial.toLowerCase())
@@ -437,7 +444,7 @@ async function cutAndObserve(mac: string, watch: Awaited<ReturnType<typeof watch
                     if (camera) cameraLeftAt = Date.now()
                 }
                 picture ??= liveBefore.find(serial => !watch.isLive(serial))
-                return !!camera && (!!picture || Date.now() - cameraLeftAt > 1500)
+                return !!camera && (!liveBefore.length || !!picture || Date.now() - cameraLeftAt > 1500)
             },
             100
         )
@@ -471,7 +478,9 @@ export async function identifyWiring(onlyMac?: string) {
                 if (known.plug === target.mac) delete known.plug
                 if (picture && known.capture === picture) delete known.capture
             }
-            Object.assign(saved.cameras[camera], { plug: target.mac, capture: picture })
+            // USB proves the plug mapping. Losing an adapter does not erase its saved pairing.
+            saved.cameras[camera].plug = target.mac
+            if (picture) saved.cameras[camera].capture = picture
             note(
                 `plug ${target.mac}: camera ${camera ? `${camera} (${saved.cameras[camera].name})` : 'none'}, picture ${picture ?? 'none'}`
             )
@@ -498,7 +507,7 @@ export async function identifyWiring(onlyMac?: string) {
 /** Only an absent camera with confirmed wiring and empty (or charging-only) socket may use this fallback. */
 export async function coldStart(id: string) {
     const camera = saved.cameras[id]
-    if (!camera?.plug || !camera.capture || !camera.path || camera.bus === undefined) return false
+    if (!camera?.plug || !camera.path || camera.bus === undefined) return false
     const { plug: mac, capture: serial, path, bus } = camera
     const present = async () => !!(await cameraOnUsb(id))
     if (!camera.usbMatch) return false
@@ -511,9 +520,15 @@ export async function coldStart(id: string) {
         if (!supply.bench || !supply.on || !(supply.watts < 0.5)) return false
         const devices = await usbDevices()
         if (devices.some(device => isCamera(device) && cameraId(device) === id)) return true
-        const adapter = devices.find(device => device.serial === serial && device.vendorId === 0x0fd9)
-        if (!adapter) throw new Error('Mapped capture is unavailable')
-        requireViaPair(adapter.bus, adapter.path)
+        // Only cycle a mapped capture on its own confirmed switchable socket. A stale registry
+        // entry, a missing adapter or a direct Mac connection must not block the camera's startup.
+        const adapter =
+            serial && !startup?.keepHdmi && (await captures()).some(item => item.serial === serial)
+                ? devices.find(
+                      device =>
+                          device.serial === serial && device.vendorId === 0x0fd9 && isViaPair(device.bus, device.path)
+                  )
+                : undefined
         const occupied = devices.filter(
             device =>
                 device.bus === bus &&
@@ -522,11 +537,11 @@ export async function coldStart(id: string) {
         )
         if (occupied.some(device => device.vendorId !== vendorId || !usbCameraProfile(device)?.charging))
             throw new Error('Camera socket is occupied')
-        requireViaPair(bus, path)
+        if (!isViaPair(bus, path)) throw new Error('Expected a paired VIA hub with an external socket')
         await startOnExternalPower(
             {
                 usb: on => socketPower(bus, path, on),
-                hdmi: on => socketPower(adapter.bus, adapter.path, on),
+                hdmi: adapter ? on => socketPower(adapter.bus, adapter.path, on) : undefined,
                 supply: on => plugPower(mac, on),
             },
             sleep,
@@ -538,9 +553,9 @@ export async function coldStart(id: string) {
     return false
 }
 
-function requireViaPair(bus: number, path: number[]) {
+function isViaPair(bus: number, path: number[]) {
     const hubs = hubHalves(bus, path)
-    if (
+    return !(
         path.length < 2 ||
         path[path.length - 1] < 1 ||
         path[path.length - 1] > 4 ||
@@ -551,5 +566,4 @@ function requireViaPair(bus: number, path: number[]) {
         hubs[0].deviceDescriptor.idProduct !== 0x2822 ||
         hubs[1].deviceDescriptor.idProduct !== 0x0822
     )
-        throw new Error('Expected a paired VIA hub with an external socket')
 }

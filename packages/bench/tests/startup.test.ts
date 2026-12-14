@@ -50,3 +50,23 @@ test('restores USB after a supply timeout without disturbing an always-on adapte
     await expect(startOnExternalPower(power, wait, 8000, { keepHdmi: true, usbDelayMs: 15000 })).rejects.toThrow('AC+')
     expect(events).toEqual(['USB-', 'AC-', '8000', 'AC+', 'AC+', 'USB+'])
 })
+
+test('starts without an adapter and still observes the camera USB delay', async () => {
+    const {
+        events,
+        power: { usb, supply },
+        wait,
+    } = rig()
+    await startOnExternalPower({ usb, supply }, wait, 8000, { keepHdmi: true, usbDelayMs: 15000 })
+    expect(events).toEqual(['USB-', 'AC-', '8000', 'AC+', '15000', 'USB+', '3000'])
+})
+
+test('a USB-only startup restores power and the camera socket on error', async () => {
+    const {
+        events,
+        power: { usb, supply },
+        wait,
+    } = rig('AC-')
+    await expect(startOnExternalPower({ usb, supply }, wait, 2000)).rejects.toThrow('AC-')
+    expect(events).toEqual(['USB-', 'AC-', 'AC+', 'USB+'])
+})

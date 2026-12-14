@@ -2,7 +2,7 @@
 export async function startOnExternalPower(
     power: {
         usb: (on: boolean) => Promise<unknown>
-        hdmi: (on: boolean) => Promise<unknown>
+        hdmi?: (on: boolean) => Promise<unknown>
         supply: (on: boolean) => Promise<unknown>
     },
     wait: (milliseconds: number) => Promise<void>,
@@ -12,7 +12,7 @@ export async function startOnExternalPower(
     const restore = new Set<(on: boolean) => Promise<unknown>>()
     try {
         for (const switchPower of [power.usb, power.hdmi, power.supply]) {
-            if (startup?.keepHdmi && switchPower === power.hdmi) continue
+            if (!switchPower || (startup?.keepHdmi && switchPower === power.hdmi)) continue
             restore.add(switchPower)
             await switchPower(false)
         }
@@ -22,7 +22,7 @@ export async function startOnExternalPower(
             [power.usb, 3000],
             [power.hdmi, 0],
         ] as const) {
-            if (!restore.has(enable)) continue
+            if (!enable || !restore.has(enable)) continue
             await enable(true)
             restore.delete(enable)
             if (delay) await wait(delay)
@@ -30,7 +30,7 @@ export async function startOnExternalPower(
     } catch (error) {
         const failures = [error]
         for (const enable of [power.supply, power.usb, power.hdmi]) {
-            if (!restore.has(enable)) continue
+            if (!enable || !restore.has(enable)) continue
             try {
                 await enable(true)
             } catch (restoreError) {

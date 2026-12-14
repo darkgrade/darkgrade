@@ -66,8 +66,7 @@ async function cameraPower(query: string, on: boolean, force = false) {
     // leftUsb false: the camera is still running, from USB power or a battery.
     if (!on) return { camera: camera.id, on, leftUsb: await bench.waitUntilGone(8000, onUsb) }
     if (wasOnUsb || (await bench.waitUntilThere(5000, onUsb))) return { camera: camera.id, on, connected: true }
-    if (camera.capture && (await coldStartCamera(camera.id)))
-        return { camera: camera.id, on, socketCycled: true, connected: true }
+    if (await coldStartCamera(camera.id)) return { camera: camera.id, on, socketCycled: true, connected: true }
     const connected = await bench.reconnect(camera.bus!, camera.path!, () => bench.cameraOnUsb(camera.id))
     return { camera: camera.id, on, socketCycled: true, connected }
 }
@@ -241,7 +240,7 @@ export function createServer() {
     )
     tool(
         'identify_camera_wiring',
-        'The wiring test: cuts each bench plug in turn (all of them, or one), sees which camera leaves USB and which HDMI picture goes dark, restores power and saves the mapping. About two seconds a camera.',
+        'The wiring test: cuts each bench plug in turn (all of them, or one), identifies the camera by USB and pairs a picture if HDMI is attached, restores power and saves the mapping. About two seconds a camera.',
         { plug: plug.optional(), force },
         acts,
         input => identifyWiring(input.plug, input.force)
