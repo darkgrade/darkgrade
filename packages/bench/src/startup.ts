@@ -6,19 +6,19 @@ export async function startOnExternalPower(
         supply: (on: boolean) => Promise<unknown>
     },
     wait: (milliseconds: number) => Promise<void>,
-    holdMilliseconds: 2000 | 8000 | 60000,
-    keepHdmi = false
+    holdMilliseconds: number,
+    startup?: { keepHdmi: boolean; usbDelayMs: number }
 ) {
     const restore = new Set<(on: boolean) => Promise<unknown>>()
     try {
         for (const switchPower of [power.usb, power.hdmi, power.supply]) {
-            if (keepHdmi && switchPower === power.hdmi) continue
+            if (startup?.keepHdmi && switchPower === power.hdmi) continue
             restore.add(switchPower)
             await switchPower(false)
         }
         await wait(holdMilliseconds)
         for (const [enable, delay] of [
-            [power.supply, keepHdmi ? 15000 : 10000],
+            [power.supply, startup?.usbDelayMs ?? 10000],
             [power.usb, 3000],
             [power.hdmi, 0],
         ] as const) {

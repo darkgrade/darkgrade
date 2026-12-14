@@ -91,6 +91,10 @@ Readable, maintainable code first; optimize only what you have measured.
       `registerCameraTools` and a provider (`src/slate.ts`) that opens a camera when a tool first names it,
       closes it five seconds after its last operation (not while it records), and holds the same lease
       `camera:lease` takes for as long as it is open.
+    - USB identity and external power constraints belong in Slate's vendor entries. Slate checks for pending
+      writes and handles session heartbeats. The bench requests a live frame through Camera, then
+      holds the lease. Only an explicitly selected `BENCH_DISPLAY_CAMERA` keeps a
+      display session open across the normal idle timeout.
     - Everything is named by a serial number or a MAC address (a camera by its USB serial, or vendor:product
       when it reports none; a plug by MAC; a capture adapter by serial); a camera is also found by part of its
       name or model. Ports, list positions and IP addresses are looked up fresh on every call and never saved

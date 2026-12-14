@@ -7,7 +7,7 @@ import {
     cameraClient,
     checkCamera,
     coldStartCamera,
-    keepCanonAwake,
+    maintainDisplay,
     releaseAllCameras,
 } from './slate.ts'
 
@@ -265,14 +265,14 @@ export function createServer() {
     return server
 }
 
-/** Opt-in for powered, unattended benches. Skip a pulse if a hardware operation is taking longer. */
-export function maintainCanon(id: string) {
+/** Opt-in for powered, unattended benches. Check for a new USB attachment after a disconnect. */
+export function scheduleDisplay(id: string, enqueue: (work: () => Promise<void>) => Promise<void> = inOrder) {
     let pending = false
     setInterval(() => {
         if (pending) return
         pending = true
-        void inOrder(() => keepCanonAwake(id))
-            .catch(error => console.error('Canon keep-awake:', String(error)))
+        void enqueue(() => maintainDisplay(id))
+            .catch(error => console.error('External display:', String(error)))
             .finally(() => {
                 pending = false
             })

@@ -1,5 +1,5 @@
 import { Camera, type DiscoveredCamera } from '@darkgrade/slate'
-import { protocolSession, readNikonRecordingStatus } from '@darkgrade/slate/protocol'
+import { protocolSession } from '@darkgrade/slate/protocol'
 import { CameraRuntime, HardwareBusyError, type CameraClient, type CameraProvider } from '@darkgrade/slate/runtime'
 import { FileOwnershipStore, HardwareCoordinator } from '@darkgrade/slate/runtime/ownership'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -18,7 +18,7 @@ interface OpenCamera {
     camera: Camera
     lease: { release(): void }
     recording: boolean
-    dedicated?: boolean
+    displayEntry?: string
     idleTimer?: ReturnType<typeof setTimeout>
 }
 const openCameras = new Map<string, OpenCamera>()
@@ -87,14 +87,14 @@ const provider: CameraProvider = {
 const runtime = new CameraRuntime(provider)
 
 /** After an operation: what it changed about the session, and when the camera may be closed. */
-function settle(id: string, operation: string) {
+function settle(id: string, operation?: string) {
     const open = openCameras.get(id)
     if (!open) return
     if (operation === 'startRecording') open.recording = true
     if (operation === 'stopRecording') open.recording = false
     // recover() and disconnect() leave the session closed; the next call opens a fresh one.
     if (operation === 'recover' || operation === 'disconnect') return void releaseCamera(id)
-    if (operationsRunning.get(id) || open.recording || open.dedicated) return
+    if (operationsRunning.get(id) || open.recording || open.displayEntry) return
     open.idleTimer = setTimeout(() => void releaseCamera(id), IDLE_CLOSE_MILLISECONDS)
 }
 
@@ -126,14 +126,17 @@ export async function checkCamera(id: string): Promise<CameraCheck> {
         return error instanceof HardwareBusyError ? 'busy' : 'silent'
     }
     const open = openCameras.get(id)
-    if (open && protocolSession(open.camera).vendorId === 0x04b0) {
-        const status = await readNikonRecordingStatus(open.camera)
-        if (!status?.confirmed) return 'unverified'
-        return status.recording || status.bufferedImages ? 'recording' : 'answers'
+    if (!open) return 'unverified'
+    clearTimeout(open.idleTimer)
+    try {
+        const state = await protocolSession(open.camera)
+            .getShutdownState()
+            .catch(() => 'unknown')
+        if (state === 'unknown') return 'unverified'
+        return state === 'idle' ? 'answers' : 'recording'
+    } finally {
+        settle(id)
     }
-    const recording = await cameraClient.operation(id, 'getRecordingState').catch(() => undefined)
-    if (!recording || recording.result === 'unknown') return 'unverified'
-    return recording.result === 'idle' ? 'answers' : 'recording'
 }
 
 /** Refuses to cut power or USB under a recording, or under another program's session. Closes the bench's own session. */
@@ -162,30 +165,25 @@ export async function coldStartCamera(id: string) {
     }
 }
 
-/** A dedicated EOS shows a PC icon on HDMI whenever Slate closes the session. Share the session and its
- * lease with normal tools until explicit disconnect, power down, a lost connection or server shutdown. */
-export async function keepCanonAwake(id: string) {
+/** Share the selected camera's display session and lease with the normal camera tools. */
+export async function maintainDisplay(id: string) {
     if (operationsRunning.has(id)) return
     const device = await bench.cameraOnUsb(id)
     if (operationsRunning.has(id)) return
-    if (device?.vendorId !== 0x04a9) {
-        if (openCameras.get(id)?.dedicated) await releaseCamera(id)
-        return
+    const current = openCameras.get(id)
+    if (current?.displayEntry) {
+        if (current.recording || current.displayEntry === device?.entry) return
+        await releaseCamera(id)
     }
-    if (!openCameras.get(id)?.dedicated) {
-        const state = await cameraClient.operation(id, 'getRecordingState')
-        if (state.result !== 'idle') return
-    }
+    if (!device || (await checkCamera(id)) !== 'answers') return
     const open = openCameras.get(id)
     if (!open || open.recording || operationsRunning.has(id)) return
     clearTimeout(open.idleTimer)
     try {
-        const session = protocolSession(open.camera)
-        await session.keepDeviceOn()
-        if (!open.dedicated) await open.camera.getLiveViewFrame({ overlay: false })
-        open.dedicated = true
+        // One live frame starts the picture. Slate already handles session heartbeats.
+        await open.camera.getLiveViewFrame({ overlay: false })
+        open.displayEntry = device.entry
     } catch (error) {
-        open.dedicated = false
         if (!operationsRunning.has(id) && !open.recording) await releaseCamera(id)
         throw error
     }

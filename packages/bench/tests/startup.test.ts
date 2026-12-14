@@ -39,14 +39,14 @@ test('restores only attempted switches after an uncertain cutoff', async () => {
     expect(events).toEqual(['USB-', 'HDMI-', 'USB+', 'HDMI+'])
 })
 
-test('Z5 II keeps HDMI powered and gets fifteen seconds on external power before USB', async () => {
+test('applies the supplied USB delay and leaves HDMI powered', async () => {
     const { events, power, wait } = rig()
-    await startOnExternalPower(power, wait, 8000, true)
+    await startOnExternalPower(power, wait, 8000, { keepHdmi: true, usbDelayMs: 15000 })
     expect(events).toEqual(['USB-', 'AC-', '8000', 'AC+', '15000', 'USB+', '3000'])
 })
 
 test('restores USB after a supply timeout without disturbing an always-on adapter', async () => {
     const { events, power, wait } = rig('AC+')
-    await expect(startOnExternalPower(power, wait, 8000, true)).rejects.toThrow('AC+')
+    await expect(startOnExternalPower(power, wait, 8000, { keepHdmi: true, usbDelayMs: 15000 })).rejects.toThrow('AC+')
     expect(events).toEqual(['USB-', 'AC-', '8000', 'AC+', 'AC+', 'USB+'])
 })

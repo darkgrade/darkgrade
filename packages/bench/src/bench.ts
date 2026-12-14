@@ -1,3 +1,4 @@
+import { usbCameraProfile } from '@darkgrade/slate/protocol'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { usb, type Device } from 'usb'
@@ -81,16 +82,11 @@ const save = () => writeFileSync(stateFile, JSON.stringify(saved, null, 2))
 
 // Cameras on USB, read from the Mac's device registry: no device is opened.
 
-/** Canon, Nikon, Sony, OM System, Fujifilm, Panasonic, Sigma, Leica. */
-const CAMERA_VENDOR_IDS = new Set([0x04a9, 0x04b0, 0x054c, 0x07b4, 0x04cb, 0x04da, 0x1199, 0x1a98])
-/** What a Sony shows while it is off and charging from the cable. */
-const isSonyCharging = (device: UsbDevice) => device.vendorId === 0x054c && device.productId === 0x0d68
-const isCamera = (device: UsbDevice) =>
-    CAMERA_VENDOR_IDS.has(device.vendorId) && !device.isHub && !isSonyCharging(device)
+const isCamera = (device: UsbDevice) => !device.isHub && usbCameraProfile(device)?.charging === false
 
 export const usbDevices = async () => parseUsbDevices(await commandOutput(['ioreg', '-p', 'IOUSB', '-l', '-w0']))
 
-/** A camera's name on the bench: its USB serial, or vendor:product when it reports none (Canon). */
+/** A camera's name on the bench: its USB serial, or vendor:product when it reports none. */
 export const cameraId = (device: UsbDevice) => device.serial ?? `${hex(device.vendorId)}:${hex(device.productId)}`
 
 export const cameraOnUsb = async (id: string) =>
@@ -499,15 +495,18 @@ export async function identifyWiring(onlyMac?: string) {
     return { testSeconds, totalSeconds: (Date.now() - started) / 1000, log, cameras: await cameras() }
 }
 
-/** Only an absent camera with confirmed wiring and empty (or Sony charging) socket may use this fallback. */
+/** Only an absent camera with confirmed wiring and empty (or charging-only) socket may use this fallback. */
 export async function coldStart(id: string) {
     const camera = saved.cameras[id]
     if (!camera?.plug || !camera.capture || !camera.path || camera.bus === undefined) return false
     const { plug: mac, capture: serial, path, bus } = camera
     const present = async () => !!(await cameraOnUsb(id))
-    // Reconnecting USB early can leave a Z5 II in a restricted session that answers only basic reads.
-    const z5ii = camera.usbMatch === '04b0:0456'
-    for (const hold of [z5ii ? 8000 : 2000, 60000] as const) {
+    if (!camera.usbMatch) return false
+    const [vendorId, productId] = camera.usbMatch.split(':').map(part => Number.parseInt(part, 16))
+    const profile = usbCameraProfile({ vendorId, productId })
+    if (!profile || profile.charging) return false
+    const startup = profile.externalPower
+    for (const hold of [startup?.dischargeMs ?? 2000, 60000]) {
         const supply = await plug(mac)
         if (!supply.bench || !supply.on || !(supply.watts < 0.5)) return false
         const devices = await usbDevices()
@@ -521,7 +520,7 @@ export async function coldStart(id: string) {
                 device.path.length === path.length &&
                 path.slice(1).every((port, index) => device.path[index + 1] === port)
         )
-        if (occupied.some(device => !isSonyCharging(device) || !camera.usbMatch?.startsWith('054c:')))
+        if (occupied.some(device => device.vendorId !== vendorId || !usbCameraProfile(device)?.charging))
             throw new Error('Camera socket is occupied')
         requireViaPair(bus, path)
         await startOnExternalPower(
@@ -532,7 +531,7 @@ export async function coldStart(id: string) {
             },
             sleep,
             hold,
-            z5ii
+            startup
         )
         if (await waitUntilThere(12000, present)) return true
     }
