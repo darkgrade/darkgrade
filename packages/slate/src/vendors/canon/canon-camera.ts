@@ -170,6 +170,35 @@ function canonRawLabel(encoded: Uint8Array): string {
         : bytesToHex(encoded)
 }
 
+/** A shutter time, aperture or ISO as a number: `1/50`, `0.4"`, `f/2.8`, `400`. NaN for anything else. */
+function exposureNumber(value: unknown): number {
+    const text = String(value)
+    let match: RegExpExecArray | null
+    if ((match = /^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(text))) return Number(match[1]) / Number(match[2])
+    if ((match = /^f\/(\d+(?:\.\d+)?)$/i.exec(text))) return Number(match[1])
+    if ((match = /^(\d+(?:\.\d+)?)"?$/.exec(text))) return Number(match[1])
+    return NaN
+}
+
+/** The advertised value nearest to `value` in stops; undefined when `value` is not an exposure number. */
+export function nearestAdvertised(allowed: readonly unknown[] | undefined, value: string): string | undefined {
+    const target = exposureNumber(value)
+    if (!(target > 0) || !Array.isArray(allowed)) return undefined
+    let best: string | undefined
+    let distance = Infinity
+    for (const candidate of allowed.map(String)) {
+        const number = exposureNumber(candidate)
+        if (!(number > 0)) continue
+        const stops = Math.abs(Math.log(number / target))
+        if (stops < distance) {
+            distance = stops
+            best = candidate
+        }
+    }
+    return best
+}
+
+
 /**
  * Canon publishes its PTP implementation only under NDA. Thanks to Julian Schroden's reverse engineering:
  * https://julianschroden.com/post/2023-04-23-analyzing-the-ptp-ip-protocol-with-wireshark/
@@ -1597,10 +1626,17 @@ export class CanonCamera extends GenericCamera {
             const find = () => this.listPropertyStates().find(state => state.name === name)
             const state = find()
             if (String(state?.value) === value) continue
-            if (!state?.allowedValues?.map(String).includes(value))
-                throw new Error(`Canon did not advertise the previous ${name}: ${value}`)
-            await this.setNamed(this.registry.properties[name], value)
-            if (String(find()?.value) !== value) throw new Error(`Canon ${name} readback changed during the movie-mode transition`)
+            // Studio launch: a mode that does not offer the other mode's exposure value takes the nearest one it
+            // does offer (a 1/5 s photo shutter records at movie mode's slowest) instead of refusing Record. A value
+            // that is not a number (white balance) has no nearest: the camera's own choice stands.
+            let target = value
+            if (!state?.allowedValues?.map(String).includes(value)) {
+                const nearest = nearestAdvertised(state?.allowedValues, value)
+                if (nearest === undefined || String(state?.value) === nearest) continue
+                target = nearest
+            }
+            await this.setNamed(this.registry.properties[name], target)
+            if (String(find()?.value) !== target) throw new Error(`Canon ${name} readback changed during the movie-mode transition`)
         }
     }
 
