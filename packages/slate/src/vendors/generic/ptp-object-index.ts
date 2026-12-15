@@ -35,6 +35,16 @@ function compareObject(reference: ObjectMediaReference, indexed: IndexedObject):
     return incomplete ? 'incomplete' : 'match'
 }
 
+/**
+ * A host's say over a card listing, file by file. Asked before each object whose information has not been read
+ * this session, with how many of the storage's objects are known and how many it holds. Answering false ends the
+ * reading for this listing, which then returns the files known so far instead of the whole card: nothing is in
+ * flight, nothing is thrown, and the next listing reads on from there. It lets a host show the newest files of a
+ * full card at once and let other commands in between pieces. It is awaited while the listing holds the camera,
+ * so it must not wait on anything that itself needs the camera.
+ */
+export type CardListGate = (progress: { read: number; total: number }) => boolean | Promise<boolean>
+
 type ObjectDriver = Pick<GenericCamera, 'send' | 'sessionId'>
 
 function refused(operation: string, action: string, code: number): CameraRefusedError {
@@ -132,19 +142,46 @@ export class PtpObjectIndex {
         return new Set(response.data)
     }
 
-    /** Every file on the given storages (all populated ones by default); folders are left out. */
+    /**
+     * Every file on the given storages (all populated ones by default); folders are left out.
+     *
+     * A host may read a big card in pieces by setting `globalThis.__darkgradeCardListGate` for the length of one
+     * listing (see CardListGate). Unset, or with `fresh`, the listing is whole or it throws, as it always was.
+     */
     async list(operation: string, storageIds?: number[], { fresh = false } = {}): Promise<IndexedObject[]> {
         this.currentSession()
         const thumbnails = await this.thumbnailsSupported(operation)
         const listed: IndexedObject[] = []
+        // Studio's launch gate: Studio's camera service sets it around its own listMedia() and removes it after. Read once.
+        const gate = fresh ? undefined : (globalThis as { __darkgradeCardListGate?: CardListGate }).__darkgradeCardListGate
+        let gateClosed = false
         for (const storageId of storageIds ?? (await this.storageIds(operation))) {
             const present = await this.objectHandles(operation, storageId)
             for (const [objectHandle, indexed] of this.objects)
                 if (indexed.storageId === storageId && !present.has(objectHandle)) this.objects.delete(objectHandle)
+            if (gate) {
+                // Gated, the files not yet known are read newest first (handles rise with each capture on the bodies
+                // read this way), each only once the gate allows it. Once it answers false nothing more is read in
+                // this listing: what is known is returned below, in the usual order, and the next listing reads on.
+                let read = 0
+                for (const objectHandle of present) if (this.objects.get(objectHandle)?.storageId === storageId) read++
+                for (const objectHandle of [...present].sort((left, right) => right - left)) {
+                    if (this.objects.get(objectHandle)?.storageId === storageId) continue
+                    if (gateClosed || (await gate({ read, total: present.size })) === false) {
+                        gateClosed = true
+                        break
+                    }
+                    if ((await this.readObject(storageId, objectHandle, thumbnails)) === undefined)
+                        throw new CameraRefusedError(operation, 'Could not verify the complete card listing. Read the card again.')
+                    read++
+                }
+            }
             for (const objectHandle of present) {
                 const cached = fresh ? undefined : this.objects.get(objectHandle)
                 if (cached?.storageId === storageId) {
                     if ('item' in cached) listed.push(cached)
+                } else if (gateClosed) {
+                    continue
                 } else {
                     const fresh = await this.readObject(storageId, objectHandle, thumbnails)
                     if (fresh === undefined) throw new CameraRefusedError(operation, 'Could not verify the complete card listing. Read the card again.')
