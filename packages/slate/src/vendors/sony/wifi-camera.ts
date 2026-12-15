@@ -35,8 +35,11 @@ export async function connectSonyWifiCamera(options: SonyWifiConnectionOptions) 
     if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) throw new Error('Invalid Sony PTP/IP port')
 
     const transport = new IPTransport({
-        address, localAddress, port, timeout, clientGuid: new Uint8Array(clientGuid), expectedSerialNumber,
-        tunnel: authentication === 'direct' ? undefined : sshTunnel(address, localAddress, authentication, timeout),
+        address, localAddress, port, timeout, clientGuid: new Uint8Array(clientGuid),
+        wifi: {
+            expectedSerialNumber,
+            tunnel: authentication === 'direct' ? undefined : sshTunnel(address, localAddress, authentication, timeout),
+        },
     })
     const camera = new Camera({ vendorId: VendorIDs.SONY, transport })
     try {

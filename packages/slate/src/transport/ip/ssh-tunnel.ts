@@ -10,7 +10,7 @@ export interface AccessAuthentication {
     port?: number
 }
 
-/** Keep credentials in the closure. PTP/IP's two channels go to the camera's own loopback. */
+/** @internal Keep credentials in the closure. PTP/IP's two channels go to the camera's own loopback. */
 export function sshTunnel(host: string, localAddress: string | undefined, authentication: AccessAuthentication, timeout: number): IPTunnel {
     const { username, password, fingerprint, port = 22 } = authentication
     if (!username?.trim() || !password || !/^SHA256:[A-Za-z0-9+/]{43}$/.test(fingerprint))

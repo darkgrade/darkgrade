@@ -24,13 +24,15 @@ import { OK } from '@ptp/definitions/response-definitions'
 import { buildContainer, ContainerType, isParameterBlock, parseContainer, type ParsedContainer } from '@ptp/container'
 import type { Duplex } from 'node:stream'
 
-/** Both PTP/IP connections share one authenticated session. */
+/** @internal Both PTP/IP connections share one authenticated session. */
 export interface IPTunnel {
     open(port: number): Promise<Duplex>
     close(): void
 }
 
 export interface IPTransportOptions {
+    /** @internal Wireless connectors provide the tunnel and body selection. */
+    wifi?: { tunnel?: IPTunnel; expectedSerialNumber?: string }
     telemetryEvidence?: 'hardware' | 'synthetic'
     address: string
     port?: number
@@ -184,23 +186,26 @@ export class IPTransport implements TransportInterface {
     readonly telemetryEvidence: 'hardware' | 'synthetic'
     private connected = false
     readonly #tunnel?: IPTunnel
-    readonly expectedSerialNumber?: string
+    /** @internal */
+    readonly remoteSession: { expectedSerialNumber?: string }
+    private readonly wireless: boolean
     private commandConnection?: PTPIPConnection
     private eventConnection?: PTPIPConnection
     private eventHandler?: (event: PTPEvent) => void
     private eventTask?: Promise<void>
     private pendingCommand?: ParsedContainer
     private operationCodes = new Map<number, number>()
-    private options: Required<Omit<IPTransportOptions, 'localAddress' | 'clientGuid' | 'telemetryEvidence'>> &
+    private options: Required<Omit<IPTransportOptions, 'localAddress' | 'clientGuid' | 'telemetryEvidence' | 'wifi'>> &
         Pick<IPTransportOptions, 'localAddress' | 'clientGuid'>
 
     /**
      * The default logger stays out of the terminal: a transport is a library object, and a
      * rendering logger would take over the console and install process-wide exception handlers.
      */
-    constructor(options: IPTransportOptions & { tunnel?: IPTunnel; expectedSerialNumber?: string }, _logger?: Logger) {
-        this.#tunnel = options.tunnel
-        this.expectedSerialNumber = options.expectedSerialNumber
+    constructor(options: IPTransportOptions, _logger?: Logger) {
+        this.#tunnel = options.wifi?.tunnel
+        this.wireless = options.wifi !== undefined
+        this.remoteSession = { expectedSerialNumber: options.wifi?.expectedSerialNumber }
         this.telemetryEvidence =
             options.telemetryEvidence ??
             (/^(?:localhost\.?|127\.\d+\.\d+\.\d+|\[?::1\]?)$/i.test(options.address) ? 'synthetic' : 'hardware')
@@ -222,6 +227,10 @@ export class IPTransport implements TransportInterface {
 
     isConnected(): boolean {
         return this.connected
+    }
+
+    connectionKind(): 'wifi' | 'ip' {
+        return this.wireless ? 'wifi' : 'ip'
     }
 
     getType(): TransportType {

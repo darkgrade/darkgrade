@@ -78,7 +78,6 @@ import { createSonyRegistry, type SonyRegistry } from '@vendors/registry'
 import { parseSonyContentInfoList, type SonyContentInfoList } from '@vendors/sony/content-info-list'
 import type { SonyExtendedDeviceInfo } from '@vendors/sony/datasets/sdi-ext-device-info-dataset'
 import type { SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
-import { IPTransport } from '@transport/ip/ip-transport'
 import { sonyVendor } from '@vendors/sony/vendor'
 import { parseLiveViewDataset } from '@vendors/sony/datasets/sony-live-view-dataset'
 import { completePreview } from '@vendors/generic/jpeg-end'
@@ -368,7 +367,6 @@ export class SonyCamera extends GenericCamera {
     private sessionDevice?: DeviceDescriptor
     private sessionOptions: { mode?: 'remote' | 'menus'; configure?: boolean } = {}
     private osdImageModeEnabled = false
-    private readonly network?: IPTransport
     private propertyCache = new Map<number, SonyDevicePropDesc>()
     private manualIsoChoices?: SonyPropertyState['allowedValues']
     private movieButtonAttemptedAt?: number
@@ -378,7 +376,6 @@ export class SonyCamera extends GenericCamera {
 
     constructor(transport: TransportInterface, logger: Logger) {
         super(transport, logger)
-        if (transport instanceof IPTransport) this.network = transport
         this.registry = createSonyRegistry(transport.isLittleEndian())
     }
 
@@ -402,21 +399,12 @@ export class SonyCamera extends GenericCamera {
         this.shootingResumeNeeded = false
         this.objectHandleBaselineHeld = false
         this.propertyStatesReadAtMs = undefined
-        const functionMode = options.mode === 'menus' ? 'CONTENT_TRANSFER' : 'REMOTE_AND_CONTENT_TRANSFER'
         await this.connectTransport({ ...device, ...(this.vendorId && { vendorId: this.vendorId }) })
 
-        const identity = this.network && await this.identifyNetworkCamera(this.network)
-        const sessionId = (this.sessionId = this.network ? 1 : this.createSessionId())
-        const open = () => this.network
-            ? this.send(this.registry.operations.OpenSession, { SessionID: sessionId })
-            : this.send(this.registry.operations.SDIO_OpenSession, { SessionId: sessionId, FunctionMode: functionMode })
-        let openResult = await open()
-        if (this.network && openResult.code !== OK.code) this.sessionId = null
-        if (!this.network && openResult.code === SessionAlreadyOpen.code) {
-            this.assertOk((await this.send(this.registry.operations.CloseSession, {})).code, 'Sony CloseSession')
-            openResult = await open()
-        }
-        this.assertOk(openResult.code, 'Sony OpenSession')
+        const remote = this.transport.remoteSession
+        const identity = remote && await this.identifyNetworkCamera(remote.expectedSerialNumber)
+        if (remote) await this.openFreshSession(1)
+        else await this.openSdioSession(options.mode)
         await this.authenticate()
         // Before the first property read, so that inventory is attributed and not re-sent each connection.
         if (identity) this.rememberInfo(identity)
@@ -428,6 +416,19 @@ export class SonyCamera extends GenericCamera {
         await this.configureSessionSetting(this.registry.properties.PositionKeySetting, 'HOST_PRIORITY')
         await this.configureSessionSetting(this.registry.properties.StillImageSaveDestination, 'CAMERA_DEVICE')
         await this.refreshPropertyStates()
+    }
+
+    private async openSdioSession(mode?: 'remote' | 'menus'): Promise<void> {
+        const sessionId = (this.sessionId = this.createSessionId())
+        const functionMode = mode === 'menus' ? 'CONTENT_TRANSFER' : 'REMOTE_AND_CONTENT_TRANSFER'
+        const open = () =>
+            this.send(this.registry.operations.SDIO_OpenSession, { SessionId: sessionId, FunctionMode: functionMode })
+        let openResult = await open()
+        if (openResult.code === SessionAlreadyOpen.code) {
+            this.assertOk((await this.send(this.registry.operations.CloseSession, {})).code, 'Sony CloseSession')
+            openResult = await open()
+        }
+        this.assertOk(openResult.code, 'Sony OpenSession')
     }
 
     /** A body that refuses a host-preference write is still usable; transport failures still end connect. */
@@ -1588,12 +1589,12 @@ export class SonyCamera extends GenericCamera {
     }
 
     /** Identify the peer before opening a remote session or writing session preferences. */
-    private async identifyNetworkCamera(network: IPTransport) {
+    private async identifyNetworkCamera(expectedSerialNumber?: string) {
         const reply = await this.send(this.registry.operations.GetDeviceInfo, {})
         this.assertOk(reply.code, 'Sony network identity')
         if (!reply.data || !sonyVendor.manufacturer?.test(reply.data.manufacturer))
             throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Sony camera')
-        if (network.expectedSerialNumber && reply.data.serialNumber.trim() !== network.expectedSerialNumber)
+        if (expectedSerialNumber && reply.data.serialNumber.trim() !== expectedSerialNumber)
             throw new CameraRefusedError('connect', 'The Sony camera serial number differs from the selected camera')
         this.noteCardIndexEvent(reply)
         return reply.data

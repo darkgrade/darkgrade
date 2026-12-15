@@ -11,6 +11,8 @@ export interface PTPEvent {
 }
 
 export interface TransportInterface {
+    /** @internal The peer requires identification and exclusive standard OpenSession before vendor authentication. */
+    readonly remoteSession?: { expectedSerialNumber?: string }
     connect(device?: DeviceDescriptor): Promise<void>
     disconnect(): Promise<void>
     send(data: Uint8Array, sessionId: number, transactionId: number): Promise<void>

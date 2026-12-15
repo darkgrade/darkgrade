@@ -104,7 +104,7 @@ async function startMockCamera(
     const server = createServer(socket => {
         socket.on('error', () => socket.destroy())
         connectionCount += 1
-        const channel = connectionCount
+        const channel = connectionCount % 2 === 1 ? 1 : 2
         acceptPackets(socket, packet => {
             received.push(packet)
             if (channel === 1 && packet.type === PTPIPPacketType.InitCommandRequest) {
@@ -435,6 +435,7 @@ describe('Sony PC Remote over PTP/IP', () => {
         })
         try {
             expect(model).toBe('ILCE-6700')
+            expect((await camera.getInfo()).connection).toBe('wifi')
             expect(commands(endpoint).slice(0, 7)).toEqual([
                 [0x1001], [0x1002, 1], [0x9201, 1, 0, 0], [0x9201, 2, 0, 0],
                 [0x9202, 300, 1], [0x9201, 3, 0, 0], [0x9209, 0, 1],
@@ -490,6 +491,11 @@ describe('Sony PC Remote over PTP/IP', () => {
             expect(ssh.connections()).toBe(2)
             expect(ssh.passwords).toEqual(['test'])
             expect(ssh.destinations).toEqual(['localhost:15740', 'localhost:15740'])
+            await camera.disconnect()
+            await camera.connect({ observeOnly: true })
+            expect(ssh.connections()).toBe(3)
+            expect(commands(endpoint).filter(([code]) => code === 0x1001)).toHaveLength(2)
+            expect(commands(endpoint).filter(([code]) => code === 0x1002)).toEqual([[0x1002, 1], [0x1002, 1]])
             expect(await camera.getShutterSpeed()).toBe('1/50')
         } finally {
             await camera.disconnect()

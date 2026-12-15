@@ -371,12 +371,13 @@ export class GenericCamera {
         return undefined
     }
 
-    private async openFreshSession(): Promise<void> {
+    /** @internal An exclusive open must leave an existing session untouched. */
+    protected async openFreshSession(exclusiveSessionId?: number): Promise<void> {
         const previousSessionId = this.sessionId
-        this.sessionId = this.createSessionId()
+        this.sessionId = exclusiveSessionId ?? this.createSessionId()
         try {
             let openResult = await this.send(this.registry.operations.OpenSession, { SessionID: this.sessionId })
-            if (openResult.code === SessionAlreadyOpen.code) {
+            if (exclusiveSessionId === undefined && openResult.code === SessionAlreadyOpen.code) {
                 const existing = await this.existingRecordingSession(previousSessionId)
                 if (existing !== undefined) {
                     this.sessionId = existing

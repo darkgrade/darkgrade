@@ -126,7 +126,7 @@ try {
             type DigitalZoom, type LiveViewQuality, type LiveViewFrame, type FocusFrame, type CameraLens,
             runBenchmark } from '@darkgrade/slate'
         import { protocolSession, connectSonyWifiCamera, SonyCamera, type ProtocolSession, genericOperationRegistry, genericPropertyRegistry,
-            genericEventRegistry, TransportFactory, TransportType, type DeviceInfo } from '@darkgrade/slate/protocol'
+            genericEventRegistry, IPTransport, TransportFactory, TransportType, type DeviceInfo } from '@darkgrade/slate/protocol'
         // @ts-expect-error Transports and registries are protocol-level; they are in @darkgrade/slate/protocol.
         import { TransportFactory as RootTransportFactory } from '@darkgrade/slate'
         // @ts-expect-error Vendor drivers left the main entry; they are in @darkgrade/slate/protocol.
@@ -218,6 +218,10 @@ try {
         protocolSession('camera')
         // @ts-expect-error An object shaped like a session is not a Camera; it throws rather than passing through.
         protocolSession({ send: async () => ({ code: 0x2001 }) })
+        // @ts-expect-error Only the wireless connector configures tunnelling and peer selection.
+        new IPTransport({ address: '127.0.0.1', wifi: {} })
+        // @ts-expect-error Session admission is private to Slate.
+        new IPTransport({ address: '127.0.0.1' }).remoteSession
         const factory = new TransportFactory()
         factory.createIPTransport({ address: '127.0.0.1', timeout: 1000, telemetryEvidence: 'synthetic' })
         factory.createUSBTransport({ maxBulkReadBytes: 16384 })
