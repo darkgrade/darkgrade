@@ -86,7 +86,7 @@ import { parseOsdImageDataset, parseOsdMetaInfo, type OsdImageMetaInfo } from '@
 import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
 import { parseSonyFocalFrameInfo, type SonyFocalFrame } from '@vendors/sony/focal-frame-info'
 import { sonyFocalLengthMillimetres, sonyLens } from '@vendors/sony/lens'
-import { sonyControlProperties, sonyMovieControlProperties } from '@vendors/sony/control-properties'
+import { sonyControlProperties, sonyMovieControlProperties, sonyShutterMapping } from '@vendors/sony/control-properties'
 import { sonyPhotoVideoModeState } from '@vendors/photo-video-mode'
 import { propertyWithCode, writeObservedProperty, type ControlObservation, type ControlWrite } from '@vendors/generic/control-observation'
 import { minimumZoomTravel, SONY_ZOOM_MOTION, ZoomMovement, type ZoomMotion } from '@vendors/sony/zoom-motion'
@@ -1236,7 +1236,11 @@ export class SonyCamera extends GenericCamera {
         const photoVideoMode = sonyPhotoVideoModeState(observed, this.previousFlexiblePhoto)
         return {
             states: observed.map(state => (state.name === 'Iso' && iso ? iso : state)),
-            mappings: photoVideoMode?.value === 'video' ? { ...sonyControlProperties, ...sonyMovieControlProperties } : sonyControlProperties,
+            mappings: {
+                ...sonyControlProperties,
+                ...(photoVideoMode?.value === 'video' ? sonyMovieControlProperties : {}),
+                ...sonyShutterMapping(observed),
+            },
             inventory: 'sony',
             composed: { photoVideoMode },
             lens: sonyLens(observed),

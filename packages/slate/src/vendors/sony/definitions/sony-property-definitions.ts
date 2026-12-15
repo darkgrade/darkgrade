@@ -157,6 +157,24 @@ class ShutterSpeedCodec extends CustomCodec<string> {
     }
 }
 
+/**
+ * ShutterAngle (0xD00E): thousandths of a degree (180000 is 180°, 172800 is 172.8°), the SDK's
+ * CrDeviceProperty_ShutterAngle scale. An FX2 in movie mode with its shutter set to angle reports
+ * 180000 here with 19 choices from 360° to 5.6°, while ShutterSpeed reads "no value" (2026-12-15).
+ */
+class ShutterAngleCodec extends CustomCodec<string> {
+    encode(value: string): Uint8Array {
+        const degrees = Number(String(value).trim().replace(/\s*(°|deg|degrees)$/i, ''))
+        if (!Number.isFinite(degrees) || degrees <= 0 || degrees > 360) throw new Error(`Invalid shutter angle: ${value}`)
+        return this.baseCodecs.uint32.encode(Math.round(degrees * 1000))
+    }
+
+    decode(buffer: Uint8Array, offset = 0): { value: string; bytesRead: number } {
+        const result = this.baseCodecs.uint32.decode(buffer, offset)
+        return { value: `${result.value / 1000}°`, bytesRead: result.bytesRead }
+    }
+}
+
 class IsoCodec extends CustomCodec<string> {
     encode(value: string): Uint8Array {
         return this.baseCodecs.uint32.encode(sonyIsoRaw(value))
@@ -652,6 +670,14 @@ export const ShutterSpeed = sonyProperty(
     0xd20d, 'ShutterSpeed', 'Sony shutter speed.', UINT32, 'GetSet',
     (registry: PTPRegistry) => new ShutterSpeedCodec(registry)
 )
+
+export const ShutterAngle = sonyProperty(
+    0xd00e, 'ShutterAngle', 'Sony movie shutter angle.', UINT32, 'GetSet',
+    (registry: PTPRegistry) => new ShutterAngleCodec(registry)
+)
+
+/** ShutterSpeed's "no value" pattern: what a body reports while its shutter is not a speed (set to angle). */
+export const SONY_SHUTTER_SPEED_NO_VALUE = 0xffffffff
 
 export const Iso = sonyProperty(0xd21e, 'Iso', 'Sony ISO sensitivity.', UINT32, 'GetSet', (registry: PTPRegistry) => new IsoCodec(registry))
 
@@ -1203,6 +1229,7 @@ export const FocusIndication = sonyProperty(0xd213, 'FocusIndication', 'Get the 
 export const sonyPropertyRegistry = {
     Aperture,
     ShutterSpeed,
+    ShutterAngle,
     Iso,
     GainControlSetting,
     WhiteBalance,
