@@ -152,7 +152,7 @@ export interface CameraControlState {
     label: string
     aliases: readonly string[]
     /** Exact active property, retained for diagnostics. Applications route writes by id. */
-    source: { name: string; code: number; protocol: 'ptp' | 'sony-sdk' }
+    source: { name: string; code: number; protocol: 'ptp' }
     /**
      * The current value in Slate's spelling. Absent when the control does not apply now (`enabled:
      * false`, no choices, the raw reading in `unrecognized.value`): colour temperature under a white
@@ -201,7 +201,7 @@ export interface OperationAvailability {
 }
 
 /**
- * The same control contract on an already-connected native PTP or licensed SDK session, including
+ * The same control contract on an already-connected PTP session, including
  * one typed getter and setter per typed setting (`getShutterSpeed`, `setShutterSpeed`, ...).
  */
 export interface CameraControlSession extends TypedSettingMethods {

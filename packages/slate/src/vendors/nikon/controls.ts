@@ -8,7 +8,7 @@ import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import type { DevicePropDesc } from '@ptp/datasets/device-prop-desc-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
 import type { PropertyDefinition } from '@ptp/types/property'
-import type { ControlPropertyMap, ControlValueInventory } from '@vendors/control-properties'
+import type { ControlPropertyMap, ControlInventory } from '@vendors/control-properties'
 import {
     canonicalRange,
     canonicalRangeWireValue,
@@ -179,7 +179,7 @@ async function nikonStates(
         camera.selectorNeedsRemoteMode = true
         if (camera.transport.getType() === TransportType.USB) selector.writable = true
     }
-    const inventory: ControlValueInventory = movie === true ? 'nikonMovie' : movie === false ? 'nikonPhoto' : 'standard'
+    const inventory: ControlInventory = movie === true ? 'nikonMovie' : movie === false ? 'nikonPhoto' : 'standard'
     return { states, mappings, inventory }
 }
 

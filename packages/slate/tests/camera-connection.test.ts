@@ -14,7 +14,6 @@ import type { SonyCamera } from '@vendors/sony/sony-camera'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import type { OperationDefinition } from '@ptp/types/operation'
 import { TransportType } from '@transport/interfaces/transport-types'
-import { SonyRemoteSdkTransport } from '@transport/sony-remote/sony-remote-sdk-transport'
 import { USBTransport } from '@transport/usb/usb-transport'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { encodedDeviceInfo, fakeTransport } from '@tests/fixtures/camera-fixtures'
@@ -144,18 +143,6 @@ describe('getInfo', () => {
             connection,
         })
         expect(send).toHaveBeenCalledTimes(1)
-    })
-
-    it("reports Sony's authenticated SDK channel as wifi and omits an unreported serial", async () => {
-        const sdk = new SonyRemoteSdkTransport({ host: '192.0.2.10', username: 'user', password: 'secret' }, async () => {
-            throw new Error('not opened in this test')
-        })
-        const camera = new Camera({ vendorId: 0x054c, transport: sdk })
-        const driver = protocolSession(camera).driver
-        vi.spyOn(driver, 'send').mockResolvedValue({ code: 0x2001, data: deviceInfo(driver, { serialNumber: '' }) } as never)
-        const information = await camera.getInfo()
-        expect(information.connection).toBe('wifi')
-        expect(information).not.toHaveProperty('serialNumber')
     })
 
     it.each([

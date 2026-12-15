@@ -13,7 +13,13 @@ import {
     takePTPIPPackets,
 } from '@transport/ip/ptpip-packet'
 import { buildContainer, ContainerType, parseContainer } from '@ptp/container'
-import { createServer, Server, Socket } from 'node:net'
+import { createHash } from 'node:crypto'
+import { Server as SshServer, utils } from 'ssh2'
+import { DeviceInfoCodec } from '@ptp/datasets/device-info-dataset'
+import { createSonyRegistry } from '@vendors/registry'
+import { encodedDeviceInfo, sonyPropertyBytes } from '@tests/fixtures/camera-fixtures'
+import { connectSonyWifiCamera } from '@vendors/sony/wifi-camera'
+import { createConnection, createServer, Server, Socket } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 
 function testTransport(options: ConstructorParameters<typeof IPTransport>[0]): IPTransport {
@@ -90,7 +96,8 @@ interface MockCamera {
 }
 
 async function startMockCamera(
-    respond?: (operation: number, transactionId: number, socket: Socket) => boolean
+    respond?: (operation: number, transactionId: number, socket: Socket) => boolean,
+    onData?: (data: Uint8Array) => void
 ): Promise<MockCamera> {
     const received: PTPIPPacket[] = []
     let connectionCount = 0
@@ -112,6 +119,7 @@ async function startMockCamera(
             if (channel !== 1) return
             if (packet.type === PTPIPPacketType.EndData) {
                 const transactionId = new DataView(packet.payload.buffer, packet.payload.byteOffset).getUint32(0, true)
+                onData?.(packet.payload.subarray(4))
                 socket.write(operationResponse(0x2001, transactionId, uint32(99)))
                 return
             }
@@ -336,6 +344,155 @@ describe('PTP/IP transport', () => {
             expect(failure).toMatchObject({ cause: expect.any(PTPTimeoutError) })
         } finally {
             await camera.disconnect().catch(() => undefined)
+        }
+    })
+})
+
+const controller = { address: '127.0.0.1', clientGuid: new Uint8Array(16).fill(4), timeoutMilliseconds: 2000 }
+
+async function sonyEndpoint(manufacturer = 'Sony Corporation', openCode = 0x2001) {
+    const registry = createSonyRegistry(true)
+    const identity = new DeviceInfoCodec(registry).encode(encodedDeviceInfo(registry, {
+        manufacturer, model: 'ILCE-6700', serialNumber: '123', operationsSupportedRaw: [0x1001, 0x9205, 0x9209],
+    }))
+    let shutter = 0x10032
+    return startMockCamera((operation, id, socket) => {
+        if (operation === 0x9205) return true
+        const inventory = () => sonyPropertyBytes(registry, [{
+            code: registry.properties.ShutterSpeed.code, datatype: 6, current: shutter, choices: [0x10032, 0x1003c],
+        }])
+        const data = new Map([
+            [0x1001, identity], [0x9201, new Uint8Array(8)], [0x9202, uint16(300)], [0x9209, inventory()],
+        ]).get(operation)
+        if (data) {
+            socket.write(buildStartData(id, data.length))
+            socket.write(buildDataPacket(PTPIPPacketType.EndData, id, data))
+        }
+        socket.write(operationResponse(operation === 0x1002 ? openCode : 0x2001, id))
+        return true
+    }, data => { shutter = Buffer.from(data).readUInt32LE() })
+}
+
+function commands(endpoint: MockCamera) {
+    return endpoint.received.filter(packet => packet.type === PTPIPPacketType.OperationRequest).map(({ payload }) => {
+        const bytes = Buffer.from(payload)
+        const command = [bytes.readUInt16LE(4)]
+        for (let offset = 10; offset < bytes.length; offset += 4) command.push(bytes.readUInt32LE(offset))
+        return command
+    })
+}
+
+async function cameraSsh(endpoint: MockCamera) {
+    const key = utils.generateKeyPairSync('ed25519', {})
+    const fingerprint = 'SHA256:' + createHash('sha256').update(Buffer.from(key.public.split(' ')[1]!, 'base64')).digest('base64').replace(/=+$/, '')
+    const passwords: string[] = []
+    const destinations: string[] = []
+    let connections = 0
+    const server = new SshServer({ hostKeys: [key.private] }, client => {
+        connections++
+        client.on('error', () => client.end())
+        client.on('authentication', request => {
+            if (request.method !== 'keyboard-interactive') return request.reject(['keyboard-interactive'])
+            request.prompt([{ prompt: 'Password: ', echo: false }], answers => {
+                passwords.push(request.username)
+                if (answers[0] === 'test-only') request.accept()
+                else request.reject()
+            })
+        })
+        client.on('tcpip', (accept, _reject, target) => {
+            destinations.push(target.destIP + ':' + target.destPort)
+            const channel = accept()
+            const socket = createConnection(endpoint.port, endpoint.address)
+            socket.pipe(channel).pipe(socket)
+            channel.on('close', () => socket.destroy())
+        })
+    })
+    await new Promise<void>(resolve => server.listen(0, controller.address, resolve))
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('Test SSH server has no TCP address')
+    const port = address.port
+    return { server, passwords, destinations, connections: () => connections,
+        authentication: { port, username: 'test', password: 'test-only', fingerprint } }
+}
+
+describe('Sony PC Remote over PTP/IP', () => {
+    const servers: Array<Server | SshServer> = []
+    afterEach(async () => {
+        await Promise.all(servers.splice(0).map(server => new Promise<void>(resolve => server.close(() => resolve()))))
+    })
+
+    it('requires a stable controller identity and a selected body before opening a direct connection', async () => {
+        const direct = { ...controller, authentication: 'direct', expectedSerialNumber: '123' } as const
+        await expect(connectSonyWifiCamera({ ...direct, clientGuid: new Uint8Array(16) })).rejects.toThrow(/GUID/)
+        await expect(connectSonyWifiCamera({ ...direct, expectedSerialNumber: ' ' })).rejects.toThrow(/serial number/)
+    })
+
+    it('uses the native Sony handshake and confirms a typed shutter write from the next inventory', async () => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const { camera, model } = await connectSonyWifiCamera({
+            ...controller, authentication: 'direct', port: endpoint.port, expectedSerialNumber: '123',
+        })
+        try {
+            expect(model).toBe('ILCE-6700')
+            expect(commands(endpoint).slice(0, 7)).toEqual([
+                [0x1001], [0x1002, 1], [0x9201, 1, 0, 0], [0x9201, 2, 0, 0],
+                [0x9202, 300, 1], [0x9201, 3, 0, 0], [0x9209, 0, 1],
+            ])
+            expect(await camera.getShutterSpeed()).toBe('1/50')
+            expect(await camera.setShutterSpeed('1/60')).toBe('1/60')
+            expect(commands(endpoint).filter(([code]) => code === 0x9205)).toHaveLength(1)
+        } finally {
+            await camera.disconnect()
+        }
+        expect(commands(endpoint).at(-1)).toEqual([0x1003])
+    })
+
+    it.each([
+        ['Nikon', '123', 0x2001, 1],
+        ['Sony', '456', 0x2001, 1],
+        ['Sony', '123', 0x201e, 2],
+    ] as const)('leaves a different or occupied camera alone (%s, %s, %i)', async (manufacturer, serial, code, count) => {
+        const endpoint = await sonyEndpoint(manufacturer, code)
+        servers.push(endpoint.server)
+        await expect(connectSonyWifiCamera({
+            ...controller, authentication: 'direct', port: endpoint.port, expectedSerialNumber: serial,
+        })).rejects.toThrow()
+        expect(commands(endpoint)).toEqual([[0x1001], [0x1002, 1]].slice(0, count))
+    })
+
+    it('stops on a rejected password without a plain PTP/IP retry', async () => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const ssh = await cameraSsh(endpoint)
+        servers.push(ssh.server)
+        await expect(connectSonyWifiCamera({
+            ...controller, port: endpoint.port, expectedSerialNumber: '123',
+            authentication: { ...ssh.authentication, password: 'incorrect' },
+        })).rejects.toThrow(/authentication failed/)
+        expect(ssh.passwords).toEqual(['test'])
+        expect(ssh.destinations).toEqual([])
+        expect(endpoint.received).toEqual([])
+    })
+
+    it('checks the fingerprint before password authentication and forwards both channels over one SSH session', async () => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const ssh = await cameraSsh(endpoint)
+        servers.push(ssh.server)
+        const wrongKey = { ...ssh.authentication, fingerprint: 'SHA256:' + 'A'.repeat(43) }
+        await expect(connectSonyWifiCamera({ ...controller, authentication: wrongKey })).rejects.toThrow(/fingerprint/)
+        expect(ssh.passwords).toEqual([])
+        expect(ssh.destinations).toEqual([])
+        const { camera } = await connectSonyWifiCamera({ ...controller, authentication: ssh.authentication, observeOnly: true })
+        try {
+            expect(commands(endpoint).some(([code]) => code === 0x9205)).toBe(false)
+            expect(ssh.connections()).toBe(2)
+            expect(ssh.passwords).toEqual(['test'])
+            expect(ssh.destinations).toEqual(['localhost:15740', 'localhost:15740'])
+            expect(await camera.getShutterSpeed()).toBe('1/50')
+        } finally {
+            await camera.disconnect()
         }
     })
 })

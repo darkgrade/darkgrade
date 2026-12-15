@@ -119,6 +119,10 @@ function valueAndForm(registry: PTPRegistry, record: PropertyDescriptorRecord & 
 
 /** An SDIO_GetAllExtDevicePropInfo reply, encoded and decoded with the real codec. */
 export function sonyPropertyInventory(registry: PTPRegistry, records: readonly SonyPropertyRecord[]) {
+    return new SDIDevicePropInfoArrayCodec(registry).decode(sonyPropertyBytes(registry, records)).value
+}
+
+export function sonyPropertyBytes(registry: PTPRegistry, records: readonly SonyPropertyRecord[]) {
     const { uint8, uint16, uint32 } = registry.codecs
     const parts = [uint32.encode(records.length), uint32.encode(0)]
     for (const record of records)
@@ -129,7 +133,7 @@ export function sonyPropertyInventory(registry: PTPRegistry, records: readonly S
             uint8.encode(record.enabled ?? 1),
             ...valueAndForm(registry, record, record.settableChoices)
         )
-    return new SDIDevicePropInfoArrayCodec(registry).decode(concatenate(parts)).value
+    return concatenate(parts)
 }
 
 /** A GetDevicePropDesc reply decoded with the real codec; `extended` is Nikon's 32-bit property code form. */

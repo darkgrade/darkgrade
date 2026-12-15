@@ -80,7 +80,7 @@ Sony also has every optional setting: [flash](/functionality/photos#flash), [pic
 
 ## Wi-Fi
 
-Studio, MCP and the CLI reach a Sony over USB only. From Slate, a Sony over Wi-Fi does not use PTP/IP as Canon and Nikon do: it goes through Sony's own Camera Remote SDK, by way of a bridge program you install yourself. That is a separate class, `SonyWifiCamera`, with `Camera`'s method names. See [Sony uses its own SDK](/slate/getting_started/ptp-ip#sony-uses-its-own-sdk).
+Studio, MCP and the CLI reach a Sony over USB only. Slate has an experimental [PC Remote connector](/slate/getting_started/ptp-ip#sony-pc-remote) that uses PTP/IP and returns the usual `Camera`. Access Authentication uses a pinned SSH connection. No Sony software is required.
 
 ## Sony's words
 

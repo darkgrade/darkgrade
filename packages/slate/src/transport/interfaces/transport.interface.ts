@@ -26,7 +26,7 @@ export interface TransportInterface {
     getType(): TransportType
     /**
      * The connection as `Camera.getInfo()` reports it, for a transport that is not what getType() implies
-     * (Sony's authenticated SDK channel runs over Wi-Fi IP but is not PTP/IP). Without it: USB or PTP/IP.
+     * (for example, the camera's own Wi-Fi). Without it: USB or PTP/IP.
      */
     connectionKind?(): 'usb' | 'wifi' | 'ip'
 

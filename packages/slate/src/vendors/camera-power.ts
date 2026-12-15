@@ -17,7 +17,7 @@ type PowerSession=Pick<ProtocolSession,'send'> & {
     getCanonUnknownPropertyStates?:()=>Promise<PowerProperty[]>
 }
 
-/** Reuse an owned camera session for battery telemetry over USB or Sony SDK Wi-Fi. */
+/** Reuse an owned camera session for battery telemetry over USB or Wi-Fi. */
 export async function readCameraPower(target:Camera|PowerSession,vendor:'sony'|'canon'|'standard'):Promise<CameraPower|undefined>{
     const camera:PowerSession=isCamera(target)?protocolSession(target):target
     if(vendor==='sony'&&camera.getSonyPropertyStates)return normalizeCameraPower('sony',await camera.getSonyPropertyStates())

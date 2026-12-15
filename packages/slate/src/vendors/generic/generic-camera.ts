@@ -1459,20 +1459,24 @@ export class GenericCamera {
                     `The camera refused GetDeviceInfo (0x${response.code.toString(16).padStart(4, '0')})`
                 )
             if (!response.data) throw new PTPDecodeError('GetDeviceInfo returned no device dataset')
-            const { manufacturer, model, deviceVersion, serialNumber } = response.data
-            const vendor = vendorEntry(this.vendorId)
-            const lensMount = vendor?.lensMount?.(model.trim())
-            const info: DriverCameraInfo = {
-                manufacturer: vendor?.make || manufacturer.trim(),
-                model: model.trim(),
-                firmware: deviceVersion.trim(),
-                ...(serialNumber && { serialNumber }),
-                ...(lensMount && { lensMount }),
-                connection: this.connectionKind(),
-            }
-            this.#info = { sessionId: this.sessionId, info }
-            return { ...info }
+            return this.rememberInfo(response.data)
         })
+    }
+
+    protected rememberInfo(device: DeviceInfo): DriverCameraInfo {
+        const { manufacturer, model, deviceVersion, serialNumber } = device
+        const vendor = vendorEntry(this.vendorId)
+        const lensMount = vendor?.lensMount?.(model.trim())
+        const info: DriverCameraInfo = {
+            manufacturer: vendor?.make || manufacturer.trim(),
+            model: model.trim(),
+            firmware: deviceVersion.trim(),
+            ...(serialNumber && { serialNumber }),
+            ...(lensMount && { lensMount }),
+            connection: this.connectionKind(),
+        }
+        this.#info = { sessionId: this.sessionId, info }
+        return { ...info }
     }
 
     /** What the transport says it is, else USB or PTP/IP by its type. */

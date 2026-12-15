@@ -44,6 +44,17 @@ export function sonyFallbackPropertyName(code: number, registry: PTPRegistry): {
     return { name: `Unknown_0x${code.toString(16).padStart(4, '0')}`, description: '' }
 }
 
+// The α6700 sends the Wi-Fi preview URL as counted UTF-16 without a terminator.
+// Consume exactly its declared extent and discard the private URL, including its raw bytes.
+const privatePreviewUrl = {
+    decode(buffer: Uint8Array, offset: number) {
+        const bytesRead = 1 + 2 * buffer[offset]
+        if (offset >= buffer.length || offset + bytesRead > buffer.length)
+            throw new Error('Truncated Sony Wi-Fi preview URL')
+        return { value: { value: '', rawBytes: new Uint8Array() }, bytesRead }
+    },
+}
+
 export class SDIExtDevicePropInfoCodec extends CustomCodec<SonyDevicePropDesc> {
     encode(_value: SonyDevicePropDesc): Uint8Array {
         throw new Error('Encoding SonyDevicePropDesc is not yet implemented')
@@ -66,7 +77,9 @@ export class SDIExtDevicePropInfoCodec extends CustomCodec<SonyDevicePropDesc> {
         const dataType: DatatypeCode = read(u16)
         const getSet = read(u8)
         const isEnabled = read(u8)
-        const valueCodec = new VariableValueCodec(this.registry, dataType)
+        const valueCodec = devicePropertyCode === 0xd278 && dataType === 0xffff
+            ? privatePreviewUrl
+            : new VariableValueCodec(this.registry, dataType)
         const readValue = () => read(valueCodec).value
         const factoryDefaultValue = readValue()
         const current = read(valueCodec)

@@ -14,7 +14,6 @@ import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
 import type { OperationDefinition } from '@ptp/types/operation'
 import type { PropertyDefinition } from '@ptp/types/property'
 import { USBTransport } from '@transport/usb/usb-transport'
-import { SonyWifiCamera } from '@vendors/sony/sdk-camera'
 import { GenericCamera } from '@vendors/generic/generic-camera'
 import { FujifilmCamera } from '@vendors/fujifilm/fujifilm-camera'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
@@ -465,7 +464,7 @@ describe('photo controls in Slate\'s spelling on every vendor', () => {
     })
 })
 
-describe('Sony native and SDK capabilities share the same exposure contract', () => {
+describe('Sony exposure capabilities', () => {
     it('reads actual Sony SDIO availability and refuses a display-only exposure', async () => {
         const camera = new Camera({ vendorId: 0x054c, transport: transport() })
         const driver = protocolSession(camera).driver as SonyCamera
@@ -483,47 +482,6 @@ describe('Sony native and SDK capabilities share the same exposure contract', ()
         const write = vi.spyOn(driver, 'set')
         await expect(camera.setShutterSpeed('1/60')).rejects.toThrow('not writable')
         expect(write).not.toHaveBeenCalled()
-    })
-    it('preserves SDK angle thousandths and verifies the advertised raw write', async () => {
-        const property = {
-            code: 378,
-            type: 3,
-            value: '180000',
-            writable: true,
-            valueForm: 'enum',
-            allowedValues: ['90000', '180000', '360000'],
-        }
-        const writes: { code: string; value: string }[] = []
-        const camera = new SonyWifiCamera({
-            request: async command => {
-                if (command.cmd === 'properties')
-                    return {
-                        properties: [{ code: 259, type: 3, value: '4294967295', writable: false }, { ...property }],
-                    }
-                if (command.cmd === 'set') {
-                    writes.push({ code: command.code, value: command.value })
-                    property.value = command.value!
-                }
-                return { ok: true }
-            },
-            close: async () => {},
-        })
-        await camera.connectBluetoothDirect({ host: '192.0.2.98', mac: '0C:80:2F:A7:36:AD', model: 'ILME-FX2', bluetoothAddress: '0C:80:2F:A7:36:AE' })
-        try {
-            expect((await camera.getCapabilities()).advertisedOperations).toBeNull()
-            expect(await camera.getShutterSpeed()).toBe('180°')
-            await camera.setShutterSpeed('1/96', { framesPerSecond: 24 })
-            expect(writes).toEqual([{ code: '378', value: '90000' }])
-            const refusal = await camera.setShutterSpeed('1/48').catch(error => error)
-            expect(refusal).toBeInstanceOf(CameraRefusedError)
-            expect(refusal).toMatchObject({ operation: 'shutterSpeed', message: expect.stringContaining('framesPerSecond') })
-            expect(writes).toHaveLength(1)
-            property.writable = false
-            expect(await camera.getShutterSpeed()).toBe('90°')
-            await expect(camera.setShutterSpeed('180°')).rejects.toThrow('not writable')
-        } finally {
-            await camera.disconnect()
-        }
     })
 })
 

@@ -22,7 +22,13 @@ import {
 } from '@transport/ip/ptpip-packet'
 import { OK } from '@ptp/definitions/response-definitions'
 import { buildContainer, ContainerType, isParameterBlock, parseContainer, type ParsedContainer } from '@ptp/container'
-import type { Socket } from 'node:net'
+import type { Duplex } from 'node:stream'
+
+/** Both PTP/IP connections share one authenticated session. */
+export interface IPTunnel {
+    open(port: number): Promise<Duplex>
+    close(): void
+}
 
 export interface IPTransportOptions {
     telemetryEvidence?: 'hardware' | 'synthetic'
@@ -81,7 +87,7 @@ class PTPIPConnection {
     private failure?: Error
 
     constructor(
-        private socket: Socket,
+        private socket: Duplex,
         private timeoutMilliseconds: number,
         private maximumPacketBytes = 1024
     ) {
@@ -177,6 +183,8 @@ class PTPIPConnection {
 export class IPTransport implements TransportInterface {
     readonly telemetryEvidence: 'hardware' | 'synthetic'
     private connected = false
+    readonly #tunnel?: IPTunnel
+    readonly expectedSerialNumber?: string
     private commandConnection?: PTPIPConnection
     private eventConnection?: PTPIPConnection
     private eventHandler?: (event: PTPEvent) => void
@@ -190,7 +198,9 @@ export class IPTransport implements TransportInterface {
      * The default logger stays out of the terminal: a transport is a library object, and a
      * rendering logger would take over the console and install process-wide exception handlers.
      */
-    constructor(options: IPTransportOptions, _logger?: Logger) {
+    constructor(options: IPTransportOptions & { tunnel?: IPTunnel; expectedSerialNumber?: string }, _logger?: Logger) {
+        this.#tunnel = options.tunnel
+        this.expectedSerialNumber = options.expectedSerialNumber
         this.telemetryEvidence =
             options.telemetryEvidence ??
             (/^(?:localhost\.?|127\.\d+\.\d+\.\d+|\[?::1\]?)$/i.test(options.address) ? 'synthetic' : 'hardware')
@@ -227,8 +237,9 @@ export class IPTransport implements TransportInterface {
         const address = device?.ip?.host ?? this.options.address
         const port = device?.ip?.port ?? this.options.port
         const localAddress = device?.ip?.localAddress ?? this.options.localAddress
-        const commandConnection = await this.openConnection(address, port, localAddress)
+        let commandConnection: PTPIPConnection | undefined
         try {
+            commandConnection = await this.openConnection(address, port, localAddress)
             await commandConnection.write(
                 buildInitCommandRequest(
                     this.options.clientGuid ?? stableClientGuid(this.options.clientName),
@@ -254,12 +265,14 @@ export class IPTransport implements TransportInterface {
                 throw error
             }
         } catch (error) {
-            commandConnection.close()
+            commandConnection?.close()
+            this.#tunnel?.close()
             throw error
         }
     }
 
     private async openConnection(address: string, port: number, localAddress?: string): Promise<PTPIPConnection> {
+        if (this.#tunnel) return new PTPIPConnection(await this.#tunnel.open(port), this.options.timeout)
         const { createConnection } = await import('node:net')
         const socket = createConnection({ host: address, port, localAddress })
         await new Promise<void>((resolve, reject) => {
@@ -295,6 +308,7 @@ export class IPTransport implements TransportInterface {
         this.connected = false
         this.commandConnection?.close()
         this.eventConnection?.close()
+        this.#tunnel?.close()
         await this.eventTask?.catch(() => undefined)
         this.commandConnection = undefined
         this.eventConnection = undefined
@@ -502,6 +516,7 @@ export class IPTransport implements TransportInterface {
                     this.connected = false
                     this.commandConnection?.close()
                     this.eventConnection?.close()
+                    this.#tunnel?.close()
                     this.pendingCommand = undefined
                     this.operationCodes.clear()
                     console.error(error instanceof Error ? error.message : String(error))

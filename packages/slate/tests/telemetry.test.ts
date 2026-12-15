@@ -1,5 +1,4 @@
 import { configureSlateTelemetry, slateTelemetry } from '@core/telemetry'
-import { sdkTelemetry } from '@vendors/sony/sdk-telemetry'
 import { createApplicationDiagnostics } from '@contribute/application'
 import { redactMessage, validateContribution } from '@contribute/schema'
 import { runOperation } from '@runtime/operations'
@@ -156,85 +155,7 @@ test('custom transports do not initialize hardware telemetry without explicit co
     expect(source.on).not.toHaveBeenCalled()
 })
 
-test('SDK telemetry preserves outcomes and profile scoping without passwords, paths, arguments or response payloads', async () => {
-    const { client, saved } = await telemetryClient()
-    try {
-        const sdk = sdkTelemetry('synthetic')
-        await sdk.operation({ cmd: 'connect_wifi', model: 'ILME-FX2', password: 'SECRET' }, async () => ({
-            ok: true,
-            payload: 'PRIVATE',
-        }))
-        await expect(
-            sdk.operation({ cmd: 'download_content', path: '/private/user/file' }, async () => {
-                throw new Error('PRIVATE error')
-            })
-        ).rejects.toThrow('PRIVATE error')
-        expect(saved[0].camera).toMatchObject({
-            model: 'ILME-FX2',
-            firmware: 'unknown',
-            transport: 'wifi', backend: 'vendor-api',
-            evidence: 'synthetic',
-        })
-        expect(saved[1].entry).toMatchObject({ operation: 'download_content', failed: true })
-        expect(JSON.stringify(saved)).not.toMatch(/SECRET|PRIVATE|password|payload|\/private/)
-        await sdk.operation({ cmd: 'connect', serial: 'PRIVATE' }, async () => ({ ok: true }))
-        expect(saved.at(-1).camera).toMatchObject({ model: 'Unknown', transport: 'usb' })
-        expect(saved.at(-1).entry.sessionId).not.toBe(saved[0].entry.sessionId)
-        await expect(
-            sdk.operation({ cmd: 'connect_wifi', model: 'ILCE-6700' }, async () => {
-                throw new Error('Connection failed')
-            })
-        ).rejects.toThrow('Connection failed')
-        // A failed attempt is still about the body the caller named; a name that is not a Sony body stays unidentified.
-        expect(saved.at(-1).camera).toMatchObject({ model: 'ILCE-6700', transport: 'wifi', backend: 'vendor-api' })
-        expect(saved.at(-1).entry.failed).toBe(true)
-        // The trust step that starts a Wi-Fi connection shares the session of the connect that follows.
-        await sdk.operation({ cmd: 'fingerprint', model: 'ILME-FX2', ip: 'PRIVATE' }, async () => ({ ok: true, fingerprint: 'PRIVATE' }))
-        const trust = saved.at(-1)
-        await sdk.operation({ cmd: 'connect_wifi', model: 'ILME-FX2' }, async () => ({ ok: true }))
-        expect(trust.camera).toMatchObject({ model: 'ILME-FX2', transport: 'wifi' })
-        expect(saved.at(-1).entry.sessionId).toBe(trust.entry.sessionId)
-        // An unvalidated Sony body is still attempted, so it carries the name the caller gave.
-        await sdk.operation({ cmd: 'connect_bluetooth_direct', model: 'ILCE-7M4' }, async () => ({ ok: true }))
-        expect(saved.at(-1).camera).toMatchObject({ model: 'ILCE-7M4', transport: 'wifi' })
-        await sdk.operation({ cmd: 'fingerprint', model: 'private-name' }, async () => ({ ok: true }))
-        expect(saved.at(-1).camera.model).toBe('Unknown')
-        expect(saved.at(-1).entry.sessionId).not.toBe(trust.entry.sessionId)
-    } finally {
-        client.close()
-    }
-})
-
-test('direct source execution attributes SDK observations to its checkout without changing success or failure', async () => {
-    const { execFileSync } = await import('node:child_process')
-    const expectedRevision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-    const contexts: any[] = []
-    const client = await createApplicationDiagnostics({
-        endpoint: 'https://telemetry.example',
-        store: { read: async () => null, write: async () => {} },
-        localRecord: camera => contexts.push(camera),
-    })
-    configureSlateTelemetry(client)
-    try {
-        const observer = sdkTelemetry('synthetic')
-        await expect(observer.operation({ cmd: 'properties' }, async () => ({ value: 42 }))).resolves.toEqual({
-            value: 42,
-        })
-        await expect(
-            observer.operation({ cmd: 'capture' }, async () => {
-                throw new Error('camera failure')
-            })
-        ).rejects.toThrow('camera failure')
-        expect(contexts).toHaveLength(2)
-        expect(contexts.every(camera => camera.revision === expectedRevision && camera.evidence === 'synthetic')).toBe(
-            true
-        )
-    } finally {
-        client.close()
-    }
-})
-
-test('video workflow markers retain the wire session and SDK USB model without storing command parameters', async () => {
+test('video workflow markers retain the wire session', async () => {
     const { client, saved } = await telemetryClient()
     try {
         const source = { on: () => {}, off: () => {}, getType: () => 'usb', isLittleEndian: () => true } as any
@@ -252,22 +173,6 @@ test('video workflow markers retain the wire session and SDK USB model without s
             failed: true,
             sessionId: saved[0].entry.sessionId,
         })
-        const sdk = sdkTelemetry('synthetic')
-        await sdk.operation({ cmd: 'connect', serial: 'PRIVATE' }, async () => ({
-            ok: true,
-            model: 'ILCE-6700',
-            handle: 'PRIVATE',
-        }))
-        await sdk.operation({ cmd: 'command', id: '1', param: '1' }, async () => ({ ok: true }))
-        expect(saved.at(-1)).toMatchObject({
-            camera: { model: 'ILCE-6700', transport: 'usb' },
-            entry: { operation: 'record_start' },
-        })
-        await sdk.operation({ cmd: 'command', id: '1', param: '0' }, async () => ({ ok: true }))
-        expect(saved.at(-1).entry.operation).toBe('record_stop')
-        await sdk.operation({ cmd: 'connect', serial: 'PRIVATE' }, async () => ({ ok: true, model: 'private/path' }))
-        expect(saved.at(-1).camera.model).toBe('Unknown')
-        expect(JSON.stringify(saved)).not.toMatch(/PRIVATE|private\/path|handle|param/)
     } finally {
         client.close()
     }
@@ -307,22 +212,6 @@ test('failed connections are recorded unidentified, and hardware fingerprints tr
         await wrapped.operation('record_start', async () => 42)
         expect(saved.at(-1).camera.hardwareFingerprint).not.toBe(fingerprint)
         expect(JSON.stringify(saved)).not.toContain('PRIVATE-SERIAL')
-    } finally {
-        client.close()
-    }
-})
-
-test('Sony USB SDK fingerprints require an acknowledged serial selection, and wireless reconnect clears them', async () => {
-    const { client, saved } = await telemetryClient()
-    try {
-        const sdk = sdkTelemetry('hardware')
-        await sdk.operation({ cmd: 'connect', serial: 'PRIVATE-123' }, async () => ({ ok: true, model: 'ILME-FX2' }))
-        expect(saved.at(-1).camera.hardwareFingerprint).toMatch(/^camera-v1:[a-f0-9]{64}$/)
-        await sdk.operation({ cmd: 'properties' }, async () => ({ ok: true }))
-        expect(saved.at(-1).camera.hardwareFingerprint).toBe(saved[0].camera.hardwareFingerprint)
-        await sdk.operation({ cmd: 'connect_wifi', model: 'ILME-FX2' }, async () => ({ ok: true }))
-        expect(saved.at(-1).camera.hardwareFingerprint).toBeUndefined()
-        expect(JSON.stringify(saved)).not.toContain('PRIVATE-123')
     } finally {
         client.close()
     }

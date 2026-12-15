@@ -94,7 +94,7 @@ You never need to know PTP to use Darkgrade. If you're curious, [What is PTP?](/
 - **Capabilities.** [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) returns `controls` (each setting's value and `allowedValues`) and `operations` (whether each can run now, with a `reason` when it can't). Read it instead of checking the model name.
 - **Errors.** Every failure is one of three types: `CameraUnsupportedError` (nothing was sent), `CameraRefusedError` (the camera said no) or `CameraOutcomeUnknownError` (sent, not confirmed, never resent). See [Errors and recovery](/slate/guides/errors).
 - **Events.** `camera.on('settingsChanged' | 'mediaAdded', handler)` fires when a setting changes on the camera or a new file lands. See [Events](/slate/guides/events).
-- **Wi-Fi.** Canon, Nikon and other PTP cameras connect over a network with PTP/IP; Sony uses its own SDK. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
+- **Wi-Fi.** Canon, Nikon and Sony connect over PTP/IP. Sony Wi-Fi is experimental. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
 - **Under `Camera`.** Raw PTP commands and property codes are on `protocolSession(camera)`. See [Raw protocol access](/slate/guides/protocol) and the [PTP reference](/slate/ptp-reference).
 
 </Accordion>

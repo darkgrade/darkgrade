@@ -25,28 +25,6 @@ export function sonyCardStatus(properties: SonyPropertyState[]): CardStatus[] {
         }))
 }
 
-/** Each card slot from the Sony Camera Remote SDK, whose slot status numbers native 1..9 as 0..8. */
-export function sonySdkCardStatus(properties: { name: string; value: string }[]): CardStatus[] {
-    const read = (name: string) => {
-        const value = properties.find(property => property.name === name)?.value
-        const number = value === undefined || value === '' ? NaN : Number(value)
-        return Number.isSafeInteger(number) && number >= 0 && number < 0xffffffff ? number : undefined
-    }
-    return SLOTS.flatMap((slot): CardStatus[] => {
-        const code = read(`MediaSLOT${slot}_Status`)
-        if (code === undefined) return []
-        const photos = read(`MediaSLOT${slot}_RemainingNumber`)
-        // Zero time is also what still mode reports; only a positive time is evidence.
-        const seconds = read(`MediaSLOT${slot}_RemainingTime`)
-        return [{
-            slot,
-            state: code === 0 ? 'ready' : code === 1 ? 'absent' : code <= 8 ? 'error' : 'unknown',
-            ...(photos !== undefined && { photosRemaining: photos }),
-            ...(seconds !== undefined && seconds > 0 && { recordingSecondsRemaining: seconds }),
-        }]
-    })
-}
-
 function contentFileReference(slot: 1 | 2, content: SonyContent, file: SonyContentFile): SonyContentMediaReference {
     return {
         source: 'sony-content',

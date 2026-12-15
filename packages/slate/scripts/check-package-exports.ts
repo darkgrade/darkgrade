@@ -125,14 +125,14 @@ try {
             type CardStatus, type MediaItem, type Battery, type CameraInfo,
             type DigitalZoom, type LiveViewQuality, type LiveViewFrame, type FocusFrame, type CameraLens,
             runBenchmark } from '@darkgrade/slate'
-        import { protocolSession, SonyWifiCamera, SonyCamera, type ProtocolSession, genericOperationRegistry, genericPropertyRegistry,
+        import { protocolSession, connectSonyWifiCamera, SonyCamera, type ProtocolSession, genericOperationRegistry, genericPropertyRegistry,
             genericEventRegistry, TransportFactory, TransportType, type DeviceInfo } from '@darkgrade/slate/protocol'
         // @ts-expect-error Transports and registries are protocol-level; they are in @darkgrade/slate/protocol.
         import { TransportFactory as RootTransportFactory } from '@darkgrade/slate'
         // @ts-expect-error Vendor drivers left the main entry; they are in @darkgrade/slate/protocol.
         import { SonyCamera as RootSonyCamera } from '@darkgrade/slate'
         // @ts-expect-error Wireless pairing is in @darkgrade/slate/protocol as a written exception.
-        import { SonyWifiCamera as RootSonyWifiCamera } from '@darkgrade/slate'
+        import { connectSonyWifiCamera as rootConnectSonyWifiCamera } from '@darkgrade/slate'
         // @ts-expect-error Raw protocol access goes through protocolSession(camera) from /protocol.
         import { protocolSession as rootProtocolSession } from '@darkgrade/slate'
         import { exposureSeconds, resolveCameraControl } from '@darkgrade/slate/controls'
@@ -159,9 +159,11 @@ try {
         const capabilities: Promise<CameraCapabilities> = camera.getCapabilities()
         const exposure: Promise<ExposureTime | undefined> = capabilities.then(found => found.controls.shutterSpeed?.exposureTime)
         const native: CameraControlSession = camera
-        const sdk: CameraControlSession = new SonyWifiCamera({
-            request: async () => ({}), close: async () => {}
+        const network = connectSonyWifiCamera({
+            address: '192.0.2.10', clientGuid: new Uint8Array(16).fill(1), authentication: 'direct', expectedSerialNumber: '123'
         })
+        declare const connection: Awaited<typeof network>
+        const wireless: CameraControlSession = connection.camera
         // @ts-expect-error Raw protocol access left Camera for protocolSession(camera).
         camera.send(genericOperationRegistry.OpenSession, {SessionID: 1})
         // @ts-expect-error getInstance left Camera; the driver is protocolSession(camera).driver.
@@ -266,7 +268,7 @@ try {
         const currentShutter: Promise<ShutterSpeed> = camera.getShutterSpeed()
         camera.setShutterSpeed('180°', {framesPerSecond: 24000 / 1001})
         camera.setShutterSpeed({kind: 'duration', seconds: 1 / 60})
-        sdk.setShutterSpeed('30"')
+        wireless.setShutterSpeed('30"')
         const anyString: string = '1/250'
         // @ts-expect-error A typed setter never takes a plain string.
         camera.setShutterSpeed(anyString)
@@ -281,7 +283,7 @@ try {
         camera.setExposureMode('Tv')
         const confirmedCompensation: Promise<ExposureCompensation> = camera.setExposureCompensation('+0.7')
         const confirmedMetering: Promise<MeteringMode> = camera.setMeteringMode('Spot')
-        sdk.setIso('ISO 100')
+        wireless.setIso('ISO 100')
         // @ts-expect-error A typed setter never takes a plain string.
         camera.setAperture(anyString)
         // @ts-expect-error An ISO keeps its ISO prefix; Canon's raw '800' is not canonical.
@@ -302,7 +304,7 @@ try {
         const profile: Promise<PictureProfile> = camera.setPictureProfile('PP8')
         const mode: Promise<PhotoVideoMode> = camera.setPhotoVideoMode('video')
         const drive: Promise<DriveMode> = camera.setDriveMode('Continuous high')
-        sdk.setWhiteBalance('Underwater Auto')
+        wireless.setWhiteBalance('Underwater Auto')
         // @ts-expect-error Nikon's own word for daylight is spelled Daylight.
         camera.setWhiteBalance('Sunny')
         // @ts-expect-error Canon's kebab-case codes are not canonical names.
@@ -340,14 +342,14 @@ try {
         // @ts-expect-error download is true or false.
         camera.takePhoto({ download: 'no' })
         // @ts-expect-error The old capture name is not on a control session.
-        sdk.takePhoto()
+        wireless.takePhoto()
         const photoFormat: Promise<PhotoFormat> = camera.setPhotoFormat('RAW+JPEG')
         const rawCompression: Promise<RawCompression> = camera.setRawCompression('Lossless')
         camera.setPhotoSize('Large')
         camera.setAspectRatio('16:9')
         camera.setJpegQuality('Fine')
         camera.setFlashMode('Off')
-        sdk.setPhotoFormat('RAW')
+        wireless.setPhotoFormat('RAW')
         // @ts-expect-error Photo formats use the codecs' canonical spelling.
         camera.setPhotoFormat('RAW + JPEG')
         // @ts-expect-error The old setting id is not a typed setter.
@@ -373,7 +375,7 @@ try {
         camera.setSubjectDetection('On')
         camera.setDetectionSubject('People')
         camera.setEyeSelection('Left')
-        sdk.setFocusMode('MF')
+        wireless.setFocusMode('MF')
         capabilities.then(found => {
             const availability: OperationAvailability | undefined = found.operations?.setFocusPoint
             void availability
@@ -444,7 +446,7 @@ try {
         camera.setVideoFormat('4K 23.98 fps · MP4 · IPB (Standard)')
         camera.setVideoQuality('150M 4:2:0 10-bit')
         const audio: Promise<AudioRecording> = camera.setAudioRecording('Off')
-        sdk.setFrameRate('60p')
+        wireless.setFrameRate('60p')
         // @ts-expect-error A frame rate is a codec name such as 24p, not a number.
         camera.setFrameRate(24)
         // @ts-expect-error A typed video setter never takes a plain string.
@@ -482,7 +484,7 @@ try {
         const zoomSetting: Promise<DigitalZoom> = camera.setDigitalZoom('Clear Image Zoom')
         const quality: Promise<LiveViewQuality> = camera.getLiveViewQuality()
         camera.setLiveViewQuality('Low')
-        sdk.setDigitalZoom('Off')
+        wireless.setDigitalZoom('Off')
         // @ts-expect-error Sony's codec word maps to the canonical 'Off'.
         camera.setDigitalZoom('Optical Zoom Only')
         // @ts-expect-error Live-view quality is High or Low, not Sony's HIGH.
@@ -491,13 +493,13 @@ try {
         camera.setLiveViewQuality(anyString)
         const errors = [CameraRefusedError, CameraUnsupportedError, CameraOutcomeUnknownError]
         void [started, clip, stopAcknowledged, inventedState, frameRate, videoFormat, audio, clipErrors]
-        void [device, capabilities, exposure, observed, recording, exposureSeconds, resolveCameraControl, native, sdk,
+        void [device, capabilities, exposure, observed, recording, exposureSeconds, resolveCameraControl, native, wireless,
             confirmedShutter, currentShutter, noPlainStringSetters, errors, confirmedAperture, currentIso, confirmedMode,
             confirmedCompensation, confirmedMetering, confirmedWhiteBalance, currentKelvin, look, profile, mode, drive,
             focused, nudged, focusMode, focusArea, focusedFlag, cardPhoto, computerPhoto, photoFormat, rawCompression,
             landed, stopped, frame, zoomSetting, quality,
             discovered, opened, information, closed, bluetooth, mount, benchmark, rawIdentity, RootSonyCamera,
-            RootSonyWifiCamera, rootProtocolSession]
+            rootConnectSonyWifiCamera, rootProtocolSession]
     `
     for (const extension of ['ts', 'cts']) {
         writeFileSync(join(isolated, 'camera.' + extension), consumer)
@@ -614,11 +616,11 @@ for(const format of ['esm','commonjs']){
     const load=format==='esm'?"const api=await import('@darkgrade/slate')":"const api=require('@darkgrade/slate')"
     const loadProtocol=format==='esm'?"const protocol=await import('@darkgrade/slate/protocol')":"const protocol=require('@darkgrade/slate/protocol')"
     const check=load+";"+loadProtocol+"; for(const name of ['Camera','configureSlateTelemetry','VideoTake','optimiseShot','readCameraPower','runBenchmark'])if(typeof api[name]!=='function')throw new Error(name+' is missing');"+
-        "for(const name of ['protocolSession','GenericCamera','SonyCamera','CanonCamera','NikonCamera','SonyWifiCamera','readNikonRecordingStatus','compareSonyModels','NikonBluetoothRemote','sonyPropertyRegistry'])if(!protocol[name])throw new Error('/protocol '+name+' is missing');"+
+        "for(const name of ['SonyRemoteSdkTransport','createSonySdkBridge','SonyWifiCamera'])if(name in protocol)throw new Error('Retired Sony SDK export: '+name);"+
+        "for(const name of ['protocolSession','GenericCamera','SonyCamera','CanonCamera','NikonCamera','connectSonyWifiCamera','readNikonRecordingStatus','compareSonyModels','NikonBluetoothRemote','sonyPropertyRegistry'])if(!protocol[name])throw new Error('/protocol '+name+' is missing');"+
         "const vendorNamed=Object.keys(api).filter(name=>/sony|canon|nikon|fujifilm|panasonic|olympus|leica|sigma/i.test(name)||['GenericCamera','VendorExtensionCamera','protocolSession'].includes(name));if(vendorNamed.length)throw new Error('Main entry exports protocol names: '+vendorNamed.join(', '));"+
         "const camera=new api.Camera();if(protocol.protocolSession(camera)!==protocol.protocolSession(camera)||!(protocol.protocolSession(camera).driver instanceof protocol.GenericCamera))throw new Error('protocolSession must share the Camera driver');"+
         "let refused=false;try{protocol.protocolSession({})}catch(error){refused=error instanceof TypeError}if(!refused||'protocolAccess' in protocol)throw new Error('protocolSession must refuse anything but a Camera');"+
         "console.log('Built '+"+JSON.stringify(format)+"+' exports passed')"
     execFileSync('node',[...(format==='esm'?['--input-type=module']:[]),'-e',check],{stdio:'inherit'})
 }
-

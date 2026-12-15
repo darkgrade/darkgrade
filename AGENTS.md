@@ -147,13 +147,11 @@ Readable, maintainable code first; optimize only what you have measured.
 
 Never commit, publish, bundle or redistribute a camera vendor's SDK (binaries, libraries, headers,
 sample code, manuals or archives: Canon EDSDK, Sony Camera Remote SDK, Nikon MAID, Fujifilm, OM System,
-Panasonic or any other) in any repository, package, Studio build or fixture. An operator installs an
-SDK outside the repositories, and Slate reaches it only through an operator-installed bridge (Sony
-Wi-Fi: `vendors/sony/sdk-node-bridge.ts`, `transport/sony-remote`). USB is native PTP in Slate only:
-`transport/usb`, `transport/ip`, `ptp` and the native drivers never import `vendors/sony/sdk-*` or
-`transport/sony-remote`, and no USB feature waits for an SDK. SDK documents may inform research,
+Panasonic or any other) in any repository, package, Studio build or fixture.
+Slate uses native PTP over USB and PTP/IP over the network. Never add a vendor SDK backend,
+bridge or fallback, including for Sony Wi-Fi. SDK documents may inform research,
 attributed and kept private; never copy their code. `check:guards` fails on tracked SDK-looking files
-and on those imports.
+and on imports of the retired Sony backend.
 
 ## Slate's public API
 
@@ -340,8 +338,11 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
 - Native movie states 2 and 3 mean recording failure and interval-recording waiting. Card presence is
   not movie capacity; a zero remaining-movie-time counts only in a recognized movie mode or while
   recording, and the virtual PTP storage size is not card free space.
-- The SDK session writes once and polls the canonical readback; an ignored write is
-  `CameraConfirmationError`. Native sessions read DeviceInfo once after authentication.
+- Sony Wi-Fi uses the same SDIO driver as USB. Read DeviceInfo before OpenSession on IP to verify
+  the selected camera and after authentication on USB. Never take over an open network session.
+  Access Authentication pins the camera host key before sending the password and tunnels both
+  PTP/IP channels through the same SSH connection. Direct PTP/IP is explicit only.
+  Never persist or log credentials. Historical SDK telemetry remains readable.
 
 **Canon**
 - Sessions send advertised KeepDeviceOn every ten seconds through the event loop
@@ -587,7 +588,7 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   An HTTP acknowledgement or fake sender does not prove delivery. Contact details appear only in the
   authenticated support lookup, never in reports or Matrix exports.
 - **What clients record.** Each public Camera call is one `call` entry (operation, surface, outcome,
-  typed error, response, and only simple input values), and every PTP, evidence and SDK entry made
+  typed error, response, and only simple input values), and every PTP and evidence entry made
   during it carries its `callId` (`instrumentCameraOperations` in `core/telemetry.ts`, linked by
   AsyncLocalStorage in `core/call-context.ts`). `data` and `response` entries carry the transaction's
   `commandCode`. Requests keep only numbers the transaction already held (`requestEvidence` in
@@ -613,8 +614,7 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   review, withdrawal and contributor changes invalidate a running export. Metadata never becomes a
   hardware pass, and loopback IP defaults to synthetic. Deletion shares the installation API's path.
 - **Lifecycle.** Identity is Unknown until GetDeviceInfo. A custom transport needs explicit telemetry
-  configuration. Sony SDK bridge calls get named-operation entries with no arguments or payloads. A
-  normal process exit attempts a bounded final flush; a forced exit keeps local metadata only.
+  configuration. A normal process exit attempts a bounded final flush; a forced exit keeps local metadata only.
 
 ### Running and deploying the collector
 

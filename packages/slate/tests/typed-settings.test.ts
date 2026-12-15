@@ -1,7 +1,7 @@
 /**
  * The setControl outcome matrix every typed setting relies on, on simulated bodies whose replies are
  * encoded with the real codecs, once per write path: Sony SDIO, Canon SetPropValue, Nikon
- * SetDevicePropValueEx, standard SetDevicePropValue and the Sony SDK. Each path refuses an unoffered
+ * SetDevicePropValueEx and standard SetDevicePropValue. Each path refuses an unoffered
  * value before sending, reports a disabled control as unsupported, reports a camera refusal and reports
  * an acknowledged write the camera never shows as unknown without resending it. The per-setting files
  * keep only their write-once rows, which pin the raw codes; the photo settings' rows are here.
@@ -15,7 +15,6 @@ import { formatShutterSpeed } from '@camera/settings/values'
 import { settingGetterName, settingSetterName, typedSettingIds } from '@camera/settings/typed-settings'
 import { canonImageFormatFromPacked, CanonImageFormatCodec } from '@vendors/canon/datasets/canon-image-format-dataset'
 import type { OperationDefinition } from '@ptp/types/operation'
-import { SonyWifiCamera, type SonySdkBridge } from '@vendors/sony/sdk-camera'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
 import { canonAllowedValues, canonEvents, canonValue } from '@tests/fixtures/canon-events'
@@ -149,32 +148,6 @@ function standardCamera(body: Body) {
     return camera
 }
 
-/** A Sony SDK session over a simulated bridge: white balance (264) as `properties` and `set` answer it. */
-function sdkCamera(body: Body) {
-    const property = () => ({
-        code: 264,
-        type: 3,
-        value: String(body.current),
-        writable: body.available,
-        valueForm: 'enum',
-        allowedValues: body.choices.map(String),
-    })
-    const bridge: SonySdkBridge = {
-        request: async command => {
-            if (command.cmd === 'set') {
-                written(body, Number(command.value))
-                return {}
-            }
-            expect(command.cmd).toBe('properties')
-            return { properties: [property()] }
-        },
-        close: async () => undefined,
-    }
-    const camera = new SonyWifiCamera(bridge)
-    Reflect.set(camera, 'connected', true)
-    return camera
-}
-
 /** One setting on one simulated body: its reads and writes, and the raw value the camera receives. */
 interface Setting {
     body: Body
@@ -249,14 +222,6 @@ function standardFlashMode(): Setting {
     return { body, read, write: () => camera.setFlashMode('Off'), writeNotOffered: () => camera.setFlashMode('Fill'), before: 'Auto', target: 'Off', raw: 2 }
 }
 
-/** Sony SDK white balance: 0 Auto, 17 Daylight, 18 Shade. */
-function sdkWhiteBalance(): Setting {
-    const body = newBody(0, [0, 17, 18])
-    const camera = sdkCamera(body)
-    const read = () => camera.getWhiteBalance()
-    return { body, read, write: () => camera.setWhiteBalance('Shade'), writeNotOffered: () => camera.setWhiteBalance('Flash'), before: 'Auto', target: 'Shade', raw: 18 }
-}
-
 describe('a typed write on each simulated body', () => {
     it.each([
         ['Sony shutter speed', sonyShutterSpeed],
@@ -266,7 +231,6 @@ describe('a typed write on each simulated body', () => {
         ['Canon photo format', canonPhotoFormat],
         ['Nikon RAW compression', nikonRawCompression],
         ['standard PTP flash mode', standardFlashMode],
-        ['Sony SDK white balance', sdkWhiteBalance],
     ] as const)('%s: writes once and resolves to the canonical value read back', async (_setting, simulate) => {
         const setting = simulate()
         expect(await setting.read()).toBe(setting.before)
@@ -288,9 +252,7 @@ const protocolWritePaths = [
     ['standard SetDevicePropValue', standardFlashMode],
 ] as const
 
-const writePaths = [...protocolWritePaths, ['Sony SDK', sdkWhiteBalance]] as const
-
-describe.each(writePaths)('setControl outcomes through %s', (_path, simulate) => {
+describe.each(protocolWritePaths)('setControl outcomes through %s', (_path, simulate) => {
     it('refuses a value the camera does not offer, sending nothing', async () => {
         const setting = simulate()
         expect(await setting.writeNotOffered().catch(error => error)).toBeInstanceOf(CameraRefusedError)
@@ -322,14 +284,13 @@ describe.each(protocolWritePaths)('a camera refusal through %s', (_path, simulat
 })
 
 describe('typed settings surface', () => {
-    it('is the same on Camera and the Sony Wi-Fi session', () => {
+    it('includes every getter and setter on Camera', () => {
         const accessors = (prototype: object) =>
             typedSettingIds.flatMap(id => [settingGetterName(id), settingSetterName(id)]).filter(
                 name => typeof Reflect.get(prototype, name) === 'function'
             )
         expect(typedSettingIds).toContain('shutterSpeed')
         expect(accessors(Camera.prototype)).toHaveLength(typedSettingIds.length * 2)
-        expect(accessors(SonyWifiCamera.prototype)).toEqual(accessors(Camera.prototype))
     })
 
     it('spells every exposure kind canonically', () => {

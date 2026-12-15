@@ -258,8 +258,7 @@ function readSetting(id: TypedSettingId, state: CameraControlState | undefined) 
 
 /**
  * Installs one getter and one setter per typed setting on a class whose instances implement the
- * generic control API. Camera and the Sony Wi-Fi session both install them, so every
- * CameraControlSession has the same typed settings.
+ * generic control API.
  */
 export function installTypedSettings(prototype: TypedSettingHost): void {
     const define = (name: string, method: (this: TypedSettingHost, ...parameters: never[]) => unknown) => {
