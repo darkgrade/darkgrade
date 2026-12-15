@@ -447,6 +447,19 @@ describe('photo / video', () => {
         expect(body.writes).toHaveLength(0)
     })
 
+    it('Sony: a cinema body with no Movie Manual goes from a photo program to Flexible Exposure', async () => {
+        const { camera, body } = sonyCamera()
+        body.properties.get(sonyCodes.exposureProgram)!.choices = [0x00000001, 0x00020003, 0x00078090]
+        const control = (await camera.getCapabilities()).controls.photoVideoMode
+        expect(control).toMatchObject({ value: 'photo', allowedValues: ['photo', 'video'], writable: true })
+        expect(await camera.setPhotoVideoMode('video')).toBe('video')
+        expect(writesTo(body, sonyCodes.exposureProgram)).toEqual([{ code: sonyCodes.exposureProgram, value: 0x00078090 }])
+        // Back to the photo program it left, and no other.
+        expect((await camera.getCapabilities()).controls.photoVideoMode).toMatchObject({ value: 'video', allowedValues: ['photo', 'video'] })
+        expect(await camera.setPhotoVideoMode('photo')).toBe('photo')
+        expect(body.properties.get(sonyCodes.exposureProgram)!.current).toBe(0x00000001)
+    })
+
     it('Sony: an acknowledged program the camera never shows is an unknown outcome, sent once', async () => {
         const { camera, body } = sonyCamera()
         body.applies = false
