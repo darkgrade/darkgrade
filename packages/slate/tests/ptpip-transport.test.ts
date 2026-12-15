@@ -462,6 +462,17 @@ describe('Sony PC Remote over PTP/IP', () => {
         expect(commands(endpoint)).toEqual([[0x1001], [0x1002, 1]].slice(0, count))
     })
 
+    it('distinguishes a closed SSH port from a rejected password without attempting plain PTP/IP', async () => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const ssh = await cameraSsh(endpoint)
+        await new Promise<void>(resolve => ssh.server.close(() => resolve()))
+        await expect(connectSonyWifiCamera({
+            ...controller, port: endpoint.port, expectedSerialNumber: '123', authentication: ssh.authentication,
+        })).rejects.toThrow(/refused SSH before authentication/)
+        expect(endpoint.received).toEqual([])
+    })
+
     it('stops on a rejected password without a plain PTP/IP retry', async () => {
         const endpoint = await sonyEndpoint()
         servers.push(endpoint.server)

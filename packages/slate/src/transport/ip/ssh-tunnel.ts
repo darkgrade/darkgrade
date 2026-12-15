@@ -26,7 +26,11 @@ export function sshTunnel(host: string, localAddress: string | undefined, authen
         client = connection
         return new Promise((resolve, reject) => {
             connection.once('ready', () => resolve(connection))
-            connection.on('error', () => reject(new Error('Camera SSH connection or authentication failed')))
+            connection.on('error', error => {
+                if ('code' in error && error.code === 'ECONNREFUSED')
+                    return reject(new Error('Camera refused SSH before authentication. Check Remote Shooting and disconnect USB.'))
+                reject(new Error('Camera SSH connection or authentication failed'))
+            })
             connection.once('close', () => reject(new Error('Camera SSH connection closed')))
             // The camera requests its password via SSH keyboard-interactive authentication.
             connection.on('keyboard-interactive', (_name, _instructions, _language, prompts, answer) => {
