@@ -106,6 +106,8 @@ const SONY_FOCUS_DURATION_MILLISECONDS = 800
  * before S2 when autofocus is skipped, and S2 this long before release. Until the body offers a
  * readiness read for either, they stay fixed (bench timings, libgphoto2's camera_sony_capture).
  */
+/** PC Save Image Size (0xD268) at the original: the computer's copy of a photo saved to both is the card's file. */
+const SONY_PC_SAVE_ORIGINAL = 0x01
 export const SONY_HALF_PRESS_DWELL_MILLISECONDS = 500
 export const SONY_FULL_PRESS_HOLD_MILLISECONDS = 35
 const SONY_DEFAULT_SPOT = 'Flexible Spot M'
@@ -451,6 +453,7 @@ export class SonyCamera extends GenericCamera {
         let cleanupError: unknown
         const steps = [
             () => restoreAll('disconnect', this.focusRestoreSteps(this.#focusChanges)),
+            () => this.restoreCopySize(),
             () => this.disableContentTransferMode(),
             () => this.stopLiveView(),
             async () => this.osdImageModeEnabled && (await this.setOsdImageMode(false)),
@@ -878,6 +881,8 @@ export class SonyCamera extends GenericCamera {
             includeData?: boolean
             autofocus?: boolean
             destination?: 'card' | 'memory'
+            /** The copy sent to the computer is to be the photo itself, where the body can send it (see sendFullSizeCopy). */
+            fullSizeCopy?: boolean
         } = {}
     ): Promise<SonyImage> {
         if (options.destination === 'memory' && options.includeData === false)
@@ -895,6 +900,12 @@ export class SonyCamera extends GenericCamera {
         // shutter fires as set (the bench FX2 in MF refused every autofocus capture this way).
         const manualFocus = currentFocus === 'Manual' || currentFocus === 'Manual Reverse'
         const captureOptions = manualFocus ? { ...options, autofocus: false } : options
+        if (requestedDestination === 'BOTH_DEVICES')
+            try {
+                await this.sendFullSizeCopy(options.fullSizeCopy === true)
+            } catch {
+                // Not a reason to lose the photo: the copy is then whatever the body sends, as before.
+            }
         const shutter = { sent: false }
         const changes: ModeChange[] = []
         if (originalDestination !== requestedDestination)
@@ -934,6 +945,44 @@ export class SonyCamera extends GenericCamera {
         } finally {
             this.shootingResumeNeeded = true
         }
+    }
+
+    /**
+     * A body that saves a photo to the card and the computer can send the computer a reduced copy (the menu's
+     * PC Save Image Size: 2M; an FX2 sent 134,584 bytes of a 1.2 MB JPEG, darkgrade02 2026-12-15). Whoever wants
+     * the photo itself then has to fetch the card's file, which takes content-transfer mode: live view stops, every
+     * file on the card is asked about and the session is reopened. So before the first such release of a session
+     * the body is asked for the original, and the person's setting is remembered and written back at disconnect:
+     * the copy is then the card's file (byte-identical on the FX2) and nothing more is read. Photos after the first
+     * cost nothing extra. Only where the inventory lists the setting enabled and writable with the original among
+     * its values (a body is never asked for a setting it does not list), and only while the still format reads
+     * JPEG: for RAW or RAW+JPEG the person's setting is put back first and the photo is taken exactly as before.
+     * A session that ends without a disconnect (the cable pulled, the process killed) leaves the body on the
+     * original, which changes nothing on the card.
+     */
+    private async sendFullSizeCopy(wanted: boolean): Promise<void> {
+        const { PcSaveImageSize: size, StillFileFormat: format } = this.registry.properties
+        // Both were read with the destination a moment ago.
+        const listed = this.propertyCache.get(size.code)
+        const offered = listed?.vendorExtensions.enumValuesGetSet?.raw ?? listed?.vendorExtensions.enumValuesSet?.raw
+        if (!listed?.vendorExtensions.enabled || listed.sonyGetSetFlag !== 1 || !offered?.includes(SONY_PC_SAVE_ORIGINAL)) return
+        if (this.propertyCache.get(format.code)?.currentValueDecoded !== 'JPEG') return this.restoreCopySize()
+        if (!wanted || listed.currentValueRaw === SONY_PC_SAVE_ORIGINAL) return
+        const theirs = await this.get(size)
+        if (theirs === 'ORIGINAL') return
+        await this.set(size, 'ORIGINAL')
+        this.#restoreCopySize = async () => {
+            // Like the destination, the body may hold the control while it writes an image.
+            await this.waitForPropertyEnabled(size.code)
+            await this.set(size, theirs)
+        }
+    }
+
+    /** Writes the person's PC Save Image Size back when this session changed it (see sendFullSizeCopy). */
+    private async restoreCopySize(): Promise<void> {
+        const restore = this.#restoreCopySize
+        this.#restoreCopySize = undefined
+        await restore?.()
     }
 
     private async captureWithCurrentDestination(
@@ -1739,6 +1788,8 @@ export class SonyCamera extends GenericCamera {
 
     /** The spot size and face-frame check of this session; a new session starts fresh. */
     #focus: SonyFocusSession = freshFocusSession(null)
+    /** Puts back the person's PC Save Image Size while this driver holds the body on the original (see sendFullSizeCopy). */
+    #restoreCopySize?: () => Promise<void>
     /** What setFocusPoint changed on this body, so resetFocusPoint and disconnect can put it back. */
     readonly #focusChanges = new FocusPointChanges()
     /** True until the camera confirms its overlay output is off. */
@@ -1972,6 +2023,8 @@ export class SonyCamera extends GenericCamera {
                         includeInfo: !cardOnly,
                         includeData: !cardOnly,
                         destination: destination === 'computerOnly' ? 'memory' : 'card',
+                        // The computer is to get the photo itself: asked of the body, not fetched from the card after.
+                        fullSizeCopy: destination === 'computer',
                     })
                     confirmed()
                     return captured

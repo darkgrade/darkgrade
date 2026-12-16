@@ -1207,6 +1207,16 @@ export const LiveViewImageQuality = sonyProperty(0xd26a, 'LiveViewImageQuality',
     { value: 0x02, name: 'HIGH', description: 'HIGH' },
 ]))
 
+/**
+ * PC Save Image Size (0xD268), UINT8: which copy of a photo the body sends the computer when it saves to both the card
+ * and the computer. An FX2 lists 1 and 2; at 2 it sent a 1616x1080 JPEG of 134,584 bytes for a 1.2 MB card photo, and
+ * at 1 the card's own file (darkgrade02, 2026-12-15).
+ */
+export const PcSaveImageSize = sonyProperty(0xd268, 'PcSaveImageSize', 'Which copy of a photo saved to both is sent to the computer.', UINT8, 'GetSet', sonyLooseEnum('uint8', [
+    { value: 0x01, name: 'ORIGINAL', description: 'The photo as saved to the card' },
+    { value: 0x02, name: 'REDUCED', description: 'A reduced copy (2M)' },
+]))
+
 export const ContentTransferEnable = sonyProperty(0xd295, 'ContentTransferEnable', 'Get the contents transfer enabled status.', UINT8, 'Get', sonyLooseEnum('uint8', [
     { value: 0x00, name: 'DISABLE', description: 'DISABLE' },
     { value: 0x01, name: 'ENABLE', description: 'ENABLE' },
@@ -1287,6 +1297,7 @@ export const sonyPropertyRegistry = {
     S1S2Button,
     MovieRecButton,
     LiveViewImageQuality,
+    PcSaveImageSize,
     ContentTransferEnable,
     FocusIndication,
     MovieRecordingFrameRate,
