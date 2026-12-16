@@ -207,8 +207,14 @@ It throws, and closes the connection, when the address is not a Nikon, the seria
 </Step>
 </Steps>
 
+A local tunnel defaults to synthetic telemetry. If you have verified that the tunnel forwards to a physical Nikon, pass `telemetryEvidence: 'hardware'` to `connectNikonWifiCamera`.
+
+Use the same `Camera` methods after connecting over USB or Wi-Fi. On a paired Z5 II, Slate switched between photo and video, changed exposure, read live view, captured a photo, recorded a clip and downloaded both originals over each connection. Check `camera.getCapabilities()` in the current mode before writing a setting. For example, a Z body can require remote mode to switch between photo and video. Slate can hold that selection on a verified Wi-Fi connection until you switch back or disconnect.
+
+On Z5 II firmware V1.00, use `destination: 'computer'` to save a photo on the card and download it over Wi-Fi. The camera reports completion without an image handle for memory-only captures over Wi-Fi, so Slate disables `computerOnly` on this connection. Use USB for memory-only capture.
+
 <Warning>
-Pairing requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. Create a Camera Control profile and enable Wi-Fi on the camera.
+`pairNikonWifiProfile` requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. Create a Camera Control profile and enable Wi-Fi on the camera.
 </Warning>
 
 `readNikonWirelessStatus(camera)` returns the active path (USB, Wi-Fi or Ethernet) and `nextSteps`. On the Z5 II and Z6 III, Slate verifies these reads even when unadvertised. Check `connectionPath.path === 'wifi'` for active Wi-Fi.

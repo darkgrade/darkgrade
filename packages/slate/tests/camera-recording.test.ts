@@ -565,8 +565,9 @@ describe('Canon recording through the generic Camera', () => {
 
 // ---------------------------------------------------------------------------- Nikon
 
-function nikonCamera(options: { firstContact?: boolean } = {}) {
-    const camera = new Camera({ vendorId: 0x04b0, transport: transport(), firstContact: options.firstContact })
+function nikonCamera(options: { firstContact?: boolean; wifi?: boolean } = {}) {
+    const link = transport(options.wifi ? { remoteSession: { expectedSerialNumber: '123' }, getType: () => 'ip' } : {})
+    const camera = new Camera({ vendorId: 0x04b0, transport: link, firstContact: options.firstContact })
     const driver = protocolSession(camera).driver as NikonCamera
     driver.sessionId = 1
     const registry = driver.registry
@@ -707,6 +708,18 @@ describe('Nikon recording through the generic Camera', () => {
         expect(changed).not.toHaveBeenCalled()
         expect(await settled(stopping)).toEqual({ mediaId: 'ptp:10001:2:2048:DSC_0002.MOV', name: 'DSC_0002.MOV', sizeBytes: 2048 })
         expect(nikon.stop).toHaveBeenCalledOnce()
+    })
+
+    it('still stops after Wi-Fi reconnect but never assigns a clip from another session numbered 1', async () => {
+        const nikon = nikonCamera({ wifi: true })
+        await settled(nikon.camera.startRecording())
+        nikon.driver.sessionId = null
+        nikon.driver.sessionId = 1
+        const error = await failure(nikon.camera.stopRecording())
+        expect(nikon.stop).toHaveBeenCalledOnce()
+        expect(error).toBeInstanceOf(CameraClipNotFoundError)
+        expect(String(error)).toContain('renewed')
+        expect(await nikon.camera.getRecordingState()).toBe('idle')
     })
 
     it('keeps the take across a reconnect that preserved the interrupted session, and finds its clip', async () => {

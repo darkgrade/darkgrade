@@ -10,6 +10,8 @@ export interface NikonWifiConnectionOptions {
     clientGuid: Uint8Array
     expectedSerialNumber: string
     timeoutMilliseconds?: number
+    /** Use hardware only when a known local tunnel forwards to a physical camera. Loopback defaults to synthetic. */
+    telemetryEvidence?: 'hardware' | 'synthetic'
 }
 
 function nikonWifiTransport(options: NikonWifiConnectionOptions) {
@@ -29,6 +31,7 @@ function nikonWifiTransport(options: NikonWifiConnectionOptions) {
         clientGuid: new Uint8Array(clientGuid),
         clientName: 'Darkgrade',
         timeout,
+        telemetryEvidence: options.telemetryEvidence,
         wifi: { expectedSerialNumber },
     })
 }

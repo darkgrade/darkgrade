@@ -431,11 +431,11 @@ describe('Nikon Camera Control over PTP/IP', () => {
 
     async function endpoint({
         manufacturer = 'Nikon Corporation', serialNumber = '000000123', open = 0x2001,
-        property = 0xd12e, datatype = 2, path = 2,
+        property = 0xd12e, datatype = 2, path = 2, deviceVersion = '1',
     } = {}) {
         const registry = createNikonRegistry(true)
         const identity = new DeviceInfoCodec(registry).encode(encodedDeviceInfo(registry, {
-            manufacturer, model: 'Z5_2', serialNumber, operationsSupportedRaw: [0x1001, 0x1002, 0x1003, 0x943a],
+            manufacturer, model: 'Z5_2', serialNumber, deviceVersion, operationsSupportedRaw: [0x1001, 0x1002, 0x1003, 0x943a, 0x90c8, 0x9207],
         }))
         const descriptor = Uint8Array.of(...uint32(property), ...uint16(datatype), 0, 0, path, 0)
         return startMockCamera((operation, id, socket) => {
@@ -465,6 +465,36 @@ describe('Nikon Camera Control over PTP/IP', () => {
             }
             const session = [[0x1001], [0x1002, 1], [0x943a, 0xd12e], [0x1003]]
             expect(commands(peer)).toEqual([...session, ...session])
+        } finally {
+            peer.server.close()
+        }
+    })
+
+    it('refuses memory-only release on Z5 II V1.00 Wi-Fi even though it advertises the release command', async () => {
+        const peer = await endpoint({ deviceVersion: 'V1.00' })
+        try {
+            const { camera } = await connectNikonWifiCamera({ ...selection, port: peer.port })
+            try {
+                const before = commands(peer)
+                await expect(camera.takePhoto({ destination: 'computerOnly' })).rejects.toThrow(/Z5 II.*Wi-Fi/)
+                // The public API may read recording state. Only descriptor reads are safe here.
+                expect(commands(peer).slice(before.length).every(([code]) => code === 0x943a)).toBe(true)
+            } finally {
+                await camera.disconnect()
+            }
+        } finally {
+            peer.server.close()
+        }
+    })
+
+    it('checks Nikon identity and Wi-Fi again during recovery, then leaves the connection closed', async () => {
+        const peer = await endpoint()
+        try {
+            const { camera } = await connectNikonWifiCamera({ ...selection, port: peer.port })
+            const report = await camera.recover()
+            expect(report).toMatchObject({ recovered: true, needsPhysicalAction: false, steps: [{ step: 'session', ok: true }] })
+            const open = [[0x1001], [0x1002, 1], [0x943a, 0xd12e]]
+            expect(commands(peer)).toEqual([...open, [0x1003], ...open, [0x1001], [0x90c8], [0x1003]])
         } finally {
             peer.server.close()
         }
