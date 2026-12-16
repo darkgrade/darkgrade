@@ -49,7 +49,10 @@ export const NikonMovieRecordScreenSize = uint64Property(
     'Video frame size and frame rate, packed; choices depend on the video file type'
 )
 
-/** Lens type bits (§6.5.10.2, from bit 0, a mount adapter): bit 4 VR, bit 5 DX, bit 7 distortion correction always on, bit 8 a power-zoom lens, bit 9 PZ2 stored-position support. The Z6 III bench lens reads 0x80. */
+/**
+ * Lens type bits (§6.5.10.2, from bit 0, a mount adapter): bit 4 VR, bit 5 DX, bit 7 distortion correction always on, bit 8 a power-zoom lens, bit 9 PZ2 stored-position support. The Z6 III bench lens reads 0x80.
+ * Read-only (Z6 III USB/MTP command reference rev 2, 6.5.10.2).
+ */
 export const NikonLensTypeML = {
     ...uint64Property('NikonLensTypeML', 0xd0e7, 'Attached Z-mount lens type bits'),
     access: 'Get',

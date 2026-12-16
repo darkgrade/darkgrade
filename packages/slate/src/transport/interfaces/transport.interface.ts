@@ -11,6 +11,8 @@ export interface PTPEvent {
 }
 
 export interface TransportInterface {
+    /** @internal The peer requires identification and exclusive standard OpenSession before vendor authentication. */
+    readonly remoteSession?: { expectedSerialNumber?: string }
     connect(device?: DeviceDescriptor): Promise<void>
     disconnect(): Promise<void>
     send(data: Uint8Array, sessionId: number, transactionId: number): Promise<void>
@@ -26,7 +28,7 @@ export interface TransportInterface {
     getType(): TransportType
     /**
      * The connection as `Camera.getInfo()` reports it, for a transport that is not what getType() implies
-     * (Sony's authenticated SDK channel runs over Wi-Fi IP but is not PTP/IP). Without it: USB or PTP/IP.
+     * (for example, the camera's own Wi-Fi). Without it: USB or PTP/IP.
      */
     connectionKind?(): 'usb' | 'wifi' | 'ip'
 

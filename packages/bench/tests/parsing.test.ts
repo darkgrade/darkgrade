@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { normalizeMac, parseCaptureAdapters, parseUsbDevices, portPath } from '../src/parsing.ts'
+import { normalizeMac, parseCaptureAdapters, parseUsbDevices, portPath, portStatus } from '../src/parsing.ts'
 
 describe('USB registry', () => {
     const registry = `
@@ -75,4 +75,12 @@ describe('capture adapters', () => {
 test('a MAC address reads the same however it is written', () => {
     expect(normalizeMac('a1:b2:c3:d4:e5:f6')).toBe('A1B2C3D4E5F6')
     expect(normalizeMac('A1-B2-C3-D4-E5-F6')).toBe('A1B2C3D4E5F6')
+})
+
+test('a stale capture entry on a disconnected or unpowered socket is not connected', () => {
+    expect(portStatus(0x203, 0x320).connected).toBe(true)
+    expect(portStatus(0x103, 0x200).connected).toBe(true)
+    expect(portStatus(0x100, 0x200)).toEqual({ powered: true, connected: false })
+    expect(portStatus(0xa0, 0x320)).toEqual({ powered: false, connected: false })
+    expect(portStatus(0x101, 0x320).connected).toBe(false)
 })

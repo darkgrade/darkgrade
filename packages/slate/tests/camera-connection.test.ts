@@ -7,13 +7,13 @@ import type { CanonCamera } from '@vendors/canon/canon-camera'
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import { GenericCamera } from '@vendors/generic/generic-camera'
 import { Camera } from '@camera/index'
+import { usbCameraProfile } from '@vendors/vendors'
 import { protocolAccess, protocolSession } from '@camera/protocol-session'
 import { PTPResponseError, PTPTimeoutError } from '@core/ptp-errors'
 import type { SonyCamera } from '@vendors/sony/sony-camera'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import type { OperationDefinition } from '@ptp/types/operation'
 import { TransportType } from '@transport/interfaces/transport-types'
-import { SonyRemoteSdkTransport } from '@transport/sony-remote/sony-remote-sdk-transport'
 import { USBTransport } from '@transport/usb/usb-transport'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { encodedDeviceInfo, fakeTransport } from '@tests/fixtures/camera-fixtures'
@@ -190,18 +190,6 @@ describe('getInfo', () => {
         expect(send).toHaveBeenCalledTimes(1)
     })
 
-    it("reports Sony's authenticated SDK channel as wifi and omits an unreported serial", async () => {
-        const sdk = new SonyRemoteSdkTransport({ host: '192.0.2.10', username: 'user', password: 'secret' }, async () => {
-            throw new Error('not opened in this test')
-        })
-        const camera = new Camera({ vendorId: 0x054c, transport: sdk })
-        const driver = protocolSession(camera).driver
-        vi.spyOn(driver, 'send').mockResolvedValue({ code: 0x2001, data: deviceInfo(driver, { serialNumber: '' }) } as never)
-        const information = await camera.getInfo()
-        expect(information.connection).toBe('wifi')
-        expect(information).not.toHaveProperty('serialNumber')
-    })
-
     it.each([
         ['a refused GetDeviceInfo', { code: 0x2019 }, CameraRefusedError],
         ['a GetDeviceInfo without a dataset', { code: 0x2001 }, CameraOutcomeUnknownError],
@@ -214,6 +202,42 @@ describe('getInfo', () => {
         if (reply.code !== 0x2001) expect(failure.message).toContain('0x2019')
     })
 
+})
+
+describe('USB power and shutdown', () => {
+    it('uses the vendor entry for powered-down identities and model-specific startup constraints', () => {
+        const profile = (vendorId: number, productId: number) => usbCameraProfile({ vendorId, productId })
+        expect(profile(0x054c, 0x0d68)?.charging).toBe(true)
+        expect(profile(0x054c, 0x0e78)?.charging).toBe(false)
+        expect(profile(0x04a9, 0x0d68)?.charging).toBe(false)
+        expect(profile(0x04b0, 0x0456)?.externalPower).toEqual({ dischargeMs: 8000, usbDelayMs: 15000, keepHdmi: true })
+        expect(profile(0x04b0, 0x0454)?.externalPower).toBeUndefined()
+        expect(profile(0x054c, 0x0456)?.externalPower).toBeUndefined()
+        expect(profile(0xffff, 0x0456)).toBeUndefined()
+    })
+
+    it('requires a fresh idle reading, including pending card writes when available', async () => {
+        const camera = new Camera({ vendorId: 0x04b0, transport: transport() })
+        const session = protocolSession(camera)
+        const send = vi.spyOn(session.driver, 'send')
+        for (const [flags, state] of [[0, 'idle'], [0x400, 'busy'], [0x200, 'busy'], [-1, 'unknown']] as const) {
+            const response = { code: 0x2001, data: { devicePropertyCode: 0xd0a4, currentValueRaw: flags } }
+            send.mockResolvedValueOnce(response)
+            expect(await session.getShutdownState()).toBe(state)
+        }
+        send.mockRejectedValueOnce(new Error('unavailable'))
+        expect(await session.getShutdownState()).toBe('unknown')
+        expect(send).toHaveBeenCalledTimes(5)
+    })
+
+    it('keeps unknown and transitional recording states distinct from idle on other drivers', async () => {
+        const camera = new Camera({ vendorId: 0x04a9, transport: transport() })
+        const recording = vi.spyOn(camera, 'getRecordingState')
+        for (const state of ['unknown', 'idle', 'recording', 'starting', 'stopping'] as const) {
+            recording.mockResolvedValueOnce(state)
+            expect(await protocolSession(camera).getShutdownState()).toBe(['unknown', 'idle'].includes(state) ? state : 'busy')
+        }
+    })
 })
 
 describe('protocol session', () => {

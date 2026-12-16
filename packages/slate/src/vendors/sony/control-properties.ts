@@ -113,27 +113,6 @@ const sonyExposureMode: ControlValueVocabulary = {
     family: label => sonyFamilies.find(family => label.startsWith(family)) ?? 'photo',
 }
 
-/** Sony Camera Remote SDK ExposureProgramMode labels (`M Manual`, `Movie A`, `SQMotion S`, ...). */
-const sonySdkFamilies = ['Movie SQMotion ', 'HiFrameRate ', 'SQMotion ', 'Movie '] as const
-const sonySdkModes = lookup<ExposureMode>({
-    'M Manual': 'Manual',
-    M: 'Manual',
-    'P Auto': 'Program',
-    P: 'Program',
-    'A AperturePriority': 'Aperture priority',
-    A: 'Aperture priority',
-    'S ShutterSpeedPriority': 'Shutter priority',
-    S: 'Shutter priority',
-    Auto: 'Auto',
-    AUTO: 'Auto',
-    F: 'Flexible priority',
-    'F Mode': 'Flexible priority',
-})
-const sonySdkExposureMode: ControlValueVocabulary = {
-    canonical: label => sonySdkModes(label.replace(new RegExp(`^(?:${sonySdkFamilies.join('|')})`), '')),
-    family: label => sonySdkFamilies.find(family => label.startsWith(family)) ?? 'photo',
-}
-
 const sonyMetering = lookup<MeteringMode>({
     Multi: 'Multi',
     Center: 'Center-weighted',
@@ -141,19 +120,6 @@ const sonyMetering = lookup<MeteringMode>({
     'Spot: Standard': 'Spot',
     'Spot: Large': 'Large spot',
     Highlight: 'Highlight',
-})
-
-/**
- * Sony SDK CrMeteringMode values 5–10, the ones the bench matched to PTP 0x8001–0x8006 (see the Sony
- * ExposureMeteringMode codec); 1–4 duplicate them in the SDK header and are left unnamed.
- */
-const sonySdkMetering = lookup<MeteringMode>({
-    '5': 'Multi',
-    '6': 'Center-weighted',
-    '7': 'Average',
-    '8': 'Spot',
-    '9': 'Large spot',
-    '10': 'Highlight',
 })
 
 /**
@@ -167,15 +133,6 @@ export const sonyControlValues = {
     exposureMode: sonyExposureMode,
     exposureCompensation: { canonical: signedStops },
     meteringMode: { canonical: sonyMetering },
-} as const satisfies ControlValueTable
-
-/** The same settings on a Sony Camera Remote SDK session. */
-export const sonySdkControlValues = {
-    aperture: { canonical: fNumberLabel },
-    iso: { canonical: label => isoLabel(/^\d/.test(label) ? `ISO ${label}` : label) },
-    exposureMode: sonySdkExposureMode,
-    exposureCompensation: { canonical: signedStops },
-    meteringMode: { canonical: sonySdkMetering },
 } as const satisfies ControlValueTable
 
 type Names<Value extends string> = Readonly<Record<Value, string>>

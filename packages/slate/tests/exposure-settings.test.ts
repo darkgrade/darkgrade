@@ -1,6 +1,6 @@
 /**
  * The exposure settings (aperture, ISO, exposure mode, exposure compensation, metering) on simulated
- * Sony, Canon, Nikon, generic PTP and Sony SDK bodies whose replies are built with the real codecs.
+ * Sony, Canon, Nikon and generic PTP bodies whose replies are built with the real codecs.
  * Each covers canonical values read from the vendor's words and a confirmed write of the camera's own
  * choice; the refused, unsupported and unknown outcomes are the matrix in typed-settings.test.ts.
  */
@@ -21,7 +21,6 @@ import type { SonyCamera } from '@vendors/sony/sony-camera'
 import { LiveViewSelector } from '@vendors/nikon/definitions/nikon-property-definitions'
 import type { OperationDefinition } from '@ptp/types/operation'
 import type { PTPEvent } from '@transport/interfaces/transport.interface'
-import { SonyWifiCamera, type SonySdkBridge } from '@vendors/sony/sdk-camera'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
 import { canonAllowedValues, canonEvents, canonValue } from '@tests/fixtures/canon-events'
@@ -385,6 +384,17 @@ describe('exposure vocabulary', () => {
         ])
     })
 
+    it('sends no shutter speed to a body that is writable and lists none: only a driver that steps is handed one', async () => {
+        const body: Body = {
+            0x500e: property(6, 0x00000001, [0x00000001]),
+            0xd20d: property(6, (1 << 16) | 125, []),
+        }
+        const { camera, writes } = sonyCamera(body)
+        expect((await camera.getCapabilities()).controls.shutterSpeed).toMatchObject({ value: '1/125', writable: true })
+        expect(await camera.setShutterSpeed('1/250').catch(error => error)).toBeInstanceOf(CameraRefusedError)
+        expect(writes).toEqual([])
+    })
+
     it('refuses a value the camera does not offer the same way whether or not the control is writable now', async () => {
         const body: Body = {
             0x500e: property(6, 0x00000001, [0x00000001]),
@@ -493,53 +503,5 @@ describe('exposure vocabulary', () => {
         expect(metering?.range).toBeUndefined()
         await expect(camera.setMeteringMode('Spot')).rejects.toBeInstanceOf(CameraUnsupportedError)
         expect(writes).toEqual([])
-    })
-})
-
-describe('exposure settings on the Sony SDK session', () => {
-    function sdkCamera() {
-        const properties = [
-            { code: 256, type: 2, value: '280', writable: true, allowedValues: ['280', '400'] },
-            { code: 260, type: 3, value: '100', writable: true, allowedValues: ['16777215', '100', '800'] },
-            { code: 261, type: 3, value: '32851', writable: true, allowedValues: ['1', '3', '32851', '32849'] },
-            { code: 257, type: 2, value: '0', writable: true, allowedValues: ['-1000', '0', '700'] },
-            { code: 266, type: 2, value: '5', writable: true, allowedValues: ['5', '6', '8'] },
-        ]
-        const writes: { code: string; value: string }[] = []
-        const bridge: SonySdkBridge = {
-            request: async request => {
-                if (request.cmd === 'properties') return { properties: properties.map(entry => ({ ...entry })) }
-                if (request.cmd === 'set') {
-                    writes.push({ code: request.code!, value: request.value! })
-                    const target = properties.find(entry => entry.code === Number(request.code))
-                    if (target) target.value = request.value!
-                }
-                return { ok: true }
-            },
-            close: async () => {},
-        }
-        return { camera: new SonyWifiCamera(bridge), writes }
-    }
-
-    it('reads canonical names and writes the SDK value behind each', async () => {
-        const { camera, writes } = sdkCamera()
-        await camera.connectBluetoothDirect({ host: '192.0.2.98', mac: '0C:80:2F:A7:36:AD', model: 'ILME-FX2', bluetoothAddress: '0C:80:2F:A7:36:AE' })
-        const { controls } = await camera.getCapabilities()
-        expect(controls.aperture).toMatchObject({ value: 'f/2.8', allowedValues: ['f/2.8', 'f/4'] })
-        expect(controls.iso).toMatchObject({ value: 'ISO 100', allowedValues: ['Auto', 'ISO 100', 'ISO 800'] })
-        expect(controls.exposureMode).toMatchObject({ value: 'Manual', allowedValues: ['Manual', 'Aperture priority'] })
-        expect(controls.exposureCompensation).toMatchObject({ value: '0.0', allowedValues: ['-1.0', '0.0', '+0.7'] })
-        expect(controls.meteringMode).toMatchObject({ value: 'Multi', allowedValues: ['Multi', 'Center-weighted', 'Spot'] })
-        expect(await camera.setIso('ISO 800')).toBe('ISO 800')
-        expect(await camera.setExposureMode('Av')).toBe('Aperture priority')
-        expect(await camera.setExposureCompensation('+0.7')).toBe('+0.7')
-        expect(await camera.setMeteringMode('Spot')).toBe('Spot')
-        expect(writes.filter(write => ['256', '257', '260', '261', '266'].includes(write.code))).toEqual([
-            { code: '260', value: '800' },
-            { code: '261', value: '32849' },
-            { code: '257', value: '700' },
-            { code: '266', value: '8' },
-        ])
-        await expect(camera.setAperture('f/1.4')).rejects.toBeInstanceOf(CameraRefusedError)
     })
 })

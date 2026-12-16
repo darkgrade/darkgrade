@@ -4,12 +4,13 @@
  * own protocol, and results are not confirmed the way Camera operations are. Applications use
  * `Camera` from `@darkgrade/slate`.
  *
- * Wireless pairing (Sony Wi-Fi and its SDK, Nikon Wi-Fi, Bluetooth remotes) lives here unchanged
+ * Wireless connections (Sony Wi-Fi, Nikon Wi-Fi, Bluetooth remotes) live here
  * as a written exception until it becomes Camera.connect options.
  */
 
 // The protocol session of a Camera: its driver, raw send/get/set and vendor diagnostics.
 export type { MeterChannel, NativePayloadLayout, NativeLiveViewRecipe, NativeLiveViewRequest, NativeLiveViewReader } from '@camera/native-live-view'
+export { usbCameraProfile } from '@vendors/vendors'
 export { protocolSession } from '@camera/protocol-session'
 export type { CanonLiveViewMagnification, LiveViewPanDirection, ProtocolSession } from '@camera/protocol-session'
 export type { CameraDriverInstance } from '@camera/camera-context'
@@ -58,10 +59,8 @@ export type { NikonQueuedEvent } from '@vendors/nikon/event-data'
 export { compareSonyModels, sonyModelContracts } from '@vendors/sony/model-contracts'
 
 // Vendor helpers that the generic operations will absorb; each slice moves its own.
-export { SonyVideoRecording } from '@vendors/sony/video-recording'
 export { SonyPtpVideoRecording } from '@vendors/sony/ptp-video-recording'
 export { sonyPtpMovieCard } from '@vendors/sony/ptp-recording-card'
-export { sonyMovieCard, sonyMovieSlots } from '@vendors/sony/recording-slots'
 export { parseSonyContentInfoList } from '@vendors/sony/content-info-list'
 export type { SonyContent, SonyContentFile, SonyContentInfoList } from '@vendors/sony/content-info-list'
 export { parseSonyFocalFrameInfo } from '@vendors/sony/focal-frame-info'
@@ -78,26 +77,8 @@ export type {
     NikonAccessorySoftwareConfirmationOptions,
 } from '@vendors/nikon/accessory-controls'
 
-// Wireless pairing: Sony Wi-Fi and its SDK
-export { SonyWifiCamera, SONY_SDK_PROPERTY_CODES, validateSonyWifiAuthentication } from '@vendors/sony/sdk-camera'
-export type {
-    SonySdkBridge,
-    SonySdkProperty,
-    SonyWifiAuthentication,
-    SonyBluetoothDirectAuthentication,
-    SonyWifiCameraModel,
-    SonyWirelessConnection,
-} from '@vendors/sony/sdk-camera'
-export { decodeSonyMonitoringFormat, sonyPreviewCapabilities } from '@vendors/sony/sdk-preview'
-export type { SonyMonitoringFormat } from '@vendors/sony/sdk-preview'
-export { createSonySdkBridge } from '@vendors/sony/sdk-node-bridge'
-export type { SonySdkBridgeOptions } from '@vendors/sony/sdk-node-bridge'
-export {
-    SonyRemoteSdkTransport,
-    type SonyRemoteSdkChannel,
-    type SonyRemoteSdkChannelFactory,
-    type SonyRemoteSdkConnectionOptions,
-} from '@transport/sony-remote/sony-remote-sdk-transport'
+// Wireless pairing: Sony Wi-Fi
+export { connectSonyWifiCamera, type SonyWifiConnectionOptions } from '@vendors/sony/wifi-camera'
 export { sonyWifiKeyboardCharacter, typeSonyWifiKeyboard } from '@vendors/sony/wifi-keyboard'
 export type { SonyKeyboardControls, SonyKeyboardImage } from '@vendors/sony/wifi-keyboard'
 
@@ -107,6 +88,8 @@ export type { NikonWifiPairingOptions } from '@vendors/nikon/wifi-pairing'
 export { readNikonWirelessStatus } from '@vendors/nikon/wireless-status'
 export { connectNikonWifiCamera, type NikonWifiConnectionOptions } from '@vendors/nikon/wifi-camera'
 export { requestNikonWifi, type NikonSmartDeviceChannel } from '@vendors/nikon/bluetooth-wifi'
+export { connectFujifilmWifiCamera, type FujifilmWifiConnectionOptions } from '@vendors/fujifilm/wifi-camera'
+export { requestFujifilmWifi, pairFujifilmBluetooth, fujifilmBluetoothSubscriptions, fujifilmBluetooth, setFujifilmClock, FujifilmClockNotRequestedError, fujifilmClockBytes, type FujifilmClockZone, type FujifilmBluetoothChannel, type FujifilmWifiNetwork } from '@vendors/fujifilm/bluetooth-wifi'
 export { discoverNikonWifiCameras, type NikonWifiAdvertisement } from '@vendors/nikon/wifi-discovery'
 
 // Wireless pairing: Bluetooth remotes

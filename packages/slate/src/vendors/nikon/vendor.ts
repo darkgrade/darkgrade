@@ -4,6 +4,9 @@ import { createNikonRegistry } from '@vendors/registry'
 
 export const nikonVendor: VendorEntry = {
     vendorId: VendorIDs.NIKON,
+    // Early USB power can leave the Z5 II answering basic reads but unable to operate.
+    externalPower: productId =>
+        productId === 0x0456 ? { dischargeMs: 8000, usbDelayMs: 15000, keepHdmi: true } : undefined,
     make: 'Nikon',
     usbSetup: 'Usually nothing to set. On a body with a USB setting in the network menu, choose MTP/PTP, not iPhone.',
     utility: 'NX Tether',

@@ -600,6 +600,7 @@ const defaultIn = (doc: string) =>
 function fieldsOf(type: ts.Type, at: ts.Node): Field[] {
     // A member a mapped type makes (the typed getters and setters) has no declaration of its own: its type says it.
     const declared = (property: ts.Symbol) =>
+        !property.getJsDocTags().some(tag => tag.name === 'internal') &&
         (property.declarations ?? []).some(
             d => ts.isPropertySignature(d) || ts.isMethodSignature(d) || ts.isPropertyDeclaration(d) || ts.isMethodDeclaration(d) || ts.isParameter(d)
         )
@@ -857,7 +858,7 @@ const notes: Record<string, string> = {
     'ShotProperty.enabled': "Whether the setting applies in the camera's current mode.",
     'CameraPower.observedAt': 'When the camera was read, as an ISO 8601 time.',
     'CameraPower.lastRefreshError': 'Why the latest read failed, when it did.',
-    'CameraPower.source': 'Which reading it came from, such as `ptp-battery-level`, `canon-eos-ptp` or `sony-sdk`.',
+    'CameraPower.source': 'Which reading it came from, such as `ptp-battery-level`, `canon-eos-ptp` or `sony-ptp`.',
     'CameraPower.percent': '0–100, when the camera reports a percentage.',
     'CameraPower.level': "The camera's coarse level, when it reports one.",
     'CameraPower.powerSource': 'What powers the camera; `unknown` unless the camera says.',

@@ -8,7 +8,7 @@ export function cameraBusy(error: unknown): boolean {
     )
 }
 
-export type CameraCheck = 'answers' | 'recording' | 'silent' | 'busy'
+export type CameraCheck = 'answers' | 'recording' | 'silent' | 'busy' | 'unverified'
 
 export function refuseUnsafeCamera(check: CameraCheck | undefined) {
     if (check === 'recording') throw new Error('The camera is recording; stop it first')

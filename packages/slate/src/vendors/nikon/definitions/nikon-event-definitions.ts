@@ -23,6 +23,17 @@ export const MovieRecordStarted = event(0xc10a, 'MovieRecordStarted', 'Camera-in
 export const PictureControlAdjustChanged = event(0xc10b, 'PictureControlAdjustChanged', 'A Picture Control adjustment changed.', [word('PictureControlItem', 'Changed Picture Control item'), word('ShootingMode', 'Shooting mode')])
 export const LiveViewStateChanged = event(0xc10c, 'LiveViewStateChanged', 'The camera live-view state changed.', [word('State', 'Reported live-view state')])
 export const ManualSettingsLensDataChanged = event(0xc10e, 'ManualSettingsLensDataChanged', 'Manually configured lens data changed.', [word('LensNumber', 'Changed lens record')])
+// Events the Z6 III USB/MTP command reference rev 2 lists (6.4.2) that nothing listens for yet: named so an event
+// queue reads as what happened. Parameter names are the reference's.
+export const CaptureSkip = event(0xc103, 'CaptureSkip', 'Interval timer shooting skipped a shot.', [word('SkipCount', 'Shots skipped')])
+export const PixelMappingComplete = event(0xc10d, 'PixelMappingComplete', 'Pixel mapping started by InitiatePixelMapping finished.', [word('Result', 'How it ended')])
+export const OpenCaptureComplete = event(0xc10f, 'OpenCaptureComplete', 'Interval timer or focus shift shooting finished.', [word('TransactionID', 'Transaction that started the sequence'), word('EndFactor', 'Why it ended')])
+export const SBAdded = event(0xc120, 'SBAdded', 'A flash unit was attached.', [word('SBHandle', 'Flash unit')])
+export const SBRemoved = event(0xc121, 'SBRemoved', 'A flash unit was detached.', [word('SBHandle', 'Flash unit')])
+export const SBAttrChanged = event(0xc122, 'SBAttrChanged', "A flash unit's attribute changed.", [word('SBHandle', 'Flash unit'), word('SBAttrID', 'Changed attribute')])
+export const SBGroupAttrChanged = event(0xc123, 'SBGroupAttrChanged', "A flash group's attribute changed.", [word('SBGroupID', 'Flash group'), word('SBGroupAttrID', 'Changed attribute')])
+export const HlgQualityAdjustChanged = event(0xc125, 'HlgQualityAdjustChanged', 'The HLG quality adjustment changed.', [])
+export const PictureControlHlgAdjustChanged = event(0xc127, 'PictureControlHlgAdjustChanged', 'An HLG Picture Control adjustment changed.', [word('PicCtrlHlgItem', 'Changed HLG Picture Control')])
 export const nikonEventRegistry = {
     DevicePropChanged: NikonDevicePropChanged,
     ObjectAddedInSdram,
@@ -33,4 +44,13 @@ export const nikonEventRegistry = {
     PictureControlAdjustChanged,
     LiveViewStateChanged,
     ManualSettingsLensDataChanged,
+    CaptureSkip,
+    PixelMappingComplete,
+    OpenCaptureComplete,
+    SBAdded,
+    SBRemoved,
+    SBAttrChanged,
+    SBGroupAttrChanged,
+    HlgQualityAdjustChanged,
+    PictureControlHlgAdjustChanged,
 } as const satisfies Record<string, EventDefinition>

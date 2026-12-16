@@ -14,9 +14,8 @@ import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
 import type { OperationDefinition } from '@ptp/types/operation'
 import type { PropertyDefinition } from '@ptp/types/property'
 import { USBTransport } from '@transport/usb/usb-transport'
-import { SonyWifiCamera } from '@vendors/sony/sdk-camera'
 import { GenericCamera } from '@vendors/generic/generic-camera'
-import { VendorExtensionCamera } from '@vendors/generic/vendor-extension-camera'
+import { FujifilmCamera } from '@vendors/fujifilm/fujifilm-camera'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
@@ -69,7 +68,7 @@ function nikonFixture() {
         const code = params.DevicePropCode,
             property = properties.get(code)
         if (!property) return { code: 0x200a }
-        const builder = getDatatypeByCode(property.type)!.codec!
+        const builder = getDatatypeByCode(property.type)!.codec
         const codec = typeof builder === 'function' ? builder(driver.registry) : builder
         if (operation.name === 'SetDevicePropValueEx') {
             writes.push(code)
@@ -94,7 +93,7 @@ describe('canonical exposure time', () => {
         const aliases = Object.entries(cameraControlDefinitions).flatMap(([id, definition]) =>
             definition.aliases.map(alias => [id, alias])
         )
-        for (const [id, alias] of aliases) expect(resolveCameraControl(alias!)).toBe(id)
+        for (const [id, alias] of aliases) expect(resolveCameraControl(alias)).toBe(id)
     })
     it.each(['1/50', '0.02s', '0.02 seconds', { kind: 'duration', seconds: 0.02 }])(
         'matches exact duration %j',
@@ -341,7 +340,7 @@ describe('library construction and vendor dispatch', () => {
         }
     })
     it.each([
-        ['Fujifilm', VendorIDs.FUJIFILM, VendorExtensionCamera],
+        ['Fujifilm', VendorIDs.FUJIFILM, FujifilmCamera],
         ['an unknown vendor', 0x1234, GenericCamera],
     ] as const)('connects %s body with no device filter and reports what its DeviceInfo advertises', async (_name, vendorId, Driver) => {
         const camera = new Camera({ firstContact: false })
@@ -474,7 +473,7 @@ describe('photo controls in Slate\'s spelling on every vendor', () => {
     })
 })
 
-describe('Sony native and SDK capabilities share the same exposure contract', () => {
+describe('Sony exposure capabilities', () => {
     it('reads actual Sony SDIO availability and refuses a display-only exposure', async () => {
         const camera = new Camera({ vendorId: 0x054c, transport: transport() })
         const driver = protocolSession(camera).driver as SonyCamera
@@ -493,47 +492,6 @@ describe('Sony native and SDK capabilities share the same exposure contract', ()
         await expect(camera.setShutterSpeed('1/60')).rejects.toThrow('not writable')
         expect(write).not.toHaveBeenCalled()
     })
-    it('preserves SDK angle thousandths and verifies the advertised raw write', async () => {
-        const property = {
-            code: 378,
-            type: 3,
-            value: '180000',
-            writable: true,
-            valueForm: 'enum',
-            allowedValues: ['90000', '180000', '360000'],
-        }
-        const writes: { code: string; value: string }[] = []
-        const camera = new SonyWifiCamera({
-            request: async command => {
-                if (command.cmd === 'properties')
-                    return {
-                        properties: [{ code: 259, type: 3, value: '4294967295', writable: false }, { ...property }],
-                    }
-                if (command.cmd === 'set') {
-                    writes.push({ code: command.code!, value: command.value! })
-                    property.value = command.value!
-                }
-                return { ok: true }
-            },
-            close: async () => {},
-        })
-        await camera.connectBluetoothDirect({ host: '192.0.2.98', mac: '0C:80:2F:A7:36:AD', model: 'ILME-FX2', bluetoothAddress: '0C:80:2F:A7:36:AE' })
-        try {
-            expect((await camera.getCapabilities()).advertisedOperations).toBeNull()
-            expect(await camera.getShutterSpeed()).toBe('180°')
-            await camera.setShutterSpeed('1/96', { framesPerSecond: 24 })
-            expect(writes).toEqual([{ code: '378', value: '90000' }])
-            const refusal = await camera.setShutterSpeed('1/48').catch(error => error)
-            expect(refusal).toBeInstanceOf(CameraRefusedError)
-            expect(refusal).toMatchObject({ operation: 'shutterSpeed', message: expect.stringContaining('framesPerSecond') })
-            expect(writes).toHaveLength(1)
-            property.writable = false
-            expect(await camera.getShutterSpeed()).toBe('90°')
-            await expect(camera.setShutterSpeed('180°')).rejects.toThrow('not writable')
-        } finally {
-            await camera.disconnect()
-        }
-    })
 })
 
 describe('Canon structured format capabilities', () => {
@@ -544,7 +502,7 @@ describe('Canon structured format capabilities', () => {
             [36, 0, 0, 2500, 1, 0, 1, 0, 0],
             [36, 0, 0, 2500, 12, 0, 3, 1, 0],
         ]
-        let current = records[0]!
+        let current = records[0]
         const property = driver.registry.properties.CanonMovieFormat
         const send = async (operation: OperationDefinition) => {
             if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: info(camera, [], [0x1001, 0x9116]) }
@@ -570,12 +528,12 @@ describe('Canon structured format capabilities', () => {
             current = records.find(record => record.join(':') === key)!
         })
         expect(await camera.getVideoFormat()).toBe('Full HD 25 fps · MOV · ALL-I')
-        const label = canonMovieFormatFromWire(records[1]!).label
+        const label = canonMovieFormatFromWire(records[1]).label
         expect(label).toBe('Full HD 25 fps · MP4 · IPB (Standard)')
         expect(await camera.setVideoFormat('Full HD 25 fps · MP4 · IPB (Standard)')).toBe(label)
-        expect(write).toHaveBeenCalledWith(records[1]!.join(':'))
-        records.push([...records[1]!])
-        records[2]![1] = 123 // Distinct wire record with the same human display.
+        expect(write).toHaveBeenCalledWith(records[1].join(':'))
+        records.push([...records[1]])
+        records[2][1] = 123 // Distinct wire record with the same human display.
         expect((await camera.getCapabilities()).controls.videoFormat?.writable).toBe(false)
         await expect(camera.setControl('videoFormat', state.value!)).rejects.toThrow('not writable')
         expect(write).toHaveBeenCalledOnce()

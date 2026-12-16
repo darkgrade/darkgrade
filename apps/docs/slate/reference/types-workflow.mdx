@@ -885,7 +885,7 @@ Why the latest read failed, when it did.
 
 <ResponseField name="source" type="string">
 
-Which reading it came from, such as `ptp-battery-level`, `canon-eos-ptp` or `sony-sdk`.
+Which reading it came from, such as `ptp-battery-level`, `canon-eos-ptp` or `sony-ptp`.
 
 </ResponseField>
 
@@ -1297,7 +1297,7 @@ Which kind of transport this is.
 
 <ResponseField name="connectionKind?" type="() => 'usb' | 'wifi' | 'ip'">
 
-The connection as [`Camera.getInfo()`](/slate/getting_started/camera#getinfo) reports it, for a transport that is not what getType() implies (Sony's authenticated SDK channel runs over Wi-Fi IP but is not PTP/IP). Without it: USB or PTP/IP.
+The connection as [`Camera.getInfo()`](/slate/getting_started/camera#getinfo) reports it, for a transport that is not what getType() implies (for example, the camera's own Wi-Fi). Without it: USB or PTP/IP.
 
 </ResponseField>
 

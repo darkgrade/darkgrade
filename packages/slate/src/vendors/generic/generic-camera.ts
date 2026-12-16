@@ -382,12 +382,13 @@ export class GenericCamera {
         return undefined
     }
 
-    private async openFreshSession(): Promise<void> {
+    /** @internal An exclusive open must leave an existing session untouched. */
+    protected async openFreshSession(exclusiveSessionId?: number): Promise<void> {
         const previousSessionId = this.sessionId
-        this.sessionId = this.createSessionId()
+        this.sessionId = exclusiveSessionId ?? this.createSessionId()
         try {
             let openResult = await this.send(this.registry.operations.OpenSession, { SessionID: this.sessionId })
-            if (openResult.code === SessionAlreadyOpen.code) {
+            if (exclusiveSessionId === undefined && openResult.code === SessionAlreadyOpen.code) {
                 const existing = await this.existingRecordingSession(previousSessionId)
                 if (existing !== undefined) {
                     this.sessionId = existing
@@ -668,6 +669,11 @@ export class GenericCamera {
         this.disconnectedGeneration = this.sessionGeneration
         this.sessionId = null
         this.emitter.emit('disconnected', undefined)
+    }
+
+    /** The transaction a response answered: what TerminateOpenCapture names an open capture by. */
+    protected transactionOf(response: object): number | undefined {
+        return this.responseTransactions.get(response)
     }
 
     private async explain(operation: number, response: { code: number }) {
@@ -1231,6 +1237,11 @@ export class GenericCamera {
         return observeStandardControls(this, requested, deviceInfo)
     }
 
+    /** True when this driver's shutter-speed write steps to a value the body lists no stops for. */
+    stepsShutterSpeed(): boolean {
+        return false
+    }
+
     /** controls(), write: send one admitted control write once; the caller confirms it by readback. */
     async writeControlValue(write: ControlWrite): Promise<void> {
         await this.setStandardProperty(write.state.source.code, write.vendorLabel)
@@ -1524,25 +1535,29 @@ export class GenericCamera {
                 )
             if (!response.data) throw new PTPDecodeError('GetDeviceInfo returned no device dataset')
             if (this.sessionGeneration !== generation) throw new PTPDisconnectedError('Camera session changed during GetDeviceInfo')
-            const { manufacturer, model, deviceVersion, serialNumber } = response.data
-            const vendor = vendorEntry(this.vendorId)
-            const lensMount = vendor?.lensMount?.(model.trim())
-            const info: DriverCameraInfo = {
-                manufacturer: vendor?.make || manufacturer.trim(),
-                model: model.trim(),
-                firmware: deviceVersion.trim(),
-                ...(serialNumber && { serialNumber }),
-                ...(lensMount && { lensMount }),
-                connection: this.connectionKind(),
-            }
-            const { ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged } = this.registry.events
-            const advertised = response.data.eventsSupportedRaw
-            const hasInventoryEvents = [ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged]
-                .every(event => advertised?.includes(event.code))
-            this.noteAdvertisedEvents(advertised)
-            this.#info = { generation, info, hasInventoryEvents }
-            return { ...info }
+            return this.rememberInfo(response.data)
         })
+    }
+
+    protected rememberInfo(device: DeviceInfo): DriverCameraInfo {
+        const { manufacturer, model, deviceVersion, serialNumber } = device
+        const vendor = vendorEntry(this.vendorId)
+        const lensMount = vendor?.lensMount?.(model.trim())
+        const info: DriverCameraInfo = {
+            manufacturer: vendor?.make || manufacturer.trim(),
+            model: model.trim(),
+            firmware: deviceVersion.trim(),
+            ...(serialNumber && { serialNumber }),
+            ...(lensMount && { lensMount }),
+            connection: this.connectionKind(),
+        }
+        const { ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged } = this.registry.events
+        const advertised = device.eventsSupportedRaw
+        const hasInventoryEvents = [ObjectAdded, ObjectRemoved, StoreAdded, StoreRemoved, ObjectInfoChanged]
+            .every(event => advertised?.includes(event.code))
+        this.noteAdvertisedEvents(advertised)
+        this.#info = { generation: this.sessionGeneration, info, hasInventoryEvents }
+        return { ...info }
     }
 
     /** What the transport says it is, else USB or PTP/IP by its type. */

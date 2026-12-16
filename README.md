@@ -39,6 +39,7 @@ npx darkgrade camera take-photo --destination computer --output photo.jpg
 ## Slate
 
 The same code for every brand, over USB or PTP/IP, with no manufacturer SDK.
+[Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#sony-pc-remote) is experimental in Slate.
 [Every method, setting and error](https://darkgrade.com/docs/slate/getting_started/camera)
 
 ```sh

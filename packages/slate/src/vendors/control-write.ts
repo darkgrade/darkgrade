@@ -17,6 +17,9 @@ const writeOperations = new Set([
     'SDIO_ControlDevice',
     'CanonMovieSelectSwitchOn',
     'CanonMovieSelectSwitchOff',
+    'FujiStepShutterSpeed',
+    'FujiStepFNumber',
+    'FujiStepExposureBias',
 ])
 
 /** The same failure, named for the setting the caller asked for rather than the driver property. */

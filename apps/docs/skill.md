@@ -12,7 +12,7 @@ metadata:
 
 # Darkgrade
 
-Darkgrade runs real cameras from a computer: Sony, Canon and Nikon bodies over USB, or over Wi-Fi with PTP/IP on Canon and Nikon. It reads and changes settings, focuses, takes photos, reads live view, records video, and lists and copies the files on the card. It never deletes or modifies a file on the card.
+Darkgrade runs real cameras from a computer: Sony, Canon and Nikon bodies over USB, or over Wi-Fi with PTP/IP on Canon, Nikon and Sony. It reads and changes settings, focuses, takes photos, reads live view, records video, and lists and copies the files on the card. It never deletes or modifies a file on the card.
 
 It works with Sony, Canon and Nikon cameras. The list, with a search box: https://darkgrade.com/docs/slate/getting_started/camera-compatibility.
 
@@ -251,7 +251,7 @@ Also: [introduction](https://darkgrade.com/docs/overview), [how it works](https:
 - **`startZoom` stops by itself after 10 seconds.** `zoomTo` needs a power-zoom lens that reports its focal length.
 - **Media ids survive a reconnect** while the file stays on the card.
 - **`Camera` and `IPTransport` are Node.js only.** In a browser, import `@darkgrade/slate/controls`, or talk to a `CameraRuntime` with `HttpCameraClient`.
-- **Wi-Fi is set up in Slate.** Canon and Nikon use PTP/IP through `IPTransport` from `@darkgrade/slate/protocol`; Sony does not speak PTP/IP and goes through its own SDK instead. Studio and the CLI connect over USB. See the [PTP/IP guide](https://darkgrade.com/docs/slate/getting_started/ptp-ip) for pairing and limits.
+- **Wi-Fi is set up in Slate.** Canon and Nikon use PTP/IP through `IPTransport` from `@darkgrade/slate/protocol`; Sony uses the experimental `connectSonyWifiCamera` PTP/IP connector. Studio and the CLI connect over USB. See the [PTP/IP guide](https://darkgrade.com/docs/slate/getting_started/ptp-ip) for pairing and limits.
 - **Several cameras: one `Camera` each**, selected with a USB filter (`new Camera({ device: { usb: { filters: [{ vendorId, serialNumber }] } } })`). A filter must match exactly one camera.
 - **Diagnostics sharing** in Slate and the CLI is turned off with `darkgrade telemetry opt-out`, `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1`.
 

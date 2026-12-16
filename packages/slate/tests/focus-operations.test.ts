@@ -14,7 +14,6 @@ import { SDIDevicePropInfoArrayCodec } from '@vendors/sony/datasets/sdi-ext-devi
 import type { CodecInstance } from '@ptp/types/codec'
 import type { OperationDefinition } from '@ptp/types/operation'
 import type { PropertyDefinition } from '@ptp/types/property'
-import { SonyWifiCamera, type SonySdkBridge } from '@vendors/sony/sdk-camera'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
 import { canonAllowedValues, canonEvents, canonValue } from '@tests/fixtures/canon-events'
@@ -1001,40 +1000,5 @@ describe('focus on a standard PTP body', () => {
         await expect(camera.setFocusPoint(0.5, 0.5)).rejects.toBeInstanceOf(CameraUnsupportedError)
         await expect(camera.resetFocusPoint()).rejects.toBeInstanceOf(CameraUnsupportedError)
         await expect(camera.nudgeFocus('near', 'small')).rejects.toBeInstanceOf(CameraUnsupportedError)
-    })
-})
-
-// ---------------------------------------------------------------------------- Sony Wi-Fi session
-
-describe('focus settings on the Sony Wi-Fi (Camera Remote SDK) session', () => {
-    it('names the SDK focus mode canonically, writes its own value and confirms the readback', async () => {
-        let value = '2'
-        const sets: string[] = []
-        const bridge: SonySdkBridge = {
-            request: async command => {
-                if (command.cmd === 'fingerprint') return { ok: true, fingerprint: 'aabbcc' }
-                if (command.cmd === 'properties')
-                    return { properties: [{ code: 265, type: 2, value, writable: true, allowedValues: ['1', '2', '3'] }] }
-                if (command.cmd === 'set') {
-                    sets.push(command.value!)
-                    value = command.value!
-                }
-                return { ok: true }
-            },
-            close: async () => undefined,
-        }
-        const camera = new SonyWifiCamera(bridge)
-        await camera.connect({
-            host: '192.0.2.98',
-            mac: '0C:80:2F:A7:36:AD',
-            username: 'operator',
-            password: 'runtime-example',
-            fingerprint: 'aabbcc',
-        })
-        expect(await camera.getFocusMode()).toBe('AF-S')
-        expect((await camera.getCapabilities()).controls.focusMode?.allowedValues).toEqual(['MF', 'AF-S', 'AF-C'])
-        expect(await camera.setFocusMode('MF')).toBe('MF')
-        await expect(camera.setFocusMode('DMF')).rejects.toBeInstanceOf(CameraRefusedError)
-        expect(sets).toEqual(['1'])
     })
 })

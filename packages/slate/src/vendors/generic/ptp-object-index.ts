@@ -5,10 +5,19 @@ import { PTPError, PTPResponseError } from '@core/ptp-errors'
 import type { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import { cardSlotNumbers } from '@vendors/generic/media-id'
 import { GetDeviceInfo, GetObjectHandles, GetObjectInfo, GetStorageIDs, GetThumb } from '@ptp/definitions/operation-definitions'
-import { OK } from '@ptp/definitions/response-definitions'
+import { DeviceBusy, OK } from '@ptp/definitions/response-definitions'
 import { encodeMediaId, mediaKind, objectMediaReference, ptpDateToIso, type ObjectMediaReference } from '@vendors/generic/media-id'
 
 const ASSOCIATION_FORMAT = 0x3001
+/**
+ * A Canon answers GetObjectHandles with 0xA107 while its card index is not ready (an EOS R6 Mark III finalizing a
+ * file: three listMedia refusals in telemetry, 2026-12-10; the wait for a new movie in storage.ts reads through the
+ * same answer). No reference Slate holds names this code: its meaning rests on those observations.
+ */
+const CARD_INDEX_NOT_READY = 0xa107
+/** How long a listing waits for a busy card index, and how often it asks again. */
+const CARD_INDEX_WAIT_MILLISECONDS = 3000
+const CARD_INDEX_RETRY_MILLISECONDS = 250
 
 export interface IndexedObject {
     storageId: number
@@ -135,11 +144,20 @@ export class PtpObjectIndex {
         return response.data.filter(storageId => (storageId & 0xffff) !== 0)
     }
 
+    /** A storage's handles, asked again while the body says it is busy or its card index is not ready. */
     private async objectHandles(operation: string, storageId: number): Promise<Set<number>> {
-        const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
-        if (response.code !== OK.code || !Array.isArray(response.data))
-            throw refused(operation, 'to list the files on its card', response.code)
-        return new Set(response.data)
+        const deadline = Date.now() + CARD_INDEX_WAIT_MILLISECONDS
+        for (;;) {
+            const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
+            const waiting = response.code === DeviceBusy.code || response.code === CARD_INDEX_NOT_READY
+            if (waiting && Date.now() < deadline) {
+                await new Promise(resolve => setTimeout(resolve, CARD_INDEX_RETRY_MILLISECONDS))
+                continue
+            }
+            if (response.code !== OK.code || !Array.isArray(response.data))
+                throw refused(operation, 'to list the files on its card', response.code)
+            return new Set(response.data)
+        }
     }
 
     /**

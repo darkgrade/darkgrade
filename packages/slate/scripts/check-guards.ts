@@ -237,13 +237,8 @@ function checkVendorSdkFiles() {
         failures.push(`SDK file allowlist entry ${path} no longer matches a tracked file: remove it`)
 }
 
-/** Native PTP code: USB and PTP/IP transports, PTP itself and every vendor driver but the SDK backend. */
-const nativeDirectories = ['src/transport/usb', 'src/transport/ip', 'src/ptp', 'src/vendors']
 const sdkModule = (path: string) =>
     /^src\/vendors\/sony\/sdk-[^/]*$/.test(path) || path.startsWith('src/transport/sony-remote/')
-/** Native modules allowed one SDK import, as `file -> module`, each with why. */
-const sdkImportAllowlist: Record<string, string> = {}
-
 function importedModules(file: ts.SourceFile): string[] {
     const specifiers: string[] = []
     const visit = (node: ts.Node) => {
@@ -275,25 +270,14 @@ function resolvedModule(fromPath: string, specifier: string): string {
 }
 
 function checkNativeSdkImports() {
-    const used = new Set<string>()
-    for (const directory of nativeDirectories)
-        for (const absolute of ts.sys.readDirectory(join(packageRoot, directory), ['.ts', '.tsx'])) {
-            const path = relative(packageRoot, absolute)
-            if (sdkModule(path)) continue
-            const file = ts.createSourceFile(absolute, readFileSync(absolute, 'utf8'), ts.ScriptTarget.Latest, true)
-            for (const specifier of importedModules(file)) {
-                const target = resolvedModule(path, specifier)
-                if (!sdkModule(target)) continue
-                const entry = `${path} -> ${target}`
-                if (entry in sdkImportAllowlist) used.add(entry)
-                else
-                    failures.push(
-                        `${path} imports the SDK backend ${specifier}. USB and native PTP never use a vendor SDK (AGENTS.md, Vendor SDKs).`
-                    )
-            }
-        }
-    for (const entry of Object.keys(sdkImportAllowlist).filter(entry => !used.has(entry)))
-        failures.push(`SDK import allowlist entry ${entry} no longer matches an import: remove it`)
+    for (const absolute of ts.sys.readDirectory(join(packageRoot, 'src'), ['.ts', '.tsx'])) {
+        const path = relative(packageRoot, absolute)
+        if (sdkModule(path)) failures.push(`${path} restores the retired Sony SDK backend`)
+        const file = ts.createSourceFile(absolute, readFileSync(absolute, 'utf8'), ts.ScriptTarget.Latest, true)
+        for (const specifier of importedModules(file))
+            if (sdkModule(resolvedModule(path, specifier)))
+                failures.push(`${path} imports the retired Sony SDK backend ${specifier}. Use native PTP instead.`)
+    }
 }
 
 checkVendorNames()

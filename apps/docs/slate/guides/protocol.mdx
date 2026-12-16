@@ -131,7 +131,7 @@ These read a vendor's own state. Each throws [`CameraUnsupportedError`](/slate/r
 | Types | The operation, property, event, response, codec, datatype and parameter types, and the [DeviceInfo](/slate/ptp-reference/datasets/device-info-dataset), [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset) and [StorageInfo](/slate/ptp-reference/datasets/storage-info-dataset) datasets, for typing what `send` and `get` return. See [Types](/slate/ptp-reference/types/operation). |
 | Drivers | `GenericCamera`, `CanonCamera`, `NikonCamera`, `SonyCamera` and `VendorExtensionCamera`: the internal classes behind `Camera`. Use `Camera`. |
 | Vendor helpers | Sony and Nikon recording, card, menu and accessory helpers that `Camera`'s own operations are absorbing. Expect them to go. |
-| Wireless pairing | Sony Wi-Fi and its SDK bridge, Nikon Wi-Fi pairing and discovery, and the Sony and Nikon Bluetooth remotes, kept here until they become `Camera.connect` options. Expect them to move. |
+| Wireless pairing | Sony PC Remote over PTP/IP, Nikon Wi-Fi pairing and discovery, and the Sony and Nikon Bluetooth remotes, kept here until they become `Camera.connect` options. Expect them to move. |
 
 The [Entry points reference](/slate/reference/entry-points#darkgradeslateprotocol) lists every export of this entry.
 

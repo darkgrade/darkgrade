@@ -2089,6 +2089,12 @@ const commandHomes: Record<string, { section: string; link: string; label: strin
     cameras: { section: 'This computer', link: '/cli/install#list-cameras', label: 'List cameras' },
     doctor: { section: 'This computer', link: '/cli/install#check-your-setup', label: 'Check your setup' },
     mcp: { section: 'AI apps', link: '/cli/mcp', label: 'Serve your camera to an AI app' },
+    bench: {
+        section: 'AI apps',
+        link: '/slate/getting_started/vocabulary#tools-and-commands',
+        label: 'Camera bench',
+        does: 'Run the separate `bench` command on your PATH to serve all attached cameras and bench hardware over MCP',
+    },
     'camera watch': {
         section: 'Events',
         link: '/cli/output#watch-for-events',

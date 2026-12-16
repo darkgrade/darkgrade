@@ -11,7 +11,6 @@ import type { CanonCamera } from '@vendors/canon/canon-camera'
 import type { NikonCamera } from '@vendors/nikon/nikon-camera'
 import type { SonyCamera } from '@vendors/sony/sony-camera'
 import type { OperationDefinition } from '@ptp/types/operation'
-import { SonyWifiCamera, type SonySdkBridge, type SonySdkProperty } from '@vendors/sony/sdk-camera'
 import { sonyCounterpartExposureProgram, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
@@ -349,15 +348,6 @@ describe('colour temperature in kelvin', () => {
         expect(body.writes).toEqual([])
     })
 
-    it('Sony Wi-Fi at 0 K: the same rule through the SDK', async () => {
-        const { camera, sets } = sonyWifiCamera([{ code: 277, type: 3, value: '0', writable: true, valueForm: 'range' }])
-        const state = (await camera.getCapabilities()).controls.colorTemperature
-        expect(state).toMatchObject(inapplicable('0'))
-        withoutValue(state)
-        expect(await camera.getColorTemperature().catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
-        expect(sets).toEqual([])
-    })
-
     it('says a Sony drive mode 0x0 with nothing to choose (movie mode) does not apply', async () => {
         const { camera, body } = sonyCamera()
         Object.assign(body.properties.get(sonyCodes.driveMode)!, { current: 0, choices: [] })
@@ -460,6 +450,19 @@ describe('photo / video', () => {
         p.choices = q.choices
         expect(await a.camera.setPhotoVideoMode('photo')).toBe('photo')
         expect(p.current).toBe(0x00020003)
+    })
+
+    it('Sony: a cinema body with no Movie Manual goes from a photo program to Flexible Exposure', async () => {
+        const { camera, body } = sonyCamera()
+        body.properties.get(sonyCodes.exposureProgram)!.choices = [0x00000001, 0x00020003, 0x00078090]
+        const control = (await camera.getCapabilities()).controls.photoVideoMode
+        expect(control).toMatchObject({ value: 'photo', allowedValues: ['photo', 'video'], writable: true })
+        expect(await camera.setPhotoVideoMode('video')).toBe('video')
+        expect(writesTo(body, sonyCodes.exposureProgram)).toEqual([{ code: sonyCodes.exposureProgram, value: 0x00078090 }])
+        // Back to the photo program it left, and no other.
+        expect((await camera.getCapabilities()).controls.photoVideoMode).toMatchObject({ value: 'video', allowedValues: ['photo', 'video'] })
+        expect(await camera.setPhotoVideoMode('photo')).toBe('photo')
+        expect(body.properties.get(sonyCodes.exposureProgram)!.current).toBe(0x00000001)
     })
 
     it('Sony: an acknowledged program the camera never shows is an unknown outcome, sent once', async () => {
@@ -587,102 +590,10 @@ describe('photo / video', () => {
     })
 })
 
-/** A Sony Wi-Fi session over a simulated SDK bridge: `properties` and `set` as the bridge answers them. */
-function sonyWifiCamera(properties: Record<string, unknown>[], options: { applies?: boolean } = {}) {
-    const sets: { code: string; value: string }[] = []
-    const bridge: SonySdkBridge = {
-        request: async command => {
-            if (command.cmd === 'set') {
-                sets.push({ code: String(command.code), value: String(command.value) })
-                const property = properties.find(candidate => String(candidate.code) === String(command.code))
-                if (property && options.applies !== false) property.value = String(command.value)
-                return {}
-            }
-            expect(command.cmd).toBe('properties')
-            return { properties: structuredClone(properties) }
-        },
-        close: async () => undefined,
-    }
-    const camera = new SonyWifiCamera(bridge)
-    Reflect.set(camera, 'connected', true)
-    return { camera, sets }
-}
-
-const sdkEnum = (code: number, value: string, allowedValues: string[]) => ({
-    code,
-    type: 3,
-    value,
-    writable: true,
-    valueForm: 'enum',
-    allowedValues,
-})
-
-describe('Sony Wi-Fi session', () => {
-    it('reads the same canonical names through the SDK labels', async () => {
-        const properties: SonySdkProperty[] = [
-            { code: 264, type: 0, name: 'WhiteBalance', value: '34', writable: true, valueForm: 'enum', allowedValues: ['0', '17', '34', '257'] },
-            { code: 453, type: 0, name: 'CreativeLook', value: '9', writable: true, valueForm: 'enum', allowedValues: ['1', '9'] },
-            { code: 426, type: 0, name: 'PictureProfile', value: '8', writable: true, valueForm: 'enum', allowedValues: ['0', '8'] },
-            { code: 270, type: 0, name: 'DriveMode', value: '196611', writable: true, valueForm: 'enum', allowedValues: ['1', '196611'] },
-        ]
-        const bridge: SonySdkBridge = {
-            request: async () => ({ properties }),
-            close: async () => undefined,
-        }
-        const camera = new SonyWifiCamera(bridge)
-        vi.spyOn(camera, 'getSonyPropertyStates').mockResolvedValue(properties)
-        const controls = (await camera.getCapabilities()).controls
-        expect(controls.whiteBalance?.allowedValues).toEqual(['Auto', 'Daylight', 'Fluorescent Cool White', 'Custom 1'])
-        expect(await camera.getWhiteBalance()).toBe('Fluorescent Cool White')
-        expect(await camera.getPictureStyle()).toBe('Monochrome')
-        expect(await camera.getPictureProfile()).toBe('PP8')
-        expect(await camera.getDriveMode()).toBe('Self-timer 10 s')
-    })
-
-    it('writes a typed setting through the SDK and resolves to the readback', async () => {
-        const { camera, sets } = sonyWifiCamera([sdkEnum(264, '0', ['0', '17', '18']), sdkEnum(270, '1', ['1', '196611'])])
-        expect(await camera.setWhiteBalance('Shade')).toBe('Shade')
-        expect(await camera.setDriveMode('Self-timer 10 s')).toBe('Self-timer 10 s')
-        expect(sets).toEqual([
-            { code: '264', value: '18' },
-            { code: '270', value: '196611' },
-        ])
-        expect(await camera.setWhiteBalance('Flash').catch(error => error)).toBeInstanceOf(CameraRefusedError)
-        expect(sets).toHaveLength(2)
-    })
-
-    it('reports an SDK value with no documented name as unrecognized, never as a typed value or a choice', async () => {
-        const { camera, sets } = sonyWifiCamera([sdkEnum(270, '73730', ['1', '73730']), sdkEnum(264, '0', ['0', '17', '9999'])])
-        const controls = (await camera.getCapabilities()).controls
-        expect(controls.driveMode).toMatchObject({
-            value: 'Unrecognized (0x12002)',
-            allowedValues: ['Single'],
-            writable: false,
-            unrecognized: { value: '0x12002', choices: ['0x12002'] },
-        })
-        expect(await camera.getDriveMode().catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
-        expect(await camera.setDriveMode('Single').catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
-        expect(controls.whiteBalance).toMatchObject({
-            value: 'Auto',
-            allowedValues: ['Auto', 'Daylight'],
-            writable: true,
-            unrecognized: { choices: ['0x270f'] },
-        })
-        expect(sets).toEqual([])
-    })
-
-    it.each([
-        ['PTP', () => {
-            const { camera, body } = sonyCamera()
-            body.properties.set(sonyCodes.exposureProgram, { datatype: 6, current: 0x00000007, choices: [0x00000001, 0x00000007] })
-            return { camera, writes: body.writes }
-        }],
-        ['SDK', () => {
-            const { camera, sets } = sonyWifiCamera([sdkEnum(261, '7', ['1', '7'])])
-            return { camera, writes: sets }
-        }],
-    ] as const)('Sony %s: an exposure mode Slate has no name for is read-only and out of the choices', async (_transport, simulate) => {
-        const { camera, writes } = simulate()
+describe('Sony exposure modes', () => {
+    it('keeps a mode with no canonical name read-only and out of the choices', async () => {
+        const { camera, body } = sonyCamera()
+        body.properties.set(sonyCodes.exposureProgram, { datatype: 6, current: 0x00000007, choices: [0x00000001, 0x00000007] })
         expect((await camera.getCapabilities()).controls.exposureMode).toMatchObject({
             value: 'Unrecognized (Portrait)',
             writable: false,
@@ -691,6 +602,6 @@ describe('Sony Wi-Fi session', () => {
         })
         await expect(camera.getExposureMode()).rejects.toBeInstanceOf(CameraUnsupportedError)
         await expect(camera.setExposureMode('M')).rejects.toBeInstanceOf(CameraUnsupportedError)
-        expect(writes).toEqual([])
+        expect(body.writes).toEqual([])
     })
 })

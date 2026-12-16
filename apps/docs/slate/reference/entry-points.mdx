@@ -94,7 +94,7 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | `optimiseShot()` | Sets a shot up from a picture within a time budget: chooses among the values the camera offers, applies them through your callback and reports each change as a [`ShotSetupReport`](/slate/reference/types-workflow#shotsetupreport). |
 | `parseExposureTime()` | Reads text such as `1/250`, `0.5"`, `180°` or `bulb`, or an [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) object, into an `ExposureTime`. Throws on input it cannot read. |
 | `qualifyCameraSetting()` | Writes one setting to a value the camera offers, reads it back and restores the original, also after a failed or ambiguous write. The caller owns the camera throughout. |
-| `readCameraPower()` | Reuse an owned camera session for battery telemetry over USB or Sony SDK Wi-Fi. |
+| `readCameraPower()` | Reuse an owned camera session for battery telemetry over USB or Wi-Fi. |
 | `readStandardCameraPower()` | Read one standard battery descriptor on an already-owned PTP session. |
 | `recordFirstContact()` | Bodies outside the validated list get one bounded, read-only inventory (identity, every advertised property descriptor, storage IDs) recorded as a `first-contact` profile. |
 | `resolveCameraControl()` | The setting id for a name or alias, ignoring case, spaces, hyphens and underscores; `undefined` when none matches. |
@@ -130,10 +130,10 @@ Guide: [Quickstart](/slate/getting_started/quickstart)
 | [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
 | [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
 | [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
-| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...). |
+| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected PTP session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...). |
 | [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
 | [`CameraEventHandler`](/slate/reference/types-options#cameraeventhandler) | A handler for [`on`](/slate/getting_started/camera#on): called with no arguments each time the event fires. |
-| [`CameraEventName`](/slate/reference/types-options#cameraeventname) | The session and status events [`on`](/slate/getting_started/camera#on) delivers. |
+| [`CameraEventName`](/slate/reference/types-options#cameraeventname) | The events [`on`](/slate/getting_started/camera#on) delivers: `settingsChanged` and `mediaAdded`. |
 | [`CameraIdentification`](/slate/reference/types-capabilities#cameraidentification) | What `identifyCamera` makes of a USB vendor and product ID, without opening the device. |
 | [`CameraIdentityCandidate`](/slate/reference/types-capabilities#cameraidentitycandidate) | A camera line and model aliases that a cited source associates with one USB vendor/product ID. |
 | [`CameraInfo`](/slate/reference/types-results#camerainfo) | What the body reports about itself. |
@@ -295,7 +295,7 @@ Guide: [Settings and values](/slate/getting_started/controls)
 
 </Accordion>
 
-<Accordion title="Functions (7)">
+<Accordion title="Functions (6)">
 
 | Export | What it is |
 | --- | --- |
@@ -303,7 +303,6 @@ Guide: [Settings and values](/slate/getting_started/controls)
 | `formatShutterSpeed()` | The canonical spelling of an observed exposure; the camera's label is used only to keep a ratio. |
 | `matchExposureTime()` | Match an actual advertised value; do not round to a nearby camera setting. |
 | `parseExposureTime()` | Reads text such as `1/250`, `0.5"`, `180°` or `bulb`, or an [`ExposureTime`](/slate/reference/types-setting-values#exposuretime) object, into an `ExposureTime`. Throws on input it cannot read. |
-| `planRelativeAdjustment()` | Plan one relative move from fresh capabilities. |
 | `resolveCameraControl()` | The setting id for a name or alias, ignoring case, spaces, hyphens and underscores; `undefined` when none matches. |
 | `unrecognizedValueLabel()` | Hexadecimal for integers (`0x1234`), verbatim for text. |
 
@@ -327,7 +326,7 @@ Guide: [Settings and values](/slate/getting_started/controls)
 | [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities) | What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves to: every setting, the lens, and which operations work now. |
 | [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid) | A setting id, such as `iso` or `shutterSpeed`. |
 | [`CameraControlInputs`](/slate/reference/types-capabilities#cameracontrolinputs) | What [`setControl`](/slate/getting_started/camera#setcontrol) accepts as a value, by setting id: an [`ExposureTimeInput`](/slate/reference/types-setting-values#exposuretimeinput) for `shutterSpeed`, a number for `colorTemperature` and `audioLevel`, and a string for every other setting. |
-| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...). |
+| [`CameraControlSession`](/slate/reference/types-capabilities#cameracontrolsession) | The same control contract on an already-connected PTP session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...). |
 | [`CameraControlState`](/slate/reference/types-capabilities#cameracontrolstate) | One setting as the camera reports it now: its value, the values it offers, and whether it can be written. |
 | [`CameraLens`](/slate/reference/types-capabilities#cameralens) | The attached lens as the camera reports it. |
 | [`CameraRecordingState`](/slate/reference/types-capabilities#camerarecordingstate) | What [`getRecordingState`](/slate/getting_started/camera#getrecordingstate) resolves to. |
@@ -379,11 +378,12 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 
 <AccordionGroup>
 
-<Accordion title="Classes (14)">
+<Accordion title="Classes (12)">
 
 | Export | What it is |
 | --- | --- |
 | `CanonCamera` | Canon publishes its PTP implementation only under NDA. |
+| `FujifilmClockNotRequestedError` | Thrown by `setFujifilmClock` when the body did not ask for the time, so a write would be dropped. |
 | `NikonAccessoryController` | One persistent Nikon PTP session. |
 | `NikonEventDataCodec` | Z6III SDK command reference rev 2, section 6.2.2.13: UINT32 record count, then UINT16 event code, UINT16 parameter count and UINT32 parameters per record. |
 | `NikonMenuController` | Navigation on the physically validated Z6III firmware only. |
@@ -392,29 +392,28 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 | `PTPIPTransactionCancelledError` | A wire Cancel is a cancelled transaction, never an invented PTP response code. |
 | `SonyBluetoothRemote` | A bonded Bluetooth remote. |
 | `SonyPtpVideoRecording` | Native Sony PTP only: observed movie state, card identity and bounded-memory transfer. |
-| `SonyRemoteSdkTransport` | Transport adapter for an authenticated Sony Camera Remote SDK session. |
-| `SonyVideoRecording` | Camera-card take over the same official Sony SDK connection on USB or Wi-Fi. |
-| `SonyWifiCamera` | A camera session over Sony's Camera Remote SDK, authenticated over Wi-Fi only (never USB): the CameraSession operations it can serve, under the same names and results as the native driver. |
 | `UsbVideoRecording` | Persistent PTP movie recording, final-file discovery and bounded-memory transfer. |
-| `VendorExtensionCamera` | A camera from a vendor whose darkgrade support is limited to cited vendor operation definitions (Fujifilm, Panasonic, OM System/Olympus, Leica, Sigma). |
+| `VendorExtensionCamera` | A camera from a vendor whose darkgrade support is limited to cited vendor operation definitions (Panasonic, OM System/Olympus, Leica, Sigma). |
 
 </Accordion>
 
-<Accordion title="Functions (23)">
+<Accordion title="Functions (27)">
 
 | Export | What it is |
 | --- | --- |
 | `compareSonyModels()` | SDK feature contracts are comparison evidence, never a replacement for runtime advertisement. |
+| `connectFujifilmWifiCamera()` | Connect a Fujifilm body that has started its Wi-Fi for remote shooting or image viewing, from a controller that has already joined that network. |
 | `connectNikonWifiCamera()` | Connect an already paired, active Nikon Camera Control profile. |
+| `connectSonyWifiCamera()` | Connect to a Sony already reachable in PC Remote mode. |
 | `createEnumCodec()` | An EnumCodec whose names are inferred from its values. |
 | `createOpenEnumCodec()` | An OpenEnumCodec whose names are inferred from its values. |
-| `createSonySdkBridge()` | Spawn an operator-installed official-SDK bridge; no SDK binaries are bundled. |
 | `decodeNikonPairingCode()` | Decode the Nikon 952B digit dataset; digits are numeric bytes, not ASCII. |
-| `decodeSonyMonitoringFormat()` | Decode the public SDK's packed CrMonitoringFormat without losing uint64 bits. |
 | `discoverNikonWifiCameras()` | One bounded, read-only mDNS browse on the chosen IPv4 network interface. |
 | `encodeNikonAccessoryInfo()` | Optional accessory metadata. |
 | `encodeNikonAccessoryKey()` | Five-byte accessory button state; the last two dial bytes remain neutral. |
+| `fujifilmClockBytes()` | What FUJIFILM XApp 2.7.6 writes to set a body's clock (BTCamera setChUTCAndTimeZone): UTC as year (u16), month, day, hour, minute and second, the standard-time offset in hundredths of an hour (UTC+5:30 is 550), then 1 while summer time is on. |
 | `isMovableFocusArea()` | A focus area whose position can be moved: any spot, in Sony's words (Flexible Spot) or Slate's (Spot). |
+| `pairFujifilmBluetooth()` | The first pairing of a controller with a secure body (firmware 1.30 and later), over a link the caller has opened to a body showing its PAIRING screen. |
 | `pairNikonWifiProfile()` | Pair an already selected Nikon Camera Control network profile over PTP/IP. |
 | `prepareNikonManualExposure()` | Enable remote Manual exposure on an owned idle Nikon session. |
 | `protocolSession()` | The protocol session of a Camera, the same object on every call. |
@@ -422,19 +421,22 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 | `readNikonWirelessStatus()` | Read-only Nikon WTU capabilities; a USB profile bank is not proof of an active Wi-Fi connection. |
 | `recognizedDescriptorValues()` | Application view of a descriptor: recognized choices only, and the raw values Slate could not name. |
 | `recordFullTransport()` | Wrap before constructing the camera. |
+| `requestFujifilmWifi()` | Identify to a body this controller is already paired with and ask it to start its Wi-Fi for remote shooting. |
 | `requestNikonWifi()` | Authenticate an existing smart-device registration and request its private WPA network. |
-| `sonyMovieSlots()` | Read the movie destination without changing the camera's recording-media selection. |
+| `setFujifilmClock()` | Set the clock of a body this controller is paired with, over the Bluetooth link the caller holds; no Fujifilm PTP operation sets it. |
 | `sonyWifiKeyboardCharacter()` | Plan printable ASCII input without including input values in error messages. |
 | `typeSonyWifiKeyboard()` | Enter text in an empty Sony Wi-Fi SSID/password keyboard, then select OK. |
 | `unrecognizedValueLabel()` | Hexadecimal for integers (`0x1234`), verbatim for text. |
+| `usbCameraProfile()` | Classify a USB identity without opening a session, including a body running on cable power alone. |
 
 </Accordion>
 
-<Accordion title="Constants (6)">
+<Accordion title="Constants (7)">
 
 | Export | What it is |
 | --- | --- |
 | `ExternalDCIn` | Z6 III command specification 2.00, section 6.5.14.1. |
+| `fujifilmBluetoothSubscriptions` | What a Fujifilm app subscribes to once it has named itself (libfuji at 59034fb7, lib/bluetooth.c; the same set in FujiKit at becd89398116, Sources/FujiKit/BLE/FujiBLE.swift). |
 | `MovieShutterMode` | Z6 III command specification 2.00, sections 6.5.4.51 and 6.5.12.3. |
 | `nikonOperationRegistry` | 0x90ef DeleteWirelessProfile was observed, but its request layout was not captured. |
 | `OBJECT_SIZE_UNREPORTED` | ObjectCompressedSize when the object is 4 GiB or larger: its real size needs a 64-bit query. |
@@ -443,14 +445,14 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 
 </Accordion>
 
-<Accordion title="Types (17)">
+<Accordion title="Types (14)">
 
 | Export | What it is |
 | --- | --- |
 | `EventData` | An event emitter for Node.js and browsers. |
 | [`EventParams`](/slate/reference/types-workflow#eventparams) | The parameters of a raw event, by name. |
-| `NativeLiveViewReader` | Completes only after the command, data (if any) and matching response have settled. |
-| `NativePayloadLayout` | Offsets address the PTP DATA payload, never the enclosing 12-byte container header. |
+| `FujifilmBluetoothChannel` | GATT characteristics, by UUID. |
+| `FujifilmClockZone` | The zone a clock is set for: minutes east of UTC in standard time, and whether summer time is on. |
 | `NikonQueuedEvent` | Nikon GetEventEx records carry a count for each event's UINT32 parameter words. |
 | `NikonWifiAdvertisement` | Nikon Royalmile advertises PTP endpoints through Bonjour. |
 | [`ObjectInfo`](/slate/reference/types-workflow#objectinfo) | A file's PTP [ObjectInfo](/slate/reference/types-workflow#objectinfo) dataset, as the camera sent it. |
@@ -461,15 +463,12 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 | `SonyFrameKind` | Sony's FocalFrameInfo (Camera Control PTP 3 reference, "FocalFrameInfo"): the frames the camera draws over live view (its focus area, detected faces and tracked subjects), carried in every live-view dataset. |
 | `SonyKeyboardControls` | Each button press must finish by refreshing image(). |
 | `SonyKeyboardImage` | Decoded 640 × 480 Sony OSD frame; the caller supplies PNG decoding. |
-| `SonyRemoteSdkChannel` | The wire channel opened by Sony Camera Remote SDK after SSH authentication. |
-| `SonyWifiCameraModel` | Any Sony body name is attempted; the bench-verified bodies stay named for completion. |
-| `SonyWirelessConnection` | `verified` is false when the named body (or an unnamed one) has not been confirmed on a bench. |
 
 </Accordion>
 
-<Accordion title="Also exported (130)">
+<Accordion title="Also exported (120)">
 
-[`ArrayCodec`](/slate/ptp-reference/types/codec#arraycodec) [`BaseCodecRegistry`](/slate/ptp-reference/types/codec#basecodecregistry) `baseCodecs` [`BaseCodecType`](/slate/ptp-reference/types/codec#basecodectype) [`BitfieldCodec`](/slate/ptp-reference/types/codec#bitfieldcodec) [`BitfieldFlag`](/slate/ptp-reference/types/codec#bitfieldflag) `CameraDriverInstance` `CanonExtendedDeviceInfo` `CanonLiveViewFrame` `CanonLiveViewMagnification` `CanonNetworkState` `CanonPropertyState` `CanonRawEvent` `CanonUnknownPropertyState` [`CodecBuilder`](/slate/ptp-reference/types/codec#codecbuilder) [`CodecDefinition`](/slate/ptp-reference/types/codec#codecdefinition) [`CodecInstance`](/slate/ptp-reference/types/codec#codecinstance) [`CodecType`](/slate/ptp-reference/types/codec#codectype) [`createBaseCodecs()`](/slate/ptp-reference/types/codec#createbasecodecs) [`CustomCodec`](/slate/ptp-reference/types/codec#customcodec) [`CustomCodecType`](/slate/ptp-reference/types/codec#customcodectype) [`DataDirection`](/slate/ptp-reference/types/operation#datadirection) [`DatatypeCode`](/slate/ptp-reference/types/datatype#datatypecode) [`DatatypeDefinition`](/slate/ptp-reference/types/datatype#datatypedefinition) `DeviceInfo` `DeviceInfoCodec` [`DevicePropCode`](/slate/ptp-reference/types/property#devicepropcode) `DevicePropDesc` `DevicePropDescCodec` [`EnumCodec`](/slate/ptp-reference/types/codec#enumcodec) [`EnumValue`](/slate/ptp-reference/types/codec#enumvalue) [`EventCode`](/slate/ptp-reference/types/event#eventcode) [`EventDefinition`](/slate/ptp-reference/types/event#eventdefinition) [`EventEmitter`](/slate/ptp-reference/types/event#eventemitter) [`EventNames`](/slate/ptp-reference/types/type-helpers#eventnames) [`EventParameter`](/slate/ptp-reference/types/event#eventparameter) [`FormatDefinition`](/slate/ptp-reference/types/format#formatdefinition) `formatRegistry` `GenericCamera` `genericEventRegistry` `genericOperationRegistry` `genericPropertyRegistry` `getDatatypeByCode()` [`Int16Codec`](/slate/ptp-reference/types/codec#int16codec) [`Int32Codec`](/slate/ptp-reference/types/codec#int32codec) [`Int64Codec`](/slate/ptp-reference/types/codec#int64codec) [`Int8Codec`](/slate/ptp-reference/types/codec#int8codec) `IPTransport` `IPTransportOptions` `LiveViewPanDirection` `MovieShutterAngle` `NativeLiveViewRecipe` `NativeLiveViewRequest` `NIKON_BLUETOOTH_REMOTE_COMMAND` `NIKON_BLUETOOTH_REMOTE_SERVICE` `NikonAccessoryInfo` `NikonAccessoryKey` `NikonAccessorySoftwareConfirmationOptions` `NikonAccessoryState` `NikonBluetoothChannel` `NikonBluetoothKey` `NikonBluetoothRemote` `NikonCamera` `NikonFocusPointResult` `NikonFocusResult` `NikonLiveViewMetadata` `NikonMenuKey` `NikonMenuRunOptions` `NikonSmartDeviceChannel` `NikonWifiConnectionOptions` `NikonWifiPairingOptions` `ObjectInfoCodec` [`OperationCode`](/slate/ptp-reference/types/operation#operationcode) [`OperationDefinition`](/slate/ptp-reference/types/operation#operationdefinition) [`ParameterDefinition`](/slate/ptp-reference/types/parameter#parameterdefinition) `parseSonyContentInfoList()` `parseSonyFocalFrameInfo()` [`PropertyAccess`](/slate/ptp-reference/types/property#propertyaccess) [`PropertyDefinition`](/slate/ptp-reference/types/property#propertydefinition) [`PTPRegistry`](/slate/ptp-reference/types/codec#ptpregistry) [`RangeCodec`](/slate/ptp-reference/types/codec#rangecodec) [`RangeSpec`](/slate/ptp-reference/types/codec#rangespec) [`ResponseCode`](/slate/ptp-reference/types/response#responsecode) [`ResponseDefinition`](/slate/ptp-reference/types/response#responsedefinition) `responseRegistry` `SONY_BLUETOOTH_REMOTE_COMMAND` `SONY_BLUETOOTH_REMOTE_NOTIFICATION` `SONY_SDK_PROPERTY_CODES` `SonyBluetoothChannel` `SonyBluetoothDirectAuthentication` `SonyBluetoothDirection` `SonyCamera` `SonyCameraButton` `SonyContent` `SonyContentInfoList` `sonyEventRegistry` `SonyFocalFrame` `SonyFocalFrameInfo` `sonyFormatRegistry` `sonyModelContracts` `SonyMonitoringFormat` `sonyMovieCard()` `sonyOperationRegistry` `SonyOsdImage` `sonyPreviewCapabilities()` `sonyPropertyRegistry` `SonyPropertyState` `sonyPtpMovieCard()` `SonyRemoteSdkChannelFactory` `SonyRemoteSdkConnectionOptions` `sonyResponseRegistry` `SonySdkBridge` `SonySdkBridgeOptions` `SonySdkProperty` `SonyWifiAuthentication` `StandardPropertyState` `StorageInfo` `StorageInfoCodec` [`StringCodec`](/slate/ptp-reference/types/codec#stringcodec) `TransportFactory` `TransportRecordingEntry` `TransportRecordingOptions` `TransportType` [`Uint16Codec`](/slate/ptp-reference/types/codec#uint16codec) [`Uint32Codec`](/slate/ptp-reference/types/codec#uint32codec) [`Uint64Codec`](/slate/ptp-reference/types/codec#uint64codec) [`Uint8Codec`](/slate/ptp-reference/types/codec#uint8codec) `USBTransport` `validateSonyWifiAuthentication()` `VendorIDs`
+[`ArrayCodec`](/slate/ptp-reference/types/codec#arraycodec) [`BaseCodecRegistry`](/slate/ptp-reference/types/codec#basecodecregistry) `baseCodecs` [`BaseCodecType`](/slate/ptp-reference/types/codec#basecodectype) [`BitfieldCodec`](/slate/ptp-reference/types/codec#bitfieldcodec) [`BitfieldFlag`](/slate/ptp-reference/types/codec#bitfieldflag) `CameraDriverInstance` `CanonExtendedDeviceInfo` `CanonLiveViewFrame` `CanonLiveViewMagnification` `CanonNetworkState` `CanonPropertyState` `CanonRawEvent` `CanonUnknownPropertyState` [`CodecBuilder`](/slate/ptp-reference/types/codec#codecbuilder) [`CodecDefinition`](/slate/ptp-reference/types/codec#codecdefinition) [`CodecInstance`](/slate/ptp-reference/types/codec#codecinstance) [`CodecType`](/slate/ptp-reference/types/codec#codectype) [`createBaseCodecs()`](/slate/ptp-reference/types/codec#createbasecodecs) [`CustomCodec`](/slate/ptp-reference/types/codec#customcodec) [`CustomCodecType`](/slate/ptp-reference/types/codec#customcodectype) [`DataDirection`](/slate/ptp-reference/types/operation#datadirection) [`DatatypeCode`](/slate/ptp-reference/types/datatype#datatypecode) [`DatatypeDefinition`](/slate/ptp-reference/types/datatype#datatypedefinition) `DeviceInfo` `DeviceInfoCodec` [`DevicePropCode`](/slate/ptp-reference/types/property#devicepropcode) `DevicePropDesc` `DevicePropDescCodec` [`EnumCodec`](/slate/ptp-reference/types/codec#enumcodec) [`EnumValue`](/slate/ptp-reference/types/codec#enumvalue) [`EventCode`](/slate/ptp-reference/types/event#eventcode) [`EventDefinition`](/slate/ptp-reference/types/event#eventdefinition) [`EventEmitter`](/slate/ptp-reference/types/event#eventemitter) [`EventNames`](/slate/ptp-reference/types/type-helpers#eventnames) [`EventParameter`](/slate/ptp-reference/types/event#eventparameter) [`FormatDefinition`](/slate/ptp-reference/types/format#formatdefinition) `formatRegistry` `fujifilmBluetooth` `FujifilmWifiConnectionOptions` `FujifilmWifiNetwork` `GenericCamera` `genericEventRegistry` `genericOperationRegistry` `genericPropertyRegistry` `getDatatypeByCode()` [`Int16Codec`](/slate/ptp-reference/types/codec#int16codec) [`Int32Codec`](/slate/ptp-reference/types/codec#int32codec) [`Int64Codec`](/slate/ptp-reference/types/codec#int64codec) [`Int8Codec`](/slate/ptp-reference/types/codec#int8codec) `IPTransport` `IPTransportOptions` `LiveViewPanDirection` `MovieShutterAngle` `NIKON_BLUETOOTH_REMOTE_COMMAND` `NIKON_BLUETOOTH_REMOTE_SERVICE` `NikonAccessoryInfo` `NikonAccessoryKey` `NikonAccessorySoftwareConfirmationOptions` `NikonAccessoryState` `NikonBluetoothChannel` `NikonBluetoothKey` `NikonBluetoothRemote` `NikonCamera` `NikonFocusPointResult` `NikonFocusResult` `NikonLiveViewMetadata` `NikonMenuKey` `NikonMenuRunOptions` `NikonSmartDeviceChannel` `NikonWifiConnectionOptions` `NikonWifiPairingOptions` `ObjectInfoCodec` [`OperationCode`](/slate/ptp-reference/types/operation#operationcode) [`OperationDefinition`](/slate/ptp-reference/types/operation#operationdefinition) [`ParameterDefinition`](/slate/ptp-reference/types/parameter#parameterdefinition) `parseSonyContentInfoList()` `parseSonyFocalFrameInfo()` [`PropertyAccess`](/slate/ptp-reference/types/property#propertyaccess) [`PropertyDefinition`](/slate/ptp-reference/types/property#propertydefinition) [`PTPRegistry`](/slate/ptp-reference/types/codec#ptpregistry) [`RangeCodec`](/slate/ptp-reference/types/codec#rangecodec) [`RangeSpec`](/slate/ptp-reference/types/codec#rangespec) [`ResponseCode`](/slate/ptp-reference/types/response#responsecode) [`ResponseDefinition`](/slate/ptp-reference/types/response#responsedefinition) `responseRegistry` `SONY_BLUETOOTH_REMOTE_COMMAND` `SONY_BLUETOOTH_REMOTE_NOTIFICATION` `SonyBluetoothChannel` `SonyBluetoothDirection` `SonyCamera` `SonyCameraButton` `SonyContent` `SonyContentInfoList` `sonyEventRegistry` `SonyFocalFrame` `SonyFocalFrameInfo` `sonyFormatRegistry` `sonyModelContracts` `sonyOperationRegistry` `SonyOsdImage` `sonyPropertyRegistry` `SonyPropertyState` `sonyPtpMovieCard()` `sonyResponseRegistry` `SonyWifiConnectionOptions` `StandardPropertyState` `StorageInfo` `StorageInfoCodec` [`StringCodec`](/slate/ptp-reference/types/codec#stringcodec) `TransportFactory` `TransportRecordingEntry` `TransportRecordingOptions` `TransportType` [`Uint16Codec`](/slate/ptp-reference/types/codec#uint16codec) [`Uint32Codec`](/slate/ptp-reference/types/codec#uint32codec) [`Uint64Codec`](/slate/ptp-reference/types/codec#uint64codec) [`Uint8Codec`](/slate/ptp-reference/types/codec#uint8codec) `USBTransport` `VendorIDs`
 
 </Accordion>
 

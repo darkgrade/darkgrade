@@ -1,7 +1,7 @@
 ---
 title: "Wi-Fi with PTP/IP"
 seoTitle: "Control a camera over Wi-Fi with PTP/IP"
-description: "Connect Slate to a Canon or Nikon camera over Wi-Fi or Ethernet with IPTransport, pair a Nikon, reach a Sony through its own SDK, and know the limits."
+description: "Connect Slate to a camera over Wi-Fi or Ethernet with PTP/IP, pair a Nikon and use Sony PC Remote over SSH or a direct connection."
 sidebarTitle: "Wi-Fi with PTP/IP"
 eyebrow: "For developers"
 ---
@@ -32,10 +32,11 @@ try {
 | --- | --- |
 | **Canon** | PTP/IP: `IPTransport` with `vendorId: VendorIDs.CANON`. |
 | **Nikon** | PTP/IP: [`connectNikonWifiCamera`](#nikon-discover-pair-and-connect) for a paired camera, or `IPTransport` with `vendorId: VendorIDs.NIKON`. |
-| **Sony** | Not PTP/IP: [`SonyWifiCamera`](#sony-uses-its-own-sdk), over Sony's Camera Remote SDK. |
+| **Sony** | [PC Remote](#sony-pc-remote) over PTP/IP, optionally tunneled through SSH. Experimental. |
+| **Fujifilm** | Not PTP/IP: [`connectFujifilmWifiCamera`](/cameras/fujifilm), over the camera's own Wi-Fi after a Bluetooth wake. Experimental, on an X100VI. |
 | **Other brands** | PTP/IP with standard operations only: `IPTransport` with no `vendorId`. |
 
-Support over Wi-Fi is partial on every brand, and USB is the complete path: see [Camera compatibility](/slate/getting_started/camera-compatibility#what-each-brand-supports). Only Slate opens a camera over a network: Studio, MCP and the `darkgrade` CLI connect over USB.
+Support over Wi-Fi is partial on Canon, Nikon and Sony, where USB is the complete path, and Wi-Fi is a Fujifilm's only control path: see [Camera compatibility](/slate/getting_started/camera-compatibility#what-each-brand-supports). Only Slate opens a camera over a network: Studio, MCP and the `darkgrade` CLI connect over USB.
 
 <Note>
 `IPTransport` and the pairing helpers come from `@darkgrade/slate/protocol`, the [unsupported protocol entry](/slate/guides/protocol): its names follow each brand's protocol and can change between releases. `IPTransport` uses `node:net`, so it runs in Node.js, not in a browser.
@@ -212,35 +213,44 @@ Pairing is experimental, which is why it requires `experimental: true`. Its prot
 
 `readNikonWirelessStatus(camera)` reads, over any open Nikon connection, whether the camera is on USB, Wi-Fi or Ethernet (`connectionPath.path`) and lists what to do next (`nextSteps`).
 
-## Sony uses its own SDK
+## Sony PC Remote
 
-Sony cameras are controlled over Wi-Fi through Sony's Camera Remote SDK, not PTP/IP. Slate drives it through a bridge program built on that SDK, which you install yourself; Slate includes no SDK binaries. `SonyWifiCamera` is not a `Camera`, but the operations it has in common with one, such as `getCapabilities()`, `setControl()`, `startRecording()` and `getBattery()`, keep the same names.
+Connect the computer to the camera's network and enable PC Remote on the camera. Approve the controller on the camera if prompted. Use a persistent random 16-byte GUID for each controller. Slate leaves Bluetooth wake and network setup to the caller.
 
-<Accordion title="Connect a Sony over Wi-Fi">
+For Access Authentication, read the username, password and SHA256 fingerprint from the camera's **Access Authentication Info** screen. Supply them at runtime. Use the fingerprint format `SHA256:` followed by 43 base64 characters without padding. If HDMI output blocks the authentication screen, disconnect HDMI while reading it. Slate verifies the SSH host key before sending the password. The command and event channels carry PTP/IP through that connection.
 
 ```typescript
-import {
-    createSonySdkBridge,
-    SonyWifiCamera,
-} from '@darkgrade/slate/protocol'
+import { connectSonyWifiCamera } from '@darkgrade/slate/protocol'
 
-const bridge = await createSonySdkBridge({
-    executable: '/path/to/bridge',
+declare const controllerGuid: Uint8Array
+declare const credentials: { username: string; password: string; fingerprint: string }
+
+const session = await connectSonyWifiCamera({
+    address: '192.168.1.50',
+    clientGuid: controllerGuid,
+    authentication: credentials,
+    observeOnly: true, // Skip preference writes when opening the session.
 })
-const camera = new SonyWifiCamera(bridge)
-await camera.connect({
-    host: '192.168.1.1',
-    mac: '…', // the camera's MAC address
-    username: '…', // set on the camera
-    password: '…',
-    fingerprint: '…', // the camera's, which you trust
-})
-const { controls } = await camera.getCapabilities()
+try {
+    console.log(await session.camera.getInfo())
+    console.log(await session.camera.getShutterSpeed())
+} finally {
+    await session.camera.disconnect()
+}
 ```
 
-All five fields are required; the user name, password and fingerprint must be printable ASCII. An optional `model` names the camera model. `createSonySdkBridge` also takes `workingDirectory`, `environment`, `timeoutMilliseconds` and `startupTimeoutMilliseconds`.
+If the camera already offers plain PTP/IP on a trusted network, pass `authentication: 'direct'` and `expectedSerialNumber` as a string. Direct mode has no encryption. The serial check helps select the right body. It cannot authenticate a network peer. A failed SSH connection ends the attempt.
 
-</Accordion>
+This experimental connector replaces the former `SonyWifiCamera` bridge and returns a regular `Camera`. Release USB control and disconnect the USB cable before connecting over Wi-Fi. Use `expectedSerialNumber` to check the PTP body serial before opening a session.
+
+With USB disconnected, both cameras passed exposure reads, shutter changes and restoration, live view and reconnect.
+
+| Camera | Verified connection | Live view |
+| --- | --- | --- |
+| α6700 (2.00) | PTP/IP over SSH with Access Authentication | 1024 × 680 |
+| FX2 (1.01) | Direct PTP/IP on the camera network started over Bluetooth | 640 × 424 |
+
+Slate reads JPEGs with GetObject and ignores the HTTP stream. Only the α6700 has verified card status and Access Authentication (`sony-wireless`). Recording and file transfers remain unverified over Wi-Fi.
 
 ## How PTP/IP works
 
@@ -281,7 +291,7 @@ PTP/IP is CIPA DC-005, "Picture Transfer Protocol over TCP/IP networks". It carr
 
 **What Slate adds.** `IPTransport` answers a Ping with a Pong on either connection, turns on TCP keep-alive, and checks every packet's length and transaction id. A packet that doesn't belong to the current transaction closes both connections ([Limits](#limits)). A Cancel from the camera ends only that transaction.
 
-**How the brands differ.** The packets are the same for every brand; what differs is around them. A Canon is reached with `IPTransport` and its address. A Nikon announces itself on the network and checks a pairing code before it accepts a computer: see [Nikon: discover, pair and connect](#nikon-discover-pair-and-connect). A Sony does not use PTP/IP for remote control at all: see [Sony uses its own SDK](#sony-uses-its-own-sdk).
+**How the brands differ.** The packets are the same for every brand; what differs is around them. A Canon is reached with `IPTransport` and its address. A Nikon announces itself on the network and checks a pairing code before it accepts a computer: see [Nikon: discover, pair and connect](#nikon-discover-pair-and-connect). For Sony, use [Sony PC Remote](#sony-pc-remote).
 
 ## Limits
 

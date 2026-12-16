@@ -2,7 +2,14 @@ import { registerCameraTools, toolError } from '@darkgrade/slate/runtime/mcp'
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
 import * as bench from './bench.ts'
-import { assertSafeToCut, cameraClient, checkCamera, releaseAllCameras } from './slate.ts'
+import {
+    assertSafeToCut,
+    cameraClient,
+    checkCamera,
+    coldStartCamera,
+    maintainDisplay,
+    releaseAllCameras,
+} from './slate.ts'
 
 /*
  * The bench's MCP server: Slate's camera tools for every attached camera, plus the bench's own for the hardware
@@ -59,6 +66,7 @@ async function cameraPower(query: string, on: boolean, force = false) {
     // leftUsb false: the camera is still running, from USB power or a battery.
     if (!on) return { camera: camera.id, on, leftUsb: await bench.waitUntilGone(8000, onUsb) }
     if (wasOnUsb || (await bench.waitUntilThere(5000, onUsb))) return { camera: camera.id, on, connected: true }
+    if (await coldStartCamera(camera.id)) return { camera: camera.id, on, socketCycled: true, connected: true }
     const connected = await bench.reconnect(camera.bus!, camera.path!, () => bench.cameraOnUsb(camera.id))
     return { camera: camera.id, on, socketCycled: true, connected }
 }
@@ -82,7 +90,9 @@ async function recoverCamera(query: string, force = false) {
     if (camera.connected && before === 'silent') {
         const software = await cameraClient.operation(camera.id, 'recover').catch(() => undefined)
         const report = software?.result as { recovered?: boolean } | undefined
-        if (report?.recovered) return { camera: camera.id, status: 'recovered', by: 'software', report }
+        if (report?.recovered && (await checkCamera(camera.id)) === 'answers')
+            return { camera: camera.id, status: 'recovered', by: 'software', report }
+        await assertSafeToCut(camera.id, force)
     }
     const power = await powerCycle(camera.id)
     const after = 'connected' in power && power.connected ? await checkCamera(camera.id) : 'silent'
@@ -230,7 +240,7 @@ export function createServer() {
     )
     tool(
         'identify_camera_wiring',
-        'The wiring test: cuts each bench plug in turn (all of them, or one), sees which camera leaves USB and which HDMI picture goes dark, restores power and saves the mapping. About two seconds a camera.',
+        'The wiring test: cuts each bench plug in turn (all of them, or one), identifies the camera by USB and pairs a picture if HDMI is attached, restores power and saves the mapping. About two seconds a camera.',
         { plug: plug.optional(), force },
         acts,
         input => identifyWiring(input.plug, input.force)
@@ -238,10 +248,10 @@ export function createServer() {
     tool('video_capture_list', 'HDMI capture adapters by serial, with their paired cameras.', {}, reads, captureList)
     tool(
         'video_capture_snapshot',
-        'Save one frame from a capture adapter and return its path.',
-        { capture },
+        'Save one frame and return its path, or request a base64 JPEG preview with includeJpeg.',
+        { capture, includeJpeg: z.boolean().optional() },
         reads,
-        input => bench.snapshot(input.capture)
+        input => bench.snapshot(input.capture, input.includeJpeg)
     )
     tool(
         'video_capture_reconnect',
@@ -252,4 +262,18 @@ export function createServer() {
     )
     registerCameraTools(server, cameraClient)
     return server
+}
+
+/** Opt-in for powered, unattended benches. Check for a new USB attachment after a disconnect. */
+export function scheduleDisplay(id: string, enqueue: (work: () => Promise<void>) => Promise<void> = inOrder) {
+    let pending = false
+    setInterval(() => {
+        if (pending) return
+        pending = true
+        void enqueue(() => maintainDisplay(id))
+            .catch(error => console.error('External display:', String(error)))
+            .finally(() => {
+                pending = false
+            })
+    }, 8000).unref()
 }

@@ -181,7 +181,7 @@ interface CameraControlState {
     source: {
         name: string
         code: number
-        protocol: 'ptp' | 'sony-sdk'
+        protocol: 'ptp'
     }
     value?: string
     allowedValues?: string[]
@@ -219,7 +219,7 @@ Other words for it, for search.
 
 </ResponseField>
 
-<ResponseField name="source" type="{ name: string; code: number; protocol: 'ptp' | 'sony-sdk' }">
+<ResponseField name="source" type="{ name: string; code: number; protocol: 'ptp' }">
 
 The protocol property behind this setting on the connected camera, kept for diagnostics. Write by `id`, never by this.
 
@@ -275,7 +275,7 @@ See [`UnrecognizedValues`](/slate/reference/types-capabilities#unrecognizedvalue
 
 ### CameraControlSession
 
-The same control contract on an already-connected native PTP or vendor SDK session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...).
+The same control contract on an already-connected PTP session, including one typed getter and setter per typed setting ([`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed), [`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed), ...).
 
 ```typescript
 interface CameraControlSession extends TypedSettingMethods {

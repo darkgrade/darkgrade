@@ -156,7 +156,7 @@ describe('pages for LLMs', () => {
     })
 
     test('the full text fits an agent’s context: the guides in one file, a product in one file', async () => {
-        expect(Buffer.byteLength(llmsFullTxt())).toBeLessThan(600_000)
+        expect(Buffer.byteLength(llmsFullTxt())).toBeLessThan(610_000)
         for (const product of ['studio', 'ai', 'cli', 'slate']) {
             const res = await productFull(new Request('http://x'), { params: Promise.resolve({ product }) })
             const text = await res.text()

@@ -128,7 +128,9 @@ async function focusKey(target: number, controls: SonyKeyboardControls) {
         const destination = keys[target]!
         const vertical = source.row > destination.row ? 'up' : 'down'
         const horizontal = source.column > destination.column ? 'left' : 'right'
-        await controls.press(source.row !== destination.row ? vertical : horizontal)
+        // Only the first two columns reach the bottom number keys.
+        const align = destination.row === 4 && source.row === 3 && source.column !== destination.column
+        await controls.press(source.row === destination.row || align ? horizontal : vertical)
     }
     throw new Error('Could not reach the requested Sony keyboard key')
 }
@@ -144,7 +146,7 @@ async function selectBank(target: number, controls: SonyKeyboardControls) {
 
 /**
  * Enter text in an empty Sony Wi-Fi SSID/password keyboard, then select OK.
- * Validated on the English ILCE-6700 OSD. Network selection, secret delivery,
+ * English ILCE-6700 OSD and numeric input on ILME-FX2. Network selection, secret delivery,
  * preview redaction, deadlines, and exclusive camera access belong to the caller.
  */
 export async function typeSonyWifiKeyboard(value: string, controls: SonyKeyboardControls): Promise<void> {
@@ -161,6 +163,8 @@ export async function typeSonyWifiKeyboard(value: string, controls: SonyKeyboard
         }
         await focusKey(character.key, controls)
         for (let index = 0; index < character.presses; index++) await controls.press('enter')
+        // Digits commit on entry. The FX2 skips the advance key in this bank.
+        if (character.bank === 1) continue
         await focusKey(2, controls)
         await controls.press('enter')
     }

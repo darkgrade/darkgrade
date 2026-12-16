@@ -23,7 +23,6 @@ import {
     sonyControlProperties,
     sonyControlValueNames,
     sonyControlValues,
-    sonySdkControlValues,
 } from '@vendors/sony/control-properties'
 
 
@@ -117,9 +116,6 @@ export interface ControlValueVocabulary {
     readOnly?: readonly string[]
 }
 
-/** Where a value vocabulary applies: each property inventory, plus the Sony Camera Remote SDK session. */
-export type ControlValueInventory = ControlInventory | 'sonySdk'
-
 /** One inventory's value vocabularies; a setting without one keeps the vendor's words. */
 export type ControlValueTable = { readonly [Id in CameraControlId]?: ControlValueVocabulary }
 
@@ -193,23 +189,22 @@ function nameTableVocabulary(names: ControlPropertyValueNames): ControlValueVoca
  * Each inventory's value vocabularies. Name tables and vocabulary functions are one mechanism:
  * each observation and write goes through it.
  */
-const controlValueTables: { readonly [Inventory in ControlValueInventory]: ControlValueTable } = {
+const controlValueTables: { readonly [Inventory in ControlInventory]: ControlValueTable } = {
     sony: sonyControlValues,
-    sonySdk: sonySdkControlValues,
     canon: canonControlValues,
     standard: standardControlValues,
     nikonPhoto: nikonControlValues,
     nikonMovie: nikonControlValues,
 }
 
-function controlValueVocabulary(inventory: ControlValueInventory, id: CameraControlId): ControlValueVocabulary | undefined {
+function controlValueVocabulary(inventory: ControlInventory, id: CameraControlId): ControlValueVocabulary | undefined {
     const vocabulary = controlValueTables[inventory][id]
-    if (vocabulary || inventory === 'sonySdk') return vocabulary
+    if (vocabulary) return vocabulary
     const names = controlValueNames(inventory, id)
     return names && nameTableVocabulary(names)
 }
 /** Whether a setting's vendor words are mapped to canonical names on this inventory. */
-export function hasCanonicalControlValues(inventory: ControlValueInventory, id: CameraControlId): boolean {
+export function hasCanonicalControlValues(inventory: ControlInventory, id: CameraControlId): boolean {
     return controlValueVocabulary(inventory, id) !== undefined
 }
 
@@ -230,7 +225,7 @@ export interface CanonicalControlValues {
  * current value (Sony movie modes while in photo mode), are not offered.
  */
 export function canonicalControlValues(
-    inventory: ControlValueInventory,
+    inventory: ControlInventory,
     id: CameraControlId,
     value: string,
     allowedValues?: readonly string[],
@@ -271,7 +266,7 @@ export function canonicalControlValues(
  * choice behind it; undefined when the vocabulary cannot say. Several words are ambiguous: refused.
  */
 export function vendorControlWord(
-    inventory: ControlValueInventory,
+    inventory: ControlInventory,
     id: CameraControlId,
     property: string,
     canonical: string

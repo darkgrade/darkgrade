@@ -29,7 +29,7 @@ export function normalizeCameraPower(vendor: 'sony' | 'canon' | 'standard', prop
         if (typeof value === 'bigint') raw[name] = String(value)
         return numeric(value)
     }
-    const power: CameraPower = { observedAt, source: vendor === 'sony' ? 'sony-sdk' : vendor === 'canon' ? 'canon-eos-ptp' : 'ptp-battery-level', powerSource: 'unknown', raw }
+    const power: CameraPower = { observedAt, source: vendor === 'sony' ? 'sony-ptp' : vendor === 'canon' ? 'canon-eos-ptp' : 'ptp-battery-level', powerSource: 'unknown', raw }
     if (vendor === 'standard') {
         const percent = read('BatteryLevel')
         if (percent !== undefined && percent <= 100) power.percent = percent
