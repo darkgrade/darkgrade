@@ -89,6 +89,8 @@ interface UntypedSettingExample {
     value: string
     /** What to ask Claude to set it. */
     say: string
+    /** Values of other settings the text names in code, which are not checked against this one's. */
+    others?: string[]
     /** Where the control is in Studio's window, as a sentence. Left out where Studio's source has not been checked. */
     sidebar?: string
 }
@@ -113,19 +115,20 @@ const untypedSettings = {
         say: 'Turn on digital stabilization',
     },
     windFilter: {
-        what: "The wind filter of a Canon's built-in microphone. It is listed only on a Canon in video mode with [audio recording](#audio-recording) on, with the choices that camera offers.",
+        what: "The wind filter of a Canon's built-in microphone. It is listed only on a Canon in video mode while [audio recording](#audio-recording) reads `On`, with the choices that camera offers.",
         short: "The wind filter of a Canon's built-in mic.",
         value: 'On',
         say: 'Turn on the wind filter',
     },
     microphoneLevelMode: {
-        what: "Whether a Canon sets the recording level of its built-in microphone itself (`Auto`) or leaves it to you (`Manual`). In `Manual` the [audio level](#audio-level) can be set. It is listed only on a Canon in video mode with [audio recording](#audio-recording) on.",
+        what: "Whether a Canon sets the recording level of its built-in microphone itself (`Auto`) or leaves it to you (`Manual`). In `Manual` the [audio level](#audio-level) can be set. It is listed only on a Canon in video mode while [audio recording](#audio-recording) reads `On`.",
         short: "Auto or manual level for a Canon's built-in mic.",
         value: 'Manual',
         say: 'Set the built-in mic mode to manual',
+        others: ['On'],
     },
     cameraFocusView: {
-        what: "A Nikon's own focus-check magnifier. `Full frame` is the whole picture; a value such as `1024 px wide` is the width of the magnified area, in pixels. It does not move the lens or crop what is recorded, and the live view on your computer may stay unmagnified. While it is magnified, [Focus on a point](/functionality/focus#focus-on-a-point) is refused: set it back to `Full frame` first. It is listed only where a Nikon reports the area sizes it offers.",
+        what: "A Nikon's own focus-check magnifier. `Full frame` is the whole picture; a value such as `1024 px wide` is the width of the magnified area, in pixels. It does not move the lens or crop what is recorded, and the live view on your computer may stay unmagnified. While it is magnified, [Focus on a point](/functionality/focus#focus-on-a-point) is unavailable: set it back to `Full frame` first. It is listed only where a Nikon reports the area sizes it offers.",
         short: "A Nikon's focus-check magnifier.",
         value: 'Full frame',
         say: 'Set the camera focus view to full frame',
@@ -253,7 +256,7 @@ const settings: Record<TypedControlId, SettingExample> = {
         common: ['Standard', 'Portrait', 'Neutral', 'Vivid', 'Landscape', 'Monochrome'],
     },
     pictureProfile: {
-        what: 'Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes. On a Canon it is the colour filter while [color mode](#color-mode) is `Color Filter`; otherwise, in video mode, it reads the Canon Log status and cannot be set.',
+        what: 'Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes. On a Canon it is the colour filter while [color mode](#color-mode) is `Color Filter`. Otherwise it is listed in video mode only and cannot be set: it reads `Canon Log off` while Canon Log is off.',
         short: 'Gamma and log modes for grading.',
         value: 'PP8',
         sidebar: 'In the sidebar, choose Colour › Picture profile.',
@@ -2028,7 +2031,7 @@ function untypedSettingSection(id: UntypedControlId): string {
     const { named, patterns, brands, accepts } = untypedSettingValues(id)
     if (!accepts(example.value)) throw new Error(`${id}: ${JSON.stringify(example.value)} is not a value its vendor properties name`)
     for (const [, value] of example.what.matchAll(/`([^`]+)`/g))
-        if (!accepts(value!)) throw new Error(`${id}: the text names ${JSON.stringify(value)}, which is not a value its vendor properties name`)
+        if (!accepts(value!) && !example.others?.includes(value!)) throw new Error(`${id}: the text names ${JSON.stringify(value)}, which is not a value its vendor properties name`)
     if (brandsNamed(example.what).sort().join() !== [...brands].sort().join())
         throw new Error(`${id}: the text names ${brandsNamed(example.what).join(', ') || 'no brand'}, and its properties are ${brands.join(', ')}`)
     const input = { id, value: example.value }
