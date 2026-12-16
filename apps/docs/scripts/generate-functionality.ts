@@ -21,6 +21,7 @@ import {
     snakeCase,
     type OperationParameter,
 } from '../../../packages/slate/src/runtime/operations'
+import { untypedSettingValues } from './untyped-setting-values'
 
 /**
  * Writes the Functionality pages (`functionality/*.mdx`), the CLI command reference (`cli/commands.mdx`) and the
@@ -28,8 +29,9 @@ import {
  * read from Camera's declarations, the generated operation list and the CLI's own command tree, so a page cannot
  * drift from what each product accepts. The plain-language text, the examples and the page each operation
  * belongs on are this file's; every example is checked against the source before a page is written (a setting
- * value against the setter's type, a CLI line against the command tree, an MCP call against the operation's
- * inputs, a Slate snippet by the type checker).
+ * value against the setter's type, or against the vendor properties behind a setting with no setter of its own,
+ * a CLI line against the command tree, an MCP call against the operation's inputs, a Slate snippet by the type
+ * checker).
  *
  *     bun run --cwd apps/docs generate:functionality          # write the pages
  *     bun run --cwd apps/docs generate:functionality --check  # fail when a page is out of date
@@ -74,7 +76,73 @@ interface SettingExample {
     notes?: string[]
 }
 
-const settings: Record<ControlId, SettingExample> = {
+/**
+ * A setting with no getter, setter, tool or command of its own: it is set by id (`setControl`) and read from what
+ * the camera can do. Its values and brands are read from the vendor properties behind it.
+ */
+interface UntypedSettingExample {
+    /** What it is, on which brand and when the camera lists it, in plain words. Each brand it names is checked. */
+    what: string
+    /** The summary table's line, under 60 characters. */
+    short: string
+    /** The value every tab sets: one of the values the vendor properties name. */
+    value: string
+    /** What to ask Claude to set it. */
+    say: string
+    /** Where the control is in Studio's window, as a sentence. Left out where Studio's source has not been checked. */
+    sidebar?: string
+}
+
+const untypedSettings = {
+    isoControlMode: {
+        what: 'On a Sony in video mode, whether the camera picks the ISO (`Auto`) or you do (`Manual`): the switch of its Flexible Exposure mode. It is listed only in video mode, on a camera that reports the switch. Setting [ISO](#iso) flips it for you: a number switches to `Manual`, and `Auto` to `Auto`.',
+        short: 'Auto or manual ISO on a Sony in video mode.',
+        value: 'Manual',
+        say: 'Set ISO control to manual',
+    },
+    colorMode: {
+        what: 'Which family of colour settings a Canon uses: `Picture Style`, `Custom Picture` or `Color Filter`. While it is `Color Filter`, the [picture profile](#picture-profile) is the colour filter.',
+        short: 'The colour family a Canon uses.',
+        value: 'Picture Style',
+        say: 'Set color mode to Picture Style',
+    },
+    digitalStabilization: {
+        what: "Nikon's Electronic VR: steadies video inside the camera by cropping the picture, separately from [image stabilisation](/functionality/zoom#image-stabilisation). It is listed only on a Nikon in video mode that reports it, and is read-only when the camera does not offer both `On` and `Off`.",
+        short: "Nikon's Electronic VR, for video.",
+        value: 'On',
+        say: 'Turn on digital stabilization',
+    },
+    windFilter: {
+        what: "The wind filter of a Canon's built-in microphone. It is listed only on a Canon in video mode with [audio recording](#audio-recording) on, with the choices that camera offers.",
+        short: "The wind filter of a Canon's built-in mic.",
+        value: 'On',
+        say: 'Turn on the wind filter',
+    },
+    microphoneLevelMode: {
+        what: "Whether a Canon sets the recording level of its built-in microphone itself (`Auto`) or leaves it to you (`Manual`). In `Manual` the [audio level](#audio-level) can be set. It is listed only on a Canon in video mode with [audio recording](#audio-recording) on.",
+        short: "Auto or manual level for a Canon's built-in mic.",
+        value: 'Manual',
+        say: 'Set the built-in mic mode to manual',
+    },
+    cameraFocusView: {
+        what: "A Nikon's own focus-check magnifier. `Full frame` is the whole picture; a value such as `1024 px wide` is the width of the magnified area, in pixels. It does not move the lens or crop what is recorded, and the live view on your computer may stay unmagnified. While it is magnified, [Focus on a point](/functionality/focus#focus-on-a-point) is refused: set it back to `Full frame` first. It is listed only where a Nikon reports the area sizes it offers.",
+        short: "A Nikon's focus-check magnifier.",
+        value: 'Full frame',
+        say: 'Set the camera focus view to full frame',
+    },
+    silentShooting: {
+        what: "The camera's silent shooting switch, on a Sony or a Canon that reports one. It is separate from [shutter type](#shutter-type), which says which shutter takes the photo.",
+        short: "The camera's silent shooting switch.",
+        value: 'On',
+        say: 'Turn on silent shooting',
+    },
+} satisfies Partial<Record<ControlId, UntypedSettingExample>>
+
+type UntypedControlId = keyof typeof untypedSettings
+type TypedControlId = Exclude<ControlId, UntypedControlId>
+const isUntyped = (id: ControlId): id is UntypedControlId => id in untypedSettings
+
+const settings: Record<TypedControlId, SettingExample> = {
     shutterSpeed: {
         what: 'How long the shutter stays open for each picture. Faster freezes motion; slower lets in more light.',
         short: 'How long the shutter stays open.',
@@ -185,7 +253,7 @@ const settings: Record<ControlId, SettingExample> = {
         common: ['Standard', 'Portrait', 'Neutral', 'Vivid', 'Landscape', 'Monochrome'],
     },
     pictureProfile: {
-        what: 'Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes.',
+        what: 'Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes. On a Canon it is the colour filter while [color mode](#color-mode) is `Color Filter`; otherwise, in video mode, it reads the Canon Log status and cannot be set.',
         short: 'Gamma and log modes for grading.',
         value: 'PP8',
         sidebar: 'In the sidebar, choose Colour › Picture profile.',
@@ -304,13 +372,13 @@ const settings: Record<ControlId, SettingExample> = {
         common: ['Off', 'Auto', 'Fill', 'Rear sync'],
     },
     imageStabilization: {
-        what: "Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it.",
+        what: "Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it. On a Canon the choices are `Normal` and `Off`, never `On`: `Off` forces lens stabilisation off and `Normal` stops forcing it, which does not say that the lens's own switch or Movie Digital IS is on.",
         short: 'Steadies the picture against shake.',
         value: 'On',
         sidebar: 'In the sidebar, choose Lens › Stabilisation.',
         say: 'Turn on stabilisation',
         ask: 'Is stabilisation on?',
-        common: ['On', 'Off', 'Active'],
+        common: ['On', 'Off', 'Normal', 'Active'],
     },
     audioLevel: {
         what: "How loud sound is recorded, on the camera's own scale (Canon 0 to 63, Nikon 1 to 20, Sony the range it reports). Whether sound is recorded at all is [Audio recording](#audio-recording).",
@@ -1141,7 +1209,7 @@ const categories: Category[] = [
         description:
             'Set shutter speed, aperture, ISO, exposure mode, compensation and metering on a Sony, Canon or Nikon camera, with the MCP tool, CLI command and Slate method.',
         intro: 'Set and read shutter speed, aperture, ISO and the modes around them from your computer. Values are written the same on Sony, Canon and Nikon: `1/250`, `f/2.8`, `ISO 800`.',
-        settings: ['exposureMode', 'shutterSpeed', 'aperture', 'iso', 'exposureCompensation', 'meteringMode'],
+        settings: ['exposureMode', 'shutterSpeed', 'aperture', 'iso', 'isoControlMode', 'exposureCompensation', 'meteringMode'],
     },
     {
         slug: 'focus',
@@ -1152,7 +1220,7 @@ const categories: Category[] = [
             'Autofocus a Sony, Canon or Nikon camera from your computer, focus on a point in the frame, nudge manual focus, and set focus mode, area and subject detection.',
         intro: 'Focus a Sony, Canon or Nikon camera from your computer: autofocus once or on a point, move manual focus a step at a time, and choose how the camera finds and follows a subject.',
         operations: ['autofocus', 'setFocusPoint', 'resetFocusPoint', 'nudgeFocus'],
-        settings: ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus'],
+        settings: ['focusMode', 'focusArea', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus', 'cameraFocusView'],
     },
     {
         slug: 'zoom',
@@ -1177,6 +1245,7 @@ const categories: Category[] = [
         settings: [
             'driveMode',
             'shutterType',
+            'silentShooting',
             'flashMode',
             'photoFormat',
             'photoSize',
@@ -1204,7 +1273,17 @@ const categories: Category[] = [
             'Start and stop video recording on a Sony, Canon or Nikon camera from your computer, with the clip confirmed on the card, and set format, frame rate and sound.',
         intro: 'Start a recording on a Sony, Canon or Nikon camera from your computer, stop it, and get the finished clip from the card. The settings below decide what is recorded.',
         operations: ['startRecording', 'stopRecording', 'getRecordingState'],
-        settings: ['photoVideoMode', 'videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'audioLevel'],
+        settings: [
+            'photoVideoMode',
+            'videoFormat',
+            'videoQuality',
+            'frameRate',
+            'audioRecording',
+            'audioLevel',
+            'microphoneLevelMode',
+            'windFilter',
+            'digitalStabilization',
+        ],
     },
     {
         slug: 'color',
@@ -1214,7 +1293,7 @@ const categories: Category[] = [
         description:
             'Set white balance, colour temperature in Kelvin, the look (picture style, picture control, creative look) and picture profile on a Sony, Canon or Nikon camera.',
         intro: 'Set the colour of a Sony, Canon or Nikon camera from your computer: white balance sets the colour of the light; the look and the picture profile set how the camera renders colour and contrast.',
-        settings: ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile'],
+        settings: ['whiteBalance', 'colorTemperature', 'pictureStyle', 'pictureProfile', 'colorMode'],
     },
     {
         slug: 'media',
@@ -1255,6 +1334,13 @@ const readingNote =
 
 /** Descriptions for result fields, by `Type.field` then by field name; these win over the doc comment. */
 const fieldDocs: Record<string, string> = {
+    'CameraCapabilities.inspector':
+        'For an app that draws a settings panel: the settings and actions to show, section by section, in order.',
+    'CameraCapabilities.shortcuts':
+        'The setting behind a dedicated button of such a panel: `previewQuality` is the id of the live-view quality setting.',
+    'CameraCapabilities.shortcutLabels': "Short labels for that button's values, such as `HQ`. They add no values.",
+    'CameraCapabilities.groups':
+        'The settings the camera reports, grouped and ordered for display. Being listed does not make a setting writable.',
     vendorId: 'The USB vendor id.',
     productId: 'The USB product id.',
     'DiscoveredCamera.serialNumber': 'The USB serial number, when the device reports one.',
@@ -1348,7 +1434,12 @@ const shell = (value: string | number | boolean) =>
 const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const chips = (values: readonly string[]) => values.map(v => `\`${cell(v)}\``).join(' ')
 
-const settingSlate = (id: ControlId): string[] => {
+const untypedSlate = (id: UntypedControlId): string[] => [
+    `const state = await camera.setControl(${quote(id)}, ${quote(untypedSettings[id].value)})`,
+    `console.log(state.value) // ${quote(untypedSettings[id].value)}`,
+]
+
+const settingSlate = (id: TypedControlId): string[] => {
     const example = settings[id]
     const read = `const ${id} = await camera.get${pascal(id)}()`
     const comment = `// ${quote(example.value)}`
@@ -1367,7 +1458,8 @@ const snippets: { where: string; lines: string[] }[] = [
             extra.slate ? [{ where: `${name}: ${extra.title}`, lines: [...leadIn(example.slate, extra.slate), ...extra.slate] }] : []
         ),
     ]),
-    ...(Object.keys(settings) as ControlId[]).map(id => ({ where: id, lines: settingSlate(id) })),
+    ...(Object.keys(settings) as TypedControlId[]).map(id => ({ where: id, lines: settingSlate(id) })),
+    ...(Object.keys(untypedSettings) as UntypedControlId[]).map(id => ({ where: id, lines: untypedSlate(id) })),
     { where: 'events', lines: eventsSlate },
 ]
 
@@ -1545,7 +1637,7 @@ function nestedFields(found: Declared, field: string): { owner: string; fields: 
 // ------------------------------------------------------------------------------------- values of a setting
 
 /** Every value a setting's setter accepts, from its type: the named ones, and the patterns (`ISO <number>`). */
-function valuesOf(id: ControlId): { named: string[]; patterns: string[]; accepts: (value: string | number) => boolean } {
+function valuesOf(id: TypedControlId): { named: string[]; patterns: string[]; accepts: (value: string | number) => boolean } {
     const symbol = instance.getProperty(`set${pascal(id)}`)!
     const signature = checker.getSignaturesOfType(checker.getTypeOfSymbolAtLocation(symbol, camera!), ts.SignatureKind.Call).at(-1)!
     const type = checker.getTypeOfSymbolAtLocation(signature.parameters[0]!, camera!)
@@ -1585,7 +1677,7 @@ function valuesOf(id: ControlId): { named: string[]; patterns: string[]; accepts
 /** Above this many named values a page shows the common ones and links to the settings reference for the rest. */
 const LONGEST_VALUE_LIST = 40
 
-function valuesBlock(id: ControlId): string {
+function valuesBlock(id: TypedControlId): string {
     const example = settings[id]
     const { named, patterns, accepts } = valuesOf(id)
     for (const value of [example.value, ...(example.common ?? [])])
@@ -1926,7 +2018,45 @@ function operationSection(name: string): string {
     ])
 }
 
+/** The brands a sentence names, among the three the pages cover. */
+const brandsNamed = (text: string) => ['Sony', 'Canon', 'Nikon'].filter(brand => text.includes(brand))
+
+/** A setting with no tool or command of its own, shown the way it is set: by id. Studio's tab waits for `sidebar`. */
+function untypedSettingSection(id: UntypedControlId): string {
+    const label = cameraControlDefinitions[id].label
+    const example: UntypedSettingExample = untypedSettings[id]
+    const { named, patterns, brands, accepts } = untypedSettingValues(id)
+    if (!accepts(example.value)) throw new Error(`${id}: ${JSON.stringify(example.value)} is not a value its vendor properties name`)
+    for (const [, value] of example.what.matchAll(/`([^`]+)`/g))
+        if (!accepts(value!)) throw new Error(`${id}: the text names ${JSON.stringify(value)}, which is not a value its vendor properties name`)
+    if (brandsNamed(example.what).sort().join() !== [...brands].sort().join())
+        throw new Error(`${id}: the text names ${brandsNamed(example.what).join(', ') || 'no brand'}, and its properties are ${brands.join(', ')}`)
+    const input = { id, value: example.value }
+    const cli = [`npx darkgrade camera set-control ${id} ${shell(example.value)}`]
+    checkCli(id, cli)
+    checkTool('setControl', input)
+    return compact([
+        `## ${label}`,
+        '',
+        example.what,
+        '',
+        tabs({
+            ...(example.sidebar && { studio: [example.sidebar] }),
+            mcp: [`Ask Claude: ${asked(example.say)}`, tool('setControl', input)],
+            cli,
+            slate: untypedSlate(id),
+        }),
+        '',
+        `**Values** ${chips(named)}${patterns.length ? `, or ${chips(patterns)}` : ''}.`,
+        '',
+        `It has no tool or command of its own: set it by id, as above, and read it from ${capabilitiesLink}.`,
+        '',
+        closing(aliasLine(id, label), [`[${label}](${settingReference(id)})`]),
+    ])
+}
+
 function settingSection(id: ControlId): string {
+    if (isUntyped(id)) return untypedSettingSection(id)
     const label = cameraControlDefinitions[id].label
     const example = settings[id]
     const setter = `set${pascal(id)}`
@@ -1994,7 +2124,7 @@ function sectionsOf(category: Category): { title: string; short: string; text: s
         }),
         ...(category.settings ?? []).map(id => {
             const label = cameraControlDefinitions[id].label
-            return { title: label, short: short(label, settings[id].short), text: settingSection(id) }
+            return { title: label, short: short(label, (isUntyped(id) ? untypedSettings[id] : settings[id]).short), text: settingSection(id) }
         }),
     ]
 }
@@ -2041,7 +2171,7 @@ function home(name: string): { link: string; title: string; short: string; setti
             return { link: `/functionality/${category.slug}#${slug(example.title)}`, title: example.title, short: example.short }
         }
         const setting = (category.settings ?? []).find(id => name === `get${pascal(id)}` || name === `set${pascal(id)}`)
-        if (setting) {
+        if (setting && !isUntyped(setting)) {
             const label = cameraControlDefinitions[setting].label
             return { link: `/functionality/${category.slug}#${slug(label)}`, title: label, short: settings[setting].short, setting }
         }
@@ -2053,7 +2183,10 @@ function home(name: string): { link: string; title: string; short: string; setti
 function rowsOf(category: Category): { names: string[]; link: string; title: string; short: string; setting: boolean }[] {
     return [
         ...(category.operations ?? []).map(name => ({ names: [name], ...home(name), setting: false })),
-        ...(category.settings ?? []).map(id => ({ names: [`get${pascal(id)}`, `set${pascal(id)}`], ...home(`get${pascal(id)}`), setting: true })),
+        // A setting with no getter and setter has no tool or command: `setControl` takes its id.
+        ...(category.settings ?? [])
+            .filter(id => !isUntyped(id))
+            .map(id => ({ names: [`get${pascal(id)}`, `set${pascal(id)}`], ...home(`get${pascal(id)}`), setting: true })),
     ]
 }
 
@@ -2278,8 +2411,17 @@ const files: [string, string][] = [
 ]
 const covered = new Set([
     ...categories.flatMap(c => c.operations ?? []),
-    ...categories.flatMap(c => (c.settings ?? []).flatMap(id => [`get${pascal(id)}`, `set${pascal(id)}`])),
+    ...categories.flatMap(c => (c.settings ?? []).flatMap(id => (isUntyped(id) ? [] : [`get${pascal(id)}`, `set${pascal(id)}`]))),
 ])
+// Every setting Slate defines is on one page, and is written the way Camera offers it: with its own setter, or by id.
+for (const id of Object.keys(cameraControlDefinitions) as ControlId[]) {
+    const pages = categories.filter(category => category.settings?.includes(id))
+    if (pages.length !== 1) throw new Error(`The setting ${id} is on ${pages.length} Functionality pages; give it one`)
+    const setter = instance.getProperty(`set${pascal(id)}`) !== undefined
+    if (setter === isUntyped(id))
+        throw new Error(setter ? `${id} has a typed setter: move it from untypedSettings to settings` : `${id} has no typed setter: describe it in untypedSettings`)
+    if (!isUntyped(id) && !settings[id]) throw new Error(`The setting ${id} has no example in settings`)
+}
 const missing = cameraOperations.map(o => o.name).filter(name => !covered.has(name))
 if (missing.length) throw new Error(`Not on any Functionality page: ${missing.join(', ')}`)
 // A search title is cut at about 60 characters in a result, and two pages with one title compete for it.

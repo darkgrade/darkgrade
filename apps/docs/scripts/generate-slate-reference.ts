@@ -36,6 +36,7 @@ const { cameraVocabulary, retiredValueSpellings } = await load('camera/vocabular
 const { surfaceOperations } = await load('runtime/operations.ts')
 const values = await load('camera/settings/values.ts')
 const { cameraMakes } = await load('vendors/vendors.ts')
+const { untypedSettingValues } = await import('./untyped-setting-values')
 
 interface Surface {
     name: string
@@ -53,6 +54,9 @@ const surfaces = new Map<string, Surface>((surfaceOperations() as Surface[]).map
 const terms = new Map<string, Term>((cameraVocabulary() as Term[]).map(t => [t.name, t]))
 const definitions = cameraControlDefinitions as Record<string, { label: string; aliases: readonly string[] }>
 const settingIds = Object.keys(definitions)
+/** A setting with a typed getter and setter is two operations (`getIso`, `setIso`); the rest are written by id only. */
+const typedIds = settingIds.filter(id => surfaces.has(`set${id[0]!.toUpperCase()}${id.slice(1)}`))
+const untypedIds = settingIds.filter(id => !typedIds.includes(id))
 
 // ---------------------------------------------------------------------------------- the program
 
@@ -324,6 +328,7 @@ function functionalityMap() {
     const path = join(here, 'generate-functionality.ts')
     const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true)
     const literal = (node: ts.Expression): unknown => {
+        if (ts.isSatisfiesExpression(node)) return literal(node.expression)
         if (ts.isStringLiteralLike(node)) return node.text
         if (ts.isArrayLiteralExpression(node)) return node.elements.map(literal)
         if (ts.isObjectLiteralExpression(node))
@@ -343,7 +348,7 @@ function functionalityMap() {
     }
     const titles = constant('operations') as Record<string, { title: string }>
     const categories = constant('categories') as { slug: string; title: string; sidebar?: string; operations?: string[]; settings?: string[] }[]
-    const what = constant('settings') as Record<string, { what: string }>
+    const what = { ...(constant('settings') as object), ...(constant('untypedSettings') as object) } as Record<string, { what: string }>
     const found = new Map<string, { href: string; title: string; category: string; slug: string; what?: string }>()
     for (const category of categories) {
         const name = category.sidebar ?? category.title
@@ -388,36 +393,36 @@ const settingParts: SettingPart[] = [
         slug: 'exposure',
         title: 'Exposure settings',
         seoTitle: 'Slate camera exposure settings: setIso, setShutterSpeed',
-        description: "Slate's exposure settings with each getter, setter and value: shutter speed, ISO, aperture, exposure mode, exposure compensation and metering.",
+        description: "Slate's exposure settings with each getter, setter and value: shutter speed, ISO, ISO control, aperture, exposure mode, compensation and metering.",
         lead: 'How bright the picture is: shutter speed, ISO, aperture and the modes around them.',
     },
     {
         slug: 'video',
         title: 'Video settings',
         seoTitle: 'Slate camera video settings: setFrameRate, setVideoFormat',
-        description: "Slate's video settings with each getter, setter and value: photo or video mode, video format, video quality, frame rate, audio recording and audio level.",
-        lead: 'What a recording is: the photo or video mode, the format, quality and frame rate, and sound.',
+        description: "Slate's video settings and values: photo or video mode, format, quality, frame rate, audio recording and level, mic mode, wind filter, digital stabilization.",
+        lead: 'What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization.',
     },
     {
         slug: 'photos',
         title: 'Photo settings',
         seoTitle: 'Slate camera photo settings: setDriveMode, setPhotoFormat',
-        description: "Slate's photo settings with each getter, setter and value: drive mode, photo format and size, aspect ratio, JPEG quality, RAW compression, flash, shutter type.",
-        lead: 'What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.',
+        description: "Slate's photo settings and values: drive mode, photo format and size, aspect ratio, JPEG quality, RAW compression, flash, shutter type, silent shooting.",
+        lead: 'What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes.',
     },
     {
         slug: 'color',
         title: 'Colour and look settings',
         seoTitle: 'Slate camera colour settings: setWhiteBalance and looks',
-        description: "Slate's colour settings with each getter, setter and value: white balance, colour temperature in kelvin, the look and the picture profile.",
-        lead: 'The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.',
+        description: "Slate's colour settings with each getter, setter and value: white balance, colour temperature in kelvin, the look, the picture profile and the color mode.",
+        lead: 'The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode.',
     },
     {
         slug: 'focus',
         title: 'Focus settings',
         seoTitle: 'Slate camera focus settings: setFocusMode, setFocusArea',
-        description: "Slate's focus settings with each getter, setter and value: focus mode, focus area, subject detection, detection subject, eye selection and continuous AF.",
-        lead: 'How the camera finds and follows a subject: focus mode and area, and subject detection.',
+        description: "Slate's focus settings and values: focus mode, focus area, subject detection, detection subject, eye selection, continuous AF and the camera focus view.",
+        lead: 'How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view.',
     },
     {
         slug: 'zoom',
@@ -443,7 +448,7 @@ const settingPartOf = (id: string): SettingPart => {
 const settingPartPage = (part: SettingPart) => `${PAGE.settings}-${part.slug}`
 /** Where a setting is documented: its area's page, at its label's anchor. */
 const settingHref = (id: string) => `${settingPartPage(settingPartOf(id))}#${settingAnchor(id)}`
-for (const id of settingIds)
+for (const id of typedIds)
     for (const verb of ['get', 'set']) links.set(`${verb}${pascal(id)}`, `${settingPartPage(settingPartOf(id))}#${slugOf(`${verb}${pascal(id)}`)}`)
 for (const part of settingParts) {
     if (part.description.length >= 160) throw new Error(`${part.slug}: the description is ${part.description.length} characters; keep it under 160`)
@@ -1024,7 +1029,7 @@ const groups: Group[] = [
     },
     {
         title: 'Settings',
-        intro: '`getCapabilities()` is the one read behind every setting: each value, its choices now, and which operations work. `setControl` writes any setting by id; each setting also has a typed getter and setter.',
+        intro: `\`getCapabilities()\` is the one read behind every setting: each value, its choices now, and which operations work. \`setControl\` writes any setting by id; all but ${untypedIds.length} also have a typed getter and setter.`,
         methods: ['getCapabilities', 'setControl'],
         guides: [['Settings and values', '/slate/getting_started/controls']],
     },
@@ -1395,6 +1400,31 @@ function combined(patterns: string[]): string[] {
     return [choices.map(c => (c.length === 1 ? c[0]! : `<${c.join(' / ')}>`)).join(' · ')]
 }
 
+/** The doc comment a setting's definition carries in `cameraControlDefinitions`. */
+function definitionDoc(id: string): string {
+    const definition = checker.getTypeAtLocation(
+        fileOf(join(source, 'camera/controls.ts')).statements.flatMap(s =>
+            ts.isVariableStatement(s) ? s.declarationList.declarations.filter(d => d.name.getText() === 'cameraControlDefinitions') : []
+        )[0]!
+    )
+    return docOf(definition.getProperty(id))
+}
+
+/** A setting with no typed getter and setter: `setControl` writes it by id. Its values are the vendor properties' own. */
+interface UntypedSetting {
+    id: string
+    label: string
+    doc: string
+    brands: string[]
+    named: string[]
+    patterns: string[]
+}
+const untypedSettings = untypedIds.map((id): UntypedSetting => {
+    if (typedSettings.has(id)) throw new Error(`${id} is in TypedSettingTypes but has no setter among the operations`)
+    const { brands, named, patterns } = untypedSettingValues(id)
+    return { id, label: definitions[id]!.label, doc: definitionDoc(id), brands, named, patterns }
+})
+
 function setting(id: string): Setting {
     const typed = typedSettings.get(id)
     if (!typed) throw new Error(`${id} has no typed getter and setter`)
@@ -1408,25 +1438,20 @@ function setting(id: string): Setting {
             .filter(m => !m.isStringLiteral() && !(m.flags & ts.TypeFlags.Object))
             .map(m => unescaped(checker.typeToString(m)).replace(/^`|`$/g, '').replace(/\$\{number\}/g, '<number>').replace(/\$\{string\}/g, '<text>'))
     )
-    const definition = checker.getTypeAtLocation(
-        fileOf(join(source, 'camera/controls.ts')).statements.flatMap(s =>
-            ts.isVariableStatement(s) ? s.declarationList.declarations.filter(d => d.name.getText() === 'cameraControlDefinitions') : []
-        )[0]!
-    )
     const valueSymbol = main.find(e => e.name === typed.value)?.symbol
     return {
         id,
         label: definitions[id]!.label,
         ...typed,
-        doc: docOf(definition.getProperty(id)),
+        doc: definitionDoc(id),
         valueDoc: docOf(valueSymbol),
         named,
         patterns,
     }
 }
-const settings = settingIds.map(setting)
+const settings = typedIds.map(setting)
 {
-    const anchors = new Set(settings.map(s => settingAnchor(s.id)))
+    const anchors = new Set(settingIds.map(settingAnchor))
     for (const s of settings)
         for (const verb of ['get', 'set'])
             if (anchors.has(slugOf(`${verb}${pascal(s.id)}`))) throw new Error(`${verb}${pascal(s.id)} would take a setting's anchor`)
@@ -1474,6 +1499,38 @@ function nameTables(id: string): string {
 
 const chips = (list: string[]) => list.map(v => `\`${v.replace(/\|/g, '\\|')}\``).join(' ')
 
+const protocolAccordion = (protocol: string[]) =>
+    protocol.length
+        ? ['<Accordion title="Protocol properties">', 'The properties Slate reads and writes for it, by brand.', ['| Brand | Properties |', '| --- | --- |', ...protocol.map(line => `| ${line.replace(/^\*\*(\w+)\*\* /, '$1 | ')} |`)].join('\n'), '</Accordion>'].join('\n\n')
+        : ''
+
+const writtenById = (id: string) => `[${code(`setControl('${id}', value)`)}](${links.get('setControl')})`
+
+function untypedSettingSection(s: UntypedSetting): string {
+    const self = settingHref(s.id)
+    const section = functionality.get(s.id)
+    const setControl = surfaces.get('setControl')!
+    const count = s.named.length
+    const rows: [string, string][] = [
+        ['Id', `${code(s.id)}, for [\`setControl\`](${links.get('setControl')}) and \`getCapabilities().controls.${s.id}\``],
+        ['Value type', code('string')],
+        ['Cameras', s.brands.join(', ')],
+        ...(section ? ([['How to use it', `[${section.category}: ${section.title}](${section.href})`]] as [string, string][]) : []),
+        ['Search words', definitions[s.id]!.aliases.map(a => `*${a}*`).join(', ')],
+    ]
+    return [
+        `## ${s.label}`,
+        [section?.what ?? '', s.doc].filter(Boolean).map(d => prose(d, self)).join('\n\n'),
+        ['| | |', '| --- | --- |', ...rows.map(([name, value]) => `| ${name} | ${cell(value)} |`)].join('\n'),
+        `**Values** ${count} named value${count === 1 ? '' : 's'}${s.patterns.length ? `, and the pattern${s.patterns.length === 1 ? '' : 's'} ${chips(s.patterns)}` : ''}. A camera offers only some of them: \`getCapabilities().controls.${s.id}.allowedValues\` lists which, right now.`,
+        chips(s.named),
+        protocolAccordion(protocolLine(terms.get(s.id)?.protocol)),
+        `It has no typed getter and setter. Write it with ${writtenById(s.id)}, which is MCP ${code(setControl.mcpTool)} and CLI ${code(setControl.cliCommand)}, and read it from \`getCapabilities().controls.${s.id}\`.`,
+    ]
+        .filter(Boolean)
+        .join('\n\n')
+}
+
 function settingSection(s: Setting): string {
     const self = settingHref(s.id)
     const section = functionality.get(s.id)
@@ -1504,9 +1561,7 @@ function settingSection(s: Setting): string {
                   ...(count ? [count > 12 ? [`<Accordion title="Every named value (${count})">`, chips(s.named), '</Accordion>'].join('\n\n') : chips(s.named)] : []),
               ].join('\n\n'),
         tables ? ['<Accordion title="How the names are chosen">', tables, '</Accordion>'].join('\n\n') : '',
-        protocol.length
-            ? ['<Accordion title="Protocol properties">', 'The properties Slate reads and writes for it, by brand.', ['| Brand | Properties |', '| --- | --- |', ...protocol.map(line => `| ${line.replace(/^\*\*(\w+)\*\* /, '$1 | ')} |`)].join('\n'), '</Accordion>'].join('\n\n')
-            : '',
+        protocolAccordion(protocol),
         // Each method under its own name, so `setShutterSpeed` is a heading and an address, not only code.
         `### get${pascal(s.id)}`,
         // One line, not a block: a getter takes nothing, and a highlighted block per setting is what makes this page heavy.
@@ -1585,6 +1640,7 @@ function cameraPage(): string {
                       "Each setting has a getter and a setter named after its id. The getter reads the current value; the setter accepts only that setting's values, refuses one the camera does not offer before sending anything, and resolves to the value read back. Both are `setControl` and `getCapabilities()` underneath, and each is an MCP tool and a CLI command of the same name.",
                       ['```typescript', "const speed = await camera.setShutterSpeed('1/250') // read back", "const iso = await camera.getIso() // 'ISO 800'", '```'].join('\n'),
                       `The [settings reference](${PAGE.settings}) has every value each one takes.`,
+                      `${untypedSettings.length} more settings have no getter and setter of their own: ${untypedSettings.map(s => `[${s.label}](${settingHref(s.id)})`).join(', ')}. \`setControl(id, value)\` writes one and \`getCapabilities().controls\` reads it.`,
                       [`<Accordion title="Every typed getter and setter (${settings.length} settings)">`, ['| Setting | Getter and setter |', '| --- | --- |', ...settingRows].join('\n'), '</Accordion>'].join('\n\n'),
                   ]
                 : []),
@@ -1622,11 +1678,18 @@ function cameraPage(): string {
 }
 
 function settingsPages(): [string, string][] {
-    const inPart = (part: SettingPart) => settings.filter(s => settingPartOf(s.id) === part)
+    // Typed or not, in the order Slate defines them.
+    const every: (Setting | UntypedSetting)[] = settingIds.map(id => settings.find(s => s.id === id) ?? untypedSettings.find(s => s.id === id)!)
+    const isTyped = (s: Setting | UntypedSetting): s is Setting => 'value' in s
+    const inPart = (part: SettingPart) => every.filter(s => settingPartOf(s.id) === part)
     const used = settingParts.filter(part => inPart(part).length)
-    const methods = (s: Setting) => ['get', 'set'].map(verb => `${verb}${pascal(s.id)}`)
+    const methods = (s: Setting | UntypedSetting) => (isTyped(s) ? ['get', 'set'].map(verb => `${verb}${pascal(s.id)}`) : [])
     // The index keeps every address the single page had: a setting's label and its getter and setter.
-    const anchors = new Set(settings.flatMap(s => [settingAnchor(s.id), ...methods(s).map(slugOf)]))
+    const anchors = new Set(every.flatMap(s => [settingAnchor(s.id), ...methods(s).map(slugOf)]))
+    const untypedNote = (here: UntypedSetting[]) =>
+        here.length
+            ? ` ${here.map(s => `[${s.label}](#${settingAnchor(s.id)})`).join(', ')} ${here.length === 1 ? 'has' : 'have'} no getter and setter: \`setControl\` writes ${here.length === 1 ? 'it' : 'them'} and \`getCapabilities().controls\` reads ${here.length === 1 ? 'it' : 'them'}.`
+            : ''
     for (const title of [...used.map(part => part.title), 'Related'])
         if (anchors.has(slugOf(title))) throw new Error(`The heading ${title} would take a setting's anchor`)
     const partCards = (skip?: SettingPart) =>
@@ -1642,11 +1705,11 @@ function settingsPages(): [string, string][] {
             'Settings',
             'Slate camera settings: getters, setters and values'
         ),
-        `Every setting a camera can have, under one id and one spelling of its values on every brand. Read and write one with its typed getter and setter (\`get\` or \`set\` and the id: \`getIso\`, \`setIso\`), or with [\`setControl\`](${links.get('setControl')}) by id.`,
+        `Every setting a camera can have, under one id and one spelling of its values on every brand. Read and write one with its typed getter and setter (\`get\` or \`set\` and the id: \`getIso\`, \`setIso\`), or with [\`setControl\`](${links.get('setControl')}) by id. ${untypedSettings.length} settings have no getter and setter and are written by id only: the tables below say which.`,
         "```typescript\n// Typed: only an Iso compiles.\nawait camera.setIso('ISO 800')\n// By id: for a UI that lists every setting.\nawait camera.setControl('iso', 'ISO 800')\n\nconst { controls } = await camera.getCapabilities()\nconsole.log(controls.iso?.value, controls.iso?.allowedValues)\n```",
         `A camera has only some of these settings, and offers only some values of each: \`getCapabilities().controls\` is what the connected camera has now, as a [\`CameraControlState\`](${links.get('CameraControlState')}) per id. A setter refuses a value the camera does not offer with [\`CameraRefusedError\`](${links.get('CameraRefusedError')}) before sending anything; a getter throws [\`CameraUnsupportedError\`](${links.get('CameraUnsupportedError')}) when the setting is absent or does not apply in the current mode.`,
         guideLine([['Settings and values', '/slate/getting_started/controls']]),
-        `The ${settings.length} settings are on ${used.length} pages, one per area. This page names every setting with its getter and setter, and links to where each is documented with its values and the vendor properties behind it.`,
+        `The ${every.length} settings are on ${used.length} pages, one per area. This page names every setting with its getter and setter, and links to where each is documented with its values and the vendor properties behind it.`,
         ['| Page | Settings |', '| --- | --- |', ...used.map(part => `| [${part.title}](${settingPartPage(part)}) | ${inPart(part).map(s => `[${s.label}](${settingHref(s.id)})`).join(' · ')} |`)].join('\n'),
         // A link to a setting or a method on this page from before it was divided (`#iso`, `#setiso`) lands on its name here, one click from its page.
         ...used.flatMap(part => [
@@ -1657,9 +1720,13 @@ function settingsPages(): [string, string][] {
                 '| --- | --- |',
                 ...inPart(part).map(
                     s =>
-                        `| <span id="${settingAnchor(s.id)}">[${s.label}](${settingHref(s.id)})</span> | ${methods(s)
-                            .map(name => `<span id="${slugOf(name)}">[\`${name}\`](${links.get(name)})</span>`)
-                            .join(' ')} |`
+                        `| <span id="${settingAnchor(s.id)}">[${s.label}](${settingHref(s.id)})</span> | ${
+                            isTyped(s)
+                                ? methods(s)
+                                      .map(name => `<span id="${slugOf(name)}">[\`${name}\`](${links.get(name)})</span>`)
+                                      .join(' ')
+                                : `By id only: ${writtenById(s.id)}`
+                        } |`
                 ),
             ].join('\n'),
         ]),
@@ -1675,9 +1742,9 @@ function settingsPages(): [string, string][] {
             [
                 front(part.title, part.description, area.category, part.seoTitle),
                 `${part.lead} This is one of the ${used.length} pages of the [settings reference](${PAGE.settings}), which names every setting. [${area.category}](${area.href.split('#')[0]}) shows ${here.length === 1 ? 'it' : 'each'} at work in Studio, MCP, the CLI and Slate.`,
-                `Read and write ${here.length === 1 ? 'it' : 'one'} with its typed getter and setter, or with [\`setControl\`](${links.get('setControl')}) by id. A camera offers only some values of ${here.length === 1 ? 'it' : 'each'}: \`getCapabilities().controls\` lists them now. A setter refuses a value the camera does not offer with [\`CameraRefusedError\`](${links.get('CameraRefusedError')}) before sending anything; a getter throws [\`CameraUnsupportedError\`](${links.get('CameraUnsupportedError')}) when the setting is absent or does not apply in the current mode.`,
-                ['| Setting | Id | Getter and setter |', '| --- | --- | --- |', ...here.map(s => `| [${s.label}](#${settingAnchor(s.id)}) | ${code(s.id)} | ${methods(s).map(name => `[\`${name}\`](#${slugOf(name)})`).join(' ')} |`)].join('\n'),
-                ...here.map(settingSection),
+                `Read and write ${here.length === 1 ? 'it' : 'one'} with its typed getter and setter, or with [\`setControl\`](${links.get('setControl')}) by id.${untypedNote(here.filter(s => !isTyped(s)) as UntypedSetting[])} A camera offers only some values of ${here.length === 1 ? 'it' : 'each'}: \`getCapabilities().controls\` lists them now. A setter refuses a value the camera does not offer with [\`CameraRefusedError\`](${links.get('CameraRefusedError')}) before sending anything; a getter throws [\`CameraUnsupportedError\`](${links.get('CameraUnsupportedError')}) when the setting is absent or does not apply in the current mode.`,
+                ['| Setting | Id | Getter and setter |', '| --- | --- | --- |', ...here.map(s => `| [${s.label}](#${settingAnchor(s.id)}) | ${code(s.id)} | ${isTyped(s) ? methods(s).map(name => `[\`${name}\`](#${slugOf(name)})`).join(' ') : `By id only: ${writtenById(s.id)}`} |`)].join('\n'),
+                ...here.map(s => (isTyped(s) ? settingSection(s) : untypedSettingSection(s))),
                 '## Other settings',
                 partCards(part),
                 '## Related',
@@ -2286,7 +2353,7 @@ function entriesPage(): string {
 
 // Every public method of Camera is on the page: a new one fails here until it is given a group.
 const grouped = new Set(groups.flatMap(g => g.methods))
-const typed = new Set(settingIds.flatMap(id => [`get${pascal(id)}`, `set${pascal(id)}`]))
+const typed = new Set(typedIds.flatMap(id => [`get${pascal(id)}`, `set${pascal(id)}`]))
 const ungrouped = [...surfaces.keys(), 'on', 'off'].filter(name => !grouped.has(name) && !typed.has(name))
 if (ungrouped.length) throw new Error(`Camera methods in no group of the reference: ${ungrouped.join(', ')}`)
 

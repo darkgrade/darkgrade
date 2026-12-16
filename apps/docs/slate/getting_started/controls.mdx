@@ -10,7 +10,7 @@ Read and change any camera setting by one name on every brand, and build a setti
 
 `getCapabilities().groups` lists ordered `{id, label, controls}` sections. Each `controls` entry is an id in the same snapshot, including read-only settings. Empty sections are omitted.
 
-Slate maps each brand's properties to 33 **settings**. A setting has an id (`iso`), and its values have one spelling on every brand (`'ISO 800'`). You read what a camera offers with [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) and write in one of two ways:
+Slate maps each brand's properties to 40 **settings**. A setting has an id (`iso`), and its values have one spelling on every brand (`'ISO 800'`). You read what a camera offers with [`getCapabilities()`](/slate/getting_started/camera#getcapabilities) and write in one of two ways:
 
 ```typescript
 import { Camera } from '@darkgrade/slate'
@@ -48,9 +48,9 @@ Both write once, wait for the camera to confirm, and resolve to what the camera 
 | **Capabilities** | Every setting's state from one read, plus which [operations](/functionality/connection#what-the-camera-can-do) can run and the lens. |
 | **Alias** | Another word for a setting, such as `'kelvin'` for `colorTemperature`. It finds the id; it is not a second API. |
 
-The [Settings reference](/slate/reference/settings) lists all 33 ids, each with its values, aliases and the camera property behind it on each brand.
+The [Settings reference](/slate/reference/settings) lists all 40 ids, each with its values, aliases and the camera property behind it on each brand.
 
-Every id has a typed getter and setter on `Camera`, a pair of [MCP tools](/ai/tools) and a pair of [CLI commands](/cli/commands), all named after it. For `iso`: `getIso()` and `setIso()`, `camera_get_iso` and `camera_set_iso`, `darkgrade camera get-iso` and `set-iso`.
+Thirty-three ids have a typed getter and setter on `Camera`, a pair of [MCP tools](/ai/tools) and a pair of [CLI commands](/cli/commands), all named after the id. For `iso`: `getIso()` and `setIso()`, `camera_get_iso` and `camera_set_iso`, `darkgrade camera get-iso` and `set-iso`. The other seven have none of these: `isoControlMode`, `colorMode`, `digitalStabilization`, `windFilter`, `microphoneLevelMode`, `cameraFocusView` and `silentShooting` are written with `setControl` and read from `getCapabilities()`.
 
 ### Find an id from another word
 
