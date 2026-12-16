@@ -1,7 +1,7 @@
 ---
 title: "Wi-Fi with PTP/IP"
 seoTitle: "Control a camera over Wi-Fi with PTP/IP"
-description: "Connect Slate to a camera over Wi-Fi or Ethernet with PTP/IP, pair a Nikon and use Sony PC Remote."
+description: "Connect Slate to a camera over Wi-Fi or Ethernet with PTP/IP, pair a Nikon and use Sony PC Remote over SSH or a direct connection."
 sidebarTitle: "Wi-Fi with PTP/IP"
 eyebrow: "For developers"
 ---
@@ -243,7 +243,14 @@ If the camera already offers plain PTP/IP on a trusted network, pass `authentica
 
 This experimental connector replaces the former `SonyWifiCamera` bridge and returns a regular `Camera`. Release USB control and disconnect the USB cable before connecting over Wi-Fi. Use `expectedSerialNumber` to check the PTP body serial before opening a session.
 
-On an α6700 with firmware 2.00 and Access Authentication enabled, we verified reconnect, exposure reads, a shutter-speed change and restoration, card status, and live view over PTP/IP. Slate reads live-view JPEGs with GetObject. It ignores the separate HTTP stream advertised by the camera. Recording, file transfers, and other Sony models remain unverified over Wi-Fi.
+With USB disconnected, both cameras passed exposure reads, shutter changes and restoration, live view and reconnect.
+
+| Camera | Verified connection | Live view |
+| --- | --- | --- |
+| α6700 (2.00) | PTP/IP over SSH with Access Authentication | 1024 × 680 |
+| FX2 (1.01) | Direct PTP/IP on the camera network started over Bluetooth | 640 × 424 |
+
+Slate reads JPEGs with GetObject and ignores the HTTP stream. Only the α6700 has verified card status and Access Authentication (`sony-wireless`). Recording and file transfers remain unverified over Wi-Fi.
 
 ## How PTP/IP works
 

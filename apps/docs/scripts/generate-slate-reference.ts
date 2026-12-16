@@ -600,6 +600,7 @@ const defaultIn = (doc: string) =>
 function fieldsOf(type: ts.Type, at: ts.Node): Field[] {
     // A member a mapped type makes (the typed getters and setters) has no declaration of its own: its type says it.
     const declared = (property: ts.Symbol) =>
+        !property.getJsDocTags().some(tag => tag.name === 'internal') &&
         (property.declarations ?? []).some(
             d => ts.isPropertySignature(d) || ts.isMethodSignature(d) || ts.isPropertyDeclaration(d) || ts.isMethodDeclaration(d) || ts.isParameter(d)
         )
