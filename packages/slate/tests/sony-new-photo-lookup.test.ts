@@ -14,7 +14,7 @@ function card(count: number) {
             : { storageID: STORAGE, objectFormat: 0x3801, associationType: 0, filename: `DSC${String(handles.indexOf(handle)).padStart(5, '0')}.JPG`, parentObject: FOLDER,
                 objectCompressedSize: 1000 + handles.indexOf(handle), thumbCompressedSize: 0, imagePixWidth: 0, imagePixHeight: 0, captureDate: '20261215T195041' }
     const driver = {
-        sessionId: 1,
+        sessionGeneration: 1,
         send: vi.fn(async (operation: { name: string }, parameters: any = {}) => {
             if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: { operationsSupportedRaw: [] } }
             if (operation.name === 'GetObjectHandles') return { code: 0x2001, data: handles }

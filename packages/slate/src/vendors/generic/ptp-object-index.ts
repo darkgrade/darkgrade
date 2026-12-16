@@ -54,7 +54,7 @@ function compareObject(reference: ObjectMediaReference, indexed: IndexedObject):
  */
 export type CardListGate = (progress: { read: number; total: number }) => boolean | Promise<boolean>
 
-type ObjectDriver = Pick<GenericCamera, 'send' | 'sessionId'>
+type ObjectDriver = Pick<GenericCamera, 'send' | 'sessionGeneration'>
 
 function refused(operation: string, action: string, code: number): CameraRefusedError {
     return new CameraRefusedError(operation, `The camera refused ${action} (0x${code.toString(16)})`)
@@ -99,7 +99,7 @@ export async function handedTo(onChunk: MediaChunkHandler, chunk: Uint8Array, of
  * resolving an id for a transfer verifies it against the camera.
  */
 export class PtpObjectIndex {
-    private sessionId: number | null = null
+    private generation?: number
     private objects = new Map<number, IndexedObject | { storageId: number; folder: string; root: boolean }>()
     /** Each storage's card slot, from the last GetStorageIDs. */
     private slots = new Map<number, number>()
@@ -108,8 +108,8 @@ export class PtpObjectIndex {
     constructor(private readonly driver: ObjectDriver) {}
 
     private currentSession(): void {
-        if (this.driver.sessionId === this.sessionId) return
-        this.sessionId = this.driver.sessionId
+        if (this.driver.sessionGeneration === this.generation) return
+        this.generation = this.driver.sessionGeneration
         this.objects.clear()
         this.advertisedOperations = undefined
     }

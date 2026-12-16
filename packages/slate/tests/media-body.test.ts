@@ -485,6 +485,16 @@ describe('card and media on a simulated generic PTP body', () => {
         expect(await camera.getMediaPreview(items[2]!.id, 'thumbnail')).toEqual(jpeg(0x51))
     })
 
+    it('drops cached file names when a reconnect reuses both the PTP session id and file handle', async () => {
+        const { camera, driver, files } = genericCamera()
+        driver.sessionId = 1
+        expect((await camera.listMedia())[0]?.name).toBe('IMG_0004.CR3')
+        driver.sessionId = null
+        files.find(file => file.handle === 0x12)!.name = 'IMG_0005.CR3'
+        driver.sessionId = 1
+        expect((await camera.listMedia())[0]?.name).toBe('IMG_0005.CR3')
+    })
+
     it('lists a new folder first, and merges names outside the DCF numbering by capture time', async () => {
         const { camera, driver, files } = genericCamera()
         // A new session: the CR3 is now dated by a set clock.
