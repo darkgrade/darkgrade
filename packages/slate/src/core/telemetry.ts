@@ -200,6 +200,7 @@ export function slateTelemetry(source: TransportInterface) {
                 const build = client && (await slateBuildMetadata())
                 if (!client || !build) return
                 const hardwareFingerprint = hardware ? await cameraHardwareFingerprint(info) : undefined
+                const connection = source.connectionKind?.() ?? source.getType()
                 const context: CameraContext = {
                     ...(hardwareFingerprint && { hardwareFingerprint }),
                     manufacturer: info.manufacturer,
@@ -207,7 +208,7 @@ export function slateTelemetry(source: TransportInterface) {
                     firmware: info.deviceVersion || 'unknown',
                     revision: build.revision,
                     dirty: build.dirty,
-                    transport: source.getType() === 'usb' ? 'usb' : 'ptp-ip',
+                    transport: connection === 'ip' ? 'ptp-ip' : connection,
                     backend: 'ptp',
                     evidence: hardware ? 'hardware' : 'synthetic',
                 }
