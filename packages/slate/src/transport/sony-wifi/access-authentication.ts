@@ -1,6 +1,6 @@
 import type { Duplex } from 'node:stream'
 import type { Client } from 'ssh2'
-import type { IPTunnel } from './ip-transport'
+import type { IPTunnel } from '@transport/ip/ip-transport'
 
 export interface AccessAuthentication {
     username: string

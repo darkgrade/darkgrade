@@ -402,13 +402,8 @@ export class SonyCamera extends GenericCamera {
         await this.connectTransport({ ...device, ...(this.vendorId && { vendorId: this.vendorId }) })
 
         const remote = this.transport.remoteSession
-        const identity = remote && await this.identifyNetworkCamera(remote.expectedSerialNumber)
-        if (remote) await this.openFreshSession(1)
+        if (remote) await this.openRemoteSession(remote.expectedSerialNumber)
         else await this.openSdioSession(options.mode)
-        await this.authenticate()
-        // Before the first property read, so that inventory is attributed and not re-sent each connection.
-        if (identity) this.rememberInfo(identity)
-        else await this.readIdentityForDiagnostics()
         await this.refreshPropertyStates()
 
         if (options.mode === 'menus' || options.configure === false) return
@@ -429,6 +424,22 @@ export class SonyCamera extends GenericCamera {
             openResult = await open()
         }
         this.assertOk(openResult.code, 'Sony OpenSession')
+        await this.authenticate()
+        await this.readIdentityForDiagnostics()
+    }
+
+    /** Identify the peer before opening a remote session or writing session preferences. */
+    private async openRemoteSession(expectedSerialNumber?: string): Promise<void> {
+        const reply = await this.send(this.registry.operations.GetDeviceInfo, {})
+        this.assertOk(reply.code, 'Sony network identity')
+        if (!reply.data || !sonyVendor.manufacturer?.test(reply.data.manufacturer))
+            throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Sony camera')
+        if (expectedSerialNumber && reply.data.serialNumber.trim() !== expectedSerialNumber)
+            throw new CameraRefusedError('connect', 'The Sony camera serial number differs from the selected camera')
+        this.noteCardIndexEvent(reply)
+        await this.openFreshSession(1)
+        await this.authenticate()
+        this.rememberInfo(reply.data)
     }
 
     /** A body that refuses a host-preference write is still usable; transport failures still end connect. */
@@ -1586,18 +1597,6 @@ export class SonyCamera extends GenericCamera {
         throw new Error(
             `Sony content-transfer mode did not ${enable ? 'enable' : 'disable'} after ${SONY_TRANSFER_MODE_MAXIMUM_ATTEMPTS} attempts`
         )
-    }
-
-    /** Identify the peer before opening a remote session or writing session preferences. */
-    private async identifyNetworkCamera(expectedSerialNumber?: string) {
-        const reply = await this.send(this.registry.operations.GetDeviceInfo, {})
-        this.assertOk(reply.code, 'Sony network identity')
-        if (!reply.data || !sonyVendor.manufacturer?.test(reply.data.manufacturer))
-            throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Sony camera')
-        if (expectedSerialNumber && reply.data.serialNumber.trim() !== expectedSerialNumber)
-            throw new CameraRefusedError('connect', 'The Sony camera serial number differs from the selected camera')
-        this.noteCardIndexEvent(reply)
-        return reply.data
     }
 
     /** USB authentication works without DeviceInfo. A refusal here only limits diagnostics. */

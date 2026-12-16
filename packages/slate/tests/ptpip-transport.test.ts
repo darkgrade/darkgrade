@@ -487,6 +487,11 @@ describe('Sony PC Remote over PTP/IP', () => {
         expect(endpoint.received).toEqual([])
     })
 
+    it('rejects an empty serial selection even with Access Authentication', async () => {
+        const authentication = { username: 'test', password: 'test-only', fingerprint: 'SHA256:' + 'A'.repeat(43) }
+        await expect(connectSonyWifiCamera({ ...controller, authentication, expectedSerialNumber: ' ' })).rejects.toThrow(/serial number/)
+    })
+
     it('checks the fingerprint before password authentication and forwards both channels over one SSH session', async () => {
         const endpoint = await sonyEndpoint()
         servers.push(endpoint.server)
