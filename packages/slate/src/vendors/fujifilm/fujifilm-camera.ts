@@ -1282,6 +1282,8 @@ export class FujifilmCamera extends VendorExtensionCamera {
                 }
             }
         }
+        // Every other event is the shared driver's: a saved photo is not a lost camera or a changed battery.
+        if (event !== 'mediaAdded') return super.subscribe(event, handler)
         const saved = this.registry.events.CaptureComplete
         const listener = () => handler()
         this.on(saved, listener)
