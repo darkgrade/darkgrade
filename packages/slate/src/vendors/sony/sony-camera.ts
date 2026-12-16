@@ -960,7 +960,9 @@ export class SonyCamera extends GenericCamera {
      * the copy is then the card's file (byte-identical on the FX2) and nothing more is read. Photos after the first
      * cost nothing extra. Only where the inventory lists the setting enabled and writable with the original among
      * its values (a body is never asked for a setting it does not list), and only while the still format reads
-     * JPEG: for RAW or RAW+JPEG the person's setting is put back first and the photo is taken exactly as before.
+     * JPEG or RAW (an FX2 then sends the ARW itself, 33,894,400 bytes, byte-identical, where at 2M it sent a JPEG
+     * stand-in and the ARW was fetched from the card). RAW+JPEG makes two files and is not touched: the person's
+     * setting is put back first and the photo is taken exactly as before.
      * A session that ends without a disconnect (the cable pulled, the process killed) leaves the body on the
      * original, which changes nothing on the card.
      */
@@ -970,7 +972,8 @@ export class SonyCamera extends GenericCamera {
         const listed = this.propertyCache.get(size.code)
         const offered = listed?.vendorExtensions.enumValuesGetSet?.raw ?? listed?.vendorExtensions.enumValuesSet?.raw
         if (!listed?.vendorExtensions.enabled || listed.sonyGetSetFlag !== 1 || !offered?.includes(SONY_PC_SAVE_ORIGINAL)) return
-        if (this.propertyCache.get(format.code)?.currentValueDecoded !== 'JPEG') return this.restoreCopySize()
+        const still = this.propertyCache.get(format.code)?.currentValueDecoded
+        if (still !== 'JPEG' && still !== 'RAW') return this.restoreCopySize()
         if (!wanted || listed.currentValueRaw === SONY_PC_SAVE_ORIGINAL) return
         const theirs = await this.get(size)
         if (theirs === 'ORIGINAL') return

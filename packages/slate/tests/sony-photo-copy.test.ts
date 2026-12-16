@@ -71,8 +71,8 @@ function fixture({ format = 'JPEG', size = { raw: 2, enabled: true, getSet: 1, o
 const before = (sent: string[], first: string, second: string) => sent.indexOf(first) >= 0 && sent.indexOf(first) < sent.indexOf(second)
 
 describe("Sony: the computer's copy of a photo saved to both is the photo itself", () => {
-    it('asks a JPEG body for the original before the first release, once for the session, and puts the setting back when the session ends', async () => {
-        const { photo, sent, sizeWrites, restore, body } = fixture()
+    it.each(['JPEG', 'RAW'])('asks a body set to %s for the original before the first release, once for the session, and puts the setting back when the session ends', async format => {
+        const { photo, sent, sizeWrites, restore, body } = fixture({ format })
         await photo()
         expect(before(sent, 'PcSaveImageSize:ORIGINAL', 'ShutterReleaseButton:DOWN')).toBe(true)
         // The destination is put back after the release; the copy size is held for the session.
@@ -98,18 +98,18 @@ describe("Sony: the computer's copy of a photo saved to both is the photo itself
         expect(body.sizeRaw).toBe(2)
     })
 
-    it.each(['RAW', 'RAW+JPEG'])('takes a %s photo exactly as before: the setting is never written', async format => {
-        const { photo, sizeWrites, restore } = fixture({ format })
+    it('takes a RAW+JPEG photo exactly as before: the setting is never written', async () => {
+        const { photo, sizeWrites, restore } = fixture({ format: 'RAW+JPEG' })
         await photo()
         await restore()
         expect(sizeWrites()).toEqual([])
     })
 
-    it.each(['RAW', 'RAW+JPEG'])('puts the setting back before a %s release when an earlier JPEG photo of the session changed it', async format => {
+    it('puts the setting back before a RAW+JPEG release when an earlier JPEG photo of the session changed it', async () => {
         const { photo, sent, sizeWrites, body } = fixture()
         await photo()
         sent.length = 0
-        body.format = format
+        body.format = 'RAW+JPEG'
         await photo()
         expect(before(sent, 'PcSaveImageSize:REDUCED', 'ShutterReleaseButton:DOWN')).toBe(true)
         expect(sizeWrites()).toEqual(['PcSaveImageSize:REDUCED'])
