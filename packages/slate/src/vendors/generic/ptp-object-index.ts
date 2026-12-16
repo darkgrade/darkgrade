@@ -144,9 +144,13 @@ export class PtpObjectIndex {
         return response.data.filter(storageId => (storageId & 0xffff) !== 0)
     }
 
-    /** A storage's handles, asked again while the body says it is busy or its card index is not ready. */
-    private async objectHandles(operation: string, storageId: number): Promise<Set<number>> {
-        const deadline = Date.now() + CARD_INDEX_WAIT_MILLISECONDS
+    /**
+     * A storage's handles, asked again while the body says it is busy or its card index is not ready. With `wait`
+     * false the first answer stands: a host reading in pieces through its gate paces the read itself, its next
+     * piece asks again, and nothing it has queued behind this listing (a shutter press) waits here.
+     */
+    private async objectHandles(operation: string, storageId: number, wait = true): Promise<Set<number>> {
+        const deadline = wait ? Date.now() + CARD_INDEX_WAIT_MILLISECONDS : 0
         for (;;) {
             const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
             const waiting = response.code === DeviceBusy.code || response.code === CARD_INDEX_NOT_READY
@@ -174,7 +178,7 @@ export class PtpObjectIndex {
         const gate = fresh ? undefined : (globalThis as { __darkgradeCardListGate?: CardListGate }).__darkgradeCardListGate
         let gateClosed = false
         for (const storageId of storageIds ?? (await this.storageIds(operation))) {
-            const present = await this.objectHandles(operation, storageId)
+            const present = await this.objectHandles(operation, storageId, !gate)
             for (const [objectHandle, indexed] of this.objects)
                 if (indexed.storageId === storageId && !present.has(objectHandle)) this.objects.delete(objectHandle)
             if (gate) {

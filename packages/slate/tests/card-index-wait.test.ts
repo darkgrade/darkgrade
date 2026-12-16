@@ -7,7 +7,10 @@ import { CameraRefusedError } from '@camera/errors'
 import { PtpObjectIndex } from '@vendors/generic/ptp-object-index'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+    vi.useRealTimers()
+    delete (globalThis as { __darkgradeCardListGate?: unknown }).__darkgradeCardListGate
+})
 
 function body(answers: number[]) {
     const asked: string[] = []
@@ -51,5 +54,14 @@ describe('a card listing while the card index is not ready', () => {
         const denied = body([0x200f])
         await expect(denied.index.list('listMedia')).rejects.toBeInstanceOf(CameraRefusedError)
         expect(denied.listings()).toBe(1)
+    })
+
+    it('does not wait for a host that reads the card in pieces through its gate: that listing is refused at once', async () => {
+        ;(globalThis as { __darkgradeCardListGate?: unknown }).__darkgradeCardListGate = () => true
+        const { index, listings } = body([0xa107, 0x2001])
+        await expect(index.list('listMedia')).rejects.toThrow('0xa107')
+        expect(listings()).toBe(1)
+        // The host's next piece asks again, and by then the index answers.
+        expect((await index.list('listMedia')).map(object => object.item.name)).toEqual(['IMG_0007.CR3'])
     })
 })
