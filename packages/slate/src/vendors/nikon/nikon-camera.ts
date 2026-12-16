@@ -68,7 +68,8 @@ import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { nikonAudioMeters, NikonLiveViewDatasetCodec, type NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
-import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
+import { nikonVendor } from '@vendors/nikon/vendor'
+import { ConnectionPath, NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
 import { NIKON_MOVIE_AF_AREA_VALUES, NIKON_STILL_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NIKON_RELEASE_BUSY_CODES, NotLiveView, OutOfFocus } from '@vendors/nikon/definitions/nikon-response-definitions'
 import type { NikonQueuedEvent } from '@vendors/nikon/event-data'
@@ -180,6 +181,30 @@ export class NikonCamera extends GenericCamera {
     constructor(transport: TransportInterface, logger: Logger) {
         super(transport, logger)
         this.registry = createNikonRegistry(transport.isLittleEndian())
+    }
+
+    protected override async openFreshSession(): Promise<void> {
+        const expected = this.transport.remoteSession?.expectedSerialNumber
+        if (!expected) return super.openFreshSession()
+
+        const { GetDeviceInfo, GetDevicePropDescEx } = this.registry.operations
+        const identity = await this.send(GetDeviceInfo, {})
+        if (identity.code !== OK.code || !identity.data || !nikonVendor.manufacturer?.test(identity.data.manufacturer))
+            throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Nikon camera')
+        const serial = identity.data.serialNumber.trim().replace(/^0+/, '')
+        if (!serial || serial !== expected.replace(/^0+/, ''))
+            throw new CameraRefusedError('connect', 'Nikon Wi-Fi camera identity does not match the selected camera')
+
+        await super.openFreshSession(1)
+        const path = await this.send(GetDevicePropDescEx, { DevicePropCode: ConnectionPath.code })
+        if (
+            path.code !== OK.code ||
+            path.data?.devicePropertyCode !== ConnectionPath.code ||
+            path.data.dataType !== ConnectionPath.datatype ||
+            path.data.currentValueRaw !== 2
+        )
+            throw new CameraRefusedError('connect', 'Nikon did not confirm built-in Wi-Fi as the active control path')
+        this.rememberInfo(identity.data)
     }
 
     /** HardwareError says to inspect WarningStatus: record its bits so the error says which warning it was. */

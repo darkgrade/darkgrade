@@ -3,7 +3,7 @@ import {describe,expect,it,vi} from 'vitest'
 import {createNikonRegistry} from '@vendors/registry'
 import {DevicePropDescCodec} from '@ptp/datasets/device-prop-desc-dataset'
 
-function fixture({manufacturer='Nikon Corporation',model='Z6_3',advertised=true,malformed=false,queryFailure=false,queryThrow=false,pathValue=0,pathAdvertised=false,pathWrongProperty=false,pathThrow=false}={}) {
+function fixture({manufacturer='Nikon Corporation',model='Z6_3',advertised=true,malformed=false,queryFailure=false,queryThrow=false,pathValue=0,pathAdvertised=false,pathWrongProperty=false,pathType=2,pathThrow=false}={}) {
     const integer=(value:number)=>{const bytes=new Uint8Array(4);new DataView(bytes.buffer).setUint32(0,value,true);return bytes}
     const send=vi.fn(async(operation:{code:number})=>{
         if(operation.code===0x1001)return {code:0x2001,data:{manufacturer,model,operationsSupportedRaw:advertised?[0x9358,0x936d,0x90eb]:[],devicePropertiesSupported:pathAdvertised?[0xd12e]:[]}}
@@ -11,7 +11,7 @@ function fixture({manufacturer='Nikon Corporation',model='Z6_3',advertised=true,
         if(queryThrow)throw new Error('Operation not supported')
         if(operation.code===0x943a||operation.code===0x1014){
             if(pathThrow)throw new Error('Descriptor unsupported')
-            return {code:0x2001,data:{devicePropertyCode:pathWrongProperty?0x5001:0xd12e,currentValueRaw:pathValue}}
+            return {code:0x2001,data:{dataType:pathType,devicePropertyCode:pathWrongProperty?0x5001:0xd12e,currentValueRaw:pathValue}}
         }
         if(operation.code===0x9358)return {code:0x2001,data:integer(3)}
         if(operation.code===0x936d)return {code:0x2001,data:integer(1)}
@@ -48,7 +48,7 @@ describe('Nikon wireless prerequisite diagnostics',()=>{
         expect(result.nextSteps.join(' ')).toContain('FTP')
         expect(camera.send.mock.calls.map(([operation]) => operation.code)).toEqual([0x1001,0x9358,0x936d,0x90eb,0x943a])
     })
-    it.each([{queryFailure:true}, {queryThrow:true}, {malformed:true}, {pathThrow:true}, {pathWrongProperty:true}])(
+    it.each([{queryFailure:true}, {queryThrow:true}, {malformed:true}, {pathThrow:true}, {pathWrongProperty:true}, {pathType:1}])(
         'keeps incomplete Z5 II status unverified even on a known model %j', async failure => {
             const camera = fixture({model:'Z5_2', advertised:false, ...failure})
             const result = await readNikonWirelessStatus(camera as any)

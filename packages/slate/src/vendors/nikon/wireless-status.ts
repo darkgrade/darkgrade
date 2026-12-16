@@ -1,4 +1,5 @@
 import { protocolAccess } from '@camera/protocol-session'
+import { nikonVendor } from '@vendors/nikon/vendor'
 import type {Camera} from '@camera/index'
 import {GetDevicePropDescEx, GetSupportedWirelessProfileTypes} from '@vendors/nikon/definitions/nikon-operation-definitions'
 import {ConnectionPath} from '@vendors/nikon/definitions/nikon-property-definitions'
@@ -15,7 +16,12 @@ async function readConnectionPath(camera:Camera,information:{model:string;device
         const reply=await protocolAccess(camera).send(operation,{DevicePropCode:ConnectionPath.code})
         result.response=reply.code
         const descriptor=reply.data,value=descriptor?.currentValueRaw
-        if(reply.code!==0x2001||descriptor?.devicePropertyCode!==ConnectionPath.code||typeof value!=='number'||!Number.isInteger(value)||value<0||value>255)return result
+        if (
+            reply.code !== 0x2001 ||
+            descriptor?.devicePropertyCode !== ConnectionPath.code ||
+            descriptor.dataType !== ConnectionPath.datatype ||
+            typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 255
+        ) return result
         result.value=value
         result.path=value===0?'usb':value===2?'wifi':value===3?'ethernet':'unknown'
     }catch{ /* Unsupported descriptors cannot establish a connection path. */ }
@@ -47,7 +53,7 @@ async function readWirelessQuery(camera:Camera,query:WirelessQuery,advertised:bo
 export async function readNikonWirelessStatus(camera:Camera) {
     const instance=protocolAccess(camera).driver
     const information=await protocolAccess(camera).send(instance.registry.operations.GetDeviceInfo,{})
-    if(information.code!==0x2001 || !information.data || !/nikon/i.test(information.data.manufacturer))
+    if(information.code!==0x2001 || !information.data || !nikonVendor.manufacturer?.test(information.data.manufacturer))
         throw new Error('Nikon wireless diagnostics require a responding Nikon camera')
     const advertised=new Set(information.data.operationsSupportedRaw)
     const verifiedModelFallback=isVerifiedFeature('nikon-wireless-status',information.data.model)
