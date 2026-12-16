@@ -37,7 +37,7 @@ No. Darkgrade has no app for iPhone, iPad or Android. Studio is a Mac app, and t
 
 ## Does Darkgrade work over Wi-Fi?
 
-Studio, MCP and the CLI connect over USB only. Slate can also connect over Wi-Fi or Ethernet, with partial support on every brand: Canon and Nikon over PTP/IP, and a Sony through Sony's own SDK. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip#what-works-on-each-brand).
+Studio, MCP and the CLI connect over USB only. Slate can also connect over Wi-Fi or Ethernet, with partial support on every brand: Canon, Nikon and Sony use PTP/IP, with experimental support for Sony. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip#what-works-on-each-brand).
 
 ## Is Slate on npm?
 
@@ -49,7 +49,7 @@ Not the part that connects to a camera: `@darkgrade/slate`, with `Camera`, needs
 
 ## Do I need the manufacturer's SDK?
 
-No. Over USB, Darkgrade speaks the camera's own protocol, PTP, and each brand's extensions to it, so nothing from Sony, Canon or Nikon is installed. The one exception is a Sony over Wi-Fi from Slate, which goes through a bridge to Sony's Camera Remote SDK that you install yourself. See [How Slate compares](/slate/getting_started/compared).
+No. Over USB, Darkgrade speaks the camera's own protocol, PTP, and each brand's extensions to it, so nothing from Sony, Canon or Nikon is installed. Sony Wi-Fi also uses native PTP/IP. See [How Slate compares](/slate/getting_started/compared).
 
 ## How is Darkgrade different from gphoto2, EOS Utility or Imaging Edge?
 

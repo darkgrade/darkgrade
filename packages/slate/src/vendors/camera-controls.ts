@@ -20,7 +20,7 @@ import {
 import type { GenericCamera } from '@vendors/generic/generic-camera'
 import { formatShutterSpeed, numberSettingInput } from '@camera/settings/values'
 import { canonicalControlInput } from '@camera/settings/typed-settings'
-import { canonicalControlValues, vendorControlWord, type ControlValueInventory } from '@vendors/control-properties'
+import { canonicalControlValues, vendorControlWord, type ControlInventory } from '@vendors/control-properties'
 import {
     canonicalRange,
     canonicalRangeWireValue,
@@ -36,7 +36,7 @@ interface ControlObservations {
     /** For settings with canonical names, the vendor choice behind each offered name. */
     vendorChoices: Partial<Record<CameraControlId, Map<string, VendorChoice>>>
     /** Which vocabulary the observation was named with. */
-    inventory: ControlValueInventory
+    inventory: ControlInventory
 }
 
 /** Adapt existing observed inventories; a static registry entry alone never becomes a capability. */
@@ -355,7 +355,7 @@ function sameExposure(observed: string, expected: string): boolean {
  * of the setting's vocabulary. A name that stands for more than one vendor word is refused before
  * anything is sent; a vocabulary without inverse words writes the canonical name itself.
  */
-function inverseVendorWord(inventory: ControlValueInventory, state: CameraControlState, canonical: string): string {
+function inverseVendorWord(inventory: ControlInventory, state: CameraControlState, canonical: string): string {
     const found = vendorControlWord(inventory, state.id, state.source.name, canonical)
     if (!found) return canonical
     if ('word' in found) return found.word

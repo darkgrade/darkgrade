@@ -25,7 +25,6 @@ import type { PTPEvent, TransportInterface } from '@transport/interfaces/transpo
 import { TransportType } from '@transport/interfaces/transport-types'
 import { decodeMediaId, encodeMediaId } from '@vendors/generic/media-id'
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
-import { SonyWifiCamera } from '@vendors/sony/sdk-camera'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
 import { concatenate, encodedDeviceInfo, encodedObjectInfo, syntheticJpeg } from '@tests/fixtures/camera-fixtures'
@@ -1169,37 +1168,5 @@ describe('named events across a reconnect', () => {
         await camera.disconnect()
         emit({ code: 0xc201, parameters: [1], transactionId: 0 })
         expect(media).not.toHaveBeenCalled()
-    })
-})
-
-describe('a Sony Wi-Fi SDK session', () => {
-    it('reads overheating from the SDK DeviceOverheatingState, and is unsupported without it', async () => {
-        const session = (properties: object[]): SonyWifiCamera => {
-            const camera = new SonyWifiCamera({ request: async () => ({ properties }), close: async () => {} })
-            Object.assign(camera, { connected: true })
-            return camera
-        }
-        const hot = session([{ code: 1888, type: 1, value: 2, writable: false }])
-        expect(await hot.getOverheating()).toEqual({ level: 'hot' })
-        expect(await session([{ code: 1888, type: 1, value: 1, writable: false }]).getOverheating()).toEqual({ level: 'warm' })
-        await expect(session([]).getOverheating()).rejects.toBeInstanceOf(CameraUnsupportedError)
-    })
-
-    it('reads battery and card slots from the SDK properties', async () => {
-        const properties = [
-            { code: 1794, type: 3, value: 55, writable: false },
-            { code: 1847, type: 3, value: 120, writable: false },
-            { code: 1800, type: 3, value: 0, writable: false },
-            { code: 1801, type: 3, value: 300, writable: false },
-            { code: 1802, type: 3, value: 0, writable: false },
-            { code: 1805, type: 3, value: 1, writable: false },
-        ]
-        const camera = new SonyWifiCamera({ request: async () => ({ properties }), close: async () => {} })
-        Object.assign(camera, { connected: true })
-        expect(await camera.getBattery()).toEqual({ percent: 55, minutesRemaining: 120, powerSource: 'unknown' })
-        expect(await camera.getCardStatus()).toEqual([
-            { slot: 1, state: 'ready', photosRemaining: 300 },
-            { slot: 2, state: 'absent' },
-        ])
     })
 })

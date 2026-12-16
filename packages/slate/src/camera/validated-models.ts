@@ -7,9 +7,9 @@ export const validatedCameraModels = ['ILCE-6700', 'ILME-FX2', 'Z6_3', 'Z5_2', '
 
 /** Vendor features physically confirmed on specific bodies; anywhere else they are attempted, unverified. */
 export const verifiedFeatureModels = {
-    /** Sony Wi-Fi/Bluetooth pairing and SDK connect (PR #16). */
-    'sony-wireless': ['ILCE-6700', 'ILME-FX2'],
-    /** Sony card presence read through the SDK storage fallback. */
+    /** Authenticated PC Remote over PTP/IP, including exposure controls and live view. */
+    'sony-wireless': ['ILCE-6700'],
+    /** Sony's single-slot fallback when the PTP inventory omits the movie destination. */
     'sony-card-fallback': ['ILCE-6700'],
     /** Nikon wireless status read without an advertised descriptor. */
     'nikon-wireless-status': ['Z6_3'],

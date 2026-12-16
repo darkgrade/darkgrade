@@ -4,7 +4,7 @@ import { CameraUnsupportedError } from '@camera/errors'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import type { PropertyDefinition } from '@ptp/types/property'
-import type { ControlPropertyMap, ControlValueInventory } from '@vendors/control-properties'
+import type { ControlPropertyMap, ControlInventory } from '@vendors/control-properties'
 import { standardControlProperties } from '@vendors/generic/control-properties'
 import type { GenericCamera, StandardPropertyState } from '@vendors/generic/generic-camera'
 import { standardLens } from '@vendors/lens-information'
@@ -30,7 +30,7 @@ export interface ControlObservation {
     states: PropertyState[]
     mappings: ControlPropertyMap<CameraControlId>
     /** Which vocabulary the observation is named with. */
-    inventory: ControlValueInventory
+    inventory: ControlInventory
     /** Controls composed from more than one observation (see `@vendors/photo-video-mode`). */
     composed?: CameraCapabilities['controls']
     /** The lens, from the same observation as the controls. */

@@ -23,7 +23,7 @@ What this page says about the other products was checked against each maker's ow
 
 | | Brands in one API | USB and Wi-Fi | Names and values | Command line and MCP |
 | --- | --- | --- | --- | --- |
-| **Slate** | Sony, Canon and Nikon: [see the list](/slate/getting_started/camera-compatibility). Other PTP cameras get [the standard basics](/slate/getting_started/camera-compatibility#other-brands). | USB is the complete path. [Wi-Fi is partial](/slate/getting_started/ptp-ip#what-works-on-each-brand): Canon and Nikon over PTP/IP, a Sony through Sony's SDK. | One name and one spelling on every brand (`setIso('ISO 800')`), typed in TypeScript, and each setter resolves to the value the camera read back. | Both: every operation is also a [`darkgrade` command](/cli) and an [MCP tool](/ai). |
+| **Slate** | Sony, Canon and Nikon: [see the list](/slate/getting_started/camera-compatibility). Other PTP cameras get [the standard basics](/slate/getting_started/camera-compatibility#other-brands). | USB is the complete path. [Wi-Fi is partial](/slate/getting_started/ptp-ip#what-works-on-each-brand): Canon, Nikon and Sony use PTP/IP. Sony Wi-Fi is experimental. | One name and one spelling on every brand (`setIso('ISO 800')`), typed in TypeScript, and each setter resolves to the value the camera read back. | Both: every operation is also a [`darkgrade` command](/cli) and an [MCP tool](/ai). |
 | **gphoto2 and libgphoto2** | Many makers: [3,013 cameras and media players](http://www.gphoto.org/proj/libgphoto2/support.php) in libgphoto2 2.5.34, where supported means able to download images. [Remote control](http://www.gphoto.org/doc/remote/) is listed separately, by camera. | USB, PTP/IP and serial ports. | Configuration entries you list with `--list-config`. Their names differ by brand: the remote-control page gives entries that exist only on Canon, or only on Canon and some Nikon cameras. | A command line, `gphoto2`. No MCP server in the project. |
 | **Sony Camera Remote SDK** | Sony only. | USB, wired LAN and Wi-Fi, depending on the camera. | Sony's own. | The kit is a library, a reference and sample code. |
 | **Canon EDSDK** | Canon only. | USB. | Canon's own. | The package is libraries, documents, headers and sample applications. |
@@ -38,7 +38,7 @@ Choose gphoto2 when your camera is not a Sony, Canon or Nikon, when it is an old
 
 ### Sony Camera Remote SDK
 
-Choose Sony's SDK when you build only for Sony cameras and want the maker's own interface, when you need Windows, or when you need a Sony over Wi-Fi or wired LAN as a first-class path. It also follows Sony's releases: version 2.02.00 added a new body. Slate itself uses this SDK for one thing, a [Sony over Wi-Fi](/slate/getting_started/ptp-ip#sony-uses-its-own-sdk), through a bridge program you install yourself. Choose Slate when the same code must also run a Canon or a Nikon, or when you would rather not install a native SDK for USB.
+Choose Sony's SDK when you build only for Sony cameras and want the maker's own interface, when you need Windows, or when you need a Sony over Wi-Fi or wired LAN as a first-class path. It also follows Sony's releases: version 2.02.00 added a new body. Slate uses native [PTP/IP for Sony Wi-Fi](/slate/getting_started/ptp-ip#sony-pc-remote). Choose Slate when the same code must also run a Canon or a Nikon, or when you would rather not install a native SDK for USB.
 
 ### Canon EDSDK
 

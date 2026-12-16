@@ -472,6 +472,7 @@ Thrown by code outside `Camera`, and exported from the [entry point](/slate/refe
 | Error | Import from, and meaning |
 | --- | --- |
 | `PTPIPTransactionCancelledError` | `@darkgrade/slate/protocol` A wire Cancel is a cancelled transaction, never an invented PTP response code. |
+| `FujifilmClockNotRequestedError` | `@darkgrade/slate/protocol` Thrown by `setFujifilmClock` when the body did not ask for the time, so a write would be dropped. |
 | `HardwareBusyError` | `@darkgrade/slate/runtime` Another operation or process holds the camera. Carries `status` (409), `code` (`HARDWARE_BUSY`) and `retryAfterMilliseconds`. |
 | `OperationInputError` | `@darkgrade/slate/runtime` A call's inputs do not match the operation's parameters; nothing was sent to a camera. |
 | `TelemetryError` | `@darkgrade/slate/telemetry/server` The collector refuses a request: `status` is the HTTP status to answer with, `retryAfterSeconds` when to try again. |

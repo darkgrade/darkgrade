@@ -24,6 +24,8 @@ try {
 ```
 
 Needs Node.js 22.18 or later, on macOS or Linux. Put a Sony's USB mode at **PC Remote**.
+For [Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#sony-pc-remote), start with the experimental
+`connectSonyWifiCamera` in `@darkgrade/slate/protocol`. It returns a regular `Camera`.
 
 | Start here | |
 | --- | --- |

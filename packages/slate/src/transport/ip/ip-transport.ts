@@ -22,9 +22,17 @@ import {
 } from '@transport/ip/ptpip-packet'
 import { OK } from '@ptp/definitions/response-definitions'
 import { buildContainer, ContainerType, isParameterBlock, parseContainer, type ParsedContainer } from '@ptp/container'
-import type { Socket } from 'node:net'
+import type { Duplex } from 'node:stream'
+
+/** @internal Both PTP/IP connections share one authenticated session. */
+export interface IPTunnel {
+    open(port: number): Promise<Duplex>
+    close(): void
+}
 
 export interface IPTransportOptions {
+    /** @internal Wireless connectors provide the tunnel and body selection. */
+    wifi?: { tunnel?: IPTunnel; expectedSerialNumber?: string }
     telemetryEvidence?: 'hardware' | 'synthetic'
     address: string
     port?: number
@@ -81,7 +89,7 @@ class PTPIPConnection {
     private failure?: Error
 
     constructor(
-        private socket: Socket,
+        private socket: Duplex,
         private timeoutMilliseconds: number,
         private maximumPacketBytes = 1024
     ) {
@@ -177,13 +185,17 @@ class PTPIPConnection {
 export class IPTransport implements TransportInterface {
     readonly telemetryEvidence: 'hardware' | 'synthetic'
     private connected = false
+    readonly #tunnel?: IPTunnel
+    /** @internal */
+    readonly remoteSession: { expectedSerialNumber?: string }
+    private readonly wireless: boolean
     private commandConnection?: PTPIPConnection
     private eventConnection?: PTPIPConnection
     private eventHandler?: (event: PTPEvent) => void
     private eventTask?: Promise<void>
     private pendingCommand?: ParsedContainer
     private operationCodes = new Map<number, number>()
-    private options: Required<Omit<IPTransportOptions, 'localAddress' | 'clientGuid' | 'telemetryEvidence'>> &
+    private options: Required<Omit<IPTransportOptions, 'localAddress' | 'clientGuid' | 'telemetryEvidence' | 'wifi'>> &
         Pick<IPTransportOptions, 'localAddress' | 'clientGuid'>
 
     /**
@@ -191,6 +203,9 @@ export class IPTransport implements TransportInterface {
      * rendering logger would take over the console and install process-wide exception handlers.
      */
     constructor(options: IPTransportOptions, _logger?: Logger) {
+        this.#tunnel = options.wifi?.tunnel
+        this.wireless = options.wifi !== undefined
+        this.remoteSession = { expectedSerialNumber: options.wifi?.expectedSerialNumber }
         this.telemetryEvidence =
             options.telemetryEvidence ??
             (/^(?:localhost\.?|127\.\d+\.\d+\.\d+|\[?::1\]?)$/i.test(options.address) ? 'synthetic' : 'hardware')
@@ -214,6 +229,10 @@ export class IPTransport implements TransportInterface {
         return this.connected
     }
 
+    connectionKind(): 'wifi' | 'ip' {
+        return this.wireless ? 'wifi' : 'ip'
+    }
+
     getType(): TransportType {
         return TransportType.IP
     }
@@ -227,8 +246,9 @@ export class IPTransport implements TransportInterface {
         const address = device?.ip?.host ?? this.options.address
         const port = device?.ip?.port ?? this.options.port
         const localAddress = device?.ip?.localAddress ?? this.options.localAddress
-        const commandConnection = await this.openConnection(address, port, localAddress)
+        let commandConnection: PTPIPConnection | undefined
         try {
+            commandConnection = await this.openConnection(address, port, localAddress)
             await commandConnection.write(
                 buildInitCommandRequest(
                     this.options.clientGuid ?? stableClientGuid(this.options.clientName),
@@ -254,12 +274,14 @@ export class IPTransport implements TransportInterface {
                 throw error
             }
         } catch (error) {
-            commandConnection.close()
+            commandConnection?.close()
+            this.#tunnel?.close()
             throw error
         }
     }
 
     private async openConnection(address: string, port: number, localAddress?: string): Promise<PTPIPConnection> {
+        if (this.#tunnel) return new PTPIPConnection(await this.#tunnel.open(port), this.options.timeout)
         const { createConnection } = await import('node:net')
         const socket = createConnection({ host: address, port, localAddress })
         await new Promise<void>((resolve, reject) => {
@@ -295,6 +317,7 @@ export class IPTransport implements TransportInterface {
         this.connected = false
         this.commandConnection?.close()
         this.eventConnection?.close()
+        this.#tunnel?.close()
         await this.eventTask?.catch(() => undefined)
         this.commandConnection = undefined
         this.eventConnection = undefined
@@ -502,6 +525,7 @@ export class IPTransport implements TransportInterface {
                     this.connected = false
                     this.commandConnection?.close()
                     this.eventConnection?.close()
+                    this.#tunnel?.close()
                     this.pendingCommand = undefined
                     this.operationCodes.clear()
                     console.error(error instanceof Error ? error.message : String(error))

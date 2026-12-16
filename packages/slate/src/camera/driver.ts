@@ -300,9 +300,7 @@ export type CameraEventHandler = () => void
 
 /**
  * The session contract: what one open connection to a camera serves, under Camera's own names,
- * whichever vendor and transport implement it. Every native driver's PTP session over USB or PTP/IP
- * is one, and so is Sony's Camera Remote SDK session over Wi-Fi (`vendors/sony/sdk-camera.ts`, which
- * serves the operations it can; no SDK is ever on a USB path). Each operation is optional: a session
+ * whichever vendor and transport implement it. Each operation is optional. A session
  * that lacks one cannot do it, and Camera reports CameraUnsupportedError. A session never fakes support
  * it lacks: a method it has but cannot run now says so through `availability`. Camera checks arguments,
  * queues writes and maps nothing vendor-specific; the session sends each command once and confirms by

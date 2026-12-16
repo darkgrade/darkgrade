@@ -8,6 +8,26 @@ const { uint8, uint16, uint32 } = littleEndianRegistry.codecs
 const decode = (payload: Uint8Array) => new SDIDevicePropInfoArrayCodec(littleEndianRegistry).decode(payload)
 
 describe('Sony extended property inventory', () => {
+    test('skips the private Wi-Fi preview URL without relaxing the PTP string codec', () => {
+        const url = 'http://localhost/private'
+        const payload = (code: number) => concatenate([
+            uint32.encode(2), uint32.encode(0),
+            uint16.encode(code), uint16.encode(0xffff), uint8.encode(0), uint8.encode(1),
+            uint8.encode(0), uint8.encode(url.length), Buffer.from(url, 'utf16le'), uint8.encode(0),
+            uint16.encode(0x5001), uint16.encode(2), uint8.encode(0), uint8.encode(1),
+            uint8.encode(0), uint8.encode(86), uint8.encode(0),
+        ])
+        const wire = payload(0xd278)
+        const decoded = decode(wire)
+        expect(decoded.bytesRead).toBe(wire.length)
+        expect(decoded.value.properties[0]).toMatchObject({
+            currentValueRaw: '', currentValueDecoded: '', currentValueBytes: new Uint8Array(),
+        })
+        expect(decoded.value.properties[1]).toMatchObject({ devicePropertyCode: 0x5001, currentValueRaw: 86 })
+        expect(() => decode(wire.subarray(0, 22))).toThrow(/Truncated/)
+        expect(() => decode(payload(0xd279))).toThrow(/terminator/)
+    })
+
     test.each([4, 6])('preserves exposure program width and full mode identity for datatype %s', datatype => {
         const values = datatype === 6 ? [0x00010002, 0x00078090, 0x12348090] : [2, 0x8090, 0x809f]
         const wire = datatype === 6 ? uint32 : uint16
