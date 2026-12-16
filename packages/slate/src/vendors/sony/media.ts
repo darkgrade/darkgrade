@@ -76,7 +76,7 @@ async function listSlot(driver: SonyCamera, operation: string, slot: 1 | 2, opti
         return await driver.listContents({ slot, ...options })
     } catch (error) {
         if (error instanceof PTPResponseError && error.code === OPERATION_NOT_SUPPORTED)
-            throw new CameraUnsupportedError(operation, 'This camera does not offer its card index over USB')
+            throw new CameraUnsupportedError(operation, 'This camera does not offer its card index in this session')
         if (error instanceof PTPResponseError || error instanceof SonyContentListError)
             throw new CameraRefusedError(operation, error.message, { cause: error })
         throw error

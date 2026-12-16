@@ -117,6 +117,15 @@ function valueAndForm(registry: PTPRegistry, record: PropertyDescriptorRecord & 
     return [...values, uint8.encode(2), ...list, ...(settableChoices ? list : [])]
 }
 
+/** A Sony live-view dataset: offset and size of the JPEG, no focal frames, then the JPEG at offset 24. */
+export function sonyLiveViewDataset(image: Uint8Array): Uint8Array {
+    const header = new Uint8Array(24)
+    const view = new DataView(header.buffer)
+    view.setUint32(0, header.length, true)
+    view.setUint32(4, image.length, true)
+    return concatenate([header, image])
+}
+
 /** An SDIO_GetAllExtDevicePropInfo reply, encoded and decoded with the real codec. */
 export function sonyPropertyInventory(registry: PTPRegistry, records: readonly SonyPropertyRecord[]) {
     return new SDIDevicePropInfoArrayCodec(registry).decode(sonyPropertyBytes(registry, records)).value

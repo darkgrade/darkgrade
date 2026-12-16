@@ -431,14 +431,18 @@ export class SonyCamera extends GenericCamera {
         this.negotiatedProtocolVersion = undefined
         this.sessionDevice = device
         this.sessionOptions = options
+        // After a dropped connection the previous session never ran its disconnect steps.
+        this.liveViewPostViewEnabled = false
+        this.contentTransferModeEnabled = false
+        this.osdImageModeEnabled = false
+        this.#overlayOutput = false
         this.mediaReadSinceShooting = false
         this.shootingResumeNeeded = false
         this.objectHandleBaselineHeld = false
         this.propertyStatesReadAtMs = undefined
         await this.connectTransport({ ...device, ...(this.vendorId && { vendorId: this.vendorId }) })
 
-        const remote = this.transport.remoteSession
-        if (remote) await this.openRemoteSession(remote.expectedSerialNumber)
+        if (this.transport.remoteSession) await this.openFreshSession()
         else await this.openSdioSession(options.mode)
         if (options.expectedIdentity) await this.verifySessionIdentity(options.expectedIdentity)
         await this.refreshPropertyStates()
@@ -492,17 +496,24 @@ export class SonyCamera extends GenericCamera {
     }
 
     /** Identify the peer before opening a remote session or writing session preferences. */
-    private async openRemoteSession(expectedSerialNumber?: string): Promise<void> {
+    protected override async openFreshSession(): Promise<void> {
+        const remote = this.transport.remoteSession
+        if (!remote) return super.openFreshSession()
+        const { expectedSerialNumber } = remote
         const reply = await this.send(this.registry.operations.GetDeviceInfo, {})
         this.assertOk(reply.code, 'Sony network identity')
         if (!reply.data || !sonyVendor.manufacturer?.test(reply.data.manufacturer))
             throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Sony camera')
         if (expectedSerialNumber && reply.data.serialNumber.trim() !== expectedSerialNumber)
             throw new CameraRefusedError('connect', 'The Sony camera serial number differs from the selected camera')
-        this.noteCardIndexEvent(reply)
-        await this.openFreshSession(1)
+        await super.openFreshSession(1)
         await this.authenticate()
+        this.noteCardIndexEvent(reply)
         this.rememberInfo(reply.data)
+    }
+
+    protected override async verifyRecoveryState(): Promise<void> {
+        if (this.transport.remoteSession) await this.refreshPropertyStates({ preserveTransferMode: true })
     }
 
     /** A body that refuses a host-preference write is still usable; transport failures still end connect. */
@@ -1889,7 +1900,7 @@ export class SonyCamera extends GenericCamera {
     // Driver contract (`@camera/driver`).
 
     /** The spot size and face-frame check of this session; a new session starts fresh. */
-    #focus: SonyFocusSession = freshFocusSession(null)
+    #focus: SonyFocusSession = freshFocusSession(this.sessionGeneration)
     /** Puts back the person's PC Save Image Size while this driver holds the body on the original (see sendFullSizeCopy). */
     #restoreCopySize?: (atDisconnect: boolean) => Promise<void>
     /** What setFocusPoint changed on this body, so resetFocusPoint and disconnect can put it back. */
@@ -1923,7 +1934,7 @@ export class SonyCamera extends GenericCamera {
     /** Whether this session's DeviceInfo lists the card-index event, so a new file's media id can be read once saved. */
     #cardIndexSignal?: 'typed' | 'untyped' | 'none'
     /** The highest-numbered card-index content this session read, so a lookup lists only newer contents. */
-    #newestContent?: SonyNewestContent & { sessionId: number | null }
+    #newestContent?: SonyNewestContent & { generation: number }
 
     protected override async mediaGroup(): Promise<MediaCapability> {
         return (this.#sonyMedia ??= sonyMediaCapability(this))
@@ -2066,7 +2077,7 @@ export class SonyCamera extends GenericCamera {
     private watchCardIndex(operation: 'takePhoto' | 'stopRecording'): SonyCardIndexWatch {
         let announcements = 0
         const stop = this.onCardIndexAddition(() => announcements++)
-        const newest = this.#newestContent?.sessionId === this.sessionId ? this.#newestContent : undefined
+        const newest = this.#newestContent?.generation === this.sessionGeneration ? this.#newestContent : undefined
         return {
             stop,
             find: async (matches, timeoutMilliseconds) => {
@@ -2084,7 +2095,7 @@ export class SonyCamera extends GenericCamera {
                         let found = await findSonyCardItem(this, operation, matches, newest)
                         if (newest && !found.newer)
                             found = await findSonyCardItem(this, operation, matches, newest, { everything: true })
-                        if (found.newest) this.#newestContent = { sessionId: this.sessionId, ...found.newest }
+                        if (found.newest) this.#newestContent = { generation: this.sessionGeneration, ...found.newest }
                         if (found.item) return found.item
                     }
                 } finally {
@@ -2191,7 +2202,7 @@ export class SonyCamera extends GenericCamera {
 
     /** This session's focus memory. A point placed before a disconnect never changes a later session. */
     private focusSession(): SonyFocusSession {
-        if (this.#focus.sessionId !== this.sessionId) this.#focus = freshFocusSession(this.sessionId)
+        if (this.#focus.generation !== this.sessionGeneration) this.#focus = freshFocusSession(this.sessionGeneration)
         return this.#focus
     }
 
@@ -2767,15 +2778,15 @@ interface SonyCardIndexWatch {
  * (eye tracking would otherwise pull focus straight back to a face).
  */
 interface SonyFocusSession {
-    sessionId: number | null
+    generation: number
     /** The spot size last active on the camera, without its tracking prefix. */
     lastSpot: string
     /** Face/Eye Frame Display was checked since subject detection was last seen turning on. */
     faceFramesChecked: boolean
 }
 
-function freshFocusSession(sessionId: number | null): SonyFocusSession {
-    return { sessionId, lastSpot: SONY_DEFAULT_SPOT, faceFramesChecked: false }
+function freshFocusSession(generation: number): SonyFocusSession {
+    return { generation, lastSpot: SONY_DEFAULT_SPOT, faceFramesChecked: false }
 }
 
 function sonyTrackingPrefix(area: string): string | undefined {
