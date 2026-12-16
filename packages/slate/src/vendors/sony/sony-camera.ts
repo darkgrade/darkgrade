@@ -101,13 +101,13 @@ const SONY_CONTENT_ADDED_EVENT_TYPE = 1
 /** How long Sony's card index may take to list a photo its camera already announced. */
 const SONY_CARD_INDEX_TIMEOUT_MS = 10_000
 const SONY_FOCUS_DURATION_MILLISECONDS = 800
+/** PC Save Image Size (0xD268) at the original: the computer's copy of a photo saved to both is the card's file. */
+const SONY_PC_SAVE_ORIGINAL = 0x01
 /**
  * The two-stage release's timing, the same over native PTP and the Remote SDK: S1 is held this long
  * before S2 when autofocus is skipped, and S2 this long before release. Until the body offers a
  * readiness read for either, they stay fixed (bench timings, libgphoto2's camera_sony_capture).
  */
-/** PC Save Image Size (0xD268) at the original: the computer's copy of a photo saved to both is the card's file. */
-const SONY_PC_SAVE_ORIGINAL = 0x01
 export const SONY_HALF_PRESS_DWELL_MILLISECONDS = 500
 export const SONY_FULL_PRESS_HOLD_MILLISECONDS = 35
 const SONY_DEFAULT_SPOT = 'Flexible Spot M'
