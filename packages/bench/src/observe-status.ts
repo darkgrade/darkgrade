@@ -9,30 +9,31 @@ import { read, verifyHost } from './replug-host.ts'
 
 type Reader = Pick<Camera, 'connect' | 'disconnect' | 'getInfo' | 'getRecordingState'>
 export async function observation(camera: Reader, serial: string, progress: (phase: string) => void) {
-    let primary: string | undefined
+    const attempt = await observe(camera, serial, progress).then(
+        observed => ({ observed }),
+        (error: unknown) => ({ error })
+    )
+    progress('closing observation')
     try {
-        progress('opening observe-only session')
-        await camera.connect({ observeOnly: true })
-        progress('reading PTP identity')
-        const info = await camera.getInfo()
-        if (info.connection !== 'usb' || !serial || info.serialNumber !== serial) throw Error('PTP identity mismatch')
-        progress('reading camera recording state')
-        const state = await camera.getRecordingState()
-        if (!['recording', 'idle', 'unknown', 'stopping', 'starting'].includes(state))
-            throw Error('Invalid recording state')
-        return { model: info.model, serialNumber: info.serialNumber, state, observedAt: new Date().toISOString() }
-    } catch (error) {
-        primary = String(error)
-        throw error
-    } finally {
-        progress('closing observation')
-        try {
-            await camera.disconnect()
-        } catch (closeError) {
-            if (primary !== undefined) throw Error(`${primary}; also failed closing observation: ${String(closeError)}`)
-            throw closeError
-        }
+        await camera.disconnect()
+    } catch (closeError) {
+        if ('error' in attempt)
+            throw Error(`${String(attempt.error)}; also failed closing observation: ${String(closeError)}`)
+        throw closeError
     }
+    if ('error' in attempt) throw attempt.error
+    return attempt.observed
+}
+async function observe(camera: Reader, serial: string, progress: (phase: string) => void) {
+    progress('opening observe-only session')
+    await camera.connect({ observeOnly: true })
+    progress('reading PTP identity')
+    const info = await camera.getInfo()
+    if (info.connection !== 'usb' || !serial || info.serialNumber !== serial) throw Error('PTP identity mismatch')
+    progress('reading camera recording state')
+    const state = await camera.getRecordingState()
+    if (!['recording', 'idle', 'unknown', 'stopping', 'starting'].includes(state)) throw Error('Invalid recording state')
+    return { model: info.model, serialNumber: info.serialNumber, state, observedAt: new Date().toISOString() }
 }
 export function checkReceipt(status: number | null, raw: string, nonce: string, selector: string, serial: string) {
     if (status !== 0) throw Error(`Observer exited ${status ?? 'without status'}`)
