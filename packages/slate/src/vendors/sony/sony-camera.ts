@@ -91,7 +91,7 @@ import { sonyPhotoVideoModeState } from '@vendors/photo-video-mode'
 import { propertyWithCode, writeObservedProperty, type ControlObservation, type ControlWrite } from '@vendors/generic/control-observation'
 import { minimumZoomTravel, SONY_ZOOM_MOTION, ZoomMovement, type ZoomMotion } from '@vendors/sony/zoom-motion'
 import { HeldZoom, requireZoom } from '@vendors/generic/held-zoom'
-import { findSonyCardItem, sonyMediaCapability, type SonyNewestContent } from '@vendors/sony/media'
+import { findSonyCardItem, sonyMediaCapability, type SonyMediaCapability, type SonyNewestContent } from '@vendors/sony/media'
 import { openSonyRecordingMode, sonyStillMode } from '@vendors/sony/photo-mode'
 import { readSonyPtpRecordingState } from '@vendors/sony/ptp-video-recording'
 import { sonyStorageCanRecord } from '@vendors/sony/card-storage'
@@ -1815,7 +1815,7 @@ export class SonyCamera extends GenericCamera {
     /** Per lens name: the speed zoomTo drives in place of speed 1, for a lens far slower than the bench's. */
     readonly #zoomSlowSpeed = new Map<string, ZoomSpeed>()
     #video?: VideoCapability
-    #sonyMedia?: MediaCapability
+    #sonyMedia?: SonyMediaCapability
     /** The card-index watch armed before Record, which names the clip after Stop. */
     #clipWatch?: SonyCardIndexWatch
     /** Whether this session's DeviceInfo lists the card-index event, so a new file's media id can be read once saved. */
@@ -2059,7 +2059,7 @@ export class SonyCamera extends GenericCamera {
             // card JPEG (darkgrade01, 2026-11-25). The computer gets the card file, as on every other vendor.
             const bytes =
                 item && data && data.length !== item.sizeBytes
-                    ? await afterShutterRelease(async () => (await this.mediaGroup()).downloadMedia(item.id, {}))
+                    ? await afterShutterRelease(async () => (this.#sonyMedia ??= sonyMediaCapability(this)).downloadNewPhoto(item.id))
                     : data
             return {
                 ...(item && { mediaId: item.id }),

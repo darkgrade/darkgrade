@@ -192,6 +192,37 @@ export class PtpObjectIndex {
         return listed
     }
 
+    /**
+     * The file a camera has just made, found without a listing. A listing asks about every file on the card (an
+     * FX2 with 540 files: 5 s, with live view stopped the while), and a photo is then slower with every file on
+     * the card. Handles rise with each capture, so they are read from the highest down until `matches` accepts
+     * one, at most `limit` reads: the file just made is the first of them. Its folder is read too, so
+     * folderName() answers for it. Undefined when none of the newest matched or one could not be read: the
+     * caller then reads the whole card, as before.
+     */
+    async newest(
+        operation: string,
+        storageIds: number[],
+        matches: (indexed: IndexedObject) => boolean,
+        limit = 8
+    ): Promise<IndexedObject | undefined> {
+        this.currentSession()
+        const thumbnails = await this.thumbnailsSupported(operation)
+        for (const storageId of storageIds) {
+            const handles = [...(await this.objectHandles(operation, storageId))].sort((left, right) => right - left)
+            for (const objectHandle of handles.slice(0, limit)) {
+                const indexed = await this.readObject(storageId, objectHandle, thumbnails)
+                if (indexed === undefined) return undefined
+                if (!indexed || !matches(indexed)) continue
+                const parent = indexed.info.parentObject
+                if (parent !== 0 && parent !== 0xffffffff && !this.objects.has(parent))
+                    await this.readObject(storageId, parent, thumbnails)
+                return indexed
+            }
+        }
+        return undefined
+    }
+
     /** The name of the folder an object is in, when the listing showed it (`100NZ6_3`). */
     folderName(indexed: IndexedObject, rootOnly = false): string | undefined {
         const parent = this.objects.get(indexed.info.parentObject)

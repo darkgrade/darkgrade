@@ -5,7 +5,7 @@ import type { SonyCamera, SonyPropertyState } from '@vendors/sony/sony-camera'
 import { PTPResponseError } from '@core/ptp-errors'
 import { SonyContentListError, type SonyContent, type SonyContentFile } from '@vendors/sony/content-info-list'
 import { encodeMediaId, decodeMediaId, mediaKind, newestFirst, type SonyContentMediaReference } from '@vendors/generic/media-id'
-import { PtpObjectIndex, reportingRefusals, streamedTo } from '@vendors/generic/ptp-object-index'
+import { PtpObjectIndex, reportingRefusals, streamedTo, type IndexedObject } from '@vendors/generic/ptp-object-index'
 import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 import { sonyPtpCardSlot, sonyPtpMovieMode } from '@vendors/sony/ptp-recording-card'
 
@@ -181,7 +181,16 @@ async function resolveContent(driver: SonyCamera, operation: 'getMediaPreview' |
  * download enters content-transfer mode and finds the file's object handle by name; the next
  * live-view frame returns the body to shooting by itself.
  */
-export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
+export interface SonyMediaCapability extends MediaCapability {
+    /**
+     * downloadMedia for the photo this session has just taken, whose card file is the newest on the card: its
+     * handle is found among the newest instead of by asking about every file (see PtpObjectIndex.newest), with
+     * the same checks of its name, size and folder; when it is not among them, the whole card is read as before.
+     */
+    downloadNewPhoto(id: string): Promise<Uint8Array>
+}
+
+export function sonyMediaCapability(driver: SonyCamera): SonyMediaCapability {
     const objects = new PtpObjectIndex(driver)
     const cardStatus = async () => sonyCardStatus(await driver.recentPropertyStates(CARD_STATUS_SNAPSHOT_MAXIMUM_AGE_MS))
 
@@ -223,7 +232,12 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
             })
         },
 
-        async downloadMedia(id: string, options: MediaDownloadOptions): Promise<Uint8Array> {
+        downloadMedia: (id: string, options: MediaDownloadOptions) => download(id, options, false),
+        downloadNewPhoto: (id: string) => download(id, {}, true),
+    }
+
+    function download(id: string, options: MediaDownloadOptions, justTaken: boolean): Promise<Uint8Array> {
+        {
             const reference = contentReference('downloadMedia', id)
             return reportingRefusals('downloadMedia', async () => {
                 const content = await resolveContent(driver, 'downloadMedia', reference)
@@ -232,11 +246,17 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
                 const storages = (await objects.storageIds('downloadMedia')).filter(
                     storageId => storageId >>> 16 === reference.slot
                 )
-                const listed = await objects.list('downloadMedia', storages, { fresh: true })
-                const plausible = listed.filter(({ info }) => info.objectCompressedSize === ptpSize(reference.sizeBytes) &&
-                    (!info.filename || info.filename === reference.name))
-                if (plausible.length > 1) throw ambiguousFile('downloadMedia', reference.name)
-                const found = plausible[0]
+                const isPlausible = ({ info }: IndexedObject) => info.objectCompressedSize === ptpSize(reference.sizeBytes) &&
+                    (!info.filename || info.filename === reference.name)
+                // The photo just taken is the newest file of that name and size: an older namesake is not it.
+                let found = justTaken
+                    ? await objects.newest('downloadMedia', storages, indexed => isPlausible(indexed) && indexed.info.filename === reference.name)
+                    : undefined
+                if (!found) {
+                    const plausible = (await objects.list('downloadMedia', storages, { fresh: true })).filter(isPlausible)
+                    if (plausible.length > 1) throw ambiguousFile('downloadMedia', reference.name)
+                    found = plausible[0]
+                }
                 if (!found?.info.filename) throw new CameraRefusedError('downloadMedia', `Cannot verify ${reference.name} on its card`)
                 // Some bodies expose a flat root. If a parent is addressed, it must be verifiable.
                 const expected = content.observation.path.split('/').at(-2)
@@ -252,6 +272,6 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
                 }
                 return driver.getObject(found.objectHandle, reference.sizeBytes, options.onProgress, options.signal, ...streamedTo(options))
             })
-        },
+        }
     }
 }
