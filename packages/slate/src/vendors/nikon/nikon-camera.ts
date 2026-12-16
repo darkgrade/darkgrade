@@ -207,10 +207,10 @@ export class NikonCamera extends GenericCamera {
             throw new CameraRefusedError('connect', 'Nikon did not confirm built-in Wi-Fi as the active control path')
         this.forgetModes()
         const { model, firmware } = this.rememberInfo(identity.data)
-        // Z5 II V1.00 accepts an SDRAM release over built-in Wi-Fi but sends only
-        // CaptureCompleteRecInSdram, with no ObjectAddedInSdram handle to download.
+        // Smart-device Wi-Fi completed the release without announcing an SDRAM image.
+        // ConnectionPath cannot distinguish that session from an untested computer profile.
         if (model === 'Z5_2' && firmware === 'V1.00')
-            this.memoryCaptureLimit = 'Z5 II V1.00 does not report the memory image over Wi-Fi. Use USB or save to the card'
+            this.memoryCaptureLimit = 'Slate cannot verify memory-only capture on Z5 II V1.00 Wi-Fi. Use USB for memory-only capture or select computer to keep a copy on the card.'
     }
 
     /** HardwareError says to inspect WarningStatus: record its bits so the error says which warning it was. */

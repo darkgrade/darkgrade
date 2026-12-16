@@ -476,7 +476,9 @@ describe('Nikon Camera Control over PTP/IP', () => {
             const { camera } = await connectNikonWifiCamera({ ...selection, port: peer.port })
             try {
                 const before = commands(peer)
-                await expect(camera.takePhoto({ destination: 'computerOnly' })).rejects.toThrow(/Z5 II.*Wi-Fi/)
+                await expect(camera.takePhoto({ destination: 'computerOnly' })).rejects.toThrow(
+                    /Z5 II.*Wi-Fi.*USB for memory-only capture.*copy on the card/
+                )
                 // The public API may read recording state. Only descriptor reads are safe here.
                 expect(commands(peer).slice(before.length).every(([code]) => code === 0x943a)).toBe(true)
             } finally {
