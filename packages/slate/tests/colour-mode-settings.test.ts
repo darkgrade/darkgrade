@@ -80,7 +80,8 @@ const sonyCodes = {
 
 /** Simulated Sony body: SDIO_GetAllExtDevicePropInfo inventory and SDIO_SetExtDevicePropValue. */
 function sonyCamera() {
-    const camera = new Camera({ vendorId: 0x054c, transport: transport() })
+    // connect and disconnect are there for the driver's own session reopen.
+    const camera = new Camera({ vendorId: 0x054c, transport: transport({ connect: async () => undefined, disconnect: async () => undefined }) })
     const driver = protocolSession(camera).driver as SonyCamera
     const body = newBody({
         [sonyCodes.whiteBalance]: { datatype: 4, current: 0x0002, choices: [0x0002, 0x0004, 0x8011, 0x8023] },
@@ -470,6 +471,26 @@ describe('photo / video', () => {
         expect((await camera.getCapabilities()).controls.photoVideoMode).toMatchObject({ value: 'video', allowedValues: ['photo', 'video'] })
         expect(await camera.setPhotoVideoMode('photo')).toBe('photo')
         expect(body.properties.get(sonyCodes.exposureProgram)!.current).toBe(0x00000001)
+    })
+
+    it('FX2: a photo program seen before the body went to Flexible Exposure is where photo returns to, also after the driver reopens its session', async () => {
+        const { camera, body } = sonyCamera()
+        const program = body.properties.get(sonyCodes.exposureProgram)!
+        program.choices = [0x00000001, 0x00020003, 0x00078090]
+        program.current = 0x00020003
+        await camera.getCapabilities()
+        // Moved on the body or through exposureMode, not by setPhotoVideoMode.
+        program.current = 0x00078090
+        expect((await camera.getCapabilities()).controls.photoVideoMode).toMatchObject({ value: 'video', allowedValues: ['photo', 'video'] })
+        // A card read that leaves the body in Playback makes the driver reopen its own session: the reopen and the
+        // connect run as they do on a body, without the wire's session handshake.
+        const driver = protocolSession(camera).driver as SonyCamera
+        for (const handshake of ['closeSessionAndTransport', 'openSdioSession'])
+            vi.spyOn(driver as unknown as Record<string, () => Promise<void>>, handshake).mockResolvedValue(undefined)
+        await driver.reopenSession()
+        expect((await camera.getCapabilities()).controls.photoVideoMode?.allowedValues).toEqual(['photo', 'video'])
+        expect(await camera.setPhotoVideoMode('photo')).toBe('photo')
+        expect(program.current).toBe(0x00020003)
     })
 
     it('Sony: an acknowledged program the camera never shows is an unknown outcome, sent once', async () => {

@@ -84,7 +84,7 @@ import { sonyVendor } from '@vendors/sony/vendor'
 import { parseLiveViewDataset } from '@vendors/sony/datasets/sony-live-view-dataset'
 import { completePreview } from '@vendors/generic/jpeg-end'
 import { parseOsdImageDataset, parseOsdMetaInfo, type OsdImageMetaInfo } from '@vendors/sony/datasets/sony-osd-image-dataset'
-import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
+import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind, sonyPhotoProgramBeforeFlexible } from '@vendors/sony/exposure-program'
 import { parseSonyFocalFrameInfo, type SonyFocalFrame } from '@vendors/sony/focal-frame-info'
 import { sonyFocalLengthMillimetres, sonyLens } from '@vendors/sony/lens'
 import { sonyControlProperties, sonyMovieControlProperties, sonyShutterMapping } from '@vendors/sony/control-properties'
@@ -1369,7 +1369,9 @@ export class SonyCamera extends GenericCamera {
 
     override readonly captureOptions = { memory: true, withoutAutofocus: true, rawCompression: false }
 
-    // A fresh movie-only connection cannot infer what still program the operator last selected.
+    // The photo program this session last saw on a body whose movie program is Flexible Exposure: where "photo"
+    // returns to, however the body got to movie (#181). A fresh movie-only connection cannot infer what still
+    // program the operator last selected, and one camera's program is never another's.
     #flexibleReturn?: { session: number | null; program: string }
     private get previousFlexiblePhoto(): string | undefined {
         return this.#flexibleReturn?.session === this.sessionId ? this.#flexibleReturn?.program : undefined
@@ -1379,6 +1381,8 @@ export class SonyCamera extends GenericCamera {
     override async observeControlStates(): Promise<ControlObservation> {
         const observed = await this.refreshPropertyStates()
         const iso = this.isoControlState(observed)
+        const photoProgram = sonyPhotoProgramBeforeFlexible(observed.find(state => state.code === this.registry.properties.ExposureProgramMode.code))
+        if (photoProgram !== undefined) this.#flexibleReturn = { session: this.sessionId, program: photoProgram }
         const photoVideoMode = sonyPhotoVideoModeState(observed, this.previousFlexiblePhoto)
         return {
             states: observed.map(state => (state.name === 'Iso' && iso ? iso : state)),
@@ -1412,8 +1416,8 @@ export class SonyCamera extends GenericCamera {
                 `The camera advertises no ${requested} counterpart of its current exposure program (${String(program?.value)})`
             )
         await this.set(this.registry.properties.ExposureProgramMode, target)
-        this.#flexibleReturn = target === 'Movie Flexible Exposure' && typeof program.value === 'string'
-            ? { session: this.sessionId, program: program.value } : undefined
+        const photoProgram = sonyPhotoProgramBeforeFlexible(program)
+        this.#flexibleReturn = photoProgram === undefined ? undefined : { session: this.sessionId, program: photoProgram }
     }
 
     /** Holds an advertised still mode across one capture and its transfer, then restores the movie mode. */
@@ -1784,8 +1788,11 @@ export class SonyCamera extends GenericCamera {
     /** Reopens with the same device and session mode this session was opened with. */
     async reopenSession(device: DeviceDescriptor | undefined = this.sessionDevice): Promise<void> {
         const options = this.sessionOptions
+        // This reopen is the driver's own, not a new connection: the photo program this session left stays its own.
+        const photoProgram = this.previousFlexiblePhoto
         await this.closeSessionAndTransport()
         await this.connect(device, options)
+        if (photoProgram !== undefined) this.#flexibleReturn = { session: this.sessionId, program: photoProgram }
     }
 
     private async disableContentTransferMode(): Promise<void> {

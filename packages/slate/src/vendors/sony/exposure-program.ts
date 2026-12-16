@@ -74,6 +74,13 @@ export function sonyCounterpartExposureProgram(value: unknown): string | undefin
 /** The one movie program a cinema body has (FX2, FX3, FX30): each of aperture, shutter and ISO is auto or manual by itself. */
 const FLEXIBLE_MOVIE = 'Movie Flexible Exposure'
 
+/** The photo program a Flexible Exposure body is on now: where its "photo" returns to once it is on Flexible Exposure. */
+export function sonyPhotoProgramBeforeFlexible(program: { value: unknown; allowedValues?: readonly unknown[] } | undefined): string | undefined {
+    return typeof program?.value === 'string' && sonyExposureProgramKind(program.value) === 'photo' && program.allowedValues?.includes(FLEXIBLE_MOVIE)
+        ? program.value
+        : undefined
+}
+
 /**
  * The other half's program when the body advertises it now; undefined otherwise. A body whose only movie program
  * is Flexible Exposure advertises no "Movie Manual", so its photo programs go to Flexible Exposure: without this an
