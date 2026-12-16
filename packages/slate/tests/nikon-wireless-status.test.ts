@@ -30,7 +30,7 @@ describe('Nikon wireless prerequisite diagnostics',()=>{
         expect(result.automaticRadioActivation).toBe('unverified')
         expect(result.wifiControl).toBe('not-active')
         expect(result.queries.WsGetResponderCfg).toEqual({advertised:true,queried:true,response:0x2001,configurationVersion:200,profileCount:0})
-        expect(camera.send.mock.calls.map(([operation])=>operation.code)).toEqual([0x1001,0x9358,0x936d,0x90eb,0x943a])
+        expect(camera.send.mock.calls.map(([operation])=>operation.code)).toEqual([0x1001,0x943a,0x9358,0x936d,0x90eb])
         expect(JSON.stringify(result)).not.toMatch(/passphrase|ssid|hostGuid/i)
         expect(result.verified).toBe(true)
     })
@@ -46,7 +46,8 @@ describe('Nikon wireless prerequisite diagnostics',()=>{
             wifiControl: 'not-active', automaticRadioActivation: 'unverified',
         })
         expect(result.nextSteps.join(' ')).toContain('FTP')
-        expect(camera.send.mock.calls.map(([operation]) => operation.code)).toEqual([0x1001,0x9358,0x936d,0x90eb,0x943a])
+        expect(result.nextSteps.some(step => step.includes('requestNikonWifi'))).toBe(model === 'Z5_2')
+        expect(camera.send.mock.calls.map(([operation]) => operation.code)).toEqual([0x1001,0x943a,0x9358,0x936d,0x90eb])
     })
     it.each([{queryFailure:true}, {queryThrow:true}, {malformed:true}, {pathThrow:true}, {pathWrongProperty:true}, {pathType:1}])(
         'keeps incomplete Z5 II status unverified even on a known model %j', async failure => {
@@ -64,7 +65,7 @@ describe('Nikon wireless prerequisite diagnostics',()=>{
         const result=await readNikonWirelessStatus(camera as any)
         expect(result).toMatchObject({usbProvisioning:'ftp-only',verifiedModelReadFallback:false,verified:false})
         expect(result.queries.WsGetSupportedProfileType).toEqual({advertised:false,queried:true,response:0x2001,value:1})
-        expect(camera.send.mock.calls.map(([operation])=>operation.code)).toEqual([0x1001,0x9358,0x936d,0x90eb,0x1014])
+        expect(camera.send.mock.calls.map(([operation])=>operation.code)).toEqual([0x1001,0x1014,0x9358,0x936d,0x90eb])
     })
     it.each([{queryFailure:true},{queryThrow:true},{malformed:true}] as {queryFailure?:boolean;queryThrow?:boolean;malformed?:boolean}[])('keeps an unvalidated body unavailable when unadvertised reads fail: %j',async options=>{
         const result=await readNikonWirelessStatus(fixture({advertised:false,model:'D850',...options}) as any)
@@ -92,14 +93,24 @@ describe('Nikon actual connection path',()=>{
         expect(result.wifiControl).toBe(path==='wifi'?'connected':path==='unknown'?'unverified':'not-active')
         if(path==='wifi')expect(result.nextSteps.join(' ')).not.toContain('create and enable')
         expect(result.automaticRadioActivation).toBe('unverified')
-        expect(camera.send).toHaveBeenLastCalledWith(expect.objectContaining({code:0x943a}),{DevicePropCode:0xd12e})
+        expect(camera.send).toHaveBeenNthCalledWith(2,expect.objectContaining({code:0x943a}),{DevicePropCode:0xd12e})
+    })
+    it.each([false, true])('only reads advertised profile data over Z5 II Wi-Fi (advertised %s)', async advertised => {
+        const camera = fixture({ model: 'Z5_2', advertised, pathValue: 2 })
+        const status = await readNikonWirelessStatus(camera as any)
+        expect(status.wifiControl).toBe('connected')
+        expect(status.verified).toBe(advertised)
+        expect(Object.values(status.queries).map(query => query.queried)).toEqual([advertised, advertised, advertised])
+        expect(camera.send.mock.calls.map(([op]) => op.code)).toEqual(
+            advertised ? [0x1001, 0x943a, 0x9358, 0x936d, 0x90eb] : [0x1001, 0x943a]
+        )
     })
     it.each([true,false])('reads ConnectionPath with the standard descriptor on an older unvalidated body (advertised: %s)',async pathAdvertised=>{
         const camera=fixture({model:'D850',advertised:false,pathAdvertised,pathValue:2})
         const result=await readNikonWirelessStatus(camera as any)
         expect(result.connectionPath).toEqual({advertised:pathAdvertised,queried:true,response:0x2001,value:2,path:'wifi'})
         expect(result.verified).toBe(false)
-        expect(camera.send).toHaveBeenLastCalledWith(expect.objectContaining({code:0x1014}),{DevicePropCode:0xd12e})
+        expect(camera.send).toHaveBeenNthCalledWith(2,expect.objectContaining({code:0x1014}),{DevicePropCode:0xd12e})
     })
     it('preserves unsupported, malformed and failed reads as unknown',async()=>{
         for(const options of [{queryFailure:true},{pathWrongProperty:true},{pathThrow:true},{pathValue:-1},{pathValue:256},{pathValue:1.5}]){

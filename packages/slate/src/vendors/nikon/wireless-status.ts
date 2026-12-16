@@ -57,6 +57,7 @@ export async function readNikonWirelessStatus(camera:Camera) {
         throw new Error('Nikon wireless diagnostics require a responding Nikon camera')
     const advertised=new Set(information.data.operationsSupportedRaw)
     const verifiedModelFallback=isVerifiedFeature('nikon-wireless-status',information.data.model)
+    const connectionPath=await readConnectionPath(camera,information.data,advertised,verifiedModelFallback)
     const queries=[
         {code:0x9358,name:'WsGetProfileMode'},
         {code:GetSupportedWirelessProfileTypes.code,name:'WsGetSupportedProfileType'},
@@ -65,10 +66,14 @@ export async function readNikonWirelessStatus(camera:Camera) {
     const results:Record<string,WirelessQueryResult>={}
     for(const query of queries){
         if(advertised.has(query.code)){results[query.name]=await readWirelessQuery(camera,query,true);continue}
+        // The Z5 II accepts these unadvertised provisioning reads on USB and rejects them on Wi-Fi.
+        if (connectionPath.path === 'wifi' && information.data.model === 'Z5_2') {
+            results[query.name] = { advertised: false, queried: false }
+            continue
+        }
         try{results[query.name]=await readWirelessQuery(camera,query,false)}
         catch{results[query.name]={advertised:false,queried:true}}
     }
-    const connectionPath=await readConnectionPath(camera,information.data,advertised,verifiedModelFallback)
     const knownReads = verifiedModelFallback || (connectionPath.advertised && queries.every(query => advertised.has(query.code)))
     const complete = connectionPath.path !== 'unknown'
         && results.WsGetProfileMode?.value !== undefined
@@ -91,7 +96,8 @@ export async function readNikonWirelessStatus(camera:Camera) {
             'Active Wi-Fi does not establish first-time pairing, Bluetooth remote control or endurance qualification.',
         ]:[
             ...(ftpOnly ? ['USB profile creation is limited to FTP uploads.'] : []),
-            'On the camera, select Network → Connect to computer → Camera Control, then create and enable a network profile.',
+            ...(information.data.model === 'Z5_2' ? ['If already paired through Connect to smart device, disconnect USB and use requestNikonWifi with the saved Bluetooth registration.'] : []),
+            'For a computer profile, select Network → Connect to computer → Camera Control, then create and enable a network profile.',
             'Use a stable host GUID for PTP/IP pairing. Compare the PIN and confirm the computer on the camera. PIN pairing remains experimental.',
             'For Bluetooth, disconnect USB and other wireless connections, then open Wireless remote (ML-L7) options → Save wireless remote controller on the camera.',
         ],
