@@ -104,6 +104,35 @@ const SONY_FOCUS_DURATION_MILLISECONDS = 800
 /** PC Save Image Size (0xD268) at the original: the computer's copy of a photo saved to both is the card's file. */
 const SONY_PC_SAVE_ORIGINAL = 0x01
 /**
+ * A host's memory of a setting this driver changes on a body for a session and writes back at disconnect (PC Save
+ * Image Size), kept where it outlives the process: Studio keeps it in its preferences, by camera, and sets
+ * `globalThis.__darkgradeHeldSettings` for the camera it is about to open. The driver writes the person's value there
+ * before it changes the setting and clears it once the value is back on the body. A session that ended without a
+ * disconnect (the cable pulled, the process killed) leaves it there, and the next connect puts the body back. Unset,
+ * nothing is remembered and such a session leaves the body as it was changed.
+ */
+export interface HeldSettings {
+    read(code: number): string | number | undefined
+    write(code: number, value: string | number | undefined): void
+}
+/** A host whose memory fails is a host without one: never a reason for a photo or a connect to fail. */
+const heldSettings = {
+    read(code: number): string | number | undefined {
+        try {
+            return (globalThis as { __darkgradeHeldSettings?: HeldSettings }).__darkgradeHeldSettings?.read(code)
+        } catch {
+            return undefined
+        }
+    },
+    write(code: number, value: string | number | undefined): void {
+        try {
+            ;(globalThis as { __darkgradeHeldSettings?: HeldSettings }).__darkgradeHeldSettings?.write(code, value)
+        } catch {
+            // Not remembered: as on a host with no memory.
+        }
+    },
+}
+/**
  * The two-stage release's timing, the same over native PTP and the Remote SDK: S1 is held this long
  * before S2 when autofocus is skipped, and S2 this long before release. Until the body offers a
  * readiness read for either, they stay fixed (bench timings, libgphoto2's camera_sony_capture).
@@ -429,6 +458,31 @@ export class SonyCamera extends GenericCamera {
         await this.configureSessionSetting(this.registry.properties.PositionKeySetting, 'HOST_PRIORITY')
         await this.configureSessionSetting(this.registry.properties.StillImageSaveDestination, 'CAMERA_DEVICE')
         await this.refreshPropertyStates()
+        await this.restoreLeftCopySize()
+    }
+
+    /**
+     * A session that ended without a disconnect left the body's PC Save Image Size on the original (see
+     * sendFullSizeCopy). The host remembered the person's value: it is written back now, at connect, when the body
+     * still reads the original, and forgotten once it is back (or when the body no longer reads the original: the
+     * person has set it since). A write the body refuses stays remembered for the next connect.
+     */
+    private async restoreLeftCopySize(): Promise<void> {
+        const size = this.registry.properties.PcSaveImageSize
+        const theirs = heldSettings.read(size.code)
+        // Mid-session (the session reopened after a card read) the setting is this driver's own to put back.
+        if (theirs === undefined || this.#restoreCopySize) return
+        try {
+            const listed = this.propertyCache.get(size.code)
+            const offered = listed?.vendorExtensions.enumValuesGetSet?.decoded ?? listed?.vendorExtensions.enumValuesSet?.decoded
+            if (listed?.currentValueRaw === SONY_PC_SAVE_ORIGINAL && theirs !== 'ORIGINAL' && offered?.includes(theirs)) {
+                if (!listed.vendorExtensions.enabled || listed.sonyGetSetFlag !== 1) return
+                await this.set(size, theirs as CodecType<typeof size.codec>)
+            }
+            heldSettings.write(size.code, undefined)
+        } catch {
+            // Still remembered: the next connect tries again.
+        }
     }
 
     /** A body that refuses a host-preference write is still usable; transport failures still end connect. */
@@ -977,6 +1031,8 @@ export class SonyCamera extends GenericCamera {
         if (!wanted || listed.currentValueRaw === SONY_PC_SAVE_ORIGINAL) return
         const theirs = await this.get(size)
         if (theirs === 'ORIGINAL') return
+        // Remembered by the host before the body is changed, until the value is back on it.
+        heldSettings.write(size.code, theirs)
         await this.set(size, 'ORIGINAL')
         this.#restoreCopySize = async atDisconnect => {
             if (atDisconnect) {
@@ -986,11 +1042,13 @@ export class SonyCamera extends GenericCamera {
                     { DevicePropCode: size.code, flagOfDevicePropertyOption: 'ENABLE' },
                     this.resolveCodec(size.codec).encode(theirs)
                 )
-                return this.assertOk(response.code, `Sony property ${size.name}`)
+                this.assertOk(response.code, `Sony property ${size.name}`)
+            } else {
+                // Like the destination, the body may hold the control while it writes an image.
+                await this.waitForPropertyEnabled(size.code)
+                await this.set(size, theirs)
             }
-            // Like the destination, the body may hold the control while it writes an image.
-            await this.waitForPropertyEnabled(size.code)
-            await this.set(size, theirs)
+            heldSettings.write(size.code, undefined)
         }
     }
 

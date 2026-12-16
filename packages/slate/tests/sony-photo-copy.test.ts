@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // Each release in the fixture waits out the real half-press dwell.
 vi.setConfig({ testTimeout: 20_000 })
@@ -24,7 +24,7 @@ function fixture({ format = 'JPEG', size = { raw: 2, enabled: true, getSet: 1, o
             cache.set(SIZE, {
                 currentValueRaw: body.sizeRaw,
                 sonyGetSetFlag: size.getSet,
-                vendorExtensions: { enabled: size.enabled, enumValuesGetSet: { raw: size.offered, decoded: size.offered } },
+                vendorExtensions: { enabled: size.enabled, enumValuesGetSet: { raw: size.offered, decoded: size.offered.map(value => (value === 1 ? 'ORIGINAL' : 'REDUCED')) } },
             })
     }
     list()
@@ -67,6 +67,17 @@ function fixture({ format = 'JPEG', size = { raw: 2, enabled: true, getSet: 1, o
     const restore = (atDisconnect = false) => (camera as any).restoreCopySize(atDisconnect) as Promise<void>
     return { camera, body, sent, written, photo, sizeWrites, restore }
 }
+
+/** A host that remembers held settings, as Studio does in its preferences. */
+function host(remembered: Record<number, string | number> = {}) {
+    const memory = new Map<number, string | number>(Object.entries(remembered).map(([code, value]) => [Number(code), value]))
+    ;(globalThis as any).__darkgradeHeldSettings = {
+        read: (code: number) => memory.get(code),
+        write: (code: number, value: string | number | undefined) => (value === undefined ? memory.delete(code) : memory.set(code, value)),
+    }
+    return memory
+}
+afterEach(() => delete (globalThis as any).__darkgradeHeldSettings)
 
 const before = (sent: string[], first: string, second: string) => sent.indexOf(first) >= 0 && sent.indexOf(first) < sent.indexOf(second)
 
@@ -147,6 +158,65 @@ describe("Sony: the computer's copy of a photo saved to both is the photo itself
         expect((camera.refreshPropertyStates as any).mock.calls.length).toBe(reads)
         await restore(true)
         expect(written).toHaveLength(1)
+    })
+
+    it('tells the host the person’s value before changing the body, and has it forgotten once the value is back', async () => {
+        const memory = host()
+        const { photo, restore, camera } = fixture()
+        const order: string[] = []
+        const set = (camera.set as any).getMockImplementation()
+        camera.set = vi.fn(async (property, value) => {
+            if (property.name === 'PcSaveImageSize') order.push(`${value} with ${memory.get(SIZE) ?? 'nothing'} remembered`)
+            return set(property, value)
+        }) as any
+        await photo()
+        expect(order).toEqual(['ORIGINAL with REDUCED remembered'])
+        expect(memory.get(SIZE)).toBe('REDUCED')
+        await restore(true)
+        expect(memory.has(SIZE)).toBe(false)
+    })
+
+    it('puts a body back at connect when a session that never disconnected left it on the original', async () => {
+        const memory = host({ [SIZE]: 'REDUCED' })
+        const { camera, sizeWrites, body } = fixture({ size: { raw: 1, enabled: true, getSet: 1, offered: [1, 2] } })
+        await (camera as any).restoreLeftCopySize()
+        expect(sizeWrites()).toEqual(['PcSaveImageSize:REDUCED'])
+        expect(body.sizeRaw).toBe(2)
+        expect(memory.has(SIZE)).toBe(false)
+    })
+
+    it('forgets a remembered value without writing when the person has set the body since', async () => {
+        const memory = host({ [SIZE]: 'REDUCED' })
+        const { camera, sizeWrites } = fixture()
+        await (camera as any).restoreLeftCopySize()
+        expect(sizeWrites()).toEqual([])
+        expect(memory.has(SIZE)).toBe(false)
+    })
+
+    it('keeps the value remembered when the body refuses the write at connect, and connects all the same', async () => {
+        const memory = host({ [SIZE]: 'REDUCED' })
+        const { camera, body } = fixture({ size: { raw: 1, enabled: true, getSet: 1, offered: [1, 2] } })
+        body.refuseSize = true
+        await expect((camera as any).restoreLeftCopySize()).resolves.toBeUndefined()
+        expect(memory.get(SIZE)).toBe('REDUCED')
+    })
+
+    it('leaves the setting to the session that holds it when the session is reopened mid-way', async () => {
+        const memory = host()
+        const { camera, photo, sizeWrites } = fixture()
+        await photo()
+        await (camera as any).restoreLeftCopySize()
+        expect(sizeWrites()).toEqual(['PcSaveImageSize:ORIGINAL'])
+        expect(memory.get(SIZE)).toBe('REDUCED')
+    })
+
+    it('works as before on a host with no memory, or one whose memory throws', async () => {
+        ;(globalThis as any).__darkgradeHeldSettings = { read: () => { throw new Error('disk') }, write: () => { throw new Error('disk') } }
+        const { camera, photo, sizeWrites, restore } = fixture()
+        await (camera as any).restoreLeftCopySize()
+        await photo()
+        await restore(true)
+        expect(sizeWrites()).toEqual(['PcSaveImageSize:ORIGINAL'])
     })
 
     it('still takes the photo when the body refuses the setting', async () => {
