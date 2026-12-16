@@ -104,7 +104,14 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "frameRate",
                     "audioRecording",
                     "digitalZoom",
-                    "liveViewQuality"
+                    "liveViewQuality",
+                    "isoControlMode",
+                    "colorMode",
+                    "digitalStabilization",
+                    "windFilter",
+                    "microphoneLevelMode",
+                    "cameraFocusView",
+                    "silentShooting"
                 ],
                 "required": true,
                 "description": "a setting id, as getCapabilities lists them",
@@ -275,6 +282,10 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "type": "choice",
                 "choices": [
                     "Compressed",
+                    "Lossless (L)",
+                    "Lossless (M)",
+                    "Lossless (S)",
+                    "Uncompressed",
                     "Lossless",
                     "High efficiency★",
                     "High efficiency"
@@ -914,6 +925,9 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "PC Custom 4",
                     "PC Custom 5",
                     "Auto White Priority",
+                    "Color Temperature 2",
+                    "Color Temperature 3",
+                    "Color Temperature 4",
                     "Same as photo",
                     "Natural Light Auto"
                 ],
@@ -1048,6 +1062,22 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                     "PP LUT 2",
                     "PP LUT 3",
                     "PP LUT 4",
+                    "PaleTeal&Orange",
+                    "RetroGreen",
+                    "Sepiatone",
+                    "StoryBlue",
+                    "StoryMagenta",
+                    "StoryTeal&Orange",
+                    "ClearLightBlue",
+                    "ClearPurple",
+                    "ClearAmber",
+                    "BrightWhite",
+                    "BrightAmber",
+                    "TastyCool",
+                    "TastyWarm",
+                    "AccentRed",
+                    "NegativeFilmTone",
+                    "PositiveFilmTone",
                     "SDR"
                 ],
                 "required": true,
@@ -1198,6 +1228,7 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "choices": [
                     "Off",
                     "On",
+                    "Normal",
                     "Same as photo",
                     "Sports",
                     "Active",
@@ -1805,6 +1836,10 @@ export const cameraOperations: readonly CameraOperationDescription[] = [
                 "type": "choice",
                 "choices": [
                     "Compressed",
+                    "Lossless (L)",
+                    "Lossless (M)",
+                    "Lossless (S)",
+                    "Uncompressed",
                     "Lossless",
                     "High efficiency★",
                     "High efficiency"

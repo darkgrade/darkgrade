@@ -20,7 +20,9 @@ export type ZoomDrive = { direction: ZoomDirection; speed: ZoomSpeed } | 'stop'
  * nothing. `send` throws PTPResponseError for a refusal.
  */
 export class HeldZoom {
-    #zooming = false
+    // Starts that may still be moving. Replies can arrive after a newer start or stop.
+    #nextStart = 0
+    #possible = new Set<number>()
     #stops = 0
     #safetyStop?: ReturnType<typeof setTimeout>
 
@@ -32,7 +34,7 @@ export class HeldZoom {
 
     /** True from a start this session sent until a stop. */
     get zooming(): boolean {
-        return this.#zooming
+        return this.#possible.size > 0
     }
 
     /** Advanced by every stop(), so a start prepared before it sends nothing. */
@@ -43,17 +45,20 @@ export class HeldZoom {
     /** Starts zooming unless a stop came after `stopsAtStart`; resolves whether the start was sent. */
     async start(operation: 'startZoom' | 'zoomTo', direction: ZoomDirection, speed: ZoomSpeed, stopsAtStart = this.#stops): Promise<boolean> {
         if (this.#stops !== stopsAtStart) return false
+        const id = ++this.#nextStart
+        this.#possible.add(id)
         this.armSafetyStop()
         try {
             await this.send({ direction, speed })
-            this.#zooming = this.#stops === stopsAtStart
+            this.retireThrough(id - 1)
             return true
         } catch (error) {
             if (error instanceof PTPResponseError) {
-                this.clearSafetyStop()
+                this.#possible.delete(id)
+                if (!this.zooming) this.clearSafetyStop()
                 throw new CameraRefusedError(operation, `The camera refused to zoom ${direction}: ${error.message}`)
             }
-            this.#zooming = this.#stops === stopsAtStart
+            this.retireThrough(id - 1)
             throw new CameraOutcomeUnknownError(operation, `Zooming ${direction} was not confirmed: ${errorMessage(error)}`)
         }
     }
@@ -64,19 +69,19 @@ export class HeldZoom {
      */
     async stop(admit?: () => Promise<void>): Promise<void> {
         this.#stops++
-        if (!this.#zooming) await admit?.()
+        if (!this.zooming) await admit?.()
         await this.halt()
     }
 
     /** Stops the lens without cancelling what is being prepared (a zoomTo ending one of its movements). */
     async halt(): Promise<void> {
         this.clearSafetyStop()
-        const wasZooming = this.#zooming
-        this.#zooming = false
+        const wasZooming = this.zooming, through = this.#nextStart
         // Confirmed or not, the lens may coast on.
         if (wasZooming) this.onStopped()
         try {
             await this.send('stop')
+            this.retireThrough(through)
         } catch (error) {
             // Nothing this session started was moving, so a refused stop changed nothing.
             if (error instanceof PTPResponseError && !wasZooming) return
@@ -85,8 +90,13 @@ export class HeldZoom {
         }
     }
 
+    private retireThrough(id: number): void {
+        for (const start of this.#possible) if (start <= id) this.#possible.delete(start)
+    }
+
     private armSafetyStop(): void {
-        this.clearSafetyStop()
+        // Another Start must not postpone an already armed Stop.
+        if (this.#safetyStop !== undefined) return
         this.#safetyStop = setTimeout(() => void this.halt().catch(() => undefined), ZOOM_SAFETY_STOP_MILLISECONDS)
         // A pending safety stop never keeps a Node process alive by itself.
         if (typeof this.#safetyStop === 'object' && 'unref' in this.#safetyStop) this.#safetyStop.unref()

@@ -1,4 +1,8 @@
+import type { MeterChannel, NativeLiveViewReader, NativeLiveViewRecipe, NativeOverlayRegion, PreparedLiveView } from '@camera/native-live-view'
+import type { FocusFrame } from '@camera/driver'
+import { TransportType } from '@transport/interfaces/transport-types'
 import { CanonCamera, type CanonNetworkState, type CanonPropertyState, type CanonUnknownPropertyState } from '@vendors/canon/canon-camera'
+import { overlayUnsupported } from '@vendors/generic/generic-operations'
 import { CameraUnsupportedError } from '@camera/errors'
 import type { GenericCamera, StandardPropertyState } from '@vendors/generic/generic-camera'
 import type { Camera } from '@camera/index'
@@ -24,6 +28,14 @@ export type LiveViewPanDirection = 'up' | 'down' | 'left' | 'right'
  * `@darkgrade/slate/protocol`. It shares the Camera's session and driver; it never opens its own.
  */
 export interface ProtocolSession {
+    setNativeMetadataReader(reader: NativeLiveViewReader): void
+    prepareNativeLiveView(): Promise<NativeLiveViewRecipe>
+    readNativeLiveView(read: NativeLiveViewReader): Promise<{ code: number; focusFrames: FocusFrame[]; audioMeters?: MeterChannel[] }>
+    /** Whether the current prepared view offers an overlay, without enabling it or probing the device. */
+    readonly nativeDisplayOverlayAvailable: boolean
+    setNativeDisplayOverlay(enabled: boolean): Promise<void>
+    readNativeDisplayOverlay(read: NativeLiveViewReader): Promise<{ code: number; busy: boolean; region?: NativeOverlayRegion }>
+    stopNativeLiveView(): Promise<void>
     /** The vendor driver serving the Camera now. connect() replaces it once the body's vendor is known. */
     readonly driver: CameraDriverInstance
     /** A fresh check for recording and any pending writes the driver can detect. */
@@ -121,9 +133,63 @@ const sony = vendorDriver(() => SonyCamera, 'Sony cameras')
 const nikon = vendorDriver(() => NikonCamera, 'Nikon cameras')
 const canon = vendorDriver(() => CanonCamera, 'Canon EOS cameras')
 
+// JSON-only data; also works in a JavaScriptCore context without structuredClone.
+const copyRecipe = (recipe: NativeLiveViewRecipe): NativeLiveViewRecipe => JSON.parse(JSON.stringify(recipe))
+
 function createProtocolSession(camera: Camera): ProtocolSession {
     const driver = () => cameraContext(camera).driver
+    const ordered = <T>(action: () => Promise<T>) => cameraContext(camera).controlsQueue.run('camera', action)
+    let active: { body: GenericCamera; generation: number; view: PreparedLiveView; overlayEnabled?: boolean } | undefined
+    const current = () => active && active.body === driver() && active.body.sessionGeneration === active.generation ? active : undefined
     return {
+        setNativeMetadataReader: reader => { driver().nativeMetadataReader = reader },
+        prepareNativeLiveView: () => ordered(async () => {
+            const body = driver()
+            const existing = current()
+            if (existing) return copyRecipe(existing.view.recipe)
+            if (body.sessionId === null || cameraContext(camera).transport.getType() !== TransportType.USB || !('prepareNativeLiveView' in body))
+                throw new CameraUnsupportedError('native live view', 'A connected native live-view USB session is required')
+            const generation = body.sessionGeneration
+            const view = await body.prepareNativeLiveView()
+            const preparedGeneration = view.reopenedGeneration ?? generation
+            if (body !== driver() || body.sessionId === null || body.sessionGeneration !== preparedGeneration)
+                throw new Error('Native preview session ended during setup')
+            active = { body, generation: preparedGeneration, view }
+            return copyRecipe(view.recipe)
+        }),
+        readNativeLiveView: read => ordered(async () => {
+            const state = current()
+            if (!state) throw new Error('Prepare native live view first')
+            const { code, metadata } = await state.body.readNativeFrame(copyRecipe(state.view.recipe), state.generation, read)
+            if (!current()) throw new Error('Native preview session ended during frame read')
+            await state.view.afterResponse?.(code)
+            if (metadata.byteLength > 65536) throw new Error('Unexpected native live-view metadata length')
+            if (code !== 0x2001 || !metadata.byteLength) return { code, focusFrames: [] }
+            const audioMeters = state.view.audioMeters?.(metadata)
+            return { code, focusFrames: state.view.focusFrames(metadata), ...(audioMeters && { audioMeters }) }
+        }),
+        stopNativeLiveView: () => ordered(async () => {
+            const state = current()
+            if (state) await state.view.stop()
+            active = undefined
+        }),
+        get nativeDisplayOverlayAvailable() { return Boolean(current()?.view.overlay) },
+        setNativeDisplayOverlay: enabled => ordered(async () => {
+            const state = current()
+            if (!state) throw new Error('Prepare native live view first')
+            if (!state.view.overlay) throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
+            await state.view.overlay.configure(enabled)
+            state.overlayEnabled = enabled
+        }),
+        readNativeDisplayOverlay: read => ordered(async () => {
+            const state = current(), overlay = state?.view.overlay
+            if (!state) throw new Error('Prepare native live view first')
+            if (!overlay) throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
+            if (!state.overlayEnabled) throw new Error('Enable display overlay first')
+            const { code, metadata } = await state.body.readNativeFrame(copyRecipe(overlay.recipe), state.generation, read)
+            if (metadata.byteLength > 65536) throw new Error('Unexpected native overlay metadata length')
+            return { code, busy: overlay.recipe.busyCodes.includes(code), region: code === 0x2001 ? overlay.region(metadata) : undefined }
+        }),
         get driver() { return driver() },
         async getShutdownState() {
             const current = driver()

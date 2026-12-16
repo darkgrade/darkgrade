@@ -201,11 +201,13 @@ try {
 
 `takePhoto` options: `autofocus` (default `true`), `destination` (`'card'` by default; `'computer'` saves to the card and returns the bytes; `'computerOnly'` never saves to the card, so there is no `mediaId`), `download` (`false` keeps every byte on the camera; only with `'card'`), `rawCompression` (for this photo only), `includeInfo`. `getCapabilities().operations.takePhoto.options` says which the camera supports now.
 
-### The 33 settings
+### The 40 settings
 
-Each has a typed getter and setter (`getIso()`, `setIso(value)`) and works with `setControl(id, value)`:
+33 have a typed getter and setter (`getIso()`, `setIso(value)`) and work with `setControl(id, value)`:
 
 `shutterSpeed`, `aperture`, `iso`, `exposureMode`, `exposureCompensation`, `meteringMode`, `photoVideoMode`, `driveMode`, `whiteBalance`, `colorTemperature`, `pictureStyle`, `pictureProfile`, `focusMode`, `focusArea`, `subjectDetection`, `continuousAutofocus`, `imageStabilization`, `audioLevel`, `shutterType`, `detectionSubject`, `eyeSelection`, `photoFormat`, `photoSize`, `aspectRatio`, `jpegQuality`, `rawCompression`, `flashMode`, `videoFormat`, `videoQuality`, `frameRate`, `audioRecording`, `digitalZoom`, `liveViewQuality`
+
+Seven are written with `setControl(id, value)` only and read from `getCapabilities().controls`: `isoControlMode` (Sony), `colorMode`, `windFilter` and `microphoneLevelMode` (Canon), `digitalStabilization` and `cameraFocusView` (Nikon), `silentShooting` (Sony, Canon).
 
 A camera reports only the settings it has. Shutter speed also takes an angle with the real frame rate: `setShutterSpeed('180°', { framesPerSecond: 25 })`.
 

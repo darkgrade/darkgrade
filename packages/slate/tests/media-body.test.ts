@@ -54,10 +54,11 @@ const deviceInfo = (
     registry: Registry,
     { manufacturer, model, firmware }: { manufacturer: string; model: string; firmware: string },
     devicePropertiesSupported: number[],
-    operationsSupportedRaw: number[]
+    operationsSupportedRaw: number[],
+    eventsSupportedRaw: number[] = []
 ): DeviceInfo =>
     encodedDeviceInfo(registry, {
-        operationsSupportedRaw,
+        operationsSupportedRaw, eventsSupportedRaw,
         devicePropertiesSupported,
         manufacturer,
         model,
@@ -150,10 +151,12 @@ function standardCard(
         // The second entry is an empty slot's placeholder.
         storageIds: [0x00010001, 0x00020000],
         clock: '20260101T000000',
+        eventsSupportedRaw: [] as number[],
         clockApplies: true,
         clockWritable: true,
         clockResponse: 0x2001,
         refuseThumbnails: false,
+        extraOperations: [] as number[],
         refuseDownloads: false,
         downloads: [] as number[],
     }
@@ -167,7 +170,7 @@ function standardCard(
                         options.identity,
                         options.clock === false ? [0x5001] : [0x5001, 0x5011],
                         // GetDeviceInfo, the storage and object listing, GetObject, GetPartialObject; GetThumb optional.
-                        [0x1001, 0x1004, 0x1005, 0x1007, 0x1008, 0x1009, 0x101b, ...(options.thumbnails === false ? [] : [0x100a])]
+                        [0x1001, 0x1004, 0x1005, 0x1007, 0x1008, 0x1009, 0x101b, ...(options.thumbnails === false ? [] : [0x100a]), ...state.extraOperations], state.eventsSupportedRaw
                     ),
                 }
             case 'GetStorageIDs':
@@ -183,6 +186,7 @@ function standardCard(
                 const file = files.find(candidate => candidate.handle === parameters.ObjectHandle)
                 return file ? { code: 0x2001, data: objectInfo(registry, file) } : { code: 0x2009 }
             }
+            case 'GetLargeThumb': return { code: state.refuseThumbnails ? 0x2019 : 0x2001, data: jpeg(0x52) }
             case 'GetThumb': {
                 if (state.refuseThumbnails) return { code: 0x2019 }
                 const file = files.find(candidate => candidate.handle === parameters.ObjectHandle)
@@ -225,7 +229,7 @@ function liveViewDataset(image: Uint8Array): Uint8Array {
 }
 
 /** Simulated Sony body: SDIO inventory with card, battery and mode properties, content list, transfer. */
-function sonyCamera() {
+function sonyCamera(advertisedEvents: number[] = []) {
     const { transport, emit } = simulatedTransport()
     const camera = new Camera({ vendorId: 0x054c, transport })
     const driver = protocolSession(camera).driver as SonyCamera
@@ -246,6 +250,12 @@ function sonyCamera() {
         dateTimeResult: 1 as number | undefined,
         dateTimeResponse: 0x2001,
         previewResponse: 0x2001,
+        previewMarkers: new Map<string, number>(),
+        slot: 1,
+        slotReply: undefined as number | undefined,
+        storageIds: [0x00010001],
+        unreadableHandle: 0,
+        truncateLastContent: false,
         listResponse: 0x2001,
         /** Card-index reads answered CameraStatusError (0xA106) before the body answers again. */
         statusErrors: 0,
@@ -303,13 +313,13 @@ function sonyCamera() {
             case 'GetDeviceInfo':
                 return {
                     code: 0x2001,
-                    data: deviceInfo(driver.registry, { manufacturer: 'Sony Corporation', model: 'ILCE-7M5', firmware: '1.00' }, [], [0x1001]),
+                    data: deviceInfo(driver.registry, { manufacturer: 'Sony Corporation', model: 'ILCE-7M5', firmware: '1.00' }, [], [0x1001], advertisedEvents),
                 }
             case 'SDIO_GetContentInfoList': {
                 if (body.transfer) return { code: 0xa106 } // CameraStatusError in content-transfer mode (FX2)
                 if (body.statusErrors > 0 && body.statusErrors--) return { code: 0xa106 }
                 if (body.listResponse !== 0x2001) return { code: body.listResponse }
-                expect(parameters.Extra1).toBe(1)
+                expect(parameters.Extra1).toBe(body.slot)
                 // Oldest first, from the creation time asked, at most ContentLimit contents.
                 const since = Number(parameters.CreateTimeLower) + Number(parameters.CreateTimeUpper) * 2 ** 32
                 body.listQueries.push(since)
@@ -317,12 +327,18 @@ function sonyCamera() {
                     .filter(content => content.createdLocalMs >= since)
                     .sort((left, right) => left.createdLocalMs - right.createdLocalMs)
                     .slice(0, Number(parameters.ContentLimit))
-                return { code: 0x2001, data: sonyContentList(1, page) }
+                const wire = sonyContentList(body.slotReply ?? body.slot, page)
+                // Lose the final record at its exact boundary, leaving the announced count unchanged.
+                return { code: 0x2001, data: body.truncateLastContent ? wire.slice(0, sonyContentList(1, page.slice(0, -1)).length) : wire }
             }
-            case 'SDIO_GetContentCompressedData':
+            case 'SDIO_GetContentCompressedData': {
                 if (body.transfer) return { code: 0xa106 } // CameraStatusError in content-transfer mode
                 if (body.previewResponse !== 0x2001) return { code: body.previewResponse }
-                return { code: 0x2001, data: jpeg(Number(parameters.Type)) }
+                const file = contents.find(content => content.contentId === parameters.ContentID)?.files.find(
+                    file => file.fileId === (Number(parameters.SlotAndFileID) & 0xffff)
+                )
+                return file ? { code: 0x2001, data: jpeg(body.previewMarkers.get(file.path) ?? Number(parameters.Type)) } : { code: 0x2009 }
+            }
             case 'SDIO_SetContentsTransferMode':
                 body.transferModeChanges.push(String(parameters.TransferMode))
                 body.transfer = parameters.TransferMode === 'ENABLE'
@@ -337,11 +353,12 @@ function sonyCamera() {
                 // In Playback, the body refuses live view.
                 return body.operatingMode === 2 ? { code: 0x200f } : { code: 0x2001, data: liveViewDataset(jpeg(0x77)) }
             case 'GetStorageIDs':
-                return { code: 0x2001, data: [0x00010001] }
+                return { code: 0x2001, data: body.storageIds }
             case 'GetObjectHandles':
                 expect(body.transfer).toBe(true)
-                return { code: 0x2001, data: card.map(file => file.handle) }
+                return { code: 0x2001, data: card.filter(file => file.storageId === parameters.StorageID).map(file => file.handle) }
             case 'GetObjectInfo': {
+                if (body.unreadableHandle === parameters.ObjectHandle) return { code: 0x2009 }
                 const file = card.find(candidate => candidate.handle === parameters.ObjectHandle)
                 return file ? { code: 0x2001, data: objectInfo(driver.registry, file) } : { code: 0x2009 }
             }
@@ -425,9 +442,12 @@ describe('media ids', () => {
     it('round-trip names with separators and refuse anything else', () => {
         const object = { source: 'object', storageId: 0x10001, objectHandle: 0x2a, name: 'A:B%C.JPG', sizeBytes: 12 } as const
         expect(decodeMediaId('listMedia', encodeMediaId(object))).toEqual(object)
+        const observed = { ...object, captureDate: '20261201T090000.1+0100', widthPixels: 6000, heightPixels: 4000 }
+        expect(decodeMediaId('listMedia', encodeMediaId(observed))).toEqual(observed)
         const content = { source: 'sony-content', slot: 2, contentId: 9, fileId: 1, name: 'C0001.MP4', sizeBytes: 0x1_0000_0000 } as const
         expect(decodeMediaId('listMedia', encodeMediaId(content))).toEqual(content)
-        for (const id of ['', 'ptp:1:2', 'sony:3:1:1:1:x', 'ptp:zz:1::a', 'other:1:2:3:4'])
+        for (const id of ['', 'ptp:1:2', 'sony:3:1:1:1:x', 'ptp:zz:1::a', 'other:1:2:3:4',
+            'ptp:1:2:3:%ZZ:6000:4000:x', 'ptp:1:2:3::0:4000:x', 'ptp:1:2:3::6000:bad:x', 'ptp:1:2:3::::x'])
             expect(() => decodeMediaId('downloadMedia', id)).toThrow(CameraRefusedError)
     })
 })
@@ -540,6 +560,21 @@ describe('card and media on a simulated generic PTP body', () => {
         files.splice(files.findIndex(file => file.name === 'IMG_0004.CR3'), 1)
         await expect(camera.downloadMedia(raw!.id)).rejects.toThrow('IMG_0004.CR3 is no longer on the card')
         expect(state.downloads).toEqual([])
+    })
+
+    it('invalidates battery and card readings separately and detaches every handler with off', () => {
+        const { camera, emit } = genericCamera()
+        const battery = vi.fn(), card = vi.fn()
+        camera.on('batteryChanged', battery); camera.on('cardChanged', card)
+        emit({ code: 0x4006, parameters: [0x5007], transactionId: 0 })
+        expect(battery).not.toHaveBeenCalled(); expect(card).not.toHaveBeenCalled()
+        emit({ code: 0x4006, parameters: [0x5001], transactionId: 0 })
+        emit({ code: 0x4005, parameters: [1], transactionId: 0 })
+        expect(battery).toHaveBeenCalledOnce(); expect(card).toHaveBeenCalledOnce()
+        camera.off('batteryChanged'); camera.off('cardChanged')
+        emit({ code: 0x4006, parameters: [0x5001], transactionId: 0 })
+        emit({ code: 0x4004, parameters: [1], transactionId: 0 })
+        expect(battery).toHaveBeenCalledOnce(); expect(card).toHaveBeenCalledOnce()
     })
 
     it('delivers settingsChanged and mediaAdded from the standard events until off()', async () => {
@@ -800,7 +835,7 @@ describe('a simulated Sony body', () => {
         expect(getObject).toHaveBeenCalledWith(0x22, 0x1_2345_6789, undefined, undefined)
         // A preview right after a download leaves content-transfer mode first, as the camera needs.
         expect(await camera.getMediaPreview(photo.id, 'thumbnail')).toEqual(jpeg(1))
-        expect(body.transferModeChanges).toEqual(['ENABLE', 'DISABLE'])
+        expect(body.transferModeChanges).toEqual(['ENABLE', 'DISABLE', 'ENABLE', 'DISABLE'])
     })
 
     it('leaves content-transfer mode before listing the card index after a download, as the FX2 needs', async () => {
@@ -923,6 +958,153 @@ describe('a simulated Sony body', () => {
         expect(previewRequests()).toHaveLength(sent)
     })
 
+    describe('Sony content identity', () => {
+        const otherFolder = 'DCIM/101MSDCF/DSC00001.ARW'
+        const otherBytes = Uint8Array.of(0xa1, 0xa2, 0xa3, 0xa4)
+
+        async function selectedPhoto() {
+            const fixture = sonyCamera()
+            const { camera, driver, contents, body } = fixture
+            const { id } = (await camera.listMedia()).find(item => item.name === 'DSC00001.ARW')!
+            const original = contents[0]!, file = original.files[0]!
+            body.previewMarkers.set(file.path, 0x11)
+            body.previewMarkers.set(otherFolder, 0xe1)
+            const send = vi.mocked(driver.send)
+            send.mockClear()
+            return { ...fixture, id, original, file, commands: () => send.mock.calls.map(([op]) => op.name) }
+        }
+
+        it('reads the renumbered original, not the namesake occupying its old content/file number in this session', async () => {
+            const { camera, id, original, file, contents, driver } = await selectedPhoto()
+            original.files = [{ ...file, path: otherFolder }]
+            contents.push({ ...original, contentId: 9, files: [{ ...file, fileId: 7 }] })
+            expect(await camera.getMediaPreview(id)).toEqual(jpeg(0x11))
+            const previews = vi.mocked(driver.send).mock.calls.filter(([op]) => op.name === 'SDIO_GetContentCompressedData')
+            expect(previews.map(([, parameters]) => parameters)).toEqual([{ ContentID: 9, SlotAndFileID: 0x01000007, Type: 1 }])
+        })
+
+        it.each(['getMediaPreview', 'downloadMedia'] as const)('%s refuses a sole same-size replacement in another folder', async operation => {
+            const { camera, id, file, card, commands } = await selectedPhoto()
+            file.path = otherFolder
+            card[0]!.bytes = otherBytes
+            await expect(camera[operation](id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(commands()).toEqual(['SDIO_GetContentInfoList'])
+        })
+
+        it.each(['getMediaPreview', 'downloadMedia'] as const)('%s refuses ambiguous legacy basename/size even if the old number is among the matches', async operation => {
+            const { camera, driver, contents, original, file, commands } = await selectedPhoto()
+            driver.sessionId = 8
+            contents.push({ ...original, contentId: 9, files: [{ ...file, path: otherFolder }] })
+            await expect(camera[operation]('sony:1:3:1:4:DSC00001.ARW')).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(commands()).toEqual(['SDIO_GetContentInfoList'])
+        })
+
+        it('refuses a replacement at the same path with a different creation time', async () => {
+            const { camera, id, original, commands } = await selectedPhoto()
+            original.createdLocalMs++
+            await expect(camera.getMediaPreview(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(commands()).toEqual(['SDIO_GetContentInfoList'])
+        })
+
+        it('refuses before transfer mode when large namesakes collapse to the same ObjectInfo size', async () => {
+            const { camera, contents, driver, body, bigClip } = sonyCamera()
+            const payload = vi.spyOn(driver, 'getObject').mockResolvedValue(Uint8Array.of(5, 6))
+            const clip = (await camera.listMedia()).find(item => item.name === 'C0001.MP4')!
+            contents.push({ contentId: 6, createdLocalMs: 12345, files: [{ fileId: 1, path: 'OTHER/C0001.MP4', size: bigClip + 1 }] })
+            await expect(camera.downloadMedia(clip.id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(body.transferModeChanges).toEqual([])
+            expect(payload).not.toHaveBeenCalled()
+        })
+
+        it('does not stream the first same-size PTP namesake from a complete scan', async () => {
+            const { camera, id, card, body, commands } = await selectedPhoto()
+            card.unshift({ ...card[0]!, handle: 0x33, bytes: otherBytes })
+            const onChunk = vi.fn(), onProgress = vi.fn()
+            await expect(camera.downloadMedia(id, { onChunk, onProgress })).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(body.downloads).toEqual([])
+            expect(onChunk).not.toHaveBeenCalled(); expect(onProgress).not.toHaveBeenCalled()
+            expect(commands().filter(name => name === 'GetObjectHandles')).toHaveLength(1)
+            expect(body.transferModeChanges).toEqual(['ENABLE']) // required to enumerate; never toggle to retry
+            expect(body.controls).toEqual([])
+        })
+
+        it.each(['reused', 'unreadable'] as const)('does not use warm ObjectInfo when a sibling handle is %s', async change => {
+            const { camera, id, card, body, commands, driver } = await selectedPhoto()
+            const sibling = { ...card[0]!, handle: 0x33, name: 'OLD.ARW', bytes: otherBytes }
+            card.push(sibling)
+            expect(await camera.downloadMedia(id)).toEqual(Uint8Array.of(1, 2, 3, 4))
+            sibling.name = card[0]!.name
+            if (change === 'unreadable') body.unreadableHandle = sibling.handle
+            vi.mocked(driver.send).mockClear()
+            await expect(camera.downloadMedia(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(body.downloads).toEqual([0x21])
+            expect(commands().filter(name => name === 'GetObjectHandles')).toHaveLength(1)
+            expect(commands().filter(name => name === 'GetObjectInfo')).toHaveLength(card.length)
+        })
+
+        it('reads the freshly renumbered download handle on the selected slot only', async () => {
+            const { camera, id, card, body, driver } = await selectedPhoto()
+            const original = { ...card[0]! }
+            expect(await camera.downloadMedia(id)).toEqual(original.bytes)
+            body.storageIds.unshift(0x00020001, 0x00030000)
+            card.unshift({ ...original, storageId: 0x00020001, handle: 0x44, bytes: otherBytes })
+            card[1]!.name = 'OTHER.ARW'; card[1]!.bytes = otherBytes
+            card.push({ ...original, handle: 0x35 })
+            expect(await camera.downloadMedia(id)).toEqual(original.bytes)
+            expect(body.downloads).toEqual([0x21, 0x35])
+            const enumerated = vi.mocked(driver.send).mock.calls.filter(([op]) => op.name === 'GetObjectHandles')
+            expect(enumerated.map(([, parameters]) => parameters)).toEqual([{ StorageID: original.storageId }, { StorageID: original.storageId }])
+        })
+
+        it.each(['different', 'unlisted'])('refuses a name/size match with a %s PTP parent', async reason => {
+            const { camera, id, card, body } = await selectedPhoto()
+            card[0]!.parent = 0x55
+            if (reason === 'different') card.push({ ...card[0]!, handle: 0x55, folder: true, name: '101MSDCF' })
+            await expect(camera.downloadMedia(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(body.downloads).toEqual([])
+        })
+
+        it.each(['match', 'other-second', 'other-date', 'nested', 'legacy'])('checks the complete Sony virtual date folder evidence: %s', async variant => {
+            const { camera, id, card, body } = await selectedPhoto()
+            const file = card[0]!
+            file.parent = 0x55
+            file.captureDate = variant === 'other-second' ? '20261124T090001' : '20261124T090000'
+            card.push({ ...file, handle: 0x55, folder: true, parent: variant === 'nested' ? 0x56 : 0, name: variant === 'other-date' ? '2026-11-23' : '2026-11-24' })
+            if (variant === 'match') expect(await camera.downloadMedia(id)).toEqual(file.bytes)
+            else {await expect(camera.downloadMedia(variant === 'legacy' ? 'sony:1:3:1:4:DSC00001.ARW' : id)).rejects.toBeInstanceOf(CameraRefusedError);expect(body.downloads).toEqual([])}
+        })
+
+        it('preserves unique legacy transfers on slot two and never falls back to slot one', async () => {
+            const { camera, body, card } = sonyCamera()
+            const id = 'sony:2:7:9:4:DSC00001.ARW'
+            body.slot = 2
+            body.storageIds = [0x00010001, 0x00020001]
+            card.push({ ...card[0]!, handle: 0x42, storageId: 0x00020001, bytes: otherBytes })
+            expect(await camera.downloadMedia(id)).toEqual(otherBytes)
+            body.storageIds[1] = 0x00020000
+            await expect(camera.downloadMedia(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(body.downloads).toEqual([0x42])
+        })
+
+        it.each(['verification', 'preview'] as const)('does not retry a refused %s request', async stage => {
+            const { camera, id, body, commands } = await selectedPhoto()
+            if (stage === 'verification') body.statusErrors = 1
+            else body.previewResponse = 0xa106
+            await expect(camera.getMediaPreview(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(commands()).toEqual(['SDIO_GetContentInfoList', ...(stage === 'preview' ? ['SDIO_GetContentCompressedData'] : [])])
+        })
+
+        it.each(['wrong slot', 'truncated', 'stalled page'] as const)('does not resolve against an unverified content inventory: %s', async reason => {
+            const { camera, id, body, contents, original, commands } = await selectedPhoto()
+            if (reason === 'wrong slot') body.slotReply = 2
+            if (reason === 'truncated') body.truncateLastContent = true
+            if (reason === 'stalled page') for (let i = 0; i < 1000; i++)
+                contents.push({ ...original, contentId: 10 + i, files: [] })
+            await expect(camera.getMediaPreview(id)).rejects.toBeInstanceOf(CameraRefusedError)
+            expect(commands()).toEqual(Array(reason === 'stalled page' ? 2 : 1).fill('SDIO_GetContentInfoList'))
+        })
+    })
+
     it('reads the battery from the same snapshot', async () => {
         const { camera } = sonyCamera()
         expect(await camera.getBattery()).toEqual({ percent: 79, minutesRemaining: 95, powerSource: 'battery' })
@@ -953,13 +1135,59 @@ describe('a simulated Sony body', () => {
         for (const { body } of [refused, rejected, unconfirmed]) expect(body.dateTimeWrites).toHaveLength(1)
     })
 
+    it.each(['before write returns','delayed','missing','refused'] as const)('settles an advertised Sony movie result: %s', async timing => {
+        vi.useFakeTimers()
+        const {camera, driver, emit}=sonyCamera([0xc224]); await camera.getInfo()
+        const event=()=>emit({code:0xc224,parameters:[1],transactionId:0})
+        const write=vi.spyOn(driver,'set').mockImplementation(async()=>{
+            if(timing==='before write returns') event()
+            if(timing==='refused') throw new Error('refused movie button')
+        })
+        const off=vi.spyOn(driver,'off')
+        const timers=vi.spyOn(globalThis,"setTimeout"), cleared=vi.spyOn(globalThis,"clearTimeout")
+        let done=false
+        const command=driver.sendStartRecording().then(()=>{done=true})
+        if(timing==='refused') await expect(command).rejects.toThrow('refused movie button')
+        else {
+            await vi.advanceTimersByTimeAsync(0)
+            expect(done).toBe(timing==='before write returns')
+            if(timing==='delayed') { await vi.advanceTimersByTimeAsync(260); expect(done).toBe(false); event() }
+            if(timing==='missing') { await vi.advanceTimersByTimeAsync(1499);expect(done).toBe(false);await vi.advanceTimersByTimeAsync(1) }
+            await command
+        }
+        expect(write).toHaveBeenCalledTimes(1);expect(off).toHaveBeenCalledWith(driver.registry.events.SDIE_MovieRecOperationResults,expect.any(Function))
+        const at=timers.mock.calls.findIndex(([_,ms])=>ms===1500)
+        if(timing!=="refused") {expect(at).toBeGreaterThanOrEqual(0);expect(cleared).toHaveBeenCalledWith(timers.mock.results[at]?.value)}
+    })
+
+    it('does not retire an FX2 take on a general property hint when its session offers movie-result events', async () => {
+        const { camera, driver, emit } = sonyCamera([0xc203, 0xc224])
+        const recording = vi.fn(), settings = vi.fn()
+        camera.on('recordingChanged', recording); camera.on('settingsChanged', settings)
+        const broad = () => emit({code:0xc203,parameters:[0],transactionId:0})
+        const result = () => emit({code:0xc224,parameters:[1],transactionId:0})
+        broad(); expect(recording).toHaveBeenCalledTimes(1) // unknown session inventory
+        await camera.getInfo(); broad(); broad(); expect(settings).toHaveBeenCalledTimes(3)
+        expect(recording).toHaveBeenCalledTimes(1)
+        result(); result(); expect(recording).toHaveBeenCalledTimes(3) // not a boolean: both transitions wake the reader
+        driver.sessionId = 8; broad(); expect(recording).toHaveBeenCalledTimes(4)
+        // Internal Sony reopen does its own identity read, not Camera.getInfo().
+        await (driver as unknown as {readIdentityForDiagnostics(): Promise<void>}).readIdentityForDiagnostics()
+        broad(); expect(recording).toHaveBeenCalledTimes(4)
+        camera.off('recordingChanged', recording); broad(); result(); expect(recording).toHaveBeenCalledTimes(4)
+    })
+
     it('delivers settingsChanged and mediaAdded from its own event codes until off()', async () => {
         const { camera, emit } = sonyCamera()
         const settings = vi.fn()
         const media = vi.fn()
         camera.on('settingsChanged', settings)
         camera.on('mediaAdded', media)
+        const battery = vi.fn(), card = vi.fn(), recording = vi.fn()
+        camera.on('batteryChanged', battery); camera.on('cardChanged', card); camera.on('recordingChanged', recording)
         emit({ code: 0xc203, parameters: [0], transactionId: 0 })
+        expect(battery).toHaveBeenCalledOnce(); expect(card).toHaveBeenCalledOnce(); expect(recording).toHaveBeenCalledOnce()
+        emit({ code: 0xc224, parameters: [0], transactionId: 0 }); expect(recording).toHaveBeenCalledTimes(2)
         emit({ code: 0xc201, parameters: [0x21], transactionId: 0 })
         emit({ code: 0x4002, parameters: [0x22], transactionId: 0 })
         // A card save announces itself through the card index (slot 1, event type 1).
@@ -975,6 +1203,65 @@ describe('a simulated Sony body', () => {
 })
 
 describe('Canon events', () => {
+    it('invalidates the listing for EOS object and store records, not a new shots-remaining estimate', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const inventory = vi.fn()
+        camera.on('mediaInventoryChanged', inventory)
+        const word = driver.registry.codecs.uint32
+        const record = (code: number) => concatenate([word.encode(12), word.encode(code), word.encode(1)])
+        const status = vi.fn(); camera.on('cardChanged', status)
+        queueEvents([canonValue(0xd11b, 40), canonValue(0xd11b, 39), record(0xc184), record(0xc185)])
+        await driver.refreshEventProperties(); expect(inventory).not.toHaveBeenCalled()
+        expect(status).toHaveBeenCalledTimes(3)
+        for (const code of [0xc181, 0xc1a7, 0xc1b6, 0xc182, 0xc187, 0xc188, 0xc1a8, 0xc1b7, 0xc192, 0xc193]) {
+            queueEvents([record(code)])
+            await driver.refreshEventProperties(); expect(inventory, code.toString(16)).toHaveBeenCalledOnce()
+            inventory.mockClear()
+        }
+    })
+
+    it('invalidates EOS status when its observed value changes, not on repeated reads', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const spy = vi.fn()
+        for (const name of ['recordingChanged', 'batteryChanged', 'cardChanged'] as const) camera.on(name, () => spy(name))
+        for (const state of [0, 1, 1]) {
+            queueEvents([canonValue(0xd1b8, state ? 4 : 0), canonValue(0xd111, state), canonValue(0xd11b, 10 - state)])
+            await driver.refreshEventProperties()
+        }
+        expect(spy.mock.calls.flat()).toEqual(['recordingChanged', 'batteryChanged', 'cardChanged'])
+    })
+
+    it('invalidates lens capabilities when zoom becomes usable or unavailable, not on every motor step', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const settings = vi.fn()
+        camera.on('settingsChanged', settings)
+        const missing = canonValue(0xd055, 0).slice(0, 12)
+        new DataView(missing.buffer).setUint32(0, 12, true)
+        for (const [record, count] of [[missing, 0], [canonValue(0xd055, 0), 1], [canonValue(0xd055, 411), 1], [missing, 2], [missing, 2]] as const) {
+            queueEvents([record]); await driver.refreshEventProperties()
+            expect(settings).toHaveBeenCalledTimes(count)
+        }
+    })
+
+    it('refreshes the inspector once for a batch that changes the lens, not for a repeated name', async () => {
+        const { camera, driver, queueEvents } = canonCamera()
+        const settings = vi.fn()
+        camera.on('settingsChanged', settings)
+        const lens = canonValue(0xd1d8, 0x00464552), position = canonValue(0xd055, 0)
+        queueEvents([lens, position]); await driver.refreshEventProperties()
+        expect(settings).toHaveBeenCalledOnce()
+        queueEvents([lens, position]); await driver.refreshEventProperties()
+        expect(settings).toHaveBeenCalledOnce()
+        queueEvents([canonValue(0xd1d8, 0)]); await driver.refreshEventProperties()
+        expect(settings).toHaveBeenCalledTimes(2)
+        const current = () => driver.listUnknownPropertyStates().find(p => p.code === 0xd055)?.rawValue
+        expect(current()).toBeUndefined() // No motor state transfers to a replacement lens.
+        queueEvents([position, lens]); await driver.refreshEventProperties()
+        expect(current()).toBeUndefined() // A position preceding the replacement name is ambiguous.
+        queueEvents([lens, position]); await driver.refreshEventProperties()
+        expect(current()).toBe(0) // Only a subsequent scalar position re-arms the new lens.
+    })
+
     it('maps EOS property and new-object records to the public events', async () => {
         const { camera, driver, queueEvents } = canonCamera()
         const settings = vi.fn()
@@ -993,6 +1280,25 @@ describe('Canon events', () => {
         await driver.refreshEventProperties()
         expect(settings).toHaveBeenCalledOnce()
     })
+})
+
+it.each(['NEF', 'JPG', 'jpeg'])('opens an advertised Nikon %s preview without downloading the original or substituting the row thumbnail', async ext => {
+    const name = `DSC_0001.${ext}`
+    const { camera, driver, state, files } = nikonCamera()
+    files.find(f => f.handle === 0x11)!.name = name
+    const find = async () => (await camera.listMedia()).find(f => f.name === name)!
+    const small = await find(); expect(small.previews).toEqual(['thumbnail'])
+    await expect(camera.getMediaPreview(small.id,'preview')).rejects.toBeInstanceOf(CameraUnsupportedError)
+    state.extraOperations.push(0x90c4); driver.sessionId = 6
+    const item = await find(); expect(item.previews).toEqual(['thumbnail','preview'])
+    expect(await camera.getMediaPreview(item.id,'thumbnail')).toEqual(jpeg(0x51))
+    expect(await camera.getMediaPreview(item.id,'preview')).toEqual(jpeg(0x52))
+    state.refuseThumbnails = true
+    await expect(camera.getMediaPreview(item.id,'preview')).rejects.toBeInstanceOf(CameraRefusedError)
+    files.find(f => f.handle === 0x11)!.name='different.NEF'
+    await expect(camera.getMediaPreview(item.id,'preview')).rejects.toBeInstanceOf(CameraRefusedError)
+    expect(vi.mocked(driver.send).mock.calls.filter(([op])=>op.name==='GetLargeThumb').map(([,args])=>args)).toEqual([{ObjectHandle:0x11},{ObjectHandle:0x11}])
+    expect(state.downloads).toEqual([])
 })
 
 describe('getInfo', () => {
@@ -1099,6 +1405,27 @@ describe('Nikon originals over 4 GiB', () => {
 })
 
 describe('Nikon event pump', () => {
+    it('distinguishes Nikon GetEventEx storage estimates, card objects, and memory-only captures', async () => {
+        const { camera, driver, state, queue } = nikonCamera()
+        const inventory = vi.fn(), status = vi.fn()
+        camera.on('mediaInventoryChanged', inventory); camera.on('cardChanged', status)
+        const poll = async (code: number, parameters: number[]) => {
+            queue.push([{ code, parameters }]); await driver.pollEvents()
+        }
+        try {
+            await poll(0x400c, [1]); expect(inventory).toHaveBeenCalledOnce() // no DeviceInfo evidence yet
+            inventory.mockClear(); status.mockClear()
+            state.eventsSupportedRaw = [0x4002, 0x4003, 0x4004, 0x4005, 0x4007]
+            await camera.getInfo()
+            await poll(0x400c, [1]); await poll(0x400a, [1]); expect(status).toHaveBeenCalledTimes(2)
+            await poll(0xc101, [1]); await poll(0xc102, []); await poll(0xc108, [1, 0]) // external recorder
+            expect(inventory).not.toHaveBeenCalled()
+            for (const code of [...state.eventsSupportedRaw, 0x400d, 0x400e, 0xc108, 0xc105]) {
+                await poll(code, [0, 0]); expect(inventory, code.toString(16)).toHaveBeenCalledOnce(); inventory.mockClear()
+            }
+        } finally { camera.off('mediaInventoryChanged'); camera.off('cardChanged') }
+    })
+
     it('polls only while a listener exists and delivers the queued events', async () => {
         vi.useFakeTimers()
         const { camera, queue, polls } = nikonCamera()

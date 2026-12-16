@@ -176,3 +176,7 @@ Each entry has a `sequence`, a `kind` (`'connect'`, `'disconnect'`, `'reset'`, `
 <Warning>
 A recording holds every byte that crossed the connection, including image data. Treat the file accordingly.
 </Warning>
+
+## Read live view in a native USB host
+
+On an already-open camera, `await session.prepareNativeLiveView()` performs the driver's setup and returns a JSON recipe. On each tick, `await session.readNativeLiveView(read)` assigns one transaction ID from the driver's queue. `read(request)` runs one complete transaction on the **existing** bulk endpoints with its deadline, validates the container IDs and sizes, keeps the JPEG in native memory and returns `{code, metadata}`. The recipe describes byte ranges or length-prefixed segments; the host need not identify the body. Metadata is at most 64 KiB; Slate returns `{code, focusFrames}`. Never call a queued camera operation inside `read`. Return a busy response instead of retrying with the same ID, and throw only after native I/O has settled. Stop the clock, await the last read, and call `stopNativeLiveView()` before changing camera modes or closing the session.

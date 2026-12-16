@@ -74,26 +74,28 @@ export function sonyCounterpartExposureProgram(value: unknown): string | undefin
 /** The one movie program a cinema body has (FX2, FX3, FX30): each of aperture, shutter and ISO is auto or manual by itself. */
 const FLEXIBLE_MOVIE = 'Movie Flexible Exposure'
 
-/** The photo program last seen on a body whose movie program is Flexible Exposure: where "photo" returns to. */
-let photoProgramBeforeFlexible: string | undefined
+/** The photo program a Flexible Exposure body is on now: where its "photo" returns to once it is on Flexible Exposure. */
+export function sonyPhotoProgramBeforeFlexible(program: { value: unknown; allowedValues?: readonly unknown[] } | undefined): string | undefined {
+    return typeof program?.value === 'string' && sonyExposureProgramKind(program.value) === 'photo' && program.allowedValues?.includes(FLEXIBLE_MOVIE)
+        ? program.value
+        : undefined
+}
 
 /**
  * The other half's program when the body advertises it now; undefined otherwise. A body whose only movie program
  * is Flexible Exposure advertises no "Movie Manual", so its photo programs go to Flexible Exposure: without this an
  * FX2 put into a photo program could not be returned to movie from the computer (Everest's FX2, 2026-12-10), nor
- * record from one. Flexible Exposure goes back only to the photo program it was left for, when the body still
- * advertises it: which photo program to use is the operator's choice (exposureMode), never Slate's.
+ * record from one. Flexible Exposure goes back only to `previousPhoto`, the photo program this camera's session
+ * left for it, when the body still advertises it: which photo program to use is the operator's choice
+ * (exposureMode), never Slate's, and one camera's program is never offered to another.
  */
-export function sonyAdvertisedCounterpart(program: { value: unknown; allowedValues?: readonly unknown[] }): string | undefined {
+export function sonyAdvertisedCounterpart(program: { value: unknown; allowedValues?: readonly unknown[] }, previousPhoto?: string): string | undefined {
     const counterpart = sonyCounterpartExposureProgram(program.value)
-    if (counterpart !== undefined && program.allowedValues?.includes(counterpart)) return counterpart
-    if (sonyExposureProgramKind(program.value) === 'photo' && program.allowedValues?.includes(FLEXIBLE_MOVIE)) {
-        photoProgramBeforeFlexible = program.value as string
-        return FLEXIBLE_MOVIE
-    }
-    return program.value === FLEXIBLE_MOVIE && photoProgramBeforeFlexible !== undefined && program.allowedValues?.includes(photoProgramBeforeFlexible)
-        ? photoProgramBeforeFlexible
-        : undefined
+    const choices = program.allowedValues
+    if (counterpart !== undefined && choices?.includes(counterpart)) return counterpart
+    if (sonyExposureProgramKind(program.value) === 'photo' && choices?.includes(FLEXIBLE_MOVIE)) return FLEXIBLE_MOVIE
+    if (program.value === FLEXIBLE_MOVIE && previousPhoto !== undefined && choices?.includes(previousPhoto)) return previousPhoto
+    return undefined
 }
 
 /** Preserve the descriptor's width and every vendor bit, including unknown modes. */

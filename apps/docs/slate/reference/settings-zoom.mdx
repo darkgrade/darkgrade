@@ -19,7 +19,7 @@ Read and write one with its typed getter and setter, or with [`setControl`](/sla
 
 ## Image stabilisation
 
-Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it.
+Steadies the picture against camera shake, in the lens, in the body, or both, as the camera's menu offers it. On a Canon the choices are `Normal` and `Off`, never `On`: `Off` forces lens stabilisation off and `Normal` stops forcing it, which does not say that the lens's own switch or Movie Digital IS is on.
 
 Lens and in-body stabilisation together, as each body's menu offers it: Off, On, and a brand's own modes.
 
@@ -30,9 +30,9 @@ Lens and in-body stabilisation together, as each body's menu offers it: Off, On,
 | How to use it | [Zoom and stabilisation: Image stabilisation](/functionality/zoom#image-stabilisation) |
 | Search words | *image stabilisation*, *image stabilization*, *stabilization*, *stabilisation*, *IBIS*, *SteadyShot*, *steady shot*, *vibration reduction*, *VR*, *lens IS* |
 
-**Values** 6 named values. A camera offers only some of them: `getCapabilities().controls.imageStabilization.allowedValues` lists which, right now.
+**Values** 7 named values. A camera offers only some of them: `getCapabilities().controls.imageStabilization.allowedValues` lists which, right now.
 
-`Off` `On` `Same as photo` `Sports` `Active` `Dynamic Active`
+`Off` `On` `Normal` `Same as photo` `Sports` `Active` `Dynamic Active`
 
 <Accordion title="Protocol properties">
 
@@ -129,16 +129,16 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 How bright the picture is: shutter speed, ISO, aperture and the modes around them.
 </Card>
 <Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
-What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization.
 </Card>
 <Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
-What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes.
 </Card>
 <Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
-The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode.
 </Card>
 <Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
-How the camera finds and follows a subject: focus mode and area, and subject detection.
+How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view.
 </Card>
 <Card title="Live view settings" icon="sliders-horizontal" href="/slate/reference/settings-live-view">
 The one setting of the live picture: its quality.

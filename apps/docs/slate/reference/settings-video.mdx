@@ -2,19 +2,22 @@
 title: "Video settings"
 sidebarTitle: "Video"
 seoTitle: "Slate camera video settings: setFrameRate, setVideoFormat"
-description: "Slate's video settings with each getter, setter and value: photo or video mode, video format, video quality, frame rate, audio recording and audio level."
+description: "Slate's video settings and values: photo or video mode, format, quality, frame rate, audio recording and level, mic mode, wind filter, digital stabilization."
 eyebrow: "For developers"
 ---
 
 {/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
 
-What a recording is: the photo or video mode, the format, quality and frame rate, and sound. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Video](/functionality/video) shows each at work in Studio, MCP, the CLI and Slate.
+What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Video](/functionality/video) shows each at work in Studio, MCP, the CLI and Slate.
 
-Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. [Digital stabilization](#digital-stabilization), [Built-in mic wind filter](#built-in-mic-wind-filter), [Built-in mic mode](#built-in-mic-mode) have no getter and setter: `setControl` writes them and `getCapabilities().controls` reads them. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
 
 | Setting | Id | Getter and setter |
 | --- | --- | --- |
 | [Photo / video](#photo--video) | `photoVideoMode` | [`getPhotoVideoMode`](#getphotovideomode) [`setPhotoVideoMode`](#setphotovideomode) |
+| [Digital stabilization](#digital-stabilization) | `digitalStabilization` | By id only: [`setControl('digitalStabilization', value)`](/slate/getting_started/camera#setcontrol) |
+| [Built-in mic wind filter](#built-in-mic-wind-filter) | `windFilter` | By id only: [`setControl('windFilter', value)`](/slate/getting_started/camera#setcontrol) |
+| [Built-in mic mode](#built-in-mic-mode) | `microphoneLevelMode` | By id only: [`setControl('microphoneLevelMode', value)`](/slate/getting_started/camera#setcontrol) |
 | [Audio level](#audio-level) | `audioLevel` | [`getAudioLevel`](#getaudiolevel) [`setAudioLevel`](#setaudiolevel) |
 | [Video format](#video-format) | `videoFormat` | [`getVideoFormat`](#getvideoformat) [`setVideoFormat`](#setvideoformat) |
 | [Video quality](#video-quality) | `videoQuality` | [`getVideoQuality`](#getvideoquality) [`setVideoQuality`](#setvideoquality) |
@@ -61,6 +64,90 @@ setPhotoVideoMode(value: PhotoVideoMode): Promise<PhotoVideoMode>
 ```
 
 Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Digital stabilization
+
+Nikon's Electronic VR: steadies video inside the camera by cropping the picture, separately from [image stabilisation](/functionality/zoom#image-stabilisation). It is listed only on a Nikon in video mode that reports it, and is read-only when the camera does not offer both `On` and `Off`.
+
+| | |
+| --- | --- |
+| Id | `digitalStabilization`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.digitalStabilization` |
+| Value type | `string` |
+| Cameras | Nikon |
+| How to use it | [Video: Digital stabilization](/functionality/video#digital-stabilization) |
+| Search words | *electronic VR* |
+
+**Values** 2 named values. A camera offers only some of them: `getCapabilities().controls.digitalStabilization.allowedValues` lists which, right now.
+
+`Off` `On`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Nikon | `NikonElectronicVR` |
+
+</Accordion>
+
+It has no typed getter and setter. Write it with [`setControl('digitalStabilization', value)`](/slate/getting_started/camera#setcontrol), which is MCP `camera_set_control` and CLI `darkgrade camera set-control`, and read it from `getCapabilities().controls.digitalStabilization`.
+
+## Built-in mic wind filter
+
+The wind filter of a Canon's built-in microphone. It is listed only on a Canon in video mode while [audio recording](#audio-recording) reads `On`, with the choices that camera offers.
+
+| | |
+| --- | --- |
+| Id | `windFilter`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.windFilter` |
+| Value type | `string` |
+| Cameras | Canon |
+| How to use it | [Video: Built-in mic wind filter](/functionality/video#built-in-mic-wind-filter) |
+| Search words | *wind cut*, *microphone wind filter* |
+
+**Values** 3 named values. A camera offers only some of them: `getCapabilities().controls.windFilter.allowedValues` lists which, right now.
+
+`Off` `On` `Auto`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | `CanonBuiltInWindFilter` |
+
+</Accordion>
+
+It has no typed getter and setter. Write it with [`setControl('windFilter', value)`](/slate/getting_started/camera#setcontrol), which is MCP `camera_set_control` and CLI `darkgrade camera set-control`, and read it from `getCapabilities().controls.windFilter`.
+
+## Built-in mic mode
+
+Whether a Canon sets the recording level of its built-in microphone itself (`Auto`) or leaves it to you (`Manual`). In `Manual` the [audio level](#audio-level) can be set. It is listed only on a Canon in video mode while [audio recording](#audio-recording) reads `On`.
+
+| | |
+| --- | --- |
+| Id | `microphoneLevelMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.microphoneLevelMode` |
+| Value type | `string` |
+| Cameras | Canon |
+| How to use it | [Video: Built-in mic mode](/functionality/video#built-in-mic-mode) |
+| Search words | *microphone gain mode* |
+
+**Values** 2 named values. A camera offers only some of them: `getCapabilities().controls.microphoneLevelMode.allowedValues` lists which, right now.
+
+`Auto` `Manual`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | `CanonBuiltInMicMode` |
+
+</Accordion>
+
+It has no typed getter and setter. Write it with [`setControl('microphoneLevelMode', value)`](/slate/getting_started/camera#setcontrol), which is MCP `camera_set_control` and CLI `darkgrade camera set-control`, and read it from `getCapabilities().controls.microphoneLevelMode`.
 
 ## Audio level
 
@@ -319,13 +406,13 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 How bright the picture is: shutter speed, ISO, aperture and the modes around them.
 </Card>
 <Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
-What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes.
 </Card>
 <Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
-The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode.
 </Card>
 <Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
-How the camera finds and follows a subject: focus mode and area, and subject detection.
+How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view.
 </Card>
 <Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
 The two settings beside the zoom operations: image stabilisation and digital zoom.

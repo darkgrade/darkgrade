@@ -12,6 +12,7 @@ import {
     portStatus,
     type UsbDevice,
 } from './parsing.ts'
+import { assertIndividualPort, type Socket } from './replug-guards.ts'
 import { startOnExternalPower } from './startup.ts'
 
 /*
@@ -205,27 +206,88 @@ export async function socketPower(bus: number, path: number[], on: boolean) {
     const hubs = hubHalves(bus, path)
     if (!hubs.length) throw new Error('The hub for this socket is not attached')
     return withHubs(hubs, async () => {
-        const superSpeedHub = hubs.find(hub => hub.deviceDescriptor.bcdUSB >= 0x300)
-        const silicon = async (hub: Device) =>
-            (await Promise.all([0x808e, 0x808f, 0x808c].map(address => viaRegister(hub, address)))).join()
-        const viaHub =
-            superSpeedHub?.deviceDescriptor.idVendor === VIA_VENDOR_ID &&
-            (await silicon(superSpeedHub).catch(() => '')) === VT3599_C1_SILICON
-                ? superSpeedHub
-                : undefined
-        const standardPower = async () => {
-            for (const hub of hubs) await hubTransfer(hub, 0x23, on ? 3 : 1, PORT_POWER_FEATURE, port)
-        }
-        if (!on) await standardPower()
-        if (viaHub) await setViaDriver(viaHub, port, on)
-        if (on) await standardPower()
-        await sleep(200)
-        for (const hub of hubs) {
-            const { powered } = await readPort(hub, port)
-            if (powered !== on) throw new Error(`The hub still reports the socket ${powered ? 'on' : 'off'}`)
-        }
+        const viaHub = await viaDriverHub(hubs)
+        await switchOpenedSocket(hubs, viaHub, port, on)
         return { socket: `bus ${bus} hub ${path.slice(0, -1).join('.')} port ${port}`, on, electricalCutoff: !!viaHub }
     })
+}
+
+async function viaDriverHub(hubs: Device[]) {
+    const superSpeedHub = hubs.find(hub => hub.deviceDescriptor.bcdUSB >= 0x300)
+    const silicon = async (hub: Device) =>
+        (await Promise.all([0x808e, 0x808f, 0x808c].map(address => viaRegister(hub, address)))).join()
+    return superSpeedHub?.deviceDescriptor.idVendor === VIA_VENDOR_ID &&
+        (await silicon(superSpeedHub).catch(() => '')) === VT3599_C1_SILICON
+        ? superSpeedHub
+        : undefined
+}
+
+async function switchOpenedSocket(hubs: Device[], viaHub: Device | undefined, port: number, on: boolean) {
+    const standardPower = async () => {
+        for (const hub of hubs) await hubTransfer(hub, 0x23, on ? 3 : 1, PORT_POWER_FEATURE, port)
+    }
+    if (!on) await standardPower()
+    if (viaHub) await setViaDriver(viaHub, port, on)
+    if (on) await standardPower()
+    await sleep(200)
+    for (const hub of hubs) {
+        const { powered } = await readPort(hub, port)
+        if (powered !== on) throw new Error(`The hub still reports the socket ${powered ? 'on' : 'off'}`)
+    }
+}
+
+/** Pin both verified hub handles across the cut AND restoration. Never look up a replacement by path. */
+export async function reconnectSingleSocket(
+    socket: Socket,
+    finalCheck: () => void | Promise<void>,
+    whileOff = () => sleep(1500)
+) {
+    const live = usb.getDeviceList()
+    const matches = (d: Device, expected: UsbDevice) =>
+        d.busNumber === expected.bus &&
+        d.deviceAddress === expected.address &&
+        d.portNumbers?.join('.') === expected.path.join('.') &&
+        d.deviceDescriptor.idVendor === expected.vendorId &&
+        d.deviceDescriptor.idProduct === expected.productId
+    const attached = live.filter(d => socket.belowSocket(d.busNumber, d.portNumbers ?? []))
+    if (
+        attached.length !== 1 ||
+        !matches(attached[0], socket.camera) ||
+        attached[0].deviceDescriptor.bDeviceClass === 9
+    )
+        throw new Error('libusb does not confirm exactly one target on this socket')
+    const opened: Device[] = []
+    try {
+        for (const expected of socket.hubs) {
+            const hubs = live.filter(d => matches(d, expected) && d.deviceDescriptor.bDeviceClass === 9)
+            if (hubs.length !== 1) throw new Error('Hub handle differs from the registry')
+            const hub = hubs[0]
+            hub.open(false)
+            opened.push(hub)
+            hub.timeout = 1000
+            const status = (await hubTransfer(hub, 0xa3, 0, 0, socket.port, 4)).readUInt16LE(0)
+            const onCameraPath = expected.path[0] === socket.camera.path[0]
+            if (!!(status & 1) !== onCameraPath || !(status & (hub.deviceDescriptor.bcdUSB >= 0x300 ? 0x200 : 0x100)))
+                throw new Error('Port status does not confirm one attached device and powered socket halves')
+            const type = hub.deviceDescriptor.bcdUSB >= 0x300 ? 0x2a : 0x29
+            assertIndividualPort(
+                await hubTransfer(hub, 0xa0, 6, type << 8, 0, type === 0x2a ? 12 : 9),
+                type,
+                socket.port
+            )
+        }
+        const viaHub = await viaDriverHub(opened)
+        if (!viaHub) throw new Error('Unverified VIA driver: no socket write')
+        await finalCheck()
+        try {
+            await switchOpenedSocket(opened, viaHub, socket.port, false)
+            await whileOff()
+        } finally {
+            await switchOpenedSocket(opened, viaHub, socket.port, true)
+        }
+    } finally {
+        opened.reverse().forEach(hub => hub.close())
+    }
 }
 
 async function setViaDriver(hub: Device, port: number, on: boolean) {

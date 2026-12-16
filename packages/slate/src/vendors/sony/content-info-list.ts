@@ -39,12 +39,11 @@ export interface SonyContentInfoList {
     contents: SonyContent[]
 }
 
+export class SonyContentListError extends Error {}
+
 class Reader {
     private offset = 0
     constructor(private readonly view: DataView) {}
-    get remaining(): number {
-        return this.view.byteLength - this.offset
-    }
     skip(bytes: number): void {
         this.take(bytes, () => undefined)
     }
@@ -57,7 +56,7 @@ class Reader {
         return new TextDecoder().decode(bytes).replace(/\0+$/, '')
     }
     private take<Value>(bytes: number, read: (offset: number) => Value): Value {
-        if (bytes < 0 || this.offset + bytes > this.view.byteLength) throw new Error('Sony ContentInfoList is truncated')
+        if (bytes < 0 || this.offset + bytes > this.view.byteLength) throw new SonyContentListError('Sony ContentInfoList is truncated')
         const value = read(this.offset)
         this.offset += bytes
         return value
@@ -94,7 +93,7 @@ function readFile(reader: Reader): SonyContentFile {
     return file
 }
 
-export function parseSonyContentInfoList(data: Uint8Array): SonyContentInfoList {
+export function parseSonyContentInfoList(data: Uint8Array): SonyContentInfoList & { recordCount: number } {
     const reader = new Reader(new DataView(data.buffer, data.byteOffset, data.byteLength))
     const version = reader.uint16()
     reader.skip(2)
@@ -103,7 +102,8 @@ export function parseSonyContentInfoList(data: Uint8Array): SonyContentInfoList 
     const slot = reader.uint32()
     const count = reader.uint32()
     const contents: SonyContent[] = []
-    for (let index = 0; index < count && reader.remaining > 0; index++) {
+    const contentIds = new Set<number>()
+    for (let index = 0; index < count; index++) {
         const contentType = reader.uint32()
         const contentId = reader.uint32()
         reader.skip(4 * 4) // DirNumber, FileNumber, GroupType, GroupID
@@ -121,7 +121,12 @@ export function parseSonyContentInfoList(data: Uint8Array): SonyContentInfoList 
         for (let file = 0; file < fileCount; file++) files.push(readFile(reader))
         // Deleted content is compacted to the front and the rest zero-filled (content type 0).
         if (contentType === 0) continue
+        if (contentIds.has(contentId) || new Set(files.map(file => file.fileId)).size !== fileCount)
+            throw new SonyContentListError('Sony ContentInfoList repeats a content or file number')
+        contentIds.add(contentId)
+        if (!Number.isSafeInteger(createdUtcMs) || files.some(file => !file.path.split('/').pop() || !Number.isSafeInteger(file.sizeBytes)))
+            throw new SonyContentListError('Sony ContentInfoList is missing verifiable file metadata')
         contents.push({ contentType, contentId, representative, createdUtcMs, createdLocalMs, rating, protected: isProtected, files })
     }
-    return { version, listCreatedUtcMs, slot, contents }
+    return { version, listCreatedUtcMs, slot, contents, recordCount: count }
 }

@@ -16,6 +16,7 @@ Your camera takes only the values it offers right now and refuses the rest: [wha
 | [Take a photo](#take-a-photo) | Take one photo and get its file name. |
 | [Drive mode](#drive-mode) | Single, burst, self-timer or bracket. |
 | [Shutter type](#shutter-type) | Mechanical, electronic or first curtain. |
+| [Silent shooting](#silent-shooting) | The camera's silent shooting switch. |
 | [Flash](#flash) | Whether and how the flash fires. |
 | [Photo format](#photo-format) | RAW, JPEG, HEIF, or RAW with a JPEG. |
 | [Photo size](#photo-size) | The pixel size of JPEG and HEIF photos. |
@@ -83,7 +84,7 @@ await writeFile(photo.name, photo.data) // photo.data: the bytes
 - **`autofocus`** · true or false · CLI `--[no-]autofocus`<br/>Default true: focus before the shutter. False takes the photo without waiting for focus.
 - **`destination`** · `card` `computer` `computerOnly` · CLI `--destination`<br/>Default `card`. `computer` saves the photo to the card and also returns its bytes. `computerOnly` sends it to the computer without saving it to the card.
 - **`download`** · true or false · CLI `--[no-]download`<br/>Default true. False keeps every byte of the photo on the camera. Only with destination `card`.
-- **`rawCompression`** · `Compressed` `Lossless` `High efficiency★` `High efficiency` · CLI `--raw-compression`<br/>[RAW compression](/functionality/photos#raw-compression) for this photo only, put back afterwards, such as `Lossless`.
+- **`rawCompression`** · `Compressed` `Lossless (L)` `Lossless (M)` `Lossless (S)` `Uncompressed` `Lossless` `High efficiency★` `High efficiency` · CLI `--raw-compression`<br/>[RAW compression](/functionality/photos#raw-compression) for this photo only, put back afterwards, such as `Lossless`.
 - **`includeInfo`** · true or false · CLI `--[no-]include-info`<br/>Also return the camera's own description of the photo (its PTP [ObjectInfo](/slate/ptp-reference/datasets/object-info-dataset)), as `info`.
 
 </Accordion>
@@ -174,7 +175,33 @@ const shutterType = await camera.getShutterType() // 'Electronic'
 
 **Values** `Auto` `Mechanical` `Electronic` `Electronic front curtain`.
 
-Also called *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS*. Slate reference: [Shutter type](/slate/reference/settings-photos#shutter-type)
+Also called *electronic shutter*, *electronic front curtain*, *front curtain*, *EFCS*. Slate reference: [Shutter type](/slate/reference/settings-photos#shutter-type)
+
+## Silent shooting
+
+The camera's silent shooting switch, on a Sony or a Canon that reports one. It is separate from [shutter type](#shutter-type), which says which shutter takes the photo.
+
+<CodeGroup>
+```text MCP
+Ask Claude: “Turn on silent shooting.”
+→ camera_set_control {"id": "silentShooting", "value": "On"}
+```
+
+```bash CLI
+npx darkgrade camera set-control silentShooting On
+```
+
+```typescript Slate
+const state = await camera.setControl('silentShooting', 'On')
+console.log(state.value) // 'On'
+```
+</CodeGroup>
+
+**Values** `Off` `On`.
+
+It has no tool or command of its own: set it by id, as above, and read it from [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+Also called *silent shutter*, *silent mode*. Slate reference: [Silent shooting](/slate/reference/settings-photos#silent-shooting)
 
 ## Flash
 
@@ -398,9 +425,9 @@ const rawCompression = await camera.getRawCompression() // 'Lossless'
 
 **Values** `Lossless` `Compressed` `High efficiency` and more.
 
-<Accordion title="All values (4)">
+<Accordion title="All values (8)">
 
-`Lossless` `Compressed` `High efficiency` `High efficiency★`
+`Lossless` `Compressed` `High efficiency` `Lossless (L)` `Lossless (M)` `Lossless (S)` `Uncompressed` `High efficiency★`
 
 </Accordion>
 

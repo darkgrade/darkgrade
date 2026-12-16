@@ -1,3 +1,7 @@
+import type { MediaCapability } from '@vendors/generic/capability-groups'
+import { ptpMediaCapability } from '@vendors/generic/ptp-media'
+import { GetLargeThumb } from '@vendors/nikon/definitions/nikon-operation-definitions'
+import type { PreparedLiveView } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
 import type {
@@ -59,11 +63,11 @@ import {
     supported,
     unsupported,
 } from '@vendors/generic/generic-operations'
-import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
+import { encodeMediaId, mediaKind, objectMediaReference } from '@vendors/generic/media-id'
 import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
-import type { NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
+import { nikonAudioMeters, NikonLiveViewDatasetCodec, type NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
 import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
 import { NIKON_MOVIE_AF_AREA_VALUES, NIKON_STILL_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NIKON_RELEASE_BUSY_CODES, NotLiveView, OutOfFocus } from '@vendors/nikon/definitions/nikon-response-definitions'
@@ -72,6 +76,7 @@ import { prepareNikonManualExposure } from '@vendors/nikon/manual-exposure'
 import { type NikonCaptureCompression, withNikonRawCompression } from '@vendors/nikon/raw-capture'
 import { NIKON_LIVE_VIEW_TOO_HOT, readNikonLiveViewProhibition, readNikonRecordingStatus } from '@vendors/nikon/recording-status'
 import { nikonStorageCanRecord } from '@vendors/nikon/card-storage'
+import { NIKON_FULL_FOCUS_VIEW } from '@vendors/nikon/control-values'
 import { observeNikonControls, writeNikonControl } from '@vendors/nikon/controls'
 import { readCameraCapabilities } from '@vendors/camera-controls'
 import type { ControlWrite } from '@vendors/generic/control-observation'
@@ -144,6 +149,15 @@ export interface NikonFocusPointResult {
 const sdramUnadvertised = 'The camera does not advertise InitiateCaptureRecInMedia, its release to SDRAM'
 
 export class NikonCamera extends GenericCamera {
+    #nikonMedia?: MediaCapability
+    protected override async mediaGroup(): Promise<MediaCapability> {
+        return (this.#nikonMedia ??= ptpMediaCapability(this, {
+            operation: GetLargeThumb,
+            // Verified with NEF and JPEG originals. Clips and other formats are not established.
+            accepts: item => item.kind === 'photo' && /\.(?:nef|jpe?g)$/i.test(item.name),
+        }))
+    }
+
     private cameraMode: 'PC_CAMERA' | 'REMOTE' | 'UNKNOWN' = 'UNKNOWN'
     private liveViewMode: 'PHOTO' | 'VIDEO' | 'UNKNOWN' = 'UNKNOWN'
     private applicationMode: 'ON' | 'OFF' | 'UNKNOWN' = 'UNKNOWN'
@@ -611,8 +625,7 @@ export class NikonCamera extends GenericCamera {
         for (let attempt = 0; attempt < 20; attempt += 1) {
             response = await this.send(operation, {}, undefined, this.liveViewBufferSize + this.bufferPadding)
             if (response.code === NotLiveView.code) {
-                this.liveViewStatus = 'OFF'
-                await this.enableLiveView()
+                await this.restartStaleLiveView()
                 continue
             }
             if (response.code !== DeviceBusy.code) break
@@ -620,10 +633,14 @@ export class NikonCamera extends GenericCamera {
         }
         if (!response || response.code !== OK.code || !response.data?.liveViewImage)
             throw new Error(`Nikon GetLiveViewImageEx failed with response ${response ? `0x${response.code.toString(16)}` : 'unknown'}`)
-        const { liveViewImage, reserved, afFrameData, autoCaptureSubjectDetection, reservedEnd, ...metadata } = response.data
+        return { data: response.data.liveViewImage, nikonMetadata: this.rememberMetadata(response.data) }
+    }
+
+    private rememberMetadata(dataset: NikonLiveViewDataset): NikonLiveViewMetadata {
+        const { liveViewImage, reserved, afFrameData, autoCaptureSubjectDetection, reservedEnd, ...metadata } = dataset
         if (metadata.imagingTemperatureStatus !== undefined)
             this.lastImagingTemperature = { status: metadata.imagingTemperatureStatus, at: Date.now() }
-        return { data: liveViewImage, nikonMetadata: metadata }
+        return metadata
     }
 
     /**
@@ -650,7 +667,7 @@ export class NikonCamera extends GenericCamera {
                     if (prohibition !== undefined && prohibition & NIKON_LIVE_VIEW_TOO_HOT) return { level: 'hot' as const }
                     throw new CameraUnsupportedError('getOverheating', NIKON_TEMPERATURE_NEEDS_LIVE_VIEW)
                 }
-                await this.captureLiveView({ includeData: true })
+                await this.freshFocusMetadata()
             }
             const status = this.lastImagingTemperature?.status
             const level = status === undefined ? undefined : NIKON_TEMPERATURE_LEVELS[status]
@@ -695,7 +712,38 @@ export class NikonCamera extends GenericCamera {
         return [...drive[action], ...liveView]
     }
 
+    private async requireFocusPlane(m: NikonLiveViewMetadata) {
+        requireUncroppedPoint(m)
+        // Z6 III §6.5.11.6: HDMI in movie mode can leave the USB picture full-frame even with
+        // the body magnifier active. An empty AF box alone is also normal in e.g. auto-area.
+        if (m.afFrameSize?.horizontal !== 0 || m.afFrameSize?.vertical !== 0) return
+        const ops = this.registry.operations
+        if (!(await this.deviceInformation()).operationsSupportedRaw.includes(ops.GetVendorCodes.code)) return
+        const code = this.registry.properties.NikonLiveViewZoomArea.code
+        if (!(await this.getVendorPropertyCodes()).includes(code)) return
+        const r = await this.send(ops.GetDevicePropDescEx, { DevicePropCode: code })
+        const d = r.data
+        if (r.code !== OK.code || d?.devicePropertyCode !== code || d.dataType !== 4 || typeof d.currentValueRaw !== 'number')
+            throw new CameraRefusedError('setFocusPoint', 'Could not verify the camera’s live-view magnification before placing a focus point.')
+        if (d.currentValueRaw !== 0) throw new CameraRefusedError('setFocusPoint', nikonNormalZoomReason)
+    }
+
     private async freshFocusMetadata(): Promise<NikonLiveViewMetadata> {
+        if (this.nativeMetadataReader) {
+            const reader = this.nativeMetadataReader, generation = this.sessionGeneration
+            const view = await this.prepareNativeLiveView()
+            for (let attempt=0; attempt<20; attempt++) {
+                const {code,metadata} = await this.readNativeFrame(view.recipe,generation,reader)
+                await view.afterResponse?.(code)
+                if (code === OK.code) {
+                    if (metadata.byteLength > 65536) throw new Error('Oversized Nikon metadata')
+                    return this.rememberMetadata(new NikonLiveViewDatasetCodec(this.registry).decodeHeader(metadata))
+                }
+                if (!view.recipe.busyCodes.includes(code)) throw new Error(`Nikon metadata read refused (0x${code.toString(16)})`)
+                await this.waitMs(10)
+            }
+            throw new Error('Nikon live metadata is not ready')
+        }
         const frame = await this.captureLiveView({ includeInfo: false, includeData: true })
         if (!frame.nikonMetadata) throw new Error('Nikon live view returned no focus metadata')
         return frame.nikonMetadata
@@ -738,10 +786,9 @@ export class NikonCamera extends GenericCamera {
             ...(options.focus === false ? [] : [operations.AfDrive, operations.AfDriveCancel]),
         ])
         const before = await this.freshFocusMetadata()
+        await this.requireFocusPlane(before)
         const width = before.wholeSize?.horizontal,
             height = before.wholeSize?.vertical
-        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2)
-            throw new Error('Nikon live view returned invalid AF coordinate dimensions')
         const deviceX = Math.round(x * (width - 1)),
             deviceY = Math.round(y * (height - 1))
         const response = await this.send(operations.ChangeAfArea, { X: deviceX, Y: deviceY })
@@ -1198,6 +1245,7 @@ export class NikonCamera extends GenericCamera {
      */
     override subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
         const stopEmitted = super.subscribe(event, handler)
+        if (event === 'disconnected') return stopEmitted
         if (++this.#eventListeners === 1 && !this.#eventTimer) this.scheduleEventPoll()
         let attached = true
         return () => {
@@ -1230,6 +1278,7 @@ export class NikonCamera extends GenericCamera {
      */
     async setFocusPoint(x: number, y: number, options: FocusPointOptions): Promise<void> {
         requirePoint(x, y)
+        await publicOutcome('setFocusPoint', async () => this.requireFocusPlane(await this.freshFocusMetadata()))
         const tracks = await publicOutcome('setFocusPoint', () => this.tracksFocusPoint())
         if (!tracks) await publicOutcome('setFocusPoint', () => this.usePositionedFocusArea())
         const placed = await publicOutcome('setFocusPoint', () =>
@@ -1280,10 +1329,9 @@ export class NikonCamera extends GenericCamera {
             ...(options.focus === false ? [] : [operations.AfDrive, operations.AfDriveCancel]),
         ])
         const before = await this.freshFocusMetadata()
+        await this.requireFocusPlane(before)
         const width = before.wholeSize?.horizontal,
             height = before.wholeSize?.vertical
-        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 2 || height < 2)
-            throw new Error('Nikon live view returned invalid AF coordinate dimensions')
         const deviceX = Math.round(x * (width - 1)),
             deviceY = Math.round(y * (height - 1))
         let metadata = before
@@ -1429,8 +1477,10 @@ export class NikonCamera extends GenericCamera {
             if (error instanceof PTPResponseError) return undefined
             throw error
         })
-        const lensType = typeof lens?.currentValueRaw === 'bigint' || typeof lens?.currentValueRaw === 'number' ? BigInt(lens.currentValueRaw) : 0n
-        if ((lensType & NIKON_POWER_ZOOM_LENS) === 0n) return 'Power zoom needs a power-zoom lens; the attached lens is not one'
+        const raw = lens?.currentValueRaw
+        if (lens?.dataType !== this.registry.properties.NikonLensTypeML.datatype || typeof raw !== 'bigint')
+            return 'The camera did not report whether the attached lens supports power zoom'
+        if ((raw & NIKON_POWER_ZOOM_LENS) === 0n) return 'Power zoom needs a power-zoom lens; the attached lens is not one'
     }
 
     /** Starts power zoom (in is tele) and returns; it stops after ZOOM_SAFETY_STOP_MILLISECONDS by itself. */
@@ -1490,6 +1540,31 @@ export class NikonCamera extends GenericCamera {
         if (capabilities?.advertisedOperations && !capabilities.advertisedOperations.includes(recInMedia.code))
             options.computerOnly = unsupported(sdramUnadvertised)
         return options
+    }
+
+    private async restartStaleLiveView(): Promise<void> {
+        // NotLiveView is stronger evidence than the cached/advertised LiveViewStatus.
+        this.liveViewStatus = 'OFF'
+        await this.enableLiveView()
+    }
+
+    async prepareNativeLiveView(): Promise<PreparedLiveView> {
+        await this.enableLiveView()
+        const codec = new NikonLiveViewDatasetCodec(this.registry)
+        let restarts = 0
+        return {
+            recipe: { operation: this.registry.operations.GetLiveViewImageEx.code, parameters: [], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
+                busyCodes: [DeviceBusy.code, NotLiveView.code], layout: { kind: 'ranges', littleEndian: false, image: { offsetAt: 8, lengthAt: 12 }, metadata: { lengthAt: 8 } } },
+            afterResponse: async code => {
+                if (code === OK.code) restarts = 0
+                if (code !== NotLiveView.code) return
+                if (++restarts > 2) throw new PTPResponseError(code, 'Nikon still reports NotLiveView after two restarts')
+                await this.restartStaleLiveView()
+            },
+            audioMeters: bytes => nikonAudioMeters(bytes, this.liveViewMode),
+            focusFrames: bytes => nikonFocusFrames(codec.decodeHeader(bytes)),
+            stop: async () => { if (this.ownsLiveView) await this.disableLiveView() },
+        }
     }
 
     async getLiveViewFrame({ overlay }: { overlay: boolean }): Promise<LiveViewFrame> {
@@ -1629,8 +1704,8 @@ export class NikonCamera extends GenericCamera {
 
     /** A clip named with the id `listMedia()` gives the same card object. */
     private async clipFile(objectHandle: number, info: ObjectInfo): Promise<Clip> {
-        const { objectCompressedSize: reported, filename: name, storageID: storageId } = info
-        const mediaId = encodeMediaId({ source: 'object', storageId, objectHandle, name, ...(reported !== OBJECT_SIZE_UNREPORTED && { sizeBytes: reported }) })
+        const { objectCompressedSize: reported, filename: name } = info
+        const mediaId = encodeMediaId(objectMediaReference(objectHandle, info))
         return { mediaId, name, sizeBytes: await this.fullObjectSize(objectHandle, reported, 'stopRecording') }
     }
 
@@ -1681,6 +1756,9 @@ export class NikonCamera extends GenericCamera {
     private async focusPointAvailability(capabilities: CameraCapabilities): Promise<OperationAvailability> {
         const advertised = operationsAdvertised(capabilities, this.focusOperations('focusPoint'))
         if (!advertised.supported) return advertised
+        // Reuse the descriptor in this snapshot; do not start or fetch live view just to admit a tap.
+        const focusView = capabilities.controls.cameraFocusView?.value
+        if (focusView !== undefined && focusView !== NIKON_FULL_FOCUS_VIEW) return unsupported(nikonNormalZoomReason)
         const operations = this.registry.operations
         const tracking = operationsAdvertised(capabilities, [operations.StartTracking, operations.EndTracking]).supported
         const area = capabilities.controls.focusArea
@@ -1725,6 +1803,18 @@ const NIKON_FOCUS_POINT_CHOICES = ['Single Point', 'Pinpoint']
 const NIKON_TRACKING_CHOICES = ['Auto Area']
 /** Between an ignored StartTracking and the one sent again: a placed point became tracking within 0.8 s on the Z5 II. */
 const NIKON_TRACKING_SETTLE_MILLISECONDS = 500
+
+const nikonNormalZoomReason = 'Return the camera’s live view to normal magnification before placing a focus point.'
+// In camera-side magnification the Z6 III reports a cropped display and no verifiable AF box.
+// The placement opcode addresses the whole sensor, not this crop. Never send full-plane coordinates for it.
+function requireUncroppedPoint(m:NikonLiveViewMetadata) {
+    const width=m.wholeSize?.horizontal, height=m.wholeSize?.vertical
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width<2 || height<2)
+        throw new Error('Nikon live view returned invalid AF coordinate dimensions')
+    if (m.displayAreaSize?.horizontal > 0 && m.displayAreaSize?.vertical > 0 &&
+        (m.displayAreaSize.horizontal !== m.wholeSize?.horizontal || m.displayAreaSize.vertical !== m.wholeSize?.vertical))
+        throw new CameraRefusedError('setFocusPoint', nikonNormalZoomReason)
+}
 
 /** Whether live view reports an AF frame that holds this point (within half its size), in whole-size coordinates. */
 function frameHolds(metadata: NikonLiveViewMetadata, x: number, y: number, width: number, height: number): boolean {
@@ -1794,6 +1884,8 @@ async function publicOutcome<Result>(operation: string, action: () => Promise<Re
  */
 function nikonFocusFrames(metadata: NikonLiveViewMetadata | undefined): FocusFrame[] {
     if (!metadata) return []
+    // In the 2.1 dataset only the first afAreaNumber slots are valid (Z6 III §9.7.1).
+    if (metadata.majorVersion === 2 && metadata.minorVersion === 1 && metadata.afAreaNumber === 0) return []
     const { displayAreaSize, displayCenterCoords, wholeSize } = metadata
     const display =
         displayAreaSize?.horizontal > 0 && displayAreaSize.vertical > 0 && displayCenterCoords

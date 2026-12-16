@@ -149,7 +149,7 @@ Events are how a camera tells the computer something changed without being asked
 
 An event carries almost nothing. It tells you *what* to read again, and you read it with an operation. Over USB, events arrive on a separate interrupt endpoint; over PTP/IP, on a separate connection. Some brands don't push events at all and are polled instead (see [Vendor extensions](#vendor-extensions)).
 
-Slate turns these into two events on `Camera`: [`settingsChanged` and `mediaAdded`](/slate/guides/events).
+Slate turns these into [named events on `Camera`](/slate/guides/events).
 
 ## Responses
 

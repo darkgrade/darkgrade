@@ -155,7 +155,10 @@ function sonyBody(
     } = {}
 ) {
     const mechanics = options.lens ?? A6700_PZ_16_50
-    const camera = new Camera({ vendorId: 0x054c, transport: transport() })
+    let detach!: () => void
+    const link = transport()
+    link.onDisconnect = handler => { detach = handler }
+    const camera = new Camera({ vendorId: 0x054c, transport: link })
     const driver = protocolSession(camera).driver as SonyCamera
     const registry = driver.registry
     const properties = new Map<number, SonyProperty>()
@@ -344,11 +347,12 @@ function sonyBody(
         throw new Error(`Unexpected Sony operation ${operation.name}`)
     }
     vi.spyOn(driver, 'send').mockImplementation(send as never)
-    return { camera, body, sent, zoomCommands, writes }
+    return { camera, body, sent, zoomCommands, writes, detach }
 }
 
 /** The AF and display fields of a Nikon live-view header that the focus-frame tests vary. */
 interface NikonFrameFields {
+    v21AreaCount?: number // A Z6 III may declare fewer valid slots than fit in its fixed header.
     displayAreaSize: { horizontal: number; vertical: number }
     displayCenterCoords: { horizontal: number; vertical: number }
     focusingJudgementResult: number
@@ -366,7 +370,8 @@ function nikonLiveViewObject(fields: NikonFrameFields): Uint8Array {
     const headerSize = 1024
     const wire = new Uint8Array(headerSize + jpeg.length)
     const view = new DataView(wire.buffer)
-    view.setUint16(0, 1) // major version
+    view.setUint16(0, fields.v21AreaCount === undefined ? 1 : 2)
+    view.setUint16(2, fields.v21AreaCount === undefined ? 0 : 1)
     view.setUint32(8, headerSize)
     view.setUint32(12, jpeg.length)
     view.setUint16(16, 6000) // whole size
@@ -381,7 +386,7 @@ function nikonLiveViewObject(fields: NikonFrameFields): Uint8Array {
     view.setUint8(42, fields.focusingJudgementResult)
     const frames: [number, number, number, number][] = fields.subjects ?? [[1500, 1000, 600, 400]]
     view.setUint8(43, fields.subjects ? 1 : 0) // AF mode state: 1 subject detection AF
-    view.setUint8(44, frames.length) // AF area number
+    view.setUint8(44, fields.v21AreaCount ?? frames.length) // AF area number
     view.setUint8(45, fields.selectedSubjectIndex ?? 0)
     view.setUint8(46, fields.trackingState ?? 0)
     frames.forEach(([x, y, width, height], slot) => {
@@ -739,6 +744,16 @@ describe('Sony zoom', () => {
 
     // On the bench a6700 (2026-11-25), a zoomTo(25) right after a 300 ms press from 25 read the
     // ZoomDistance the lens had shown before the press (it trails 0.16–0.4 s) and returned at once at 29.
+    it('actually reverses one measured half-millimetre rocker detent instead of accepting its neighbour', async () => {
+        vi.useFakeTimers()
+        const { camera, zoomCommands } = sonyBody({ lens: { ...A6700_PZ_16_50, rate: () => 0.8, coast: () => 0.1, stepMillimetres: 0.5, readMs: 40 }, position: 17, lensRange: { minimum: 16, maximum: 35 }, lensName: 'Observed PZ 16-35mm' })
+        await onFakeClock(() => camera.startZoom('in', { speed: 'slow' })); await vi.advanceTimersByTimeAsync(480)
+        await onFakeClock(() => camera.stopZoom())
+        expect((await onFakeClock(() => camera.getCapabilities())).lens?.focalLengthMillimetres).toBe(17.5)
+        expect(await zoomTo(camera, 17)).toBe(17)
+        expect(zoomCommands).toEqual([1, 0, -1, 0])
+    })
+
     it('waits after stopZoom until the lens has come to rest, so a zoomTo right after starts from where it is', async () => {
         vi.useFakeTimers()
         const { camera, body } = a6700({}, 25)
@@ -926,6 +941,94 @@ describe('zoom on bodies without a zoom command', () => {
 })
 
 describe('getLiveViewFrame', () => {
+    it.each([
+        { vendor: 'Sony', fixture: sonyBody, available: true },
+        { vendor: 'Canon', fixture: canonBody, available: false },
+    ])('reports native overlay availability on $vendor without sending a command', async ({ fixture, available }) => {
+        const { camera, sent } = fixture()
+        const session = protocolSession(camera)
+        const check = async (expected: boolean) => {
+            const before = sent.length
+            expect(session.nativeDisplayOverlayAvailable).toBe(expected)
+            await new Promise<void>(resolve => setImmediate(resolve)) // include commands queued by the read
+            expect(sent).toHaveLength(before)
+        }
+        await check(false)
+        session.driver.sessionId = 1
+        await check(false)
+        await session.prepareNativeLiveView()
+        await check(available)
+        await session.stopNativeLiveView()
+        await check(false)
+    })
+
+    it('sets up Sony native preview without fetching an image and reads only the focal-info section', async () => {
+        const { camera, sent } = sonyBody()
+        const session = protocolSession(camera)
+        session.driver.sessionId = 1
+        const recipe = await session.prepareNativeLiveView()
+        expect(recipe).toMatchObject({ operation: 0x1009, parameters: [0xffffc002], layout: { kind: 'ranges', littleEndian: true, image: { offsetAt: 0, lengthAt: 4 }, metadata: { offsetAt: 8, lengthAt: 12 } } })
+        const result = await session.readNativeLiveView(async () => ({ code: OK, metadata: a7vFocalFrames }))
+        expect(result.focusFrames[0]).toMatchObject({ kind: 'focus', centerX: 500 / 640, centerY: 400 / 480 })
+        expect(sent).not.toContain('GetObject'); expect(sent).not.toContain('GetObjectInfo')
+        await session.stopNativeLiveView()
+    })
+
+    it('prepares Sony native frames on the shooting session established after card playback', async () => {
+        const { camera, detach, sent } = sonyBody()
+        const session = protocolSession(camera), body = session.driver as SonyCamera
+        body.sessionId = 1
+        Reflect.set(body, 'mediaReadSinceShooting', true)
+        // Verified idle playback deliberately reopens this same device before enabling output.
+        const shooting = vi.spyOn(body, 'returnToShooting').mockImplementation(async () => {
+            body.sessionId = null; body.sessionId = 2
+            return true
+        })
+        await session.prepareNativeLiveView()
+        expect(shooting).toHaveBeenCalledOnce()
+        await session.readNativeLiveView(async request => {
+            expect(request.sessionId).toBe(2)
+            return { code: OK, metadata: a7vFocalFrames }
+        })
+        const before = sent.length
+        expect(session.nativeDisplayOverlayAvailable).toBe(true)
+        detach()
+        expect(session.nativeDisplayOverlayAvailable).toBe(false)
+        body.sessionId = 2 // reuse of a numeric ID is not authorization
+        expect(session.nativeDisplayOverlayAvailable).toBe(false)
+        expect(sent).toHaveLength(before)
+        const stale = vi.fn()
+        await expect(session.readNativeLiveView(stale)).rejects.toThrow('Prepare')
+        expect(stale).not.toHaveBeenCalled()
+    })
+
+    it('rejects external session replacement during Sony setup, even on a previously idle body', async () => {
+        const { camera } = sonyBody(), session = protocolSession(camera)
+        const body = session.driver as SonyCamera
+        body.sessionId = 1
+        vi.spyOn(body, 'set').mockImplementationOnce(async () => { body.sessionId = null; body.sessionId = 1 })
+        await expect(session.prepareNativeLiveView()).rejects.toThrow('session ended during setup')
+        const stale = vi.fn()
+        await expect(session.readNativeLiveView(stale)).rejects.toThrow('Prepare')
+        expect(stale).not.toHaveBeenCalled()
+    })
+
+    it('negotiates a separate native OSD read without fetching PNG bytes through the JS transport', async () => {
+        const { camera, sent, writes } = sonyBody()
+        const session = protocolSession(camera); session.driver.sessionId = 1
+        await session.prepareNativeLiveView(); await session.setNativeDisplayOverlay(true)
+        const meta = new Uint8Array(new Uint32Array([101, 1, 720, 480, 360, 240, 720, 480, 0]).buffer)
+        const result = await session.readNativeDisplayOverlay(async request => {
+            expect(request).toMatchObject({ operation: 0x9238, parameters: [], sessionId: 1, layout: { kind: 'ranges', format: 'png' } })
+            return { code: OK, metadata: meta }
+        })
+        expect(result.region).toEqual({ x: 0, y: 0, width: 1, height: 1, degrees: 0 })
+        expect(sent).not.toContain('SDIO_GetOsdImage')
+        await session.stopNativeLiveView()
+        expect(writes.filter(w => w.code === OSD_IMAGE_MODE).map(w => w.raw)).toEqual([1, 0])
+        await expect(session.readNativeDisplayOverlay(async () => ({ code: OK, metadata: meta }))).rejects.toThrow('Prepare')
+    })
+
     it('returns no Sony focal frames for a truncated dataset', () => {
         expect(parseSonyFocalFrameInfo(new Uint8Array(10)).frames).toEqual([])
     })
@@ -1018,6 +1121,12 @@ describe('getLiveViewFrame', () => {
         expect(magnified.focusFrames).toEqual([
             { kind: 'focus', focused: false, centerX: 0.5, centerY: 0.5, width: 0.2, height: 0.2 },
         ])
+    })
+
+    it('honors the Z6 III valid-area count rather than the contents of unused AF slots', async () => {
+        const slot: [number,number,number,number] = [3023,2016,293,316]
+        expect((await nikonBody({v21AreaCount:0, subjects:[slot]}).camera.getLiveViewFrame()).focusFrames).toEqual([])
+        expect((await nikonBody({v21AreaCount:1, subjects:[slot,slot]}).camera.getLiveViewFrame()).focusFrames).toHaveLength(1)
     })
 
     it('returns every subject the Nikon detected, the selected one tracking and judged in focus', async () => {

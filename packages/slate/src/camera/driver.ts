@@ -22,6 +22,8 @@ export interface ConnectOptions {
      * destination. Default false.
      */
     observeOnly?: boolean
+    /** A previously observed physical body. Refuse a different session before applying host preferences. */
+    expectedIdentity?: { model: string; serialNumber: string }
     /** The body to open, when it differs from the `device` given to the constructor. */
     device?: DeviceDescriptor
 }
@@ -293,8 +295,10 @@ export interface Overheating {
     level: 'normal' | 'warm' | 'hot'
 }
 
-/** `settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card. */
-export type CameraEventName = 'settingsChanged' | 'mediaAdded'
+/** Status events are invalidations; read the corresponding getter for the new observation. */
+export const cameraEvents = ['settingsChanged', 'mediaAdded', 'mediaInventoryChanged', 'batteryChanged', 'cardChanged', 'recordingChanged', 'disconnected'] as const
+/** Notifications delivered by Camera.on, including observed loss of the camera session. */
+export type CameraEventName = typeof cameraEvents[number]
 
 export type CameraEventHandler = () => void
 
@@ -308,7 +312,7 @@ export type CameraEventHandler = () => void
  */
 export interface CameraSession {
     /** Opens the PTP session and whatever the vendor's session prepares; observeOnly changes no saved setting. */
-    openSession(device: DeviceDescriptor | undefined, options: { observeOnly: boolean }): Promise<void>
+    openSession(device: DeviceDescriptor | undefined, options: { observeOnly: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] }): Promise<void>
     /** Without `name`, which `Camera.getInfo()` adds from the make, model and USB id. */
     getInfo(): Promise<DriverCameraInfo>
     /** Every setting's value and choices (without `operations`, which Camera adds). */

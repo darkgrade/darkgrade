@@ -340,7 +340,7 @@ export function vocabularyPageSource(): string {
     })
     const settings = terms.filter(term => term.kind === 'setting').map(term => {
         const { title, name, section } = shown(term)
-        return row([section, `${name}<br/>${words(term, title)}`])
+        return row([section, `${name}${term.names.length === 1 ? " · generic control" : ""}<br/>${words(term, title)}`])
     })
     // Tools and commands beside the Camera operations: the benchmark tool, the CLI's own groups and helpers.
     const surfaces = terms.filter(term => term.kind === 'surface').map(term =>
@@ -377,7 +377,7 @@ export function vocabularyPageSource(): string {
         '',
         '## One name, spelled for each product',
         '',
-        `A name is snake_case after \`camera_\` as an MCP tool, kebab-case after \`darkgrade camera\` in the CLI, and camelCase in Slate. A setting has a getter and a setter. Here are ${code(example.operation)} and the ${code(example.setting)} setting:`,
+        `A name is snake_case after \`camera_\` as an MCP tool, kebab-case after \`darkgrade camera\` in the CLI, and camelCase in Slate. A typed setting has a getter and a setter. Here are ${code(example.operation)} and the ${code(example.setting)} setting:`,
         '',
         '| Product | Spelling |',
         '| --- | --- |',
@@ -411,7 +411,7 @@ export function vocabularyPageSource(): string {
         '',
         '## Settings',
         '',
-        `Each setting has an id. Its getter, setter, tools and commands are spelled from it as above, and [set any setting](${setAnySetting}) takes the id itself.`,
+        `Each setting has an id. Typed settings have getters, setters, tools and commands spelled from their ids as above. Generic controls have no dedicated accessor; [set any setting](${setAnySetting}) takes the id itself.`,
         '',
         '| Setting | Id, also called |',
         '| --- | --- |',

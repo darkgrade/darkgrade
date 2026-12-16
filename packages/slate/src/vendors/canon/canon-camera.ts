@@ -1,3 +1,4 @@
+import type { PreparedLiveView } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import type { CameraCapabilities, CameraControlId, CameraRecordingState, OperationAvailability } from '@camera/controls'
 import { unrecognizedValueLabel, type UnrecognizedValues } from '@camera/controls'
@@ -34,8 +35,9 @@ import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
 import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-extended-device-info-dataset'
 import { canonImageFormatFromPacked } from '@vendors/canon/datasets/canon-image-format-dataset'
-import { canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
+import { canonAudioMeters, canonSegments, canonFocusFrames, canonLiveViewPosition, type CanonLiveViewFrame, type CanonLiveViewPosition } from '@vendors/canon/datasets/canon-live-view-dataset'
 import { CANON_PROPERTY_NAMES } from '@vendors/canon/definitions/canon-property-names'
+import { CANON_LENS_NAME, viewfinderFocalLength } from '@vendors/canon/lens'
 import { canonControlProperties } from '@vendors/canon/control-properties'
 import { FocusPointChanges, holdModes, restoreAll, type BodyMode } from '@vendors/generic/body-mode'
 import { standardClockUnavailable } from '@vendors/generic/standard-clock'
@@ -58,12 +60,11 @@ import {
     unsupported,
     wait,
 } from '@vendors/generic/generic-operations'
-import { encodeMediaId, mediaKind } from '@vendors/generic/media-id'
+import { encodeMediaId, mediaKind, objectMediaReference } from '@vendors/generic/media-id'
 import { recordingCapability, type VendorRecording } from '@vendors/generic/recording-lifecycle'
 import { afterShutterRelease, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { readCameraStorages } from '@vendors/generic/storage'
 import { CanonRegistry, createCanonRegistry } from '@vendors/registry'
-import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 
 const MAXIMUM_INITIAL_EVENT_ROUNDS = 64
 /** EDSDK shutter result for a half-press whose autofocus failed (EDSDKErrors.h TAKE_PICTURE_AF_NG). */
@@ -169,6 +170,35 @@ function canonRawLabel(encoded: Uint8Array): string {
         : bytesToHex(encoded)
 }
 
+/** A shutter time, aperture or ISO as a number: `1/50`, `0.4"`, `f/2.8`, `400`. NaN for anything else. */
+function exposureNumber(value: unknown): number {
+    const text = String(value)
+    let match: RegExpExecArray | null
+    if ((match = /^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(text))) return Number(match[1]) / Number(match[2])
+    if ((match = /^f\/(\d+(?:\.\d+)?)$/i.exec(text))) return Number(match[1])
+    if ((match = /^(\d+(?:\.\d+)?)"?$/.exec(text))) return Number(match[1])
+    return NaN
+}
+
+/** The advertised value nearest to `value` in stops; undefined when `value` is not an exposure number. */
+export function nearestAdvertised(allowed: readonly unknown[] | undefined, value: string): string | undefined {
+    const target = exposureNumber(value)
+    if (!(target > 0) || !Array.isArray(allowed)) return undefined
+    let best: string | undefined
+    let distance = Infinity
+    for (const candidate of allowed.map(String)) {
+        const number = exposureNumber(candidate)
+        if (!(number > 0)) continue
+        const stops = Math.abs(Math.log(number / target))
+        if (stops < distance) {
+            distance = stops
+            best = candidate
+        }
+    }
+    return best
+}
+
+
 /**
  * Canon publishes its PTP implementation only under NDA. Thanks to Julian Schroden's reverse engineering:
  * https://julianschroden.com/post/2023-04-23-analyzing-the-ptp-ip-protocol-with-wireshark/
@@ -212,6 +242,15 @@ export class CanonCamera extends GenericCamera {
     private addedObjectWatchers = new Set<(object: CanonAddedObject) => void>()
     private pollingLoop?: Promise<void>
     private liveViewEnabled = false
+    private nativeView?: symbol
+    private lensFocalMM: number | null = null
+    get liveFocalLength(): number | null { return this.lensFocalMM }
+    private noteLensFrame(segments: CanonLiveViewFrame['segments']): void {
+        const mm = viewfinderFocalLength(segments)
+        if (mm === this.lensFocalMM) return
+        this.lensFocalMM = mm
+        for (const listener of this.settingsListeners) listener()
+    }
     /** Power zoom by DrivePowerZoom: slow is the lens's slow speed, medium and fast its fast one. */
     #powerZoom = new HeldZoom(async drive => {
         const value = drive === 'stop' ? 0 : (drive.direction === 'in' ? 0x2 : 0x1) | (drive.speed === 'slow' ? 0x10 : 0)
@@ -338,6 +377,8 @@ export class CanonCamera extends GenericCamera {
     }
 
     private clearCachedState(): void {
+        this.nativeView = undefined
+        this.lensFocalMM = null
         this.propertyCache.clear()
         this.unknownPropertyCache.clear()
         this.advertisedPropertyData.clear()
@@ -500,6 +541,43 @@ export class CanonCamera extends GenericCamera {
         if (!allowUnadvertised && advertised && !advertised.includes(value))
             throw new Error(`Canon network communication mode ${value} was not advertised by the attached camera`)
         await this.set(property, value)
+    }
+
+    /** Only the verified R6 III still-photo pair. Discovery never takes ownership of a physical dial. */
+    releasedSoftwareDial(): number | undefined {
+        const p = this.registry.properties, dial = this.propertyCache.get(p.CanonAeModeDial)
+        return this.advertisesOperation(this.registry.operations.CanonSetModeDialDisable.code) &&
+            this.propertyCache.get(p.CanonModelId)?.current === 0x80000518 &&
+            this.listUnknownPropertyStates().some(s=>s.name==='FixedMovie' && s.rawValue===0) &&
+            (dial?.current===2 || dial?.current===3) && dial.allowed?.length===1 && dial.allowed[0]===dial.current &&
+            this.propertyCache.get(p.CanonAutoExposureMode)?.current===dial.current ? dial.current : undefined
+    }
+
+    async setSoftwareDial(target:number, original:number):Promise<void> {
+        return this.withoutPolling(async()=>{
+            const generation=this.sessionGeneration, live=()=>{
+                if(this.sessionGeneration!==generation || this.sessionId===null) throw new CameraOutcomeUnknownError('exposureMode','Camera session changed during mode dial selection')
+            }
+            live();await this.refreshEventProperties();live()
+            if((target!==2 && target!==3) || this.releasedSoftwareDial()!==original) throw new CameraRefusedError('exposureMode','Camera mode dial is no longer available')
+            if(target===original)return
+            const p=this.registry.properties, op=this.registry.operations.CanonSetModeDialDisable
+            const toggle=async (Disabled:number)=>{live();const response=await this.send(op,{Disabled});this.assertResponseOk(response.code,op.name)}
+            const observe=async(test:()=>boolean, message:string)=>{
+                for(let i=0;i<16;i++){live();await this.refreshEventProperties();live();if(test())return;await wait(80)}
+                throw new CameraOutcomeUnknownError('exposureMode',message)
+            }
+            try {
+                await toggle(1)
+                await observe(()=>this.getPropertyAllowedValues(p.CanonAeModeDial)?.includes(target)===true,'The camera did not offer the requested exposure mode')
+                if(this.propertyCache.get(p.CanonAeModeDial)?.current!==original || this.propertyCache.get(p.CanonAutoExposureMode)?.current!==original)throw new CameraRefusedError('exposureMode','Exposure mode changed before selection')
+                await this.sendPropertyValue(p.CanonAeModeDial,this.registry.codecs.uint16.encode(target))
+                await observe(()=>this.propertyCache.get(p.CanonAeModeDial)?.current===target && this.propertyCache.get(p.CanonAutoExposureMode)?.current===target,'The camera did not confirm the new exposure mode')
+            } finally {
+                try {await toggle(0)}catch(e){throw new CameraOutcomeUnknownError('exposureMode',`Could not confirm release of the physical mode dial: ${e}`)}
+            }
+            await observe(()=>this.releasedSoftwareDial()===target,'Could not confirm exposure mode after releasing the physical dial')
+        })
     }
 
     /** Enable manual exposure using the EOS remote AE property and verify its event readback. */
@@ -788,6 +866,23 @@ export class CanonCamera extends GenericCamera {
         await this.withoutPolling(() => this.disableLiveView())
     }
 
+    async prepareNativeLiveView(): Promise<PreparedLiveView> {
+        await this.startLiveView()
+        const view = this.nativeView = Symbol()
+        return {
+            recipe: { operation: this.registry.operations.CanonGetViewfinderData.code, parameters: [0x200000, 0, 0], maxDataLength: 0x200000,
+                busyCodes: [DeviceBusy.code, this.registry.responses.ObjectNotReady.code], layout: { kind: 'segments', littleEndian: true,
+                    headerBytes: 8, lengthAt: 0, typeAt: 4, imageTypes: [1, 9, 11], metadataTypes: [4, 8, 19, 30, 33] } },
+            audioMeters: bytes => this.nativeView === view ? canonAudioMeters({ segments: canonSegments(bytes) }) : undefined,
+            focusFrames: bytes => {
+                const segments = canonSegments(bytes)
+                if (this.nativeView === view) this.noteLensFrame(segments)
+                return canonFocusFrames({ segments })
+            },
+            stop: async () => { if (this.nativeView === view) await this.stopLiveView() },
+        }
+    }
+
     async captureViewfinderFrame(): Promise<CanonLiveViewFrame> {
         this.assertOperationSupported(this.registry.operations.CanonGetViewfinderData.code)
         return this.withoutPolling(async () => {
@@ -799,7 +894,10 @@ export class CanonCamera extends GenericCamera {
                     undefined,
                     0x00200000
                 )
-                if (response.code === OK.code && response.data?.image) return response.data
+                if (response.code === OK.code && response.data?.image) {
+                    this.noteLensFrame(response.data.segments)
+                    return response.data
+                }
                 if (response.code !== DeviceBusy.code && response.code !== this.registry.responses.ObjectNotReady.code)
                     this.assertResponseOk(response.code, 'viewfinder read')
                 await wait(100)
@@ -988,22 +1086,40 @@ export class CanonCamera extends GenericCamera {
     }
 
     private processEvents(events: CanonEventRecord[], emitGenericEvents = true): void {
+        const lensName = () => this.unknownPropertyCache.get(CANON_LENS_NAME)?.valueDataHex
+        const previousLens = lensName(), previouslyPositioned = this.hasPowerZoomPosition()
         let settingsChanged = false
         for (const event of events) {
+            if (event.object && emitGenericEvents) this.emitter.emit('eos:cardChanged', undefined)
             if (event.object) for (const watcher of this.addedObjectWatchers) watcher(event.object)
             if (event.rawData)
                 for (const listener of this.rawEventListeners) listener({ code: event.code, data: event.rawData.slice() })
             const parameters = event.parameters.map(Number)
             if (emitGenericEvents) this.handleEvent({ code: event.code, parameters, transactionId: 0 })
             const [propertyCode, rawValue] = parameters
-            if (event.code === 0xc189 && propertyCode !== undefined && rawValue !== undefined)
+            if (event.code === 0xc189 && propertyCode !== undefined) {
+                const prior = propertyCode === CANON_LENS_NAME ? lensName() : undefined
                 this.recordValue(event, propertyCode, rawValue)
+                // Do not let the previous lens authorize a drive. Only a subsequent position restores eligibility.
+                if (propertyCode === CANON_LENS_NAME && prior !== lensName()) {
+                    this.lensFocalMM = null
+                    if (prior !== undefined) this.unknownPropertyCache.delete(CANON_POWER_ZOOM_POSITION)
+                }
+            }
             const announcesChoices = event.allowedValueData !== undefined || event.allowedValues !== undefined
             if (event.code === 0xc18a && propertyCode !== undefined && announcesChoices)
                 this.recordChoices(event, propertyCode)
-            if (propertyCode !== undefined && this.settingRecordChanged(event, propertyCode)) settingsChanged = true
+            if (propertyCode === undefined) continue
+            const { CanonRecordStatus, CanonAvailableShots } = this.registry.properties
+            const status = propertyCode === CanonRecordStatus.code ? 'recordingChanged' : propertyCode === CanonAvailableShots.code ? 'cardChanged' : propertyCode === 0xd111 ? 'batteryChanged' : undefined
+            if (!status && !CANON_SETTING_CODES.has(propertyCode)) continue
+            if (!this.settingRecordChanged(event, propertyCode)) continue
+            if (!status) settingsChanged = true
+            else if (emitGenericEvents) this.emitter.emit(`eos:${status}`, undefined)
         }
-        if (settingsChanged && emitGenericEvents) for (const listener of this.settingsListeners) listener()
+        // The inspector consumes the settled batch. A motor moving between valid positions does not change its controls.
+        if (emitGenericEvents && (settingsChanged || previousLens !== lensName() || previouslyPositioned !== this.hasPowerZoomPosition()))
+            for (const listener of this.settingsListeners) listener()
     }
 
     /**
@@ -1011,7 +1127,7 @@ export class CanonCamera extends GenericCamera {
      * when its bytes differ from the last ones seen. The first observation after connect is a baseline.
      */
     private settingRecordChanged(event: CanonEventRecord, code: number): boolean {
-        if (!CANON_SETTING_CODES.has(code) || (event.code !== 0xc189 && event.code !== 0xc18a)) return false
+        if (event.code !== 0xc189 && event.code !== 0xc18a) return false
         const bytes =
             event.code === 0xc189
                 ? event.valueData && bytesToHex(event.valueData)
@@ -1027,7 +1143,7 @@ export class CanonCamera extends GenericCamera {
         return Object.values(this.registry.properties).find(property => property.code === code)
     }
 
-    private recordValue(event: CanonEventRecord, code: number, rawValue: number): void {
+    private recordValue(event: CanonEventRecord, code: number, rawValue: number | undefined): void {
         const property = this.findProperty(code)
         const rememberRaw = (encoded?: Uint8Array) =>
             this.unknownPropertyCache.set(code, {
@@ -1037,7 +1153,8 @@ export class CanonCamera extends GenericCamera {
             })
         if (!property) return void rememberRaw(event.valueData)
         const codec = this.resolveCodec(property.codec)
-        const encoded = event.valueData || this.registry.codecs.uint32.encode(rawValue)
+        const encoded = event.valueData ?? (rawValue === undefined ? undefined : this.registry.codecs.uint32.encode(rawValue))
+        if (!encoded) return
         const existing = this.propertyCache.get(property)
         const choices = existing?.unrecognized?.choices
         let current: PropertyValue
@@ -1048,9 +1165,11 @@ export class CanonCamera extends GenericCamera {
             const unrecognized = { ...(choices && { choices }), value: canonRawLabel(encoded) }
             this.propertyCache.set(property, { allowed: existing?.allowed, unrecognized })
             rememberRaw(encoded)
-            if (encoded.length === 4) this.recordUnrecognizedValue(code, rawValue, false)
+            if (encoded.length === 4) this.recordUnrecognizedValue(code, this.registry.codecs.uint32.decode(encoded).value, false)
             return
         }
+        // A newer decoded observation supersedes the raw fallback for this property only.
+        this.unknownPropertyCache.delete(code)
         this.propertyCache.set(property, { current, allowed: existing?.allowed, ...(choices && { unrecognized: { choices } }) })
     }
 
@@ -1159,6 +1278,8 @@ export class CanonCamera extends GenericCamera {
     }
 
     private async disableLiveView(): Promise<void> {
+        this.nativeView = undefined
+        this.noteLensFrame([])
         if (this.liveViewOriginalOutput !== undefined)
             await this.set(this.registry.properties.CanonLiveViewMode, this.liveViewOriginalOutput)
         this.liveViewOriginalOutput = undefined
@@ -1169,6 +1290,12 @@ export class CanonCamera extends GenericCamera {
 
     /** EOS GetEvent records: a setting's value or choices changed, or a new file reached the card. */
     override subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
+        if (event !== 'settingsChanged' && event !== 'mediaAdded') {
+            const stop = super.subscribe(event, handler)
+            if (event === 'disconnected') return stop
+            this.emitter.on(`eos:${event}`, handler)
+            return () => { this.emitter.off(`eos:${event}`, handler); stop() }
+        }
         const listeners = event === 'settingsChanged' ? this.settingsListeners : this.addedObjectWatchers
         const listener = () => handler()
         listeners.add(listener)
@@ -1242,6 +1369,11 @@ export class CanonCamera extends GenericCamera {
         return this.performAutofocus(CANON_FOCUS_DURATION_MILLISECONDS)
     }
 
+    private hasPowerZoomPosition(): boolean {
+        // EDSDK Evf_PowerZoom_CurPosition is one UInt32. A choice list or an opaque dataset is not a position.
+        return this.unknownPropertyCache.get(CANON_POWER_ZOOM_POSITION)?.valueDataHex?.length === 8
+    }
+
     /**
      * Why power zoom cannot be driven now, or undefined. A power-zoom lens or adapter gives the power-zoom position
      * (0xD055, EDSDK Evf_PowerZoom_CurPosition) a value; an R6 Mark III with an RF24-105 F4 L reported it with none
@@ -1249,7 +1381,7 @@ export class CanonCamera extends GenericCamera {
      */
     private powerZoomUnavailable(): string | undefined {
         if (!this.supportedOperations?.has(this.registry.operations.CanonDrivePowerZoom.code)) return 'The camera does not advertise DrivePowerZoom'
-        if (this.unknownPropertyCache.get(CANON_POWER_ZOOM_POSITION)?.rawValue === undefined)
+        if (!this.hasPowerZoomPosition())
             return 'Power zoom needs a power-zoom lens or adapter; the attached lens reports no power-zoom position'
     }
 
@@ -1453,10 +1585,10 @@ export class CanonCamera extends GenericCamera {
                 try {
                     const [movie] = await watch.next(clipFinalizationMilliseconds, 'movie')
                     const info = movie!.info
-                    const sizeBytes = info.objectCompressedSize === OBJECT_SIZE_UNREPORTED ? undefined : info.objectCompressedSize
-                    const reference = { source: 'object', storageId: info.storageID, objectHandle: movie!.handle, name: info.filename } as const
+                    const reference = objectMediaReference(movie!.handle, info)
+                    const { sizeBytes } = reference
                     return {
-                        mediaId: encodeMediaId({ ...reference, ...(sizeBytes !== undefined && { sizeBytes }) }),
+                        mediaId: encodeMediaId(reference),
                         name: info.filename,
                         ...(sizeBytes !== undefined && { sizeBytes }),
                     }
@@ -1494,10 +1626,17 @@ export class CanonCamera extends GenericCamera {
             const find = () => this.listPropertyStates().find(state => state.name === name)
             const state = find()
             if (String(state?.value) === value) continue
-            if (!state?.allowedValues?.map(String).includes(value))
-                throw new Error(`Canon did not advertise the previous ${name}: ${value}`)
-            await this.setNamed(this.registry.properties[name], value)
-            if (String(find()?.value) !== value) throw new Error(`Canon ${name} readback changed during the movie-mode transition`)
+            // Studio launch: a mode that does not offer the other mode's exposure value takes the nearest one it
+            // does offer (a 1/5 s photo shutter records at movie mode's slowest) instead of refusing Record. A value
+            // that is not a number (white balance) has no nearest: the camera's own choice stands.
+            let target = value
+            if (!state?.allowedValues?.map(String).includes(value)) {
+                const nearest = nearestAdvertised(state?.allowedValues, value)
+                if (nearest === undefined || String(state?.value) === nearest) continue
+                target = nearest
+            }
+            await this.setNamed(this.registry.properties[name], target)
+            if (String(find()?.value) !== target) throw new Error(`Canon ${name} readback changed during the movie-mode transition`)
         }
     }
 

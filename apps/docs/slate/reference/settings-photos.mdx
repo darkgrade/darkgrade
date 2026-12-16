@@ -2,15 +2,15 @@
 title: "Photo settings"
 sidebarTitle: "Photos"
 seoTitle: "Slate camera photo settings: setDriveMode, setPhotoFormat"
-description: "Slate's photo settings with each getter, setter and value: drive mode, photo format and size, aspect ratio, JPEG quality, RAW compression, flash, shutter type."
+description: "Slate's photo settings and values: drive mode, photo format and size, aspect ratio, JPEG quality, RAW compression, flash, shutter type, silent shooting."
 eyebrow: "For developers"
 ---
 
 {/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
 
-What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Photos](/functionality/photos) shows each at work in Studio, MCP, the CLI and Slate.
+What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Photos](/functionality/photos) shows each at work in Studio, MCP, the CLI and Slate.
 
-Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. [Silent shooting](#silent-shooting) has no getter and setter: `setControl` writes it and `getCapabilities().controls` reads it. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
 
 | Setting | Id | Getter and setter |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ Read and write one with its typed getter and setter, or with [`setControl`](/sla
 | [JPEG quality](#jpeg-quality) | `jpegQuality` | [`getJpegQuality`](#getjpegquality) [`setJpegQuality`](#setjpegquality) |
 | [RAW compression](#raw-compression) | `rawCompression` | [`getRawCompression`](#getrawcompression) [`setRawCompression`](#setrawcompression) |
 | [Flash](#flash) | `flashMode` | [`getFlashMode`](#getflashmode) [`setFlashMode`](#setflashmode) |
+| [Silent shooting](#silent-shooting) | `silentShooting` | By id only: [`setControl('silentShooting', value)`](/slate/getting_started/camera#setcontrol) |
 | [Shutter type](#shutter-type) | `shutterType` | [`getShutterType`](#getshuttertype) [`setShutterType`](#setshuttertype) |
 
 ## Drive mode
@@ -256,9 +257,9 @@ A NEF compression the body names; a raw number it reports without a name is not 
 | How to use it | [Photos: RAW compression](/functionality/photos#raw-compression) |
 | Search words | *raw compression*, *NEF compression*, *raw file type*, *ARW compression* |
 
-**Values** 4 named values. A camera offers only some of them: `getCapabilities().controls.rawCompression.allowedValues` lists which, right now.
+**Values** 8 named values. A camera offers only some of them: `getCapabilities().controls.rawCompression.allowedValues` lists which, right now.
 
-`Compressed` `Lossless` `High efficiency★` `High efficiency`
+`Compressed` `Lossless (L)` `Lossless (M)` `Lossless (S)` `Uncompressed` `Lossless` `High efficiency★` `High efficiency`
 
 <Accordion title="Protocol properties">
 
@@ -325,6 +326,35 @@ setFlashMode(value: FlashMode): Promise<FlashMode>
 
 Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
 
+## Silent shooting
+
+The camera's silent shooting switch, on a Sony or a Canon that reports one. It is separate from [shutter type](#shutter-type), which says which shutter takes the photo.
+
+| | |
+| --- | --- |
+| Id | `silentShooting`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.silentShooting` |
+| Value type | `string` |
+| Cameras | Canon, Sony |
+| How to use it | [Photos: Silent shooting](/functionality/photos#silent-shooting) |
+| Search words | *silent shutter*, *silent mode*, *silent shooting* |
+
+**Values** 2 named values. A camera offers only some of them: `getCapabilities().controls.silentShooting.allowedValues` lists which, right now.
+
+`Off` `On`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | `CanonSilentShutter` |
+| Sony | `SilentMode` |
+
+</Accordion>
+
+It has no typed getter and setter. Write it with [`setControl('silentShooting', value)`](/slate/getting_started/camera#setcontrol), which is MCP `camera_set_control` and CLI `darkgrade camera set-control`, and read it from `getCapabilities().controls.silentShooting`.
+
 ## Shutter type
 
 Which shutter takes the photo: mechanical, electronic (silent), or electronic first curtain.
@@ -336,7 +366,7 @@ Which shutter takes a photo: mechanical, electronic front curtain, fully electro
 | Id | `shutterType`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.shutterType` |
 | Value type | `ShutterType` |
 | How to use it | [Photos: Shutter type](/functionality/photos#shutter-type) |
-| Search words | *shutter type*, *electronic shutter*, *silent shutter*, *electronic front curtain*, *front curtain*, *EFCS* |
+| Search words | *shutter type*, *electronic shutter*, *electronic front curtain*, *front curtain*, *EFCS* |
 
 **Values** 4 named values. A camera offers only some of them: `getCapabilities().controls.shutterType.allowedValues` lists which, right now.
 
@@ -375,13 +405,13 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 How bright the picture is: shutter speed, ISO, aperture and the modes around them.
 </Card>
 <Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
-What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization.
 </Card>
 <Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
-The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode.
 </Card>
 <Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
-How the camera finds and follows a subject: focus mode and area, and subject detection.
+How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view.
 </Card>
 <Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
 The two settings beside the zoom operations: image stabilisation and digital zoom.

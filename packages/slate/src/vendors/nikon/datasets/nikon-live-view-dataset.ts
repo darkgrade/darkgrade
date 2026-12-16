@@ -1,5 +1,16 @@
 import { CustomCodec, Int32Codec, Uint16Codec, Uint32Codec, Uint8Codec } from '@ptp/types/codec'
 
+/** Z6 III USB/MTP §9.7.1: stereo peak and current bar indices in a 2.1 display-info header.
+ * An idle photo preview also has four zero bytes here; it is not a silent movie reading. */
+export function nikonAudioMeters(header: Uint8Array, mode: 'PHOTO' | 'VIDEO' | 'UNKNOWN') {
+    if (mode !== 'VIDEO' || header.byteLength !== 1024) return undefined
+    const view = new DataView(header.buffer, header.byteOffset, header.byteLength)
+    if (view.getUint16(0) !== 2 || view.getUint16(2) !== 1 || view.getUint32(8) !== header.length) return undefined
+    const bars = header.subarray(824, 828)
+    if (bars.some(value => value > 14)) return undefined
+    return [0, 1].map(i => ({ level: bars[i + 2]! / 14, peak: bars[i]! / 14 }))
+}
+
 /**
  * Nikon LiveViewObject DataSet (with version), Nikon PTP Reference §9.7.1.
  * All multi-byte values are big-endian on every transport; the specification does not say so,
@@ -64,6 +75,14 @@ export class NikonLiveViewDatasetCodec extends CustomCodec<NikonLiveViewDataset>
     }
 
     decode(buffer: Uint8Array, offset = 0): { value: NikonLiveViewDataset; bytesRead: number } {
+        return this.read(buffer, offset, false)
+    }
+
+    decodeHeader(buffer: Uint8Array): NikonLiveViewDataset {
+        return this.read(buffer, 0, true).value
+    }
+
+    private read(buffer: Uint8Array, offset: number, headerOnly: boolean) {
         if (!Number.isSafeInteger(offset) || offset < 0 || buffer.length - offset < 16)
             throw new Error('Nikon live-view dataset has an incomplete header')
         const u8 = new Uint8Codec()
@@ -87,7 +106,8 @@ export class NikonLiveViewDatasetCodec extends CustomCodec<NikonLiveViewDataset>
         const displayInfoSize = read(u32, 4)
         const liveViewImageSize = read(u32, 4)
         const headerEnd = offset + displayInfoSize
-        const imageEnd = headerEnd + liveViewImageSize
+        const imageEnd = headerOnly ? headerEnd : headerEnd + liveViewImageSize
+        if (headerOnly && headerEnd !== buffer.length) throw new Error('Unexpected Nikon metadata length')
         if (displayInfoSize < 56 || headerEnd > buffer.length || imageEnd > buffer.length)
             throw new Error('Nikon live-view dataset is shorter than its declared header or image')
         // Older headers end before the modern movie/temperature fields. JPEG bytes

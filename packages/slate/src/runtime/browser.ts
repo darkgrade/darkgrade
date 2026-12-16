@@ -4,7 +4,7 @@ export { HardwareBusyError } from '@runtime/errors'
 export { HttpCameraClient } from '@runtime/http-client'
 export { CameraRuntime } from '@runtime/runtime'
 export type { CameraClient, CameraProvider, OperationReply } from '@runtime/runtime'
-export { OperationInputError, readOperationInput, runOperation, surfaceOperation, surfaceOperations } from '@runtime/operations'
+export { OperationInputError, readOperationInput, runOperation, suspendsNativePreview, surfaceOperation, surfaceOperations } from '@runtime/operations'
 export type {
     CameraOperationDescription,
     OperationFile,

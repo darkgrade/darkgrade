@@ -1,3 +1,4 @@
+import type { PreparedLiveView } from '@camera/native-live-view'
 import type { PhotoVideoMode } from '@camera/settings/values'
 import { CameraConfirmationError } from '@camera/confirmation'
 import type {
@@ -14,6 +15,7 @@ import {
     type CameraEventHandler,
     type CameraEventName,
     type Clip,
+    type ConnectOptions,
     type ConfirmedPhotoFile,
     type FocusFrame,
     type FocusPointOptions,
@@ -45,7 +47,7 @@ import {
 import { recognizedDescriptorValues } from '@ptp/datasets/device-prop-desc-dataset'
 import { ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
-import { OK, SessionAlreadyOpen } from '@ptp/definitions/response-definitions'
+import { DeviceBusy, OK, SessionAlreadyOpen } from '@ptp/definitions/response-definitions'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import type { CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
@@ -75,22 +77,22 @@ import {
 import { recordingCapability, type VendorRecording } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { createSonyRegistry, type SonyRegistry } from '@vendors/registry'
-import { parseSonyContentInfoList, type SonyContentInfoList } from '@vendors/sony/content-info-list'
+import { parseSonyContentInfoList, SonyContentListError, type SonyContentInfoList } from '@vendors/sony/content-info-list'
 import type { SonyExtendedDeviceInfo } from '@vendors/sony/datasets/sdi-ext-device-info-dataset'
 import type { SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
 import { sonyVendor } from '@vendors/sony/vendor'
 import { parseLiveViewDataset } from '@vendors/sony/datasets/sony-live-view-dataset'
 import { completePreview } from '@vendors/generic/jpeg-end'
-import { parseOsdImageDataset, type OsdImageMetaInfo } from '@vendors/sony/datasets/sony-osd-image-dataset'
-import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind } from '@vendors/sony/exposure-program'
+import { parseOsdImageDataset, parseOsdMetaInfo, type OsdImageMetaInfo } from '@vendors/sony/datasets/sony-osd-image-dataset'
+import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind, sonyPhotoProgramBeforeFlexible } from '@vendors/sony/exposure-program'
 import { parseSonyFocalFrameInfo, type SonyFocalFrame } from '@vendors/sony/focal-frame-info'
 import { sonyFocalLengthMillimetres, sonyLens } from '@vendors/sony/lens'
-import { sonyControlProperties, sonyMovieControlProperties } from '@vendors/sony/control-properties'
+import { sonyControlProperties, sonyMovieControlProperties, sonyShutterMapping } from '@vendors/sony/control-properties'
 import { sonyPhotoVideoModeState } from '@vendors/photo-video-mode'
 import { propertyWithCode, writeObservedProperty, type ControlObservation, type ControlWrite } from '@vendors/generic/control-observation'
 import { minimumZoomTravel, SONY_ZOOM_MOTION, ZoomMovement, type ZoomMotion } from '@vendors/sony/zoom-motion'
 import { HeldZoom, requireZoom } from '@vendors/generic/held-zoom'
-import { findSonyCardItem, sonyMediaCapability, type SonyNewestContent } from '@vendors/sony/media'
+import { findSonyCardItem, sonyMediaCapability, type SonyMediaCapability, type SonyNewestContent } from '@vendors/sony/media'
 import { openSonyRecordingMode, sonyStillMode } from '@vendors/sony/photo-mode'
 import { readSonyPtpRecordingState } from '@vendors/sony/ptp-video-recording'
 import { sonyStorageCanRecord } from '@vendors/sony/card-storage'
@@ -100,6 +102,37 @@ const SONY_CONTENT_ADDED_EVENT_TYPE = 1
 /** How long Sony's card index may take to list a photo its camera already announced. */
 const SONY_CARD_INDEX_TIMEOUT_MS = 10_000
 const SONY_FOCUS_DURATION_MILLISECONDS = 800
+/** PC Save Image Size (0xD268) at the original: the computer's copy of a photo saved to both is the card's file. */
+const SONY_PC_SAVE_ORIGINAL = 0x01
+/**
+ * A host's memory of a setting this driver changes on a body for a session and writes back at disconnect (PC Save
+ * Image Size), kept where it outlives the process: Studio keeps it in its preferences, by camera, and sets
+ * `globalThis.__darkgradeHeldSettings` for the camera it is about to open. The driver writes the person's value there
+ * before it changes the setting and clears it once the value is back on the body. A session that ended without a
+ * disconnect (the cable pulled, the process killed) leaves it there, and the next connect puts the body back. Unset,
+ * nothing is remembered and such a session leaves the body as it was changed.
+ */
+export interface HeldSettings {
+    read(code: number): string | number | undefined
+    write(code: number, value: string | number | undefined): void
+}
+/** A host whose memory fails is a host without one: never a reason for a photo or a connect to fail. */
+const heldSettings = {
+    read(code: number): string | number | undefined {
+        try {
+            return (globalThis as { __darkgradeHeldSettings?: HeldSettings }).__darkgradeHeldSettings?.read(code)
+        } catch {
+            return undefined
+        }
+    },
+    write(code: number, value: string | number | undefined): void {
+        try {
+            ;(globalThis as { __darkgradeHeldSettings?: HeldSettings }).__darkgradeHeldSettings?.write(code, value)
+        } catch {
+            // Not remembered: as on a host with no memory.
+        }
+    },
+}
 /**
  * The two-stage release's timing, the same over native PTP and the Remote SDK: S1 is held this long
  * before S2 when autofocus is skipped, and S2 this long before release. Until the body offers a
@@ -365,10 +398,11 @@ export class SonyCamera extends GenericCamera {
     /** When the full property inventory was last read (performance.now()), for reusing a fresh snapshot. */
     private propertyStatesReadAtMs?: number
     private sessionDevice?: DeviceDescriptor
-    private sessionOptions: { mode?: 'remote' | 'menus'; configure?: boolean } = {}
+    private sessionOptions: { mode?: 'remote' | 'menus'; configure?: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] } = {}
     private osdImageModeEnabled = false
     private propertyCache = new Map<number, SonyDevicePropDesc>()
     private manualIsoChoices?: SonyPropertyState['allowedValues']
+    private isoProgram?: SonyPropertyState['rawValue']
     private movieButtonAttemptedAt?: number
     private negotiatedProtocolVersion?: number
     vendorId = VendorIDs.SONY
@@ -389,8 +423,10 @@ export class SonyCamera extends GenericCamera {
 
     async connect(
         device?: DeviceDescriptor,
-        options: { mode?: 'remote' | 'menus'; configure?: boolean } = {}
+        options: { mode?: 'remote' | 'menus'; configure?: boolean; expectedIdentity?: ConnectOptions['expectedIdentity'] } = {}
     ): Promise<void> {
+        this.#rocker = undefined
+        this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
         this.sessionDevice = device
@@ -404,6 +440,7 @@ export class SonyCamera extends GenericCamera {
         const remote = this.transport.remoteSession
         if (remote) await this.openRemoteSession(remote.expectedSerialNumber)
         else await this.openSdioSession(options.mode)
+        if (options.expectedIdentity) await this.verifySessionIdentity(options.expectedIdentity)
         await this.refreshPropertyStates()
 
         if (options.mode === 'menus' || options.configure === false) return
@@ -411,10 +448,11 @@ export class SonyCamera extends GenericCamera {
         await this.configureSessionSetting(this.registry.properties.PositionKeySetting, 'HOST_PRIORITY')
         await this.configureSessionSetting(this.registry.properties.StillImageSaveDestination, 'CAMERA_DEVICE')
         await this.refreshPropertyStates()
+        await this.restoreLeftCopySize()
     }
 
     private async openSdioSession(mode?: 'remote' | 'menus'): Promise<void> {
-        const sessionId = (this.sessionId = this.createSessionId())
+        const sessionId = this.createSessionId()
         const functionMode = mode === 'menus' ? 'CONTENT_TRANSFER' : 'REMOTE_AND_CONTENT_TRANSFER'
         const open = () =>
             this.send(this.registry.operations.SDIO_OpenSession, { SessionId: sessionId, FunctionMode: functionMode })
@@ -424,8 +462,33 @@ export class SonyCamera extends GenericCamera {
             openResult = await open()
         }
         this.assertOk(openResult.code, 'Sony OpenSession')
+        this.sessionId = sessionId
         await this.authenticate()
         await this.readIdentityForDiagnostics()
+    }
+
+    /**
+     * A session that ended without a disconnect left the body's PC Save Image Size on the original (see
+     * sendFullSizeCopy). The host remembered the person's value: it is written back now, at connect, when the body
+     * still reads the original, and forgotten once it is back (or when the body no longer reads the original: the
+     * person has set it since). A write the body refuses stays remembered for the next connect.
+     */
+    private async restoreLeftCopySize(): Promise<void> {
+        const size = this.registry.properties.PcSaveImageSize
+        const theirs = heldSettings.read(size.code)
+        // Mid-session (the session reopened after a card read) the setting is this driver's own to put back.
+        if (theirs === undefined || this.#restoreCopySize) return
+        try {
+            const listed = this.propertyCache.get(size.code)
+            const offered = listed?.vendorExtensions.enumValuesGetSet?.decoded ?? listed?.vendorExtensions.enumValuesSet?.decoded
+            if (listed?.currentValueRaw === SONY_PC_SAVE_ORIGINAL && theirs !== 'ORIGINAL' && offered?.includes(theirs)) {
+                if (!listed.vendorExtensions.enabled || listed.sonyGetSetFlag !== 1) return
+                await this.set(size, theirs as CodecType<typeof size.codec>)
+            }
+            heldSettings.write(size.code, undefined)
+        } catch {
+            // Still remembered: the next connect tries again.
+        }
     }
 
     /** Identify the peer before opening a remote session or writing session preferences. */
@@ -456,6 +519,8 @@ export class SonyCamera extends GenericCamera {
     }
 
     async disconnect(): Promise<void> {
+        this.#rocker = undefined
+        this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
         if (!this.transport.isConnected()) return super.disconnect()
@@ -465,6 +530,11 @@ export class SonyCamera extends GenericCamera {
             () => this.disableContentTransferMode(),
             () => this.stopLiveView(),
             async () => this.osdImageModeEnabled && (await this.setOsdImageMode(false)),
+            // Last, out of content-transfer mode, and only when the body answered the steps above: a body that has
+            // gone is not asked again, and a failed write-back is never why a disconnect fails.
+            async () => {
+                if (cleanupError === undefined) await this.restoreCopySize(true).catch(() => undefined)
+            },
         ]
         for (const step of steps) {
             try {
@@ -541,6 +611,10 @@ export class SonyCamera extends GenericCamera {
         // The inventory is authoritative. Probing absent legacy properties can
         // stall newer bodies (FX2 hangs on unadvertised CompressionSetting).
         const states = this.listPropertyStates()
+        // Manual sensitivities cached in Photo do not describe Movie Flexible Exposure (or vice versa).
+        const program = states.find(state => state.name === 'ExposureProgramMode')?.rawValue
+        if (this.isoProgram !== program) this.manualIsoChoices = undefined
+        this.isoProgram = program
         const iso = states.find(state => state.name === 'Iso')
         const gain = states.find(state => state.name === 'GainControlSetting')
         if (iso?.writable && iso.enabled && gain?.value !== 'Auto')
@@ -746,16 +820,19 @@ export class SonyCamera extends GenericCamera {
         this.osdImageModeEnabled = enabled
     }
 
+    private async configureOsdOutput(enabled: boolean): Promise<void> {
+        if (this.osdImageModeEnabled === enabled) return
+        await this.setOsdImageMode(enabled)
+        if (enabled) await new Promise(resolve => setTimeout(resolve, SONY_OSD_ENABLE_SETTLE_MS))
+    }
+
     /**
      * Reads the camera's current on-screen display (menus, dialogs, shooting info) as an
      * RGBA PNG, so a host can show what the body's monitor shows without HDMI. Enables
      * OsdImageMode on first use; it is switched off again on disconnect.
      */
     async captureOsdImage(): Promise<SonyOsdImage> {
-        if (!this.osdImageModeEnabled) {
-            await this.setOsdImageMode(true)
-            await new Promise(resolve => setTimeout(resolve, SONY_OSD_ENABLE_SETTLE_MS))
-        }
+        await this.configureOsdOutput(true)
         const response = await this.send(this.registry.operations.SDIO_GetOsdImage, {})
         this.assertOk(response.code, 'Sony OSD image')
         if (!response.data?.length) throw new Error('Sony OSD image returned no data')
@@ -775,25 +852,26 @@ export class SonyCamera extends GenericCamera {
      * contents otherwise never showed its newest file (darkgrade01, 2026-11-25).
      */
     async listContents(
-        options: { slot?: 1 | 2; limit?: number; sinceUtcMs?: number } = {}
+        options: { slot?: 1 | 2; limit?: number; sinceUtcMs?: number; retryStatusError?: boolean } = {}
     ): Promise<SonyContentInfoList> {
         const limit = options.limit ?? SONY_CONTENT_LIST_LIMIT
         const contents = new Map<number, SonyContentInfoList['contents'][number]>()
         let sinceUtcMs = Math.max(0, Math.floor(options.sinceUtcMs ?? 0))
-        let list: SonyContentInfoList = { version: 0, listCreatedUtcMs: 0, slot: options.slot ?? 1, contents: [] }
+        const slot = options.slot ?? 1
         for (let page = 0; page < SONY_CONTENT_LIST_MAX_PAGES; page++) {
-            list = await this.readContentPage(options.slot ?? 1, limit, sinceUtcMs)
+            const { recordCount, ...list } = await this.readContentPage(slot, limit, sinceUtcMs, options.retryStatusError ?? true)
+            if (list.slot !== slot) throw new SonyContentListError(`Sony returned slot ${list.slot} for slot ${slot}`)
             const before = contents.size
             for (const content of list.contents) contents.set(content.contentId, content)
-            if (list.contents.length < limit || contents.size === before) break
+            if (recordCount < limit) return { ...list, contents: [...contents.values()] }
             const next = Math.max(...list.contents.map(content => content.createdUtcMs)) - SONY_CONTENT_LIST_OVERLAP_MS
-            if (next <= sinceUtcMs) break
+            if (contents.size === before || next <= sinceUtcMs) break
             sinceUtcMs = next
         }
-        return { ...list, contents: [...contents.values()] }
+        throw new SonyContentListError('Cannot verify the complete Sony card index')
     }
 
-    private async readContentPage(slot: 1 | 2, limit: number, sinceUtcMs: number): Promise<SonyContentInfoList> {
+    private async readContentPage(slot: 1 | 2, limit: number, sinceUtcMs: number, retryStatusError: boolean) {
         const since = BigInt(sinceUtcMs)
         const response = await this.sendCardIndexRead(
             this.registry.operations.SDIO_GetContentInfoList,
@@ -805,10 +883,11 @@ export class SonyCamera extends GenericCamera {
                 Extra2: 0,
             },
             SONY_CONTENT_LIST_MAX_BYTES,
-            'Sony content list'
+            'Sony content list',
+            retryStatusError
         )
         if (!(response.data instanceof Uint8Array) || response.data.length === 0)
-            return { version: 0, listCreatedUtcMs: 0, slot, contents: [] }
+            throw new SonyContentListError('Sony returned no card index')
         return parseSonyContentInfoList(response.data)
     }
 
@@ -830,7 +909,8 @@ export class SonyCamera extends GenericCamera {
                 Type: options.size === 'screennail' ? 2 : 1,
             },
             SONY_CONTENT_PREVIEW_MAX_BYTES,
-            'Sony content preview'
+            'Sony content preview',
+            false
         )
         if (!(response.data instanceof Uint8Array) || response.data.length === 0)
             throw new Error('The camera returned no preview')
@@ -879,6 +959,8 @@ export class SonyCamera extends GenericCamera {
             includeData?: boolean
             autofocus?: boolean
             destination?: 'card' | 'memory'
+            /** The copy sent to the computer is to be the photo itself, where the body can send it (see sendFullSizeCopy). */
+            fullSizeCopy?: boolean
         } = {}
     ): Promise<SonyImage> {
         if (options.destination === 'memory' && options.includeData === false)
@@ -896,6 +978,12 @@ export class SonyCamera extends GenericCamera {
         // shutter fires as set (the bench FX2 in MF refused every autofocus capture this way).
         const manualFocus = currentFocus === 'Manual' || currentFocus === 'Manual Reverse'
         const captureOptions = manualFocus ? { ...options, autofocus: false } : options
+        if (requestedDestination === 'BOTH_DEVICES')
+            try {
+                await this.sendFullSizeCopy(options.fullSizeCopy === true)
+            } catch {
+                // Not a reason to lose the photo: the copy is then whatever the body sends, as before.
+            }
         const shutter = { sent: false }
         const changes: ModeChange[] = []
         if (originalDestination !== requestedDestination)
@@ -935,6 +1023,63 @@ export class SonyCamera extends GenericCamera {
         } finally {
             this.shootingResumeNeeded = true
         }
+    }
+
+    /**
+     * A body that saves a photo to the card and the computer can send the computer a reduced copy (the menu's
+     * PC Save Image Size: 2M; an FX2 sent 134,584 bytes of a 1.2 MB JPEG, darkgrade02 2026-12-15). Whoever wants
+     * the photo itself then has to fetch the card's file, which takes content-transfer mode: live view stops, every
+     * file on the card is asked about and the session is reopened. So before the first such release of a session
+     * the body is asked for the original, and the person's setting is remembered and written back at disconnect:
+     * the copy is then the card's file (byte-identical on the FX2) and nothing more is read. Photos after the first
+     * cost nothing extra. Only where the inventory lists the setting enabled and writable with the original among
+     * its values (a body is never asked for a setting it does not list), and only while the still format reads
+     * JPEG or RAW (an FX2 then sends the ARW itself, 33,894,400 bytes, byte-identical, where at 2M it sent a JPEG
+     * stand-in and the ARW was fetched from the card). RAW+JPEG makes two files and is not touched: the person's
+     * setting is put back first and the photo is taken exactly as before.
+     * A session that ends without a disconnect (the cable pulled, the process killed) leaves the body on the
+     * original, which changes nothing on the card.
+     */
+    private async sendFullSizeCopy(wanted: boolean): Promise<void> {
+        const { PcSaveImageSize: size, StillFileFormat: format } = this.registry.properties
+        // Both were read with the destination a moment ago.
+        const listed = this.propertyCache.get(size.code)
+        const offered = listed?.vendorExtensions.enumValuesGetSet?.raw ?? listed?.vendorExtensions.enumValuesSet?.raw
+        if (!listed?.vendorExtensions.enabled || listed.sonyGetSetFlag !== 1 || !offered?.includes(SONY_PC_SAVE_ORIGINAL)) return
+        const still = this.propertyCache.get(format.code)?.currentValueDecoded
+        if (still !== 'JPEG' && still !== 'RAW') return this.restoreCopySize()
+        if (!wanted || listed.currentValueRaw === SONY_PC_SAVE_ORIGINAL) return
+        const theirs = await this.get(size)
+        if (theirs === 'ORIGINAL') return
+        // Remembered by the host before the body is changed, until the value is back on it.
+        heldSettings.write(size.code, theirs)
+        await this.set(size, 'ORIGINAL')
+        this.#restoreCopySize = async atDisconnect => {
+            if (atDisconnect) {
+                // One write the body acknowledges, not waited for in its inventory: a disconnect is never held up.
+                const response = await this.send(
+                    this.registry.operations.SDIO_SetExtDevicePropValue,
+                    { DevicePropCode: size.code, flagOfDevicePropertyOption: 'ENABLE' },
+                    this.resolveCodec(size.codec).encode(theirs)
+                )
+                this.assertOk(response.code, `Sony property ${size.name}`)
+            } else {
+                // Like the destination, the body may hold the control while it writes an image.
+                await this.waitForPropertyEnabled(size.code)
+                await this.set(size, theirs)
+            }
+            heldSettings.write(size.code, undefined)
+        }
+    }
+
+    /**
+     * Writes the person's PC Save Image Size back when this session changed it (see sendFullSizeCopy): confirmed
+     * like any setting before a release, and as one unconfirmed write at disconnect.
+     */
+    private async restoreCopySize(atDisconnect = false): Promise<void> {
+        const restore = this.#restoreCopySize
+        this.#restoreCopySize = undefined
+        await restore?.(atDisconnect)
     }
 
     private async captureWithCurrentDestination(
@@ -1039,11 +1184,20 @@ export class SonyCamera extends GenericCamera {
         return { info: includeInfo ? info : undefined, data }
     }
 
-    async captureLiveView({ includeInfo = true, includeData = true } = {}): Promise<SonyLiveViewImage> {
-        if (this.mediaReadSinceShooting) await this.returnToShooting()
+    // A verified idle playback exit may reopen this very body. Only that intentional
+    // transition is allowed to bind a new native recipe to a different generation.
+    private async prepareLiveViewOutput(): Promise<number | undefined> {
+        let reopened = false
+        if (this.mediaReadSinceShooting) reopened = await this.returnToShooting()
         else if (this.shootingResumeNeeded) await this.resumeShooting()
         else await this.disableContentTransferMode()
+        const reopenedGeneration = reopened ? this.sessionGeneration : undefined
         await this.startLiveView()
+        return reopenedGeneration
+    }
+
+    async captureLiveView({ includeInfo = true, includeData = true } = {}): Promise<SonyLiveViewImage> {
+        await this.prepareLiveViewOutput()
         try {
             return await this.readLiveViewFrame(includeInfo, includeData)
         } catch (error) {
@@ -1053,6 +1207,36 @@ export class SonyCamera extends GenericCamera {
             await this.returnToShooting()
             await this.startLiveView()
             return this.readLiveViewFrame(includeInfo, includeData)
+        }
+    }
+
+    async prepareNativeLiveView(): Promise<PreparedLiveView> {
+        await this.showFaceFramesWhileDetecting()
+        const reopenedGeneration = await this.prepareLiveViewOutput()
+        return {
+            reopenedGeneration,
+            overlay: {
+                recipe: { operation: this.registry.operations.SDIO_GetOsdImage.code, parameters: [], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
+                    busyCodes: [SONY_ACCESS_DENIED, DeviceBusy.code], layout: { kind: 'ranges', format: 'png', littleEndian: true,
+                        image: { offsetAt: 0, lengthAt: 4 }, metadata: { offsetAt: 8, lengthAt: 12 } } },
+                configure: async enabled => {
+                    if (!this.propertyCache.has(this.registry.properties.OsdImageMode.code)) await this.refreshPropertyStates()
+                    if (!this.listPropertyStates().some(state => state.name === 'OsdImageMode'))
+                        throw new CameraUnsupportedError('getLiveViewFrame', overlayUnsupported)
+                    await this.configureOsdOutput(enabled)
+                },
+                region: bytes => {
+                    const m = parseOsdMetaInfo(bytes, this.registry)
+                    if (!m?.liveViewPositionExists || !m.osdWidth || !m.osdHeight || !m.liveViewWidth || !m.liveViewHeight) return undefined
+                    return { x: (m.liveViewPositionX - m.liveViewWidth/2) / m.osdWidth, y: (m.liveViewPositionY - m.liveViewHeight/2) / m.osdHeight,
+                        width: m.liveViewWidth / m.osdWidth, height: m.liveViewHeight / m.osdHeight, degrees: m.degree }
+                },
+            },
+            recipe: { operation: this.registry.operations.GetObject.code, parameters: [SONY_LIVE_VIEW_OBJECT_HANDLE], maxDataLength: this.liveViewBufferSize + this.bufferPadding,
+                busyCodes: [SONY_ACCESS_DENIED, DeviceBusy.code], layout: { kind: 'ranges', littleEndian: true,
+                    image: { offsetAt: 0, lengthAt: 4 }, metadata: { offsetAt: 8, lengthAt: 12 } } },
+            focusFrames: bytes => parseSonyFocalFrameInfo(bytes).frames,
+            stop: async () => { try { await this.configureOsdOutput(false) } finally { await this.stopLiveView() } },
         }
     }
 
@@ -1158,27 +1342,55 @@ export class SonyCamera extends GenericCamera {
             const remaining = SONY_MOVIE_BUTTON_INTERVAL_MS - (performance.now() - this.movieButtonAttemptedAt)
             if (remaining > 0) await this.waitMs(Math.ceil(remaining))
         }
-        // An acknowledgement can be lost after the body receives DOWN. Its
-        // cleanup release needs the same interval even when the write throws.
+        // The FX2 can report recording before its separate movie-result interrupt arrives.
+        // Keep that interrupt inside the initiating command, not a subsequent Stop preflight.
+        // This is a wake-up only: the recording lifecycle still checks the body's actual state.
+        const result = this.registry.events.SDIE_MovieRecOperationResults
+        let wake!: () => void
+        const advertised = this.reportsEvent(result.code)
+        const arrived = advertised ? new Promise<void>(resolve => { wake = resolve }) : undefined
+        let timer: ReturnType<typeof setTimeout> | undefined
+        if (arrived) this.on(result, wake)
         try {
-            await this.set(this.registry.properties.MovieRecButton, value)
+            try { await this.set(this.registry.properties.MovieRecButton, value) }
+            finally {
+                // A lost write acknowledgement must still space a subsequent cleanup release.
+                this.movieButtonAttemptedAt = performance.now()
+            }
+            if (arrived) {
+                timer = setTimeout(wake, SONY_MOVIE_BUTTON_INTERVAL_MS)
+                await arrived
+            }
         } finally {
-            // Include time spent transmitting the command, rather than counting
-            // it toward the body's interval before the next press or release.
-            this.movieButtonAttemptedAt = performance.now()
+            if (timer !== undefined) clearTimeout(timer)
+            if (arrived) this.off(result, wake)
         }
     }
 
     override readonly captureOptions = { memory: true, withoutAutofocus: true, rawCompression: false }
 
+    // The photo program this session last saw on a body whose movie program is Flexible Exposure: where "photo"
+    // returns to, however the body got to movie (#181). A fresh movie-only connection cannot infer what still
+    // program the operator last selected, and one camera's program is never another's.
+    #flexibleReturn?: { session: number | null; program: string }
+    private get previousFlexiblePhoto(): string | undefined {
+        return this.#flexibleReturn?.session === this.sessionId ? this.#flexibleReturn?.program : undefined
+    }
+
     /** Sony publishes one authoritative live inventory; ISO is composed with its gain mode. */
     override async observeControlStates(): Promise<ControlObservation> {
         const observed = await this.refreshPropertyStates()
         const iso = this.isoControlState(observed)
-        const photoVideoMode = sonyPhotoVideoModeState(observed)
+        const photoProgram = sonyPhotoProgramBeforeFlexible(observed.find(state => state.code === this.registry.properties.ExposureProgramMode.code))
+        if (photoProgram !== undefined) this.#flexibleReturn = { session: this.sessionId, program: photoProgram }
+        const photoVideoMode = sonyPhotoVideoModeState(observed, this.previousFlexiblePhoto)
         return {
             states: observed.map(state => (state.name === 'Iso' && iso ? iso : state)),
-            mappings: photoVideoMode?.value === 'video' ? { ...sonyControlProperties, ...sonyMovieControlProperties } : sonyControlProperties,
+            mappings: {
+                ...sonyControlProperties,
+                ...(photoVideoMode?.value === 'video' ? sonyMovieControlProperties : {}),
+                ...sonyShutterMapping(observed),
+            },
             inventory: 'sony',
             composed: { photoVideoMode },
             lens: sonyLens(observed),
@@ -1197,13 +1409,15 @@ export class SonyCamera extends GenericCamera {
     override async sendPhotoVideoMode(requested: PhotoVideoMode, state: CameraControlState): Promise<void> {
         // The admission read just refreshed this inventory.
         const program = this.listPropertyStates().find(candidate => candidate.code === state.source.code)
-        const target = program && sonyAdvertisedCounterpart(program)
+        const target = program && sonyAdvertisedCounterpart(program, this.previousFlexiblePhoto)
         if (!program || target === undefined || sonyExposureProgramKind(target) !== requested)
             throw new CameraRefusedError(
                 'photoVideoMode',
                 `The camera advertises no ${requested} counterpart of its current exposure program (${String(program?.value)})`
             )
         await this.set(this.registry.properties.ExposureProgramMode, target)
+        const photoProgram = sonyPhotoProgramBeforeFlexible(program)
+        this.#flexibleReturn = photoProgram === undefined ? undefined : { session: this.sessionId, program: photoProgram }
     }
 
     /** Holds an advertised still mode across one capture and its transfer, then restores the movie mode. */
@@ -1483,18 +1697,19 @@ export class SonyCamera extends GenericCamera {
     /**
      * A card-index read (the list, a preview) out of content-transfer mode, which the camera answers
      * with CameraStatusError (0xA106) while still in it: an FX2 after a download, 2/2 (darkgrade02,
-     * 2026-11-25). Still CameraStatusError, the read is asked once more after a short settle: it
-     * is a read, which changes nothing on the camera.
+     * 2026-11-25). Still CameraStatusError, the read is asked once more after a short settle, but
+     * not during identity verification or a payload request: a content address can be reused.
      */
     private async sendCardIndexRead<Op extends OperationDefinition>(
         operation: Op,
         params: OperationParams<Op>,
         maxDataLength: number,
-        action: string
+        action: string,
+        retryStatusError: boolean
     ): Promise<OperationResponse<Op>> {
         await this.disableContentTransferMode()
         let response = await this.send(operation, params, undefined, maxDataLength)
-        if (response.code === SONY_CAMERA_STATUS_ERROR) {
+        if (retryStatusError && response.code === SONY_CAMERA_STATUS_ERROR) {
             await this.waitMs(SONY_CAMERA_STATUS_SETTLE_MS)
             response = await this.send(operation, params, undefined, maxDataLength)
         }
@@ -1573,8 +1788,11 @@ export class SonyCamera extends GenericCamera {
     /** Reopens with the same device and session mode this session was opened with. */
     async reopenSession(device: DeviceDescriptor | undefined = this.sessionDevice): Promise<void> {
         const options = this.sessionOptions
+        // This reopen is the driver's own, not a new connection: the photo program this session left stays its own.
+        const photoProgram = this.previousFlexiblePhoto
         await this.closeSessionAndTransport()
         await this.connect(device, options)
+        if (photoProgram !== undefined) this.#flexibleReturn = { session: this.sessionId, program: photoProgram }
     }
 
     private async disableContentTransferMode(): Promise<void> {
@@ -1601,7 +1819,7 @@ export class SonyCamera extends GenericCamera {
 
     /** USB authentication works without DeviceInfo. A refusal here only limits diagnostics. */
     private async readIdentityForDiagnostics(): Promise<void> {
-        this.#announcesCardIndex = undefined
+        this.#cardIndexSignal = undefined
         try {
             this.noteCardIndexEvent(await this.send(this.registry.operations.GetDeviceInfo, {}))
         } catch (error) {
@@ -1672,6 +1890,8 @@ export class SonyCamera extends GenericCamera {
 
     /** The spot size and face-frame check of this session; a new session starts fresh. */
     #focus: SonyFocusSession = freshFocusSession(null)
+    /** Puts back the person's PC Save Image Size while this driver holds the body on the original (see sendFullSizeCopy). */
+    #restoreCopySize?: (atDisconnect: boolean) => Promise<void>
     /** What setFocusPoint changed on this body, so resetFocusPoint and disconnect can put it back. */
     readonly #focusChanges = new FocusPointChanges()
     /** True until the camera confirms its overlay output is off. */
@@ -1691,16 +1911,17 @@ export class SonyCamera extends GenericCamera {
     )
     /** When Slate last stopped a zoom it started, until the reading is seen to hold still: the lens may still be coasting. */
     #zoomStoppedAtMs?: number
+    #rocker?: { name: string; from: number; landed?: number }
     /** How each lens has moved at each speed in this session, learned from zoomTo landings. */
     readonly #zoomMotion = new Map<string, ZoomMotion>()
     /** Per lens name: the speed zoomTo drives in place of speed 1, for a lens far slower than the bench's. */
     readonly #zoomSlowSpeed = new Map<string, ZoomSpeed>()
     #video?: VideoCapability
-    #sonyMedia?: MediaCapability
+    #sonyMedia?: SonyMediaCapability
     /** The card-index watch armed before Record, which names the clip after Stop. */
     #clipWatch?: SonyCardIndexWatch
     /** Whether this session's DeviceInfo lists the card-index event, so a new file's media id can be read once saved. */
-    #announcesCardIndex?: boolean
+    #cardIndexSignal?: 'typed' | 'untyped' | 'none'
     /** The highest-numbered card-index content this session read, so a lookup lists only newer contents. */
     #newestContent?: SonyNewestContent & { sessionId: number | null }
 
@@ -1710,9 +1931,9 @@ export class SonyCamera extends GenericCamera {
 
     override async openSession(
         device: DeviceDescriptor | undefined,
-        { observeOnly }: { observeOnly: boolean }
+        { observeOnly, expectedIdentity }: ConnectOptions
     ): Promise<void> {
-        await this.connect(device, { configure: !observeOnly })
+        await this.connect(device, { configure: !observeOnly, ...(expectedIdentity && { expectedIdentity }) })
     }
 
     /**
@@ -1782,6 +2003,21 @@ export class SonyCamera extends GenericCamera {
 
     override subscribe(event: CameraEventName, handler: CameraEventHandler): () => void {
         const stopEmitted = super.subscribe(event, handler)
+        if (event === 'recordingChanged') {
+            const { SDIE_DevicePropChanged, SDIE_MovieRecOperationResults } = this.registry.events
+            // The FX2 sends the same reserved zero on unrelated property changes even during
+            // a take. Its advertised movie result wakes the observer on both Start and Stop.
+            const broad = () => { if (!this.reportsEvent(SDIE_MovieRecOperationResults.code)) handler() }
+            this.on(SDIE_DevicePropChanged, broad)
+            return () => { this.off(SDIE_DevicePropChanged, broad); stopEmitted() }
+        }
+        if (event === 'mediaInventoryChanged') {
+            // Without an advertised card-index signal, don't drop the body's broad invalidation.
+            const changed = this.registry.events.SDIE_DevicePropChanged
+            const fallback = () => { if (!this.#cardIndexSignal || this.#cardIndexSignal === 'none') handler() }
+            this.on(changed, fallback)
+            return () => { this.off(changed, fallback); stopEmitted() }
+        }
         if (event !== 'mediaAdded') return stopEmitted
         const stopIndex = this.onCardIndexAddition(handler)
         return () => {
@@ -1805,13 +2041,17 @@ export class SonyCamera extends GenericCamera {
 
     private noteCardIndexEvent(information: { data?: { eventsSupportedRaw?: unknown } }): boolean {
         const events = information.data?.eventsSupportedRaw
-        return (this.#announcesCardIndex =
-            Array.isArray(events) && events.includes(this.registry.events.SDIE_ContentInfoListChanged.code))
+        this.noteAdvertisedEvents(Array.isArray(events) ? events : undefined) // Also on internal playback → shooting reopen.
+        const { SDIE_ContentInfoListChanged, SDIE_ContentInfoListChangedOld } = this.registry.events
+        this.#cardIndexSignal = Array.isArray(events) && events.includes(SDIE_ContentInfoListChanged.code) ? 'typed'
+            : Array.isArray(events) && events.includes(SDIE_ContentInfoListChangedOld.code) ? 'untyped' : 'none'
+        return this.#cardIndexSignal === 'typed'
     }
 
     /** From the DeviceInfo connect read, or read now when that read failed. */
     private async announcesCardIndex(): Promise<boolean> {
-        return this.#announcesCardIndex ?? this.noteCardIndexEvent(await this.send(this.registry.operations.GetDeviceInfo, {}))
+        if (this.#cardIndexSignal !== undefined) return this.#cardIndexSignal === 'typed'
+        return this.noteCardIndexEvent(await this.send(this.registry.operations.GetDeviceInfo, {}))
     }
 
     /**
@@ -1885,6 +2125,8 @@ export class SonyCamera extends GenericCamera {
                         includeInfo: !cardOnly,
                         includeData: !cardOnly,
                         destination: destination === 'computerOnly' ? 'memory' : 'card',
+                        // The computer is to get the photo itself: asked of the body, not fetched from the card after.
+                        fullSizeCopy: destination === 'computer',
                     })
                     confirmed()
                     return captured
@@ -1919,7 +2161,7 @@ export class SonyCamera extends GenericCamera {
             // card JPEG (darkgrade01, 2026-11-25). The computer gets the card file, as on every other vendor.
             const bytes =
                 item && data && data.length !== item.sizeBytes
-                    ? await afterShutterRelease(async () => (await this.mediaGroup()).downloadMedia(item.id, {}))
+                    ? await afterShutterRelease(async () => (this.#sonyMedia ??= sonyMediaCapability(this)).downloadNewPhoto(item.id))
                     : data
             return {
                 ...(item && { mediaId: item.id }),
@@ -1934,7 +2176,7 @@ export class SonyCamera extends GenericCamera {
     /** Sony describes a card photo only in the copy it sends the computer, and names it without one only from its card index. */
     protected override photoOptions(capabilities?: CameraCapabilities): Record<PhotoOption, OperationAvailability> {
         const options = super.photoOptions(capabilities)
-        if (this.#announcesCardIndex === false) options.withoutDownload = unsupported(sonyNamesByCopy)
+        if (this.#cardIndexSignal !== undefined && this.#cardIndexSignal !== 'typed') options.withoutDownload = unsupported(sonyNamesByCopy)
         return options
     }
 
@@ -2175,7 +2417,10 @@ export class SonyCamera extends GenericCamera {
         requireZoom(direction, options?.speed)
         const states = await this.refreshPropertyStates()
         if (!remoteZoomAvailable(states)) throw new CameraUnsupportedError('startZoom', zoomUnavailableReason)
-        await this.#zoom.start('startZoom', direction, options.speed, stopsAtStart)
+        const lens = sonyLens(states)
+        this.#rocker = undefined
+        if (await this.#zoom.start('startZoom', direction, options.speed, stopsAtStart) && options.speed === 'slow' && lens?.name && lens.focalLengthMillimetres != null && this.#zoom.stops === stopsAtStart)
+            this.#rocker = { name: lens.name, from: lens.focalLengthMillimetres }
     }
 
     /**
@@ -2186,7 +2431,11 @@ export class SonyCamera extends GenericCamera {
      */
     async stopZoom(): Promise<void> {
         await this.#zoom.stop()
-        if (this.zoomSettling) await this.settledFocalLength(false).catch(() => undefined)
+        const stroke = this.#rocker
+        if (this.zoomSettling) {
+            const landed = await this.settledFocalLength(false).catch(() => undefined)
+            if (stroke && this.#rocker === stroke) stroke.landed = landed
+        }
     }
 
     /** True for a while after Slate stopped a zoom, until the reading is seen to hold still. */
@@ -2225,6 +2474,14 @@ export class SonyCamera extends GenericCamera {
         }
         const target = focalLengthMillimetres
         const arrived = (landed: number) => Math.abs(landed - target) <= ZOOM_ARRIVAL_TOLERANCE_MILLIMETRES
+        const stroke = this.#rocker; this.#rocker = undefined
+        // A *measured* single half-mm detent on the slow rocker is not rounding noise. Reverse that
+        // exact stroke once, never infer a fine step from the requested number or a lens model.
+        if (stroke?.landed === start && stroke.from === target && Math.abs(start-target) === 0.5 && stroke.name === sonyLens(states)?.name) {
+            const pass = await this.zoomPass(start,target,'slow','slow',states,stopsAtStart,ZOOM_REVERSAL_MILLISECONDS,false,true)
+            if (!pass.interrupted && !arrived(pass.landed)) throw new CameraOutcomeUnknownError('zoomTo', `Lens settled at ${pass.landed} mm after returning toward ${target} mm`)
+            return pass.landed
+        }
         if (arrived(start)) return start
 
         const scaleBefore = zoomScale(states)
@@ -2332,7 +2589,8 @@ export class SonyCamera extends GenericCamera {
         states: readonly SonyPropertyState[],
         stopsAtStart: number,
         startMilliseconds: number,
-        learn: boolean
+        learn: boolean,
+        oneDetent = false
     ): Promise<{ landed: number; interrupted: boolean; sent: boolean; stalled: boolean; drivenMilliseconds: number }> {
         const direction: ZoomDirection = aim > from ? 'in' : 'out'
         const sign = direction === 'in' ? 1 : -1
@@ -2350,7 +2608,7 @@ export class SonyCamera extends GenericCamera {
         const deadline = Date.now() + ZOOM_SAFETY_STOP_MILLISECONDS
         try {
             while (Date.now() < deadline && this.#zoom.stops === stopsAtStart) {
-                const untilStop = movement.millisecondsUntilStop(aim, Date.now())
+                const untilStop = oneDetent ? Infinity : movement.millisecondsUntilStop(aim, Date.now())
                 if (untilStop < ZOOM_POLL_MILLISECONDS + lastReadMs) {
                     if (untilStop > 0) await this.waitMs(Math.round(untilStop))
                     onEstimate = this.#zoom.stops === stopsAtStart
@@ -2362,6 +2620,7 @@ export class SonyCamera extends GenericCamera {
                 lastReadMs = Date.now() - readStartMs
                 if (current === null) break
                 movement.observe(current, Date.now())
+                if (oneDetent && current !== from) break
                 if (current !== last) {
                     last = current
                     lastChangeMs = Date.now()

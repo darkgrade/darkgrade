@@ -20,6 +20,9 @@ import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
 import { deviceInfo, fakeTransport as transport, propertyDescriptor, sonyPropertyInventory, vendorCodeList } from '@tests/fixtures/camera-fixtures'
+import mainInspector from './fixtures/main-f56d42e-inspector.json'
+import { inspectorSections } from '@camera/inspector'
+import type { CameraCapabilities, CameraControlId } from '@camera/controls'
 
 afterEach(() => vi.useRealTimers())
 
@@ -140,7 +143,11 @@ describe('Nikon capabilities from real descriptor codecs', () => {
     })
     it('uses movie/photo extensions and extended angle ids without mode-changing commands', async () => {
         const fixture = nikonFixture()
-        expect((await fixture.camera.getCapabilities()).controls.shutterSpeed?.source.code).toBe(0xd1a8)
+        const { groups, controls, inspector } = await fixture.camera.getCapabilities()
+        expect(inspector?.[0].rows[0]).toMatchObject({ kind: 'choice', label: 'Shutter', control: 'shutterSpeed', displayValue: '1/60' })
+        expect(groups?.flatMap(group => group.controls).sort()).toEqual(Object.keys(controls).sort())
+        expect(groups?.find(group => group.id === 'exposure')?.controls).toContain('shutterSpeed')
+        expect(controls.shutterSpeed?.source.code).toBe(0xd1a8)
         fixture.properties.get(0x1d074)!.value = 2
         const angle = (await fixture.camera.getCapabilities()).controls.shutterSpeed!
         expect(angle.source.code).toBe(0x1d075)
@@ -437,7 +444,9 @@ describe('photo controls in Slate\'s spelling on every vendor', () => {
             return { code: 0x2001, data: sonyPropertyInventory(driver.registry, [flash]) }
         }
         vi.spyOn(driver, 'send').mockImplementation(send as never)
-        expect((await camera.getCapabilities()).controls.flashMode).toMatchObject({ value: 'Fill', allowedValues: ['Fill', 'Slow sync', 'Rear sync'] })
+        const { controls, inspector } = await camera.getCapabilities()
+        expect(inspector?.flatMap(section => section.rows)).toContainEqual(expect.objectContaining({ control: 'flashMode', choices: ['Fill', 'Slow sync', 'Rear sync'].map(value => ({ label: value, value })) }))
+        expect(controls.flashMode).toMatchObject({ value: 'Fill', allowedValues: ['Fill', 'Slow sync', 'Rear sync'] })
         expect(await camera.setFlashMode('Off').catch(error => error)).toBeInstanceOf(CameraRefusedError)
         expect(writes).toEqual([])
         expect(await camera.setFlashMode('Slow sync')).toBe('Slow sync')
@@ -565,11 +574,14 @@ describe('standard PTP ranged exposure confirmation', () => {
     it('still throws a typed mismatch when the camera keeps a different exposure', async () => {
         vi.useFakeTimers()
         const f = fixture(false)
+        const changed = vi.fn()
+        f.camera.on('settingsChanged', changed)
         const pending = f.camera.setControl('shutterSpeed', '1/100').catch(error => error)
         await vi.advanceTimersByTimeAsync(2100)
         const error = await pending
         expect(error).toBeInstanceOf(CameraConfirmationError)
         expect(error).toMatchObject({ operation: 'shutterSpeed', expected: '0.01', observed: '1/50' })
+        expect(changed).not.toHaveBeenCalled()
         expect(f.write).toHaveBeenCalledOnce()
     })
 })
@@ -623,4 +635,89 @@ describe.each([0x054c, 0x04a9, 0])('vendor %i application control confirmation',
         expect(f.write).toHaveBeenCalledTimes(2)
     })
 
+})
+
+// Controls from main f56d42e's black-box camera.json, with the ordered labels and ISO menu
+// transcribed from its shooting-normal.json and choices.json DOM captures. No live camera.
+function mainControls() {
+    const controls: Parameters<typeof inspectorSections>[0] = {}
+    for (const id of Object.keys(mainInspector.controls) as (keyof typeof mainInspector.controls)[]) {
+        const state = mainInspector.controls[id]
+        if (state) controls[id] = { id, value: state.value, allowedValues: [...state.options], enabled: state.enabled, writable: state.enabled }
+    }
+    return controls
+}
+
+describe('camera inspector', () => {
+    it('replays the observed main sections, row order and choices without additional capabilities', () => {
+        const inspector = inspectorSections(mainControls())
+        expect(inspector.map(({ label, rows }) => [label, rows.map(row => row.label)])).toEqual(Object.entries(mainInspector.sectionLabels))
+        const rows = inspector.flatMap(section => section.rows)
+        const control = (id: CameraControlId) => rows.find(row => 'control' in row && row.control === id)
+        expect(control('iso')).toMatchObject({ kind: 'choice', choices: mainInspector.isoOptions.map(label => ({ label, value: label === 'Auto' ? label : `ISO ${label}` })) })
+        expect(control('aperture')).toMatchObject({ displayValue: 'ƒ/4', choices: expect.arrayContaining([{ label: 'ƒ/4', value: 'f/4' }]) })
+        expect(control('photoVideoMode')).toMatchObject({ kind: 'segments', choices: [{ label: 'Photo', value: 'photo' }, { label: 'Movie', value: 'video' }] })
+        expect(control('audioRecording')).toMatchObject({ kind: 'choice' })
+        expect(control('audioLevel')).toMatchObject({ enabled: false, displayValue: '47', choices: [] })
+        expect(control('colorTemperature')).toMatchObject({ displayValue: '5200 K', choices: expect.arrayContaining([{ label: '5200 K', value: 5200 }]) })
+        expect(control('exposureCompensation')).toMatchObject({ displayValue: '±0 EV', choices: expect.arrayContaining([
+            { label: '±0 EV', value: '0.0' }, { label: '+1 EV', value: '+1.0' }, { label: '-0.7 EV', value: '-0.7' },
+        ]) })
+        expect(control('videoQuality')).toMatchObject({ displayValue: '1920 × 1080', enabled: false })
+        expect(control('videoFormat')).toMatchObject({ displayValue: mainInspector.controls.videoFormat.value })
+        expect(control('photoFormat')).toMatchObject({ displayValue: 'L fine', choices: expect.arrayContaining([
+            { label: 'L fine', value: 'L' }, { label: 'M', value: 'M' }, { label: 'RAW', value: 'RAW' },
+        ]) })
+        expect(rows.filter(row => row.kind === 'switch').map(row => row.label)).toEqual(['Continuous AF', 'Eye tracking'])
+    })
+    it.each([
+        ['L', undefined, 'L'], ['L', 'Unknown', 'L'], ['L', 'Normal', 'L normal'], ['RAW', 'Fine', 'RAW'],
+        ['RAW+L', 'Fine', 'RAW+L'], [undefined, 'Fine', undefined],
+    ])('only annotates a reported JPEG size and quality (%s, %s)', (format, quality, displayValue) => {
+        const controls = mainControls()
+        controls.photoFormat!.value = format
+        if (quality === undefined) delete controls.jpegQuality
+        else controls.jpegQuality!.value = quality
+        const row = inspectorSections(controls).flatMap(section => section.rows).find(row => 'control' in row && row.control === 'photoFormat')
+        expect(row && 'control' in row && row.displayValue).toBe(displayValue)
+    })
+    it('advertises both ends of a hold or neither, and all six distinct focus step commands in UI order', () => {
+        expect(inspectorSections({}, { startZoom: { supported: true }, nudgeFocus: { supported: false } })).toEqual([])
+        const rows = inspectorSections({}, Object.fromEntries(['nudgeFocus', 'resetFocusPoint', 'startZoom', 'stopZoom'].map(name => [name, { supported: true }]))).flatMap(section => section.rows)
+        expect(rows[0]).toMatchObject({ label: 'Manual focus', accessibilityLabel: 'Manual focus steps' })
+        const actions = rows.flatMap(row => row.kind === 'actions' ? row.actions : [])
+        expect(actions.map(({ operation, args }) => [operation, ...Object.values(args ?? {})])).toEqual([
+            ['nudgeFocus', 'near', 'large'], ['nudgeFocus', 'near', 'medium'], ['nudgeFocus', 'near', 'small'],
+            ['nudgeFocus', 'far', 'small'], ['nudgeFocus', 'far', 'medium'], ['nudgeFocus', 'far', 'large'], ['resetFocusPoint'],
+            ['startZoom', 'out', 'medium'], ['startZoom', 'in', 'medium'],
+        ])
+        expect(actions.slice(-2).map(action => action.release)).toEqual(Array(2).fill({ operation: 'stopZoom', args: {} }))
+    })
+    it('keeps lens readbacks separate from zoom availability and disabled faces free of commands', () => {
+        const name = 'RF24-105mm F4 L IS USM', reason = 'Power zoom needs a power-zoom lens or adapter; the attached lens reports no power-zoom position'
+        const rows = (lens: CameraCapabilities['lens'], operations?: CameraCapabilities['operations']) => inspectorSections({}, operations, lens).flatMap(s => s.rows)
+        const blocked = rows({ name, focalLengthMillimetres: null }, { startZoom: { supported: false, reason }, stopZoom: { supported: true } })
+        expect(blocked).toMatchObject([{ kind: 'readout', label: name, detail: 'Focal length not reported', actions: ['out', 'in'].map(direction => ({ label: `Zoom ${direction} (hold)`, unavailable: true, reason })) }])
+        const row = blocked[0]
+        expect(row.kind === 'readout' && row.actions.every(a => !('operation' in a || 'args' in a || 'release' in a))).toBe(true)
+        expect(rows({ name, focalLengthMillimetres: 42.5 })).toEqual([{ kind: 'readout', label: name, detail: '42.5 mm', actions: [] }])
+        expect(rows({ name: null, focalLengthMillimetres: 28 })).toEqual([{ kind: 'readout', label: '28 mm', actions: [] }])
+        expect(rows({ name: null, focalLengthMillimetres: null })).toEqual([])
+        expect(rows(undefined, { startZoom: { supported: true }, stopZoom: { supported: false, reason: 'Cannot stop' } })).toMatchObject([{ actions: [{ unavailable: true, reason: 'Cannot stop' }, { unavailable: true, reason: 'Cannot stop' }] }])
+    })
+    it('only describes point placement and restoration when available', () => {
+        const controls = mainControls()
+        const hints = (operations: CameraCapabilities['operations']) => inspectorSections(controls, operations).flatMap(s => s.rows.filter(r => r.kind === 'hint').map(r => r.label))
+        expect(hints({ resetFocusPoint: { supported: true } })).toEqual([])
+        expect(hints({ setFocusPoint: { supported: true } })).toEqual(['Click the picture to focus there.'])
+        expect(hints({ setFocusPoint: { supported: true }, resetFocusPoint: { supported: true } })[0]).toContain('or reset the focus point.')
+    })
+    it('does not conflate multi-state subject detection with a switch or create choices from a range', () => {
+        const controls = mainControls()
+        controls.subjectDetection!.allowedValues!.push('Auto')
+        controls.audioLevel = { id: 'audioLevel', enabled: true, writable: true, value: '42', range: { minimum: 0, maximum: 63, step: 1 } }
+        const rows = inspectorSections(controls).flatMap(section => section.rows)
+        expect(rows).toContainEqual(expect.objectContaining({ control: 'subjectDetection', kind: 'choice' }))
+        expect(rows).toContainEqual(expect.objectContaining({ control: 'audioLevel', kind: 'range', enabled: true, choices: [] }))
+    })
 })

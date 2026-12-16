@@ -109,3 +109,5 @@ export {assessCameraPower} from '@workflows/camera-power'
 export type {CameraPower, CameraPowerAssessment} from '@workflows/camera-power'
 export {normalizeCameraPower,readStandardCameraPower,readCameraPower} from '@vendors/camera-power'
 
+
+export type { InspectorSection } from '@camera/inspector'

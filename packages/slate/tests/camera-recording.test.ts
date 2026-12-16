@@ -52,11 +52,11 @@ const deviceInfo = (registry: PTPRegistry, model: string, properties: number[], 
     encodedDeviceInfo(registry, { model, devicePropertiesSupported: properties, operationsSupportedRaw: operations })
 
 /** A card of movie files: GetStorageIDs, GetStorageInfo, GetObjectHandles and GetObjectInfo replies. */
-function simulatedCard(registry: PTPRegistry, accessCapability = 0) {
+function simulatedCard(registry: PTPRegistry, accessCapability = 0, captureDate = '') {
     const files = new Map<number, { name: string; bytes: number }>([[1, { name: 'C0001.MP4', bytes: 1000 }]])
     const objectInfo = (handle: number) => {
         const file = files.get(handle)!
-        return encodedObjectInfo(registry, { objectFormat: 0x300d, objectCompressedSize: file.bytes, filename: file.name })
+        return encodedObjectInfo(registry, { objectFormat: 0x300d, objectCompressedSize: file.bytes, filename: file.name, captureDate })
     }
     const storageInfo = () => {
         const codec = new StorageInfoCodec(registry)
@@ -238,7 +238,11 @@ describe('Sony recording through the generic Camera', () => {
         const sony = sonyCamera()
         await settled(sony.camera.startRecording())
         sony.body.stopWorks = false
+        const changed = vi.fn(() => sony.camera.getRecordingState())
+        sony.camera.on('recordingChanged', changed)
         const error = await failure(sony.camera.stopRecording())
+        expect(changed.mock.calls).toEqual([[]])
+        await expect(changed.mock.results[0]!.value).resolves.toBe('recording')
         expect(error).toBeInstanceOf(CameraConfirmationError)
         expect(error).toMatchObject({ expected: 'idle', observed: 'recording' })
         expect(sony.stop).toHaveBeenCalledOnce()
@@ -265,11 +269,15 @@ describe('Sony recording through the generic Camera', () => {
     it('says so when the camera stopped but no new clip reached the card, after restoring the mode', async () => {
         const sony = sonyCamera()
         await settled(sony.camera.startRecording())
+        const changed = vi.fn(() => sony.camera.getRecordingState())
+        sony.camera.on('recordingChanged', changed)
         sony.stop.mockImplementation(async () => {
             sony.body.recording = 0
         })
         const error = await failure(sony.camera.stopRecording())
         expect(error).toBeInstanceOf(CameraClipNotFoundError)
+        expect(changed.mock.calls).toEqual([[]])
+        await expect(changed.mock.results[0]!.value).resolves.toBe('idle')
         expect(error).toBeInstanceOf(CameraOutcomeUnknownError)
         expect(sony.modeWrites).toEqual([sonyMovieManual, sonyManual])
         expect(await sony.camera.getRecordingState()).toBe('idle')
@@ -391,7 +399,7 @@ function canonCamera(
     const camera = new Camera({ vendorId: 0x04a9, transport: transport(), keepAlive: false })
     const driver = protocolSession(camera).driver as CanonCamera
     const registry = driver.registry
-    const card = simulatedCard(registry, options.access ?? 0)
+    const card = simulatedCard(registry, options.access ?? 0, '20261124T120000')
     const values = new Map<number, number>([
         [canonEvent.destination, 0],
         [canonEvent.captureDestination, options.captureDestination ?? 2],
@@ -456,7 +464,7 @@ function canonCamera(
 
 /** The id listMedia gives the clip: the same card object, name and size. */
 const canonClipId = (objectHandle: number) =>
-    encodeMediaId({ source: 'object', storageId: 0x10001, objectHandle, name: 'MVI_0002.MP4', sizeBytes: 8192 })
+    encodeMediaId({ source: 'object', storageId: 0x10001, objectHandle, name: 'MVI_0002.MP4', sizeBytes: 8192, captureDate: '20261124T120000' })
 
 describe('Canon recording through the generic Camera', () => {
     it('selects movie mode, records once, returns the clip and selects photo mode again', async () => {
@@ -465,7 +473,9 @@ describe('Canon recording through the generic Camera', () => {
         await settled(canon.camera.startRecording())
         expect(canon.commands).toEqual(['CanonMovieSelectSwitchOn'])
         expect(await canon.camera.getRecordingState()).toBe('recording')
-        expect(await settled(canon.camera.stopRecording())).toEqual({ mediaId: canonClipId(2), name: 'MVI_0002.MP4', sizeBytes: 8192 })
+        const clip = await settled(canon.camera.stopRecording())
+        expect(clip).toEqual({ mediaId: canonClipId(2), name: 'MVI_0002.MP4', sizeBytes: 8192 })
+        expect((await canon.camera.listMedia()).find(item => item.name === clip.name)?.id).toBe(clip.mediaId)
         expect(canon.commands).toEqual(['CanonMovieSelectSwitchOn', 'CanonMovieSelectSwitchOff'])
         expect(canon.start).toHaveBeenCalledOnce()
         expect(canon.stop).toHaveBeenCalledOnce()
@@ -603,6 +613,28 @@ function nikonCamera(options: { firstContact?: boolean } = {}) {
 }
 
 describe('Nikon recording through the generic Camera', () => {
+    it('invalidates confirmed public transitions without any Nikon movie events', async () => {
+        const { camera } = nikonCamera()
+        const changed = vi.fn(() => camera.getRecordingState())
+        const removed = vi.fn()
+        camera.on('recordingChanged', removed)
+        camera.on('recordingChanged', changed)
+        camera.off('recordingChanged', removed)
+        expect(changed).not.toHaveBeenCalled()
+
+        await settled(camera.startRecording())
+        expect(changed.mock.calls).toEqual([[]])
+        await expect(changed.mock.results[0]!.value).resolves.toBe('recording')
+        await settled(camera.stopRecording())
+        expect(changed.mock.calls).toEqual([[], []])
+        await expect(changed.mock.results[1]!.value).resolves.toBe('idle')
+
+        camera.off('recordingChanged')
+        await settled(camera.startRecording())
+        expect(changed).toHaveBeenCalledTimes(2)
+        expect(removed).not.toHaveBeenCalled()
+    })
+
     it('confirms Record from the fresh movie-status descriptor and sizes a clip over 4 GiB', async () => {
         const nikon = nikonCamera()
         await settled(nikon.camera.startRecording())
@@ -667,9 +699,12 @@ describe('Nikon recording through the generic Camera', () => {
                 nikon.finalize('DSC_0002.MOV', 2048)
             }, 1000)
         })
+        const changed = vi.fn()
+        nikon.camera.on('recordingChanged', changed)
         const stopping = nikon.camera.stopRecording()
         await vi.advanceTimersByTimeAsync(500)
         expect(await nikon.camera.getRecordingState()).toBe('stopping')
+        expect(changed).not.toHaveBeenCalled()
         expect(await settled(stopping)).toEqual({ mediaId: 'ptp:10001:2:2048:DSC_0002.MOV', name: 'DSC_0002.MOV', sizeBytes: 2048 })
         expect(nikon.stop).toHaveBeenCalledOnce()
     })
@@ -677,11 +712,15 @@ describe('Nikon recording through the generic Camera', () => {
     it('keeps the take across a reconnect that preserved the interrupted session, and finds its clip', async () => {
         const nikon = nikonCamera({ firstContact: false })
         sessionLifecycle(nikon.driver, { keep: true })
+        const changed = vi.fn()
+        nikon.camera.on('recordingChanged', changed)
         await settled(nikon.camera.startRecording())
+        expect(changed).toHaveBeenCalledOnce()
         await nikon.camera.disconnect()
         await nikon.camera.connect()
         expect(await nikon.camera.getRecordingState()).toBe('recording')
         expect((await settled(nikon.camera.stopRecording())).name).toBe('DSC_0002.MOV')
+        expect(changed).toHaveBeenCalledOnce()
         expect(nikon.stop).toHaveBeenCalledOnce()
     })
 })

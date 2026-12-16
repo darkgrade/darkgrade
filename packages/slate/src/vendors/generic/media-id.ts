@@ -1,5 +1,6 @@
 import { CameraRefusedError } from '@camera/errors'
 import type { MediaItem } from '@camera/driver'
+import { OBJECT_SIZE_UNREPORTED, type ObjectInfo } from '@ptp/datasets/object-info-dataset'
 import { ptpDateTimeFields } from '@ptp/datasets/codecs/date-time'
 
 /** A file found through standard PTP object handles. */
@@ -9,6 +10,21 @@ export interface ObjectMediaReference {
     objectHandle: number
     name: string
     sizeBytes?: number
+    /** Keep the camera's capture string, including fractions and zone (the display time drops them). */
+    captureDate?: string
+    widthPixels?: number
+    heightPixels?: number
+}
+
+/** List, shutter and movie receipts name the same observation without another camera read. */
+export function objectMediaReference(objectHandle: number, info: ObjectInfo, storageId = info.storageID): ObjectMediaReference {
+    return {
+        source: 'object', storageId, objectHandle, name: info.filename || `object-${objectHandle}`,
+        ...(info.objectCompressedSize !== OBJECT_SIZE_UNREPORTED && { sizeBytes: info.objectCompressedSize }),
+        ...(ptpDateTimeFields(info.captureDate) && { captureDate: info.captureDate }),
+        ...(info.imagePixWidth > 0 && { widthPixels: info.imagePixWidth }),
+        ...(info.imagePixHeight > 0 && { heightPixels: info.imagePixHeight }),
+    }
 }
 
 /** A file in Sony's own card index (Remote Control with Transfer Mode). */
@@ -19,6 +35,8 @@ export interface SonyContentMediaReference {
     fileId: number
     name: string
     sizeBytes: number
+    /** Historical ids recorded only the basename. */
+    observation?: { path: string; createdUtcMs: number }
 }
 
 export type MediaReference = ObjectMediaReference | SonyContentMediaReference
@@ -32,9 +50,15 @@ const SONY_CONTENT_PREFIX = 'sony'
  */
 export function encodeMediaId(reference: MediaReference): string {
     const name = encodeURIComponent(reference.name)
-    if (reference.source === 'object')
-        return [OBJECT_PREFIX, reference.storageId.toString(16), reference.objectHandle.toString(16), reference.sizeBytes ?? '', name].join(':')
-    return [SONY_CONTENT_PREFIX, reference.slot, reference.contentId, reference.fileId, reference.sizeBytes, name].join(':')
+    if (reference.source === 'object') {
+        const { storageId, objectHandle, sizeBytes, captureDate, widthPixels, heightPixels } = reference
+        const observed = captureDate || widthPixels || heightPixels
+            ? [encodeURIComponent(captureDate ?? ''), widthPixels ?? '', heightPixels ?? ''] : []
+        return [OBJECT_PREFIX, storageId.toString(16), objectHandle.toString(16), sizeBytes ?? '', ...observed, name].join(':')
+    }
+    const file = reference.observation
+        ? [reference.observation.createdUtcMs, encodeURIComponent(reference.observation.path)] : [name]
+    return [SONY_CONTENT_PREFIX, reference.slot, reference.contentId, reference.fileId, reference.sizeBytes, ...file].join(':')
 }
 
 const unknownId = (operation: string, id: string) =>
@@ -55,24 +79,45 @@ function decodedName(text: string | undefined): string | undefined {
     }
 }
 
+/** Historical five-part ids constrain only the fields they actually recorded. */
+function objectObservation(operation: string, id: string, parts: string[]) {
+    if (parts.length === 5) return {}
+    const captureDate = decodedName(parts[4])
+    const dimension = (text: string) => {
+        if (!text) return undefined
+        const pixels = wholeNumber(text)
+        if (!pixels || pixels > 0xffffffff) throw unknownId(operation, id)
+        return pixels
+    }
+    const widthPixels = dimension(parts[5]!), heightPixels = dimension(parts[6]!)
+    if ((parts[4] && !ptpDateTimeFields(captureDate)) || !(captureDate || widthPixels || heightPixels))
+        throw unknownId(operation, id)
+    return { captureDate, widthPixels, heightPixels }
+}
+
 /** The reference an id was made from, or CameraRefusedError when it is not one of ours. */
 export function decodeMediaId(operation: string, id: string): MediaReference {
     const parts = typeof id === 'string' ? id.split(':') : []
     const name = decodedName(parts[parts.length - 1])
-    if (parts.length === 5 && parts[0] === OBJECT_PREFIX && name) {
+    if ((parts.length === 5 || parts.length === 8) && parts[0] === OBJECT_PREFIX && name) {
         const storageId = wholeNumber(parts[1], 16)
         const objectHandle = wholeNumber(parts[2], 16)
         const sizeBytes = parts[3] === '' ? undefined : wholeNumber(parts[3])
         if (storageId !== undefined && objectHandle !== undefined && (parts[3] === '' || sizeBytes !== undefined))
-            return { source: 'object', storageId, objectHandle, name, ...(sizeBytes !== undefined && { sizeBytes }) }
+            return { source: 'object', storageId, objectHandle, name, ...(sizeBytes !== undefined && { sizeBytes }), ...objectObservation(operation, id, parts) }
     }
-    if (parts.length === 6 && parts[0] === SONY_CONTENT_PREFIX && name) {
+    if ((parts.length === 6 || parts.length === 7) && parts[0] === SONY_CONTENT_PREFIX && name) {
         const slot = wholeNumber(parts[1])
         const contentId = wholeNumber(parts[2])
         const fileId = wholeNumber(parts[3])
         const sizeBytes = wholeNumber(parts[4])
-        if ((slot === 1 || slot === 2) && contentId !== undefined && fileId !== undefined && sizeBytes !== undefined)
-            return { source: 'sony-content', slot, contentId, fileId, name, sizeBytes }
+        if ((slot !== 1 && slot !== 2) || contentId === undefined || contentId > 0xffffffff ||
+            fileId === undefined || fileId > 0xffff || sizeBytes === undefined) throw unknownId(operation, id)
+        const reference = { source: 'sony-content', slot, contentId, fileId, name, sizeBytes } as const
+        if (parts.length === 6) return reference
+        const createdUtcMs = wholeNumber(parts[5]), basename = name.split('/').pop()
+        if (createdUtcMs === undefined || !basename) throw unknownId(operation, id)
+        return { ...reference, name: basename, observation: { path: name, createdUtcMs } }
     }
     throw unknownId(operation, id)
 }

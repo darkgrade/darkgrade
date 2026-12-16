@@ -13,7 +13,7 @@ import { FileOwnershipStore, type HardwareClaim } from '@runtime/file-ownership-
 import { HardwareCoordinator } from '@runtime/ownership'
 import { killMacCameraDaemons } from '@transport/usb/macos-camera-daemons'
 import { spawn, spawnSync } from 'node:child_process'
-import { constants } from 'node:os'
+import { constants, hostname } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hardwareTestEnvironmentVariable } from '@tests/setup/hardware'
@@ -53,13 +53,67 @@ export function studioProcess(commandLine: string): boolean {
         /^\S*\/Electron(?:\.app\/Contents\/MacOS\/Electron)? .*apps\/studio\/out\/main/.test(commandLine)
 }
 
-function studioRunning(): boolean {
-    if (process.platform !== 'darwin') return false
-    const result = spawnSync('ps', ['-axww', '-o', 'args='], { encoding: 'utf8' })
-    return result.status === 0 && result.stdout.split('\n').some(line => studioProcess(line.trim()))
+interface ProcessRow { pid: number; parent: number; program: string; args?: string }
+
+/** Inspect the executable separately: an argument to Bun or the Finder handoff shell can be an app path. */
+function processes(claims: HardwareClaim[]): ProcessRow[] {
+    const holders = new Set(claims.filter(c => c.host === hostname()).map(c => c.processId))
+    const ps = (...flags: string[]) => {
+        const result = spawnSync('/bin/ps', flags, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
+        if (result.status !== 0 || !result.stdout.trim()) throw new Error('Cannot verify running Studio processes; no camera operation started')
+        return result.stdout.trimEnd()
+    }
+    return ps('-axww', '-o', 'pid=,ppid=,comm=').split('\n').map(line => {
+        const match = /^\s*(\d+)\s+(\d+)\s+(.+)$/.exec(line)
+        if (!match) throw new Error('Cannot identify a running process; refusing camera lease')
+        const [, pid, parent, program] = match
+        const row: ProcessRow = { pid: Number(pid), parent: Number(parent), program: program! }
+        if (/(?:^|\/)Electron$/.test(row.program) || holders.has(row.pid)) row.args = ps('-ww', '-p', pid!, '-o', 'args=').trim()
+        return row
+    })
+}
+
+// The store also serves other tools. A live record belonging to an arbitrary process is
+// not proof that the actual camera:lease command started this app.
+function leaseScript(row?: ProcessRow): boolean {
+    return !!row && /(?:^|\/)bun$/.test(row.program) &&
+        /^(?:\S*\/)?bun (?:run )?(?:\.\/|\/.*?\/packages\/slate\/)?scripts\/camera-lease\.ts(?: |$)/.test(row.args ?? '')
+}
+
+function overlaps(a: LeasedCamera, b: LeasedCamera): boolean {
+    return a.vendorId === b.vendorId && a.productId === b.productId &&
+        (!a.serialNumber || !b.serialNumber || a.serialNumber === b.serialNumber)
+}
+
+/** Empty request means broad discovery: it must not open descriptors on a body already in use. */
+export function assertStudioDisjoint(rows: ProcessRow[], claims: HardwareClaim[], requested: readonly LeasedCamera[], localHost = hostname()) {
+    const byPid = new Map(rows.map(row => [row.pid, row]))
+    const leases = claims.filter(c => c.resource.startsWith('usb-camera:'))
+    const resource = (c: HardwareClaim) => parseCameraSelector(c.resource.slice('usb-camera:'.length))
+    if (!requested.length && leases.length) throw new Error('Camera discovery is unsafe during another camera lease; select a disjoint device with --camera')
+    for (const studio of rows.filter(row => /(?:^|\/)Darkgrade Studio$/.test(row.program) ||
+            (/(?:^|\/)Electron$/.test(row.program) && /(?:^|[\s/])apps\/studio\/out\/main(?:[./\s]|$)/.test(row.args ?? '')))) {
+        // Require the *live local holder* AND its registered child on the actual parent chain.
+        // A related runner elsewhere in the table, an inherited owner string or a stale PID alone proves nothing.
+        const ancestry = new Set<number>()
+        let row: ProcessRow | undefined = studio
+        while (row && row.pid > 1 && !ancestry.has(row.pid)) { ancestry.add(row.pid); row = byPid.get(row.parent) }
+        const owner = leases.find(c => c.host === localHost && c.expiresAt > Date.now() && ancestry.has(c.processId) && leaseScript(byPid.get(c.processId)) &&
+            c.childProcessIds.some(pid => ancestry.has(pid) && byPid.get(pid)?.parent === c.processId))
+        if (!owner) throw new Error('Darkgrade Studio is running without provable Slate lease ancestry; quit it before leasing')
+        if (!requested.length || leases.some(c => c.owner === owner.owner && requested.some(r => overlaps(r, resource(c)))))
+            throw new Error('Darkgrade Studio holds this camera; quit it or select a disjoint --camera')
+    }
+}
+
+function guardStudios(requested: readonly LeasedCamera[]) {
+    if (process.platform !== 'darwin') return
+    const claims = store().hardwareOwners()
+    assertStudioDisjoint(processes(claims), claims, requested)
 }
 
 const store = () => new FileOwnershipStore()
+const inventory = 'camera-lease:inventory'
 
 /**
  * Runs `operation` while this process holds the leases of `cameras` (claimed in a fixed order, so
@@ -72,10 +126,14 @@ export async function withCameraLeases<T>(
     purpose: string,
     waitMinutes: number,
     operation: (owner: string | undefined) => Promise<T>,
-    host: { studioRunning?: () => boolean } = {}
+    host: { studioRunning?: () => boolean; stopDaemons?: () => Promise<unknown> } = {}
 ): Promise<T> {
     if (!cameras.length) throw new Error('No USB camera is attached to lease')
-    if ((host.studioRunning ?? studioRunning)()) throw new Error('Darkgrade Studio is running and uses the camera; quit it before leasing')
+    const guard = () => {
+        if (!host.studioRunning) guardStudios(cameras)
+        else if (host.studioRunning()) throw new Error('Quit Darkgrade Studio before leasing')
+    }
+    guard()
     const ownership = store()
     const coordinator = new HardwareCoordinator(ownership)
     const resources = [...new Set(cameras.map(cameraLeaseResource))].sort()
@@ -88,8 +146,18 @@ export async function withCameraLeases<T>(
         if (index < resources.length)
             return coordinator.run(resources[index]!, purpose, () => claimFrom(index + 1), waitMinutes * 60000)
         clearInterval(waitingReport)
-        await killMacCameraDaemons()
-        const daemons = setInterval(() => void killMacCameraDaemons(), daemonIntervalMilliseconds)
+        guard()
+        // A serial-specific claim and a VID:PID-only claim have different store keys but may
+        // refer to the same camera. Recheck after acquisition, before touching any device.
+        for (const claim of ownership.hardwareOwners()) {
+            if (claim.resource === inventory) throw new Error('Camera discovery in progress; retry the lease when it finishes')
+            if (claim.owner === coordinator.owner || !claim.resource.startsWith('usb-camera:')) continue
+            if (cameras.some(c => overlaps(c, parseCameraSelector(claim.resource.slice('usb-camera:'.length)))))
+                throw new Error('Camera selector overlaps another active lease; use its exact USB identity')
+        }
+        const stopDaemons = host.stopDaemons ?? killMacCameraDaemons
+        await stopDaemons()
+        const daemons = setInterval(() => void stopDaemons(), daemonIntervalMilliseconds)
         try {
             return await operation(coordinator.owner)
         } finally {
@@ -103,7 +171,7 @@ export async function withCameraLeases<T>(
     }
 }
 
-function parseArguments(argumentList: string[]) {
+export function parseLeaseArguments(argumentList: string[]) {
     const remaining = argumentList[0] === '--' ? argumentList.slice(1) : [...argumentList]
     let waitMinutes = 30
     let purpose: string | undefined
@@ -122,8 +190,13 @@ function parseArguments(argumentList: string[]) {
 }
 
 async function main() {
-    const { command, cameras, waitMinutes, purpose } = parseArguments(process.argv.slice(2))
-    const leased = cameras.length ? cameras : await Camera.discover()
+    const { command, cameras, waitMinutes, purpose } = parseLeaseArguments(process.argv.slice(2))
+    // Broad enumeration reads USB descriptors. Fence that short operation using the existing
+    // claim store so explicit acquisition cannot enter hardware while inventory is in flight.
+    const leased = cameras.length ? cameras : await new HardwareCoordinator(store()).run(inventory, 'Slate camera inventory', async () => {
+        guardStudios([])
+        return Camera.discover()
+    }, waitMinutes * 60000)
     let child: ReturnType<typeof spawn> | undefined
     let interrupted: NodeJS.Signals | undefined
     for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)

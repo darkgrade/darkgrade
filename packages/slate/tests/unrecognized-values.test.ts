@@ -114,6 +114,7 @@ describe('Canon values outside the codec tables', () => {
         ])
         expect(driver.listPropertyStates().find(item => item.name === 'CanonFocusMode')).toMatchObject({ value: 'manual' })
         expect(driver.listPropertyStates().find(item => item.name === 'CanonFocusMode')?.unrecognized).toBeUndefined()
+        expect(driver.listUnknownPropertyStates().some(item => item.code === 0xd108)).toBe(false)
     })
 })
 

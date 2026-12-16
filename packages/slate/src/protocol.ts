@@ -9,6 +9,7 @@
  */
 
 // The protocol session of a Camera: its driver, raw send/get/set and vendor diagnostics.
+export type { MeterChannel, NativePayloadLayout, NativeLiveViewRecipe, NativeLiveViewRequest, NativeLiveViewReader } from '@camera/native-live-view'
 export { usbCameraProfile } from '@vendors/vendors'
 export { protocolSession } from '@camera/protocol-session'
 export type { CanonLiveViewMagnification, LiveViewPanDirection, ProtocolSession } from '@camera/protocol-session'

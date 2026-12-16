@@ -1,3 +1,4 @@
+import {readCameraCapabilities} from '@vendors/camera-controls'
 import {
     canonImageFormatFromPacked,
     CanonImageFormatCodec,
@@ -64,6 +65,31 @@ describe('Canon card recording destination', () => {
 })
 
 describe('Canon camera controls', () => {
+    it('exposes only the active Kelvin register, never a different slot or an inactive value', async () => {
+        const {camera,cache}=testCamera(), p=camera.registry.properties
+        vi.spyOn(camera,'refreshEventProperties').mockResolvedValue(undefined)
+        for(const [i,prop] of [p.CanonColorTemperature,p.CanonColorTemperature2,p.CanonColorTemperature3,p.CanonColorTemperature4].entries())cache.set(prop,{current:5000+i*100,allowed:[4900,5000+i*100]})
+        const read=async()=>(await readCameraCapabilities(camera,'colorTemperature')).controls.colorTemperature
+        for(const [i,wb] of ['Color Temperature','Color Temperature 2','Color Temperature 3','Color Temperature 4'].entries()){
+            cache.set(p.CanonWhiteBalance,{current:wb}); expect(await read()).toMatchObject({value:String(5000+i*100),source:{code:[0xd10a,0xd28b,0xd28c,0xd28d][i]}})
+        }
+        cache.delete(p.CanonColorTemperature4); expect(await read()).toBeUndefined()
+        cache.set(p.CanonWhiteBalance,{current:'Daylight'}); expect(await read()).toBeUndefined()
+    })
+    it.each([[24, 'Color Temperature 2'], [25, 'Color Temperature 3'], [26, 'Color Temperature 4']] as const)('names saved white-balance slot %i', (wire,name) => {
+        const registry=createCanonRegistry(true), codec=registry.properties.CanonWhiteBalance.codec(registry)
+        expect(codec.decode(Uint8Array.of(wire,0,0,0)).value).toBe(name)
+        expect(codec.encode(name)[0]).toBe(wire)
+    })
+    it('decodes the independent silent switch without equating it to the electronic shutter type', () => {
+        const registry = createCanonRegistry(true), property = registry.properties.CanonSilentShutter
+        expect(property.code).toBe(0xd129)
+        expect(property.code).not.toBe(registry.properties.CanonShutterType.code)
+        const codec = property.codec(registry)
+        expect(codec.decode(Uint8Array.of(1,0,0,0)).value).toBe('On')
+        expect(codec.encode('Off')).toEqual(Uint8Array.of(0,0,0,0))
+        expect(() => codec.decode(Uint8Array.of(2,0,0,0))).toThrow()
+    })
     it('preserves the R6 III model identifier high bit from a four-byte property event', () => {
         const registry = createCanonRegistry(true)
         const payload = Uint8Array.of(16, 0, 0, 0, 0x89, 0xc1, 0, 0, 0x16, 0xd1, 0, 0, 0x18, 5, 0, 0x80)

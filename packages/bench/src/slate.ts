@@ -4,6 +4,7 @@ import { CameraRuntime, HardwareBusyError, type CameraClient, type CameraProvide
 import { FileOwnershipStore, HardwareCoordinator } from '@darkgrade/slate/runtime/ownership'
 import { mkdir, writeFile } from 'node:fs/promises'
 import * as bench from './bench.ts'
+import { cameraBusy, type CameraCheck } from './camera-safety.ts'
 import { hex } from './parsing.ts'
 
 /*
@@ -44,7 +45,7 @@ async function openCamera(id: string, name: string): Promise<OpenCamera> {
         await camera.connect()
     } catch (error) {
         lease.release()
-        if (String(error).includes('LIBUSB_ERROR_ACCESS'))
+        if (cameraBusy(error))
             throw new HardwareBusyError(`${name} is open in another program (Studio?); nothing was sent to it`)
         throw error
     }
@@ -117,7 +118,7 @@ export const cameraClient: CameraClient = {
     },
 }
 
-export type CameraCheck = 'answers' | 'recording' | 'silent' | 'busy' | 'unverified'
+export type { CameraCheck } from './camera-safety.ts'
 
 /** Asks the camera, through Slate, how it is: answering, recording, not answering, or held by another program. */
 export async function checkCamera(id: string): Promise<CameraCheck> {

@@ -606,6 +606,15 @@ describe('Fujifilm Wi-Fi remote shooting', () => {
         expect(added).toBe(1)
     })
 
+    it('a saved photo is mediaAdded only: it is not a lost camera, nor any other status event', async () => {
+        const { camera } = await remote()
+        const raised: string[] = []
+        for (const event of ['disconnected', 'recordingChanged', 'batteryChanged', 'cardChanged'] as const)
+            camera.on(event, () => void raised.push(event))
+        await camera.takePhoto({ destination: 'card' })
+        expect(raised).toEqual([])
+    })
+
     it('keeps one settings poll when the last listener leaves and another arrives during a read', async () => {
         const { body, camera } = await remote()
         const driver = driverOf(camera)

@@ -1,3 +1,4 @@
+import { inspectorPresentation } from '@camera/inspector'
 import { bindCameraContext, cameraContext, type CameraContext } from '@camera/camera-context'
 import type {
     CameraCapabilities,
@@ -7,6 +8,8 @@ import type {
     CameraRecordingState,
     OperationAvailability,
 } from '@camera/controls'
+import { observedControlGroups } from '@camera/controls'
+import { cameraEvents } from '@camera/driver'
 import type {
     Battery,
     Overheating,
@@ -117,7 +120,13 @@ export class Camera {
      */
     async connect(options: ConnectOptions = {}): Promise<void> {
         if (typeof options !== 'object' || options === null || 'usb' in options || 'ip' in options)
-            throw new TypeError('Camera.connect takes { observeOnly?, device? }; pass a device descriptor as { device }')
+            throw new TypeError('Camera.connect takes { observeOnly?, device?, expectedIdentity? }; pass a device descriptor as { device }')
+        if (options.expectedIdentity !== undefined) {
+            const { model, serialNumber } = options.expectedIdentity ?? {}
+            if (typeof model !== 'string' || !model.trim() || typeof serialNumber !== 'string' || !/[\p{L}1-9]/u.test(serialNumber))
+                throw new TypeError('A pinned connection requires a model and a usable PTP serial number')
+            options = { ...options, expectedIdentity: { model, serialNumber } }
+        }
         return withPublicErrors('connect', () => openCamera(this, options))
     }
 
@@ -169,7 +178,8 @@ export class Camera {
         const driver = supported(this, 'getCapabilities')
         const capabilities = await driver.getCapabilities()
         await driver.capabilitiesObserved?.(capabilities)
-        return { ...capabilities, operations: await readOperationAvailability(driver, capabilities) }
+        const operations = await readOperationAvailability(driver, capabilities)
+        return { ...capabilities, groups: observedControlGroups(capabilities.controls), operations, ...inspectorPresentation({ ...capabilities, operations }) }
     }
 
     /**
@@ -188,6 +198,7 @@ export class Camera {
         return onCameraQueue(this, async () => {
             const written = await driver.setControl(id, value, context)
             driver.settingWritten?.(id)
+            invalidateAfterCommand(this, 'settingsChanged')
             return written
         })
     }
@@ -315,7 +326,8 @@ export class Camera {
      * as `setAudioRecording` (or the camera's own menu) left it; startRecording never changes it.
      */
     async startRecording(): Promise<void> {
-        return supported(this, 'startRecording').startRecording()
+        await supported(this, 'startRecording').startRecording()
+        invalidateAfterCommand(this, 'recordingChanged')
     }
 
     /**
@@ -324,7 +336,13 @@ export class Camera {
      * appeared; called again after a failed restore, it retries only the restore.
      */
     async stopRecording(): Promise<Clip> {
-        return supported(this, 'stopRecording').stopRecording()
+        const driver = supported(this, 'stopRecording')
+        try {
+            return await driver.stopRecording()
+        } finally {
+            // The body may have stopped even if clip finalization or setup restoration failed.
+            invalidateAfterCommand(this, 'recordingChanged')
+        }
     }
 
     // ------------------------------------------------------------------------------------ Media
@@ -384,12 +402,11 @@ export class Camera {
 
     // ----------------------------------------------------------------------------------- Events
 
-    /** Called when a setting changes on the camera (`settingsChanged`) or a new photo or clip lands (`mediaAdded`). */
+    /** Listens for camera changes. Status notifications invalidate their corresponding getter, not a guessed value. */
     on(event: CameraEventName, handler: CameraEventHandler): void {
         if (typeof event !== 'string')
             throw new TypeError('Raw PTP events are subscribed through protocolSession(camera).on')
-        if (event !== 'settingsChanged' && event !== 'mediaAdded')
-            throw new TypeError(`Camera events are settingsChanged and mediaAdded, not ${String(event)}`)
+        if (!cameraEvents.includes(event)) throw new TypeError(`Unknown camera event ${String(event)}`)
         const stop = supported(this, 'subscribe', 'on').subscribe(event, handler)
         cameraContext(this).namedSubscriptions.push({ event, handler, stop })
     }
@@ -537,7 +554,7 @@ async function openCameraSession(camera: Camera, options: ConnectOptions): Promi
     context.deviceDescriptor = descriptor
     // Preserve the caller-owned partial session for standard protocol diagnostics when
     // vendor initialization is refused. The caller closes it with disconnect() in finally.
-    await supported(camera, 'openSession', 'connect').openSession(descriptor, { observeOnly: options.observeOnly === true })
+    await supported(camera, 'openSession', 'connect').openSession(descriptor, { observeOnly: options.observeOnly === true, ...(options.expectedIdentity && { expectedIdentity: options.expectedIdentity }) })
     if (context.options.firstContact !== false) {
         const { recordFirstContact } = await import('@workflows/first-contact')
         await recordFirstContact(camera)
@@ -594,6 +611,19 @@ async function refuseWhileRecording(camera: Camera): Promise<void> {
     if (state !== 'recording' && state !== 'starting' && state !== 'stopping') return
     const activity = state === 'recording' ? 'recording' : `${state} a recording`
     throw new CameraRefusedError('takePhoto', `The camera is ${activity}; stop it before taking a photo`)
+}
+
+/** A local command invalidates the same observation as a notification from the body. */
+function invalidateAfterCommand(camera: Camera, changed: 'recordingChanged' | 'settingsChanged'): void {
+    const { namedSubscriptions, logger } = cameraContext(camera)
+    for (const { event, handler } of [...namedSubscriptions]) {
+        if (event !== changed) continue
+        try {
+            handler()
+        } catch (error) {
+            logger.addLog({ type: 'console', level: 'warn', consoleLevel: 'warn', args: [`${event} listener failed`, String(error)] })
+        }
+    }
 }
 
 /** Moves every named listener to the driver chosen on connect, as raw protocol listeners move. */

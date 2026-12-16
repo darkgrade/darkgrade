@@ -23,6 +23,8 @@ try {
 }
 ```
 
+For a settings UI, `getCapabilities()` groups the observed controls; [camera events](https://darkgrade.com/docs/slate/guides/events) tell you when to refresh them and the battery, cards and recording state. For a cached file list, subscribe to `mediaInventoryChanged`, not `cardChanged`.
+
 Needs Node.js 22.18 or later, on macOS or Linux. Put a Sony's USB mode at **PC Remote**.
 For [Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#sony-pc-remote), start with the experimental
 `connectSonyWifiCamera` in `@darkgrade/slate/protocol`. It returns a regular `Camera`.

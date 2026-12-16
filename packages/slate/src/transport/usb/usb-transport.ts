@@ -122,6 +122,9 @@ export class USBTransport implements TransportInterface {
     private endpoints: EndpointConfiguration | null = null
     private connected = false
     private deviceLost = false
+    private onDeviceLoss?: () => void
+
+    onDisconnect(handler: () => void): void { this.onDeviceLoss = handler }
     private usb: USB | null = null
     private usbScope: string | undefined
     private eventHandler: ((event: PTPEvent) => void) | null = null
@@ -639,6 +642,7 @@ export class USBTransport implements TransportInterface {
         for (const release of [...this.bulkInReaders]) release(RELEASED)
         void this.stopInterruptListener().catch(() => undefined)
         this.logInfo('USB device disconnected')
+        this.onDeviceLoss?.()
         return true
     }
 

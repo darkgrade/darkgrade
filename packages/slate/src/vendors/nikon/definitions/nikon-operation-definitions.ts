@@ -1,3 +1,4 @@
+import { GetThumb } from '@ptp/definitions/operation-definitions'
 import { DevicePropDescCodec } from '@ptp/datasets/device-prop-desc-dataset'
 import { ArrayCodec, baseCodecs, createEnumCodec, type EnumValue, type PTPRegistry } from '@ptp/types/codec'
 import { OperationDefinition } from '@ptp/types/operation'
@@ -37,6 +38,9 @@ const modeParameter = <const Values extends readonly EnumValue<number>[]>(descri
         codec: (registry: PTPRegistry) => createEnumCodec(registry, values, registry.codecs.uint32),
         required: true,
     }) as const
+
+// Nikon GetLargeThumb: like GetThumb, reads one JPEG for the supplied object handle.
+export const GetLargeThumb = { ...GetThumb, code: 0x90c4, name: 'GetLargeThumb', description: 'Larger camera-rendered preview of a card photo' } as const
 
 export const GetPartialObjectEx = operation(0x9431, 'GetPartialObjectEx', 'Get partial object with 64-bit offset support (extension of GetPartialObject)', 'out', [
     required('ObjectHandle', 'Object handle'),
@@ -222,6 +226,7 @@ export const CompleteWirelessPairing = operation(0x935a, 'CompleteWirelessPairin
 
 export const nikonOperationRegistry = {
     ...nikonReferenceOperations,
+    GetLargeThumb,
     GetVendorCodes,
     AfDrive,
     AfDriveCancel,

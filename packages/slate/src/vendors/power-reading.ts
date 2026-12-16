@@ -1,3 +1,4 @@
+import {PTPResponseError} from '@core/ptp-errors'
 import type { Battery } from '@camera/driver'
 import { CameraUnsupportedError } from '@camera/errors'
 import { GetDevicePropDesc } from '@ptp/definitions/operation-definitions'
@@ -64,10 +65,13 @@ export async function readStandardPower(camera: {
     try {
         const response = await camera.send(GetDevicePropDesc, { DevicePropCode: 0x5001 })
         const descriptor = response.data
-        if (response.code !== 0x2001 || !descriptor || descriptor.devicePropertyCode !== 0x5001) return undefined
+        if (response.code !== 0x2001) throw new PTPResponseError(response.code)
+        if (!descriptor || descriptor.devicePropertyCode !== 0x5001) return undefined
         return normalizeCameraPower('standard', [{ name: 'BatteryLevel', value: descriptor.currentValueRaw }])
-    } catch {
-        return undefined
+    } catch (error) {
+        // Optional standard property: fall back on an explicit camera refusal, not a broken link.
+        if (error instanceof PTPResponseError && (error.code === 0x200a || error.code === 0x2005)) return undefined
+        throw error
     }
 }
 

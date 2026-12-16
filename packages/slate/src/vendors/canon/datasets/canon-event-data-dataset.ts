@@ -75,8 +75,8 @@ export class CanonEventDataCodec extends CustomCodec<CanonEventRecord[]> {
                 if (size < 12) throw new Error('Truncated Canon property event')
                 const propCode = readWord()
                 const valueData = buffer.slice(currentOffset, eventEnd)
-                const value = valueData.length >= 4 ? u32.decode(valueData).value : 0
-                events.push({ code: eventCode, parameters: [propCode, value], rawData, valueData })
+                const parameters = valueData.length >= 4 ? [propCode, u32.decode(valueData).value] : [propCode]
+                events.push({ code: eventCode, parameters, rawData, valueData })
             } else if (eventCode === 0xc18a) {
                 if (size < 20) throw new Error('Truncated Canon allowed-values event')
                 const propCode = readWord()

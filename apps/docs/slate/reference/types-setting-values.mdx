@@ -382,15 +382,15 @@ The value of the [Photo / video](/slate/reference/settings-video#photo--video) s
 
 ### PictureProfile
 
-A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`).
+The camera's observed picture profile or movie gamma, including read-only Canon Log status.
 
 ```typescript
 type PictureProfile = CodecValue<'pictureProfile'>
 ```
 
-<Accordion title="Every value (19)">
+<Accordion title="Every value (36)">
 
-`N-Log` `HLG` `Off` `PP1` `PP2` `PP3` `PP4` `PP5` `PP6` `PP7` `PP8` `PP9` `PP10` `PP11` `PP LUT 1` `PP LUT 2` `PP LUT 3` `PP LUT 4` `SDR`
+`N-Log` `HLG` `Off` `PP1` `PP2` `PP3` `PP4` `PP5` `PP6` `PP7` `PP8` `PP9` `PP10` `PP11` `PP LUT 1` `PP LUT 2` `PP LUT 3` `PP LUT 4` `PaleTeal&Orange` `RetroGreen` `Sepiatone` `StoryBlue` `StoryMagenta` `StoryTeal&Orange` `ClearLightBlue` `ClearPurple` `ClearAmber` `BrightWhite` `BrightAmber` `TastyCool` `TastyWarm` `AccentRed` `NegativeFilmTone` `PositiveFilmTone` `Canon Log off` `SDR`
 
 </Accordion>
 
@@ -425,9 +425,9 @@ type RawCompression =
     Exclude<CodecValue<'rawCompression'>, number>
 ```
 
-<Accordion title="Every value (4)">
+<Accordion title="Every value (8)">
 
-`Compressed` `Lossless` `High efficiency★` `High efficiency`
+`Compressed` `Lossless (L)` `Lossless (M)` `Lossless (S)` `Uncompressed` `Lossless` `High efficiency★` `High efficiency`
 
 </Accordion>
 
@@ -540,9 +540,9 @@ A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "
 type WhiteBalance = CodecValue<'whiteBalance'>
 ```
 
-<Accordion title="Every value (28)">
+<Accordion title="Every value (31)">
 
-`Flash` `Auto` `Custom` `One-push Auto` `Daylight` `Fluorescent` `Tungsten` `Shade` `Cloudy` `Fluorescent Warm White` `Fluorescent Cool White` `Fluorescent Day White` `Fluorescent Daylight` `Underwater Auto` `Color Temperature` `Custom 1` `Custom 2` `Custom 3` `PC Custom 1` `PC Custom 2` `PC Custom 3` `Custom 4` `Custom 5` `PC Custom 4` `PC Custom 5` `Auto White Priority` `Same as photo` `Natural Light Auto`
+`Flash` `Auto` `Custom` `One-push Auto` `Daylight` `Fluorescent` `Tungsten` `Shade` `Cloudy` `Fluorescent Warm White` `Fluorescent Cool White` `Fluorescent Day White` `Fluorescent Daylight` `Underwater Auto` `Color Temperature` `Custom 1` `Custom 2` `Custom 3` `PC Custom 1` `PC Custom 2` `PC Custom 3` `Custom 4` `Custom 5` `PC Custom 4` `PC Custom 5` `Auto White Priority` `Color Temperature 2` `Color Temperature 3` `Color Temperature 4` `Same as photo` `Natural Light Auto`
 
 </Accordion>
 

@@ -1,3 +1,4 @@
+import type { InspectorSection } from '@camera/inspector'
 import type { ExposureContext, ExposureTime, ExposureTimeInput } from '@camera/exposure-time'
 import type { CameraOperationName } from '@camera/driver'
 import type { TypedSettingMethods } from '@camera/settings/typed-settings'
@@ -11,6 +12,7 @@ export const cameraControlDefinitions = {
         label: 'Shutter speed',
         aliases: ['shutter speed', 'shutter angle', 'shutterAngle', 'exposureTime', 'exposure time'],
     },
+    isoControlMode: { label: 'ISO control', aliases: ['ISO control mode', 'automatic ISO gain', 'manual ISO gain'] },
     iso: { label: 'ISO', aliases: ['sensitivity', 'exposure index', 'gain', 'EI'] },
     aperture: { label: 'Aperture', aliases: ['f number', 'f-stop', 'iris', 'T-stop'] },
     /**
@@ -40,11 +42,16 @@ export const cameraControlDefinitions = {
         label: 'Look',
         aliases: ['look', 'picture style', 'picture control', 'creative look', 'creative style', 'film simulation'],
     },
+    colorMode: { label: 'Color mode', aliases: ['colour family', 'color family'] },
+    digitalStabilization: { label: 'Digital stabilization', aliases: ['electronic VR'] },
+    windFilter: { label: 'Built-in mic wind filter', aliases: ['wind cut', 'microphone wind filter'] },
+    microphoneLevelMode: { label: 'Built-in mic mode', aliases: ['microphone gain mode'] },
     pictureProfile: { label: 'Picture profile', aliases: ['picture profile', 'gamma', 'log', 'tone mode', 'N-Log', 'HLG'] },
     focusMode: {
         label: 'Focus mode',
         aliases: ['focus mode', 'One-Shot', 'AI Servo', 'AF-S', 'AF-C', 'AF-F', 'DMF', 'Movie Servo AF', 'movie servo autofocus'],
     },
+    cameraFocusView: { label: 'Camera focus view', aliases: ['camera focus-check magnifier'] },
     focusArea: { label: 'Focus area', aliases: ['focus area', 'AF area', 'AF method', 'AF-area mode'] },
     subjectDetection: {
         label: 'Subject detection',
@@ -83,10 +90,11 @@ export const cameraControlDefinitions = {
         label: 'Audio level',
         aliases: ['audio level', 'audio input level', 'recording level', 'record level', 'mic level', 'microphone level', 'audio input sensitivity'],
     },
+    silentShooting: { label: 'Silent shooting', aliases: ['silent shutter', 'silent mode', 'silent shooting'] },
     /** Which shutter takes a photo: mechanical, electronic front curtain, fully electronic, or the camera's choice. */
     shutterType: {
         label: 'Shutter type',
-        aliases: ['shutter type', 'electronic shutter', 'silent shutter', 'electronic front curtain', 'front curtain', 'EFCS'],
+        aliases: ['shutter type', 'electronic shutter', 'electronic front curtain', 'front curtain', 'EFCS'],
     },
     videoFormat: { label: 'Video format', aliases: ['codec', 'movie format', 'movieFormat', 'recording format', 'video file type', 'movie file type'] },
     videoQuality: {
@@ -167,7 +175,31 @@ export interface CameraControlState {
     unrecognized?: UnrecognizedValues
 }
 
+const controlGroups = [
+    ['exposure', 'Exposure', ['exposureMode', 'shutterSpeed', 'aperture', 'isoControlMode', 'iso', 'exposureCompensation', 'meteringMode', 'flashMode']],
+    ['color', 'Colour', ['whiteBalance', 'colorTemperature', 'colorMode', 'pictureStyle', 'pictureProfile']],
+    ['focus', 'Focus', ['focusMode', 'focusArea', 'cameraFocusView', 'subjectDetection', 'detectionSubject', 'eyeSelection', 'continuousAutofocus']],
+    ['capture', 'Capture', ['photoVideoMode', 'driveMode', 'silentShooting', 'shutterType', 'imageStabilization', 'digitalZoom', 'liveViewQuality']],
+    ['photo', 'Photo', ['photoFormat', 'photoSize', 'aspectRatio', 'jpegQuality', 'rawCompression']],
+    ['video', 'Video', ['videoFormat', 'videoQuality', 'frameRate', 'audioRecording', 'microphoneLevelMode', 'audioLevel', 'windFilter', 'digitalStabilization']],
+] as const satisfies readonly (readonly [string, string, readonly CameraControlId[]])[]
+
+export function observedControlGroups(observed: CameraCapabilities['controls']) {
+    return controlGroups.flatMap(([id, label, ids]) => {
+        const controls = ids.filter(id => observed[id] !== undefined)
+        return controls.length ? [{ id, label, controls }] : []
+    })
+}
+
 export interface CameraCapabilities {
+    /** Ordered inspector controls and supported actions for this observation. */
+    inspector?: InspectorSection[]
+    /** References to observed controls used by dedicated UI surfaces. */
+    shortcuts?: { previewQuality?: CameraControlId }
+    /** Optional compact labels keyed by observed raw reading/choice, not additional choices. */
+    shortcutLabels?: { previewQuality?: Record<string, string> }
+    /** Ordered groups of observed control ids for presentation, not evidence of writability. */
+    groups?: { id: string; label: string; controls: CameraControlId[] }[]
     observedAt: number
     /** Current descriptor/event observations, not a permanent model-level support guarantee. */
     controls: Partial<Record<CameraControlId, CameraControlState>>

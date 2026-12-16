@@ -301,6 +301,10 @@ export const CanonWhiteBalance = enumProperty(0xd109, 'CanonWhiteBalance', 'Cano
     { value: 20, name: 'PC Custom 4', description: 'PC custom white balance 4' },
     { value: 21, name: 'PC Custom 5', description: 'PC custom white balance 5' },
     { value: 23, name: 'Auto White Priority', description: 'Auto white balance, white priority' },
+    // Canon EDSDK 13.21.10 §5.2.35: saved Kelvin slots, not Kelvin temperatures.
+    { value: 24, name: 'Color Temperature 2', description: 'Color temperature preset 2' },
+    { value: 25, name: 'Color Temperature 3', description: 'Color temperature preset 3' },
+    { value: 26, name: 'Color Temperature 4', description: 'Color temperature preset 4' },
 ])
 
 export const CanonWhiteBalanceAdjustA = uint16Property(0xd10b, 'CanonWhiteBalanceAdjustA', 'Canon White Balance Adjust A')
@@ -340,6 +344,12 @@ export const CanonAvailableShots = uint16Property(0xd11b, 'CanonAvailableShots',
 export const CanonImageFormat = codecProperty(0xd120, 'CanonImageFormat', 'Canon still-image recording format', UINT16, registry => new CanonImageFormatCodec(registry))
 
 export const CanonImageFormatSd = codecProperty(0xd122, 'CanonImageFormatSd', 'Canon still-image recording format for the SD card', UINT16, registry => new CanonImageFormatCodec(registry))
+
+/** EOS movie gamma (libgphoto2 CanonLogGamma). The R6 III reported UINT32 0 throughout a take
+ * whose original MP4 reported CanonLogVersion OFF. No other wire value or write is verified. */
+export const CanonLogGamma = { ...enumProperty(0xd176, 'CanonLogGamma', 'Movie Canon Log gamma', 'uint32', [
+    { value: 0, name: 'Canon Log off', description: 'Canon Log gamma is off (not the Picture Style)' },
+]), access: 'Get' } as const
 
 export const CanonAeModeDial = uint16Property(0xd138, 'CanonAeModeDial', 'Canon AE Mode Dial', 'Get')
 export const CanonPictureStyleExStandard = uint16Property(0xd157, 'CanonPictureStyleExStandard', 'Canon Picture Style Ex Standard')
@@ -393,18 +403,55 @@ export const CanonEyeDetection = enumProperty(0xd12c, 'CanonEyeDetection', 'Eye 
     { value: 3, name: 'Right Eye', description: "The subject's right eye" },
 ])
 
-/**
- * Movie recording level of the built-in microphone (EDSDK 13.21.10 §5.2.123, kEdsPropID_MovieRecVolume_IntMic -> 0xD25E): 0 to 63.
- * Settable only with sound recording at Manual (§6.31.2). An R6 Mark III reports 47 with no choices or range and offers
- * only On and Off for sound recording in either mode; every write returned DeviceBusy (darkgrade02, 2026-12-03), so
- * Slate reports the level read only.
- */
+// Camera Connect 3.6.11.7, CPtpCamera setters; filter labels per EDSDK §5.2.107.
+export const CanonColorMode = enumProperty(0xd273, 'CanonColorMode', 'Active colour family', 'uint32', [
+    { value: 0, name: 'Picture Style', description: 'Picture Style' },
+    { value: 1, name: 'Custom Picture', description: 'Custom Picture' },
+    { value: 2, name: 'Color Filter', description: 'Color Filter' },
+])
+export const CanonColorFilter = enumProperty(0xd251, 'CanonColorFilter', 'Colour filter preset', 'uint32', [
+    { value: 0, name: 'Off', description: 'Off' },
+    { value: 1, name: 'PaleTeal&Orange', description: 'PaleTeal&Orange' },
+    { value: 2, name: 'RetroGreen', description: 'RetroGreen' },
+    { value: 3, name: 'Sepiatone', description: 'Sepiatone' },
+    { value: 4, name: 'StoryBlue', description: 'StoryBlue' },
+    { value: 5, name: 'StoryMagenta', description: 'StoryMagenta' },
+    { value: 6, name: 'StoryTeal&Orange', description: 'StoryTeal&Orange' },
+    { value: 7, name: 'ClearLightBlue', description: 'ClearLightBlue' },
+    { value: 8, name: 'ClearPurple', description: 'ClearPurple' },
+    { value: 9, name: 'ClearAmber', description: 'ClearAmber' },
+    { value: 10, name: 'BrightWhite', description: 'BrightWhite' },
+    { value: 11, name: 'BrightAmber', description: 'BrightAmber' },
+    { value: 12, name: 'TastyCool', description: 'TastyCool' },
+    { value: 13, name: 'TastyWarm', description: 'TastyWarm' },
+    { value: 14, name: 'AccentRed', description: 'AccentRed' },
+    { value: 15, name: 'NegativeFilmTone', description: 'NegativeFilmTone' },
+    { value: 16, name: 'PositiveFilmTone', description: 'PositiveFilmTone' },
+])
+// Camera Connect SetWindCut_IntMic; EOS Utility 3.21.11 built-in mic menu tags.
+export const CanonBuiltInWindFilter = enumProperty(0xd263, 'CanonBuiltInWindFilter', 'Built-in microphone wind filter', 'uint32', [
+    { value: 0, name: 'Off', description: 'Disable' },
+    { value: 1, name: 'On', description: 'Enable' },
+    { value: 2, name: 'Auto', description: 'Auto' },
+])
+export const CanonBuiltInMicMode = enumProperty(0xd259, 'CanonBuiltInMicMode', 'Built-in microphone level mode', 'uint32', [
+    { value: 0, name: 'Auto', description: 'Auto' },
+    { value: 1, name: 'Manual', description: 'Manual' },
+])
+/** Recording gain, writable in movie mode with the built-in input in Manual (EDSDK §6.31). */
 export const CanonMovieRecVolumeIntMic = uint32Property(0xd25e, 'CanonMovieRecVolumeIntMic', 'Built-in microphone recording level, 0 to 63')
 
 /** Lens IS (EDSDK 13.21.10 §5.2.119, kEdsPropID_LensIsSetting -> 0xD295): 0 Normal, 1 IS Force OFF. */
 export const CanonLensIsSetting = enumProperty(0xd295, 'CanonLensIsSetting', 'Lens image stabiliser', 'uint32', [
     { value: 0, name: 'Normal', description: 'Normal' },
     { value: 1, name: 'IS Force OFF', description: 'IS forced off' },
+])
+
+/** Independent silent-shutter switch, not ShutterType. libgphoto2 canon_eos_silentshutter:
+ * UINT32 0 Off, 1 On. Only use a body's reported choices. */
+export const CanonSilentShutter = enumProperty(0xd129, 'CanonSilentShutter', 'Silent shutter', 'uint32', [
+    { value: 0, name: 'Off', description: 'Off' },
+    { value: 1, name: 'On', description: 'On' },
 ])
 
 /** Shutter mode (EDSDK 13.21.10 §5.2.110, kEdsPropID_ShutterType -> 0xD21A): 0 Elec. 1st-curtain, 2 Mechanical, 3 Electronic. */
@@ -487,6 +534,9 @@ export const CanonNetworkServerRegion = uint32Property(0xd14a, 'CanonNetworkServ
 export const CanonNetworkCommunicationMode = uint32Property(0xd175, 'CanonNetworkCommunicationMode', 'Canon network communication mode')
 export const CanonWftStatus = uint32Property(0xd1a3, 'CanonWftStatus', 'Canon wireless file transmitter status', 'Get')
 export const CanonColorTemperature = uint32Property(0xd10a, 'CanonColorTemperature', 'White-balance color temperature in kelvin.')
+export const CanonColorTemperature2 = uint32Property(0xd28b, 'CanonColorTemperature2', 'White-balance preset 2 temperature in kelvin.')
+export const CanonColorTemperature3 = uint32Property(0xd28c, 'CanonColorTemperature3', 'White-balance preset 3 temperature in kelvin.')
+export const CanonColorTemperature4 = uint32Property(0xd28d, 'CanonColorTemperature4', 'White-balance preset 4 temperature in kelvin.')
 
 export const CanonLiveViewAutofocusMode = enumProperty(0xd1ba, 'CanonLiveViewAutofocusMode', 'Live-view AF area/system (EDSDK Evf_AFMode).', 'uint32', [
     { value: 0, name: 'quick', description: 'Quick AF' },
@@ -520,7 +570,7 @@ export const canonPropertyRegistry = {
     CanonMeteringMode,
     CanonFocusMode,
     CanonWhiteBalance,
-    CanonColorTemperature,
+    CanonColorTemperature, CanonColorTemperature2, CanonColorTemperature3, CanonColorTemperature4,
     CanonLiveViewAutofocusMode,
     CanonWhiteBalanceAdjustA,
     CanonWhiteBalanceAdjustB,
@@ -528,6 +578,7 @@ export const canonPropertyRegistry = {
     CanonWhiteBalanceXB,
     CanonColorSpace,
     CanonPictureStyle,
+    CanonLogGamma,
     CanonAutoPowerOff,
     CanonUtcTime,
     CanonModelId,
@@ -542,8 +593,10 @@ export const canonPropertyRegistry = {
     CanonSubjectToDetect,
     CanonEyeDetection,
     CanonLensIsSetting,
+    CanonSilentShutter,
     CanonShutterType,
     CanonMovieRecVolumeIntMic,
+    CanonColorMode, CanonColorFilter, CanonBuiltInMicMode, CanonBuiltInWindFilter,
     CanonDigitalZoom,
     CanonMovieServoAutofocus,
     CanonLiveViewMode,

@@ -211,11 +211,17 @@ type CameraEventHandler = () => void
 
 ### CameraEventName
 
-`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+Notifications delivered by Camera.on, including observed loss of the camera session.
 
 ```typescript
-type CameraEventName = 'settingsChanged' | 'mediaAdded'
+type CameraEventName = typeof cameraEvents[number]
 ```
+
+<Accordion title="Every value (7)">
+
+`settingsChanged` `mediaAdded` `mediaInventoryChanged` `batteryChanged` `cardChanged` `recordingChanged` `disconnected`
+
+</Accordion>
 
 ### CameraOptions
 
@@ -308,6 +314,10 @@ How [`Camera.connect`](/slate/getting_started/camera#connect) opens the camera.
 ```typescript
 interface ConnectOptions {
     observeOnly?: boolean
+    expectedIdentity?: {
+        model: string
+        serialNumber: string
+    }
     device?: DeviceDescriptor
 }
 ```
@@ -317,6 +327,12 @@ interface ConnectOptions {
 <ResponseField name="observeOnly?" type="boolean" default="false">
 
 Read without changing any setting. Slate still opens the vendor's control session (Canon's remote and event modes, Sony's authenticated remote session) because nothing can be read without it, but it writes no host preference: Sony keeps its dial priority and saved image destination.
+
+</ResponseField>
+
+<ResponseField name="expectedIdentity?" type="{ model: string; serialNumber: string }">
+
+A previously observed physical body. Refuse a different session before applying host preferences.
 
 </ResponseField>
 

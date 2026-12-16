@@ -184,7 +184,6 @@ export const nikonReferenceOperations = {
     ),
 
     // 6.2.3 Vendor (Object)
-    GetLargeThumb: request(0x90c4, 'GetLargeThumb', "Reads an object's large thumbnail", 'out', [objectHandle]),
     GetVendorStorageIDs: plain(
         0x9209,
         'GetVendorStorageIDs',

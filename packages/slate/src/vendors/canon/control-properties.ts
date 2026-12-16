@@ -25,18 +25,24 @@ import { fNumberLabel, isoLabel, lookup } from '@vendors/generic/control-propert
  * (`canonFocusModeStates` keeps it only then). Canon carries resolution, frame rate, container and
  * compression in one movie record, offered as the video format.
  */
+export const softwareDial = { ...canon.CanonAeModeDial, name: 'CanonSoftwareExposureDial' } as const
+
 export const canonControlProperties = {
     shutterSpeed: [canon.CanonShutterSpeed],
     iso: [canon.CanonIso],
     aperture: [canon.CanonAperture],
-    exposureMode: [canon.CanonAutoExposureMode],
+    exposureMode: [softwareDial, canon.CanonAutoExposureMode],
     exposureCompensation: [canon.CanonExpCompensation],
     meteringMode: [canon.CanonMeteringMode],
     driveMode: [CanonDriveBracket, canon.CanonDriveMode],
     liveViewQuality: [CanonLiveViewQuality],
     whiteBalance: [canon.CanonWhiteBalance],
-    colorTemperature: [canon.CanonColorTemperature],
+    colorTemperature: [canon.CanonColorTemperature, canon.CanonColorTemperature2, canon.CanonColorTemperature3, canon.CanonColorTemperature4],
     pictureStyle: [canon.CanonPictureStyle],
+    colorMode: [canon.CanonColorMode],
+    pictureProfile: [canon.CanonColorFilter, canon.CanonLogGamma],
+    windFilter: [canon.CanonBuiltInWindFilter],
+    microphoneLevelMode: [canon.CanonBuiltInMicMode],
     focusMode: [canon.CanonMovieServoAutofocus, canon.CanonFocusMode],
     focusArea: [canon.CanonLiveViewAutofocusMode],
     continuousAutofocus: [canon.CanonContinuousAutofocus],
@@ -46,6 +52,7 @@ export const canonControlProperties = {
     jpegQuality: [CanonJpegQuality],
     rawCompression: [CanonRawCompression],
     imageStabilization: [canon.CanonLensIsSetting],
+    silentShooting: [canon.CanonSilentShutter],
     shutterType: [canon.CanonShutterType],
     audioLevel: [canon.CanonMovieRecVolumeIntMic],
     aspectRatio: [canon.CanonMultiAspect],
@@ -163,7 +170,8 @@ const canonDetectionSubjects = {
     Auto: 'Auto',
 } as const satisfies Names<CodecType<typeof CanonDetectionSubject.codec>>
 
-const canonStabilization = { Normal: 'On', 'IS Force OFF': 'Off' } as const satisfies Names<CodecType<typeof canon.CanonLensIsSetting.codec>>
+// EDSDK §5.2.119: this property reports override policy, not physical lens-switch position or Movie Digital IS.
+const canonStabilization = { Normal: 'Normal', 'IS Force OFF': 'Off' } as const satisfies Names<CodecType<typeof canon.CanonLensIsSetting.codec>>
 const canonShutterTypes = {
     'Elec. 1st-curtain': 'Electronic front curtain',
     Mechanical: 'Mechanical',

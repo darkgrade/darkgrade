@@ -50,7 +50,10 @@ async function objectSize(driver: CameraDriverInstance, indexed: IndexedObject):
  * Card media through standard PTP object handles: StorageInfo for space, ObjectInfo for the list,
  * GetThumb for thumbnails and the driver's own chunked transfer for downloads.
  */
-export function ptpMediaCapability(driver: CameraDriverInstance): MediaCapability {
+export function ptpMediaCapability(driver: CameraDriverInstance, large?: {
+    operation: Omit<typeof GetThumb, 'code' | 'name' | 'description'> & { code: number; name: string; description: string }
+    accepts: (item: MediaItem) => boolean
+}): MediaCapability {
     const index = new PtpObjectIndex(driver)
     return {
         getCardStatus: () => reportingRefusals('getCardStatus', () => readStorageCardStatus(driver)),
@@ -59,7 +62,9 @@ export function ptpMediaCapability(driver: CameraDriverInstance): MediaCapabilit
             const objects = await reportingRefusals('listMedia', () => index.list('listMedia'))
             const numbers = new Map(objects.map(indexed => [indexed.item.id, dcfNumber(indexed.item.name, index.folderName(indexed))]))
             const handles = new Map(objects.map(indexed => [indexed.item.id, indexed.objectHandle]))
-            const items = objects.map(indexed => indexed.item)
+            const extra = large && await index.advertises('listMedia', large.operation.code) ? large : undefined
+            const items = objects.map(({ item }): MediaItem => extra?.accepts(item) && item.previews.includes('thumbnail')
+                ? { ...item, previews: [...item.previews, 'preview'] } : item)
             // Each numbering orders its own files; the two are merged by capture time.
             return mergeNewestFirst(
                 newestFirst(items.filter(item => numbers.get(item.id) !== undefined), item => numbers.get(item.id) ?? 0),
@@ -69,14 +74,17 @@ export function ptpMediaCapability(driver: CameraDriverInstance): MediaCapabilit
 
         async getMediaPreview(id: string, size: MediaPreviewSize): Promise<Uint8Array> {
             const reference = objectReference('getMediaPreview', id)
-            if (size !== 'thumbnail')
+            if (size !== 'thumbnail' && !(size === 'preview' && large && await index.advertises('getMediaPreview', large.operation.code)))
                 throw new CameraUnsupportedError('getMediaPreview', 'This camera only offers thumbnails; download the file for a larger picture')
             const indexed = await reportingRefusals('getMediaPreview', () => index.resolve('getMediaPreview', reference))
             if (!indexed.item.previews.includes('thumbnail'))
                 throw new CameraUnsupportedError('getMediaPreview', `The camera has no thumbnail of ${reference.name}`)
-            const response = await driver.send(GetThumb, { ObjectHandle: indexed.objectHandle })
+            if (size === 'preview' && !large?.accepts(indexed.item))
+                throw new CameraUnsupportedError('getMediaPreview', `The camera has no larger preview of ${reference.name}`)
+            const op = size === 'preview' ? large!.operation : GetThumb
+            const response = await driver.send(op, { ObjectHandle: indexed.objectHandle })
             if (response.code !== OK.code)
-                throw new CameraRefusedError('getMediaPreview', `The camera refused the thumbnail (0x${response.code.toString(16)})`)
+                throw new CameraRefusedError('getMediaPreview', `The camera refused the ${size} (0x${response.code.toString(16)})`)
             if (!(response.data instanceof Uint8Array) || response.data.length === 0)
                 throw new CameraRefusedError('getMediaPreview', 'The camera returned an empty thumbnail')
             return completePreview(response.data)

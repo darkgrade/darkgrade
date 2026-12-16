@@ -3,9 +3,9 @@ import type { MediaCapability } from '@vendors/generic/capability-groups'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { SonyCamera, SonyPropertyState } from '@vendors/sony/sony-camera'
 import { PTPResponseError } from '@core/ptp-errors'
-import type { SonyContent, SonyContentFile } from '@vendors/sony/content-info-list'
+import { SonyContentListError, type SonyContent, type SonyContentFile } from '@vendors/sony/content-info-list'
 import { encodeMediaId, decodeMediaId, mediaKind, newestFirst, type SonyContentMediaReference } from '@vendors/generic/media-id'
-import { PtpObjectIndex, reportingRefusals, streamedTo } from '@vendors/generic/ptp-object-index'
+import { PtpObjectIndex, reportingRefusals, streamedTo, type IndexedObject } from '@vendors/generic/ptp-object-index'
 import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 import { sonyPtpCardSlot, sonyPtpMovieMode } from '@vendors/sony/ptp-recording-card'
 
@@ -25,14 +25,16 @@ export function sonyCardStatus(properties: SonyPropertyState[]): CardStatus[] {
         }))
 }
 
-function contentFileReference(slot: 1 | 2, content: SonyContent, file: SonyContentFile): SonyContentMediaReference {
+function contentFileReference(slot: 1 | 2, content: SonyContent, file: SonyContentFile) {
     return {
-        source: 'sony-content',
+        source: 'sony-content' as const,
         slot,
+        createdLocalMs: content.createdLocalMs,
         contentId: content.contentId,
         fileId: file.fileId,
         name: file.path.split('/').pop() || file.path,
         sizeBytes: file.sizeBytes,
+        observation: { path: file.path, createdUtcMs: content.createdUtcMs },
     }
 }
 
@@ -69,13 +71,14 @@ async function readableSlots(driver: SonyCamera): Promise<(1 | 2)[]> {
 }
 
 /** One slot of Sony's card index; a body without one answers CameraUnsupportedError. */
-async function listSlot(driver: SonyCamera, operation: string, slot: 1 | 2, sinceUtcMs?: number) {
+async function listSlot(driver: SonyCamera, operation: string, slot: 1 | 2, options: { sinceUtcMs?: number; retryStatusError?: boolean } = {}) {
     try {
-        return await driver.listContents({ slot, ...(sinceUtcMs !== undefined && { sinceUtcMs }) })
+        return await driver.listContents({ slot, ...options })
     } catch (error) {
         if (error instanceof PTPResponseError && error.code === OPERATION_NOT_SUPPORTED)
             throw new CameraUnsupportedError(operation, 'This camera does not offer its card index over USB')
-        if (error instanceof PTPResponseError) throw new CameraRefusedError(operation, error.message)
+        if (error instanceof PTPResponseError || error instanceof SonyContentListError)
+            throw new CameraRefusedError(operation, error.message, { cause: error })
         throw error
     }
 }
@@ -104,7 +107,7 @@ export async function findSonyCardItem(
     let newest: SonyNewestContent | undefined
     let newer = false
     for (const slot of await reportingRefusals(operation, () => readableSlots(driver))) {
-        for (const content of (await listSlot(driver, operation, slot, sinceUtcMs)).contents) {
+        for (const content of (await listSlot(driver, operation, slot, { sinceUtcMs })).contents) {
             if (!newest || content.contentId > newest.contentId)
                 newest = { contentId: content.contentId, createdUtcMs: content.createdUtcMs }
             if (after && content.contentId <= after.contentId) continue
@@ -126,47 +129,28 @@ function contentReference(operation: string, id: string): SonyContentMediaRefere
     return reference
 }
 
-const contentKey = (reference: SonyContentMediaReference) => `${reference.slot}:${reference.contentId}:${reference.fileId}`
-const contentIdentity = (reference: SonyContentMediaReference) => `${reference.name}:${reference.sizeBytes}`
+const ptpSize = (sizeBytes: number) => Math.min(sizeBytes, OBJECT_SIZE_UNREPORTED)
+const ambiguousFile = (operation: string, name: string) => new CameraRefusedError(operation, `More than one file matches ${name} on its card`)
 
-/** The card-index entries this session has read, as `slot:contentId:fileId` to `name:size`. */
-class SonyContentIndex {
-    private sessionId: number | null = null
-    private entries = new Map<string, string>()
-
-    constructor(private readonly driver: SonyCamera) {}
-
-    private current(): Map<string, string> {
-        if (this.driver.sessionId !== this.sessionId) {
-            this.sessionId = this.driver.sessionId
-            this.entries.clear()
-        }
-        return this.entries
-    }
-
-    remember(reference: SonyContentMediaReference): void {
-        this.current().set(contentKey(reference), contentIdentity(reference))
-    }
-
-    /**
-     * The reference as this session's card index numbers it. Content ids can change across a
-     * reconnect or after files are deleted on the body, so an id this session has not read is
-     * checked against the index once and, when its entry now holds another file, found by name and size.
-     */
-    async resolve(operation: string, reference: SonyContentMediaReference): Promise<SonyContentMediaReference> {
-        if (this.current().get(contentKey(reference)) === contentIdentity(reference)) return reference
-        const list = await this.driver.listContents({ slot: reference.slot })
-        let found: SonyContentMediaReference | undefined
-        for (const content of list.contents)
-            for (const file of content.files) {
-                const listed = contentFileReference(reference.slot, content, file)
-                this.remember(listed)
-                if (contentIdentity(listed) === contentIdentity(reference) && (!found || contentKey(listed) === contentKey(reference)))
-                    found = listed
-            }
-        if (!found) throw new CameraRefusedError(operation, `${reference.name} is no longer on the card`)
-        return found
-    }
+/** Content/file numbers are addresses, not identity, even in the session that listed them. */
+async function resolveContent(driver: SonyCamera, operation: 'getMediaPreview' | 'downloadMedia', reference: SonyContentMediaReference) {
+    const { slot, name, sizeBytes, observation } = reference
+    const list = await listSlot(driver, operation, slot, { retryStatusError: false })
+    const candidates = list.contents.flatMap(content => content.files.map(file => contentFileReference(slot, content, file)))
+        .filter(file => file.name === name && ptpSize(file.sizeBytes) === ptpSize(sizeBytes))
+    // Only basename and 32-bit size are common to both inventories on a body with flat handles.
+    if (operation === 'downloadMedia' && candidates.length > 1) throw ambiguousFile(operation, name)
+    const matches = candidates.filter(file => {
+        if (file.sizeBytes !== sizeBytes) return false
+        if (!observation) return true
+        const { path, createdUtcMs } = file.observation
+        return path === observation.path && (!createdUtcMs || !observation.createdUtcMs || createdUtcMs === observation.createdUtcMs)
+    })
+    if (matches.length > 1) throw ambiguousFile(operation, name)
+    if (!matches[0]) throw new CameraRefusedError(operation, `${name} is no longer on the card`)
+    if (observation?.createdUtcMs && !matches[0].observation.createdUtcMs)
+        throw new CameraRefusedError(operation, `Cannot verify the creation time of ${name}`)
+    return matches[0]
 }
 
 /**
@@ -175,9 +159,17 @@ class SonyContentIndex {
  * download enters content-transfer mode and finds the file's object handle by name; the next
  * live-view frame returns the body to shooting by itself.
  */
-export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
+export interface SonyMediaCapability extends MediaCapability {
+    /**
+     * downloadMedia for the photo this session has just taken, whose card file is the newest on the card: its
+     * handle is found among the newest instead of by asking about every file (see PtpObjectIndex.newest), with
+     * the same checks of its name, size and folder; when it is not among them, the whole card is read as before.
+     */
+    downloadNewPhoto(id: string): Promise<Uint8Array>
+}
+
+export function sonyMediaCapability(driver: SonyCamera): SonyMediaCapability {
     const objects = new PtpObjectIndex(driver)
-    const contents = new SonyContentIndex(driver)
     const cardStatus = async () => sonyCardStatus(await driver.recentPropertyStates(CARD_STATUS_SNAPSHOT_MAXIMUM_AGE_MS))
 
     return {
@@ -190,7 +182,6 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
                 const list = await listSlot(driver, 'listMedia', slot)
                 for (const content of list.contents)
                     for (const file of content.files) {
-                        contents.remember(contentFileReference(slot, content, file))
                         const item = sonyItem(slot, content, file)
                         // Content ids grow with each capture; files within a content keep their order.
                         order.set(item.id, content.contentId * 0x10000 - file.fileId)
@@ -205,7 +196,7 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
             if (mediaKind(requested.name) === 'other')
                 throw new CameraUnsupportedError('getMediaPreview', `The camera has no preview of ${requested.name}`)
             return reportingRefusals('getMediaPreview', async () => {
-                const reference = await contents.resolve('getMediaPreview', requested)
+                const reference = await resolveContent(driver, 'getMediaPreview', requested)
                 try {
                     return await driver.getContentPreview(reference.contentId, reference.fileId, {
                         slot: reference.slot,
@@ -219,26 +210,46 @@ export function sonyMediaCapability(driver: SonyCamera): MediaCapability {
             })
         },
 
-        async downloadMedia(id: string, options: MediaDownloadOptions): Promise<Uint8Array> {
+        downloadMedia: (id: string, options: MediaDownloadOptions) => download(id, options, false),
+        downloadNewPhoto: (id: string) => download(id, {}, true),
+    }
+
+    function download(id: string, options: MediaDownloadOptions, justTaken: boolean): Promise<Uint8Array> {
+        {
             const reference = contentReference('downloadMedia', id)
             return reportingRefusals('downloadMedia', async () => {
+                const content = await resolveContent(driver, 'downloadMedia', reference)
                 // Card enumeration and transfer require content-transfer mode.
                 await driver.prepareMediaDownload()
                 const storages = (await objects.storageIds('downloadMedia')).filter(
                     storageId => storageId >>> 16 === reference.slot
                 )
-                const listed = await objects.list('downloadMedia', storages)
-                // ObjectInfo holds 0xffffffff for originals over 4 GiB; the card index has the full size.
-                const found = listed.find(
-                    indexed =>
-                        indexed.info.filename === reference.name &&
-                        (indexed.info.objectCompressedSize === reference.sizeBytes ||
-                            (indexed.info.objectCompressedSize === OBJECT_SIZE_UNREPORTED &&
-                                reference.sizeBytes >= OBJECT_SIZE_UNREPORTED))
-                )
-                if (!found) throw new CameraRefusedError('downloadMedia', `${reference.name} is no longer on the card`)
+                const isPlausible = ({ info }: IndexedObject) => info.objectCompressedSize === ptpSize(reference.sizeBytes) &&
+                    (!info.filename || info.filename === reference.name)
+                // The photo just taken is the newest file of that name and size: an older namesake is not it.
+                let found = justTaken
+                    ? await objects.newest('downloadMedia', storages, indexed => isPlausible(indexed) && indexed.info.filename === reference.name)
+                    : undefined
+                if (!found) {
+                    const plausible = (await objects.list('downloadMedia', storages, { fresh: true })).filter(isPlausible)
+                    if (plausible.length > 1) throw ambiguousFile('downloadMedia', reference.name)
+                    found = plausible[0]
+                }
+                if (!found?.info.filename) throw new CameraRefusedError('downloadMedia', `Cannot verify ${reference.name} on its card`)
+                // Some bodies expose a flat root. If a parent is addressed, it must be verifiable.
+                const expected = content.observation.path.split('/').at(-2)
+                const parent = found.info.parentObject
+                if (expected && parent !== 0 && parent !== 0xffffffff && objects.folderName(found) !== expected) {
+                    // The FX2 can expose a virtual date folder instead of the physical DCIM directory.
+                    // Require the original indexed identity and the camera's own local timestamp (not the host zone).
+                    const local = new Date(content.createdLocalMs)
+                    const stamp = Number.isFinite(local.getTime()) && content.createdLocalMs > 0 ? local.toISOString().slice(0, 19) : ''
+                    if (!reference.observation?.createdUtcMs || !stamp || objects.folderName(found, true) !== stamp.slice(0, 10) ||
+                        found.info.captureDate !== stamp.replace(/[-:]/g, ''))
+                        throw new CameraRefusedError('downloadMedia', `Cannot verify the folder of ${reference.name}`)
+                }
                 return driver.getObject(found.objectHandle, reference.sizeBytes, options.onProgress, options.signal, ...streamedTo(options))
             })
-        },
+        }
     }
 }

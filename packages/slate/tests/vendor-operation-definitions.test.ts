@@ -200,7 +200,7 @@ describe('Nikon operations named from the Z6 III command reference', () => {
         const every = Object.values(nikonOperationRegistry)
         expect(new Set(every.map(definition => definition.code)).size).toBe(every.length)
         expect(new Set(every.map(definition => definition.name)).size).toBe(every.length)
-        expect(definitions).toHaveLength(59)
+        expect(definitions).toHaveLength(58)
         for (const definition of definitions) {
             expect(definition.code).toBeGreaterThanOrEqual(0x9000)
             expect(definition.description.length).toBeGreaterThan(10)

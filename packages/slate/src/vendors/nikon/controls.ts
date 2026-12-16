@@ -61,6 +61,15 @@ function nikonSession(driver: NikonCamera) {
     }
 }
 
+// Nikon exposes this switch as a numeric range. Only its exact two-value range
+// admits both choices. Preserve the body's GET-only flag; recheck before writing.
+export function electronicVRDescriptor(d: DevicePropDesc): DevicePropDesc | undefined {
+    if (d.dataType !== 2 || (d.currentValueRaw !== 0 && d.currentValueRaw !== 1)) return undefined
+    if (d.formFlag !== 1 || d.minimumValue !== 'Off' || d.maximumValue !== 'On' || d.stepSize !== 'On')
+        return { ...d, getSet: 'GET', supportedValuesDecoded: [], supportedValuesRaw: [] }
+    return { ...d, supportedValuesRaw: [0, 1], supportedValuesDecoded: ['Off', 'On'] }
+}
+
 async function nikonStates(
     camera: NikonCamera,
     advertised: Set<number>,
@@ -127,7 +136,10 @@ async function nikonStates(
         const property = registry[name]
         if (!property || !advertised.has(property.code)) continue
         try {
-            const descriptor = await camera.propertyDescriptor(property)
+            const read = await camera.propertyDescriptor(property)
+            const descriptor = name === 'NikonElectronicVR' ? electronicVRDescriptor(read) : read
+            if (!descriptor) continue
+            if (name === 'NikonLiveViewZoomArea' && (descriptor.dataType !== 4 || descriptor.formFlag !== 2)) continue
             if (viewed.has(name)) {
                 for (const view of viewed.get(name)!) {
                     rememberNikonView(camera, view, descriptor)
@@ -334,7 +346,9 @@ export async function writeNikonControl(driver: NikonCamera, { id, state, reques
     }
     const property = propertyWithCode(driver, state.source.code)
     if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
-    const descriptor = await driver.propertyDescriptor(property)
+    const read = await driver.propertyDescriptor(property)
+    const descriptor = property.name === 'NikonElectronicVR' ? electronicVRDescriptor(read) : read
+    if (!descriptor) throw new CameraRefusedError(id, 'Nikon descriptor changed before the write')
     const index =
         descriptor.supportedValuesDecoded?.findIndex(
             decoded => nikonControlLabel(property.name, decoded) === vendorLabel

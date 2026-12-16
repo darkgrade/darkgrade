@@ -193,9 +193,10 @@ cycles.
   `shutterSpeed` is the one id for exposure duration and angle (search aliases); conversion needs the
   actual frame rate. Never guess units, round to the nearest choice or treat registry presence as
   availability. A setting write never changes another setting or mode to make itself writable (except
-  Sony ISO, which switches gain mode). Preserve Bulb/Time/flash-sync, read-only, empty and ambiguous
+  Sony ISO, which switches gain mode). A relative workflow may explicitly opt into a restorable manual
+  Kelvin mode switch; undo checks all affected observations before each reverse write. Preserve Bulb/Time/flash-sync, read-only, empty and ambiguous
   choices, idle and session guards and failed readbacks. `setControl()` returns confirmed observations;
-  hosts show those, never the request. After a failed refresh Studio keeps its last observations with
+  it invalidates `settingsChanged` after success even if the body sends no event. Hosts re-read capabilities, never echo the request. After a failed refresh Studio keeps its last observations with
   choices disabled, and clears them on disconnect. A transport never claims parity with another
   without adapter evidence.
 - **No type escapes.** No `any`, `as any`, `as never` or `as unknown as` in camera code.
@@ -311,7 +312,17 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
 - Detach a discarded driver's telemetry before constructing its replacement. Internal transport
   helpers stay out of the packed declarations.
 
+- A standard PTP media id is scoped to its storage. Verify its handle before a transfer; if it no longer
+  matches, only rebind to a unique fresh match on that storage, never from a cached listing. Listings and
+  capture receipts include the observed capture date and pixel dimensions in the id; never drop an old
+  observation to make a match, or invent one for a historical name/size id. Cache a file or folder only
+  on its observed storage, retire absent handles, and never treat unreadable metadata as a known folder.
+
 **Sony**
+- Sony content/file numbers are addresses, even in the listing session. Before a preview or download,
+  verify the selected slot, full path, size and observed creation time against a complete current
+  card index. Historical ids constrain only basename and size. Download only on a unique join to
+  fresh ObjectInfo on that slot; never break ties with a cached handle or a 32-bit size sentinel.
 - Originals over 4 GiB report ObjectInfo size 0xffffffff: read the size with GetObjectPropList for the
   exact handle (ObjectSize, UINT64), since bodies may advertise GetObjectPropDesc and answer 0x2005.
 - The card index answers oldest first, at most 1000 a query: page it (2 s overlap, merged by content

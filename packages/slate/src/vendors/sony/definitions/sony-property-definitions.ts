@@ -157,6 +157,24 @@ class ShutterSpeedCodec extends CustomCodec<string> {
     }
 }
 
+/**
+ * ShutterAngle (0xD00E): thousandths of a degree (180000 is 180°, 172800 is 172.8°), the SDK's
+ * CrDeviceProperty_ShutterAngle scale. An FX2 in movie mode with its shutter set to angle reports
+ * 180000 here with 19 choices from 360° to 5.6°, while ShutterSpeed reads "no value" (2026-12-15).
+ */
+class ShutterAngleCodec extends CustomCodec<string> {
+    encode(value: string): Uint8Array {
+        const degrees = Number(String(value).trim().replace(/\s*(°|deg|degrees)$/i, ''))
+        if (!Number.isFinite(degrees) || degrees <= 0 || degrees > 360) throw new Error(`Invalid shutter angle: ${value}`)
+        return this.baseCodecs.uint32.encode(Math.round(degrees * 1000))
+    }
+
+    decode(buffer: Uint8Array, offset = 0): { value: string; bytesRead: number } {
+        const result = this.baseCodecs.uint32.decode(buffer, offset)
+        return { value: `${result.value / 1000}°`, bytesRead: result.bytesRead }
+    }
+}
+
 class IsoCodec extends CustomCodec<string> {
     encode(value: string): Uint8Array {
         return this.baseCodecs.uint32.encode(sonyIsoRaw(value))
@@ -523,6 +541,11 @@ export const AudioRecording = sonyProperty(0xd0d2, 'AudioRecording', 'Sony movie
  */
 export const RawFileCompressionType = sonyProperty(0xd288, 'RawFileCompressionType', 'Sony RAW file type (compression).', UINT8, 'GetSet', sonyEnum('uint8', [
     { value: 0x01, name: 'Compressed', description: 'Compressed RAW' },
+    // FX2: separate ARWs captured and read back via ExifTool at each setting (2026-12-12).
+    { value: 0x02, name: 'Lossless (L)', description: 'Lossless compressed RAW, large' },
+    { value: 0x03, name: 'Lossless (M)', description: 'Lossless compressed RAW, medium' },
+    { value: 0x04, name: 'Lossless (S)', description: 'Lossless compressed RAW, small' },
+    { value: 0x05, name: 'Uncompressed', description: 'Uncompressed RAW' },
     { value: 0x06, name: 'Lossless', description: 'Lossless compressed RAW' },
 ]))
 
@@ -539,6 +562,11 @@ export const MovieImageStabilizationSteadyShot = sonyProperty(0xd0da, 'MovieImag
     { value: 0x02, name: 'Standard', description: 'Standard' },
     { value: 0x03, name: 'Active', description: 'Active' },
     { value: 0x04, name: 'Dynamic Active', description: 'Dynamic active' },
+]))
+// libgphoto2 Sony SilentMode; the FX2 reports and restores 2 (On) / 1 (Off).
+export const SilentMode = sonyProperty(0xd0db, 'SilentMode', 'Silent shooting.', UINT8, 'GetSet', sonyEnum('uint8', [
+    { value: 0x01, name: 'Off', description: 'Off' },
+    { value: 0x02, name: 'On', description: 'On' },
 ]))
 export const ShutterType = sonyProperty(0xd0df, 'ShutterType', 'Sony shutter type.', UINT8, 'GetSet', sonyEnum('uint8', [
     { value: 0x01, name: 'Auto', description: 'Auto' },
@@ -642,6 +670,14 @@ export const ShutterSpeed = sonyProperty(
     0xd20d, 'ShutterSpeed', 'Sony shutter speed.', UINT32, 'GetSet',
     (registry: PTPRegistry) => new ShutterSpeedCodec(registry)
 )
+
+export const ShutterAngle = sonyProperty(
+    0xd00e, 'ShutterAngle', 'Sony movie shutter angle.', UINT32, 'GetSet',
+    (registry: PTPRegistry) => new ShutterAngleCodec(registry)
+)
+
+/** ShutterSpeed's "no value" pattern: what a body reports while its shutter is not a speed (set to angle). */
+export const SONY_SHUTTER_SPEED_NO_VALUE = 0xffffffff
 
 export const Iso = sonyProperty(0xd21e, 'Iso', 'Sony ISO sensitivity.', UINT32, 'GetSet', (registry: PTPRegistry) => new IsoCodec(registry))
 
@@ -1171,6 +1207,16 @@ export const LiveViewImageQuality = sonyProperty(0xd26a, 'LiveViewImageQuality',
     { value: 0x02, name: 'HIGH', description: 'HIGH' },
 ]))
 
+/**
+ * PC Save Image Size (0xD268), UINT8: which copy of a photo the body sends the computer when it saves to both the card
+ * and the computer. An FX2 lists 1 and 2; at 2 it sent a 1616x1080 JPEG of 134,584 bytes for a 1.2 MB card photo, and
+ * at 1 the card's own file (darkgrade02, 2026-12-15).
+ */
+export const PcSaveImageSize = sonyProperty(0xd268, 'PcSaveImageSize', 'Which copy of a photo saved to both is sent to the computer.', UINT8, 'GetSet', sonyLooseEnum('uint8', [
+    { value: 0x01, name: 'ORIGINAL', description: 'The photo as saved to the card' },
+    { value: 0x02, name: 'REDUCED', description: 'A reduced copy (2M)' },
+]))
+
 export const ContentTransferEnable = sonyProperty(0xd295, 'ContentTransferEnable', 'Get the contents transfer enabled status.', UINT8, 'Get', sonyLooseEnum('uint8', [
     { value: 0x00, name: 'DISABLE', description: 'DISABLE' },
     { value: 0x01, name: 'ENABLE', description: 'ENABLE' },
@@ -1193,6 +1239,7 @@ export const FocusIndication = sonyProperty(0xd213, 'FocusIndication', 'Get the 
 export const sonyPropertyRegistry = {
     Aperture,
     ShutterSpeed,
+    ShutterAngle,
     Iso,
     GainControlSetting,
     WhiteBalance,
@@ -1207,6 +1254,7 @@ export const sonyPropertyRegistry = {
     FocusPositionCurrentValue,
     ImageStabilizationSteadyShot,
     MovieImageStabilizationSteadyShot,
+    SilentMode,
     ShutterType,
     AudioInputMasterLevel,
     FaceEyeFrameDisplay,
@@ -1249,6 +1297,7 @@ export const sonyPropertyRegistry = {
     S1S2Button,
     MovieRecButton,
     LiveViewImageQuality,
+    PcSaveImageSize,
     ContentTransferEnable,
     FocusIndication,
     MovieRecordingFrameRate,

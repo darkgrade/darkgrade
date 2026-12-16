@@ -48,21 +48,39 @@ const deviceInfo = (driver: GenericCamera, fields: Partial<DeviceInfo> = {}) =>
     encodedDeviceInfo(driver.registry, { vendorExtensionID: 0x11, operationsSupportedRaw: [0x1001, 0x1002, 0x1003], ...identity, ...fields })
 
 /** Simulated Sony body: the SDIO session and authentication, then the two host-preference writes. */
-function sonyBody() {
-    const camera = new Camera({ vendorId: 0x054c, transport: transport(), firstContact: false })
+function sonyBody(eventsSupportedRaw: number[] = []) {
+    const peer = transport()
+    const subscribe = vi.spyOn(peer, 'on')
+    const emit = (code: number, parameters: number[] = []) => subscribe.mock.calls.at(-1)![0]({ code, parameters, transactionId: 0 })
+    const camera = new Camera({ vendorId: 0x054c, transport: peer, firstContact: false })
     const driver = protocolSession(camera).driver as SonyCamera
     const sent: string[] = []
     vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
         sent.push(operation.name)
-        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(driver) }
+        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(driver, { eventsSupportedRaw }) }
         return { code: 0x2001 }
     }) as never)
     vi.spyOn(driver, 'refreshPropertyStates').mockResolvedValue([])
     const writes = vi.spyOn(driver, 'set').mockResolvedValue(undefined)
-    return { camera, driver, sent, writes }
+    return { camera, driver, sent, writes, emit }
 }
 
 describe('connect', () => {
+    it.each([0xc234, 0xc229, undefined])('separates Sony status from inventory with advertised list signal %s', async signal => {
+        const { camera, emit } = sonyBody(signal ? [signal] : [])
+        await camera.connect({ observeOnly: true })
+        const inventory = vi.fn(), status = vi.fn()
+        camera.on('mediaInventoryChanged', inventory); camera.on('cardChanged', status)
+        emit(0xc203, [0]); expect(status).toHaveBeenCalledOnce()
+        expect(inventory).toHaveBeenCalledTimes(signal ? 0 : 1)
+        for (const code of [0xc201, 0xc202, 0xc206, 0xc210, 0xc229, 0xc234, 0xc20b, 0xc240]) {
+            inventory.mockClear(); emit(code, [1, 2]); expect(inventory, code.toString(16)).toHaveBeenCalledOnce()
+        }
+        camera.off('mediaInventoryChanged'); inventory.mockClear()
+        emit(0xc203); emit(0xc234); expect(inventory).not.toHaveBeenCalled()
+        await camera.disconnect()
+    })
+
     it('opens a Sony remote session that claims host priority and saves to the card', async () => {
         const { camera, sent, writes } = sonyBody()
         await camera.connect()
@@ -71,6 +89,33 @@ describe('connect', () => {
             'PositionKeySetting=HOST_PRIORITY',
             'StillImageSaveDestination=CAMERA_DEVICE',
         ])
+    })
+
+    it('a verified reopen checks model and serial before configuring the authenticated Sony', async () => {
+        const { camera, writes } = sonyBody()
+        const events: string[] = []
+        try {
+            await camera.connect({ expectedIdentity: { model: identity.model, serialNumber: 'replacement' } })
+            events.push('admitted')
+        } catch (error) { events.push(String(error)) }
+        expect({ preferenceWrites: writes.mock.calls.map(([p]) => p.name), events }).toEqual({ preferenceWrites: [], events: [expect.stringContaining('identity changed')] })
+        await camera.disconnect()
+    })
+
+    it('still configures a matching pinned Sony, unless the caller requested observation only', async () => {
+        for (const observeOnly of [false, true]) {
+            const { camera, writes } = sonyBody()
+            await camera.connect({ expectedIdentity: { model: identity.model, serialNumber: identity.serialNumber }, observeOnly })
+            expect(writes).toHaveBeenCalledTimes(observeOnly ? 0 : 2)
+            await camera.disconnect()
+        }
+    })
+
+    it('does not open a transport for an incomplete physical pin', async () => {
+        const { camera, sent } = sonyBody()
+        for (const serialNumber of ['', '000000'])
+            await expect(camera.connect({ expectedIdentity: { model: identity.model, serialNumber } })).rejects.toThrow('PTP serial')
+        expect(sent).toEqual([])
     })
 
     it('observeOnly opens the same Sony session without changing a setting', async () => {
@@ -251,12 +296,12 @@ const openOperations = { 0x054c: 'SDIO_OpenSession', 0x04a9: 'OpenSession', 0x04
 function bodyAnswering(vendorId: keyof typeof openOperations, open: () => Promise<{ code: number }>) {
     const camera = new Camera({ vendorId, transport: transport(), keepAlive: false, firstContact: false })
     const driver = protocolSession(camera).driver
-    vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
+    const send = vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
         if (operation.name === openOperations[vendorId]) return open()
         if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(driver) }
         return { code: 0x2001 }
     }) as never)
-    return { camera, driver }
+    return { camera, driver, send }
 }
 
 describe('connection failures', () => {
@@ -268,19 +313,20 @@ describe('connection failures', () => {
     ] as const
 
     it.each(vendors)('reports a refused session opening on 0x%s (%s) as CameraRefusedError, keeping the PTP error', async vendorId => {
-        const { camera, driver } = bodyAnswering(vendorId, async () => ({ code: 0x2019 }))
+        const { camera, driver, send } = bodyAnswering(vendorId, async () => ({ code: 0x2019 }))
         const failure = await camera.connect().catch(error => error)
         expect(failure).toBeInstanceOf(CameraRefusedError)
         expect(failure).toMatchObject({ operation: 'connect' })
         expect(failure.cause).toBeInstanceOf(PTPResponseError)
         expect(failure.cause.code).toBe(0x2019)
-        // The Sony driver keeps its requested session id after a failed SDIO_OpenSession (unchanged here).
-        if (vendorId !== 0x054c) expect(driver.sessionId).toBeNull()
+        expect(driver.sessionId).toBeNull()
+        await camera.disconnect()
+        expect(send.mock.calls.map(([operation]) => operation.name)).not.toContain('CloseSession')
     })
 
     it.each(vendors)('reports an unanswered session opening on 0x%s (%s) as CameraOutcomeUnknownError, sent once', async vendorId => {
         let opens = 0
-        const { camera, driver } = bodyAnswering(vendorId, async () => {
+        const { camera, driver, send } = bodyAnswering(vendorId, async () => {
             opens++
             throw new PTPTimeoutError('response', 2000, { operation: openOperations[vendorId] })
         })
@@ -289,8 +335,20 @@ describe('connection failures', () => {
         expect(failure).toMatchObject({ operation: 'connect' })
         expect(failure.cause).toBeInstanceOf(PTPTimeoutError)
         expect(opens).toBe(1)
-        // The Sony driver keeps its requested session id after a failed SDIO_OpenSession (unchanged here).
-        if (vendorId !== 0x054c) expect(driver.sessionId).toBeNull()
+        expect(driver.sessionId).toBeNull()
+        await camera.disconnect()
+        expect(send.mock.calls.map(([operation]) => operation.name)).not.toContain('CloseSession')
+    })
+
+    it('closes the owned Sony session when authentication fails after open', async () => {
+        const { camera, driver } = sonyBody()
+        const send = vi.mocked(driver.send)
+        send.mockResolvedValueOnce({ code: 0x2001 }).mockResolvedValueOnce({ code: 0x200f })
+        await expect(camera.connect({ observeOnly: true })).rejects.toThrow(CameraRefusedError)
+        expect(driver.sessionId).not.toBeNull()
+        await camera.disconnect()
+        expect(send.mock.calls.map(([operation]) => operation.name)).toEqual(['SDIO_OpenSession', 'SDIO_Connect', 'CloseSession'])
+        expect(driver.sessionId).toBeNull()
     })
 
     it.each([0x04b0, 0x1234] as const)('connects 0x%s after a refused attempt on the same Camera', async vendorId => {

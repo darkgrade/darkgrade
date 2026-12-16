@@ -1,3 +1,5 @@
+import {readStandardPower} from '@vendors/power-reading'
+import {PTPResponseError} from '@core/ptp-errors'
 import {describe,it,expect} from 'vitest'
 import {normalizeCameraPower} from '@vendors/camera-power'
 import {assessCameraPower} from '@workflows/camera-power'
@@ -35,4 +37,11 @@ describe('camera battery evidence',()=>{
     ] as const)('assesses a 30-minute take against %s',(_case,power,expected)=>{
         expect(assessCameraPower(power,30)).toMatchObject(expected)
     })
+})
+
+it('keeps transport errors distinct from an unsupported standard battery property',async()=>{
+    const read=(error:Error)=>readStandardPower({send:async()=>{throw error}})
+    for(const e of [new Error('USB bulk OUT interrupted'),new PTPResponseError(0x2019)])await expect(read(e)).rejects.toBe(e)
+    await expect(readStandardPower({send:async()=>({code:0x2019}) as never})).rejects.toMatchObject({code:0x2019})
+    for(const code of [0x2005,0x200a])await expect(read(new PTPResponseError(code))).resolves.toBeUndefined()
 })

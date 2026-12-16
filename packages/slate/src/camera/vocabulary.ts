@@ -1,6 +1,6 @@
 import { cameraControlDefinitions, type CameraControlId } from '@camera/controls'
 import type { CameraOperationName, CameraSessionOperation } from '@camera/driver'
-import type { TypedSettingMethods } from '@camera/settings/typed-settings'
+import type { TypedSettingId, TypedSettingMethods } from '@camera/settings/typed-settings'
 
 /**
  * Slate's one vocabulary: a canonical name per concept, and the other words people and brands use for
@@ -180,7 +180,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     },
     iso: { ptp: ['ExposureIndex'], canon: ['CanonIso'], nikon: ['NikonMovieISO'], sony: ['Iso'] },
     aperture: { ptp: ['FNumber'], canon: ['CanonAperture'], nikon: ['NikonMovieFNumber'], sony: ['Aperture'] },
-    exposureMode: { ptp: ['ExposureProgramMode'], canon: ['CanonAutoExposureMode'] },
+    exposureMode: { ptp: ['ExposureProgramMode'], canon: ['CanonAutoExposureMode','CanonSoftwareExposureDial'] },
     exposureCompensation: {
         ptp: ['ExposureBiasCompensation'],
         canon: ['CanonExpCompensation'],
@@ -192,7 +192,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     driveMode: { ptp: ['StillCaptureMode'], canon: ['CanonDriveBracket', 'CanonDriveMode'], nikon: ['NikonDriveBracket'] },
     whiteBalance: { ptp: ['WhiteBalance'], canon: ['CanonWhiteBalance'], nikon: ['NikonMovieWhiteBalance'] },
     colorTemperature: {
-        canon: ['CanonColorTemperature'],
+        canon: ['CanonColorTemperature', 'CanonColorTemperature2', 'CanonColorTemperature3', 'CanonColorTemperature4'],
         nikon: ['NikonWhiteBalanceKelvin', 'NikonMovieWhiteBalanceKelvin'],
         sony: ['ColorTemperature'],
     },
@@ -201,7 +201,13 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonPictureControl', 'NikonMoviePictureControl'],
         sony: ['CreativeLook', 'CreativeStyle'],
     },
+    colorMode: { canon: ['CanonColorMode'] },
+    cameraFocusView: { nikon: ['NikonLiveViewZoomArea'] },
+    digitalStabilization: { nikon: ['NikonElectronicVR'] },
+    windFilter: { canon: ['CanonBuiltInWindFilter'] },
+    microphoneLevelMode: { canon: ['CanonBuiltInMicMode'] },
     pictureProfile: {
+        canon: ['CanonLogGamma', 'CanonColorFilter'],
         nikon: ['NikonToneMode', 'NikonMovieH265ToneMode', 'NikonMovieProResToneMode', 'NikonMovieNRawToneMode', 'NikonMovieProResRawToneMode'],
         sony: ['PictureProfile'],
     },
@@ -249,6 +255,8 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
         nikon: ['NikonVibrationReduction', 'NikonMovieVibrationReduction'],
         sony: ['ImageStabilizationSteadyShot', 'MovieImageStabilizationSteadyShot'],
     },
+    silentShooting: { canon: ['CanonSilentShutter'], sony: ['SilentMode'] },
+    isoControlMode: { sony: ['GainControlSetting'] },
     shutterType: { canon: ['CanonShutterType'], nikon: ['NikonShutterType'], sony: ['ShutterType'] },
     audioLevel: { canon: ['CanonMovieRecVolumeIntMic'], nikon: ['NikonMovieMicrophoneLevelValue'], sony: ['AudioInputMasterLevel'] },
     audioRecording: { canon: ['CanonMovieSoundRecording'], nikon: ['NikonMovieMicrophoneLevel'], sony: ['AudioRecording'] },
@@ -304,6 +312,10 @@ export interface CameraTerm {
 
 let vocabulary: readonly CameraTerm[] | undefined
 
+// These IDs are accepted by setControl but have no dedicated accessor. Type-check the
+// distinction without pulling the vendor value tables into the vocabulary importer.
+const genericControls = { isoControlMode: true, silentShooting: true, colorMode: true, microphoneLevelMode: true, windFilter: true, digitalStabilization: true, cameraFocusView: true } satisfies Record<Exclude<CameraControlId,TypedSettingId>,true>
+
 /** Every canonical term: operations, settings, driver hooks, then tools and commands. */
 export function cameraVocabulary(): readonly CameraTerm[] {
     vocabulary ??= [
@@ -320,7 +332,7 @@ export function cameraVocabulary(): readonly CameraTerm[] {
             (id): CameraTerm => ({
                 name: id,
                 kind: 'setting',
-                names: [id, ...['get', 'set'].map(verb => `${verb}${id[0]!.toUpperCase()}${id.slice(1)}`)],
+                names: id in genericControls ? [id] : [id, ...['get', 'set'].map(verb => `${verb}${id[0]!.toUpperCase()}${id.slice(1)}`)],
                 aliases: cameraControlDefinitions[id].aliases,
                 protocol: settingProtocolTerms[id] ?? {},
                 summary: cameraControlDefinitions[id].label,

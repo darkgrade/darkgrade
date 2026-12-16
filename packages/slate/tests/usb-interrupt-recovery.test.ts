@@ -1,3 +1,5 @@
+import {Camera} from '@camera/index'
+import {protocolSession} from '@camera/protocol-session'
 import {EventEmitter} from 'node:events'
 import {Logger} from '@core/logger'
 import {PTPDisconnectedError} from '@core/ptp-errors'
@@ -74,7 +76,10 @@ describe('USB halt recovery errors', () => {
 describe('USB device removal cleanup', () => {
  it('marks physical removal disconnected without restarting a dead endpoint', async () => {
   const {endpoint,transport,clear}=fixture()
+  const camera=new Camera({transport}); protocolSession(camera).driver.sessionId=1
+  const lost=vi.fn();camera.on('disconnected',lost)
   endpoint.emit('error',new Error('LIBUSB_TRANSFER_NO_DEVICE'))
+  expect(lost).toHaveBeenCalledOnce();expect(protocolSession(camera).sessionId).toBeNull()
   endpoint.emit('end');await new Promise(resolve=>setImmediate(resolve))
   expect(transport.isConnected()).toBe(false)
   expect(clear).not.toHaveBeenCalled()

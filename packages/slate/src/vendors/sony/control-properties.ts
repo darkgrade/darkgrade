@@ -63,13 +63,31 @@ export const sonyControlProperties = {
     audioLevel: [sony.AudioInputMasterLevel],
     // Photo SteadyShot; in video mode `observeControlStates` puts the movie SteadyShot first.
     imageStabilization: [sony.ImageStabilizationSteadyShot],
+    silentShooting: [sony.SilentMode],
     shutterType: [sony.ShutterType],
 } as const satisfies ControlPropertyMap
 
 /** The movie half of a Sony setting with one property per half: its mapping in video mode. */
 export const sonyMovieControlProperties = {
+    isoControlMode: [sony.GainControlSetting],
     imageStabilization: [sony.MovieImageStabilizationSteadyShot, sony.ImageStabilizationSteadyShot],
 } as const satisfies ControlPropertyMap
+
+/**
+ * A body whose shutter is set to angle (an FX2 in movie mode) reports ShutterSpeed as "no value"
+ * (0xFFFFFFFF, which read as a fraction is 65535/65535, a false 1") and carries the shutter in
+ * ShutterAngle. The shutter control is then the angle, with the angles the body lists. With no angle
+ * to read either, there is no shutter control: nothing is truer than a wrong number. A ShutterSpeed
+ * with a value is untouched.
+ */
+export function sonyShutterMapping(
+    states: readonly { name: string; rawValue: number | bigint | string; enabled?: boolean }[]
+): ControlPropertyMap | undefined {
+    const speed = states.find(state => state.name === sony.ShutterSpeed.name)
+    if (!speed || Number(speed.rawValue) !== sony.SONY_SHUTTER_SPEED_NO_VALUE) return undefined
+    const angle = states.find(state => state.name === sony.ShutterAngle.name)
+    return { shutterSpeed: angle && angle.enabled !== false && Number(angle.rawValue) > 0 ? [sony.ShutterAngle] : [] }
+}
 
 /** A signed stop count, with or without Sony's `EV` suffix (`+0.3 EV`, `-1`, `0.7`). */
 const signedStops = (label: string) => {

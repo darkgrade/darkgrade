@@ -223,6 +223,12 @@ Read without changing any setting. Slate still opens the vendor's control sessio
 
 </ParamField>
 
+<ParamField path="expectedIdentity" type="{ model: string; serialNumber: string }">
+
+A previously observed physical body. Refuse a different session before applying host preferences.
+
+</ParamField>
+
 <ParamField path="device" type="DeviceDescriptor">
 
 The body to open, when it differs from the `device` given to the constructor.
@@ -435,7 +441,7 @@ Also called *close camera*, *end session*.
 
 ## Settings
 
-`getCapabilities()` is the one read behind every setting: each value, its choices now, and which operations work. `setControl` writes any setting by id; each setting also has a typed getter and setter.
+`getCapabilities()` is the one read behind every setting: each value, its choices now, and which operations work. `setControl` writes any setting by id; all but 7 also have a typed getter and setter.
 
 Guide: [Settings and values](/slate/getting_started/controls)
 
@@ -452,6 +458,36 @@ Every setting's current value and choices, which operations this camera supports
 **Returns** [`Promise<CameraCapabilities>`](/slate/reference/types-capabilities#cameracapabilities)
 
 <Expandable title="CameraCapabilities fields">
+
+<ResponseField name="inspector?" type="InspectorSection[]">
+
+Ordered inspector controls and supported actions for this observation.
+
+See [`InspectorSection`](/slate/reference/types-workflow#inspectorsection).
+
+</ResponseField>
+
+<ResponseField name="shortcuts?" type="{ previewQuality?: CameraControlId }">
+
+References to observed controls used by dedicated UI surfaces.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ResponseField>
+
+<ResponseField name="shortcutLabels?" type="{ previewQuality?: Record<string, string> }">
+
+Optional compact labels keyed by observed raw reading/choice, not additional choices.
+
+</ResponseField>
+
+<ResponseField name="groups?" type="{ id: string; label: string; controls: CameraControlId[] }[]">
+
+Ordered groups of observed control ids for presentation, not evidence of writability.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ResponseField>
 
 <ResponseField name="observedAt" type="number">
 
@@ -657,6 +693,8 @@ const iso = await camera.getIso() // 'ISO 800'
 ```
 
 The [settings reference](/slate/reference/settings) has every value each one takes.
+
+7 more settings have no getter and setter of their own: [ISO control](/slate/reference/settings-exposure#iso-control), [Color mode](/slate/reference/settings-color#color-mode), [Digital stabilization](/slate/reference/settings-video#digital-stabilization), [Built-in mic wind filter](/slate/reference/settings-video#built-in-mic-wind-filter), [Built-in mic mode](/slate/reference/settings-video#built-in-mic-mode), [Camera focus view](/slate/reference/settings-focus#camera-focus-view), [Silent shooting](/slate/reference/settings-photos#silent-shooting). `setControl(id, value)` writes one and `getCapabilities().controls` reads it.
 
 <Accordion title="Every typed getter and setter (33 settings)">
 
@@ -1716,7 +1754,7 @@ Also called *sync clock*, *set camera time*.
 
 ## Events
 
-Two named events say when to read again: read `getCapabilities()` after `settingsChanged` and `listMedia()` after `mediaAdded`. Events are Slate only; the CLI streams them with `darkgrade camera watch`.
+Named events invalidate settings, media, battery, cards and recording observations. Clear them on `disconnected`. Events are Slate only; the CLI streams them with `darkgrade camera watch`.
 
 Guide: [Camera events](/slate/guides/events)
 
@@ -1728,13 +1766,13 @@ CLI `darkgrade camera watch` · No MCP tool
 on(event: CameraEventName, handler: CameraEventHandler): void
 ```
 
-Called when a setting changes on the camera (`settingsChanged`) or a new photo or clip lands (`mediaAdded`).
+Listens for camera changes. Status notifications invalidate their corresponding getter, not a guessed value.
 
 **Parameters**
 
 <ParamField path="event" type="CameraEventName" required>
 
-`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+Notifications delivered by Camera.on, including observed loss of the camera session.
 
 See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
 
@@ -1779,7 +1817,7 @@ Stops `handler`, or every handler of the event when none is given.
 
 <ParamField path="event" type="CameraEventName" required>
 
-`settingsChanged`: a setting changed on the camera. `mediaAdded`: a new photo or clip is on the card.
+Notifications delivered by Camera.on, including observed loss of the camera session.
 
 See [`CameraEventName`](/slate/reference/types-options#cameraeventname).
 

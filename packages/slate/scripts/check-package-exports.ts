@@ -152,6 +152,7 @@ try {
         void [named, leases, HardwareCoordinator, importable]
         const camera = new Camera()
         configureSlateTelemetry(undefined)
+        camera.on('mediaInventoryChanged', () => {}); camera.off('mediaInventoryChanged')
         // @ts-expect-error Raw PTP events are subscribed through protocolSession(camera).on.
         camera.on(genericEventRegistry.ObjectAdded, () => {})
         protocolSession(camera).on(genericEventRegistry.ObjectAdded, params => void params.ObjectHandle)
@@ -306,6 +307,8 @@ try {
         camera.setColorTemperature(5600)
         const look: Promise<PictureStyle> = camera.setPictureStyle('Standard')
         const profile: Promise<PictureProfile> = camera.setPictureProfile('PP8')
+        // @ts-expect-error An observed read-only Canon Log status is not a profile setter choice.
+        camera.setPictureProfile('Canon Log off')
         const mode: Promise<PhotoVideoMode> = camera.setPhotoVideoMode('video')
         const drive: Promise<DriveMode> = camera.setDriveMode('Continuous high')
         wireless.setWhiteBalance('Underwater Auto')

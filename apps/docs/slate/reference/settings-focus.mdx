@@ -2,19 +2,20 @@
 title: "Focus settings"
 sidebarTitle: "Focus"
 seoTitle: "Slate camera focus settings: setFocusMode, setFocusArea"
-description: "Slate's focus settings with each getter, setter and value: focus mode, focus area, subject detection, detection subject, eye selection and continuous AF."
+description: "Slate's focus settings and values: focus mode, focus area, subject detection, detection subject, eye selection, continuous AF and the camera focus view."
 eyebrow: "For developers"
 ---
 
 {/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
 
-How the camera finds and follows a subject: focus mode and area, and subject detection. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Focus](/functionality/focus) shows each at work in Studio, MCP, the CLI and Slate.
+How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Focus](/functionality/focus) shows each at work in Studio, MCP, the CLI and Slate.
 
-Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. [Camera focus view](#camera-focus-view) has no getter and setter: `setControl` writes it and `getCapabilities().controls` reads it. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
 
 | Setting | Id | Getter and setter |
 | --- | --- | --- |
 | [Focus mode](#focus-mode) | `focusMode` | [`getFocusMode`](#getfocusmode) [`setFocusMode`](#setfocusmode) |
+| [Camera focus view](#camera-focus-view) | `cameraFocusView` | By id only: [`setControl('cameraFocusView', value)`](/slate/getting_started/camera#setcontrol) |
 | [Focus area](#focus-area) | `focusArea` | [`getFocusArea`](#getfocusarea) [`setFocusArea`](#setfocusarea) |
 | [Subject detection](#subject-detection) | `subjectDetection` | [`getSubjectDetection`](#getsubjectdetection) [`setSubjectDetection`](#setsubjectdetection) |
 | [Detection subject](#detection-subject) | `detectionSubject` | [`getDetectionSubject`](#getdetectionsubject) [`setDetectionSubject`](#setdetectionsubject) |
@@ -63,6 +64,34 @@ setFocusMode(value: FocusMode): Promise<FocusMode>
 ```
 
 Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## Camera focus view
+
+A Nikon's own focus-check magnifier. `Full frame` is the whole picture; a value such as `1024 px wide` is the width of the magnified area, in pixels. It does not move the lens or crop what is recorded, and the live view on your computer may stay unmagnified. While it is magnified, [Focus on a point](/functionality/focus#focus-on-a-point) is unavailable: set it back to `Full frame` first. It is listed only where a Nikon reports the area sizes it offers.
+
+| | |
+| --- | --- |
+| Id | `cameraFocusView`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.cameraFocusView` |
+| Value type | `string` |
+| Cameras | Nikon |
+| How to use it | [Focus: Camera focus view](/functionality/focus#camera-focus-view) |
+| Search words | *camera focus-check magnifier* |
+
+**Values** 1 named value, and the pattern `<number> px wide`. A camera offers only some of them: `getCapabilities().controls.cameraFocusView.allowedValues` lists which, right now.
+
+`Full frame`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Nikon | `NikonLiveViewZoomArea` |
+
+</Accordion>
+
+It has no typed getter and setter. Write it with [`setControl('cameraFocusView', value)`](/slate/getting_started/camera#setcontrol), which is MCP `camera_set_control` and CLI `darkgrade camera set-control`, and read it from `getCapabilities().controls.cameraFocusView`.
 
 ## Focus area
 
@@ -298,13 +327,13 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 How bright the picture is: shutter speed, ISO, aperture and the modes around them.
 </Card>
 <Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
-What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization.
 </Card>
 <Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
-What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes.
 </Card>
 <Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
-The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode.
 </Card>
 <Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
 The two settings beside the zoom operations: image stabilisation and digital zoom.

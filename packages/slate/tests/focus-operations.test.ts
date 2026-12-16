@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 const transport = () =>
-    fakeTransport({ connect: async () => undefined, disconnect: async () => undefined, getType: () => 'USB' })
+    fakeTransport({ connect: async () => undefined, disconnect: async () => undefined, getType: () => 'usb' })
 
 // ------------------------------------------------------------------------------------------- Sony
 
@@ -430,7 +430,7 @@ function nikonLiveView(frame: {
 
 /** `afArea` advertises the AF-area mode (FocusMeteringMode 0x501C) with these Nikon values. */
 function nikonCamera(
-    options: { advertised?: string[]; afArea?: { current: number; choices: number[] }; afModeState?: number; serialNumber?: string } = {}
+    options: { zoom?: number; advertised?: string[]; afArea?: { current: number; choices: number[] }; afModeState?: number; serialNumber?: string } = {}
 ) {
     const camera = new Camera({ vendorId: 0x04b0, transport: transport() })
     const driver = protocolSession(camera).driver as NikonCamera
@@ -455,6 +455,12 @@ function nikonCamera(
                     serialNumber: options.serialNumber ?? '',
                 }),
             }
+        if (operation.name === 'GetVendorCodes') return { code: 0x2001, data: Uint8Array.of(1,0,0,0,0xbd,0xd1,0,0) }
+        if (operation.name === 'SetDevicePropValueEx' && parameters.DevicePropCode === 0xd1bd && options.zoom !== undefined) {
+            expect(data).toHaveLength(2); options.zoom = new DataView(data!.buffer,data!.byteOffset).getUint16(0,true); return {code:0x2001}
+        }
+        if (operation.name === 'GetDevicePropDescEx' && parameters.DevicePropCode === 0xd1bd && options.zoom !== undefined)
+            return {code:0x2001,data:propertyDescriptor(driver.registry,{code:0xd1bd,datatype:4,current:options.zoom,choices:[0,512,1024]},true)}
         if (operation.name === 'GetDevicePropDescEx' && parameters.DevicePropCode === afArea.code && body.afArea)
             return {
                 code: 0x2001,
@@ -500,6 +506,49 @@ describe('focus on a simulated Nikon body', () => {
         expect(await camera.autofocus()).toBe('acquired')
         body.acquires = false
         expect(await camera.autofocus()).toBe('not-acquired')
+    })
+
+    it('rejects an actual Z6 III cropped header before changing AF area, tracking, point or lens', async () => {
+        const {camera,calls}=nikonCamera({afArea:{current:0x8011,choices:[0x8011,0x8000]}})
+        const session=protocolSession(camera), header=nikonLiveView({centerX:0,centerY:0,judgement:0,driving:0,afModeState:0}).slice(0,56)
+        const v=new DataView(header.buffer,header.byteOffset);v.setUint16(18,4032);v.setUint16(20,512);v.setUint16(22,342);v.setUint16(24,3023);v.setUint16(26,2016);v.setUint16(48,0);v.setUint16(50,0)
+        let reads=0
+        session.setNativeMetadataReader(async request=>{expect(request.operation).toBe(0x9428);reads++;return {code:0x2001,metadata:header}})
+        await expect(camera.setFocusPoint(0.65,0.4)).rejects.toThrow('normal magnification');expect(reads).toBe(1)
+        expect(calls.map(c=>c.name)).not.toContain('GetLiveViewImageEx') // no ordinary JS transport frame request
+        expect(calls.some(c=>['SetDevicePropValueEx','StartTracking','ChangeAfArea','AfDrive'].includes(c.name))).toBe(false)
+        session.setNativeMetadataReader(async()=>({code:0x2001,metadata:new Uint8Array(65537)}))
+        await expect(camera.setFocusPoint(.5,.5)).rejects.toThrow('Oversized Nikon metadata')
+    })
+
+    it('changes only the descriptor-advertised camera focus-check area, never an optical or video zoom',async()=>{
+        const {camera,calls}=nikonCamera({zoom:0,advertised:['GetVendorCodes'],afArea:{current:0x8000,choices:[0x8000]}})
+        await expect(camera.setControl('cameraFocusView','300 px wide')).rejects.toThrow()
+        expect((await camera.setControl('cameraFocusView','1024 px wide')).value).toBe('1024 px wide')
+        expect((await camera.setControl('cameraFocusView','Full frame')).value).toBe('Full frame')
+        expect(calls.filter(x=>x.name.startsWith('Set')).map(x=>x.parameters)).toEqual([{DevicePropCode:0xd1bd},{DevicePropCode:0xd1bd}])
+    })
+
+    it('withdraws point placement and its inspector hint in a camera-magnified view, then restores both', async () => {
+        const { camera, calls } = nikonCamera({ zoom: 0, afArea: { current: 0x8000, choices: [0x8000] },
+            advertised: ['GetVendorCodes', 'ChangeAfArea', 'DeviceReady', 'StartLiveView', 'GetLiveViewImageEx'] })
+        for (const [view, enabled] of [['Full frame', true], ['1024 px wide', false], ['Full frame', true]] as const) {
+            if ((await camera.getCapabilities()).controls.cameraFocusView?.value !== view) await camera.setControl('cameraFocusView', view)
+            const caps = await camera.getCapabilities()
+            expect(caps.controls.cameraFocusView?.value).toBe(view)
+            expect(caps.operations?.setFocusPoint?.supported).toBe(enabled)
+            expect(caps.inspector?.flatMap(section => section.rows).some(row => row.kind === 'hint' && row.label.includes('Click the picture'))).toBe(enabled)
+        }
+        expect(calls.some(call => ['StartLiveView', 'ChangeAfArea', 'AfDrive'].includes(call.name))).toBe(false)
+    })
+
+    it('checks the reported magnifier before any focus write when movie HDMI leaves a full USB plane and no box', async () => {
+        const {camera,calls}=nikonCamera({zoom:1024,advertised:['GetVendorCodes','ChangeAfArea','GetLiveViewImageEx','DeviceReady','StartLiveView']})
+        const session=protocolSession(camera)
+        const header=nikonLiveView({centerX:0,centerY:0,judgement:0,driving:0,afModeState:0}).slice(0,56)
+        header.fill(0,48,52); session.setNativeMetadataReader(async()=>({code:0x2001,metadata:header}))
+        await expect(camera.setFocusPoint(.65,.4,{autofocus:false})).rejects.toThrow('normal magnification')
+        expect(calls.some(c=>['SetDevicePropValueEx','StartTracking','ChangeAfArea','AfDrive'].includes(c.name))).toBe(false)
     })
 
     it('places a point on the whole-size AF plane and confirms the AF frame moved there', async () => {
@@ -829,13 +878,25 @@ describe('focus on a simulated Canon body', () => {
         // With the computer's live view off the camera reports no size, so there is no setting to read or write.
         const off = canonCamera()
         off.body.values.get(off.properties.CanonLiveViewMode.code)!.current = 1
-        expect((await off.camera.getCapabilities()).controls.liveViewQuality).toBeUndefined()
+        const before = await off.camera.getCapabilities()
+        expect(before.controls.liveViewQuality).toBeUndefined()
+        expect(before.shortcuts?.previewQuality).toBeUndefined()
+        expect(before.shortcutLabels).toBeUndefined()
         await expect(off.camera.setLiveViewQuality('Low')).rejects.toBeInstanceOf(CameraUnsupportedError)
-        await off.camera.getLiveViewFrame()
+        const session = protocolSession(off.camera)
+        session.driver.sessionId = 1
+        await session.prepareNativeLiveView()
+        const refreshed = await off.camera.getCapabilities()
+        expect(refreshed.shortcuts?.previewQuality).toBe('liveViewQuality')
+        expect(refreshed.shortcutLabels?.previewQuality).toEqual({ High: 'HQ', Low: 'LQ' })
+        expect(refreshed.controls[refreshed.shortcuts!.previewQuality!]).toMatchObject({ value: 'High', allowedValues: ['Low', 'High'] })
         expect(off.writes).toEqual([{ code: off.properties.CanonLiveViewMode.code, value: 3 }])
         expect(await off.camera.getLiveViewQuality()).toBe('High')
         expect(await off.camera.setLiveViewQuality('Low')).toBe('Low')
         expect(off.writes.at(-1)).toEqual({ code: off.properties.CanonLiveViewMode.code, value: 5 })
+
+        await session.stopNativeLiveView()
+        expect((await off.camera.getCapabilities()).shortcuts?.previewQuality).toBeUndefined()
 
         const on = canonCamera()
         expect(await on.camera.setLiveViewQuality('Low')).toBe('Low')

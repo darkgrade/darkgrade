@@ -49,9 +49,14 @@ export const NikonMovieRecordScreenSize = uint64Property(
     'Video frame size and frame rate, packed; choices depend on the video file type'
 )
 
-/** Lens type bits (§6.5.10.2, from bit 0, a mount adapter): bit 4 VR, bit 5 DX, bit 7 distortion correction always on, bit 8 a power-zoom lens. The Z6 III bench lens reads 0x80. */
-/** Read-only (Z6 III USB/MTP command reference rev 2, 6.5.10.2). */
-export const NikonLensTypeML = { ...uint64Property('NikonLensTypeML', 0xd0e7, 'Attached Z-mount lens type bits'), access: 'Get' } as const
+/**
+ * Lens type bits (§6.5.10.2, from bit 0, a mount adapter): bit 4 VR, bit 5 DX, bit 7 distortion correction always on, bit 8 a power-zoom lens, bit 9 PZ2 stored-position support. The Z6 III bench lens reads 0x80.
+ * Read-only (Z6 III USB/MTP command reference rev 2, 6.5.10.2).
+ */
+export const NikonLensTypeML = {
+    ...uint64Property('NikonLensTypeML', 0xd0e7, 'Attached Z-mount lens type bits'),
+    access: 'Get',
+} as const
 
 /**
  * "AF-area mode" for photos on Z bodies (Z6 III reference §6.5.2.65, Z5 II §6.5.2.64), which list it among their vendor
@@ -193,6 +198,10 @@ export const NikonVibrationReduction = enumProperty('NikonVibrationReduction', 0
     { value: 1, name: 'Normal', description: 'Normal (On with a lens without Sports)' },
     { value: 2, name: 'Sports', description: 'Sports' },
 ] as const)
+/** Z6 III USB/MTP §6.5.3.69. Electronic VR crops movie output independently of optical VR. */
+export const NikonElectronicVR = enumProperty('NikonElectronicVR', 0xd314, 'uint8', 'Movie electronic vibration reduction', [
+    { value: 0, name: 'Off', description: 'Off' }, { value: 1, name: 'On', description: 'On' },
+] as const)
 export const NikonMovieVibrationReduction = enumProperty('NikonMovieVibrationReduction', 0xd1f9, 'uint8', 'Video vibration reduction', [
     { value: 0, name: 'Off', description: 'Off' },
     { value: 1, name: 'Normal', description: 'Normal (On with a lens without Sports)' },
@@ -211,10 +220,16 @@ export const NikonShutterType = enumProperty('NikonShutterType', 0xd20d, 'uint8'
     { value: 3, name: 'Electronic shutter', description: 'Electronic shutter' },
 ] as const)
 
+/** Z6 III §6.5.11.6: 0=entire display, other offered values are the focus-check area width in pixels.
+ * These are not focal lengths, recorded digital zoom ratios, or a guarantee of USB movie magnification. */
+export const NikonLiveViewZoomArea = scalarProperty('NikonLiveViewZoomArea', 0xd1bd, 'uint16', 'Camera focus-check area width')
+
 export const nikonFormatPropertyRegistry = {
+    NikonLiveViewZoomArea,
     NikonLensTypeML,
     NikonVibrationReduction,
     NikonMovieVibrationReduction,
+    NikonElectronicVR,
     NikonShutterType,
     NikonMovieMicrophoneLevelValue,
     NikonMovieExposureBiasCompensation,

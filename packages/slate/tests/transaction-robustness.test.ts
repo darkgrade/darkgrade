@@ -3,6 +3,7 @@
  * framing, late replies, DeviceBusy storms, malformed datasets and vanished transports. Each test
  * scripts the exact bytes on a stub transport; none of this is recorded camera behaviour.
  */
+import { NikonCamera } from '@vendors/nikon/nikon-camera'
 import { CanonCamera } from '@vendors/canon/canon-camera'
 import { SonyCamera } from '@vendors/sony/sony-camera'
 import { GenericCamera } from '@vendors/generic/generic-camera'
@@ -121,6 +122,66 @@ function cameraOn(reply: Reply, policy = { timeoutMilliseconds: 50, deviceBusyBa
     camera.configureTransactions(policy)
     return { camera, transport, operations: camera.registry.operations }
 }
+
+it('keeps a native preview quantum ahead of the next command; only a Nikon header reaches the decoder', async () => {
+    const usb = new ScriptedTransport(({ transactionId }) => [ok(transactionId)])
+    const camera = new Camera({ vendorId: 0x04b0, transport: usb })
+    const session = protocolSession(camera), driver = session.driver
+    if (!(driver instanceof NikonCamera)) throw new Error('Expected Nikon driver')
+    driver.sessionId = 7
+    vi.spyOn(driver, 'get').mockResolvedValue('ON') // inherited: no StartLiveView or EndLiveView
+    const recipe = await session.prepareNativeLiveView()
+    expect(recipe).toMatchObject({ operation: 0x9428, parameters: [], layout: { kind: 'ranges', littleEndian: false, image: { offsetAt: 8, lengthAt: 12 }, metadata: { lengthAt: 8 } } })
+    const header = new Uint8Array(56), fields = new DataView(header.buffer)
+    fields.setUint32(8, 56); fields.setUint32(12, 1024) // advertised JPEG is never passed to JS
+    for (const [at, size] of [[16, 100], [18, 100], [48, 20], [50, 10], [52, 75], [54, 25]]) fields.setUint16(at, size)
+    let entered!: () => void, release!: () => void
+    const reserved = new Promise<void>(resolve => { entered = resolve })
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const frame = session.readNativeLiveView(async request => {
+        expect(request).toMatchObject({ ...recipe, sessionId: 7, transactionId: 1 })
+        entered(); await gate
+        return { code: 0x2001, metadata: header }
+    })
+    await reserved
+    const command = driver.send(driver.registry.operations.DeviceReady, {})
+    await Promise.resolve(); expect(usb.commands).toEqual([])
+    release()
+    await expect(frame).resolves.toEqual({ code: 0x2001, focusFrames: [{ kind: 'focus', focused: false, centerX: .75, centerY: .25, width: .2, height: .1 }] })
+    await command
+    expect(usb.commands).toEqual([{ operation: 0x90c8, parameters: [], transactionId: 2 }])
+    const busy = { code: 0x2019, metadata: new Uint8Array() }
+    await expect(session.readNativeLiveView(async () => busy)).resolves.toEqual({ code: busy.code, focusFrames: [] })
+    await expect(session.readNativeLiveView(async () => ({ code: 0x2001, metadata: header.subarray(1) }))).rejects.toThrow('metadata length')
+    driver.sessionId = null; driver.sessionId = 7 // reconnect with a reused numeric id
+    const stale = vi.fn(async () => busy)
+    await expect(session.readNativeLiveView(stale)).rejects.toThrow('Prepare')
+    expect(stale).not.toHaveBeenCalled()
+    await session.prepareNativeLiveView(); await session.stopNativeLiveView()
+    await expect(session.readNativeLiveView(stale)).rejects.toThrow('Prepare')
+    expect(usb.commands).toHaveLength(1)
+})
+
+it('rearms Nikon after a native NotLiveView response on the same queue, with a bounded retry', async () => {
+    const usb = new ScriptedTransport(({ transactionId }) => [ok(transactionId)])
+    const session = protocolSession(new Camera({ vendorId: 0x04b0, transport: usb }))
+    const driver = session.driver
+    if (!(driver instanceof NikonCamera)) throw new Error('Expected Nikon')
+    driver.sessionId = 1
+    vi.spyOn(driver, 'get').mockResolvedValue('ON')
+    const recipe = await session.prepareNativeLiveView()
+    expect(recipe.busyCodes).toContain(0xa00b)
+    const ids: number[] = []
+    const tick = (code: number) => session.readNativeLiveView(async request => {
+        ids.push(request.transactionId); return { code, metadata: new Uint8Array() }
+    })
+    await tick(0xa00b); await tick(0x2001); await tick(0xa00b); await tick(0xa00b)
+    await expect(tick(0xa00b)).rejects.toThrow('two restarts')
+    expect(ids).toEqual([1, 4, 5, 8, 11])
+    expect(usb.commands.map(c => c.operation)).toEqual(Array(3).fill([0x9201, 0x90c8]).flat())
+    await session.stopNativeLiveView()
+    expect(usb.commands.slice(-2).map(c => c.operation)).toEqual([0x9202, 0x90c8])
+})
 
 it('retains all five rejected Canon write attempts with their exact transaction IDs', async () => {
     // Replay the observed response pattern, not an invented R8 property dump.

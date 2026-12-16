@@ -1,7 +1,7 @@
 import type { CameraControlId } from '@camera/controls'
 import { CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { CanonCamera } from '@vendors/canon/canon-camera'
-import { canonControlProperties, canonFocusModeStates } from '@vendors/canon/control-properties'
+import { canonControlProperties, canonFocusModeStates, softwareDial } from '@vendors/canon/control-properties'
 import { CANON_LENS_NAME, canonLens } from '@vendors/canon/lens'
 import {
     propertyWithCode,
@@ -40,6 +40,12 @@ function canonLabel(value: unknown): string | number | bigint | undefined {
     if (value && typeof value === 'object' && 'label' in value && typeof value.label === 'string') return value.label
 }
 
+// EOS Utility editKelvin: addresses four independent values. Never fall back to slot 1.
+function kelvinProperty(wb: unknown) {
+    const slot = ['Color Temperature','Color Temperature 2','Color Temperature 3','Color Temperature 4'].indexOf(String(wb))
+    return canonControlProperties.colorTemperature[slot]
+}
+
 export async function observeCanonControls(camera: CanonCamera, _requested?: CameraControlId): Promise<ControlObservation> {
     await camera.refreshEventProperties()
     const composed = { photoVideoMode: canonPhotoVideoModeState(camera) }
@@ -59,9 +65,20 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
             ...(state.unrecognized && { unrecognized: state.unrecognized }),
         }))
     const videoMode = camera.listUnknownPropertyStates().some(state => state.name === 'FixedMovie' && state.rawValue === 1)
+    const current = (name:string) => states.find(state => state.name === name)?.value
+    const kelvin = kelvinProperty(current('CanonWhiteBalance'))
+    const filterActive = current('CanonColorMode') === 'Color Filter'
+    const micActive = videoMode && current('CanonMovieSoundRecording') === 'On'
+    const manual = micActive && current('CanonBuiltInMicMode') === 'Manual'
     const raw = camera.listPropertyStates()
+    const dial = camera.releasedSoftwareDial()
     const all = [
-        ...states,
+        ...(dial === undefined ? [] : [{code: softwareDial.code, name:softwareDial.name, value:dial, allowedValues:[2,3], writable:true}]),
+        ...states.filter(({name}) => (videoMode && !filterActive || name !== 'CanonLogGamma') &&
+            (filterActive || name !== 'CanonColorFilter') && (micActive || (name !== 'CanonBuiltInMicMode' && name !== 'CanonBuiltInWindFilter')))
+            .map(state => state.name === 'CanonMovieRecVolumeIntMic' && manual && typeof state.value === 'number' &&
+                Number.isInteger(state.value) && state.value >= 0 && state.value <= 63 && !state.allowedValues?.length
+                ? {...state, writable:true, range:{minimum:0, maximum:63, step:1}} : state),
         ...canonSubjectViewStates(camera, states),
         ...canonMovieRecordViewStates(raw),
         ...canonStillFormatViewStates(raw),
@@ -72,10 +89,10 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
     // records, and writing one hung two bodies.
     if (!videoMode)
         for (const state of all) if (state.name === 'CanonMovieRecord' || isCanonMovieRecordView(state.name)) state.writable = false
-    const lens = canonLens(camera.listUnknownPropertyStates().find(state => state.code === CANON_LENS_NAME)?.valueDataHex)
+    const lens = canonLens(camera.listUnknownPropertyStates().find(state => state.code === CANON_LENS_NAME)?.valueDataHex, camera.liveFocalLength)
     return {
         states: canonFocusModeStates(all, videoMode),
-        mappings: canonControlProperties,
+        mappings: { ...canonControlProperties, colorTemperature: kelvin ? [kelvin] : [] },
         inventory: 'canon',
         composed,
         ...(lens ? { lens } : {}),
@@ -86,6 +103,11 @@ export async function writeCanonControl(driver: CanonCamera, write: ControlWrite
     const { id, state, requested } = write
     const property = propertyWithCode(driver, state.source.code)
     if (!property) throw new CameraUnsupportedError(id, 'Camera control property disappeared')
+    if (id === 'colorTemperature' && kelvinProperty(driver.listPropertyStates().find(p => p.name === 'CanonWhiteBalance')?.value)?.code !== state.source.code)
+        throw new CameraRefusedError(id, 'White balance changed; the selected Kelvin preset is no longer active.')
+    if (id === 'exposureMode' && state.source.name === softwareDial.name) {
+        return driver.setSoftwareDial(Number(write.vendorChoice?.raw), state.value === 'Manual' ? 3 : 2)
+    }
     if (isCanonSubjectView(state.source.name)) {
         const subject = driver.registry.properties.CanonSubjectToDetect
         const advertised = driver.getPropertyAllowedValues(subject)?.map(String) ?? []

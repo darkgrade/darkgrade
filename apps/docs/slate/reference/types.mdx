@@ -20,7 +20,7 @@ import type { CameraCapabilities, Photo } from '@darkgrade/slate'
 | [Result types](/slate/reference/types-results) | 20 | The types `Camera` hands back: what each method resolves to, what an event carries, and what `recover()` reports. |
 | [Capability types](/slate/reference/types-capabilities) | 12 | The types that say what the connected camera is and can do now: what `getCapabilities()` returns, what `setControl` takes, and which model was identified. |
 | [Setting value types](/slate/reference/types-setting-values) | 38 | One type per setting: the values its getter returns and its setter takes, with the types the typed getters and setters are declared with. |
-| [Workflow, protocol and runtime types](/slate/reference/types-workflow) | 36 | The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers. |
+| [Workflow, protocol and runtime types](/slate/reference/types-workflow) | 37 | The types around `Camera`: the workflows built on it, the connection under it, and the host that shares cameras between callers. |
 
 A field ending in `?` may be absent: Slate leaves out what a camera does not report, and never guesses it.
 
@@ -88,7 +88,7 @@ The types around `Camera`: the workflows built on it, the connection under it, a
 
 ### Other
 
-<span id="cameramake">[`CameraMake`](/slate/reference/types-workflow#cameramake)</span> · <span id="codecvalue">[`CodecValue`](/slate/reference/types-workflow#codecvalue)</span> · <span id="namedcontrolvalue">[`NamedControlValue`](/slate/reference/types-workflow#namedcontrolvalue)</span>
+<span id="cameramake">[`CameraMake`](/slate/reference/types-workflow#cameramake)</span> · <span id="codecvalue">[`CodecValue`](/slate/reference/types-workflow#codecvalue)</span> · <span id="namedcontrolvalue">[`NamedControlValue`](/slate/reference/types-workflow#namedcontrolvalue)</span> · <span id="inspectorsection">[`InspectorSection`](/slate/reference/types-workflow#inspectorsection)</span>
 
 ### Runtime
 

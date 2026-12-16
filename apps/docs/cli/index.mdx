@@ -71,7 +71,7 @@ Every camera command is `darkgrade camera <operation>`. Required inputs come fir
 | List what is on the card | `darkgrade camera list-media` |
 | Let Claude or Cursor run the camera | [`darkgrade mcp`](/cli/mcp) |
 
-Every setting has a `get-` and a `set-` command. Values are spelled the way [Functionality](/functionality/exposure) spells them (`'ISO 800'`, `f/2.8`, `1/250`, `Manual`); quote the ones with a space. A value your camera does not offer right now is refused.
+Most settings have a `get-` and a `set-` command; the rest are [set by id](/functionality/connection#set-any-setting) with `set-control`. Values are spelled the way [Functionality](/functionality/exposure) spells them (`'ISO 800'`, `f/2.8`, `1/250`, `Manual`); quote the ones with a space. A value your camera does not offer right now is refused.
 
 The commands are [Slate](/slate/getting_started/quickstart)'s operations under another name: `camera.takePhoto()` there is `darkgrade camera take-photo` here, with the same inputs and the same result. The [command reference](/cli/commands) lists them all.
 

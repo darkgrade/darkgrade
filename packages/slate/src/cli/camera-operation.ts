@@ -1,5 +1,5 @@
 import type { Camera } from '@camera/index'
-import type { DiscoveredCamera } from '@camera/driver'
+import { cameraEvents, type DiscoveredCamera } from '@camera/driver'
 import { cameraCommandDependencies, chooseCameraDevice, describeDevice, namedCameraError } from '@cli/camera-selection'
 import type { Terminal } from '@cli/terminal'
 import { readOperationInput, runOperation, type OperationFile, type SurfaceOperation } from '@runtime/operations'
@@ -45,8 +45,7 @@ async function untilStopRequested(dependencies: CameraOperationDependencies, dur
 }
 
 /**
- * `darkgrade camera watch`: opens the camera and prints one line per camera event, the library's
- * `settingsChanged` and `mediaAdded`, until Ctrl-C or the duration. Reads only.
+ * `darkgrade camera watch`: opens the camera and prints one line per camera event, as delivered by Camera.on, until Ctrl-C or the duration. Reads only.
  */
 export async function runWatchCommand(
     options: Pick<CameraOperationOptions, 'camera' | 'json'> & { durationMilliseconds?: number },
@@ -60,7 +59,7 @@ export async function runWatchCommand(
     try {
         await camera.connect({ observeOnly: true }).catch(error => namedCameraError(options.camera, error, dependencies.discover))
         if (!terminal.quiet && !options.json) terminal.report(`Watching ${describeDevice(device)}. Press Ctrl-C to stop.`)
-        for (const event of ['settingsChanged', 'mediaAdded'] as const)
+        for (const event of cameraEvents)
             camera.on(event, () => terminal.print(options.json ? JSON.stringify({ event, at: new Date().toISOString() }) : event))
         await untilStopRequested(dependencies, options.durationMilliseconds)
         return 0

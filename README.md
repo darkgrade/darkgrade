@@ -61,6 +61,8 @@ try {
 }
 ```
 
+For a settings UI, `getCapabilities()` groups the observed controls; [camera events](https://darkgrade.com/docs/slate/guides/events) tell you when to refresh them and the battery, cards and recording state. For a cached file list, subscribe to `mediaInventoryChanged`, not `cardChanged`.
+
 ## Requirements and help
 
 MCP, the CLI and Slate need Node.js 22.18 or later, on macOS or Linux. Darkgrade is in alpha: names and
