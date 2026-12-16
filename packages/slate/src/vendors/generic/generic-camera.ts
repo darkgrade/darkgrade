@@ -383,7 +383,7 @@ export class GenericCamera {
     }
 
     /** @internal An exclusive open must leave an existing session untouched. */
-    protected async openFreshSession(exclusiveSessionId?: number): Promise<void> {
+    protected async openFreshSession(exclusiveSessionId: number | undefined = this.transport.remoteSession ? 1 : undefined): Promise<void> {
         const previousSessionId = this.sessionId
         this.sessionId = exclusiveSessionId ?? this.createSessionId()
         try {
@@ -439,7 +439,7 @@ export class GenericCamera {
      * the one before failed and must read a fresh identity and pass the vendor's readiness check:
      * a fresh session, then the class Device Reset Request, then a libusb port reset (a replug).
      * An absent camera is waited for up to `waitForDeviceMilliseconds`. The transport is left
-     * closed; when no step works, `needsPhysicalAction` is true: only then are power or hub cycling warranted.
+     * closed. A network session can be busy or on another body. Neither warrants a USB reset or power cycle.
      */
     async recover(device?: DeviceDescriptor, options: CameraRecoveryOptions = {}): Promise<CameraRecoveryReport> {
         const stepTimeout = options.stepTimeoutMilliseconds ?? 8_000
@@ -467,6 +467,18 @@ export class GenericCamera {
             }
         }
         try {
+            if (this.transport.remoteSession) {
+                const identity = await attempt('session', async () => {
+                    // Drop our own connection before checking the peer again. Never reset a remote body.
+                    if (this.transport.isConnected()) await this.closeSessionAndTransport()
+                    await this.connectTransport(device)
+                    await this.openFreshSession()
+                })
+                return {
+                    recovered: !!identity, needsPhysicalAction: false, steps, durationMilliseconds: Date.now() - started,
+                    ...(identity && { identity }),
+                }
+            }
             const present = await this.waitForTransport(device, waitForDevice)
             if (!present.ok) {
                 steps.push({ step: 'enumerate', ok: false, durationMilliseconds: Date.now() - started, detail: present.detail })

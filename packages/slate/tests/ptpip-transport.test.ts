@@ -93,6 +93,7 @@ interface MockCamera {
     address: string
     port: number
     received: PTPIPPacket[]
+    channels: Socket[]
 }
 
 async function startMockCamera(
@@ -100,11 +101,10 @@ async function startMockCamera(
     onData?: (data: Uint8Array) => void
 ): Promise<MockCamera> {
     const received: PTPIPPacket[] = []
-    let connectionCount = 0
+    const channels: Socket[] = []
     const server = createServer(socket => {
         socket.on('error', () => socket.destroy())
-        connectionCount += 1
-        const channel = connectionCount % 2 === 1 ? 1 : 2
+        const channel = channels.push(socket) % 2 === 1 ? 1 : 2
         acceptPackets(socket, packet => {
             received.push(packet)
             if (channel === 1 && packet.type === PTPIPPacketType.InitCommandRequest) {
@@ -142,7 +142,7 @@ async function startMockCamera(
     })
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error('Mock PTP/IP server has no TCP address')
-    return { server, address: address.address, port: address.port, received }
+    return { server, address: address.address, port: address.port, received, channels }
 }
 
 describe('PTP/IP transport', () => {
@@ -333,6 +333,16 @@ describe('PTP/IP transport', () => {
         }
     })
 
+    it('never takes over a busy IP session or escalates to USB recovery', async () => {
+        const endpoint = await sonyEndpoint('Sony', 0x201e)
+        servers.push(endpoint.server)
+        const camera = new Camera({ transport: testTransport({ address: endpoint.address, port: endpoint.port }) })
+        expect(await camera.recover()).toMatchObject({
+            recovered: false, needsPhysicalAction: false, steps: [{ step: 'session', ok: false }],
+        })
+        expect(commands(endpoint)).toEqual([[0x1002, 1]])
+    })
+
     it('a camera that never answers over PTP/IP is an unknown outcome to Camera, as over USB', async () => {
         const mock = await startMockCamera(() => true)
         servers.push(mock.server)
@@ -419,6 +429,26 @@ describe('Sony PC Remote over PTP/IP', () => {
     const servers: Array<Server | SshServer> = []
     afterEach(async () => {
         await Promise.all(servers.splice(0).map(server => new Promise<void>(resolve => server.close(() => resolve()))))
+    })
+
+    it.each([0, 1])('reports idle channel %i loss once and reconnects the same Camera', async channel => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const { camera } = await connectSonyWifiCamera({
+            ...controller, authentication: 'direct', port: endpoint.port, expectedSerialNumber: '123',
+        })
+        let losses = 0
+        camera.on('disconnected', () => { losses++ })
+        try {
+            endpoint.channels[channel]!.destroy()
+            await expect.poll(() => losses, { timeout: 1000 }).toBe(1)
+            await expect.poll(() => endpoint.channels[1 - channel]?.destroyed).toBe(true)
+            await camera.connect({ observeOnly: true })
+            expect(await camera.getShutterSpeed()).toBe('1/50')
+            expect(losses).toBe(1)
+        } finally {
+            await camera.disconnect()
+        }
     })
 
     it('requires a stable controller identity and a selected body before opening a direct connection', async () => {
