@@ -208,10 +208,10 @@ It throws, and closes the connection, when the address is not a Nikon, the seria
 </Steps>
 
 <Warning>
-Pairing is experimental, which is why it requires `experimental: true`. Its protocol was observed on the Nikon ZR; the Z6 III is not validated. The helpers do not create a network profile or turn the camera's Wi-Fi on: do that in the camera's menu first.
+Pairing requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. Create a Camera Control profile and enable Wi-Fi on the camera.
 </Warning>
 
-`readNikonWirelessStatus(camera)` reads, over any open Nikon connection, whether the camera is on USB, Wi-Fi or Ethernet (`connectionPath.path`) and lists what to do next (`nextSteps`).
+`readNikonWirelessStatus(camera)` returns the active path (USB, Wi-Fi or Ethernet) and `nextSteps`. On the Z5 II and Z6 III, Slate verifies these reads even when unadvertised. Check `connectionPath.path === 'wifi'` for active Wi-Fi.
 
 ## Sony PC Remote
 

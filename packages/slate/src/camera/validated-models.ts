@@ -12,7 +12,7 @@ export const verifiedFeatureModels = {
     /** Sony's single-slot fallback when the PTP inventory omits the movie destination. */
     'sony-card-fallback': ['ILCE-6700'],
     /** Nikon wireless status read without an advertised descriptor. */
-    'nikon-wireless-status': ['Z6_3'],
+    'nikon-wireless-status': ['Z6_3', 'Z5_2'],
 } as const satisfies Record<string, readonly (typeof validatedCameraModels)[number][]>
 
 export type VerifiedFeature = keyof typeof verifiedFeatureModels

@@ -34,13 +34,30 @@ describe('Nikon wireless prerequisite diagnostics',()=>{
         expect(JSON.stringify(result)).not.toMatch(/passphrase|ssid|hostGuid/i)
         expect(result.verified).toBe(true)
     })
-    it('uses only physically verified WTU reads for the known Z6 III DeviceInfo omission',async()=>{
-        const camera=fixture({advertised:false})
+    it.each(['Z6_3', 'Z5_2'])('verifies omitted reads on %s without claiming Wi-Fi control', async model => {
+        const camera=fixture({advertised:false, model})
         const result=await readNikonWirelessStatus(camera as any)
         expect(result.usbProvisioning).toBe('ftp-only')
         expect(result.queries.WsGetSupportedProfileType).toEqual({advertised:false,queried:true,response:0x2001,value:1})
-        expect(camera.send).toHaveBeenCalledTimes(5)
-        expect(result).toMatchObject({verifiedModelReadFallback:true,verified:true})
+        expect(result.queries.WsGetResponderCfg).toMatchObject({configurationVersion:200, profileCount:0})
+        expect(result.queries.WsGetProfileMode?.value).toBe(3)
+        expect(result).toMatchObject({
+            verifiedModelReadFallback: true, verified: true, connectionPath: {path: 'usb'},
+            wifiControl: 'not-active', automaticRadioActivation: 'unverified',
+        })
+        expect(result.nextSteps.join(' ')).toContain('FTP')
+        expect(camera.send.mock.calls.map(([operation]) => operation.code)).toEqual([0x1001,0x9358,0x936d,0x90eb,0x943a])
+    })
+    it.each([{queryFailure:true}, {queryThrow:true}, {malformed:true}, {pathThrow:true}, {pathWrongProperty:true}])(
+        'keeps incomplete Z5 II status unverified even on a known model %j', async failure => {
+            const camera = fixture({model:'Z5_2', advertised:false, ...failure})
+            const result = await readNikonWirelessStatus(camera as any)
+            expect(result).toMatchObject({verifiedModelReadFallback:true, verified:false})
+        }
+    )
+    it('does not infer Wi-Fi from an unknown path on a verified body', async () => {
+        const result = await readNikonWirelessStatus(fixture({model:'Z5_2', pathValue:255}) as any)
+        expect(result).toMatchObject({verified:false, wifiControl:'unverified'})
     })
     it('tries unadvertised reads on other Nikon bodies and marks the result unverified',async()=>{
         const camera=fixture({advertised:false,model:'Z8'})
