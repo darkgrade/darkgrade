@@ -145,12 +145,20 @@ export class PtpObjectIndex {
     }
 
     /**
-     * A storage's handles, asked again while the body says it is busy or its card index is not ready. With `wait`
-     * false the first answer stands: a host reading in pieces through its gate paces the read itself, its next
-     * piece asks again, and nothing it has queued behind this listing (a shutter press) waits here.
+     * A host that has read this card through its gate paces its own card work: it asks again
+     * itself, and whatever it has queued behind a card request (a shutter press) must not wait here. For it the
+     * camera's first answer stands, as it did before #174. Every other host is waited for.
      */
-    private async objectHandles(operation: string, storageId: number, wait = true): Promise<Set<number>> {
-        const deadline = wait ? Date.now() + CARD_INDEX_WAIT_MILLISECONDS : 0
+    private hostPaces = false
+
+    /** Until when a busy answer is asked again: not at all for a host that paces its own card work. */
+    private busyDeadline(): number {
+        return this.hostPaces ? 0 : Date.now() + CARD_INDEX_WAIT_MILLISECONDS
+    }
+
+    /** A storage's handles, asked again while the body says it is busy or its card index is not ready. */
+    private async objectHandles(operation: string, storageId: number): Promise<Set<number>> {
+        const deadline = this.busyDeadline()
         for (;;) {
             const response = await this.driver.send(GetObjectHandles, { StorageID: storageId })
             const waiting = response.code === DeviceBusy.code || response.code === CARD_INDEX_NOT_READY
@@ -176,9 +184,10 @@ export class PtpObjectIndex {
         const listed: IndexedObject[] = []
         // Studio's launch gate: Studio's camera service sets it around its own listMedia() and removes it after. Read once.
         const gate = fresh ? undefined : (globalThis as { __darkgradeCardListGate?: CardListGate }).__darkgradeCardListGate
+        if (gate) this.hostPaces = true
         let gateClosed = false
         for (const storageId of storageIds ?? (await this.storageIds(operation))) {
-            const present = await this.objectHandles(operation, storageId, !gate)
+            const present = await this.objectHandles(operation, storageId)
             for (const [objectHandle, indexed] of this.objects)
                 if (indexed.storageId === storageId && !present.has(objectHandle)) this.objects.delete(objectHandle)
             if (gate) {
@@ -259,7 +268,7 @@ export class PtpObjectIndex {
         this.currentSession()
         // Always read the handle's info again: the file may have been deleted on the camera since.
         const thumbnails = await this.thumbnailsSupported(operation)
-        const fresh = await this.readObject(reference.storageId, reference.objectHandle, thumbnails)
+        const fresh = await this.readNamedObject(operation, reference, thumbnails)
         if (fresh && compareObject(reference, fresh) === 'match') return fresh
         // A renumbered card can have reused sibling handles too. Cached information cannot
         // establish either the identity of a candidate or the absence of a second match.
@@ -284,16 +293,35 @@ export class PtpObjectIndex {
         return found
     }
 
-    /** A folder is a known non-file (null); an unreadable handle is unknown (undefined). */
-    private async readObject(storageId: number, objectHandle: number, thumbnails: boolean): Promise<IndexedObject | null | undefined> {
+    /**
+     * The handle a media id names, read afresh. A body that answers busy or "card index not ready" (an EOS R6
+     * Mark III while it records or finalizes a file) has said nothing about the file: that answer is asked again
+     * for as long as a listing waits, then refused as busy, and never taken for a handle that may hold another
+     * file now. Taking it so started the read of every file on the card below, which held the camera for eight
+     * seconds on a 749-file card (Everest's R6 III, 2026-12-16, a thumbnail asked during a take).
+     */
+    private async readNamedObject(operation: string, reference: ObjectMediaReference, thumbnails: boolean) {
+        const deadline = this.busyDeadline()
+        for (;;) {
+            const busy: { code?: number } = {}
+            const fresh = await this.readObject(reference.storageId, reference.objectHandle, thumbnails, busy)
+            if (busy.code === undefined) return fresh
+            if (Date.now() >= deadline) throw refused(operation, `to read ${reference.name} on its card`, busy.code)
+            await new Promise(resolve => setTimeout(resolve, CARD_INDEX_RETRY_MILLISECONDS))
+        }
+    }
+
+    /** A folder is a known non-file (null); an unreadable handle is unknown (undefined), and `busy` is told when the body only said it is busy. */
+    private async readObject(storageId: number, objectHandle: number, thumbnails: boolean, busy?: { code?: number }): Promise<IndexedObject | null | undefined> {
         this.objects.delete(objectHandle)
         let response
         try {
             response = await this.driver.send(GetObjectInfo, { ObjectHandle: objectHandle })
         } catch (error) {
-            if (error instanceof PTPResponseError) return undefined
-            throw error
+            if (!(error instanceof PTPResponseError)) throw error
+            response = { code: error.code, data: undefined }
         }
+        if (busy && (response.code === DeviceBusy.code || response.code === CARD_INDEX_NOT_READY)) busy.code = response.code
         const info = response.data
         if (response.code !== OK.code || !info || info.storageID !== storageId) return undefined
         if (info.associationType !== 0 || info.objectFormat === ASSOCIATION_FORMAT) {
