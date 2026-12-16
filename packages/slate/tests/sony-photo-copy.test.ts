@@ -16,7 +16,7 @@ function fixture({ format = 'JPEG', size = { raw: 2, enabled: true, getSet: 1, o
     vi.spyOn(protocolSession(facade), 'getSonyPropertyStates').mockResolvedValue([])
     Object.assign(camera, { liveViewPostViewEnabled: true })
     const cache = (camera as any).propertyCache as Map<number, any>
-    const body = { format, sizeRaw: size?.raw ?? 2, refuseSize: false }
+    const body = { format, sizeRaw: size?.raw ?? 2, refuseSize: false, gone: false }
     const list = () => {
         cache.set(0x500a, { vendorExtensions: { enabled: true } })
         cache.set(FORMAT, { currentValueDecoded: body.format, vendorExtensions: { enabled: true } })
@@ -51,14 +51,21 @@ function fixture({ format = 'JPEG', size = { raw: 2, enabled: true, getSet: 1, o
             ;(camera as any).handleEvent({ code: 0xc206, parameters: [], transactionId: 1 })
         }
     }) as any
-    camera.send = vi.fn(async operation =>
-        operation.name === 'GetObjectInfo'
+    const written: Array<{ code: number; data: number[] }> = []
+    camera.send = vi.fn(async (operation, parameters, data) => {
+        if (operation.name === 'SDIO_SetExtDevicePropValue') {
+            written.push({ code: parameters.DevicePropCode, data: [...data] })
+            if (parameters.DevicePropCode === SIZE) body.sizeRaw = data[0]
+            return { code: body.gone ? 0x2002 : 0x2001 }
+        }
+        return operation.name === 'GetObjectInfo'
             ? { code: 0x2001, data: { objectCompressedSize: 4 } }
             : { code: 0x2001, data: Uint8Array.of(0xff, 0xd8, 0xff, 0xd9) }
-    ) as any
+    }) as any
     const photo = (fullSizeCopy = true) => camera.captureImage({ autofocus: false, fullSizeCopy })
     const sizeWrites = () => sent.filter(line => line.startsWith('PcSaveImageSize:'))
-    return { camera, body, sent, photo, sizeWrites, restore: () => (camera as any).restoreCopySize() as Promise<void> }
+    const restore = (atDisconnect = false) => (camera as any).restoreCopySize(atDisconnect) as Promise<void>
+    return { camera, body, sent, written, photo, sizeWrites, restore }
 }
 
 const before = (sent: string[], first: string, second: string) => sent.indexOf(first) >= 0 && sent.indexOf(first) < sent.indexOf(second)
@@ -126,6 +133,20 @@ describe("Sony: the computer's copy of a photo saved to both is the photo itself
         const { photo, sizeWrites } = fixture()
         await photo(false)
         expect(sizeWrites()).toEqual([])
+    })
+
+    it('writes the setting back at disconnect with one write that is not waited for', async () => {
+        const { camera, photo, written, sizeWrites, restore, body } = fixture()
+        await photo()
+        const reads = (camera.refreshPropertyStates as any).mock.calls.length
+        await restore(true)
+        expect(written).toEqual([{ code: SIZE, data: [2] }])
+        expect(body.sizeRaw).toBe(2)
+        // No confirmed set and no wait on the inventory: nothing that could hold a quit.
+        expect(sizeWrites()).toEqual(['PcSaveImageSize:ORIGINAL'])
+        expect((camera.refreshPropertyStates as any).mock.calls.length).toBe(reads)
+        await restore(true)
+        expect(written).toHaveLength(1)
     })
 
     it('still takes the photo when the body refuses the setting', async () => {

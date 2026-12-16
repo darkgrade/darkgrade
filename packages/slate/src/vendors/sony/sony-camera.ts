@@ -453,10 +453,14 @@ export class SonyCamera extends GenericCamera {
         let cleanupError: unknown
         const steps = [
             () => restoreAll('disconnect', this.focusRestoreSteps(this.#focusChanges)),
-            () => this.restoreCopySize(),
             () => this.disableContentTransferMode(),
             () => this.stopLiveView(),
             async () => this.osdImageModeEnabled && (await this.setOsdImageMode(false)),
+            // Last, out of content-transfer mode, and only when the body answered the steps above: a body that has
+            // gone is not asked again, and a failed write-back is never why a disconnect fails.
+            async () => {
+                if (cleanupError === undefined) await this.restoreCopySize(true).catch(() => undefined)
+            },
         ]
         for (const step of steps) {
             try {
@@ -971,18 +975,30 @@ export class SonyCamera extends GenericCamera {
         const theirs = await this.get(size)
         if (theirs === 'ORIGINAL') return
         await this.set(size, 'ORIGINAL')
-        this.#restoreCopySize = async () => {
+        this.#restoreCopySize = async atDisconnect => {
+            if (atDisconnect) {
+                // One write the body acknowledges, not waited for in its inventory: a disconnect is never held up.
+                const response = await this.send(
+                    this.registry.operations.SDIO_SetExtDevicePropValue,
+                    { DevicePropCode: size.code, flagOfDevicePropertyOption: 'ENABLE' },
+                    this.resolveCodec(size.codec).encode(theirs)
+                )
+                return this.assertOk(response.code, `Sony property ${size.name}`)
+            }
             // Like the destination, the body may hold the control while it writes an image.
             await this.waitForPropertyEnabled(size.code)
             await this.set(size, theirs)
         }
     }
 
-    /** Writes the person's PC Save Image Size back when this session changed it (see sendFullSizeCopy). */
-    private async restoreCopySize(): Promise<void> {
+    /**
+     * Writes the person's PC Save Image Size back when this session changed it (see sendFullSizeCopy): confirmed
+     * like any setting before a release, and as one unconfirmed write at disconnect.
+     */
+    private async restoreCopySize(atDisconnect = false): Promise<void> {
         const restore = this.#restoreCopySize
         this.#restoreCopySize = undefined
-        await restore?.()
+        await restore?.(atDisconnect)
     }
 
     private async captureWithCurrentDestination(
@@ -1789,7 +1805,7 @@ export class SonyCamera extends GenericCamera {
     /** The spot size and face-frame check of this session; a new session starts fresh. */
     #focus: SonyFocusSession = freshFocusSession(null)
     /** Puts back the person's PC Save Image Size while this driver holds the body on the original (see sendFullSizeCopy). */
-    #restoreCopySize?: () => Promise<void>
+    #restoreCopySize?: (atDisconnect: boolean) => Promise<void>
     /** What setFocusPoint changed on this body, so resetFocusPoint and disconnect can put it back. */
     readonly #focusChanges = new FocusPointChanges()
     /** True until the camera confirms its overlay output is off. */
