@@ -68,7 +68,7 @@ Studio holds the camera itself, so its server leaves out `camera_discover`, `cam
 
 | Tool | Does |
 | --- | --- |
-| `camera_take_photo` | [Take a photo](/functionality/photos#take-a-photo). Take one photo and get its file name.<br/>Takes `autofocus?: boolean`, `destination?: "card" \| "computer" \| "computerOnly"`, `download?: boolean`, `rawCompression?: "Compressed" \| "Lossless" \| "High efficiency★" \| "High efficiency"`, `includeInfo?: boolean` |
+| `camera_take_photo` | [Take a photo](/functionality/photos#take-a-photo). Take one photo and get its file name.<br/>Takes `autofocus?: boolean`, `destination?: "card" \| "computer" \| "computerOnly"`, `download?: boolean`, `rawCompression?: string`, `includeInfo?: boolean` |
 | `camera_get_drive_mode`<br/>`camera_set_drive_mode` | Read or set [Drive mode](/functionality/photos#drive-mode).<br/>Set takes `value: string` |
 | `camera_get_shutter_type`<br/>`camera_set_shutter_type` | Read or set [Shutter type](/functionality/photos#shutter-type).<br/>Set takes `value: "Auto" \| "Mechanical" \| "Electronic" \| "Electronic front curtain"` |
 | `camera_get_flash_mode`<br/>`camera_set_flash_mode` | Read or set [Flash](/functionality/photos#flash).<br/>Set takes `value: string` |
@@ -76,7 +76,7 @@ Studio holds the camera itself, so its server leaves out `camera_discover`, `cam
 | `camera_get_photo_size`<br/>`camera_set_photo_size` | Read or set [Photo size](/functionality/photos#photo-size).<br/>Set takes `value: string` |
 | `camera_get_aspect_ratio`<br/>`camera_set_aspect_ratio` | Read or set [Aspect ratio](/functionality/photos#aspect-ratio).<br/>Set takes `value: string` |
 | `camera_get_jpeg_quality`<br/>`camera_set_jpeg_quality` | Read or set [JPEG quality](/functionality/photos#jpeg-quality).<br/>Set takes `value: string` |
-| `camera_get_raw_compression`<br/>`camera_set_raw_compression` | Read or set [RAW compression](/functionality/photos#raw-compression).<br/>Set takes `value: "Compressed" \| "Lossless" \| "High efficiency★" \| "High efficiency"` |
+| `camera_get_raw_compression`<br/>`camera_set_raw_compression` | Read or set [RAW compression](/functionality/photos#raw-compression).<br/>Set takes `value: string` |
 
 ## Live view
 

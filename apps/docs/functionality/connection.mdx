@@ -181,6 +181,10 @@ console.log(capabilities.operations?.takePhoto?.supported)
 
 Slate returns a [`CameraCapabilities`](/slate/reference/types-capabilities#cameracapabilities). [MCP](/ai/results#what-a-tool-returns) and the [CLI](/cli/output#json-results) return the same fields as JSON.
 
+- **`inspector`** · `InspectorSection[]` · optional<br/>For an app that draws a settings panel: the settings and actions to show, section by section, in order.
+- **`shortcuts`** · `{ previewQuality?: CameraControlId }` · optional<br/>The setting behind a dedicated button of such a panel: `previewQuality` is the id of the live-view quality setting.
+- **`shortcutLabels`** · `{ previewQuality?: Record<string, string> }` · optional<br/>Short labels for that button's values, such as `HQ`. They add no values.
+- **`groups`** · `{ id: string; label: string; controls: CameraControlId[] }[]` · optional<br/>The settings the camera reports, grouped and ordered for display. Being listed does not make a setting writable.
 - **`observedAt`** · `number`<br/>When this was read, in milliseconds since 1970.
 - **`controls`** · object, by setting id<br/>Each setting the camera reports now, by id: its value, the values it accepts and whether it can be changed.
 - **`advertisedOperations`** · `number[]` `null`<br/>The raw operation codes the camera lists, for diagnostics; null when it lists none.
@@ -239,6 +243,7 @@ console.log(state.value) // 'ISO 800'
 | `shutterSpeed` | [Shutter speed](/functionality/exposure#shutter-speed) |
 | `aperture` | [Aperture](/functionality/exposure#aperture) |
 | `iso` | [ISO](/functionality/exposure#iso) |
+| `isoControlMode` | [ISO control](/functionality/exposure#iso-control) |
 | `exposureCompensation` | [Exposure compensation](/functionality/exposure#exposure-compensation) |
 | `meteringMode` | [Metering](/functionality/exposure#metering) |
 | `focusMode` | [Focus mode](/functionality/focus#focus-mode) |
@@ -247,10 +252,12 @@ console.log(state.value) // 'ISO 800'
 | `detectionSubject` | [Detection subject](/functionality/focus#detection-subject) |
 | `eyeSelection` | [Eye selection](/functionality/focus#eye-selection) |
 | `continuousAutofocus` | [Continuous AF](/functionality/focus#continuous-af) |
+| `cameraFocusView` | [Camera focus view](/functionality/focus#camera-focus-view) |
 | `digitalZoom` | [Digital zoom](/functionality/zoom#digital-zoom) |
 | `imageStabilization` | [Image stabilisation](/functionality/zoom#image-stabilisation) |
 | `driveMode` | [Drive mode](/functionality/photos#drive-mode) |
 | `shutterType` | [Shutter type](/functionality/photos#shutter-type) |
+| `silentShooting` | [Silent shooting](/functionality/photos#silent-shooting) |
 | `flashMode` | [Flash](/functionality/photos#flash) |
 | `photoFormat` | [Photo format](/functionality/photos#photo-format) |
 | `photoSize` | [Photo size](/functionality/photos#photo-size) |
@@ -264,10 +271,14 @@ console.log(state.value) // 'ISO 800'
 | `frameRate` | [Frame rate](/functionality/video#frame-rate) |
 | `audioRecording` | [Audio recording](/functionality/video#audio-recording) |
 | `audioLevel` | [Audio level](/functionality/video#audio-level) |
+| `microphoneLevelMode` | [Built-in mic mode](/functionality/video#built-in-mic-mode) |
+| `windFilter` | [Built-in mic wind filter](/functionality/video#built-in-mic-wind-filter) |
+| `digitalStabilization` | [Digital stabilization](/functionality/video#digital-stabilization) |
 | `whiteBalance` | [White balance](/functionality/color#white-balance) |
 | `colorTemperature` | [Colour temperature](/functionality/color#colour-temperature) |
 | `pictureStyle` | [Look](/functionality/color#look) |
 | `pictureProfile` | [Picture profile](/functionality/color#picture-profile) |
+| `colorMode` | [Color mode](/functionality/color#color-mode) |
 
 </Accordion>
 

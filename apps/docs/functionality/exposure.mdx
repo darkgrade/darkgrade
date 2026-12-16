@@ -17,6 +17,7 @@ Your camera takes only the values it offers right now and refuses the rest: [wha
 | [Shutter speed](#shutter-speed) | How long the shutter stays open. |
 | [Aperture](#aperture) | How wide the lens opens. |
 | [ISO](#iso) | The sensor's sensitivity to light. |
+| [ISO control](#iso-control) | Auto or manual ISO on a Sony in video mode. |
 | [Exposure compensation](#exposure-compensation) | Brighter or darker than the meter, in stops. |
 | [Metering](#metering) | Which part of the frame is metered. |
 
@@ -185,6 +186,32 @@ Written as `ISO <number>` `ISO <number> (extended)` `Multi Frame NR ISO <number>
 </Accordion>
 
 Also called *sensitivity*, *exposure index*, *gain*, *EI*. Slate reference: [ISO](/slate/reference/settings-exposure#iso)
+
+## ISO control
+
+On a Sony in video mode, whether the camera picks the ISO (`Auto`) or you do (`Manual`): the switch of its Flexible Exposure mode. It is listed only in video mode, on a camera that reports the switch. Setting [ISO](#iso) flips it for you: a number switches to `Manual`, and `Auto` to `Auto`.
+
+<CodeGroup>
+```text MCP
+Ask Claude: “Set ISO control to manual.”
+→ camera_set_control {"id": "isoControlMode", "value": "Manual"}
+```
+
+```bash CLI
+npx darkgrade camera set-control isoControlMode Manual
+```
+
+```typescript Slate
+const state = await camera.setControl('isoControlMode', 'Manual')
+console.log(state.value) // 'Manual'
+```
+</CodeGroup>
+
+**Values** `Auto` `Manual`.
+
+It has no tool or command of its own: set it by id, as above, and read it from [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+Also called *ISO control mode*, *automatic ISO gain*, *manual ISO gain*. Slate reference: [ISO control](/slate/reference/settings-exposure#iso-control)
 
 ## Exposure compensation
 

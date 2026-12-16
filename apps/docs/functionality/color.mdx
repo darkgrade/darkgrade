@@ -17,6 +17,7 @@ Your camera takes only the values it offers right now and refuses the rest: [wha
 | [Colour temperature](#colour-temperature) | White balance as a number in Kelvin. |
 | [Look](#look) | The camera's colour and contrast look. |
 | [Picture profile](#picture-profile) | Gamma and log modes for grading. |
+| [Color mode](#color-mode) | The colour family a Canon uses. |
 
 Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
@@ -51,9 +52,9 @@ const whiteBalance = await camera.getWhiteBalance() // 'Daylight'
 
 **Values** `Auto` `Daylight` `Shade` `Cloudy` `Tungsten` `Color Temperature` and more.
 
-<Accordion title="All values (28)">
+<Accordion title="All values (31)">
 
-`Auto` `Daylight` `Shade` `Cloudy` `Tungsten` `Color Temperature` `Flash` `Custom` `One-push Auto` `Fluorescent` `Fluorescent Warm White` `Fluorescent Cool White` `Fluorescent Day White` `Fluorescent Daylight` `Underwater Auto` `Custom 1` `Custom 2` `Custom 3` `PC Custom 1` `PC Custom 2` `PC Custom 3` `Custom 4` `Custom 5` `PC Custom 4` `PC Custom 5` `Auto White Priority` `Same as photo` `Natural Light Auto`
+`Auto` `Daylight` `Shade` `Cloudy` `Tungsten` `Color Temperature` `Flash` `Custom` `One-push Auto` `Fluorescent` `Fluorescent Warm White` `Fluorescent Cool White` `Fluorescent Day White` `Fluorescent Daylight` `Underwater Auto` `Custom 1` `Custom 2` `Custom 3` `PC Custom 1` `PC Custom 2` `PC Custom 3` `Custom 4` `Custom 5` `PC Custom 4` `PC Custom 5` `Auto White Priority` `Color Temperature 2` `Color Temperature 3` `Color Temperature 4` `Same as photo` `Natural Light Auto`
 
 </Accordion>
 
@@ -132,7 +133,7 @@ Also called *picture style*, *picture control*, *creative look*, *creative style
 
 ## Picture profile
 
-Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes.
+Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes. On a Canon it is the colour filter while [color mode](#color-mode) is `Color Filter`; otherwise, in video mode, it reads the Canon Log status and cannot be set.
 
 <CodeGroup>
 ```text Studio
@@ -161,10 +162,36 @@ const pictureProfile = await camera.getPictureProfile() // 'PP8'
 
 **Values** `Off` `PP8` `N-Log` `HLG` and more.
 
-<Accordion title="All values (19)">
+<Accordion title="All values (35)">
 
-`Off` `PP8` `N-Log` `HLG` `PP1` `PP2` `PP3` `PP4` `PP5` `PP6` `PP7` `PP9` `PP10` `PP11` `PP LUT 1` `PP LUT 2` `PP LUT 3` `PP LUT 4` `SDR`
+`Off` `PP8` `N-Log` `HLG` `PP1` `PP2` `PP3` `PP4` `PP5` `PP6` `PP7` `PP9` `PP10` `PP11` `PP LUT 1` `PP LUT 2` `PP LUT 3` `PP LUT 4` `PaleTeal&Orange` `RetroGreen` `Sepiatone` `StoryBlue` `StoryMagenta` `StoryTeal&Orange` `ClearLightBlue` `ClearPurple` `ClearAmber` `BrightWhite` `BrightAmber` `TastyCool` `TastyWarm` `AccentRed` `NegativeFilmTone` `PositiveFilmTone` `SDR`
 
 </Accordion>
 
 Also called *gamma*, *log*, *tone mode*, *N-Log*, *HLG*. Slate reference: [Picture profile](/slate/reference/settings-color#picture-profile)
+
+## Color mode
+
+Which family of colour settings a Canon uses: `Picture Style`, `Custom Picture` or `Color Filter`. While it is `Color Filter`, the [picture profile](#picture-profile) is the colour filter.
+
+<CodeGroup>
+```text MCP
+Ask Claude: “Set color mode to Picture Style.”
+→ camera_set_control {"id": "colorMode", "value": "Picture Style"}
+```
+
+```bash CLI
+npx darkgrade camera set-control colorMode 'Picture Style'
+```
+
+```typescript Slate
+const state = await camera.setControl('colorMode', 'Picture Style')
+console.log(state.value) // 'Picture Style'
+```
+</CodeGroup>
+
+**Values** `Picture Style` `Custom Picture` `Color Filter`.
+
+It has no tool or command of its own: set it by id, as above, and read it from [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+Also called *colour family*, *color family*. Slate reference: [Color mode](/slate/reference/settings-color#color-mode)

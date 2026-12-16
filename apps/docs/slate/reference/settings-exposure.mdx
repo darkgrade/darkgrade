@@ -2,7 +2,7 @@
 title: "Exposure settings"
 sidebarTitle: "Exposure"
 seoTitle: "Slate camera exposure settings: setIso, setShutterSpeed"
-description: "Slate's exposure settings with each getter, setter and value: shutter speed, ISO, aperture, exposure mode, exposure compensation and metering."
+description: "Slate's exposure settings with each getter, setter and value: shutter speed, ISO, ISO control, aperture, exposure mode, compensation and metering."
 eyebrow: "For developers"
 ---
 
@@ -10,11 +10,12 @@ eyebrow: "For developers"
 
 How bright the picture is: shutter speed, ISO, aperture and the modes around them. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Exposure](/functionality/exposure) shows each at work in Studio, MCP, the CLI and Slate.
 
-Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. [ISO control](#iso-control) has no getter and setter: `setControl` writes it and `getCapabilities().controls` reads it. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
 
 | Setting | Id | Getter and setter |
 | --- | --- | --- |
 | [Shutter speed](#shutter-speed) | `shutterSpeed` | [`getShutterSpeed`](#getshutterspeed) [`setShutterSpeed`](#setshutterspeed) |
+| [ISO control](#iso-control) | `isoControlMode` | By id only: [`setControl('isoControlMode', value)`](/slate/getting_started/camera#setcontrol) |
 | [ISO](#iso) | `iso` | [`getIso`](#getiso) [`setIso`](#setiso) |
 | [Aperture](#aperture) | `aperture` | [`getAperture`](#getaperture) [`setAperture`](#setaperture) |
 | [Exposure mode](#exposure-mode) | `exposureMode` | [`getExposureMode`](#getexposuremode) [`setExposureMode`](#setexposuremode) |
@@ -68,6 +69,34 @@ setShutterSpeed(
 ```
 
 Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
+
+## ISO control
+
+On a Sony in video mode, whether the camera picks the ISO (`Auto`) or you do (`Manual`): the switch of its Flexible Exposure mode. It is listed only in video mode, on a camera that reports the switch. Setting [ISO](#iso) flips it for you: a number switches to `Manual`, and `Auto` to `Auto`.
+
+| | |
+| --- | --- |
+| Id | `isoControlMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.isoControlMode` |
+| Value type | `string` |
+| Cameras | Sony |
+| How to use it | [Exposure: ISO control](/functionality/exposure#iso-control) |
+| Search words | *ISO control mode*, *automatic ISO gain*, *manual ISO gain* |
+
+**Values** 2 named values. A camera offers only some of them: `getCapabilities().controls.isoControlMode.allowedValues` lists which, right now.
+
+`Auto` `Manual`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Sony | [`GainControlSetting`](/slate/ptp-reference/vendors/sony/sony-property-definitions#gaincontrolsetting-0xd01c) (`0xd01c`) |
+
+</Accordion>
+
+It has no typed getter and setter. Write it with [`setControl('isoControlMode', value)`](/slate/getting_started/camera#setcontrol), which is MCP `camera_set_control` and CLI `darkgrade camera set-control`, and read it from `getCapabilities().controls.isoControlMode`.
 
 ## ISO
 
@@ -188,7 +217,7 @@ The properties Slate reads and writes for it, by brand.
 | Brand | Properties |
 | --- | --- |
 | PTP | [`ExposureProgramMode`](/slate/ptp-reference/property-definitions#exposureprogrammode-0x500e) (`0x500e`) |
-| Canon | [`CanonAutoExposureMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105) (`0xd105`) |
+| Canon | [`CanonAutoExposureMode`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canonautoexposuremode-0xd105) (`0xd105`), `CanonSoftwareExposureDial` |
 
 </Accordion>
 
@@ -301,16 +330,16 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 
 <CardGroup cols={2}>
 <Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
-What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization.
 </Card>
 <Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
-What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes.
 </Card>
 <Card title="Colour and look settings" icon="sliders-horizontal" href="/slate/reference/settings-color">
-The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile.
+The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode.
 </Card>
 <Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
-How the camera finds and follows a subject: focus mode and area, and subject detection.
+How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view.
 </Card>
 <Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
 The two settings beside the zoom operations: image stabilisation and digital zoom.

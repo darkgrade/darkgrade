@@ -8,7 +8,7 @@ eyebrow: "For developers"
 
 {/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
 
-Every setting a camera can have, under one id and one spelling of its values on every brand. Read and write one with its typed getter and setter (`get` or `set` and the id: `getIso`, `setIso`), or with [`setControl`](/slate/getting_started/camera#setcontrol) by id.
+Every setting a camera can have, under one id and one spelling of its values on every brand. Read and write one with its typed getter and setter (`get` or `set` and the id: `getIso`, `setIso`), or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. 7 settings have no getter and setter and are written by id only: the tables below say which.
 
 ```typescript
 // Typed: only an Iso compiles.
@@ -24,15 +24,15 @@ A camera has only some of these settings, and offers only some values of each: `
 
 Guide: [Settings and values](/slate/getting_started/controls)
 
-The 33 settings are on 7 pages, one per area. This page names every setting with its getter and setter, and links to where each is documented with its values and the vendor properties behind it.
+The 40 settings are on 7 pages, one per area. This page names every setting with its getter and setter, and links to where each is documented with its values and the vendor properties behind it.
 
 | Page | Settings |
 | --- | --- |
-| [Exposure settings](/slate/reference/settings-exposure) | [Shutter speed](/slate/reference/settings-exposure#shutter-speed) · [ISO](/slate/reference/settings-exposure#iso) · [Aperture](/slate/reference/settings-exposure#aperture) · [Exposure mode](/slate/reference/settings-exposure#exposure-mode) · [Exposure compensation](/slate/reference/settings-exposure#exposure-compensation) · [Metering](/slate/reference/settings-exposure#metering) |
-| [Video settings](/slate/reference/settings-video) | [Photo / video](/slate/reference/settings-video#photo--video) · [Audio level](/slate/reference/settings-video#audio-level) · [Video format](/slate/reference/settings-video#video-format) · [Video quality](/slate/reference/settings-video#video-quality) · [Frame rate](/slate/reference/settings-video#frame-rate) · [Audio recording](/slate/reference/settings-video#audio-recording) |
-| [Photo settings](/slate/reference/settings-photos) | [Drive mode](/slate/reference/settings-photos#drive-mode) · [Photo format](/slate/reference/settings-photos#photo-format) · [Photo size](/slate/reference/settings-photos#photo-size) · [Aspect ratio](/slate/reference/settings-photos#aspect-ratio) · [JPEG quality](/slate/reference/settings-photos#jpeg-quality) · [RAW compression](/slate/reference/settings-photos#raw-compression) · [Flash](/slate/reference/settings-photos#flash) · [Shutter type](/slate/reference/settings-photos#shutter-type) |
-| [Colour and look settings](/slate/reference/settings-color) | [White balance](/slate/reference/settings-color#white-balance) · [Colour temperature](/slate/reference/settings-color#colour-temperature) · [Look](/slate/reference/settings-color#look) · [Picture profile](/slate/reference/settings-color#picture-profile) |
-| [Focus settings](/slate/reference/settings-focus) | [Focus mode](/slate/reference/settings-focus#focus-mode) · [Focus area](/slate/reference/settings-focus#focus-area) · [Subject detection](/slate/reference/settings-focus#subject-detection) · [Detection subject](/slate/reference/settings-focus#detection-subject) · [Eye selection](/slate/reference/settings-focus#eye-selection) · [Continuous AF](/slate/reference/settings-focus#continuous-af) |
+| [Exposure settings](/slate/reference/settings-exposure) | [Shutter speed](/slate/reference/settings-exposure#shutter-speed) · [ISO control](/slate/reference/settings-exposure#iso-control) · [ISO](/slate/reference/settings-exposure#iso) · [Aperture](/slate/reference/settings-exposure#aperture) · [Exposure mode](/slate/reference/settings-exposure#exposure-mode) · [Exposure compensation](/slate/reference/settings-exposure#exposure-compensation) · [Metering](/slate/reference/settings-exposure#metering) |
+| [Video settings](/slate/reference/settings-video) | [Photo / video](/slate/reference/settings-video#photo--video) · [Digital stabilization](/slate/reference/settings-video#digital-stabilization) · [Built-in mic wind filter](/slate/reference/settings-video#built-in-mic-wind-filter) · [Built-in mic mode](/slate/reference/settings-video#built-in-mic-mode) · [Audio level](/slate/reference/settings-video#audio-level) · [Video format](/slate/reference/settings-video#video-format) · [Video quality](/slate/reference/settings-video#video-quality) · [Frame rate](/slate/reference/settings-video#frame-rate) · [Audio recording](/slate/reference/settings-video#audio-recording) |
+| [Photo settings](/slate/reference/settings-photos) | [Drive mode](/slate/reference/settings-photos#drive-mode) · [Photo format](/slate/reference/settings-photos#photo-format) · [Photo size](/slate/reference/settings-photos#photo-size) · [Aspect ratio](/slate/reference/settings-photos#aspect-ratio) · [JPEG quality](/slate/reference/settings-photos#jpeg-quality) · [RAW compression](/slate/reference/settings-photos#raw-compression) · [Flash](/slate/reference/settings-photos#flash) · [Silent shooting](/slate/reference/settings-photos#silent-shooting) · [Shutter type](/slate/reference/settings-photos#shutter-type) |
+| [Colour and look settings](/slate/reference/settings-color) | [White balance](/slate/reference/settings-color#white-balance) · [Colour temperature](/slate/reference/settings-color#colour-temperature) · [Look](/slate/reference/settings-color#look) · [Color mode](/slate/reference/settings-color#color-mode) · [Picture profile](/slate/reference/settings-color#picture-profile) |
+| [Focus settings](/slate/reference/settings-focus) | [Focus mode](/slate/reference/settings-focus#focus-mode) · [Camera focus view](/slate/reference/settings-focus#camera-focus-view) · [Focus area](/slate/reference/settings-focus#focus-area) · [Subject detection](/slate/reference/settings-focus#subject-detection) · [Detection subject](/slate/reference/settings-focus#detection-subject) · [Eye selection](/slate/reference/settings-focus#eye-selection) · [Continuous AF](/slate/reference/settings-focus#continuous-af) |
 | [Zoom and stabilisation settings](/slate/reference/settings-zoom) | [Image stabilisation](/slate/reference/settings-zoom#image-stabilisation) · [Digital zoom](/slate/reference/settings-zoom#digital-zoom) |
 | [Live view settings](/slate/reference/settings-live-view) | [Live-view quality](/slate/reference/settings-live-view#live-view-quality) |
 
@@ -43,6 +43,7 @@ How bright the picture is: shutter speed, ISO, aperture and the modes around the
 | Setting | Getter and setter |
 | --- | --- |
 | <span id="shutter-speed">[Shutter speed](/slate/reference/settings-exposure#shutter-speed)</span> | <span id="getshutterspeed">[`getShutterSpeed`](/slate/reference/settings-exposure#getshutterspeed)</span> <span id="setshutterspeed">[`setShutterSpeed`](/slate/reference/settings-exposure#setshutterspeed)</span> |
+| <span id="iso-control">[ISO control](/slate/reference/settings-exposure#iso-control)</span> | By id only: [`setControl('isoControlMode', value)`](/slate/getting_started/camera#setcontrol) |
 | <span id="iso">[ISO](/slate/reference/settings-exposure#iso)</span> | <span id="getiso">[`getIso`](/slate/reference/settings-exposure#getiso)</span> <span id="setiso">[`setIso`](/slate/reference/settings-exposure#setiso)</span> |
 | <span id="aperture">[Aperture](/slate/reference/settings-exposure#aperture)</span> | <span id="getaperture">[`getAperture`](/slate/reference/settings-exposure#getaperture)</span> <span id="setaperture">[`setAperture`](/slate/reference/settings-exposure#setaperture)</span> |
 | <span id="exposure-mode">[Exposure mode](/slate/reference/settings-exposure#exposure-mode)</span> | <span id="getexposuremode">[`getExposureMode`](/slate/reference/settings-exposure#getexposuremode)</span> <span id="setexposuremode">[`setExposureMode`](/slate/reference/settings-exposure#setexposuremode)</span> |
@@ -51,11 +52,14 @@ How bright the picture is: shutter speed, ISO, aperture and the modes around the
 
 ## Video settings
 
-What a recording is: the photo or video mode, the format, quality and frame rate, and sound. [Open video settings](/slate/reference/settings-video).
+What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization. [Open video settings](/slate/reference/settings-video).
 
 | Setting | Getter and setter |
 | --- | --- |
 | <span id="photo--video">[Photo / video](/slate/reference/settings-video#photo--video)</span> | <span id="getphotovideomode">[`getPhotoVideoMode`](/slate/reference/settings-video#getphotovideomode)</span> <span id="setphotovideomode">[`setPhotoVideoMode`](/slate/reference/settings-video#setphotovideomode)</span> |
+| <span id="digital-stabilization">[Digital stabilization](/slate/reference/settings-video#digital-stabilization)</span> | By id only: [`setControl('digitalStabilization', value)`](/slate/getting_started/camera#setcontrol) |
+| <span id="built-in-mic-wind-filter">[Built-in mic wind filter](/slate/reference/settings-video#built-in-mic-wind-filter)</span> | By id only: [`setControl('windFilter', value)`](/slate/getting_started/camera#setcontrol) |
+| <span id="built-in-mic-mode">[Built-in mic mode](/slate/reference/settings-video#built-in-mic-mode)</span> | By id only: [`setControl('microphoneLevelMode', value)`](/slate/getting_started/camera#setcontrol) |
 | <span id="audio-level">[Audio level](/slate/reference/settings-video#audio-level)</span> | <span id="getaudiolevel">[`getAudioLevel`](/slate/reference/settings-video#getaudiolevel)</span> <span id="setaudiolevel">[`setAudioLevel`](/slate/reference/settings-video#setaudiolevel)</span> |
 | <span id="video-format">[Video format](/slate/reference/settings-video#video-format)</span> | <span id="getvideoformat">[`getVideoFormat`](/slate/reference/settings-video#getvideoformat)</span> <span id="setvideoformat">[`setVideoFormat`](/slate/reference/settings-video#setvideoformat)</span> |
 | <span id="video-quality">[Video quality](/slate/reference/settings-video#video-quality)</span> | <span id="getvideoquality">[`getVideoQuality`](/slate/reference/settings-video#getvideoquality)</span> <span id="setvideoquality">[`setVideoQuality`](/slate/reference/settings-video#setvideoquality)</span> |
@@ -64,7 +68,7 @@ What a recording is: the photo or video mode, the format, quality and frame rate
 
 ## Photo settings
 
-What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes. [Open photo settings](/slate/reference/settings-photos).
+What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes. [Open photo settings](/slate/reference/settings-photos).
 
 | Setting | Getter and setter |
 | --- | --- |
@@ -75,26 +79,29 @@ What a photo is and how it is taken: drive mode, shutter type and flash, and the
 | <span id="jpeg-quality">[JPEG quality](/slate/reference/settings-photos#jpeg-quality)</span> | <span id="getjpegquality">[`getJpegQuality`](/slate/reference/settings-photos#getjpegquality)</span> <span id="setjpegquality">[`setJpegQuality`](/slate/reference/settings-photos#setjpegquality)</span> |
 | <span id="raw-compression">[RAW compression](/slate/reference/settings-photos#raw-compression)</span> | <span id="getrawcompression">[`getRawCompression`](/slate/reference/settings-photos#getrawcompression)</span> <span id="setrawcompression">[`setRawCompression`](/slate/reference/settings-photos#setrawcompression)</span> |
 | <span id="flash">[Flash](/slate/reference/settings-photos#flash)</span> | <span id="getflashmode">[`getFlashMode`](/slate/reference/settings-photos#getflashmode)</span> <span id="setflashmode">[`setFlashMode`](/slate/reference/settings-photos#setflashmode)</span> |
+| <span id="silent-shooting">[Silent shooting](/slate/reference/settings-photos#silent-shooting)</span> | By id only: [`setControl('silentShooting', value)`](/slate/getting_started/camera#setcontrol) |
 | <span id="shutter-type">[Shutter type](/slate/reference/settings-photos#shutter-type)</span> | <span id="getshuttertype">[`getShutterType`](/slate/reference/settings-photos#getshuttertype)</span> <span id="setshuttertype">[`setShutterType`](/slate/reference/settings-photos#setshuttertype)</span> |
 
 ## Colour and look settings
 
-The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile. [Open colour and look settings](/slate/reference/settings-color).
+The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode. [Open colour and look settings](/slate/reference/settings-color).
 
 | Setting | Getter and setter |
 | --- | --- |
 | <span id="white-balance">[White balance](/slate/reference/settings-color#white-balance)</span> | <span id="getwhitebalance">[`getWhiteBalance`](/slate/reference/settings-color#getwhitebalance)</span> <span id="setwhitebalance">[`setWhiteBalance`](/slate/reference/settings-color#setwhitebalance)</span> |
 | <span id="colour-temperature">[Colour temperature](/slate/reference/settings-color#colour-temperature)</span> | <span id="getcolortemperature">[`getColorTemperature`](/slate/reference/settings-color#getcolortemperature)</span> <span id="setcolortemperature">[`setColorTemperature`](/slate/reference/settings-color#setcolortemperature)</span> |
 | <span id="look">[Look](/slate/reference/settings-color#look)</span> | <span id="getpicturestyle">[`getPictureStyle`](/slate/reference/settings-color#getpicturestyle)</span> <span id="setpicturestyle">[`setPictureStyle`](/slate/reference/settings-color#setpicturestyle)</span> |
+| <span id="color-mode">[Color mode](/slate/reference/settings-color#color-mode)</span> | By id only: [`setControl('colorMode', value)`](/slate/getting_started/camera#setcontrol) |
 | <span id="picture-profile">[Picture profile](/slate/reference/settings-color#picture-profile)</span> | <span id="getpictureprofile">[`getPictureProfile`](/slate/reference/settings-color#getpictureprofile)</span> <span id="setpictureprofile">[`setPictureProfile`](/slate/reference/settings-color#setpictureprofile)</span> |
 
 ## Focus settings
 
-How the camera finds and follows a subject: focus mode and area, and subject detection. [Open focus settings](/slate/reference/settings-focus).
+How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view. [Open focus settings](/slate/reference/settings-focus).
 
 | Setting | Getter and setter |
 | --- | --- |
 | <span id="focus-mode">[Focus mode](/slate/reference/settings-focus#focus-mode)</span> | <span id="getfocusmode">[`getFocusMode`](/slate/reference/settings-focus#getfocusmode)</span> <span id="setfocusmode">[`setFocusMode`](/slate/reference/settings-focus#setfocusmode)</span> |
+| <span id="camera-focus-view">[Camera focus view](/slate/reference/settings-focus#camera-focus-view)</span> | By id only: [`setControl('cameraFocusView', value)`](/slate/getting_started/camera#setcontrol) |
 | <span id="focus-area">[Focus area](/slate/reference/settings-focus#focus-area)</span> | <span id="getfocusarea">[`getFocusArea`](/slate/reference/settings-focus#getfocusarea)</span> <span id="setfocusarea">[`setFocusArea`](/slate/reference/settings-focus#setfocusarea)</span> |
 | <span id="subject-detection">[Subject detection](/slate/reference/settings-focus#subject-detection)</span> | <span id="getsubjectdetection">[`getSubjectDetection`](/slate/reference/settings-focus#getsubjectdetection)</span> <span id="setsubjectdetection">[`setSubjectDetection`](/slate/reference/settings-focus#setsubjectdetection)</span> |
 | <span id="detection-subject">[Detection subject](/slate/reference/settings-focus#detection-subject)</span> | <span id="getdetectionsubject">[`getDetectionSubject`](/slate/reference/settings-focus#getdetectionsubject)</span> <span id="setdetectionsubject">[`setDetectionSubject`](/slate/reference/settings-focus#setdetectionsubject)</span> |

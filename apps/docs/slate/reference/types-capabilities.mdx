@@ -76,6 +76,11 @@ What [`getCapabilities`](/slate/getting_started/camera#getcapabilities) resolves
 
 ```typescript
 interface CameraCapabilities {
+    inspector?: InspectorSection[]
+    shortcuts?: { previewQuality?: CameraControlId }
+    shortcutLabels?: {
+        previewQuality?: Record<string, string>
+    }
     groups?: {
         id: string
         label: string
@@ -92,6 +97,28 @@ interface CameraCapabilities {
 ```
 
 <Expandable title="CameraCapabilities fields">
+
+<ResponseField name="inspector?" type="InspectorSection[]">
+
+Ordered inspector controls and supported actions for this observation.
+
+See [`InspectorSection`](/slate/reference/types-workflow#inspectorsection).
+
+</ResponseField>
+
+<ResponseField name="shortcuts?" type="{ previewQuality?: CameraControlId }">
+
+References to observed controls used by dedicated UI surfaces.
+
+See [`CameraControlId`](/slate/reference/types-capabilities#cameracontrolid).
+
+</ResponseField>
+
+<ResponseField name="shortcutLabels?" type="{ previewQuality?: Record<string, string> }">
+
+Optional compact labels keyed by observed raw reading/choice, not additional choices.
+
+</ResponseField>
 
 <ResponseField name="groups?" type="{ id: string; label: string; controls: CameraControlId[] }[]">
 
@@ -147,9 +174,9 @@ A setting id, such as `iso` or `shutterSpeed`. The [settings reference](/slate/r
 type CameraControlId = keyof typeof cameraControlDefinitions
 ```
 
-<Accordion title="Every value (33)">
+<Accordion title="Every value (40)">
 
-`shutterSpeed` `aperture` `iso` `exposureMode` `exposureCompensation` `meteringMode` `photoVideoMode` `driveMode` `whiteBalance` `colorTemperature` `pictureStyle` `pictureProfile` `focusMode` `focusArea` `subjectDetection` `continuousAutofocus` `imageStabilization` `audioLevel` `shutterType` `detectionSubject` `eyeSelection` `photoFormat` `photoSize` `aspectRatio` `jpegQuality` `rawCompression` `flashMode` `videoFormat` `videoQuality` `frameRate` `audioRecording` `digitalZoom` `liveViewQuality`
+`shutterSpeed` `aperture` `iso` `exposureMode` `exposureCompensation` `meteringMode` `photoVideoMode` `driveMode` `whiteBalance` `colorTemperature` `pictureStyle` `pictureProfile` `focusMode` `focusArea` `subjectDetection` `continuousAutofocus` `imageStabilization` `audioLevel` `shutterType` `detectionSubject` `eyeSelection` `photoFormat` `photoSize` `aspectRatio` `jpegQuality` `rawCompression` `flashMode` `videoFormat` `videoQuality` `frameRate` `audioRecording` `digitalZoom` `liveViewQuality` `isoControlMode` `colorMode` `digitalStabilization` `windFilter` `microphoneLevelMode` `cameraFocusView` `silentShooting`
 
 </Accordion>
 

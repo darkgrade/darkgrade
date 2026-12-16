@@ -2,21 +2,22 @@
 title: "Colour and look settings"
 sidebarTitle: "Colour and look"
 seoTitle: "Slate camera colour settings: setWhiteBalance and looks"
-description: "Slate's colour settings with each getter, setter and value: white balance, colour temperature in kelvin, the look and the picture profile."
+description: "Slate's colour settings with each getter, setter and value: white balance, colour temperature in kelvin, the look, the picture profile and the color mode."
 eyebrow: "For developers"
 ---
 
 {/* Generated from Slate's source by `bun apps/docs/scripts/generate-slate-reference.ts`. Do not edit. */}
 
-The colour of the light and how the camera renders it: white balance, colour temperature, the look and the picture profile. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Colour and look](/functionality/color) shows each at work in Studio, MCP, the CLI and Slate.
+The colour of the light and how the camera renders it: white balance, colour temperature, the look, the picture profile and the color mode. This is one of the 7 pages of the [settings reference](/slate/reference/settings), which names every setting. [Colour and look](/functionality/color) shows each at work in Studio, MCP, the CLI and Slate.
 
-Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
+Read and write one with its typed getter and setter, or with [`setControl`](/slate/getting_started/camera#setcontrol) by id. [Color mode](#color-mode) has no getter and setter: `setControl` writes it and `getCapabilities().controls` reads it. A camera offers only some values of each: `getCapabilities().controls` lists them now. A setter refuses a value the camera does not offer with [`CameraRefusedError`](/slate/reference/errors#camerarefusederror) before sending anything; a getter throws [`CameraUnsupportedError`](/slate/reference/errors#cameraunsupportederror) when the setting is absent or does not apply in the current mode.
 
 | Setting | Id | Getter and setter |
 | --- | --- | --- |
 | [White balance](#white-balance) | `whiteBalance` | [`getWhiteBalance`](#getwhitebalance) [`setWhiteBalance`](#setwhitebalance) |
 | [Colour temperature](#colour-temperature) | `colorTemperature` | [`getColorTemperature`](#getcolortemperature) [`setColorTemperature`](#setcolortemperature) |
 | [Look](#look) | `pictureStyle` | [`getPictureStyle`](#getpicturestyle) [`setPictureStyle`](#setpicturestyle) |
+| [Color mode](#color-mode) | `colorMode` | By id only: [`setControl('colorMode', value)`](/slate/getting_started/camera#setcontrol) |
 | [Picture profile](#picture-profile) | `pictureProfile` | [`getPictureProfile`](#getpictureprofile) [`setPictureProfile`](#setpictureprofile) |
 
 ## White balance
@@ -32,11 +33,11 @@ A white balance in Slate's one spelling, whatever the vendor calls it: Nikon's "
 | How to use it | [Colour and look: White balance](/functionality/color#white-balance) |
 | Search words | *white balance*, *wb* |
 
-**Values** 28 named values. A camera offers only some of them: `getCapabilities().controls.whiteBalance.allowedValues` lists which, right now.
+**Values** 31 named values. A camera offers only some of them: `getCapabilities().controls.whiteBalance.allowedValues` lists which, right now.
 
-<Accordion title="Every named value (28)">
+<Accordion title="Every named value (31)">
 
-`Flash` `Auto` `Custom` `One-push Auto` `Daylight` `Fluorescent` `Tungsten` `Shade` `Cloudy` `Fluorescent Warm White` `Fluorescent Cool White` `Fluorescent Day White` `Fluorescent Daylight` `Underwater Auto` `Color Temperature` `Custom 1` `Custom 2` `Custom 3` `PC Custom 1` `PC Custom 2` `PC Custom 3` `Custom 4` `Custom 5` `PC Custom 4` `PC Custom 5` `Auto White Priority` `Same as photo` `Natural Light Auto`
+`Flash` `Auto` `Custom` `One-push Auto` `Daylight` `Fluorescent` `Tungsten` `Shade` `Cloudy` `Fluorescent Warm White` `Fluorescent Cool White` `Fluorescent Day White` `Fluorescent Daylight` `Underwater Auto` `Color Temperature` `Custom 1` `Custom 2` `Custom 3` `PC Custom 1` `PC Custom 2` `PC Custom 3` `Custom 4` `Custom 5` `PC Custom 4` `PC Custom 5` `Auto White Priority` `Color Temperature 2` `Color Temperature 3` `Color Temperature 4` `Same as photo` `Natural Light Auto`
 
 </Accordion>
 
@@ -88,7 +89,7 @@ The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
-| Canon | [`CanonColorTemperature`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncolortemperature-0xd10a) (`0xd10a`) |
+| Canon | [`CanonColorTemperature`](/slate/ptp-reference/vendors/canon/canon-property-definitions#canoncolortemperature-0xd10a) (`0xd10a`), `CanonColorTemperature2`, `CanonColorTemperature3`, `CanonColorTemperature4` |
 | Nikon | [`NikonWhiteBalanceKelvin`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonwhitebalancekelvin-0xd01e) (`0xd01e`), [`NikonMovieWhiteBalanceKelvin`](/slate/ptp-reference/vendors/nikon/nikon-shooting-property-definitions#nikonmoviewhitebalancekelvin-0xd21a) (`0xd21a`) |
 | Sony | [`ColorTemperature`](/slate/ptp-reference/vendors/sony/sony-property-definitions#colortemperature-0xd20f) (`0xd20f`) |
 
@@ -157,11 +158,39 @@ setPictureStyle(value: PictureStyle): Promise<PictureStyle>
 
 Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
 
+## Color mode
+
+Which family of colour settings a Canon uses: `Picture Style`, `Custom Picture` or `Color Filter`. While it is `Color Filter`, the [picture profile](#picture-profile) is the colour filter.
+
+| | |
+| --- | --- |
+| Id | `colorMode`, for [`setControl`](/slate/getting_started/camera#setcontrol) and `getCapabilities().controls.colorMode` |
+| Value type | `string` |
+| Cameras | Canon |
+| How to use it | [Colour and look: Color mode](/functionality/color#color-mode) |
+| Search words | *colour family*, *color family* |
+
+**Values** 3 named values. A camera offers only some of them: `getCapabilities().controls.colorMode.allowedValues` lists which, right now.
+
+`Picture Style` `Custom Picture` `Color Filter`
+
+<Accordion title="Protocol properties">
+
+The properties Slate reads and writes for it, by brand.
+
+| Brand | Properties |
+| --- | --- |
+| Canon | `CanonColorMode` |
+
+</Accordion>
+
+It has no typed getter and setter. Write it with [`setControl('colorMode', value)`](/slate/getting_started/camera#setcontrol), which is MCP `camera_set_control` and CLI `darkgrade camera set-control`, and read it from `getCapabilities().controls.colorMode`.
+
 ## Picture profile
 
-Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes.
+Gamma and log modes for video you plan to grade: Sony picture profiles, Nikon tone modes. On a Canon it is the colour filter while [color mode](#color-mode) is `Color Filter`; otherwise, in video mode, it reads the Canon Log status and cannot be set.
 
-A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4'`).
+The camera's observed picture profile or movie gamma, including read-only Canon Log status.
 
 | | |
 | --- | --- |
@@ -170,11 +199,11 @@ A Sony Picture Profile (`'Off'`, `'PP1'` to `'PP11'`, `'PP LUT 1'` to `'PP LUT 4
 | How to use it | [Colour and look: Picture profile](/functionality/color#picture-profile) |
 | Search words | *picture profile*, *gamma*, *log*, *tone mode*, *N-Log*, *HLG* |
 
-**Values** 19 named values. A camera offers only some of them: `getCapabilities().controls.pictureProfile.allowedValues` lists which, right now.
+**Values** 35 named values. A camera offers only some of them: `getCapabilities().controls.pictureProfile.allowedValues` lists which, right now.
 
-<Accordion title="Every named value (19)">
+<Accordion title="Every named value (35)">
 
-`N-Log` `HLG` `Off` `PP1` `PP2` `PP3` `PP4` `PP5` `PP6` `PP7` `PP8` `PP9` `PP10` `PP11` `PP LUT 1` `PP LUT 2` `PP LUT 3` `PP LUT 4` `SDR`
+`N-Log` `HLG` `Off` `PP1` `PP2` `PP3` `PP4` `PP5` `PP6` `PP7` `PP8` `PP9` `PP10` `PP11` `PP LUT 1` `PP LUT 2` `PP LUT 3` `PP LUT 4` `PaleTeal&Orange` `RetroGreen` `Sepiatone` `StoryBlue` `StoryMagenta` `StoryTeal&Orange` `ClearLightBlue` `ClearPurple` `ClearAmber` `BrightWhite` `BrightAmber` `TastyCool` `TastyWarm` `AccentRed` `NegativeFilmTone` `PositiveFilmTone` `SDR`
 
 </Accordion>
 
@@ -184,6 +213,7 @@ The properties Slate reads and writes for it, by brand.
 
 | Brand | Properties |
 | --- | --- |
+| Canon | `CanonLogGamma`, `CanonColorFilter` |
 | Nikon | [`NikonToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikontonemode-0x1d01c) (`0x1d01c`), [`NikonMovieH265ToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieh265tonemode-0x1d001) (`0x1d001`), [`NikonMovieProResToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieprorestonemode-0x1d000) (`0x1d000`), [`NikonMovieNRawToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovienrawtonemode-0x1d028) (`0x1d028`), [`NikonMovieProResRawToneMode`](/slate/ptp-reference/vendors/nikon/nikon-format-property-definitions#nikonmovieproresrawtonemode-0x1d029) (`0x1d029`) |
 | Sony | [`PictureProfile`](/slate/ptp-reference/vendors/sony/sony-property-definitions#pictureprofile-0xd23f) (`0xd23f`) |
 
@@ -198,7 +228,9 @@ The properties Slate reads and writes for it, by brand.
 MCP `camera_set_picture_profile` · CLI `darkgrade camera set-picture-profile`
 
 ```typescript
-setPictureProfile(value: PictureProfile): Promise<PictureProfile>
+setPictureProfile(
+    value: WritableCodecValue<'pictureProfile'>,
+): Promise<PictureProfile>
 ```
 
 Refuses a value the camera does not offer before sending anything, and resolves to the value read back.
@@ -210,13 +242,13 @@ Refuses a value the camera does not offer before sending anything, and resolves 
 How bright the picture is: shutter speed, ISO, aperture and the modes around them.
 </Card>
 <Card title="Video settings" icon="sliders-horizontal" href="/slate/reference/settings-video">
-What a recording is: the photo or video mode, the format, quality and frame rate, and sound.
+What a recording is: the photo or video mode, the format, quality and frame rate, sound, and digital stabilization.
 </Card>
 <Card title="Photo settings" icon="sliders-horizontal" href="/slate/reference/settings-photos">
-What a photo is and how it is taken: drive mode, shutter type and flash, and the file the camera writes.
+What a photo is and how it is taken: drive mode, shutter type, silent shooting and flash, and the file the camera writes.
 </Card>
 <Card title="Focus settings" icon="sliders-horizontal" href="/slate/reference/settings-focus">
-How the camera finds and follows a subject: focus mode and area, and subject detection.
+How the camera finds and follows a subject: focus mode and area, subject detection, and the camera focus view.
 </Card>
 <Card title="Zoom and stabilisation settings" icon="sliders-horizontal" href="/slate/reference/settings-zoom">
 The two settings beside the zoom operations: image stabilisation and digital zoom.

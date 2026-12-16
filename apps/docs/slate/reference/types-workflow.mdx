@@ -18,7 +18,7 @@ import type { CameraClient, CameraProvider } from '@darkgrade/slate/runtime'
 | --- | --- |
 | [Workflows](#workflows) | [`BenchmarkCheck`](#benchmarkcheck) [`BenchmarkOptions`](#benchmarkoptions) [`QualificationCamera`](#qualificationcamera) [`QualificationControl`](#qualificationcontrol) [`QualificationSetting`](#qualificationsetting) [`QualificationValue`](#qualificationvalue) [`VideoTakeState`](#videotakestate) [`TakeCamera`](#takecamera) [`TakeCameraState`](#takecamerastate) [`TakeMedia`](#takemedia) [`ShotAnalysis`](#shotanalysis) [`ShotMetrics`](#shotmetrics) [`ShotSetupReport`](#shotsetupreport) [`ShotProperty`](#shotproperty) [`CameraPower`](#camerapower) [`CameraPowerAssessment`](#camerapowerassessment) |
 | [Protocol and transport](#protocol-and-transport) | [`ObjectInfo`](#objectinfo) [`DeviceDescriptor`](#devicedescriptor) [`PTPEvent`](#ptpevent) [`TransportInterface`](#transportinterface) [`OperationParams`](#operationparams) [`OperationResponse`](#operationresponse) [`EventParams`](#eventparams) [`TransactionPolicy`](#transactionpolicy) [`PTPProtocolViolation`](#ptpprotocolviolation) [`LoggerConfig`](#loggerconfig) |
-| [Other](#other) | [`CameraMake`](#cameramake) [`CodecValue`](#codecvalue) [`NamedControlValue`](#namedcontrolvalue) |
+| [Other](#other) | [`CameraMake`](#cameramake) [`CodecValue`](#codecvalue) [`NamedControlValue`](#namedcontrolvalue) [`InspectorSection`](#inspectorsection) |
 | [Runtime](#runtime) | [`CameraClient`](#cameraclient) [`CameraProvider`](#cameraprovider) [`OperationReply`](#operationreply) [`OperationFile`](#operationfile) [`OperationInput`](#operationinput) [`SurfaceOperation`](#surfaceoperation) [`OwnershipStore`](#ownershipstore) |
 
 ## Workflows
@@ -1520,15 +1520,9 @@ The maker's own tethering app, which holds the camera while it is open.
 
 ### CodecValue
 
-The value a setting's vendor codecs decode, across every vendor: the union of `CodecType<property.codec>` for each property mapped to `Id`. An enumerated property contributes its literal names; a free-form codec contributes `string`, which a typed setting must replace with a canonical type (as [`ShutterSpeed`](/slate/reference/types-setting-values#shutterspeed) does) before it gets a typed accessor.
-
 ```typescript
 type CodecValue<Id extends CameraControlId> =
-    PropertyFor<Id> extends infer Property
-        ? Property extends { codec: infer Codec }
-            ? CodecType<Codec>
-            : never
-        : never
+    DecodedProperty<PropertyFor<Id>>
 ```
 
 ### NamedControlValue
@@ -1543,6 +1537,37 @@ type NamedControlValue<Id extends CameraControlId> =
             : never
         : never
 ```
+
+### InspectorSection
+
+```typescript
+interface InspectorSection {
+    id: string
+    label: string
+    rows: (InspectorControl | InspectorActions | {
+        kind: 'readout'
+        label: string
+        detail?: string
+        actions: InspectorAction[]
+    } | { kind: 'hint'; label: string })[]
+}
+```
+
+<Expandable title="InspectorSection fields" defaultOpen>
+
+<ResponseField name="id" type="string">
+
+</ResponseField>
+
+<ResponseField name="label" type="string">
+
+</ResponseField>
+
+<ResponseField name="rows" type="function">
+
+</ResponseField>
+
+</Expandable>
 
 ## Runtime
 

@@ -22,6 +22,9 @@ Your camera takes only the values it offers right now and refuses the rest: [wha
 | [Frame rate](#frame-rate) | Frames per second. |
 | [Audio recording](#audio-recording) | Whether a recording has sound. |
 | [Audio level](#audio-level) | How loud sound is recorded. |
+| [Built-in mic mode](#built-in-mic-mode) | Auto or manual level for a Canon's built-in mic. |
+| [Built-in mic wind filter](#built-in-mic-wind-filter) | The wind filter of a Canon's built-in mic. |
+| [Digital stabilization](#digital-stabilization) | Nikon's Electronic VR, for video. |
 
 Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
@@ -352,3 +355,81 @@ const audioLevel = await camera.getAudioLevel() // 15
 **Values** a number on the camera's own scale, such as `15`. See [what the camera can do](/functionality/connection#what-the-camera-can-do) for the range (minimum, maximum and step) or the list your camera takes.
 
 Also called *audio input level*, *recording level*, *record level*, *mic level*, *microphone level*, *audio input sensitivity*. Slate reference: [Audio level](/slate/reference/settings-video#audio-level)
+
+## Built-in mic mode
+
+Whether a Canon sets the recording level of its built-in microphone itself (`Auto`) or leaves it to you (`Manual`). In `Manual` the [audio level](#audio-level) can be set. It is listed only on a Canon in video mode with [audio recording](#audio-recording) on.
+
+<CodeGroup>
+```text MCP
+Ask Claude: “Set the built-in mic mode to manual.”
+→ camera_set_control {"id": "microphoneLevelMode", "value": "Manual"}
+```
+
+```bash CLI
+npx darkgrade camera set-control microphoneLevelMode Manual
+```
+
+```typescript Slate
+const state = await camera.setControl('microphoneLevelMode', 'Manual')
+console.log(state.value) // 'Manual'
+```
+</CodeGroup>
+
+**Values** `Auto` `Manual`.
+
+It has no tool or command of its own: set it by id, as above, and read it from [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+Also called *microphone gain mode*. Slate reference: [Built-in mic mode](/slate/reference/settings-video#built-in-mic-mode)
+
+## Built-in mic wind filter
+
+The wind filter of a Canon's built-in microphone. It is listed only on a Canon in video mode with [audio recording](#audio-recording) on, with the choices that camera offers.
+
+<CodeGroup>
+```text MCP
+Ask Claude: “Turn on the wind filter.”
+→ camera_set_control {"id": "windFilter", "value": "On"}
+```
+
+```bash CLI
+npx darkgrade camera set-control windFilter On
+```
+
+```typescript Slate
+const state = await camera.setControl('windFilter', 'On')
+console.log(state.value) // 'On'
+```
+</CodeGroup>
+
+**Values** `Off` `On` `Auto`.
+
+It has no tool or command of its own: set it by id, as above, and read it from [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+Also called *wind cut*, *microphone wind filter*. Slate reference: [Built-in mic wind filter](/slate/reference/settings-video#built-in-mic-wind-filter)
+
+## Digital stabilization
+
+Nikon's Electronic VR: steadies video inside the camera by cropping the picture, separately from [image stabilisation](/functionality/zoom#image-stabilisation). It is listed only on a Nikon in video mode that reports it, and is read-only when the camera does not offer both `On` and `Off`.
+
+<CodeGroup>
+```text MCP
+Ask Claude: “Turn on digital stabilization.”
+→ camera_set_control {"id": "digitalStabilization", "value": "On"}
+```
+
+```bash CLI
+npx darkgrade camera set-control digitalStabilization On
+```
+
+```typescript Slate
+const state = await camera.setControl('digitalStabilization', 'On')
+console.log(state.value) // 'On'
+```
+</CodeGroup>
+
+**Values** `Off` `On`.
+
+It has no tool or command of its own: set it by id, as above, and read it from [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+Also called *electronic VR*. Slate reference: [Digital stabilization](/slate/reference/settings-video#digital-stabilization)

@@ -23,6 +23,7 @@ Your camera takes only the values it offers right now and refuses the rest: [wha
 | [Detection subject](#detection-subject) | What subject detection looks for. |
 | [Eye selection](#eye-selection) | Which eye to focus on. |
 | [Continuous AF](#continuous-af) | Keep focusing before the press. |
+| [Camera focus view](#camera-focus-view) | A Nikon's focus-check magnifier. |
 
 Each example has a tab per product. Pick yours once and every example follows. In Studio, the microphone that starts [voice](/studio/voice) is under the picture. MCP tabs show the tool Claude calls on Studio; on [your own server](/ai/server#what-differs-from-studio) the tools also take `camera`. Each CLI command opens the camera, does one thing and closes it.
 
@@ -394,3 +395,29 @@ const continuousAutofocus = await camera.getContinuousAutofocus() // 'On'
 **Values** `On` `Off`.
 
 Also called *continuous autofocus*, *Pre-AF*, *pre AF*. Slate reference: [Continuous AF](/slate/reference/settings-focus#continuous-af)
+
+## Camera focus view
+
+A Nikon's own focus-check magnifier. `Full frame` is the whole picture; a value such as `1024 px wide` is the width of the magnified area, in pixels. It does not move the lens or crop what is recorded, and the live view on your computer may stay unmagnified. While it is magnified, [Focus on a point](/functionality/focus#focus-on-a-point) is refused: set it back to `Full frame` first. It is listed only where a Nikon reports the area sizes it offers.
+
+<CodeGroup>
+```text MCP
+Ask Claude: “Set the camera focus view to full frame.”
+→ camera_set_control {"id": "cameraFocusView", "value": "Full frame"}
+```
+
+```bash CLI
+npx darkgrade camera set-control cameraFocusView 'Full frame'
+```
+
+```typescript Slate
+const state = await camera.setControl('cameraFocusView', 'Full frame')
+console.log(state.value) // 'Full frame'
+```
+</CodeGroup>
+
+**Values** `Full frame`, or `<number> px wide`.
+
+It has no tool or command of its own: set it by id, as above, and read it from [what the camera can do](/functionality/connection#what-the-camera-can-do).
+
+Also called *camera focus-check magnifier*. Slate reference: [Camera focus view](/slate/reference/settings-focus#camera-focus-view)
