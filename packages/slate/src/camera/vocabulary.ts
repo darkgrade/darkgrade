@@ -192,7 +192,7 @@ export const settingProtocolTerms: Readonly<Partial<Record<CameraControlId, Prot
     driveMode: { ptp: ['StillCaptureMode'], canon: ['CanonDriveBracket', 'CanonDriveMode'], nikon: ['NikonDriveBracket'] },
     whiteBalance: { ptp: ['WhiteBalance'], canon: ['CanonWhiteBalance'], nikon: ['NikonMovieWhiteBalance'] },
     colorTemperature: {
-        canon: ['CanonColorTemperature'],
+        canon: ['CanonColorTemperature', 'CanonColorTemperature2', 'CanonColorTemperature3', 'CanonColorTemperature4'],
         nikon: ['NikonWhiteBalanceKelvin', 'NikonMovieWhiteBalanceKelvin'],
         sony: ['ColorTemperature'],
     },

@@ -312,9 +312,16 @@ describe('white balance in canonical names on every vendor', () => {
 })
 
 describe('colour temperature in kelvin', () => {
+    // A Canon has a temperature only while its white balance is on a Kelvin preset (9 is Color Temperature).
+    const canonKelvinCamera = () => {
+        const simulated = canonCamera()
+        simulated.body.properties.get(canonCodes.whiteBalance)!.current = 9
+        return simulated
+    }
+
     it.each([
         ['Sony', sonyCamera, 5600],
-        ['Canon', canonCamera, 5600],
+        ['Canon', canonKelvinCamera, 5600],
         ['Nikon', () => nikonCamera(), 5600],
     ] as const)('%s: reads and writes a number', async (_vendor, simulate, kelvin) => {
         const { camera } = simulate()
@@ -333,7 +340,7 @@ describe('colour temperature in kelvin', () => {
     it.each([
         ['Sony in Daylight (reported disabled)', () => sonyCamera(), sonyCodes.colorTemperature, false],
         ['Sony FX2 in Auto (reported enabled)', () => sonyCamera(), sonyCodes.colorTemperature, true],
-        ['Canon', () => canonCamera(), canonCodes.colorTemperature, true],
+        ['Canon', canonKelvinCamera, canonCodes.colorTemperature, true],
         ['Nikon', () => nikonCamera(), nikonCodes.kelvin, true],
     ] as const)('%s at 0 K: no value, no choices, and the getter says it does not apply', async (_body, simulate, code, enabled) => {
         const { camera, body } = simulate()
