@@ -16,7 +16,7 @@ import { buildContainer, ContainerType, parseContainer } from '@ptp/container'
 import { createHash } from 'node:crypto'
 import { Server as SshServer, utils } from 'ssh2'
 import { DeviceInfoCodec } from '@ptp/datasets/device-info-dataset'
-import { createNikonRegistry, createSonyRegistry } from '@vendors/registry'
+import { createCanonRegistry, createNikonRegistry, createSonyRegistry } from '@vendors/registry'
 import { ObjectInfoCodec } from '@ptp/datasets/object-info-dataset'
 import { sonyContentList, type SimulatedSonyContent } from '@tests/fixtures/sony-content-list'
 import { concatenate, encodedDeviceInfo, encodedObjectInfo, sonyLiveViewDataset, sonyPropertyBytes, syntheticJpeg } from '@tests/fixtures/camera-fixtures'
@@ -326,6 +326,39 @@ describe('PTP/IP transport', () => {
         }
     })
 
+    it.each([
+        { manufacturer: 'Canon', serial: '123', open: 0x201e, expected: [0x1002] },
+        { manufacturer: 'Other', serial: '123', open: 0x2001, expected: [0x1002, 0x1001, 0x1003] },
+        { manufacturer: 'Canon', serial: '456', open: 0x2001, expected: [0x1002, 0x1001, 0x1003] },
+        { manufacturer: 'Canon', serial: '', open: 0x2001, expected: [0x1002, 0x1001, 0x1003] },
+    ])('does not take over or enable remote control on an unverified EOS peer ($manufacturer, $serial, $open)', async peer => {
+        const endpoint = await canonEndpoint(peer)
+        servers.push(endpoint.server)
+        const camera = selectedCanon(endpoint)
+        try {
+            await expect(camera.connect()).rejects.toThrow(peer.open === 0x201e ? 'OpenSession' : 'Canon')
+        } finally {
+            await camera.disconnect()
+        }
+        expect(commands(endpoint).map(([code]) => code)).toEqual(peer.expected)
+    })
+
+    it('connects and reconnects to the selected EOS over both PTP/IP sockets', async () => {
+        const endpoint = await canonEndpoint({ manufacturer: 'Canon Inc.', serial: '123', open: 0x2001 })
+        servers.push(endpoint.server)
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const camera = selectedCanon(endpoint)
+            try {
+                await camera.connect()
+                expect(await camera.getInfo()).toMatchObject({ connection: 'wifi', serialNumber: '123' })
+            } finally {
+                await camera.disconnect()
+            }
+        }
+        expect(endpoint.channels).toHaveLength(4)
+        expect(commands(endpoint).filter(([code]) => code === 0x1003)).toHaveLength(2)
+    })
+
     it('never takes over a busy IP session or escalates to USB recovery', async () => {
         const endpoint = await sonyEndpoint('Sony', 0x201e)
         servers.push(endpoint.server)
@@ -353,6 +386,30 @@ describe('PTP/IP transport', () => {
 
 const controller = { address: '127.0.0.1', clientGuid: new Uint8Array(16).fill(4), timeoutMilliseconds: 2000 }
 const direct = { ...controller, authentication: 'direct', expectedSerialNumber: '123' } as const
+
+function selectedCanon(endpoint: MockCamera) {
+    const transport = testTransport({
+        address: endpoint.address, port: endpoint.port, localAddress: '127.0.0.1',
+        wifi: { expectedSerialNumber: '123' },
+    })
+    return new Camera({ vendorId: 0x04a9, transport, firstContact: false })
+}
+
+async function canonEndpoint(peer: { manufacturer: string; serial: string; open: number }) {
+    const registry = createCanonRegistry(true)
+    const info = new DeviceInfoCodec(registry).encode(encodedDeviceInfo(registry, {
+        manufacturer: peer.manufacturer, model: 'EOS fixture', serialNumber: peer.serial,
+    }))
+    return startMockCamera((operation, id, socket) => {
+        const data = operation === 0x1001 ? info : operation === 0x9116 ? concatenate([uint32(8), uint32(0)]) : undefined
+        if (data) {
+            socket.write(buildStartData(id, data.length))
+            socket.write(buildDataPacket(PTPIPPacketType.EndData, id, data))
+        }
+        socket.write(operationResponse(operation === 0x1002 ? peer.open : 0x2001, id))
+        return true
+    })
+}
 
 async function sonyEndpoint(manufacturer = 'Sony Corporation', openCode = 0x2001) {
     const registry = createSonyRegistry(true)

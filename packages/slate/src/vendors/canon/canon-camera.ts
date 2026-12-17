@@ -25,12 +25,13 @@ import { Logger } from '@core/logger'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import { ObjectInfo } from '@ptp/datasets/object-info-dataset'
-import { DeviceBusy, OK, OperationNotSupported, SessionAlreadyOpen } from '@ptp/definitions/response-definitions'
+import { DeviceBusy, OK, OperationNotSupported } from '@ptp/definitions/response-definitions'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import type { CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
 import { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import { TransportInterface } from '@transport/interfaces/transport.interface'
+import { canonVendor } from '@vendors/canon/vendor'
 import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
 import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-extended-device-info-dataset'
@@ -296,23 +297,11 @@ export class CanonCamera extends GenericCamera {
         this.clearCachedState()
         await this.connectTransport({ ...device, ...(this.vendorId && { vendorId: this.vendorId }) })
 
-        this.sessionId = this.createSessionId()
-        try {
-            let opened = await this.send(this.registry.operations.OpenSession, { SessionID: this.sessionId })
-            if (opened.code === SessionAlreadyOpen.code) {
-                const closed = await this.send(this.registry.operations.CloseSession, {})
-                if (closed.code !== OK.code)
-                    throw new PTPResponseError(closed.code, 'Canon stale session could not be closed')
-                opened = await this.send(this.registry.operations.OpenSession, { SessionID: this.sessionId })
-            }
-            if (opened.code !== OK.code) throw new PTPResponseError(opened.code, 'Canon OpenSession failed')
-        } catch (error) {
-            this.sessionId = null
-            throw error
-        }
+        await this.openFreshSession()
         const deviceInfo = await this.send(this.registry.operations.GetDeviceInfo, {})
         if (deviceInfo.code !== OK.code) throw new PTPResponseError(deviceInfo.code, 'Canon GetDeviceInfo failed')
         if (!deviceInfo.data) throw new PTPDecodeError('Canon GetDeviceInfo failed: no DeviceInfo dataset')
+        this.verifyRemotePeer(deviceInfo.data)
         this.supportedOperations = new Set(deviceInfo.data.operationsSupportedRaw)
         await this.setSessionMode('remote', true)
         await this.setSessionMode('event', true)
@@ -322,7 +311,7 @@ export class CanonCamera extends GenericCamera {
 
     async disconnect(): Promise<void> {
         await this.stopPolling()
-        if (!this.transport.isConnected()) {
+        if (!this.transport.isConnected() || (this.transport.remoteSession && !this.supportedOperations)) {
             this.clearCachedState()
             return super.disconnect()
         }
@@ -364,7 +353,17 @@ export class CanonCamera extends GenericCamera {
         }
     }
 
-    protected override async verifyRecoveryState(_information: DeviceInfo): Promise<void> {
+    private verifyRemotePeer(info: DeviceInfo) {
+        const remote = this.transport.remoteSession
+        if (!remote) return
+        if (!canonVendor.manufacturer?.test(info.manufacturer))
+            throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Canon camera')
+        if (remote.expectedSerialNumber !== undefined && info.serialNumber.trim() !== remote.expectedSerialNumber)
+            throw new CameraRefusedError('connect', 'The Canon serial number differs from the selected camera')
+    }
+
+    protected override async verifyRecoveryState(information: DeviceInfo): Promise<void> {
+        this.verifyRemotePeer(information)
         // GetDeviceInfo can answer while EOS controls still report SessionNotOpen.
         try {
             await this.setSessionMode('remote', true)
