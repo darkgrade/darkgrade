@@ -37,7 +37,7 @@ import type { CodecType } from '@ptp/types/codec'
 import type { OperationDefinition } from '@ptp/types/operation'
 import type { PropertyDefinition } from '@ptp/types/property'
 import { TransportType } from '@transport/interfaces/transport-types'
-import { TransportInterface } from '@transport/interfaces/transport.interface'
+import type { PTPEvent, TransportInterface } from '@transport/interfaces/transport.interface'
 import type { VideoCapability } from '@vendors/generic/capability-groups'
 import {
     FocusPointChanges,
@@ -68,7 +68,8 @@ import { reportingRefusals } from '@vendors/generic/ptp-object-index'
 import { recordingCapability } from '@vendors/generic/recording-lifecycle'
 import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOutcomeUnknown, shutterRefused } from '@vendors/generic/shutter-outcome'
 import { nikonAudioMeters, NikonLiveViewDatasetCodec, type NikonLiveViewDataset } from '@vendors/nikon/datasets/nikon-live-view-dataset'
-import { NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
+import { nikonVendor } from '@vendors/nikon/vendor'
+import { ConnectionPath, NIKON_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-property-definitions'
 import { NIKON_MOVIE_AF_AREA_VALUES, NIKON_STILL_AF_AREA_VALUES } from '@vendors/nikon/definitions/nikon-format-property-definitions'
 import { HardwareError, InvalidStatus, MfDriveStepEnd, NIKON_RELEASE_BUSY_CODES, NotLiveView, OutOfFocus } from '@vendors/nikon/definitions/nikon-response-definitions'
 import type { NikonQueuedEvent } from '@vendors/nikon/event-data'
@@ -173,6 +174,7 @@ export class NikonCamera extends GenericCamera {
     #legacyEventSession?: number
     /** SDRAM objects announced by any event poll (an event listener's pump or a capture), oldest first. */
     private announcedSdramObjects: number[] = []
+    private memoryCaptureLimit?: string
 
     vendorId = VendorIDs.NIKON
     declare public registry: NikonRegistry
@@ -180,6 +182,35 @@ export class NikonCamera extends GenericCamera {
     constructor(transport: TransportInterface, logger: Logger) {
         super(transport, logger)
         this.registry = createNikonRegistry(transport.isLittleEndian())
+    }
+
+    protected override async openFreshSession(): Promise<void> {
+        const expected = this.transport.remoteSession?.expectedSerialNumber
+        if (!expected) return super.openFreshSession()
+
+        const { GetDeviceInfo, GetDevicePropDescEx } = this.registry.operations
+        const identity = await this.send(GetDeviceInfo, {})
+        if (identity.code !== OK.code || !identity.data || !nikonVendor.manufacturer?.test(identity.data.manufacturer))
+            throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Nikon camera')
+        const serial = identity.data.serialNumber.trim().replace(/^0+/, '')
+        if (!serial || serial !== expected.replace(/^0+/, ''))
+            throw new CameraRefusedError('connect', 'Nikon Wi-Fi camera identity does not match the selected camera')
+
+        await super.openFreshSession(1)
+        const path = await this.send(GetDevicePropDescEx, { DevicePropCode: ConnectionPath.code })
+        if (
+            path.code !== OK.code ||
+            path.data?.devicePropertyCode !== ConnectionPath.code ||
+            path.data.dataType !== ConnectionPath.datatype ||
+            path.data.currentValueRaw !== 2
+        )
+            throw new CameraRefusedError('connect', 'Nikon did not confirm built-in Wi-Fi as the active control path')
+        this.forgetModes()
+        const { model, firmware } = this.rememberInfo(identity.data)
+        // Smart-device Wi-Fi completed the release without announcing an SDRAM image.
+        // ConnectionPath cannot distinguish that session from an untested computer profile.
+        if (model === 'Z5_2' && firmware === 'V1.00')
+            this.memoryCaptureLimit = 'Slate cannot verify memory-only capture on Z5 II V1.00 Wi-Fi. Use USB for memory-only capture or select computer to keep a copy on the card.'
     }
 
     /** HardwareError says to inspect WarningStatus: record its bits so the error says which warning it was. */
@@ -234,14 +265,19 @@ export class NikonCamera extends GenericCamera {
                 ])
         } finally {
             this.forgetModes()
-            this.#heldSelector = undefined
-            this.manualVideoExposureRequested = false
             await super.disconnect()
         }
     }
 
     private forgetModes(): void {
         this.forgetObservedModes()
+        this.#heldSelector = undefined
+        this.#leverSelector = undefined
+        this.selectorNeedsRemoteMode = false
+        this.manualVideoExposureRequested = false
+        this.lastImagingTemperature = undefined
+        this.memoryCaptureLimit = undefined
+        this.announcedSdramObjects = []
         this.liveViewStartPending = false
         this.ownsLiveView = false
     }
@@ -393,14 +429,19 @@ export class NikonCamera extends GenericCamera {
             code: event.code,
             parameters: 'parameters' in event ? [...event.parameters] : [event.parameter],
         }))
-        const { ObjectAddedInSdram, ObjectAdded } = this.registry.events
-        for (const event of events) {
-            const handle = event.parameters[0]
-            if (event.code === ObjectAddedInSdram.code && handle !== undefined) this.announcedSdramObjects.push(Number(handle))
-            if (event.code === ObjectAdded.code && handle !== undefined) this.#announcedCardObjects?.push(Number(handle))
-            this.handleEvent({ ...event, transactionId: 0 })
-        }
+        for (const event of events) this.handleEvent({ ...event, transactionId: 0 })
         return events
+    }
+
+    // PTP/IP can deliver the object directly on its event channel before the next GetEventEx.
+    protected override handleEvent(event: PTPEvent): void {
+        const { ObjectAddedInSdram, ObjectAdded } = this.registry.events
+        const handle = event.parameters[0]
+        if (handle !== undefined) {
+            if (event.code === ObjectAddedInSdram.code) this.announcedSdramObjects.push(handle)
+            if (event.code === ObjectAdded.code) this.#announcedCardObjects?.push(handle)
+        }
+        super.handleEvent(event)
     }
 
     /**
@@ -419,6 +460,8 @@ export class NikonCamera extends GenericCamera {
         } = {}
     ): Promise<DriverCapture> {
         const memory = options.destination === 'memory'
+        if (memory && this.memoryCaptureLimit)
+            throw new CameraUnsupportedError('takePhoto', this.memoryCaptureLimit)
         if (memory && options.includeData === false)
             throw new Error('Memory capture requires transfer so the new SDRAM image can be released')
         if (this.transport.getType() === TransportType.IP) await this.changeCameraMode('REMOTE')
@@ -466,8 +509,9 @@ export class NikonCamera extends GenericCamera {
             const fromMemory = memory ? await this.readCapturedMemory() : undefined
             // A 30-second exposure still needs readout: wait, never replaying the release, before restoring modes.
             await this.pollDeviceReady(60000, [], NIKON_RELEASE_BUSY_CODES)
-            if (fromMemory) return { data: fromMemory.data, info: includeInfo ? fromMemory.info : undefined }
+            // The Z5 II can still report imagesInBuffer after the complete SDRAM file arrives.
             if (waitForBuffer) await this.waitForImageBufferReady(30000)
+            if (fromMemory) return { data: fromMemory.data, info: includeInfo ? fromMemory.info : undefined }
             const card = await this.readCapturedCardImage(cardHandles, options.includeData === true)
             return { info: includeInfo ? card.info : undefined, data: card.data, objectHandle: card.objectHandle }
         }
@@ -1148,15 +1192,11 @@ export class NikonCamera extends GenericCamera {
         return this.selectPhotoVideoMode(requested === 'video' ? 'VIDEO' : 'PHOTO')
     }
 
-    /**
-     * The photo/movie lever's position, read in PC-camera mode before Slate held the selector; and the
-     * selector Slate holds in remote mode, where a Z body takes LiveViewSelector (Access Denied in
-     * PC-camera mode, which follows the lever). Measured on a Z6 III: leaving remote mode returns to
-     * the lever, so a choice from software is held in remote mode until it matches the lever again or
-     * the session ends. Remote mode locks the body's dials and blanks its screen meanwhile.
-     */
     /** Where the take in progress is recorded, as StartMovieRecord answered: 0 the card, 1 an external recorder, 2 both. */
     private recordingMedia: number | undefined
+
+    // Leaving remote mode returns a Z body to its physical lever. Hold an override only until
+    // the user switches back or disconnects, so the body regains its screen and dials.
     #leverSelector: 'PHOTO' | 'VIDEO' | undefined
     #heldSelector: 'PHOTO' | 'VIDEO' | undefined
     /** Set by the controls read: this body's selector descriptor is read-only in PC-camera mode. */
@@ -1164,8 +1204,7 @@ export class NikonCamera extends GenericCamera {
 
     async selectPhotoVideoMode(mode: 'PHOTO' | 'VIDEO'): Promise<void> {
         await this.getLiveViewStatus()
-        if (this.selectorNeedsRemoteMode && this.transport.getType() === TransportType.USB)
-            return this.holdPhotoVideoMode(mode)
+        if (this.selectorNeedsRemoteMode) return this.holdPhotoVideoMode(mode)
         // A failed restoration leaves the body's mode unknown, whatever the selector did.
         await this.inRemoteMode(
             () => this.selectLiveViewMode(mode, true),
@@ -1183,10 +1222,7 @@ export class NikonCamera extends GenericCamera {
     }
 
     private async holdPhotoVideoMode(mode: 'PHOTO' | 'VIDEO'): Promise<void> {
-        if (this.cameraMode !== 'REMOTE') {
-            const lever = await this.get(this.registry.properties.LiveViewSelector)
-            this.#leverSelector = lever === 'PHOTO' || lever === 'VIDEO' ? lever : undefined
-        }
+        if (!this.#heldSelector && this.liveViewMode !== 'UNKNOWN') this.#leverSelector = this.liveViewMode
         const restoreLiveView = this.liveViewStatus === 'ON'
         await this.disableLiveView()
         if (mode === this.#leverSelector) {
@@ -1537,7 +1573,8 @@ export class NikonCamera extends GenericCamera {
     protected override photoOptions(capabilities?: CameraCapabilities): Record<PhotoOption, OperationAvailability> {
         const options = super.photoOptions(capabilities)
         const recInMedia = this.registry.operations.InitiateCaptureRecInMedia
-        if (capabilities?.advertisedOperations && !capabilities.advertisedOperations.includes(recInMedia.code))
+        if (this.memoryCaptureLimit) options.computerOnly = unsupported(this.memoryCaptureLimit)
+        else if (capabilities?.advertisedOperations && !capabilities.advertisedOperations.includes(recInMedia.code))
             options.computerOnly = unsupported(sdramUnadvertised)
         return options
     }
@@ -1660,6 +1697,8 @@ export class NikonCamera extends GenericCamera {
 
     /** The session a take belongs to, across Record's renewal of an idle USB session. */
     private takeSession(): number | null {
+        // PTP/IP opens every new session with id 1. Only USB can preserve an interrupted session.
+        if (this.transport.remoteSession) return this.sessionGeneration
         return this.sessionId !== null && this.sessionId === this.#movieSessionRenewal?.renewed
             ? this.#movieSessionRenewal.original
             : this.sessionId

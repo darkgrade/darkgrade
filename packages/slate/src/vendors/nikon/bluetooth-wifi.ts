@@ -1,6 +1,8 @@
 import {Blowfish} from 'egoroof-blowfish'
 
 export interface NikonSmartDeviceChannel {
+    /** Report characteristics discovered on this connection, including the optional control point. */
+    hasCharacteristic?(characteristic: number): boolean
     read(characteristic:number):Promise<Uint8Array>
     write(characteristic:number,value:Uint8Array):Promise<void>
     /** Subscribe before writing, then return the next authentication indication. */
@@ -46,6 +48,14 @@ export async function requestNikonWifi(channel:NikonSmartDeviceChannel,options:{
     if(name!==options.expectedName||!/^\d+$/.test(serial)||serial.replace(/^0+/,'')!==options.expectedSerialNumber.replace(/^0+/,''))throw new Error('Authenticated Nikon identity differs from the selected camera')
     const secret=concatenate(new Uint8Array([saltIndex]),second.nonce.slice(1,4),challenge.slice(0,4))
     const key=nikonAuthenticationDigest(fourth.digest,identity,secret)
+    // An already paired camera can ask for a connection on the shared control point.
+    // Acknowledge only that request, preserving the time, location and reserved bits.
+    if (channel.hasCharacteristic?.(0x2008)) {
+        const flags = await channel.read(0x2008)
+        if (flags.length !== 2) throw new Error('Invalid Nikon control point length')
+        if ((flags[1] & 0x0f) === 1)
+            await channel.write(0x2008, new Uint8Array([flags[0], flags[1] & 0xf0]))
+    }
     const configuration=await channel.read(0x2004)
     if(configuration.length<98||!(configuration[0]&1)||![1,2,3].includes(configuration[97]))throw new Error('Nikon did not supply a supported protected Wi-Fi network')
     const decrypt=(bytes:Uint8Array)=>{

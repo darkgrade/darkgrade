@@ -302,6 +302,7 @@ function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] }
         releases: 0,
         /** What DeviceReady answers after a release, one per poll, before OK. */
         readyAnswers: [] as number[],
+        bufferReports: [] as string[][],
         outOfFocus: false,
         afModes: [] as number[],
         /** InitiateCaptureRecInMedia targets: 0 the card, 1 SDRAM. */
@@ -317,15 +318,16 @@ function nikonBody(options: { recInMedia?: boolean; rawCompressions?: number[] }
         [0x00010101, 'DSC_0001.JPG'],
         [0x00010102, 'DSC_0001.NEF'],
     ])
-    vi.spyOn(driver, 'get').mockImplementation(async property =>
-        (property.name === 'LiveViewSelector'
+    vi.spyOn(driver, 'get').mockImplementation(async property => {
+        if (property.name === 'MovieRecProhibitionCondition' && body.presses) return (body.bufferReports.shift() ?? []) as never
+        return (property.name === 'LiveViewSelector'
             ? 'PHOTO'
             : property.name === 'LiveViewStatus'
               ? 'ON'
               : property.name === 'NikonRawCompression'
                 ? compressionNames[body.compression]
                 : 'OFF') as never
-    )
+    })
     vi.spyOn(driver, 'getVendorPropertyCodes').mockResolvedValue(options.rawCompressions ? [0xd016] : [])
     vi.spyOn(driver, 'set').mockImplementation(async (property, value) => {
         if (property.name !== 'NikonRawCompression') return
@@ -785,7 +787,9 @@ describe('takePhoto options', () => {
 
     it('sends a Nikon photo to SDRAM only through InitiateCaptureRecInMedia', async () => {
         const { camera, body } = nikonBody({ recInMedia: true })
+        body.bufferReports.push(['imagesInBuffer'], [])
         const photo = await camera.takePhoto({ destination: 'computerOnly', autofocus: false })
+        expect(body.bufferReports).toEqual([])
         expect(photo).toEqual({ destination: 'computerOnly', name: 'DSC_0002.JPG', sizeBytes: jpeg.length, data: jpeg })
         expect(body.targets).toEqual([1])
         expect(body.afModes).toEqual([0xffffffff])

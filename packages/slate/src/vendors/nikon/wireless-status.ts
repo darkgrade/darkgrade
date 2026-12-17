@@ -1,10 +1,11 @@
 import { protocolAccess } from '@camera/protocol-session'
+import { nikonVendor } from '@vendors/nikon/vendor'
 import type {Camera} from '@camera/index'
-import {GetDevicePropDescEx} from '@vendors/nikon/definitions/nikon-operation-definitions'
+import {GetDevicePropDescEx, GetSupportedWirelessProfileTypes} from '@vendors/nikon/definitions/nikon-operation-definitions'
 import {ConnectionPath} from '@vendors/nikon/definitions/nikon-property-definitions'
 import {isVerifiedFeature} from '@camera/validated-models'
 
-/** Official Z6III USB/MTP Rev.2.00 §6.5.15.2; this verifies PTP transport, not provisioned credentials.
+/** Z5 II and Z6 III USB/MTP §6.5.15.2 identifies the active transport only.
  * Read on every Nikon body; an unadvertised descriptor that is refused or malformed stays unknown. */
 async function readConnectionPath(camera:Camera,information:{model:string;devicePropertiesSupported?:number[]},advertisedOperations:Set<number>,verifiedModel:boolean){
     const advertised=information.devicePropertiesSupported?.includes(ConnectionPath.code)===true
@@ -15,7 +16,12 @@ async function readConnectionPath(camera:Camera,information:{model:string;device
         const reply=await protocolAccess(camera).send(operation,{DevicePropCode:ConnectionPath.code})
         result.response=reply.code
         const descriptor=reply.data,value=descriptor?.currentValueRaw
-        if(reply.code!==0x2001||descriptor?.devicePropertyCode!==ConnectionPath.code||typeof value!=='number'||!Number.isInteger(value)||value<0||value>255)return result
+        if (
+            reply.code !== 0x2001 ||
+            descriptor?.devicePropertyCode !== ConnectionPath.code ||
+            descriptor.dataType !== ConnectionPath.datatype ||
+            typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 255
+        ) return result
         result.value=value
         result.path=value===0?'usb':value===2?'wifi':value===3?'ethernet':'unknown'
     }catch{ /* Unsupported descriptors cannot establish a connection path. */ }
@@ -47,43 +53,52 @@ async function readWirelessQuery(camera:Camera,query:WirelessQuery,advertised:bo
 export async function readNikonWirelessStatus(camera:Camera) {
     const instance=protocolAccess(camera).driver
     const information=await protocolAccess(camera).send(instance.registry.operations.GetDeviceInfo,{})
-    if(information.code!==0x2001 || !information.data || !/nikon/i.test(information.data.manufacturer))
+    if(information.code!==0x2001 || !information.data || !nikonVendor.manufacturer?.test(information.data.manufacturer))
         throw new Error('Nikon wireless diagnostics require a responding Nikon camera')
     const advertised=new Set(information.data.operationsSupportedRaw)
-    // Z6 III accepts these official WTU reads despite omitting them from USB DeviceInfo; other bodies are tried unverified.
     const verifiedModelFallback=isVerifiedFeature('nikon-wireless-status',information.data.model)
-    let unverifiedReads=false
+    const connectionPath=await readConnectionPath(camera,information.data,advertised,verifiedModelFallback)
     const queries=[
         {code:0x9358,name:'WsGetProfileMode'},
-        {code:0x936d,name:'WsGetSupportedProfileType'},
+        {code:GetSupportedWirelessProfileTypes.code,name:'WsGetSupportedProfileType'},
         {code:0x90eb,name:'WsGetResponderCfg'},
     ] as const
     const results:Record<string,WirelessQueryResult>={}
     for(const query of queries){
         if(advertised.has(query.code)){results[query.name]=await readWirelessQuery(camera,query,true);continue}
-        if(!verifiedModelFallback)unverifiedReads=true
+        // The Z5 II accepts these unadvertised provisioning reads on USB and rejects them on Wi-Fi.
+        if (connectionPath.path === 'wifi' && information.data.model === 'Z5_2') {
+            results[query.name] = { advertised: false, queried: false }
+            continue
+        }
         try{results[query.name]=await readWirelessQuery(camera,query,false)}
         catch{results[query.name]={advertised:false,queried:true}}
     }
-    const connectionPath=await readConnectionPath(camera,information.data,advertised,verifiedModelFallback)
-    if(!connectionPath.advertised&&!verifiedModelFallback)unverifiedReads=true
+    const knownReads = verifiedModelFallback || (connectionPath.advertised && queries.every(query => advertised.has(query.code)))
+    const complete = connectionPath.path !== 'unknown'
+        && results.WsGetProfileMode?.value !== undefined
+        && results.WsGetSupportedProfileType?.value !== undefined
+        && results.WsGetResponderCfg?.profileCount !== undefined
+    const ftpOnly = results.WsGetSupportedProfileType?.value === 1
     return {
         model:information.data.model,
         connectionPath,
-        usbProvisioning:results.WsGetSupportedProfileType?.value===1?'ftp-only':'unverified',
+        usbProvisioning:ftpOnly?'ftp-only':'unverified',
         automaticRadioActivation:'unverified',
         wifiControl:connectionPath.path==='wifi'?'connected':connectionPath.path==='unknown'?'unverified':'not-active',
         bluetoothControl:'requires-camera-setup',
         queries:results,
         verifiedModelReadFallback:verifiedModelFallback,
-        /** False when a read the camera did not advertise was tried on a body not confirmed on the bench. */
-        verified:!unverifiedReads,
+        /** All status reads succeeded and were advertised or confirmed on this model. */
+        verified: knownReads && complete,
         nextSteps:connectionPath.path==='wifi'?[
             'The camera confirms active Wi-Fi control. Reuse this session; no pairing or USB handoff is needed.',
             'Active Wi-Fi does not establish first-time pairing, Bluetooth remote control or endurance qualification.',
         ]:[
-            'On the camera, select Network → Connect to computer → Camera Control, then create and enable a network profile.',
-            'Use a stable host GUID for PTP/IP pairing; compare the PIN and confirm the computer on the camera. Z6 III PIN compatibility remains unverified.',
+            ...(ftpOnly ? ['USB profile creation is limited to FTP uploads.'] : []),
+            ...(information.data.model === 'Z5_2' ? ['If already paired through Connect to smart device, disconnect USB and use requestNikonWifi with the saved Bluetooth registration.'] : []),
+            'For a computer profile, select Network → Connect to computer → Camera Control, then create and enable a network profile.',
+            'Use a stable host GUID for PTP/IP pairing. Compare the PIN and confirm the computer on the camera. PIN pairing remains experimental.',
             'For Bluetooth, disconnect USB and other wireless connections, then open Wireless remote (ML-L7) options → Save wireless remote controller on the camera.',
         ],
     }

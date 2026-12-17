@@ -185,11 +185,15 @@ async function nikonStates(
         if (noAperture(state.value)) state.unrecognized = { ...state.unrecognized, value: 'f/0' }
     }
     // A Z body takes LiveViewSelector only in remote mode (Z6 III MTP reference 2.5, 6.5.6.1): the
-    // driver holds it there, so the switch is offered over USB whenever ChangeCameraMode is.
+    // driver can hold it there over USB or on an identity-checked Wi-Fi connection.
     const selector = states.find(state => state.name === 'LiveViewSelector')
-    if (selector && !selector.writable && selector.enabled !== false && operations.includes(camera.registry.operations.ChangeCameraMode.code)) {
+    if (
+        selector && !selector.writable && selector.enabled !== false &&
+        operations.includes(camera.registry.operations.ChangeCameraMode.code) &&
+        (camera.transport.getType() === TransportType.USB || camera.transport.remoteSession?.expectedSerialNumber)
+    ) {
         camera.selectorNeedsRemoteMode = true
-        if (camera.transport.getType() === TransportType.USB) selector.writable = true
+        selector.writable = true
     }
     const inventory: ControlInventory = movie === true ? 'nikonMovie' : movie === false ? 'nikonPhoto' : 'standard'
     return { states, mappings, inventory }

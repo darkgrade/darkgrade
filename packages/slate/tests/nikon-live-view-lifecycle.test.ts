@@ -196,6 +196,8 @@ describe('Nikon overheating', () => {
         const { camera } = reporting([0])
         await camera.captureLiveView({ includeInfo: false })
         await expect(camera.availability('getOverheating', {} as never)).resolves.toMatchObject({ supported: true })
+        await camera.disconnect()
+        await expect(camera.availability('getOverheating', {} as never)).resolves.toMatchObject({ supported: false })
     })
 })
 

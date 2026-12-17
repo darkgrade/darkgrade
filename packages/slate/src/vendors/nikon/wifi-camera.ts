@@ -1,41 +1,51 @@
-import { protocolAccess } from '@camera/protocol-session'
-import {Camera} from '@camera/index'
-import {IPTransport} from '@transport/ip/ip-transport'
-import {GetDevicePropDescEx} from '@vendors/nikon/definitions/nikon-operation-definitions'
+import { Camera } from '@camera/index'
+import { VendorIDs } from '@ptp/definitions/vendor-ids'
+import { IPTransport } from '@transport/ip/ip-transport'
 
 export interface NikonWifiConnectionOptions {
-    address:string
-    port?:number
-    localAddress?:string
+    address: string
+    port?: number
+    localAddress?: string
     /** Generate once per controller and persist across reconnects. */
-    clientGuid:Uint8Array
-    expectedSerialNumber:string
-    timeoutMilliseconds?:number
+    clientGuid: Uint8Array
+    expectedSerialNumber: string
+    timeoutMilliseconds?: number
+    /** Use hardware only when a known local tunnel forwards to a physical camera. Loopback defaults to synthetic. */
+    telemetryEvidence?: 'hardware' | 'synthetic'
 }
 
-/** Connect an already paired, active Nikon Camera Control profile.
- * Does not create profiles, enable the radio or approve pairing.
- * Returns the normal Camera API only after identity and built-in Wi-Fi readback.
- */
-export async function connectNikonWifiCamera(options:NikonWifiConnectionOptions){
-    if(options.clientGuid.length!==16||!options.clientGuid.some(byte=>byte!==0))throw new Error('Use a persisted, nonzero 16-byte Nikon controller GUID')
-    if(!options.address.trim()||!options.expectedSerialNumber.trim()||!options.expectedSerialNumber.replace(/^0+/,''))throw new Error('Nikon Wi-Fi requires an address and expected camera serial number')
-    const timeout=options.timeoutMilliseconds??20000
-    if(!Number.isFinite(timeout)||timeout<250||timeout>30000)throw new Error('Nikon Wi-Fi timeout must be 250–30000 ms')
-    const transport=new IPTransport({address:options.address,port:options.port,localAddress:options.localAddress,clientGuid:options.clientGuid,clientName:'Darkgrade',timeout})
-    const camera=new Camera({vendorId:0x04b0,transport})
-    try{
+function nikonWifiTransport(options: NikonWifiConnectionOptions) {
+    const { address, port, localAddress, clientGuid, timeoutMilliseconds: timeout = 20_000 } = options
+    const expectedSerialNumber = options.expectedSerialNumber?.trim()
+    if (!(clientGuid instanceof Uint8Array) || clientGuid.length !== 16 || !clientGuid.some(byte => byte !== 0))
+        throw new Error('Use a persisted, nonzero 16-byte Nikon controller GUID')
+    if (!address?.trim() || !expectedSerialNumber || /^0+$/.test(expectedSerialNumber))
+        throw new Error('Nikon Wi-Fi requires an address and expected camera serial number')
+    if (!Number.isInteger(timeout) || timeout < 250 || timeout > 30_000) throw new Error('Nikon Wi-Fi timeout must be 250–30000 ms')
+    if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) throw new Error('Invalid Nikon PTP/IP port')
+
+    return new IPTransport({
+        address,
+        port,
+        localAddress,
+        clientGuid: new Uint8Array(clientGuid),
+        clientName: 'Darkgrade',
+        timeout,
+        telemetryEvidence: options.telemetryEvidence,
+        wifi: { expectedSerialNumber },
+    })
+}
+
+/** Connect to a paired, active Nikon. The driver verifies the body and built-in Wi-Fi on every session. */
+export async function connectNikonWifiCamera(options: NikonWifiConnectionOptions) {
+    const transport = nikonWifiTransport(options)
+    const camera = new Camera({ vendorId: VendorIDs.NIKON, transport })
+    try {
         await camera.connect()
-        const instance=protocolAccess(camera).driver
-        const reply=await protocolAccess(camera).send(instance.registry.operations.GetDeviceInfo,{})
-        if(reply.code!==0x2001||!reply.data||!/nikon/i.test(reply.data.manufacturer))throw new Error('Network endpoint did not identify as a Nikon camera')
-        const serial=(value:string)=>value.replace(/^0+/,'')
-        if(serial(reply.data.serialNumber)!==serial(options.expectedSerialNumber))throw new Error('Nikon Wi-Fi camera identity does not match the selected camera')
-        const path=await protocolAccess(camera).send(GetDevicePropDescEx,{DevicePropCode:0xd12e})
-        if(path.code!==0x2001||path.data?.devicePropertyCode!==0xd12e||path.data?.currentValueRaw!==2)throw new Error('Nikon did not confirm built-in Wi-Fi as the active control path')
-        return {camera,model:reply.data.model,connectionPath:'wifi' as const,verified:true as const}
-    }catch(error){
-        await camera.disconnect().catch(()=>transport.disconnect())
+        const { model } = await camera.getInfo()
+        return { camera, model, connectionPath: 'wifi' as const, verified: true as const }
+    } catch (error) {
+        await camera.disconnect().catch(() => transport.disconnect())
         throw error
     }
 }

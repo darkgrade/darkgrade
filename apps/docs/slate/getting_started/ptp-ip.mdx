@@ -46,7 +46,7 @@ Support over Wi-Fi is partial on Canon, Nikon and Sony, where USB is the complet
 
 <Steps>
 <Step title="Turn on network control on the camera">
-In the camera's network menu, choose the mode that lets a computer control it, and join the camera and the computer to one network (or join the computer to the camera's own access point). On a Nikon this is **Network → Connect to computer → Camera Control**, with a network profile created and enabled. Note the camera's IP address.
+In the camera's network menu, choose the mode that lets a computer control it, and join the camera and the computer to one network (or join the computer to the camera's own access point). For a Nikon computer profile, use **Network → Connect to computer → Camera control**. A paired Z5 II can also [start Wi-Fi from Bluetooth](#nikon-discover-pair-and-connect). Note the camera's IP address.
 </Step>
 <Step title="Create the transport">
 Pass the camera's address. Keep `clientName` the same on every run: the computer's identity (its GUID) is derived from it, and a camera remembers a paired computer by that identity.
@@ -133,7 +133,11 @@ const transport = new IPTransport({
 
 ## Nikon: discover, pair and connect
 
-Nikon cameras announce themselves on the network and check a pairing code before they accept a computer. Slate has a helper for each step.
+A Z5 II paired through **Connect to smart device** can start Wi-Fi without a computer profile. Disconnect USB and open the saved Bluetooth connection. Call `requestNikonWifi(channel, { controllerIdentity, expectedSerialNumber, expectedName })` from `@darkgrade/slate/protocol` with the identity from that pairing. If your Bluetooth adapter exposes `channel.hasCharacteristic(id)`, Slate acknowledges a pending connection request on the control point before asking the camera to start Wi-Fi.
+
+Join the returned network with the host adapter. Keep the credentials private. Use the camera's address and your saved PTP/IP controller GUID in the connection step below. You can skip discovery and computer pairing for this path.
+
+For a **Connect to computer** profile, follow all three steps.
 
 <Steps>
 <Step title="Find the camera">
@@ -207,11 +211,17 @@ It throws, and closes the connection, when the address is not a Nikon, the seria
 </Step>
 </Steps>
 
+A local tunnel defaults to synthetic telemetry. If you have verified that the tunnel forwards to a physical Nikon, pass `telemetryEvidence: 'hardware'` to `connectNikonWifiCamera`.
+
+Use the same `Camera` methods after connecting over USB or Wi-Fi. On a paired Z5 II, Slate switched between photo and video, changed exposure, read live view, captured a photo, recorded a clip and downloaded both originals over each connection. Check `camera.getCapabilities()` in the current mode before writing a setting. For example, a Z body can require remote mode to switch between photo and video. Slate can hold that selection on a verified Wi-Fi connection until you switch back or disconnect.
+
+On Z5 II firmware V1.00, use `destination: 'computer'` to save a photo on the card and download it over Wi-Fi. In smart-device mode the camera can report completion without providing an image handle. Slate cannot distinguish that connection from a Camera control profile using the reported Wi-Fi path alone, so it blocks `computerOnly` before firing the shutter. Use USB for memory-only capture.
+
 <Warning>
-Pairing is experimental, which is why it requires `experimental: true`. Its protocol was observed on the Nikon ZR; the Z6 III is not validated. The helpers do not create a network profile or turn the camera's Wi-Fi on: do that in the camera's menu first.
+`pairNikonWifiProfile` requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. For computer pairing, create a Camera control profile and enable Wi-Fi on the camera.
 </Warning>
 
-`readNikonWirelessStatus(camera)` reads, over any open Nikon connection, whether the camera is on USB, Wi-Fi or Ethernet (`connectionPath.path`) and lists what to do next (`nextSteps`).
+`readNikonWirelessStatus(camera)` returns the active path (USB, Wi-Fi or Ethernet) and `nextSteps`. On USB, Slate also checks unadvertised profile capabilities on the Z5 II and Z6 III. A Z5 II on Wi-Fi can report a confirmed connection while USB profile support remains unverified. Check `connectionPath.path === 'wifi'` for active Wi-Fi.
 
 ## Sony PC Remote
 

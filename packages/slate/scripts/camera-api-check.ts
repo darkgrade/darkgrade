@@ -9,6 +9,7 @@ import { Camera } from '@camera/index'
 import { typedSettingIds } from '@camera/settings/typed-settings'
 import { killMacCameraDaemons } from '@transport/usb/macos-camera-daemons'
 import { vendorTable } from '@vendors/vendors'
+import { checkCameraMedia } from './check-camera-media'
 
 type Outcome = 'pass' | 'unsupported' | 'read-only' | 'fail'
 interface Step { step: string; outcome: Outcome; milliseconds: number; detail: string }
@@ -122,29 +123,7 @@ async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[n
     await step('getLiveViewFrame', () => camera.getLiveViewFrame(), 'getLiveViewFrame')
     await step('getLiveViewFrame overlay', () => camera.getLiveViewFrame({ overlay: true }), 'getLiveViewFrame.overlay')
 
-    const photo = await step('takePhoto card', () => camera.takePhoto({ destination: 'card', autofocus: false }), 'takePhoto')
-    const media = await step('listMedia', () => camera.listMedia(), 'listMedia')
-    const photoId = photo && 'mediaId' in photo ? photo.mediaId : undefined
-    steps.push({
-        step: 'photo id is in listMedia',
-        outcome: photoId && media?.some(item => item.id === photoId) ? 'pass' : 'fail',
-        milliseconds: 0,
-        detail: String(photoId),
-    })
-    const previewId = photoId ?? media?.[0]?.id
-    if (previewId) {
-        await step('getMediaPreview thumbnail', () => camera.getMediaPreview(previewId, 'thumbnail'), 'getMediaPreview')
-        await step('downloadMedia', () => camera.downloadMedia(previewId), 'downloadMedia')
-    }
-    await step('getCardStatus', () => camera.getCardStatus(), 'getCardStatus')
-
-    await step('getRecordingState before', () => camera.getRecordingState(), 'getRecordingState')
-    const recording = await step('startRecording', () => camera.startRecording(), 'startRecording')
-    if (recording !== undefined || steps.at(-1)?.outcome === 'pass') {
-        await pause(2_000)
-        await step('stopRecording', () => camera.stopRecording(), 'stopRecording')
-    }
-    await step('getRecordingState after', () => camera.getRecordingState(), 'getRecordingState')
+    await checkCameraMedia(camera, step)
 
     await step('getBattery', () => camera.getBattery(), 'getBattery')
     await step('getOverheating', () => camera.getOverheating(), 'getOverheating')

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { PTPEvent } from '@transport/interfaces/transport.interface'
 import { TransportType } from '@transport/interfaces/transport-types'
 import { cardObjectInfo, nikonCamera, nikonDeviceInfo } from '@tests/fixtures/nikon'
 
@@ -7,14 +8,19 @@ const rawCompressionNames: Record<number, string> = { 0: 'Lossless', 3: 'High ef
 /** Nikon queues ObjectAdded (card) or ObjectAddedInSdram (memory) for each release, read by GetEventEx. */
 function fixture(truncate = false, transportType = TransportType.USB) {
     const queued: { code: number; parameters: number[] }[] = []
-    const camera = nikonCamera({ getType: () => transportType })
+    let deliver: (event: PTPEvent) => void
+    const camera = nikonCamera({ getType: () => transportType, on: (handler: typeof deliver) => { deliver = handler } })
     vi.spyOn(camera, 'get').mockImplementation(async property => property.name === 'LiveViewSelector' ? 'PHOTO' : 'OFF' as any)
     const send = vi.spyOn(camera, 'send').mockImplementation(async (operation, parameters) => {
         if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: nikonDeviceInfo(camera.registry, [0x9207, 0x941c]) } as any
         if (operation.name === 'InitiateCaptureRecInMedia' || operation.name === 'InitiateCapture')
             queued.push((parameters as { Target?: number } | undefined)?.Target === 1
                 ? { code: 0xc101, parameters: [0xffff0001] } : { code: 0x4002, parameters: [0x00010001] })
-        if (operation.name === 'GetEventEx') return { code: 0x2001, data: queued.splice(0) } as any
+        if (operation.name === 'GetEventEx') {
+            if (transportType === TransportType.IP)
+                for (const event of queued.splice(0)) deliver({ ...event, transactionId: 0 })
+            return { code: 0x2001, data: queued.splice(0) } as any
+        }
         if (operation.name === 'GetObjectInfo') return { code: 0x2001, data: cardObjectInfo(camera.registry, 'NEW.JPG', 4) } as any
         if (operation.name === 'GetPartialObjectEx') return { code: 0x2001, data: truncate ? new Uint8Array() : Uint8Array.of(0xff, 0xd8, 0xff, 0xd9) } as any
         return { code: 0x2001 } as any
@@ -23,7 +29,7 @@ function fixture(truncate = false, transportType = TransportType.USB) {
 }
 
 describe('Nikon event-identified SDRAM capture', () => {
-    it('retains remote Wi-Fi ownership after a still and never resets the link to PC camera mode', async () => {
+    it('accepts pushed Wi-Fi object events and stays in remote mode across captures', async () => {
         const {camera, send} = fixture(false, TransportType.IP)
         let selector = 'VIDEO'
         camera.get = vi.fn(async property => property.name === 'LiveViewSelector' ? selector : 'OFF') as any

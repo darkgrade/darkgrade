@@ -28,8 +28,14 @@ afterEach(() => vi.useRealTimers())
 
 const info = (camera: Camera, codes: number[], operations: number[] = [0x1001]) => deviceInfo(camera, codes, operations)
 
-function nikonFixture() {
-    const camera = new Camera({ vendorId: 0x04b0, transport: transport() })
+function nikonFixture(connection: 'usb' | 'wifi' | 'ip' = 'usb') {
+    const camera = new Camera({
+        vendorId: VendorIDs.NIKON,
+        transport: transport({
+            getType: () => connection === 'usb' ? 'usb' : 'ip',
+            remoteSession: connection === 'wifi' ? { expectedSerialNumber: '123' } : undefined,
+        }),
+    })
     const driver = protocolSession(camera).driver as NikonCamera
     driver.sessionId = 1
     const properties = new Map<
@@ -47,6 +53,7 @@ function nikonFixture() {
     add(0x500e, 4, 1, [1, 2, 3])
     add(0xd1aa, 6, 400, [100, 400, 800])
     add(0xd0ad, 2, 0, [0, 1])
+    const operations = [0x1001, 0x9439, 0x943a, 0x943b, 0x943c]
     const state = { failure: 0, wrongIdentity: false, ignoreWrite: false, disappear: false }
     const writes: number[] = []
     const calls: string[] = []
@@ -58,9 +65,10 @@ function nikonFixture() {
                 data: info(
                     camera,
                     [...properties.keys()].filter(code => code <= 0xffff),
-                    [0x1001, 0x9439, 0x943a, 0x943b, 0x943c]
+                    operations
                 ),
             }
+        if (operation.name === 'DeviceReady' || operation.name === 'ChangeCameraMode') return { code: 0x2001 }
         if (operation.name === 'GetVendorCodes') {
             const codes = [...properties.keys()].filter(code => !state.disappear || code !== 0x1d075)
             return { code: 0x2001, data: vendorCodeList(driver.registry, codes) }
@@ -80,7 +88,7 @@ function nikonFixture() {
         return { code: 0x2001, data: propertyDescriptor(driver.registry, record, true) }
     }
     vi.spyOn(driver, 'send').mockImplementation(send as never)
-    return { camera, driver, properties, writes, calls, state }
+    return { camera, driver, properties, writes, calls, state, operations }
 }
 
 describe('canonical exposure time', () => {
@@ -128,6 +136,27 @@ describe('canonical exposure time', () => {
 })
 
 describe('Nikon capabilities from real descriptor codecs', () => {
+    it.each(['usb', 'wifi', 'ip'] as const)('checks the Nikon selector before live view over %s', async connection => {
+        const { camera, driver, properties, operations, calls, writes } = nikonFixture(connection)
+        const selector = driver.registry.properties.LiveViewSelector.code
+        properties.get(selector)!.writable = false
+        properties.set(driver.registry.properties.LiveViewStatus.code, { type: 2, value: 0, choices: [0, 1], writable: false })
+        expect((await camera.getCapabilities()).controls.photoVideoMode?.writable).toBe(false)
+        operations.push(driver.registry.operations.ChangeCameraMode.code)
+        const control = (await camera.getCapabilities()).controls.photoVideoMode
+        expect(calls).not.toContain('ChangeCameraMode')
+        expect(control?.writable).toBe(connection !== 'ip')
+        if (connection === 'ip') {
+            await expect(camera.setPhotoVideoMode('photo')).rejects.toMatchObject({ name: 'CameraUnsupportedError' })
+            expect(writes).toEqual([])
+            return
+        }
+        await expect(camera.setPhotoVideoMode('photo')).resolves.toBe('photo')
+        expect(writes).toEqual([selector])
+        expect(calls.filter(call => call === 'ChangeCameraMode')).toHaveLength(1)
+        expect(calls).not.toContain('StartLiveView')
+    })
+
     it('refreshes only the requested Nikon control and its mode guards, returning the confirmed observation', async () => {
         const fixture = nikonFixture()
         const descriptor = vi.spyOn(fixture.driver, 'propertyDescriptor')
