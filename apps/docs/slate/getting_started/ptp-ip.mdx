@@ -133,9 +133,20 @@ const transport = new IPTransport({
 
 ## Nikon: discover, pair and connect
 
-A Z5 II paired through **Connect to smart device** can start Wi-Fi without a computer profile. Disconnect USB and open the saved Bluetooth connection. Call `requestNikonWifi(channel, { controllerIdentity, expectedSerialNumber, expectedName })` from `@darkgrade/slate/protocol` with the identity from that pairing. If your Bluetooth adapter exposes `channel.hasCharacteristic(id)`, Slate acknowledges a pending connection request on the control point before asking the camera to start Wi-Fi.
+Pair the Z5 II once through **Connect to smart device**. Unplug USB and reopen the paired Bluetooth link.
 
-Join the returned network with the host adapter. Keep the credentials private. Use the camera's address and your saved PTP/IP controller GUID in the connection step below. You can skip discovery and computer pairing for this path.
+```mermaid
+flowchart TD
+  pair["Pair as a smart device"] --> request["requestNikonWifi()"]
+  saved["Reconnect over Bluetooth"] --> request
+  request -->|Network name and password| join["Your app joins the Nikon’s Wi-Fi"]
+  join --> connect["connectNikonWifiCamera()"]
+  connect --> camera(["Camera"])
+```
+
+Pass the saved identity to `requestNikonWifi(channel, { controllerIdentity, expectedSerialNumber, expectedName })`. If the channel provides `hasCharacteristic(id)`, Slate can acknowledge a pending connection request.
+
+Slate verifies the serial number and Wi-Fi connection before returning a camera. Keep the credentials private. Skip discovery and computer pairing. Connect with the camera’s IP address and your saved PTP/IP GUID.
 
 For a **Connect to computer** profile, follow all three steps.
 
@@ -213,9 +224,9 @@ It throws, and closes the connection, when the address is not a Nikon, the seria
 
 A local tunnel defaults to synthetic telemetry. If you have verified that the tunnel forwards to a physical Nikon, pass `telemetryEvidence: 'hardware'` to `connectNikonWifiCamera`.
 
-Use the same `Camera` methods after connecting over USB or Wi-Fi. On a paired Z5 II, Slate switched between photo and video, changed exposure, read live view, captured a photo, recorded a clip and downloaded both originals over each connection. Check `camera.getCapabilities()` in the current mode before writing a setting. For example, a Z body can require remote mode to switch between photo and video. Slate can hold that selection on a verified Wi-Fi connection until you switch back or disconnect.
+The Z5 II supports exposure changes, live view, photos, video and original downloads over USB and Wi-Fi. Check `camera.getCapabilities()` before each change. If switching between photo and video requires remote mode, Slate can hold it over verified Wi-Fi until you switch back or disconnect.
 
-On Z5 II firmware V1.00, use `destination: 'computer'` to save a photo on the card and download it over Wi-Fi. In smart-device mode the camera can report completion without providing an image handle. Slate cannot distinguish that connection from a Camera control profile using the reported Wi-Fi path alone, so it blocks `computerOnly` before firing the shutter. Use USB for memory-only capture.
+On Z5 II firmware V1.00, `destination: 'computer'` saves to the card and downloads the photo. Smart-device capture can finish without an image handle. Both profiles report the same Wi-Fi path, so Slate blocks `computerOnly` before release on either. Use USB for memory-only capture.
 
 <Warning>
 `pairNikonWifiProfile` requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. For computer pairing, create a Camera control profile and enable Wi-Fi on the camera.
@@ -225,11 +236,20 @@ On Z5 II firmware V1.00, use `destination: 'computer'` to save a photo on the ca
 
 ## Sony PC Remote
 
-For a shared network, save the access point on the camera and enable PC Remote. The computer can stay on that network with internet access. Approve the controller on the camera if prompted. Release USB and unplug the camera. Use a persistent random 16-byte GUID for each controller.
+Save the network on the camera and enable PC Remote. Your computer can stay online. Disconnect USB, keep a random 16-byte GUID per controller and approve the controller on the camera if prompted.
 
 ### Start remote control over Bluetooth
 
-If PC Remote is already reachable, skip to [Connect the camera](#connect-the-camera). Otherwise, pair the camera with the computer once. The host owns the Bluetooth link, the pairing prompts, network discovery and cleanup. Use the camera's smartphone pairing option. The Bluetooth remote shutter uses a different service.
+If PC Remote already answers, [connect directly](#connect-the-camera). Otherwise use smartphone pairing once. The remote shutter uses a different Bluetooth service. Your app handles Bluetooth, prompts and address discovery.
+
+```mermaid
+flowchart TD
+  request["requestSonyWifi()"] -->|joining| wait["Wait for Wi-Fi and reopen Bluetooth"]
+  wait --> request
+  request -->|requested| find["Find the camera on the shared network"]
+  find --> connect["connectSonyWifiCamera()"]
+  connect --> camera(["Camera"])
+```
 
 ```typescript
 import { requestSonyWifi, type SonyWifiChannel } from '@darkgrade/slate/protocol'
@@ -242,14 +262,14 @@ const state = await requestSonyWifi(paired, { ssid, enableWifi: userApprovedWifi
 
 Use uppercase four-digit characteristic names with Sony's `8000CC00-CC00-FFFF-FFFF-FFFFFFFFFFFF` and `8000BB00-BB00-FFFF-FFFF-FFFFFFFFFFFF` services. Queue notifications as soon as the subscription starts. Close the link and its subscriptions after each request.
 
-- **Joining.** With permission, Slate can turn on the persistent **Wi-Fi Connect** setting for a saved profile on the α6700. The camera chooses its saved network. Wait for it to join, reconnect Bluetooth and repeat the request. On the FX2, turn on **Network → Wi-Fi → Wi-Fi Connect** in the menu. Keep it on for subsequent connections.
-- **Requested.** The camera reported the expected network name and acknowledged remote control. Verify the address and use the authenticated connection below before showing the camera as connected.
+- **`joining`** — With permission, Slate can turn on **Wi-Fi Connect** for the α6700 and leave it on. Repeat the request once the camera joins. On the FX2, enable **Network → Wi-Fi → Wi-Fi Connect** manually.
+- **`requested`** — The SSID matches and the camera acknowledged PC Remote. Show connected only after the session opens.
 
-By default Slate leaves the Wi-Fi setting alone. It never sends network credentials or switches the computer to a camera hotspot. The request requires an awake, paired camera.
+Keep the camera awake. Slate leaves Wi-Fi settings unchanged by default and never sends the network password.
 
 ### Connect the camera
 
-For Access Authentication, read the username, password and SHA256 fingerprint from the camera's **Access Authentication Info** screen. Supply them at runtime. Use the fingerprint format `SHA256:` followed by 43 base64 characters without padding. If HDMI output blocks the authentication screen, disconnect HDMI while reading it. Slate verifies the SSH host key before sending the password. The command and event channels carry PTP/IP through that connection.
+Read the username, password and fingerprint from **Access Authentication Info**. Disconnect HDMI if it hides the screen. Use `SHA256:` plus 43 unpadded base64 characters. Slate checks the SSH host key before sending the password and tunnels both PTP/IP channels.
 
 ```typescript
 import { connectSonyWifiCamera } from '@darkgrade/slate/protocol'
@@ -273,7 +293,7 @@ try {
 
 If the camera already offers plain PTP/IP on a trusted network, pass `authentication: 'direct'` and `expectedSerialNumber` as a string. Direct mode has no encryption. The serial check helps select the right body. It cannot authenticate a network peer. A failed SSH connection ends the attempt.
 
-This experimental connector replaces the former `SonyWifiCamera` bridge and returns a regular `Camera`. Release USB control and disconnect the USB cable before connecting over Wi-Fi. Use `expectedSerialNumber` to check the PTP body serial before opening a session.
+The experimental connector replaces `SonyWifiCamera` and returns a `Camera`. Pass `expectedSerialNumber` to check the body before opening a session.
 
 With USB disconnected, both cameras passed exposure reads, shutter changes and restoration, live view and reconnect.
 
