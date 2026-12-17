@@ -87,6 +87,7 @@ class PTPIPConnection {
     private packets: PTPIPPacket[] = []
     private waiters: PacketWaiter[] = []
     private failure?: Error
+    onFailure?: () => void
 
     constructor(
         private socket: Duplex,
@@ -145,6 +146,7 @@ class PTPIPConnection {
             clearTimeout(waiter.timer)
             waiter.reject(error)
         }
+        this.onFailure?.()
     }
 
     async write(bytes: Uint8Array): Promise<void> {
@@ -191,6 +193,7 @@ export class IPTransport implements TransportInterface {
     private readonly wireless: boolean
     private commandConnection?: PTPIPConnection
     private eventConnection?: PTPIPConnection
+    private onDeviceLoss?: () => void
     private eventHandler?: (event: PTPEvent) => void
     private eventTask?: Promise<void>
     private pendingCommand?: ParsedContainer
@@ -268,6 +271,7 @@ export class IPTransport implements TransportInterface {
                 this.commandConnection = commandConnection
                 this.eventConnection = eventConnection
                 this.connected = true
+                commandConnection.onFailure = () => this.connectionLost()
                 this.eventTask = this.readEvents(eventConnection)
             } catch (error) {
                 eventConnection.close()
@@ -312,19 +316,30 @@ export class IPTransport implements TransportInterface {
         return new PTPIPConnection(socket, this.options.timeout)
     }
 
+    onDisconnect(handler: () => void): void {
+        this.onDeviceLoss = handler
+    }
+
+    private connectionLost(): void {
+        if (!this.connected) return
+        void this.disconnect()
+        this.onDeviceLoss?.()
+    }
+
     async disconnect(): Promise<void> {
         if (!this.connected && !this.commandConnection && !this.eventConnection) return
         this.connected = false
         this.commandConnection?.close()
         this.eventConnection?.close()
         this.#tunnel?.close()
-        await this.eventTask?.catch(() => undefined)
+        const events = this.eventTask
         this.commandConnection = undefined
         this.eventConnection = undefined
         this.eventTask = undefined
         this.pendingCommand = undefined
         this.eventHandler = undefined
         this.operationCodes.clear()
+        await events?.catch(() => undefined)
     }
 
     async send(data: Uint8Array, _sessionId: number, transactionId: number): Promise<void> {
@@ -514,22 +529,14 @@ export class IPTransport implements TransportInterface {
     }
 
     private async readEvents(connection: PTPIPConnection): Promise<void> {
-        while (this.connected) {
+        while (this.eventConnection === connection) {
             try {
                 // A quiet event channel is healthy; socket close still rejects the waiter immediately.
                 const packet = await connection.nextPacket(0)
                 if (packet.type === PTPIPPacketType.Ping) await connection.write(buildPong())
                 else if (packet.type === PTPIPPacketType.Event) this.receiveEvent(packet)
-            } catch (error) {
-                if (this.connected) {
-                    this.connected = false
-                    this.commandConnection?.close()
-                    this.eventConnection?.close()
-                    this.#tunnel?.close()
-                    this.pendingCommand = undefined
-                    this.operationCodes.clear()
-                    console.error(error instanceof Error ? error.message : String(error))
-                }
+            } catch {
+                if (this.eventConnection === connection) this.connectionLost()
                 return
             }
         }

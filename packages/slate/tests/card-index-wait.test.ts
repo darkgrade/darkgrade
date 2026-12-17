@@ -15,7 +15,7 @@ afterEach(() => {
 function body(answers: number[], fileAnswers: number[] = [0x2001]) {
     const asked: string[] = []
     const driver = {
-        sessionId: 1,
+        sessionGeneration: 1,
         send: async (operation: { name: string }) => {
             asked.push(operation.name)
             if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: { operationsSupportedRaw: [] } }

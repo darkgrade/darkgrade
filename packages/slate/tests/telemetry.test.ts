@@ -9,7 +9,7 @@ import type { PTPEvent, TransportInterface } from '@transport/interfaces/transpo
 import { Logger } from '@core/logger'
 import { DeviceInfoCodec } from '@ptp/datasets/device-info-dataset'
 import { ObjectInfoCodec } from '@ptp/datasets/object-info-dataset'
-import { concatenate, encodedDeviceInfo, encodedObjectInfo } from '@tests/fixtures/camera-fixtures'
+import { concatenate, encodedDeviceInfo, encodedObjectInfo, fakeTransport } from '@tests/fixtures/camera-fixtures'
 import { answeringTransport, ptpContainer, type SentContainer } from '@tests/fixtures/ptp-wire'
 import { GenericCamera } from '@vendors/generic/generic-camera'
 import { NikonCamera } from '@vendors/nikon/nikon-camera'
@@ -36,6 +36,26 @@ async function telemetryClient(options: Partial<Parameters<typeof createApplicat
     configureSlateTelemetry(client)
     return { client, saved }
 }
+
+test.each([
+    ['usb', undefined, 'usb'],
+    ['ip', undefined, 'ptp-ip'],
+    ['ip', 'ip', 'ptp-ip'],
+    ['ip', 'wifi', 'wifi'],
+] as const)('records %s with connection %s as %s without changing the evidence source', async (type, kind, transport) => {
+    const { client, saved } = await telemetryClient()
+    const source = fakeTransport({ getType: () => type, disconnect: async () => {}, connectionKind: kind && (() => kind) })
+    const observer = slateTelemetry(source)
+    try {
+        await observer.identify({ manufacturer: 'Test', model: 'Camera', deviceVersion: '1' })
+        observer.transport.on?.(() => {})
+        await observer.transport.disconnect()
+        expect(saved[0].camera).toMatchObject({ transport, evidence: 'synthetic' })
+    } finally {
+        observer.detach()
+        client.close()
+    }
+})
 
 test('discarding a driver detaches telemetry without closing USB or stealing the replacement listener', async () => {
     const { client, saved } = await telemetryClient()

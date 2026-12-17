@@ -17,23 +17,15 @@ import { createHash } from 'node:crypto'
 import { Server as SshServer, utils } from 'ssh2'
 import { DeviceInfoCodec } from '@ptp/datasets/device-info-dataset'
 import { createSonyRegistry } from '@vendors/registry'
-import { encodedDeviceInfo, sonyPropertyBytes } from '@tests/fixtures/camera-fixtures'
+import { ObjectInfoCodec } from '@ptp/datasets/object-info-dataset'
+import { sonyContentList, type SimulatedSonyContent } from '@tests/fixtures/sony-content-list'
+import { concatenate, encodedDeviceInfo, encodedObjectInfo, sonyLiveViewDataset, sonyPropertyBytes, syntheticJpeg } from '@tests/fixtures/camera-fixtures'
 import { connectSonyWifiCamera } from '@vendors/sony/wifi-camera'
 import { createConnection, createServer, Server, Socket } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 
 function testTransport(options: ConstructorParameters<typeof IPTransport>[0]): IPTransport {
     return new IPTransport(options, new Logger())
-}
-
-function concatenate(parts: Uint8Array<ArrayBufferLike>[]) {
-    const output = new Uint8Array(parts.reduce((total, part) => total + part.length, 0))
-    let offset = 0
-    for (const part of parts) {
-        output.set(part, offset)
-        offset += part.length
-    }
-    return output
 }
 
 function uint16(value: number) {
@@ -93,18 +85,18 @@ interface MockCamera {
     address: string
     port: number
     received: PTPIPPacket[]
+    channels: Socket[]
 }
 
 async function startMockCamera(
-    respond?: (operation: number, transactionId: number, socket: Socket) => boolean,
+    respond?: (operation: number, transactionId: number, socket: Socket, packet: DataView) => boolean,
     onData?: (data: Uint8Array) => void
 ): Promise<MockCamera> {
     const received: PTPIPPacket[] = []
-    let connectionCount = 0
+    const channels: Socket[] = []
     const server = createServer(socket => {
         socket.on('error', () => socket.destroy())
-        connectionCount += 1
-        const channel = connectionCount % 2 === 1 ? 1 : 2
+        const channel = channels.push(socket) % 2 === 1 ? 1 : 2
         acceptPackets(socket, packet => {
             received.push(packet)
             if (channel === 1 && packet.type === PTPIPPacketType.InitCommandRequest) {
@@ -127,7 +119,7 @@ async function startMockCamera(
             const view = new DataView(packet.payload.buffer, packet.payload.byteOffset, packet.payload.byteLength)
             const operationCode = view.getUint16(4, true)
             const transactionId = view.getUint32(6, true)
-            if (respond?.(operationCode, transactionId, socket)) return
+            if (respond?.(operationCode, transactionId, socket, view)) return
             if (operationCode === 0x1001) {
                 socket.write(encodePTPIPPacket(PTPIPPacketType.Ping))
                 socket.write(buildStartData(transactionId, 5))
@@ -142,7 +134,7 @@ async function startMockCamera(
     })
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error('Mock PTP/IP server has no TCP address')
-    return { server, address: address.address, port: address.port, received }
+    return { server, address: address.address, port: address.port, received, channels }
 }
 
 describe('PTP/IP transport', () => {
@@ -333,6 +325,16 @@ describe('PTP/IP transport', () => {
         }
     })
 
+    it('never takes over a busy IP session or escalates to USB recovery', async () => {
+        const endpoint = await sonyEndpoint('Sony', 0x201e)
+        servers.push(endpoint.server)
+        const camera = new Camera({ transport: testTransport({ address: endpoint.address, port: endpoint.port }) })
+        expect(await camera.recover()).toMatchObject({
+            recovered: false, needsPhysicalAction: false, steps: [{ step: 'session', ok: false }],
+        })
+        expect(commands(endpoint)).toEqual([[0x1002, 1]])
+    })
+
     it('a camera that never answers over PTP/IP is an unknown outcome to Camera, as over USB', async () => {
         const mock = await startMockCamera(() => true)
         servers.push(mock.server)
@@ -349,28 +351,77 @@ describe('PTP/IP transport', () => {
 })
 
 const controller = { address: '127.0.0.1', clientGuid: new Uint8Array(16).fill(4), timeoutMilliseconds: 2000 }
+const direct = { ...controller, authentication: 'direct', expectedSerialNumber: '123' } as const
 
 async function sonyEndpoint(manufacturer = 'Sony Corporation', openCode = 0x2001) {
     const registry = createSonyRegistry(true)
-    const identity = new DeviceInfoCodec(registry).encode(encodedDeviceInfo(registry, {
-        manufacturer, model: 'ILCE-6700', serialNumber: '123', operationsSupportedRaw: [0x1001, 0x9205, 0x9209],
-    }))
+    const peer = { serialNumber: '123', openCode, inventoryCode: 0x2001, program: 1, recording: 0 }
+    const filename = 'DSC00001.ARW'
+    const original = Uint8Array.of(4, 5, 6, 7)
+    const contents: SimulatedSonyContent[] = []
+    const responses = new Map([
+        [0x9201, new Uint8Array(8)], [0x9202, uint16(300)],
+        [0x923e, syntheticJpeg(128)], [0x1009, sonyLiveViewDataset(syntheticJpeg(256))],
+        [0x1004, concatenate([uint32(1), uint32(0x10001)])],
+        [0x1007, concatenate([uint32(1), uint32(0x21)])],
+        [0x1008, new ObjectInfoCodec(registry).encode(encodedObjectInfo(registry, { filename, objectCompressedSize: original.length }))],
+        [0x9211, original],
+    ])
     let shutter = 0x10032
-    return startMockCamera((operation, id, socket) => {
-        if (operation === 0x9205) return true
-        const inventory = () => sonyPropertyBytes(registry, [{
-            code: registry.properties.ShutterSpeed.code, datatype: 6, current: shutter, choices: [0x10032, 0x1003c],
-        }])
-        const data = new Map([
-            [0x1001, identity], [0x9201, new Uint8Array(8)], [0x9202, uint16(300)], [0x9209, inventory()],
-        ]).get(operation)
+    let transfer = 0
+    let control = 0
+    const endpoint = await startMockCamera((operation, id, socket, packet) => {
+        if (operation === 0x923c) responses.set(operation, sonyContentList(1, contents))
+        if (operation === 0x9205 || operation === 0x9207) {
+            control = packet.getUint32(10, true)
+            return true
+        }
+        if (operation === 0x9212) transfer = packet.getUint32(14, true)
+        if (operation === 0x1001) responses.set(operation, new DeviceInfoCodec(registry).encode(encodedDeviceInfo(registry, {
+            manufacturer, model: 'ILCE-6700', serialNumber: peer.serialNumber,
+            operationsSupportedRaw: [0x1001, 0x1004, 0x1007, 0x1008, 0x1009, 0x9205, 0x9207, 0x9209, 0x9211, 0x9212, 0x923c, 0x923e],
+            eventsSupportedRaw: [0xc203, 0xc206, 0xc224, 0xc234],
+        })))
+        if (operation === 0x9209) responses.set(operation, sonyPropertyBytes(registry, [
+            { code: registry.properties.ShutterSpeed.code, datatype: 6, current: shutter, choices: [0x10032, 0x1003c] },
+            { code: 0x500a, datatype: 4, current: 1, writable: false },
+            { code: 0x500e, datatype: 6, current: peer.program, writable: false },
+            { code: 0xd21d, datatype: 2, current: peer.recording, writable: false },
+            { code: 0xd222, datatype: 4, current: 0x10, choices: [0x10, 0x11] },
+            { code: 0xd248, datatype: 2, current: 1, writable: false },
+            { code: 0xd295, datatype: 2, current: transfer, writable: false },
+        ]))
+        const code = operation === 0x1002 ? peer.openCode : operation === 0x9209 ? peer.inventoryCode : 0x2001
+        const data = code === 0x2001 ? responses.get(operation) : undefined
         if (data) {
             socket.write(buildStartData(id, data.length))
-            socket.write(buildDataPacket(PTPIPPacketType.EndData, id, data))
+            const split = Math.floor(data.length / 2)
+            socket.write(buildDataPacket(PTPIPPacketType.Data, id, data.subarray(0, split)))
+            socket.write(buildDataPacket(PTPIPPacketType.EndData, id, data.subarray(split)))
         }
-        socket.write(operationResponse(operation === 0x1002 ? openCode : 0x2001, id))
+        socket.write(operationResponse(code, id, operation === 0x9211 ? uint32(original.length) : undefined))
         return true
-    }, data => { shutter = Buffer.from(data).readUInt32LE() })
+    }, data => {
+        const events = endpoint.channels.at(-1)!
+        const pressed = Buffer.from(data).readUInt16LE() === 2
+        if (control === registry.properties.ShutterSpeed.code) shutter = Buffer.from(data).readUInt32LE()
+        if (control === 0xd2c2 && pressed) {
+            contents.push({ contentId: 3, createdLocalMs: Date.UTC(2026, 10, 24),
+                files: [{ fileId: 1, path: 'DCIM/100MSDCF/' + filename, size: original.length }] })
+            events.write(eventPacket(0xc206, 0, []))
+            events.write(eventPacket(0xc234, 0, [1, 1]))
+        }
+        if (control === 0xd2c8) {
+            peer.recording = pressed ? 1 : 0
+            events.write(eventPacket(0xc224, 0, [1]))
+            if (!pressed) {
+                contents.push({ contentId: 4, createdLocalMs: Date.UTC(2026, 10, 25),
+                    files: [{ fileId: 1, path: 'PRIVATE/M4ROOT/CLIP/C0001.MP4', size: 128, video: true }] })
+                events.write(eventPacket(0xc234, 0, [1, 1]))
+            }
+        }
+    })
+    return { ...endpoint, peer, original }
 }
 
 function commands(endpoint: MockCamera) {
@@ -421,8 +472,109 @@ describe('Sony PC Remote over PTP/IP', () => {
         await Promise.all(servers.splice(0).map(server => new Promise<void>(resolve => server.close(() => resolve()))))
     })
 
+    it.each([0, 1])('reports idle channel %i loss once and reconnects the same Camera', async channel => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const { camera } = await connectSonyWifiCamera({ ...direct, port: endpoint.port })
+        let losses = 0
+        camera.on('disconnected', () => { losses++ })
+        try {
+            expect((await camera.getLiveViewFrame()).jpeg).toEqual(syntheticJpeg(256))
+            endpoint.channels[channel]!.destroy()
+            await expect.poll(() => losses, { timeout: 1000 }).toBe(1)
+            await expect.poll(() => endpoint.channels[1 - channel]?.destroyed).toBe(true)
+            await camera.connect({ observeOnly: true })
+            expect(await camera.getShutterSpeed()).toBe('1/50')
+            expect((await camera.getLiveViewFrame()).jpeg).toEqual(syntheticJpeg(256))
+            expect(commands(endpoint).filter(([code]) => code === 0x9207).map(([, property]) => property))
+                .toEqual([0xd313, 0xd312, 0xd313, 0xd312])
+            expect(losses).toBe(1)
+        } finally {
+            await camera.disconnect()
+        }
+    })
+
+    it('checks identity, exclusive open, authentication and readable controls during recovery', async () => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const { camera } = await connectSonyWifiCamera({ ...direct, port: endpoint.port })
+        try {
+            endpoint.received.length = 0
+            endpoint.peer.serialNumber = '456'
+            expect((await camera.recover()).recovered).toBe(false)
+            expect(commands(endpoint)).toEqual([[0x1003], [0x1001]])
+            endpoint.peer.serialNumber = '123'
+            endpoint.peer.openCode = 0x201e
+            expect((await camera.recover()).recovered).toBe(false)
+            expect(commands(endpoint).slice(2)).toEqual([[0x1001], [0x1002, 1]])
+            endpoint.peer.openCode = 0x2001
+            endpoint.peer.inventoryCode = 0x200f
+            expect((await camera.recover()).recovered).toBe(false)
+            endpoint.peer.inventoryCode = 0x2001
+            expect(await camera.recover()).toMatchObject({ recovered: true, identity: { model: 'ILCE-6700' } })
+            expect(commands(endpoint).filter(([code]) => code === 0x9201)).toHaveLength(6)
+            expect(commands(endpoint).some(([code]) => code === 0x9205)).toBe(false)
+            await camera.connect({ observeOnly: true })
+            expect(await camera.getShutterSpeed()).toBe('1/50')
+        } finally {
+            await camera.disconnect()
+        }
+    })
+
+    it('takes one photo, receives its card event and downloads the listed original over PTP/IP', async () => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const { camera } = await connectSonyWifiCamera({ ...direct, port: endpoint.port })
+        try {
+            const events: string[] = []
+            for (const event of ['settingsChanged', 'recordingChanged', 'mediaAdded'] as const)
+                camera.on(event, () => events.push(event))
+            const channel = endpoint.channels[1]!
+            channel.write(eventPacket(0xc203, 0, [0]))
+            channel.write(eventPacket(0xc224, 0, [1]))
+            await expect.poll(() => events).toEqual(['settingsChanged', 'recordingChanged'])
+            expect(await camera.listMedia()).toEqual([])
+            const taken = await camera.takePhoto({ download: false })
+            expect(events).toContain('mediaAdded')
+            expect(await camera.getRecordingState()).toBe('idle')
+            expect(await camera.getCardStatus()).toEqual([{ slot: 1, state: 'ready' }])
+            const [photo] = await camera.listMedia()
+            expect(photo).toMatchObject({ name: 'DSC00001.ARW', slot: 1, kind: 'photo', id: taken.mediaId })
+            expect(commands(endpoint).filter(([, property]) => property === 0xd2c2)).toHaveLength(2)
+            expect(await camera.getMediaPreview(photo!.id)).toEqual(syntheticJpeg(128))
+            expect(await camera.downloadMedia(photo!.id)).toEqual(endpoint.original)
+            expect(commands(endpoint).at(-1)).toEqual([0x9211, 0x21, 0, 0, endpoint.original.length])
+            expect(await camera.getShutterSpeed()).toBe('1/50')
+        } finally {
+            await camera.disconnect()
+        }
+    })
+
+    it.each([false, true])('stops once and identifies only clips from this session (reconnected %s)', async reconnect => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        endpoint.peer.program = 0x78053
+        const { camera } = await connectSonyWifiCamera({ ...direct, port: endpoint.port, observeOnly: true })
+        try {
+            await camera.startRecording()
+            expect(await camera.getRecordingState()).toBe('recording')
+            if (reconnect) {
+                await camera.disconnect()
+                await camera.connect({ observeOnly: true })
+                await expect(camera.stopRecording()).rejects.toThrow(/connection was renewed/)
+            } else {
+                const clip = await camera.stopRecording()
+                expect(clip.name).toBe('C0001.MP4')
+                expect((await camera.listMedia())[0]?.id).toBe(clip.mediaId)
+            }
+            expect(await camera.getRecordingState()).toBe('idle')
+            expect(commands(endpoint).filter(([, property]) => property === 0xd2c8)).toHaveLength(2)
+        } finally {
+            await camera.disconnect()
+        }
+    })
+
     it('requires a stable controller identity and a selected body before opening a direct connection', async () => {
-        const direct = { ...controller, authentication: 'direct', expectedSerialNumber: '123' } as const
         await expect(connectSonyWifiCamera({ ...direct, clientGuid: new Uint8Array(16) })).rejects.toThrow(/GUID/)
         await expect(connectSonyWifiCamera({ ...direct, expectedSerialNumber: ' ' })).rejects.toThrow(/serial number/)
     })
@@ -430,19 +582,20 @@ describe('Sony PC Remote over PTP/IP', () => {
     it('uses the native Sony handshake and confirms a typed shutter write from the next inventory', async () => {
         const endpoint = await sonyEndpoint()
         servers.push(endpoint.server)
-        const { camera, model } = await connectSonyWifiCamera({
-            ...controller, authentication: 'direct', port: endpoint.port, expectedSerialNumber: '123',
-        })
+        const { camera, model } = await connectSonyWifiCamera({ ...direct, port: endpoint.port, observeOnly: true })
         try {
             expect(model).toBe('ILCE-6700')
             expect((await camera.getInfo()).connection).toBe('wifi')
+            expect((await camera.getCapabilities()).controls.shutterSpeed).toMatchObject({
+                value: '1/50', writable: true, allowedValues: ['1/50', '1/60'],
+            })
             expect(commands(endpoint).slice(0, 7)).toEqual([
                 [0x1001], [0x1002, 1], [0x9201, 1, 0, 0], [0x9201, 2, 0, 0],
                 [0x9202, 300, 1], [0x9201, 3, 0, 0], [0x9209, 0, 1],
             ])
             expect(await camera.getShutterSpeed()).toBe('1/50')
             expect(await camera.setShutterSpeed('1/60')).toBe('1/60')
-            expect(commands(endpoint).filter(([code]) => code === 0x9205)).toHaveLength(1)
+            expect(commands(endpoint).filter(([code]) => code === 0x9205)).toEqual([[0x9205, 0xd20d, 1]])
         } finally {
             await camera.disconnect()
         }

@@ -75,7 +75,7 @@ export function cardSteps(driver: GenericCamera, owner: Camera) {
             const movie = await waitForNewCameraMovie(driver, baseline, clipFinalizationMilliseconds)
             return clipFrom(movie.handle, movie.filename, Number(movie.objectCompressedSize))
         },
-        handleSession: () => driver.sessionId,
+        handleSession: () => driver.sessionGeneration,
         serialize: <T>(work: () => Promise<T>) => cameraContext(owner).controlsQueue.run('camera', work),
     }
 }
