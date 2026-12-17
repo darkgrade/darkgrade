@@ -28,6 +28,8 @@ For a settings UI, `getCapabilities()` groups the observed controls; [camera eve
 Needs Node.js 22.18 or later, on macOS or Linux. Put a Sony's USB mode at **PC Remote**.
 For [Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#sony-pc-remote), start with the experimental
 `connectSonyWifiCamera` in `@darkgrade/slate/protocol`. It returns a regular `Camera`.
+For a paired body on a saved network, call `requestSonyWifi` first to request remote control over Bluetooth.
+Pass `enableWifi: true` only with permission to leave Wi-Fi Connect on. The host handles pairing and network discovery.
 
 | Start here | |
 | --- | --- |
