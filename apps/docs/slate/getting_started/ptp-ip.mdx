@@ -215,7 +215,7 @@ A local tunnel defaults to synthetic telemetry. If you have verified that the tu
 
 Use the same `Camera` methods after connecting over USB or Wi-Fi. On a paired Z5 II, Slate switched between photo and video, changed exposure, read live view, captured a photo, recorded a clip and downloaded both originals over each connection. Check `camera.getCapabilities()` in the current mode before writing a setting. For example, a Z body can require remote mode to switch between photo and video. Slate can hold that selection on a verified Wi-Fi connection until you switch back or disconnect.
 
-On Z5 II firmware V1.00, use `destination: 'computer'` to save a photo on the card and download it over Wi-Fi. In smart-device mode the camera reported completion without an image handle. Memory-only transfer with a Camera control profile remains unverified. Slate disables `computerOnly` over Wi-Fi on this firmware. Use USB for memory-only capture.
+On Z5 II firmware V1.00, use `destination: 'computer'` to save a photo on the card and download it over Wi-Fi. In smart-device mode the camera can report completion without providing an image handle. Slate cannot distinguish that connection from a Camera control profile using the reported Wi-Fi path alone, so it blocks `computerOnly` before firing the shutter. Use USB for memory-only capture.
 
 <Warning>
 `pairNikonWifiProfile` requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. For computer pairing, create a Camera control profile and enable Wi-Fi on the camera.

@@ -27,7 +27,7 @@ import { decodeMediaId, encodeMediaId } from '@vendors/generic/media-id'
 import { NikonEventDataCodec } from '@vendors/nikon/event-data'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
-import { concatenate, encodedDeviceInfo, encodedObjectInfo, syntheticJpeg } from '@tests/fixtures/camera-fixtures'
+import { concatenate, encodedDeviceInfo, encodedObjectInfo, sonyLiveViewDataset, syntheticJpeg } from '@tests/fixtures/camera-fixtures'
 import { sonyContentList } from '@tests/fixtures/sony-content-list'
 
 afterEach(() => {
@@ -219,15 +219,6 @@ function standardCard(
     return { files, state, send }
 }
 
-/** A Sony live-view dataset: offset and size of the JPEG, no focal frames, then the JPEG at offset 24. */
-function liveViewDataset(image: Uint8Array): Uint8Array {
-    const header = new Uint8Array(24)
-    const view = new DataView(header.buffer)
-    view.setUint32(0, header.length, true)
-    view.setUint32(4, image.length, true)
-    return concatenate([header, image])
-}
-
 /** Simulated Sony body: SDIO inventory with card, battery and mode properties, content list, transfer. */
 function sonyCamera(advertisedEvents: number[] = []) {
     const { transport, emit } = simulatedTransport()
@@ -351,7 +342,7 @@ function sonyCamera(advertisedEvents: number[] = []) {
             case 'GetObject':
                 expect(parameters.ObjectHandle).toBe(0xffffc002)
                 // In Playback, the body refuses live view.
-                return body.operatingMode === 2 ? { code: 0x200f } : { code: 0x2001, data: liveViewDataset(jpeg(0x77)) }
+                return body.operatingMode === 2 ? { code: 0x200f } : { code: 0x2001, data: sonyLiveViewDataset(jpeg(0x77)) }
             case 'GetStorageIDs':
                 return { code: 0x2001, data: body.storageIds }
             case 'GetObjectHandles':
