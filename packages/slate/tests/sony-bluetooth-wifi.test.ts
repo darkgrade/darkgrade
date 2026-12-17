@@ -102,3 +102,19 @@ it('rejects a stale session, a missing capability and a failed setting readback'
     unchanged.settings[2] = bytes(2)
     await expect(requestSonyWifi(unchanged.channel, options)).rejects.toThrow(/Wi-Fi Connect/)
 })
+
+it('discards a cached success before requesting control and treats silence as a timeout', async () => {
+    const { channel, writes } = body()
+    const stale = [accepted]
+    channel.nextIndication = async () => stale.shift()
+    await expect(requestSonyWifi(channel, options)).rejects.toThrow(/timed out/)
+    expect(writes).toEqual([['CCA3', [3, 0, 0, 1]]])
+})
+
+it('does not send another setting write when the acknowledgement is lost', async () => {
+    const { channel, writes } = body(unassociated)
+    const next = channel.nextIndication
+    channel.nextIndication = (id, timeout) => (writes.length === 4 ? Promise.resolve(undefined) : next(id, timeout))
+    await expect(requestSonyWifi(channel, options)).rejects.toThrow(/setting request timed out/)
+    expect(writes.filter(([, packet]) => packet[8] === 0x15)).toHaveLength(1)
+})
