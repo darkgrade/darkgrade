@@ -30,16 +30,25 @@ Bodies with a USB tethered-shooting mode (the X-T, X-H, X-S and GFX lines) list 
 
 ## Remote shooting is over Wi-Fi
 
-The camera starts its own Wi-Fi network when a paired device asks it to over Bluetooth, and one session then both shoots and reads the card. Slate has no Bluetooth stack: your program holds the link (CoreBluetooth on a Mac, BlueZ on Linux) and hands Slate a channel that reads, writes and subscribes to characteristics by UUID. Four steps:
+Your app provides the Bluetooth channel (CoreBluetooth on macOS, BlueZ on Linux). Slate uses it to start the camera’s hidden Wi-Fi network.
 
-1. **Pair once.** On the camera, open **Bluetooth/SMARTPHONE SETTING → PAIRING**, connect to it and call `pairFujifilmBluetooth()`. Its first read needs an encrypted link, so the operating system starts pairing and shows a six-digit code (a system dialog on a Mac). Confirm it on the computer and press OK on the camera. Keep the link meanwhile: `pairFujifilmBluetooth()` reads again every 2 seconds, and a dropped link cancels the pairing. Right after the codes are confirmed the camera drops the link; reconnect and call it again, and it finishes at once. Later connections need no menu.
-2. **Wake the camera's Wi-Fi.** On every connection afterwards, `requestFujifilmWifi()` identifies the computer, subscribes to the camera's notifications (`fujifilmBluetoothSubscriptions`) and asks for remote shooting. It returns the network name and password. Give the channel a `subscribe()`, or subscribe to that whole list yourself before the call: a camera woken without them accepts the connection, then ignores it and shows **NOT FOUND**. Keep the Bluetooth link open until the Wi-Fi session answers.
-3. **Join the camera's network.** It is hidden, so join it by name. The camera is `192.168.0.1` and gives the computer a `192.168.0.x` address. On a Mac, find the Wi-Fi device with `networksetup -listallhardwareports`, then run `networksetup -setairportnetwork <device> <name> <password>`. A Mac on Ethernet keeps its other connection; a Mac on Wi-Fi alone leaves its own network for the session.
-4. **Connect.** `connectFujifilmWifiCamera()` returns a `Camera`, the same one every other brand gives you. Pass `localAddress` (the address the camera gave the computer) when the computer has another network too.
+```mermaid
+flowchart TD
+  pair["pairFujifilmBluetooth()"] --> request["requestFujifilmWifi()"]
+  saved["Reconnect over Bluetooth"] --> request
+  request -->|Network name and password| join["Your app joins the hidden network"]
+  join -->|Keep Bluetooth open| connect["connectFujifilmWifiCamera()"]
+  connect --> camera(["Camera"])
+```
 
-On a Mac, the app that talks Bluetooth needs Bluetooth access in **System Settings → Privacy & Security → Bluetooth**. Programs run from Terminal are covered by Terminal's entry; over SSH, add `/usr/libexec/sshd-keygen-wrapper`.
+1. **Pair once.** Open **Bluetooth/SMARTPHONE SETTING → PAIRING** and call `pairFujifilmBluetooth()`. Its first protected read starts OS pairing. Keep the link open while you compare the six digits and confirm on both devices. The camera then drops the link. Reconnect and repeat the call to finish pairing.
+2. **Start Wi-Fi.** Call `requestFujifilmWifi()` on each connection. Provide `subscribe()` or subscribe to all `fujifilmBluetoothSubscriptions` beforehand to avoid **NOT FOUND**. Keep Bluetooth open until the Wi-Fi session answers.
+3. **Join by name.** Use the returned SSID and password. The camera at `192.168.0.1` assigns the computer a `192.168.0.x` address. On macOS, find the adapter with `networksetup -listallhardwareports`, then run `networksetup -setairportnetwork <device> <name> <password>`. Ethernet can keep you online.
+4. **Connect.** On a computer with multiple networks, pass its camera-side IP as `localAddress` to `connectFujifilmWifiCamera()`.
 
-The camera refuses to start its Wi-Fi while a USB cable is attached, a menu is open, it is in playback or it shows a message such as NOT FOUND. Press BACK on the camera to clear the message.
+On macOS, grant Bluetooth access in **System Settings → Privacy & Security → Bluetooth** to your app, Terminal or, for SSH, `/usr/libexec/sshd-keygen-wrapper`.
+
+If Wi-Fi won’t start, unplug USB, exit menus and playback, and press BACK to clear messages.
 
 ### Good to know
 
