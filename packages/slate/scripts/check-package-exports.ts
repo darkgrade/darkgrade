@@ -125,7 +125,7 @@ try {
             type CardStatus, type MediaItem, type Battery, type CameraInfo,
             type DigitalZoom, type LiveViewQuality, type LiveViewFrame, type FocusFrame, type CameraLens,
             runBenchmark } from '@darkgrade/slate'
-        import { protocolSession, connectSonyWifiCamera, SonyCamera, type ProtocolSession, genericOperationRegistry, genericPropertyRegistry,
+        import { protocolSession, requestSonyWifi, type SonyWifiChannel, connectSonyWifiCamera, SonyCamera, type ProtocolSession, genericOperationRegistry, genericPropertyRegistry,
             genericEventRegistry, IPTransport, TransportFactory, TransportType, type DeviceInfo } from '@darkgrade/slate/protocol'
         // @ts-expect-error Transports and registries are protocol-level; they are in @darkgrade/slate/protocol.
         import { TransportFactory as RootTransportFactory } from '@darkgrade/slate'
@@ -160,6 +160,8 @@ try {
         const capabilities: Promise<CameraCapabilities> = camera.getCapabilities()
         const exposure: Promise<ExposureTime | undefined> = capabilities.then(found => found.controls.shutterSpeed?.exposureTime)
         const native: CameraControlSession = camera
+        declare const paired: SonyWifiChannel
+        const start: Promise<'joining' | 'requested'> = requestSonyWifi(paired, {ssid: 'studio', enableWifi: true})
         const network = connectSonyWifiCamera({
             address: '192.0.2.10', clientGuid: new Uint8Array(16).fill(1), authentication: 'direct', expectedSerialNumber: '123'
         })
@@ -624,7 +626,7 @@ for(const format of ['esm','commonjs']){
     const loadProtocol=format==='esm'?"const protocol=await import('@darkgrade/slate/protocol')":"const protocol=require('@darkgrade/slate/protocol')"
     const check=load+";"+loadProtocol+"; for(const name of ['Camera','configureSlateTelemetry','VideoTake','optimiseShot','readCameraPower','runBenchmark'])if(typeof api[name]!=='function')throw new Error(name+' is missing');"+
         "for(const name of ['SonyRemoteSdkTransport','createSonySdkBridge','SonyWifiCamera'])if(name in protocol)throw new Error('Retired Sony SDK export: '+name);"+
-        "for(const name of ['protocolSession','GenericCamera','SonyCamera','CanonCamera','NikonCamera','connectSonyWifiCamera','readNikonRecordingStatus','compareSonyModels','NikonBluetoothRemote','sonyPropertyRegistry'])if(!protocol[name])throw new Error('/protocol '+name+' is missing');"+
+        "for(const name of ['protocolSession','GenericCamera','SonyCamera','CanonCamera','NikonCamera','requestSonyWifi','connectSonyWifiCamera','readNikonRecordingStatus','compareSonyModels','NikonBluetoothRemote','sonyPropertyRegistry'])if(!protocol[name])throw new Error('/protocol '+name+' is missing');"+
         "const vendorNamed=Object.keys(api).filter(name=>/sony|canon|nikon|fujifilm|panasonic|olympus|leica|sigma/i.test(name)||['GenericCamera','VendorExtensionCamera','protocolSession'].includes(name));if(vendorNamed.length)throw new Error('Main entry exports protocol names: '+vendorNamed.join(', '));"+
         "const camera=new api.Camera();if(protocol.protocolSession(camera)!==protocol.protocolSession(camera)||!(protocol.protocolSession(camera).driver instanceof protocol.GenericCamera))throw new Error('protocolSession must share the Camera driver');"+
         "let refused=false;try{protocol.protocolSession({})}catch(error){refused=error instanceof TypeError}if(!refused||'protocolAccess' in protocol)throw new Error('protocolSession must refuse anything but a Camera');"+

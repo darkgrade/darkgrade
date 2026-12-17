@@ -405,7 +405,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 
 </Accordion>
 
-<Accordion title="Functions (27)">
+<Accordion title="Functions (28)">
 
 | Export | What it is |
 | --- | --- |
@@ -431,6 +431,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 | `recordFullTransport()` | Wrap before constructing the camera. |
 | `requestFujifilmWifi()` | Identify to a body this controller is already paired with and ask it to start its Wi-Fi for remote shooting. |
 | `requestNikonWifi()` | Authenticate an existing smart-device registration and request its private WPA network. |
+| `requestSonyWifi()` | Request remote control through a saved access point. |
 | `setFujifilmClock()` | Set the clock of a body this controller is paired with, over the Bluetooth link the caller holds; no Fujifilm PTP operation sets it. |
 | `sonyWifiKeyboardCharacter()` | Plan printable ASCII input without including input values in error messages. |
 | `typeSonyWifiKeyboard()` | Enter text in an empty Sony Wi-Fi SSID/password keyboard, then select OK. |
@@ -453,7 +454,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 
 </Accordion>
 
-<Accordion title="Types (17)">
+<Accordion title="Types (18)">
 
 | Export | What it is |
 | --- | --- |
@@ -474,6 +475,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi with PTP/IP](/sl
 | `SonyFrameKind` | Sony's FocalFrameInfo (Camera Control PTP 3 reference, "FocalFrameInfo"): the frames the camera draws over live view (its focus area, detected faces and tracked subjects), carried in every live-view dataset. |
 | `SonyKeyboardControls` | Each button press must finish by refreshing image(). |
 | `SonyKeyboardImage` | Decoded 640 × 480 Sony OSD frame; the caller supplies PNG decoding. |
+| `SonyWifiChannel` | A paired Sony link. |
 
 </Accordion>
 

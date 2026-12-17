@@ -225,7 +225,29 @@ On Z5 II firmware V1.00, use `destination: 'computer'` to save a photo on the ca
 
 ## Sony PC Remote
 
-Connect the computer to the camera's network and enable PC Remote on the camera. Approve the controller on the camera if prompted. Use a persistent random 16-byte GUID for each controller. Slate leaves Bluetooth wake and network setup to the caller.
+For a shared network, save the access point on the camera and enable PC Remote. The computer can stay on that network with internet access. Approve the controller on the camera if prompted. Release USB and unplug the camera. Use a persistent random 16-byte GUID for each controller.
+
+### Start remote control over Bluetooth
+
+If PC Remote is already reachable, skip to [Connect the camera](#connect-the-camera). Otherwise, pair the camera with the computer once. The host owns the Bluetooth link, the pairing prompts, network discovery and cleanup. Use the camera's smartphone pairing option. The Bluetooth remote shutter uses a different service.
+
+```typescript
+import { requestSonyWifi, type SonyWifiChannel } from '@darkgrade/slate/protocol'
+
+declare const paired: SonyWifiChannel
+declare const ssid: string
+declare const userApprovedWifi: boolean
+const state = await requestSonyWifi(paired, { ssid, enableWifi: userApprovedWifi })
+```
+
+Use uppercase four-digit characteristic names with Sony's `8000CC00-CC00-FFFF-FFFF-FFFFFFFFFFFF` and `8000BB00-BB00-FFFF-FFFF-FFFFFFFFFFFF` services. Queue notifications as soon as the subscription starts. Close the link and its subscriptions after each request.
+
+- **Joining.** With permission, Slate can turn on the persistent **Wi-Fi Connect** setting for a saved profile on the α6700. The camera chooses its saved network. Wait for it to join, reconnect Bluetooth and repeat the request. On the FX2, turn on **Network → Wi-Fi → Wi-Fi Connect** in the menu. Keep it on for subsequent connections.
+- **Requested.** The camera reported the expected network name and acknowledged remote control. Verify the address and use the authenticated connection below before showing the camera as connected.
+
+By default Slate leaves the Wi-Fi setting alone. It never sends network credentials or switches the computer to a camera hotspot. The request requires an awake, paired camera.
+
+### Connect the camera
 
 For Access Authentication, read the username, password and SHA256 fingerprint from the camera's **Access Authentication Info** screen. Supply them at runtime. Use the fingerprint format `SHA256:` followed by 43 base64 characters without padding. If HDMI output blocks the authentication screen, disconnect HDMI while reading it. Slate verifies the SSH host key before sending the password. The command and event channels carry PTP/IP through that connection.
 
@@ -258,9 +280,10 @@ With USB disconnected, both cameras passed exposure reads, shutter changes and r
 | Camera | Verified connection | Live view |
 | --- | --- | --- |
 | α6700 (2.00) | PTP/IP over SSH with Access Authentication | 1024 × 680 |
+| FX2 (1.01) | PTP/IP over SSH with Access Authentication on a shared access point | 1024 × 680 |
 | FX2 (1.01) | Direct PTP/IP on the camera network started over Bluetooth | 640 × 424 |
 
-Slate reads JPEGs with GetObject and ignores the HTTP stream. Only the α6700 has verified card status and Access Authentication (`sony-wireless`). Recording and file transfers remain unverified over Wi-Fi.
+Slate reads JPEGs with GetObject and ignores the HTTP stream. The FX2 also passed card download and movie recording on its direct network. Those checks remain open on the shared access point.
 
 ## How PTP/IP works
 
