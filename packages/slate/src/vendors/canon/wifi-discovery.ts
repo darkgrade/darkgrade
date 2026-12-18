@@ -54,7 +54,10 @@ export async function discoverCanonWifiCameras(options: { localAddress: string; 
         .find(entry => entry?.family === 'IPv4' && entry.address === localAddress && !entry.internal)
     if (!adapter) throw new Error('Select an active local IPv4 interface for Canon discovery')
     const { createSocket } = await import('node:dgram')
-    const socket = createSocket({ type: 'udp4', reuseAddr: true })
+    // Announcements are multicast on 1900. Give search replies their own ephemeral port:
+    // another SSDP listener sharing 1900 can otherwise receive our unicast replies.
+    const announcements = createSocket({ type: 'udp4', reuseAddr: true })
+    const search = createSocket('udp4')
     const records = new CanonWifiDiscoveryRecords()
     const mask = adapter.netmask.split('.').map(Number)
     const local = localAddress.split('.').map(Number)
@@ -74,27 +77,38 @@ export async function discoverCanonWifiCameras(options: { localAddress: string; 
             if (closed) return
             closed = true
             clearTimeout(timer)
-            try {
-                socket.close()
-            } catch {
-                /* Bind may have failed. */
+            for (const socket of [announcements, search]) {
+                try {
+                    socket.close()
+                } catch {
+                    /* Bind may have failed. */
+                }
             }
             if (error) reject(error)
             else resolve(records.cameras())
         }
-        socket.on('error', finish)
-        socket.on('message', (packet, { address }) => {
-            const remote = address.split('.').map(Number)
-            if (address === localAddress || !mask.every((bits, i) => (remote[i] & bits) === (local[i] & bits))) return
-            records.accept(packet, address)
-        })
-        socket.bind(port, '0.0.0.0', () => {
+        for (const socket of [announcements, search]) {
+            socket.on('error', finish)
+            socket.on('message', (packet, { address }) => {
+                const remote = address.split('.').map(Number)
+                if (address === localAddress || !mask.every((bits, i) => (remote[i] & bits) === (local[i] & bits))) return
+                records.accept(packet, address)
+            })
+        }
+        announcements.bind(port, '0.0.0.0', () => {
             if (closed) return
             try {
-                socket.addMembership(multicast, localAddress)
-                socket.setMulticastInterface(localAddress)
-                socket.setMulticastTTL(1)
-                socket.send(query, port, multicast, error => {
+                announcements.addMembership(multicast, localAddress)
+            } catch (error) {
+                finish(error instanceof Error ? error : new Error(String(error)))
+            }
+        })
+        search.bind(0, localAddress, () => {
+            if (closed) return
+            try {
+                search.setMulticastInterface(localAddress)
+                search.setMulticastTTL(1)
+                search.send(query, port, multicast, error => {
                     if (error) finish(error)
                 })
             } catch (error) {

@@ -262,6 +262,7 @@ export class CanonCamera extends GenericCamera {
     #liveViewQuality: 'High' | 'Low' = 'High'
     private liveViewOriginalOutput?: CodecType<CanonRegistry['properties']['CanonLiveViewMode']['codec']>
     private supportedOperations?: Set<number>
+    private eventModeOnly = false
     private advertisedPropertyData = new Map<PropertyDefinition, Uint8Array[]>()
     private propertyCache = new Map<
         PropertyDefinition,
@@ -301,8 +302,7 @@ export class CanonCamera extends GenericCamera {
         const deviceInfo = await this.send(this.registry.operations.GetDeviceInfo, {})
         if (deviceInfo.code !== OK.code) throw new PTPResponseError(deviceInfo.code, 'Canon GetDeviceInfo failed')
         if (!deviceInfo.data) throw new PTPDecodeError('Canon GetDeviceInfo failed: no DeviceInfo dataset')
-        this.verifyRemotePeer(deviceInfo.data)
-        this.supportedOperations = new Set(deviceInfo.data.operationsSupportedRaw)
+        this.prepareSession(deviceInfo.data)
         await this.setSessionMode('remote', true)
         await this.setSessionMode('event', true)
         await this.flushInitialEvents()
@@ -353,6 +353,14 @@ export class CanonCamera extends GenericCamera {
         }
     }
 
+    private prepareSession(info: DeviceInfo) {
+        this.verifyRemotePeer(info)
+        this.supportedOperations = new Set(info.operationsSupportedRaw)
+        // The R8 Mark II advertises SetRemoteMode over PTP/IP but refuses both enable and
+        // disable. Event mode alone provides controls, live view and capture on this transport.
+        this.eventModeOnly = !!this.transport.remoteSession && info.model.trim() === 'Canon EOS R8 Mark II'
+    }
+
     private verifyRemotePeer(info: DeviceInfo) {
         const remote = this.transport.remoteSession
         if (!remote) return
@@ -363,7 +371,7 @@ export class CanonCamera extends GenericCamera {
     }
 
     protected override async verifyRecoveryState(information: DeviceInfo): Promise<void> {
-        this.verifyRemotePeer(information)
+        this.prepareSession(information)
         // GetDeviceInfo can answer while EOS controls still report SessionNotOpen.
         try {
             await this.setSessionMode('remote', true)
@@ -382,6 +390,7 @@ export class CanonCamera extends GenericCamera {
         this.unknownPropertyCache.clear()
         this.advertisedPropertyData.clear()
         this.supportedOperations = undefined
+        this.eventModeOnly = false
         this.liveViewEnabled = false
         this.liveViewOriginalOutput = undefined
         this.lastKeepAliveAttempt = undefined
@@ -1071,6 +1080,7 @@ export class CanonCamera extends GenericCamera {
 
     /** Enabling checks the answer; disabling is best effort. */
     private async setSessionMode(mode: 'remote' | 'event', enabled: boolean): Promise<void> {
+        if (mode === 'remote' && this.eventModeOnly) return
         const value = enabled ? 'ENABLE' : 'DISABLE'
         const response =
             mode === 'remote'

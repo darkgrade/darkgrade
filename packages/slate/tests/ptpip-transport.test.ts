@@ -343,8 +343,11 @@ describe('PTP/IP transport', () => {
         expect(commands(endpoint).map(([code]) => code)).toEqual(peer.expected)
     })
 
-    it('connects and reconnects to the selected EOS over both PTP/IP sockets', async () => {
-        const endpoint = await canonEndpoint({ manufacturer: 'Canon Inc.', serial: '123', open: 0x2001 })
+    it.each([
+        { model: 'Canon EOS R8 Mark II', remoteCommands: 0 },
+        { model: 'EOS fixture', remoteCommands: 4 },
+    ])('connects and reconnects to $model over both PTP/IP sockets', async ({ model, remoteCommands }) => {
+        const endpoint = await canonEndpoint({ manufacturer: 'Canon Inc.', serial: '123', open: 0x2001, model })
         servers.push(endpoint.server)
         for (let attempt = 0; attempt < 2; attempt++) {
             const camera = selectedCanon(endpoint)
@@ -356,7 +359,11 @@ describe('PTP/IP transport', () => {
             }
         }
         expect(endpoint.channels).toHaveLength(4)
-        expect(commands(endpoint).filter(([code]) => code === 0x1003)).toHaveLength(2)
+        const codes = commands(endpoint).map(([code]) => code)
+        expect(codes.filter(code => code === 0x9114)).toHaveLength(remoteCommands)
+        expect(codes.filter(code => code === 0x9115)).toHaveLength(4)
+        expect(codes).toContain(0x9116)
+        expect(codes.filter(code => code === 0x1003)).toHaveLength(2)
     })
 
     it('never takes over a busy IP session or escalates to USB recovery', async () => {
@@ -395,10 +402,10 @@ function selectedCanon(endpoint: MockCamera) {
     return new Camera({ vendorId: 0x04a9, transport, firstContact: false })
 }
 
-async function canonEndpoint(peer: { manufacturer: string; serial: string; open: number }) {
+async function canonEndpoint(peer: { manufacturer: string; serial: string; open: number; model?: string }) {
     const registry = createCanonRegistry(true)
     const info = new DeviceInfoCodec(registry).encode(encodedDeviceInfo(registry, {
-        manufacturer: peer.manufacturer, model: 'EOS fixture', serialNumber: peer.serial,
+        manufacturer: peer.manufacturer, model: peer.model ?? 'EOS fixture', serialNumber: peer.serial,
     }))
     return startMockCamera((operation, id, socket) => {
         const data = operation === 0x1001 ? info : operation === 0x9116 ? concatenate([uint32(8), uint32(0)]) : undefined
