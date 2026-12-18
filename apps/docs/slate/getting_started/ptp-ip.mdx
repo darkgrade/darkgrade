@@ -12,14 +12,14 @@ Wireless control is available in [Slate](/slate) for Node.js. Studio, MCP and th
 
 ## Wi-Fi and Bluetooth by brand
 
-Bluetooth can start the connection. Wi-Fi carries commands and images.
+Bluetooth can start the connection. Wi-Fi carries commands and images. Available features vary by model and firmware.
 
 <Tabs>
 <Tab title="Sony">
 
 ### Sony PC Remote
 
-The Sony α6700 and FX2 can join a saved Wi-Fi network while your computer stays online. Save the access point on the camera and enable PC Remote. Disconnect USB, keep a random 16-byte GUID per controller and approve the controller on the camera if prompted.
+To keep your computer online, connect your Sony camera to the same Wi-Fi network. Save the access point on the camera and enable PC Remote. Disconnect USB, keep a random 16-byte GUID per controller and approve the controller on the camera if prompted.
 
 #### Start remote control over Bluetooth
 
@@ -45,7 +45,7 @@ const state = await requestSonyWifi(paired, { ssid, enableWifi: userApprovedWifi
 
 Use uppercase four-digit characteristic names with Sony's `8000CC00-CC00-FFFF-FFFF-FFFFFFFFFFFF` and `8000BB00-BB00-FFFF-FFFF-FFFFFFFFFFFF` services. Queue notifications as soon as the subscription starts. Close the link and its subscriptions after each request.
 
-- **`joining`** — With permission, Slate can turn on **Wi-Fi Connect** for the α6700 and leave it on. Repeat the request once the camera joins. On the FX2, enable **Network → Wi-Fi → Wi-Fi Connect** manually.
+- **`joining`** — Wait for the camera to join the network, then repeat the request. With permission, Slate can turn on **Wi-Fi Connect** on supported cameras and leave it on. If the camera requires manual setup, enable **Network → Wi-Fi → Wi-Fi Connect** on the camera.
 - **`requested`** — The SSID matches and the camera acknowledged PC Remote. Show connected only after the session opens.
 
 Keep the camera awake. Slate leaves Wi-Fi settings unchanged by default and never sends the network password.
@@ -78,24 +78,16 @@ If the camera already offers plain PTP/IP on a trusted network, pass `authentica
 
 You can also pass `expectedSerialNumber` with SSH to check the body before opening a session.
 
-With USB disconnected, both cameras passed exposure reads, shutter changes and restoration, live view and reconnect.
-
-| Camera | Verified connection | Live view |
-| --- | --- | --- |
-| α6700 (2.00) | PTP/IP over SSH with Access Authentication | 1024 × 680 |
-| FX2 (1.01) | PTP/IP over SSH with Access Authentication on a shared access point | 1024 × 680 |
-| FX2 (1.01) | Direct PTP/IP on the camera network started over Bluetooth | 640 × 424 |
-
-Slate reads JPEGs with GetObject and ignores the HTTP stream. The FX2 also passed card download and movie recording on its direct network. Those checks remain open on the shared access point.
+For live view, Slate reads JPEGs with `GetObject`. Resolution and available controls can differ between the camera’s own network and a shared access point.
 
 </Tab>
 <Tab title="Nikon">
 
 ### Nikon: discover, pair and connect
 
-On the Z5 II, choose **Connect to smart device** for Bluetooth startup. Your computer joins the camera’s network. If you already use a [Camera control profile](#nikon-computer-profile), you can skip Bluetooth.
+On your Nikon, choose **Connect to smart device** for Bluetooth startup. Your computer joins the camera’s network. If you already use a [Camera control profile](#nikon-computer-profile), you can skip Bluetooth.
 
-#### Start Wi-Fi on the Z5 II
+#### Start Wi-Fi from a smart device
 
 Unplug USB. Pair once on the camera and confirm the matching code on both devices. Keep the 8-byte `controllerIdentity` from smart-device registration separate from the 16-byte PTP/IP `clientGuid`. The `NikonBluetoothRemote` button service uses a different pairing.
 
@@ -136,7 +128,7 @@ try {
 Choose **Network → Connect to computer → Camera control** and enable the profile. Use discovery to check whether the computer needs pairing. Skip the pairing step on later connections.
 
 <Warning>
-`pairNikonWifiProfile` requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. For computer pairing, create a Camera control profile and enable Wi-Fi on the camera.
+`pairNikonWifiProfile` requires `experimental: true`. Pairing support varies by model. Some cameras can only create FTP profiles over USB. For computer pairing, create a **Camera control** profile on the camera.
 </Warning>
 
 <Steps>
@@ -213,20 +205,20 @@ It throws, and closes the connection, when the address is not a Nikon, the seria
 
 #### Check the Nikon session
 
-`readNikonWirelessStatus(camera)` returns the active path (USB, Wi-Fi or Ethernet) and `nextSteps`. On USB, Slate also checks unadvertised profile capabilities on the Z5 II and Z6 III. A Z5 II on Wi-Fi can report a confirmed connection while USB profile support remains unverified. Check `connectionPath.path === 'wifi'` for active Wi-Fi.
+`readNikonWirelessStatus(camera)` returns the active path (USB, Wi-Fi or Ethernet) and `nextSteps`. Check `connectionPath.path === 'wifi'` for active Wi-Fi. A working Wi-Fi session does not tell you whether USB can create a Camera control profile.
 
 A local tunnel defaults to synthetic telemetry. If you have verified that the tunnel forwards to a physical Nikon, pass `telemetryEvidence: 'hardware'` to `connectNikonWifiCamera`.
 
-The Z5 II supports exposure changes, live view, photos, video and original downloads over USB and Wi-Fi. Check `camera.getCapabilities()` before each change. If switching between photo and video requires remote mode, Slate can hold it over verified Wi-Fi until you switch back or disconnect.
+Check `camera.getCapabilities()` before switching between photo and video. If the camera requires remote mode, Slate can hold it over verified Wi-Fi until you switch back or disconnect.
 
-On Z5 II firmware V1.00, `destination: 'computer'` saves to the card and downloads the photo. Smart-device capture can finish without an image handle. Both profiles report the same Wi-Fi path, so Slate blocks `computerOnly` before release on either. Use USB for memory-only capture.
+For a photo saved to the card and downloaded to the computer, use `destination: 'computer'`. For memory-only capture, check whether the session supports `computerOnly`. Some cameras report the same Wi-Fi path for both profiles, even when smart-device capture can finish without an image handle. Where Slate blocks `computerOnly` before release, use USB.
 
 </Tab>
 <Tab title="Fujifilm">
 
-### Fujifilm X100VI
+### Fujifilm
 
-The X100VI starts its own hidden Wi-Fi network. Keep the Bluetooth link open while your computer joins. These steps apply to firmware 1.32.
+For remote shooting, your Fujifilm camera starts its own hidden Wi-Fi network. Keep the Bluetooth link open while your computer joins.
 
 ```mermaid
 flowchart TD
@@ -266,7 +258,7 @@ Use the same `purpose` in both calls. Choose `'shooting'` for live view or `'vie
 - **Reconnect.** `recover()` checks an open session. If the camera stops responding or you disconnect, start Wi-Fi again over Bluetooth.
 - **Camera busy.** Unplug USB, exit menus and playback, and press BACK to clear messages.
 
-See [X100VI controls and limitations](/cameras/fujifilm#good-to-know).
+See [Fujifilm controls and limitations](/cameras/fujifilm#good-to-know).
 
 </Tab>
 <Tab title="Canon">

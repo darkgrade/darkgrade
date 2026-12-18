@@ -185,7 +185,7 @@ describe('search', () => {
         expect(first('Bluetooth')).toBe(at(guide + '#wi-fi-and-bluetooth-by-brand'))
         expect(first('Sony Wi-Fi')).toBe(at(guide + '#sony-pc-remote'))
         expect(first('Nikon Bluetooth')).toBe(at(guide + '#nikon-discover-pair-and-connect'))
-        expect(first('Fujifilm Wi-Fi')).toBe(at(guide + '#fujifilm-x100vi'))
+        expect(first('Fujifilm Wi-Fi')).toBe(at(guide + '#fujifilm'))
         expect(first('Canon Wi-Fi')).toBe(at(guide + '#canon-over-ptpip'))
     })
 
