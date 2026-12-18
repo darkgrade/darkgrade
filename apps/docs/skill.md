@@ -1,20 +1,20 @@
 ---
 name: darkgrade
-description: "Use when someone wants to run a Sony, Canon or Nikon camera
+description: "Use when someone wants to run a Sony, Canon, Nikon or Fujifilm camera
   from a computer over USB or Wi-Fi: change settings, focus, take photos, read
   live view, record video or copy files off the card. Covers all four Darkgrade
   products: Studio (Mac desktop app), the camera_ MCP tools for Claude and other
   AI apps, the darkgrade CLI for scripts, and Slate (@darkgrade/slate), the
   TypeScript library."
 metadata:
-  version: "2.0"
+  version: "2.1"
 ---
 
 # Darkgrade
 
-Darkgrade runs real cameras from a computer: Sony, Canon and Nikon bodies over USB, or over Wi-Fi with PTP/IP on Canon, Nikon and Sony. It reads and changes settings, focuses, takes photos, reads live view, records video, and lists and copies the files on the card. It never deletes or modifies a file on the card.
+Darkgrade runs real cameras from a computer. It reads and changes settings, focuses, takes photos, reads live view, records video, and lists and copies the files on the card. It never deletes or modifies a file on the card.
 
-It works with Sony, Canon and Nikon cameras. The list, with a search box: https://darkgrade.com/docs/slate/getting_started/camera-compatibility.
+Studio, MCP and the CLI use USB with Sony, Canon and Nikon cameras. Slate also offers wireless control in alpha, including on the Fujifilm X100VI. Check [camera compatibility](https://darkgrade.com/docs/slate/getting_started/camera-compatibility).
 
 Docs: https://darkgrade.com/docs/overview. Every page list: https://darkgrade.com/docs/llms.txt. Add `.md` to any page address for its markdown.
 
@@ -222,7 +222,7 @@ A camera reports only the settings it has. Shutter speed also takes an angle wit
 
 Each carries `operation` (the method or setting id) and, when mapped from a protocol error, `cause`.
 
-Pages: [install](https://darkgrade.com/docs/slate/getting_started/installation), [quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart), [settings and values](https://darkgrade.com/docs/slate/getting_started/controls), [Wi-Fi with PTP/IP](https://darkgrade.com/docs/slate/getting_started/ptp-ip), [Camera API](https://darkgrade.com/docs/slate/getting_started/camera), [vocabulary](https://darkgrade.com/docs/slate/getting_started/vocabulary), [errors and recovery](https://darkgrade.com/docs/slate/guides/errors), [events](https://darkgrade.com/docs/slate/guides/events), [choose a camera](https://darkgrade.com/docs/slate/guides/multiple-cameras), [what is PTP?](https://darkgrade.com/docs/slate/getting_started/what-is-ptp), and the generated PTP reference under `/slate/ptp-reference/`.
+Pages: [install](https://darkgrade.com/docs/slate/getting_started/installation), [quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart), [settings and values](https://darkgrade.com/docs/slate/getting_started/controls), [Wi-Fi and Bluetooth](https://darkgrade.com/docs/slate/getting_started/ptp-ip), [Camera API](https://darkgrade.com/docs/slate/getting_started/camera), [vocabulary](https://darkgrade.com/docs/slate/getting_started/vocabulary), [errors and recovery](https://darkgrade.com/docs/slate/guides/errors), [events](https://darkgrade.com/docs/slate/guides/events), [choose a camera](https://darkgrade.com/docs/slate/guides/multiple-cameras), [what is PTP?](https://darkgrade.com/docs/slate/getting_started/what-is-ptp), and the generated PTP reference under `/slate/ptp-reference/`.
 
 ## For everyone: what a camera can do
 
@@ -253,7 +253,7 @@ Also: [introduction](https://darkgrade.com/docs/overview), [how it works](https:
 - **`startZoom` stops by itself after 10 seconds.** `zoomTo` needs a power-zoom lens that reports its focal length.
 - **Media ids survive a reconnect** while the file stays on the card.
 - **`Camera` and `IPTransport` are Node.js only.** In a browser, import `@darkgrade/slate/controls`, or talk to a `CameraRuntime` with `HttpCameraClient`.
-- **Wi-Fi is set up in Slate.** Canon and Nikon use PTP/IP through `IPTransport` from `@darkgrade/slate/protocol`; Sony uses the experimental `connectSonyWifiCamera` PTP/IP connector. A paired host can first call `requestSonyWifi` for a saved access point. Studio and the CLI connect over USB. See the [PTP/IP guide](https://darkgrade.com/docs/slate/getting_started/ptp-ip) for pairing and limits.
+- **Wireless control is in alpha.** For Sony, Nikon, Fujifilm and Canon, use the [Slate Wi-Fi and Bluetooth guide](https://darkgrade.com/docs/slate/getting_started/ptp-ip) for pairing and limits.
 - **Several cameras: one `Camera` each**, selected with a USB filter (`new Camera({ device: { usb: { filters: [{ vendorId, serialNumber }] } } })`). A filter must match exactly one camera.
 - **Diagnostics sharing** in Slate and the CLI is turned off with `darkgrade telemetry opt-out`, `DARKGRADE_CONTRIBUTIONS=0` or `DO_NOT_TRACK=1`.
 

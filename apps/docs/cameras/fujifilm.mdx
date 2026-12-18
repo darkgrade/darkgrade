@@ -2,10 +2,10 @@
 title: "Control a Fujifilm camera from your computer"
 seoTitle: "Control a Fujifilm X100VI from a computer over Wi-Fi"
 sidebarTitle: "Fujifilm"
-description: "Control a Fujifilm X100VI from Slate over the camera's own Wi-Fi: what works, what the dials decide, and how the Bluetooth wake and Wi-Fi session fit together."
+description: "Control a Fujifilm X100VI from Slate over the camera's own Wi-Fi: what works, what the dials decide, and how USB modes differ."
 ---
 
-Darkgrade controls a Fujifilm X100VI from [Slate](/slate) over the camera's own Wi-Fi, with plain PTP and no Fujifilm SDK. This is experimental and was measured on one body, an X100VI on firmware 1.32. [Studio](/studio), [MCP](/ai) and the [CLI](/cli) do not reach a Fujifilm yet.
+Use [Slate](/slate) to control a Fujifilm X100VI. Remote shooting requires [Wi-Fi](/slate/getting_started/ptp-ip#fujifilm). USB gives you access to files and a few settings. We tested one body on firmware 1.32. Studio, MCP and the CLI do not yet support Fujifilm.
 
 ## USB gives very little
 
@@ -28,27 +28,11 @@ Bodies with a USB tethered-shooting mode (the X-T, X-H, X-S and GFX lines) list 
 - **Live view**, read one frame at a time from the camera. It pauses for a photo or autofocus.
 - No video or focus point over USB.
 
-## Remote shooting is over Wi-Fi
+<span id="remote-shooting-is-over-wi-fi" />
 
-Your app provides the Bluetooth channel (CoreBluetooth on macOS, BlueZ on Linux). Slate uses it to start the camera’s hidden Wi-Fi network.
+## X100VI controls
 
-```mermaid
-flowchart TD
-  pair["pairFujifilmBluetooth()"] --> request["requestFujifilmWifi()"]
-  saved["Reconnect over Bluetooth"] --> request
-  request -->|Network name and password| join["Your app joins the hidden network"]
-  join -->|Keep Bluetooth open| connect["connectFujifilmWifiCamera()"]
-  connect --> camera(["Camera"])
-```
-
-1. **Pair once.** Open **Bluetooth/SMARTPHONE SETTING → PAIRING** and call `pairFujifilmBluetooth()`. Its first protected read starts OS pairing. Keep the link open while you compare the six digits and confirm on both devices. The camera then drops the link. Reconnect and repeat the call to finish pairing.
-2. **Start Wi-Fi.** Call `requestFujifilmWifi()` on each connection. Provide `subscribe()` or subscribe to all `fujifilmBluetoothSubscriptions` beforehand to avoid **NOT FOUND**. Keep Bluetooth open until the Wi-Fi session answers.
-3. **Join by name.** Use the returned SSID and password. The camera at `192.168.0.1` assigns the computer a `192.168.0.x` address. On macOS, find the adapter with `networksetup -listallhardwareports`, then run `networksetup -setairportnetwork <device> <name> <password>`. Ethernet can keep you online.
-4. **Connect.** On a computer with multiple networks, pass its camera-side IP as `localAddress` to `connectFujifilmWifiCamera()`.
-
-On macOS, grant Bluetooth access in **System Settings → Privacy & Security → Bluetooth** to your app, Terminal or, for SSH, `/usr/libexec/sshd-keygen-wrapper`.
-
-If Wi-Fi won’t start, unplug USB, exit menus and playback, and press BACK to clear messages.
+See [Fujifilm Wi-Fi and Bluetooth (alpha)](/slate/getting_started/ptp-ip#fujifilm) for pairing, remote shooting and reconnecting.
 
 ### Good to know
 
@@ -56,13 +40,11 @@ If Wi-Fi won’t start, unplug USB, exit menus and playback, and press BACK to c
 - **A remote value does not outlive the session.** The dials' positions come back when you reconnect.
 - A shutter speed or aperture between two of the camera's steps is refused, and the setting is put back.
 - Focus mode is the switch on the body; it is reported and cannot be set.
-- The clock is set over Bluetooth, not PTP. A camera takes the time only when it has just asked for it, which it does once, on the first Bluetooth connection after it is switched on or wakes. `setFujifilmClock()` waits for that request and throws `FujifilmClockNotRequestedError` when none comes; `requestFujifilmWifi({ setClock: true })` answers it during the wake. Slate has seen an X100VI (firmware 1.32) drop every time it was sent without being asked, and apply it when Slate's clock bytes were written right after its request: the next photo was stamped the 60 seconds ahead that was written.
 - The camera keeps one live view connection for the session. Live view pauses while it reads the card.
 - Slate runs one operation at a time on a Fujifilm, because each may switch the camera between shooting and image viewing. A live view poll waits while a photo is named or a file downloads.
 - A photo comes back without a name when the camera does not confirm the save in time; it is still on the card.
 - Recording state is `unknown` when Slate cannot tell: after a start or stop the camera did not answer, or in a movie mode Slate did not set.
 - Disconnecting while a clip records stops the clip first, because a later session cannot stop it.
-- `recover()` checks that the session still answers and keeps it open. Closing a session ends the camera's Wi-Fi, so a camera that no longer answers has to be woken over Bluetooth again.
 
 ## Fujifilm's words
 
@@ -74,14 +56,9 @@ If Wi-Fi won’t start, unplug USB, exit menus and playback, and press BACK to c
 
 ## First steps with a Fujifilm
 
-```typescript Slate
-import { connectFujifilmWifiCamera, pairFujifilmBluetooth, requestFujifilmWifi } from '@darkgrade/slate/protocol'
+Use the `camera` returned by Slate to take a photo.
 
-// `channel` is your Bluetooth link to the camera, with read, write, subscribe and nextIndication.
-await pairFujifilmBluetooth(channel) // the first time only, with the camera on its PAIRING screen
-const network = await requestFujifilmWifi(channel)
-// Join network.ssid with network.password, keeping the Bluetooth link, then:
-const { camera } = await connectFujifilmWifiCamera({ localAddress: addressOnTheCameraNetwork })
+```typescript Slate
 try {
     await camera.setIso('ISO 800')
     await camera.takePhoto()
@@ -92,7 +69,7 @@ try {
 
 ## Fujifilm PTP reference
 
-Over Wi-Fi the camera speaks PTP containers on TCP port 55740, with its events on 55741 and live view on 55742. Fujifilm's USB vendor ID is `04cb`.
+Fujifilm's USB vendor ID is `04cb`.
 
 <CardGroup cols={2}>
   <Card title="Fujifilm properties" icon="sliders-horizontal" href="/slate/ptp-reference/vendors/fujifilm/fujifilm-property-definitions">Fujifilm's device properties.</Card>

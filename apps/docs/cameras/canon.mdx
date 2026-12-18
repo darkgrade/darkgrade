@@ -2,10 +2,12 @@
 title: "Control a Canon camera from your computer"
 seoTitle: "Control a Canon EOS camera from a computer over USB"
 sidebarTitle: "Canon"
-description: "Control a Canon EOS camera from a computer without EOS Utility or the EDSDK: the supported EOS R, DSLR and Rebel models, what works, and Wi-Fi."
+description: "Control a Canon EOS camera from a computer without EOS Utility or the EDSDK: the supported EOS R, DSLR and Rebel models, and what works."
 ---
 
 Darkgrade controls Canon EOS cameras from a Mac or Linux computer over USB: the EOS R mirrorless bodies, and DSLRs from the EOS 5D Mark II and EOS 50D to the Rebel line. This is tethered shooting. From code, that is one command (`npx darkgrade camera take-photo`) or a few lines of TypeScript with [Slate](/slate); on a Mac, [Studio](/studio) does it with no code. Darkgrade talks to a Canon directly, so it needs neither EOS Utility nor Canon's SDK.
+
+<span id="wi-fi" />[Connect a Canon over Wi-Fi or Ethernet](/slate/getting_started/ptp-ip#canon-over-ptpip) in Slate (alpha).
 
 ## Before you plug in a Canon
 
@@ -50,12 +52,6 @@ Four things are not there on a Canon:
 - Image stabilisation is the lens's IS setting, so it appears only when the camera reports one.
 - The audio level runs from 0 to 63, and has so far been read-only.
 - Power zoom appears only when a power-zoom lens or adapter reports its zoom position. Darkgrade has not yet run it on one.
-
-## Wi-Fi
-
-Studio, MCP and the CLI reach a Canon over USB only. From Slate, a Canon also connects over Wi-Fi or Ethernet with PTP/IP, the network form of the same protocol: give `IPTransport` the camera's address and tell Slate the brand with `vendorId: VendorIDs.CANON`. Support over a network is partial. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip).
-
-Darkgrade uses neither of Canon's own interfaces, the EDSDK library or the CCAPI web API. [How Slate compares](/slate/getting_started/compared) sets them side by side.
 
 ## Canon's words
 

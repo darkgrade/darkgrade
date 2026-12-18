@@ -12,19 +12,26 @@ function useActive(ids: string[]) {
         const els = ids.map(id => document.getElementById(id)).filter((e): e is HTMLElement => !!e)
         if (!els.length) return
         const scroller = document.getElementById('content-container')
+        const panels = els.map(el => el.closest<HTMLElement>('[role=tabpanel]'))
         const onScroll = () => {
             const line = 180
-            let current = els[0].id
-            for (const el of els) if (el.getBoundingClientRect().top <= line) current = el.id
+            const visible = els.filter((_, i) => !panels[i]?.hidden)
+            if (!visible.length) return
+            let current = visible[0].id
+            for (const el of visible) if (el.getBoundingClientRect().top <= line) current = el.id
             const box =
                 scroller && getComputedStyle(scroller).overflowY === 'auto' ? scroller : document.scrollingElement
-            if (box && box.scrollTop + box.clientHeight >= box.scrollHeight - 4) current = els[els.length - 1].id
+            if (box && box.scrollTop + box.clientHeight >= box.scrollHeight - 4) current = visible[visible.length - 1].id
             setActive(current)
         }
+        // Switching tabs can change the heading under the bar without moving the scrollbar.
+        const observer = new MutationObserver(onScroll)
+        for (const panel of panels) if (panel) observer.observe(panel, { attributeFilter: ['hidden'] })
         onScroll()
         scroller?.addEventListener('scroll', onScroll, { passive: true })
         window.addEventListener('scroll', onScroll, { passive: true })
         return () => {
+            observer.disconnect()
             scroller?.removeEventListener('scroll', onScroll)
             window.removeEventListener('scroll', onScroll)
         }
@@ -63,10 +70,11 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
                                 href={`#${item.id}`}
                                 data-active={on || undefined}
                                 onClick={e => {
+                                    const target = document.getElementById(item.id)
+                                    // Native fragment navigation reveals hidden tabs and fires hashchange.
+                                    if (target?.closest('[role=tabpanel][hidden]')) return
                                     e.preventDefault()
-                                    document
-                                        .getElementById(item.id)
-                                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                                    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                                     history.replaceState(null, '', `#${item.id}`)
                                 }}
                                 className={`block border-l py-1 break-words transition-colors ${item.depth === 3 ? 'pl-7' : 'pl-4'} ${

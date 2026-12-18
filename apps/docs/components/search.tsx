@@ -99,7 +99,10 @@ export function Search() {
 
     const open = (doc: SearchDoc) => {
         setSearchOpen(false)
-        router.push(doc.href)
+        // Native same-page navigation fires hashchange so a result inside a tab opens it.
+        const [path, id] = doc.href.split('#')
+        if (id && location.pathname === BASE_PATH + path) location.assign(`#${id}`)
+        else router.push(doc.href)
     }
     const askAssistant = () => ask(query.trim())
 

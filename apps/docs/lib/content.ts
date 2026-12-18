@@ -341,8 +341,11 @@ function lower(nodes: RootContent[], at: Place = { depth: 1, step: 0 }): RootCon
             } as Html)
         } else if (['Tab', 'Accordion', 'Step', 'Expandable'].includes(name)) {
             const title = attr(node, 'title')
+            // A tab headed with its own name needs no extra heading. Search would put it in the previous section.
+            const repeatsTitle =
+                name === 'Tab' && kids[0]?.type === 'heading' && title && toString(kids[0]).startsWith(title)
             out.push(
-                ...(title
+                ...(title && !repeatsTitle
                     ? [
                           {
                               type: 'heading',
