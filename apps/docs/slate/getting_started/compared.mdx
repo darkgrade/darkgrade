@@ -23,7 +23,7 @@ What this page says about the other products was checked against each maker's ow
 
 | | Brands in one API | USB and Wi-Fi | Names and values | Command line and MCP |
 | --- | --- | --- | --- | --- |
-| **Slate** | Sony, Canon and Nikon: [see the list](/slate/getting_started/camera-compatibility). Other PTP cameras get [the standard basics](/slate/getting_started/camera-compatibility#other-brands). | USB is the complete path. [Wi-Fi is partial](/slate/getting_started/ptp-ip#what-works-on-each-brand): Canon, Nikon and Sony use PTP/IP. Sony Wi-Fi is experimental. | One name and one spelling on every brand (`setIso('ISO 800')`), typed in TypeScript, and each setter resolves to the value the camera read back. | Both: every operation is also a [`darkgrade` command](/cli) and an [MCP tool](/ai). |
+| **Slate** | Sony, Canon and Nikon: [see the list](/slate/getting_started/camera-compatibility). Other PTP cameras get [the standard basics](/slate/getting_started/camera-compatibility#other-brands). | USB is the complete path. [Wi-Fi and Bluetooth (alpha)](/slate/getting_started/ptp-ip#what-works-on-each-brand) vary by brand. | One name and one spelling on every brand (`setIso('ISO 800')`), typed in TypeScript, and each setter resolves to the value the camera read back. | Both: every operation is also a [`darkgrade` command](/cli) and an [MCP tool](/ai). |
 | **gphoto2 and libgphoto2** | Many makers: [3,013 cameras and media players](http://www.gphoto.org/proj/libgphoto2/support.php) in libgphoto2 2.5.34, where supported means able to download images. [Remote control](http://www.gphoto.org/doc/remote/) is listed separately, by camera. | USB, PTP/IP and serial ports. | Configuration entries you list with `--list-config`. Their names differ by brand: the remote-control page gives entries that exist only on Canon, or only on Canon and some Nikon cameras. | A command line, `gphoto2`. No MCP server in the project. |
 | **Sony Camera Remote SDK** | Sony only. | USB, wired LAN and Wi-Fi, depending on the camera. | Sony's own. | The kit is a library, a reference and sample code. |
 | **Canon EDSDK** | Canon only. | USB. | Canon's own. | The package is libraries, documents, headers and sample applications. |
@@ -46,7 +46,7 @@ Choose EDSDK when you build only for Canon cameras over USB and want Canon's own
 
 ### Canon CCAPI
 
-Choose CCAPI when the camera is on a network, not a cable, and when your program runs somewhere a USB library cannot, such as a phone: it needs only web requests. It works on the Canon cameras that support it. Darkgrade does not use CCAPI. Over a network Slate speaks [PTP/IP](/slate/getting_started/ptp-ip) to a Canon, with partial support.
+Choose CCAPI when the camera is on a network, not a cable, and when your program runs somewhere a USB library cannot, such as a phone: it needs only web requests. It works on the Canon cameras that support it. Darkgrade does not use CCAPI. Over a network Slate speaks [PTP/IP](/slate/getting_started/ptp-ip#canon-over-ptpip) to a Canon, with partial support.
 
 ### Nikon's SDKs
 
@@ -111,8 +111,8 @@ Four gphoto2 features have no single Darkgrade equivalent:
 
 - **Windows.** Slate has not been tested on Windows.
 - **A stable API.** Slate is in alpha: names and behaviour can change between releases.
-- **Other makers in full.** Fujifilm, Panasonic, OM System, Leica and Sigma cameras get the standard basics only, with no live view, video, autofocus or zoom.
-- **Wi-Fi in full.** USB is the complete path. Studio, MCP and the CLI connect over USB only.
+- **Other makers in full.** Panasonic, OM System, Leica and Sigma cameras get the standard basics only, with no live view, video, autofocus or zoom. [Fujifilm support](/cameras/fujifilm) depends on the model and connection.
+- **Full USB parity over Wi-Fi.** See the [wireless guide](/slate/getting_started/ptp-ip) for limits by brand.
 
 ## What Slate adds
 

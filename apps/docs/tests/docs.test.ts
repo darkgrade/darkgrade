@@ -179,6 +179,16 @@ describe('search', () => {
         expect(first('tethered shooting')).toMatch(/\/docs\/(functionality\/photos|studio\/connect|studio)$/)
     })
 
+    test('wireless setup searches lead to the requested brand in the shared guide', () => {
+        const guide = 'slate/getting_started/ptp-ip'
+        expect(first('Wi-Fi')).toBe(at(guide + '#wi-fi-and-bluetooth-by-brand'))
+        expect(first('Bluetooth')).toBe(at(guide + '#wi-fi-and-bluetooth-by-brand'))
+        expect(first('Sony Wi-Fi')).toBe(at(guide + '#sony-pc-remote'))
+        expect(first('Nikon Bluetooth')).toBe(at(guide + '#nikon-discover-pair-and-connect'))
+        expect(first('Fujifilm Wi-Fi')).toBe(at(guide + '#fujifilm-x100vi'))
+        expect(first('Canon Wi-Fi')).toBe(at(guide + '#canon-over-ptpip'))
+    })
+
     test('no result still says where cameras and help are', () => {
         const none = runSearch('zzzqqq')
         expect(none.text).toContain('https://darkgrade.com/docs/slate/getting_started/camera-compatibility')

@@ -78,7 +78,7 @@ A timeout can leave a half-finished exchange on the cable, and the next command 
 
 - **USB, `automaticUSBReset: true`** (the default): before the next command, Slate sends the USB still-image class Device Reset, waits for the abandoned transfer to settle and reopens the session.
 - **If that reset fails, or `automaticUSBReset` is `false`**: every later command fails with [`PTPRecoveryRequiredError`](/slate/reference/errors#ptprecoveryrequirederror) until you `disconnect()` and `connect()`, or call [`recover()`](/functionality/connection#recover-a-stuck-camera).
-- **PTP/IP**: there is no class reset. `IPTransport` also has a `timeout` of its own (15 s by default), and closes the connection when it runs out. Either way, connect again. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip#limits).
+- **PTP/IP** — See [network timeouts and recovery](/slate/getting_started/ptp-ip#limits).
 
 ### Your own recovery
 

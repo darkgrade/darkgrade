@@ -35,9 +35,11 @@ It has not been tested by Darkgrade on a Pi. The CLI, Slate and the `darkgrade m
 
 No. Darkgrade has no app for iPhone, iPad or Android. Studio is a Mac app, and the CLI, the `darkgrade mcp` server and Slate run on macOS or Linux with Node.js 22.18 or later. See [What you need](/overview#what-you-need).
 
-## Does Darkgrade work over Wi-Fi?
+<span id="does-darkgrade-work-over-wi-fi" />
 
-Studio, MCP and the CLI connect over USB only. Slate can also connect over Wi-Fi or Ethernet, with partial support on every brand: Canon, Nikon and Sony use PTP/IP, with experimental support for Sony. See [Wi-Fi with PTP/IP](/slate/getting_started/ptp-ip#what-works-on-each-brand).
+## Can I connect without a cable?
+
+Only Slate connects wirelessly. Choose your camera brand in [Wi-Fi and Bluetooth (alpha)](/slate/getting_started/ptp-ip#wi-fi-and-bluetooth-by-brand).
 
 ## Is Slate on npm?
 
@@ -45,11 +47,11 @@ Yes: `npm install @darkgrade/slate`. It is in alpha, so names and behaviour can 
 
 ## Does Slate run in a browser?
 
-Not the part that connects to a camera: `@darkgrade/slate`, with `Camera`, needs Node.js, and so does `IPTransport` for Wi-Fi. Two parts do run in a web page: `@darkgrade/slate/controls`, the setting names and value types for a settings UI, and `HttpCameraClient`, which calls a Node.js host that holds the camera. See [In a browser](/slate/guides/runtime#in-a-browser).
+Not the part that connects to a camera: `@darkgrade/slate`, with `Camera`, needs Node.js, including for [wireless connections](/slate/getting_started/ptp-ip). Two parts do run in a web page: `@darkgrade/slate/controls`, the setting names and value types for a settings UI, and `HttpCameraClient`, which calls a Node.js host that holds the camera. See [In a browser](/slate/guides/runtime#in-a-browser).
 
 ## Do I need the manufacturer's SDK?
 
-No. Over USB, Darkgrade speaks the camera's own protocol, PTP, and each brand's extensions to it, so nothing from Sony, Canon or Nikon is installed. Sony Wi-Fi also uses native PTP/IP. See [How Slate compares](/slate/getting_started/compared).
+No. Over USB, Darkgrade speaks the camera's own protocol, PTP, and each brand's extensions to it, so nothing from Sony, Canon or Nikon is installed. See [How Slate compares](/slate/getting_started/compared).
 
 ## How is Darkgrade different from gphoto2, EOS Utility or Imaging Edge?
 

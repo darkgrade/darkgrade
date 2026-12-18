@@ -1025,7 +1025,7 @@ const groups: Group[] = [
         title: 'Connection',
         intro: 'Find the attached cameras, open one, read what it is, and close it. `recover()` is for a camera that stopped answering.',
         methods: ['discover', 'connect', 'getInfo', 'recover', 'disconnect'],
-        guides: [['Choose a camera', '/slate/guides/multiple-cameras'], ['Errors and recovery', '/slate/guides/errors'], ['Wi-Fi with PTP/IP', '/slate/getting_started/ptp-ip']],
+        guides: [['Choose a camera', '/slate/guides/multiple-cameras'], ['Errors and recovery', '/slate/guides/errors'], ['Wi-Fi and Bluetooth', '/slate/getting_started/ptp-ip']],
     },
     {
         title: 'Settings',
@@ -2227,7 +2227,7 @@ for (const page of ['codec', 'datatype', 'event', 'format', 'operation', 'parame
 const entryGuides: Record<string, [string, string][]> = {
     '.': [['Quickstart', '/slate/getting_started/quickstart']],
     './controls': [['Settings and values', '/slate/getting_started/controls']],
-    './protocol': [['Raw protocol access', '/slate/guides/protocol'], ['Wi-Fi with PTP/IP', '/slate/getting_started/ptp-ip']],
+    './protocol': [['Raw protocol access', '/slate/guides/protocol'], ['Wi-Fi and Bluetooth', '/slate/getting_started/ptp-ip']],
     './runtime': [['Host cameras for other processes', '/slate/guides/runtime']],
     './runtime/mcp': [['MCP', '/ai']],
     './cli': [['CLI', '/cli']],

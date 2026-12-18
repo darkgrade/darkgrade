@@ -6,6 +6,7 @@ import {
     isValidElement,
     useEffect,
     useId,
+    useLayoutEffect,
     useRef,
     useState,
     type ReactElement,
@@ -115,7 +116,8 @@ function TabBar({
 
 export function Tabs({ children }: { children: ReactNode }) {
     const tabs = Children.toArray(children).filter(isValidElement) as ReactElement<TabProps>[]
-    const [active, setActive] = useState(0)
+    const [{ active, target }, select] = useState<{ active: number; target?: HTMLElement }>({ active: 0 })
+    const setActive = (active: number) => select({ active })
     const id = useId()
     const box = useRef<HTMLDivElement>(null)
     // A link to a heading inside a tab that is not showing opens that tab, so the heading can be scrolled to.
@@ -126,14 +128,18 @@ export function Tabs({ children }: { children: ReactNode }) {
             if (!target) return
             const panels = [...(box.current?.querySelectorAll(':scope > [role=tabpanel]') ?? [])]
             const i = panels.findIndex(panel => panel.contains(target))
-            if (i < 0 || !(panels[i] as HTMLElement).hidden) return
-            setActive(i)
-            requestAnimationFrame(() => target.scrollIntoView())
+            // The browser may have revealed the target before React attached the beforematch listener.
+            if (i < 0) return
+            select({ active: i, target })
         }
         reveal()
         window.addEventListener('hashchange', reveal)
         return () => window.removeEventListener('hashchange', reveal)
     }, [])
+    // Scroll after the old panel has collapsed, even if the browser revealed both during navigation.
+    useLayoutEffect(() => {
+        target?.scrollIntoView()
+    }, [target])
     useFound(box, setActive)
     return (
         <div ref={box} className="tabs mt-5 mb-8">

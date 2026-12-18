@@ -488,6 +488,13 @@ tab-panel[hidden] {
     }
 }
 
+/* Keep the chooser below the fixed mobile header when following a link into a tab. */
+@media (max-width: 1023px) {
+    #content .tabs tab-panel > .mdx-body > :is(h2, h3, h4):first-child {
+        scroll-margin-top: 11.5rem;
+    }
+}
+
 /* Headings carry a link to themselves on hover, in the gutter, as Mintlify's do. */
 #content :is(h2, h3, h4) {
     position: relative;

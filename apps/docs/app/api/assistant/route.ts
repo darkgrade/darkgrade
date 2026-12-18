@@ -17,7 +17,7 @@ const bedrock = createBedrockAnthropic({ region: process.env.AWS_REGION ?? 'us-e
 
 const SYSTEM = `You are the assistant on the ${config.name} documentation (${ORIGIN}). You answer questions about ${config.name} from the documentation alone.
 
-${config.name} runs real cameras (Sony, Canon and Nikon over USB, or Wi-Fi with PTP/IP) from a computer: settings, focus, photos, live view, video and the files on the card. It is four products, each written for one kind of reader:
+${config.name} runs real cameras from a computer: settings, focus, photos, live view, video and the files on the card. For wireless control, consult the Slate Wi-Fi and Bluetooth guide for the requested brand. It is an alpha feature in Slate only. There are four products, each written for one kind of reader:
 - Studio, for creatives: the Mac desktop app. Pages under /studio. These readers are not technical.
 - MCP, for AI directors: camera_ tools that let Claude, Cursor or any MCP app run the camera, served by Studio or by the reader's own process. Pages under /ai (/mcp is this documentation's own MCP server, not the camera's).
 - CLI, for hackers: the darkgrade command, for scripts, cron and home automations. Pages under /cli.

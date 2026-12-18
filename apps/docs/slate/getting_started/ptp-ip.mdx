@@ -1,139 +1,103 @@
 ---
-title: "Wi-Fi with PTP/IP"
-seoTitle: "Control a camera over Wi-Fi with PTP/IP"
-description: "Connect Slate to a camera over Wi-Fi or Ethernet with PTP/IP, pair a Nikon and use Sony PC Remote over SSH or a direct connection."
-sidebarTitle: "Wi-Fi with PTP/IP"
+title: "Wi-Fi and Bluetooth (alpha)"
+seoTitle: "Connect a camera over Wi-Fi and Bluetooth with Slate"
+description: "Choose your camera brand to see how to connect over Wi-Fi, when to pair over Bluetooth and how to reconnect."
+sidebarTitle: "Wi-Fi and Bluetooth (alpha)"
 eyebrow: "For developers"
 ---
 
-Control a camera without a cable. Darkgrade Slate speaks PTP/IP, the network form of [PTP](/slate/getting_started/what-is-ptp), so the same `Camera` methods work over Wi-Fi or Ethernet as over USB.
+Wireless control is available in [Slate](/slate) for Node.js. Studio, MCP and the CLI use USB.
+
+<span id="what-works-on-each-brand" />
+
+## Wi-Fi and Bluetooth by brand
+
+Bluetooth can start the connection. Wi-Fi carries commands and images.
+
+<Tabs>
+<Tab title="Sony">
+
+### Sony PC Remote
+
+The Sony α6700 and FX2 can join a saved Wi-Fi network while your computer stays online. Save the access point on the camera and enable PC Remote. Disconnect USB, keep a random 16-byte GUID per controller and approve the controller on the camera if prompted.
+
+#### Start remote control over Bluetooth
+
+If PC Remote already answers, [connect directly](#connect-the-camera). Otherwise pair once using the camera’s smartphone option. The `SonyBluetoothRemote` shutter uses a separate service.
+
+```mermaid
+flowchart TD
+  request["requestSonyWifi()"] -->|joining| wait["Wait for Wi-Fi and reopen Bluetooth"]
+  wait --> request
+  request -->|requested| find["Find the camera on the shared network"]
+  find --> connect["connectSonyWifiCamera()"]
+  connect --> camera(["Camera"])
+```
 
 ```typescript
-import { Camera } from '@darkgrade/slate'
-import { IPTransport, VendorIDs } from '@darkgrade/slate/protocol'
+import { requestSonyWifi, type SonyWifiChannel } from '@darkgrade/slate/protocol'
 
-// The camera's address on the network.
-const transport = new IPTransport({ address: '192.168.1.1' })
-const camera = new Camera({ transport, vendorId: VendorIDs.CANON })
+declare const paired: SonyWifiChannel
+declare const ssid: string
+declare const userApprovedWifi: boolean
+const state = await requestSonyWifi(paired, { ssid, enableWifi: userApprovedWifi })
+```
 
+Use uppercase four-digit characteristic names with Sony's `8000CC00-CC00-FFFF-FFFF-FFFFFFFFFFFF` and `8000BB00-BB00-FFFF-FFFF-FFFFFFFFFFFF` services. Queue notifications as soon as the subscription starts. Close the link and its subscriptions after each request.
+
+- **`joining`** — With permission, Slate can turn on **Wi-Fi Connect** for the α6700 and leave it on. Repeat the request once the camera joins. On the FX2, enable **Network → Wi-Fi → Wi-Fi Connect** manually.
+- **`requested`** — The SSID matches and the camera acknowledged PC Remote. Show connected only after the session opens.
+
+Keep the camera awake. Slate leaves Wi-Fi settings unchanged by default and never sends the network password.
+
+#### Connect the camera
+
+Read the username, password and fingerprint from **Access Authentication Info**. Disconnect HDMI if it hides the screen. Use `SHA256:` plus 43 unpadded base64 characters. Slate checks the SSH host key before sending the password and tunnels both PTP/IP channels.
+
+```typescript
+import { connectSonyWifiCamera } from '@darkgrade/slate/protocol'
+
+declare const controllerGuid: Uint8Array
+declare const credentials: { username: string; password: string; fingerprint: string }
+
+const session = await connectSonyWifiCamera({
+    address: '192.168.1.50',
+    clientGuid: controllerGuid,
+    authentication: credentials,
+    observeOnly: true, // Skip preference writes when opening the session.
+})
 try {
-    await camera.connect()
-    const { model, connection } = await camera.getInfo()
-    console.log(model, connection) // connection is 'ip'
-    await camera.setIso('ISO 800')
+    console.log(await session.camera.getInfo())
+    console.log(await session.camera.getShutterSpeed())
 } finally {
-    await camera.disconnect()
+    await session.camera.disconnect()
 }
 ```
 
-## What works on each brand
+If the camera already offers plain PTP/IP on a trusted network, pass `authentication: 'direct'` and `expectedSerialNumber` as a string. Direct mode has no encryption. The serial check helps select the right body. It cannot authenticate a network peer. A failed SSH connection ends the attempt.
 
-| Brand | How you connect |
-| --- | --- |
-| **Canon** | PTP/IP: `IPTransport` with `vendorId: VendorIDs.CANON`. |
-| **Nikon** | PTP/IP: [`connectNikonWifiCamera`](#nikon-discover-pair-and-connect) for a paired camera, or `IPTransport` with `vendorId: VendorIDs.NIKON`. |
-| **Sony** | [PC Remote](#sony-pc-remote) over PTP/IP, optionally tunneled through SSH. Experimental. |
-| **Fujifilm** | Not PTP/IP: [`connectFujifilmWifiCamera`](/cameras/fujifilm), over the camera's own Wi-Fi after a Bluetooth wake. Experimental, on an X100VI. |
-| **Other brands** | PTP/IP with standard operations only: `IPTransport` with no `vendorId`. |
+You can also pass `expectedSerialNumber` with SSH to check the body before opening a session.
 
-Support over Wi-Fi is partial on Canon, Nikon and Sony, where USB is the complete path, and Wi-Fi is a Fujifilm's only control path: see [Camera compatibility](/slate/getting_started/camera-compatibility#what-each-brand-supports). Only Slate opens a camera over a network: Studio, MCP and the `darkgrade` CLI connect over USB.
+With USB disconnected, both cameras passed exposure reads, shutter changes and restoration, live view and reconnect.
 
-<Note>
-`IPTransport` and the pairing helpers come from `@darkgrade/slate/protocol`, the [unsupported protocol entry](/slate/guides/protocol): its names follow each brand's protocol and can change between releases. `IPTransport` uses `node:net`, so it runs in Node.js, not in a browser.
-</Note>
+| Camera | Verified connection | Live view |
+| --- | --- | --- |
+| α6700 (2.00) | PTP/IP over SSH with Access Authentication | 1024 × 680 |
+| FX2 (1.01) | PTP/IP over SSH with Access Authentication on a shared access point | 1024 × 680 |
+| FX2 (1.01) | Direct PTP/IP on the camera network started over Bluetooth | 640 × 424 |
 
-## Connect
+Slate reads JPEGs with GetObject and ignores the HTTP stream. The FX2 also passed card download and movie recording on its direct network. Those checks remain open on the shared access point.
 
-<Steps>
-<Step title="Turn on network control on the camera">
-In the camera's network menu, choose the mode that lets a computer control it, and join the camera and the computer to one network (or join the computer to the camera's own access point). For a Nikon computer profile, use **Network → Connect to computer → Camera control**. A paired Z5 II can also [start Wi-Fi from Bluetooth](#nikon-discover-pair-and-connect). Note the camera's IP address.
-</Step>
-<Step title="Create the transport">
-Pass the camera's address. Keep `clientName` the same on every run: the computer's identity (its GUID) is derived from it, and a camera remembers a paired computer by that identity.
+</Tab>
+<Tab title="Nikon">
 
-```tsx
-const transport = new IPTransport({
-    address: '192.168.1.1',
-    clientName: 'Edit bay controller',
-})
-```
-</Step>
-<Step title="Tell Slate the brand">
-Over USB, Slate reads the brand from the USB device. A network address carries none, so pass `vendorId`. Without it Slate uses standard PTP only, with no live view, video, focus or brand settings.
+### Nikon: discover, pair and connect
 
-```tsx
-const camera = new Camera({
-    transport,
-    vendorId: VendorIDs.CANON,
-})
-await camera.connect()
-```
-</Step>
-<Step title="Approve the computer on the camera">
-The first time, the camera may ask you to confirm the connection on its screen. `connect()` waits up to `timeout` for it.
-</Step>
-</Steps>
+On the Z5 II, choose **Connect to smart device** for Bluetooth startup. Your computer joins the camera’s network. If you already use a [Camera control profile](#nikon-computer-profile), you can skip Bluetooth.
 
-After `connect()`, use the camera as you would over USB: [settings](/slate/getting_started/controls), [photos](/functionality/photos#take-a-photo), [live view](/functionality/live-view), [video](/functionality/video) and [events](/slate/guides/events). Each works where the camera offers it in its network mode: [`getCapabilities()`](/functionality/connection#what-the-camera-can-do) says which.
+#### Start Wi-Fi on the Z5 II
 
-## `IPTransport` options
-
-<ParamField path="address" type="string" required>
-The camera's IP address or host name.
-</ParamField>
-
-<ParamField path="port" type="number" default="15740">
-The PTP/IP port.
-</ParamField>
-
-<ParamField path="localAddress" type="string" default="chosen by the system">
-The local address to connect from. See [Keep your internet connection](#keep-your-internet-connection).
-</ParamField>
-
-<ParamField path="timeout" type="number" default="15000">
-Milliseconds to open each connection, and to receive each reply of a transaction in full, data included.
-</ParamField>
-
-<ParamField path="clientName" type="string" default="'Darkgrade'">
-The name this computer gives the camera.
-</ParamField>
-
-<ParamField path="clientGuid" type="Uint8Array" default="derived from clientName">
-This computer's 16-byte identity. Set it to control it yourself.
-</ParamField>
-
-<ParamField path="dataPacketSize" type="number" default="1048576">
-The largest data packet sent to the camera, in bytes.
-</ParamField>
-
-<ParamField path="telemetryEvidence" type="'hardware' | 'synthetic'" default="'hardware'">
-How [diagnostics](/slate/guides/telemetry) label this connection. A loopback address defaults to `'synthetic'`.
-</ParamField>
-
-You can also give the address at connect time. `host`, `port` and `localAddress` there override the transport's:
-
-```typescript
-await camera.connect({
-    device: { ip: { host: '192.168.1.1', port: 15740 } },
-})
-```
-
-## Keep your internet connection
-
-Joining a camera's access point usually moves your computer's default route to a network with no internet. Use a second network adapter for the camera and bind the connection to it with `localAddress`:
-
-```tsx
-const transport = new IPTransport({
-    // The camera, on its own network.
-    address: '192.168.1.1',
-    // This computer's address on the adapter joined to it.
-    localAddress: '192.168.1.2',
-})
-```
-
-## Nikon: discover, pair and connect
-
-Pair the Z5 II once through **Connect to smart device**. Unplug USB and reopen the paired Bluetooth link.
+Unplug USB. Pair once on the camera and confirm the matching code on both devices. Keep the 8-byte `controllerIdentity` from smart-device registration separate from the 16-byte PTP/IP `clientGuid`. The `NikonBluetoothRemote` button service uses a different pairing.
 
 ```mermaid
 flowchart TD
@@ -144,11 +108,36 @@ flowchart TD
   connect --> camera(["Camera"])
 ```
 
-Pass the saved identity to `requestNikonWifi(channel, { controllerIdentity, expectedSerialNumber, expectedName })`. If the channel provides `hasCharacteristic(id)`, Slate can acknowledge a pending connection request.
+On each connection, reopen the paired Bluetooth link. `requestNikonWifi` verifies the camera’s name and serial number. If the channel exposes `hasCharacteristic(id)`, Slate can acknowledge a pending connection request.
 
-Slate verifies the serial number and Wi-Fi connection before returning a camera. Keep the credentials private. Skip discovery and computer pairing. Connect with the camera’s IP address and your saved PTP/IP GUID.
+```typescript
+import { requestNikonWifi, connectNikonWifiCamera, type NikonSmartDeviceChannel } from '@darkgrade/slate/protocol'
 
-For a **Connect to computer** profile, follow all three steps.
+declare const channel: NikonSmartDeviceChannel
+declare const registration: { controllerIdentity: Uint8Array; expectedName: string; expectedSerialNumber: string }
+declare const clientGuid: Uint8Array
+// Your app joins Wi-Fi and resolves the camera address on that network.
+declare function joinNetwork(ssid: string, password: string): Promise<string>
+
+const { ssid, password } = await requestNikonWifi(channel, registration)
+const address = await joinNetwork(ssid, password)
+const session = await connectNikonWifiCamera({
+    address, clientGuid, expectedSerialNumber: registration.expectedSerialNumber,
+})
+try {
+    console.log(await session.camera.getInfo())
+} finally {
+    await session.camera.disconnect()
+}
+```
+
+#### Nikon computer profile
+
+Choose **Network → Connect to computer → Camera control** and enable the profile. Use discovery to check whether the computer needs pairing. Skip the pairing step on later connections.
+
+<Warning>
+`pairNikonWifiProfile` requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. For computer pairing, create a Camera control profile and enable Wi-Fi on the camera.
+</Warning>
 
 <Steps>
 <Step title="Find the camera">
@@ -175,7 +164,7 @@ const found = await discoverNikonWifiCameras({
 Discovery finds an address. It does not prove the camera can be controlled, so `controlVerified` is always `false`.
 </Step>
 <Step title="Pair once">
-Generate a 16-byte GUID once and save it. Connect a fresh transport with it, without opening a camera, and call `pairNikonWifiProfile`. It reads the code from the camera and hands it to you; return `true` only when a person sees the same code on the camera's screen. Then confirm on the camera.
+Save one 16-byte GUID per controller. Call `pairNikonWifiProfile` on a fresh transport. Confirm only if the codes match, then approve on the camera.
 
 ```tsx
 import {
@@ -222,88 +211,154 @@ It throws, and closes the connection, when the address is not a Nikon, the seria
 </Step>
 </Steps>
 
+#### Check the Nikon session
+
+`readNikonWirelessStatus(camera)` returns the active path (USB, Wi-Fi or Ethernet) and `nextSteps`. On USB, Slate also checks unadvertised profile capabilities on the Z5 II and Z6 III. A Z5 II on Wi-Fi can report a confirmed connection while USB profile support remains unverified. Check `connectionPath.path === 'wifi'` for active Wi-Fi.
+
 A local tunnel defaults to synthetic telemetry. If you have verified that the tunnel forwards to a physical Nikon, pass `telemetryEvidence: 'hardware'` to `connectNikonWifiCamera`.
 
 The Z5 II supports exposure changes, live view, photos, video and original downloads over USB and Wi-Fi. Check `camera.getCapabilities()` before each change. If switching between photo and video requires remote mode, Slate can hold it over verified Wi-Fi until you switch back or disconnect.
 
 On Z5 II firmware V1.00, `destination: 'computer'` saves to the card and downloads the photo. Smart-device capture can finish without an image handle. Both profiles report the same Wi-Fi path, so Slate blocks `computerOnly` before release on either. Use USB for memory-only capture.
 
-<Warning>
-`pairNikonWifiProfile` requires `experimental: true`. It was observed on the ZR and remains unverified on the Z5 II and Z6 III. On those two bodies, USB creates FTP profiles only. For computer pairing, create a Camera control profile and enable Wi-Fi on the camera.
-</Warning>
+</Tab>
+<Tab title="Fujifilm">
 
-`readNikonWirelessStatus(camera)` returns the active path (USB, Wi-Fi or Ethernet) and `nextSteps`. On USB, Slate also checks unadvertised profile capabilities on the Z5 II and Z6 III. A Z5 II on Wi-Fi can report a confirmed connection while USB profile support remains unverified. Check `connectionPath.path === 'wifi'` for active Wi-Fi.
+### Fujifilm X100VI
 
-## Sony PC Remote
-
-Save the network on the camera and enable PC Remote. Your computer can stay online. Disconnect USB, keep a random 16-byte GUID per controller and approve the controller on the camera if prompted.
-
-### Start remote control over Bluetooth
-
-If PC Remote already answers, [connect directly](#connect-the-camera). Otherwise use smartphone pairing once. The remote shutter uses a different Bluetooth service. Your app handles Bluetooth, prompts and address discovery.
+The X100VI starts its own hidden Wi-Fi network. Keep the Bluetooth link open while your computer joins. These steps apply to firmware 1.32.
 
 ```mermaid
 flowchart TD
-  request["requestSonyWifi()"] -->|joining| wait["Wait for Wi-Fi and reopen Bluetooth"]
-  wait --> request
-  request -->|requested| find["Find the camera on the shared network"]
-  find --> connect["connectSonyWifiCamera()"]
+  pair["pairFujifilmBluetooth()"] --> request["requestFujifilmWifi()"]
+  saved["Reconnect over Bluetooth"] --> request
+  request -->|Network name and password| join["Your app joins the hidden network"]
+  join -->|Keep Bluetooth open| connect["connectFujifilmWifiCamera()"]
   connect --> camera(["Camera"])
 ```
 
-```typescript
-import { requestSonyWifi, type SonyWifiChannel } from '@darkgrade/slate/protocol'
-
-declare const paired: SonyWifiChannel
-declare const ssid: string
-declare const userApprovedWifi: boolean
-const state = await requestSonyWifi(paired, { ssid, enableWifi: userApprovedWifi })
-```
-
-Use uppercase four-digit characteristic names with Sony's `8000CC00-CC00-FFFF-FFFF-FFFFFFFFFFFF` and `8000BB00-BB00-FFFF-FFFF-FFFFFFFFFFFF` services. Queue notifications as soon as the subscription starts. Close the link and its subscriptions after each request.
-
-- **`joining`** — With permission, Slate can turn on **Wi-Fi Connect** for the α6700 and leave it on. Repeat the request once the camera joins. On the FX2, enable **Network → Wi-Fi → Wi-Fi Connect** manually.
-- **`requested`** — The SSID matches and the camera acknowledged PC Remote. Show connected only after the session opens.
-
-Keep the camera awake. Slate leaves Wi-Fi settings unchanged by default and never sends the network password.
-
-### Connect the camera
-
-Read the username, password and fingerprint from **Access Authentication Info**. Disconnect HDMI if it hides the screen. Use `SHA256:` plus 43 unpadded base64 characters. Slate checks the SSH host key before sending the password and tunnels both PTP/IP channels.
+1. **Pair once.** Open **Bluetooth/SMARTPHONE SETTING → PAIRING** and call `pairFujifilmBluetooth()`. Its first protected read starts OS pairing. Keep the link open while you compare the six digits and confirm on both devices. The camera then drops the link. Reconnect and repeat the call to finish pairing.
+2. **Start Wi-Fi.** Call `requestFujifilmWifi()` on each connection. Provide `subscribe()` or subscribe to all `fujifilmBluetoothSubscriptions` beforehand to avoid **NOT FOUND**. Keep Bluetooth open until the Wi-Fi session answers.
+3. **Join by name.** Use the returned SSID and password. The camera at `192.168.0.1` assigns the computer a `192.168.0.x` address. On macOS, find the adapter with `networksetup -listallhardwareports`, then run `networksetup -setairportnetwork <device> <name> <password>`. Ethernet can keep you online.
+4. **Connect.** On a computer with multiple networks, pass its camera-side IP as `localAddress` to `connectFujifilmWifiCamera()`.
 
 ```typescript
-import { connectSonyWifiCamera } from '@darkgrade/slate/protocol'
+import { requestFujifilmWifi, connectFujifilmWifiCamera, type FujifilmBluetoothChannel } from '@darkgrade/slate/protocol'
 
-declare const controllerGuid: Uint8Array
-declare const credentials: { username: string; password: string; fingerprint: string }
+declare const channel: FujifilmBluetoothChannel // already paired
+// Your app joins the hidden network and returns the computer’s address.
+declare function joinHiddenNetwork(ssid: string, password: string): Promise<string>
 
-const session = await connectSonyWifiCamera({
-    address: '192.168.1.50',
-    clientGuid: controllerGuid,
-    authentication: credentials,
-    observeOnly: true, // Skip preference writes when opening the session.
-})
+const purpose = 'shooting'
+const network = await requestFujifilmWifi(channel, { purpose })
+const localAddress = await joinHiddenNetwork(network.ssid, network.password)
+const session = await connectFujifilmWifiCamera({ localAddress, purpose })
 try {
     console.log(await session.camera.getInfo())
-    console.log(await session.camera.getShutterSpeed())
 } finally {
     await session.camera.disconnect()
 }
 ```
 
-If the camera already offers plain PTP/IP on a trusted network, pass `authentication: 'direct'` and `expectedSerialNumber` as a string. Direct mode has no encryption. The serial check helps select the right body. It cannot authenticate a network peer. A failed SSH connection ends the attempt.
+Use the same `purpose` in both calls. Choose `'shooting'` for live view or `'viewing'` for card access. Fujifilm uses its own PTP framing over TCP ports 55740 (commands), 55741 (events) and 55742 (live view).
 
-The experimental connector replaces `SonyWifiCamera` and returns a `Camera`. Pass `expectedSerialNumber` to check the body before opening a session.
+- **Clock.** The camera requests the time once after waking. Use `requestFujifilmWifi(channel, { setClock: true })` to answer. Calling `setFujifilmClock()` separately can throw `FujifilmClockNotRequestedError` if no request arrives.
+- **Reconnect.** `recover()` checks an open session. If the camera stops responding or you disconnect, start Wi-Fi again over Bluetooth.
+- **Camera busy.** Unplug USB, exit menus and playback, and press BACK to clear messages.
 
-With USB disconnected, both cameras passed exposure reads, shutter changes and restoration, live view and reconnect.
+See [X100VI controls and limitations](/cameras/fujifilm#good-to-know).
 
-| Camera | Verified connection | Live view |
-| --- | --- | --- |
-| α6700 (2.00) | PTP/IP over SSH with Access Authentication | 1024 × 680 |
-| FX2 (1.01) | PTP/IP over SSH with Access Authentication on a shared access point | 1024 × 680 |
-| FX2 (1.01) | Direct PTP/IP on the camera network started over Bluetooth | 640 × 424 |
+</Tab>
+<Tab title="Canon">
 
-Slate reads JPEGs with GetObject and ignores the HTTP stream. The FX2 also passed card download and movie recording on its direct network. Those checks remain open on the shared access point.
+### Canon over PTP/IP
+
+Start network control on the camera and connect your computer to the same network. Slate needs a reachable PTP/IP address. It has no Canon Bluetooth pairing or Wi-Fi startup helper. A connection prompt may appear on the camera.
+
+```typescript
+import { Camera } from '@darkgrade/slate'
+import { IPTransport, VendorIDs } from '@darkgrade/slate/protocol'
+
+// Replace this example with the camera’s address.
+const transport = new IPTransport({ address: '192.168.1.1' })
+const camera = new Camera({ transport, vendorId: VendorIDs.CANON })
+
+try {
+    await camera.connect()
+    const { model, connection } = await camera.getInfo()
+    console.log(model, connection) // connection is 'ip'
+} finally {
+    await camera.disconnect()
+}
+```
+
+Pass `VendorIDs.CANON` so Slate can use Canon operations. Slate uses PTP/IP directly, without [EDSDK or CCAPI](/slate/getting_started/compared). Network support varies by model. For USB on older DSLRs, [disable Wi-Fi first](/cameras/canon#before-you-plug-in-a-canon).
+
+</Tab>
+</Tabs>
+
+## Connect
+
+Your app handles network access. The [protocol helpers](/slate/guides/protocol) may change during alpha. For Bluetooth startup, supply a channel using CoreBluetooth on macOS or BlueZ on Linux. On macOS, open **System Settings → Privacy & Security → Bluetooth** and allow the app running Slate. This may be Terminal or, for SSH, `/usr/libexec/sshd-keygen-wrapper`. Keep network credentials private.
+
+On cameras that use PTP/IP, Slate carries [PTP](/slate/getting_started/what-is-ptp) over Wi-Fi or Ethernet. With a plain `IPTransport`, keep `clientName` stable so Slate derives the same controller GUID on each connection. Other brands can try standard PTP operations by omitting `vendorId`.
+
+Show **Connected** once you have an open Wi-Fi session and a `Camera`. Check [`camera.getCapabilities()`](/functionality/connection#what-the-camera-can-do) before using a feature. Available controls depend on the camera, connection and mode. Call `camera.disconnect()` when finished.
+
+## Keep your internet connection
+
+A camera’s access point usually has no internet access. To stay online, use another adapter for the camera and bind the connection to it with `localAddress`.
+
+```tsx
+const transport = new IPTransport({
+    // The camera, on its own network.
+    address: '192.168.1.1',
+    // This computer's address on the adapter joined to it.
+    localAddress: '192.168.1.2',
+})
+```
+
+## `IPTransport` options
+
+<ParamField path="address" type="string" required>
+The camera's IP address or host name.
+</ParamField>
+
+<ParamField path="port" type="number" default="15740">
+The PTP/IP port.
+</ParamField>
+
+<ParamField path="localAddress" type="string" default="chosen by the system">
+The local address to connect from. See [Keep your internet connection](#keep-your-internet-connection).
+</ParamField>
+
+<ParamField path="timeout" type="number" default="15000">
+Milliseconds to open each connection, and to receive each reply of a transaction in full, data included.
+</ParamField>
+
+<ParamField path="clientName" type="string" default="'Darkgrade'">
+The name this computer gives the camera.
+</ParamField>
+
+<ParamField path="clientGuid" type="Uint8Array" default="derived from clientName">
+This computer's 16-byte identity. Set it to control it yourself.
+</ParamField>
+
+<ParamField path="dataPacketSize" type="number" default="1048576">
+The largest data packet sent to the camera, in bytes.
+</ParamField>
+
+<ParamField path="telemetryEvidence" type="'hardware' | 'synthetic'" default="'hardware'">
+How [diagnostics](/slate/guides/telemetry) label this connection. A loopback address defaults to `'synthetic'`.
+</ParamField>
+
+You can also give the address at connect time. `host`, `port` and `localAddress` there override the transport's:
+
+```typescript
+await camera.connect({
+    device: { ip: { host: '192.168.1.1', port: 15740 } },
+})
+```
 
 ## How PTP/IP works
 
@@ -344,11 +399,11 @@ PTP/IP is CIPA DC-005, "Picture Transfer Protocol over TCP/IP networks". It carr
 
 **What Slate adds.** `IPTransport` answers a Ping with a Pong on either connection, turns on TCP keep-alive, and checks every packet's length and transaction id. A packet that doesn't belong to the current transaction closes both connections ([Limits](#limits)). A Cancel from the camera ends only that transaction.
 
-**How the brands differ.** The packets are the same for every brand; what differs is around them. A Canon is reached with `IPTransport` and its address. A Nikon announces itself on the network and checks a pairing code before it accepts a computer: see [Nikon: discover, pair and connect](#nikon-discover-pair-and-connect). For Sony, use [Sony PC Remote](#sony-pc-remote).
-
 ## Limits
 
-- **One camera per transport, one transaction at a time.** Slate queues your calls; don't share a transport between two `Camera` objects.
+These limits apply to PTP/IP.
+
+- **One camera per transport, one transaction at a time.** Slate queues your calls. Give each `Camera` its own transport.
 - **[`Camera.discover()`](/slate/getting_started/camera#cameradiscover) lists USB cameras only.** Over a network you supply the address, or use Nikon discovery.
 - **A failed transaction closes the connection.** After a timeout or a malformed packet, Slate closes both PTP/IP channels so a late reply can't be read as the answer to a later command. Call `connect()` again.
 - **A network failure is a protocol error, as over USB.** In `IPTransport` a timeout is a [`PTPTimeoutError`](/slate/reference/errors#ptptimeouterror) and a closed socket a [`PTPDisconnectedError`](/slate/reference/errors#ptpdisconnectederror). `Camera` maps them to its public errors as it does over USB: `connect()` throws a [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) with the protocol error as its `cause`. Either way the connection is closed.

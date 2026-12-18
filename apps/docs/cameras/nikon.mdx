@@ -2,10 +2,12 @@
 title: "Control a Nikon camera from your computer"
 seoTitle: "Control a Nikon Z camera from a computer over USB"
 sidebarTitle: "Nikon"
-description: "Control a Nikon Z camera from a computer without NX Tether: the supported Z bodies, how photo and movie mode change what you can set, and Wi-Fi pairing."
+description: "Control a Nikon Z camera from a computer without NX Tether: the supported Z bodies and how photo and movie mode change what you can set."
 ---
 
 Darkgrade controls Nikon Z cameras from a Mac or Linux computer over USB, from the Z30 and Z50 to the Z8, Z9 and ZR. This is tethered shooting. From code, that is one command (`npx darkgrade camera take-photo`) or a few lines of TypeScript with [Slate](/slate); on a Mac, [Studio](/studio) does it with no code. On a Nikon, what you can set follows the photo/movie switch on the body more than on any other brand, so this page starts there.
+
+<span id="wi-fi" />[Connect a Nikon over Wi-Fi](/slate/getting_started/ptp-ip#nikon-discover-pair-and-connect) in Slate (alpha).
 
 ## Before you plug in a Nikon
 
@@ -53,12 +55,6 @@ Two things are not there on a Nikon:
 - Frame rates are the real frequencies: `29.97p`, `23.98p`.
 - [Video quality](/functionality/video#video-quality) is a frame size, such as `3840x2160`, and video formats carry Nikon's names, such as `H.265 10-bit (MOV)` and `ProRes 422 HQ 10-bit (MOV)`.
 - The audio level runs from 1 to 20.
-
-## Wi-Fi
-
-Studio, MCP and the CLI reach a Nikon over USB only. From Slate, a Nikon also connects over Wi-Fi with PTP/IP, and it is the one brand that asks for pairing first: the camera announces itself on the network, shows a code, and accepts a computer only after a person confirms the same code on its screen. Slate has a helper for each step, ending with `connectNikonWifiCamera`.
-
-On the camera, turn on **Network → Connect to computer → Camera Control** with a network profile first. Pairing is experimental: it was observed on the Nikon ZR, and the Z6 III is not validated. See [Nikon: discover, pair and connect](/slate/getting_started/ptp-ip#nikon-discover-pair-and-connect).
 
 ## Nikon's words
 
