@@ -39,7 +39,7 @@ npx darkgrade camera take-photo --destination computer --output photo.jpg
 ## Slate
 
 The same code for every brand, over USB or PTP/IP, with no manufacturer SDK.
-[Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#sony-pc-remote) is experimental in Slate. A paired Sony can use a saved access point while the computer stays online.
+[Wi-Fi and Bluetooth (alpha)](https://darkgrade.com/docs/slate/getting_started/ptp-ip) covers Sony, Nikon, Fujifilm and Canon, including discovery on a shared network for Canon EOS cameras.
 [Every method, setting and error](https://darkgrade.com/docs/slate/getting_started/camera)
 
 ```sh

@@ -31,6 +31,7 @@ import type { CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
 import { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import { TransportInterface } from '@transport/interfaces/transport.interface'
+import { discoverCanonWifiCameras } from '@vendors/canon/wifi-discovery'
 import { canonVendor } from '@vendors/canon/vendor'
 import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
@@ -263,6 +264,8 @@ export class CanonCamera extends GenericCamera {
     private liveViewOriginalOutput?: CodecType<CanonRegistry['properties']['CanonLiveViewMode']['codec']>
     private supportedOperations?: Set<number>
     private eventModeOnly = false
+    private unconfirmedLensOverride = false
+    private waitForAdvertisement = false
     private advertisedPropertyData = new Map<PropertyDefinition, Uint8Array[]>()
     private propertyCache = new Map<
         PropertyDefinition,
@@ -291,6 +294,26 @@ export class CanonCamera extends GenericCamera {
         const response = await this.getEvents()
         if (response.code !== OK.code || !Array.isArray(response.data)) throw new Error('No Canon event inventory')
         this.processEvents(response.data)
+    }
+
+    override async connectTransport(device?: DeviceDescriptor): Promise<void> {
+        // Closing a session can take EOS Utility off the network for about 30 seconds.
+        // Wait for the selected host before opening either socket. Never replay a PTP command.
+        const ip = device?.ip
+        if (this.waitForAdvertisement && !this.transport.isConnected() && ip?.localAddress) {
+            // A final announcement can arrive just after CloseSession while the listener is shutting down.
+            await wait(2500)
+            for (let attempt = 0; attempt < 24; attempt++) {
+                const peers = await discoverCanonWifiCameras({ localAddress: ip.localAddress, timeoutMilliseconds: 1750 })
+                if (peers.some(peer => peer.host === ip.host)) {
+                    this.waitForAdvertisement = false
+                    break
+                }
+            }
+            if (this.waitForAdvertisement)
+                throw new CameraRefusedError('connect', 'Reopen the EOS Utility profile on the selected camera')
+        }
+        await super.connectTransport(device)
     }
 
     async connect(device?: DeviceDescriptor): Promise<void> {
@@ -358,7 +381,15 @@ export class CanonCamera extends GenericCamera {
         this.supportedOperations = new Set(info.operationsSupportedRaw)
         // The R8 Mark II advertises SetRemoteMode over PTP/IP but refuses both enable and
         // disable. Event mode alone provides controls, live view and capture on this transport.
-        this.eventModeOnly = !!this.transport.remoteSession && info.model.trim() === 'Canon EOS R8 Mark II'
+        const r8MarkII = info.model.trim() === 'Canon EOS R8 Mark II'
+        this.eventModeOnly = !!this.transport.remoteSession && r8MarkII
+        this.unconfirmedLensOverride = r8MarkII && info.deviceVersion.trim() === '3-1.0.0'
+        this.waitForAdvertisement = this.eventModeOnly
+    }
+
+    // This combination advertises both choices but never confirms Force Off over USB or PTP/IP.
+    lensOverrideReadOnly(lensName?: string | null) {
+        return this.unconfirmedLensOverride && lensName === 'RF24-50mm F4.5-6.3 IS STM'
     }
 
     private verifyRemotePeer(info: DeviceInfo) {
@@ -391,6 +422,7 @@ export class CanonCamera extends GenericCamera {
         this.advertisedPropertyData.clear()
         this.supportedOperations = undefined
         this.eventModeOnly = false
+        this.unconfirmedLensOverride = false
         this.liveViewEnabled = false
         this.liveViewOriginalOutput = undefined
         this.lastKeepAliveAttempt = undefined

@@ -31,6 +31,10 @@ For [Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started
 For a paired body on a saved network, call `requestSonyWifi` first to request remote control over Bluetooth.
 Pass `enableWifi: true` only with permission to leave Wi-Fi Connect on. The host handles pairing and network discovery.
 
+For [Canon over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#canon-over-ptpip), use
+`discoverCanonWifiCameras` and `connectCanonWifiCamera` from `@darkgrade/slate/protocol` with the camera’s EOS Utility profile.
+The returned `Camera` uses the same methods as USB. Check `getCapabilities()` for available operations.
+
 | Start here | |
 | --- | --- |
 | [Quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) | Your first photo, then a tour of `Camera` |
