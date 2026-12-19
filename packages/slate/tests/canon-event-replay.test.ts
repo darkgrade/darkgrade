@@ -5,6 +5,7 @@ import { createCanonRegistry } from '@vendors/registry'
 import type { TransportInterface } from '@transport/interfaces/transport.interface'
 import { describe, expect, it, vi } from 'vitest'
 import { protocolSession } from '@camera/protocol-session'
+import { encodedDeviceInfo } from '@tests/fixtures/camera-fixtures'
 import { vendorDriver } from '@tests/fixtures/vendor-driver'
 
 const registry = createCanonRegistry(true)
@@ -26,7 +27,7 @@ describe('Canon polled event replay', () => {
         const camera=protocolSession(new Camera({transport,vendorId:0x04a9})).driver as CanonCamera
         camera.send=(async operation=>{
             if(operation.code===0x1002){session++;reads=0}
-            if(operation.code===0x1001)return{code:0x2001,data:{operationsSupportedRaw:[]}}
+            if(operation.code===0x1001)return{code:0x2001,data:encodedDeviceInfo(registry, { manufacturer: 'Canon' })}
             if(operation.code===0x9116){
                 reads++
                 const property=session===1?0xd1b0:0xd103
@@ -126,7 +127,7 @@ describe('Canon polled event replay', () => {
             if (event.code === 0xc1a5) observed.push(new DataView(event.data.buffer).getUint32(0, true))
         })
         camera.send = (async operation => {
-            if (operation.code === 0x1001) return { code: 0x2001, data: { operationsSupportedRaw: [] } }
+            if (operation.code === 0x1001) return { code: 0x2001, data: encodedDeviceInfo(registry, { manufacturer: 'Canon' }) }
             if (operation.code === 0x9116)
                 return { code: 0x2001, data: polls.length ? codec.decode(polls.shift()!).value : [] }
             return { code: 0x2001 }
