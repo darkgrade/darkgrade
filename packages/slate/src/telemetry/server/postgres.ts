@@ -107,15 +107,15 @@ CREATE INDEX IF NOT EXISTS telemetry_unknown_codes_latest ON telemetry_unknown_c
 CREATE TABLE IF NOT EXISTS telemetry_rollup_state (name text PRIMARY KEY, completed_at timestamptz NOT NULL);
 `
 /** Adds `rows` (from `issueRows`) to the hourly issue summaries. */
-const addIssues = (rows: string) => `
+const addIssues = (rows: string, carryStale = false) => `
     INSERT INTO telemetry_issues AS i (key,hour,installation_id,manufacturer,model,firmware,revision,transport,evidence,
         hardware_fingerprint,kind,code,operation,command_code,call_operation,call_outcome,call_error,call_response,busy,signal,
-        occurrences,failures,latest,latest_received_at,message,surfaces)
+        occurrences,failures,latest,latest_received_at,message,surfaces${carryStale ? ',stale' : ''})
     ${rows} ORDER BY 1,2
     ON CONFLICT (key,hour) DO UPDATE SET occurrences=i.occurrences+EXCLUDED.occurrences, failures=i.failures+EXCLUDED.failures,
         message=CASE WHEN EXCLUDED.latest_received_at>=i.latest_received_at THEN EXCLUDED.message ELSE i.message END,
         latest=greatest(i.latest,EXCLUDED.latest), latest_received_at=greatest(i.latest_received_at,EXCLUDED.latest_received_at),
-        surfaces=telemetry_union(i.surfaces,EXCLUDED.surfaces)`
+        surfaces=telemetry_union(i.surfaces,EXCLUDED.surfaces)${carryStale ? ',stale=i.stale OR EXCLUDED.stale' : ''}`
 
 /** Applied on every start: replacing a function or creating a new table waits on nothing. */
 const schema = `
@@ -143,8 +143,7 @@ CREATE INDEX IF NOT EXISTS telemetry_issues_stale ON telemetry_issues (hour) WHE
 -- DeviceReady poll 0x90C8 while it works), Canon's ObjectNotReady (0xA102, libgphoto2
 -- PTP_RC_EOS_ObjectNotReady) and Nikon's three release-busy answers to the same poll (0xA200 bulb, 0xA201
 -- silent, 0xA202 movie frame; Z6 III USB/MTP command reference rev 2, 6.2.2.11 and 6.3.2.15 to 6.3.2.17), which
--- Slate retries. It still counts as a signal, never in errors. SilentReleaseBusy joined on 2026-12-10 without a
--- rebuild: summaries made before then keep it as an error until they expire.
+-- Slate retries. Recovered frame retries also require a matching command and an explicit recovery label.
 -- The client counts the same replies as busy when it folds repeats (busyReply in contribute/schema.ts); change both together.
 CREATE OR REPLACE FUNCTION telemetry_event_busy(kind text, code integer, manufacturer text, properties jsonb)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
@@ -467,6 +466,29 @@ async function refreshSessions(pool: Pool) {
     return refreshed
 }
 
+async function upgradeRetrySummaries(pool: Pool) {
+    // Older collectors counted Nikon release polls as errors. A client may also have sent
+    // confirmed frame retries before the collector upgrade. Re-key only those hourly rows
+    // using the ingest query, preserving counts alongside concurrent uploads. The existing
+    // session queue can then refresh the affected calls without locking raw events.
+    await pool.query(`WITH moved AS (
+        DELETE FROM telemetry_issues WHERE kind='response' AND NOT busy AND failures=0
+            AND EXISTS (SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1')
+            AND NOT EXISTS (SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v2')
+            AND telemetry_event_busy(kind,code,manufacturer,jsonb_build_object('operation',operation,'commandCode',command_code))
+        RETURNING *
+    ), queued AS (
+        UPDATE telemetry_sessions s SET stale=true FROM telemetry_session_signals g
+        WHERE (s.installation_id,s.session_id)=(g.installation_id,g.session_id)
+            AND (g.installation_id,g.signal) IN (SELECT installation_id,signal FROM moved)
+    )
+    ${addIssues(`SELECT updated.key,r.hour,r.installation_id,r.manufacturer,r.model,r.firmware,r.revision,r.transport,r.evidence,
+        r.hardware_fingerprint,r.kind,r.code,r.operation,r.command_code,r.call_operation,r.call_outcome,r.call_error,r.call_response,
+        updated.busy,updated.signal,r.occurrences,r.failures,r.latest,r.latest_received_at,r.message,r.surfaces,r.stale
+        FROM moved r CROSS JOIN LATERAL (${issueRows(`(SELECT r.*, false AS failed, r.hour AS received_at,
+            r.latest AS occurred_at, jsonb_strip_nulls(jsonb_build_object('operation',r.operation,'commandCode',r.command_code)) AS properties) e`)}) updated`, true)}`)
+}
+
 async function backfillRollups(pool: Pool) {
     if (rebuilt.has(pool)) return
     const done = await pool.query(
@@ -477,12 +499,10 @@ async function backfillRollups(pool: Pool) {
         rebuilt.add(pool)
         return
     }
-    // A collector deployed before the client has no recovery labels yet. Carry the completed
-    // summaries forward without locking the raw events table or guessing from an old refusal.
+    await upgradeRetrySummaries(pool)
     await pool.query(`INSERT INTO telemetry_rollup_state(name,completed_at)
         SELECT CASE name WHEN 'sessions-v2' THEN 'sessions-v3' ELSE 'issues-v2' END,now()
         FROM telemetry_rollup_state WHERE name IN ('sessions-v2','issues-v1')
-        AND NOT EXISTS (SELECT 1 FROM telemetry_issues WHERE operation='live_view_retry')
         ON CONFLICT DO NOTHING`)
     const legacy = await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name IN ('sessions-v1','sessions-v2')")
     const current = await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v3'")
