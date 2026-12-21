@@ -10,6 +10,26 @@ import { test } from 'node:test'
 import { batch, enroll, request } from './telemetry-fixture.ts'
 import { Pool } from 'pg'
 
+test('installation lookup pages only the selected collection and exact string ID', { skip: !process.env.DATABASE_URL }, async () => {
+    const database = await postgresDatabase(process.env.DATABASE_URL!)
+    const prefix = 'lookup-' + randomUUID()
+    try {
+        await database.transaction(async tx => {
+            for (let i = 0; i < 101; i++) tx.set(prefix + '/' + (100 + i), { installId: '123' })
+            tx.set(prefix + '/000', { installId: 123 })
+            tx.set(prefix + '/001', { installId: 'other' })
+            tx.set(prefix + '-other/002', { installId: '123' })
+        })
+        const first = await database.list(prefix, 'installId', '123')
+        assert.equal(first.length, 100)
+        assert.equal(first[0].path, prefix + '/100')
+        const remaining = await database.list(prefix, 'installId', '123', first.at(-1)!.path)
+        assert.deepEqual(remaining.map(row => row.path), [prefix + '/200'])
+    } finally {
+        await database.close()
+    }
+})
+
 test('private contributor lookup backfills 20-day history, preserves pending replacements and isolates shared cameras', {skip:!process.env.DATABASE_URL},async()=>{
     const database=await postgresDatabase(process.env.DATABASE_URL!)
     let now=new Date(Date.now()-20*86_400_000)

@@ -815,6 +815,17 @@ export async function postgresDatabase(connectionString: string, options: { defe
         },
         async list(collection, field, value, after) {
             if (!/^[\w-]+$/.test(collection) || (field && !/^\w+$/.test(field))) throw new Error('Invalid query')
+            // Withdrawal searches each collection by installation. JSONB equality alone misses
+            // telemetry_state_install and can read every unrelated diagnostic batch before timing out.
+            if (field === 'installId' && typeof value === 'string') {
+                const result = await pool.query(
+                    `SELECT path,data FROM telemetry_state WHERE data->>'installId'=$1
+                     AND data->'installId'=to_jsonb($1::text) AND split_part(path,'/',1)=$2
+                     AND ($3::text IS NULL OR path COLLATE "C" > $3 COLLATE "C") ORDER BY path COLLATE "C" LIMIT 100`,
+                    [value, collection, after ?? null]
+                )
+                return result.rows.map(row => ({ path: row.path, data: restoreDates(row.data) }))
+            }
             const result = await pool.query(
                 `SELECT path,data FROM telemetry_state WHERE split_part(path,'/',1)=$1
                  AND ($2::text IS NULL OR data->$2=$3::jsonb)
