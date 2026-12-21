@@ -94,7 +94,8 @@ interface MockCamera {
 
 async function startMockCamera(
     respond?: (operation: number, transactionId: number, socket: Socket, packet: DataView) => boolean,
-    onData?: (data: Uint8Array) => void
+    onData?: (data: Uint8Array) => void,
+    beforeReply?: (type: PTPIPPacketType) => void
 ): Promise<MockCamera> {
     const received: PTPIPPacket[] = []
     const channels: Socket[] = []
@@ -103,6 +104,7 @@ async function startMockCamera(
         const channel = channels.push(socket) % 2 === 1 ? 1 : 2
         acceptPackets(socket, packet => {
             received.push(packet)
+            beforeReply?.(packet.type)
             if (channel === 1 && packet.type === PTPIPPacketType.InitCommandRequest) {
                 socket.write(commandAcknowledgement(0x12345678))
                 return
@@ -234,10 +236,70 @@ describe('PTP/IP transport', () => {
         }
     })
 
+    it.each([
+        { name: 'EOS command approval', command: 40_070, event: 0, expected: [0x1002] },
+        { name: 'EOS event acknowledgement', command: 0, event: 40_070, expected: [0x1002] },
+        { name: 'shared EOS deadline', command: 40_070, event: 25_000, expected: [] },
+        { name: 'explicit shorter timeout', timeoutMilliseconds: 250, command: 200, event: 51, expected: [] },
+        { name: 'unchanged Nikon default', nikon: true, command: 20_001, event: 0, expected: [] },
+    ])('bounds the Wi-Fi handshake for $name', async ({ command, event, expected, timeoutMilliseconds, nikon }) => {
+        const endpoint = await startMockCamera((_, id, socket) => {
+            socket.write(operationResponse(0x201e, id))
+            return true
+        }, undefined, type => {
+            if (type === PTPIPPacketType.InitCommandRequest) vi.advanceTimersByTime(command)
+            if (type === PTPIPPacketType.InitEventRequest) vi.advanceTimersByTime(event)
+        })
+        servers.push(endpoint.server)
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+        try {
+            const connect = nikon ? connectNikonWifiCamera : connectCanonWifiCamera
+            const connection = connect({ ...controller, port: endpoint.port, expectedSerialNumber: '123', timeoutMilliseconds })
+            if (expected.length) await expect(connection).rejects.toThrow('OpenSession')
+            else await expect(connection).rejects.toMatchObject({ cause: expect.any(PTPTimeoutError) })
+            expect(commands(endpoint).map(([code]) => code)).toEqual(expected)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('can cancel a pending EOS acknowledgement without opening another socket', async () => {
+        const endpoint = await startMockCamera(undefined, undefined, () => { void transport.disconnect() })
+        servers.push(endpoint.server)
+        const transport = testTransport({
+            address: endpoint.address, port: endpoint.port, wifi: { initializationTimeoutMilliseconds: 65_000 },
+        })
+        await expect(transport.connect()).rejects.toBeInstanceOf(PTPDisconnectedError)
+        expect(transport.isConnected()).toBe(false)
+        expect(endpoint.channels).toHaveLength(1)
+    })
+
+    it('does not extend command timeouts after a slow Wi-Fi handshake', async () => {
+        const endpoint = await startMockCamera(() => true, undefined, type => {
+            if (type === PTPIPPacketType.InitCommandRequest) vi.advanceTimersByTime(40_070)
+            if (type === PTPIPPacketType.OperationRequest) vi.advanceTimersByTime(20_001)
+        })
+        servers.push(endpoint.server)
+        const transport = testTransport({
+            address: endpoint.address, port: endpoint.port, timeout: 20_000, wifi: { initializationTimeoutMilliseconds: 65_000 },
+        })
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+        try {
+            await transport.connect()
+            await transport.send(buildContainer(ContainerType.COMMAND, 0x1002, 1, uint32(1)), 1, 1)
+            await expect(transport.receive(512, 1, 1)).rejects.toMatchObject({ timeoutMilliseconds: 20_000 })
+            expect(transport.isConnected()).toBe(false)
+        } finally {
+            vi.useRealTimers()
+            await transport.disconnect()
+        }
+    })
+
     it('rejects nonprogressing packet-size and invalid timeout options before opening sockets', () => {
         for (const dataPacketSize of [0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])
             expect(() => testTransport({ address: '127.0.0.1', dataPacketSize })).toThrow('packet size')
         expect(() => testTransport({ address: '127.0.0.1', timeout: 0 })).toThrow('timeout')
+        expect(() => testTransport({ address: '127.0.0.1', wifi: { initializationTimeoutMilliseconds: 0 } })).toThrow('timeout')
     })
 
     it('releases a cancelled transaction without inventing a response or poisoning the next operation', async () => {
@@ -437,6 +499,7 @@ describe('PTP/IP transport', () => {
             .mockResolvedValue([])
         try {
             expect(await camera.recover()).toMatchObject({ recovered: true })
+            expect(commands(endpoint).map(([code]) => code)).not.toContain(0x9114)
             expect(browse).toHaveBeenCalledTimes(2)
             await expect(camera.connect()).rejects.toThrow('EOS Utility profile')
             expect(endpoint.channels).toHaveLength(4)

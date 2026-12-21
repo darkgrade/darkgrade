@@ -40,9 +40,18 @@ const signalName=`CASE WHEN signal='failed' THEN 'Failed'
     WHEN signal LIKE 'call:%:%' THEN split_part(signal,':',2)||' · '||initcap(replace(split_part(signal,':',3),'-',' '))
     WHEN signal LIKE 'call:%' THEN split_part(signal,':',2)||' · any outcome'
     ELSE replace(signal,'operation:','') END`
+// The schema requires failed exactly when an API call's outcome isn't ok. These calls keep
+// their own named signals. Sum them once per session so multiple operations cannot multiply sessions.
+const failedCall=(column:string)=>`(${column} LIKE 'call:%:%' AND ${column} NOT LIKE '%:ok')`
+const sessionFailures=`LEFT JOIN LATERAL (
+    SELECT sum(g.events) AS events FROM telemetry_session_signals g
+    WHERE g.installation_id=s.installation_id AND g.session_id=s.session_id
+        AND (g.signal='failed' OR ${failedCall('g.signal')})
+) failed ON true`
 /** `call:<operation>` (no outcome) selects every outcome of that public operation, and a response
  * code (`response:0x2019`) also selects the readings of it named apart (`response:0x2019:device-ready`). */
-const signalMatches=(column:string,parameter:string)=>`(${column}=${parameter} OR (((${parameter} LIKE 'call:%'
+const signalMatches=(column:string,parameter:string)=>`(${column}=${parameter}
+    OR (${parameter}='failed' AND ${failedCall(column)}) OR (((${parameter} LIKE 'call:%'
     AND ${parameter} NOT LIKE 'call:%:%') OR ${parameter} ~ '^response:0x[0-9a-f]{4}$') AND ${column} LIKE ${parameter}||':%'))`
 /**
  * Issues by the hour (`telemetry_issues`, marker `issues-v2`): the error events of `from` matching `where`, grouped as
@@ -174,8 +183,7 @@ export function operatorQueries(pool: OperatorQueryConnection) {
                     SELECT count(*) FILTER(WHERE s.session_id<>${sessionless}) AS sessions,
                         sum(s.events) AS events,sum(failed.events) AS errors,sum(s.signals) AS signals,
                         min(s.started_at) AS first_seen,max(s.latest_received_at) AS last_seen
-                    FROM telemetry_sessions s LEFT JOIN telemetry_session_signals failed
-                        ON failed.installation_id=s.installation_id AND failed.session_id=s.session_id AND failed.signal='failed'
+                    FROM telemetry_sessions s ${sessionFailures}
                     WHERE $4::boolean AND s.installation_id=selected.id::uuid
                       AND s.latest_received_at>=now()-interval '90 days'
                 ) summary ON true
@@ -200,8 +208,7 @@ export function operatorQueries(pool: OperatorQueryConnection) {
                             ARRAY(SELECT DISTINCT unnest(t.evidence) FROM telemetry_sessions t
                                 WHERE t.installation_id=selected.id::uuid AND t.manufacturer=s.manufacturer AND t.model=s.model
                                 AND t.latest_received_at>=now()-interval '90 days' ORDER BY 1) AS evidence
-                        FROM telemetry_sessions s LEFT JOIN telemetry_session_signals failed
-                            ON failed.installation_id=s.installation_id AND failed.session_id=s.session_id AND failed.signal='failed'
+                        FROM telemetry_sessions s ${sessionFailures}
                         WHERE $4::boolean AND s.installation_id=selected.id::uuid
                           AND s.latest_received_at>=now()-interval '90 days'
                         GROUP BY s.manufacturer,s.model ORDER BY max(s.latest_received_at) DESC,s.manufacturer,s.model LIMIT 50
@@ -283,7 +290,10 @@ export function operatorQueries(pool: OperatorQueryConnection) {
                     SELECT g.signal,g.events,g.latest
                     FROM telemetry_session_signals g JOIN telemetry_sessions s USING (installation_id,session_id)
                     WHERE ${sessionWhere}), grouped AS (
-                    SELECT signal,sum(events)::int AS events,max(latest) AS latest FROM matched GROUP BY signal
+                    SELECT signal,sum(events)::int AS events,max(latest) AS latest FROM matched WHERE signal<>'failed' GROUP BY signal
+                    UNION ALL
+                    SELECT 'failed',sum(events)::int,max(latest) FROM matched
+                    WHERE signal='failed' OR ${failedCall('signal')} HAVING count(*)>0
                     UNION ALL
                     SELECT 'call:'||split_part(signal,':',2),sum(events)::int,max(latest) FROM matched
                     WHERE signal LIKE 'call:%:%' GROUP BY split_part(signal,':',2))
@@ -372,8 +382,7 @@ export function operatorQueries(pool: OperatorQueryConnection) {
                     count(DISTINCT s.installation_id)::int AS installations,
                     count(*) FILTER (WHERE s.session_id<>${sessionless})::int AS sessions, max(s.latest_received_at) AS latest,
                     coalesce(sum(failed.events),0)::int AS failures
-                    FROM telemetry_sessions s LEFT JOIN telemetry_session_signals failed
-                        ON failed.installation_id=s.installation_id AND failed.session_id=s.session_id AND failed.signal='failed'
+                    FROM telemetry_sessions s ${sessionFailures}
                     WHERE ${sessionWhere}`,
                     parameters
                 ),
@@ -411,8 +420,7 @@ export function operatorQueries(pool: OperatorQueryConnection) {
                     s.hardware_fingerprints,s.truncated,coalesce(failed.events,0)::int AS failures
                     ,to_char(s.latest_received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_time
                     ,(${order})::text AS cursor_value
-                    FROM telemetry_sessions s LEFT JOIN telemetry_session_signals failed
-                        ON failed.installation_id=s.installation_id AND failed.session_id=s.session_id AND failed.signal='failed'
+                    FROM telemetry_sessions s ${sessionFailures}
                     WHERE ${sessionWhere} AND s.session_id<>${sessionless}
                     AND ($9::${cursorType} IS NULL OR (${order},s.installation_id,s.session_id)${comparison}($9::${cursorType},$10::uuid,$11::uuid))
                     ORDER BY ${order} ${direction},s.installation_id ${direction},s.session_id ${direction} LIMIT 101`,

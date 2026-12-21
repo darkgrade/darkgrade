@@ -32,7 +32,7 @@ export interface IPTunnel {
 
 export interface IPTransportOptions {
     /** @internal Wireless connectors provide the tunnel and body selection. */
-    wifi?: { tunnel?: IPTunnel; expectedSerialNumber?: string }
+    wifi?: { tunnel?: IPTunnel; expectedSerialNumber?: string; initializationTimeoutMilliseconds?: number }
     telemetryEvidence?: 'hardware' | 'synthetic'
     address: string
     port?: number
@@ -189,6 +189,7 @@ export class IPTransport implements TransportInterface {
     private connected = false
     private cancelOpening?: () => void
     readonly #tunnel?: IPTunnel
+    readonly #initializationTimeoutMilliseconds?: number
     /** @internal */
     readonly remoteSession: { expectedSerialNumber?: string }
     private readonly wireless: boolean
@@ -208,6 +209,10 @@ export class IPTransport implements TransportInterface {
      */
     constructor(options: IPTransportOptions, _logger?: Logger) {
         this.#tunnel = options.wifi?.tunnel
+        const initialization = options.wifi?.initializationTimeoutMilliseconds
+        if (initialization !== undefined && (!Number.isSafeInteger(initialization) || initialization < 1 || initialization > 0x7fffffff))
+            throw new Error('Invalid PTP/IP initialization timeout')
+        this.#initializationTimeoutMilliseconds = initialization
         this.wireless = options.wifi !== undefined
         this.remoteSession = { expectedSerialNumber: options.wifi?.expectedSerialNumber }
         this.telemetryEvidence = options.telemetryEvidence ?? networkEvidence(options.address)
@@ -251,13 +256,21 @@ export class IPTransport implements TransportInterface {
         let command: PTPIPConnection | undefined
         let events: PTPIPConnection | undefined
         let cancelled = false
+        const initialization = this.#initializationTimeoutMilliseconds
+        const started = Date.now()
+        const remaining = () => {
+            if (initialization === undefined) return this.options.timeout
+            const milliseconds = initialization - (Date.now() - started)
+            if (milliseconds <= 0) throw packetTimeout(initialization, 'PTP/IP initialization exceeded its time limit')
+            return milliseconds
+        }
         this.cancelOpening = () => {
             cancelled = true
             command?.close()
             events?.close()
         }
         try {
-            command = await this.openConnection(address, port, localAddress)
+            command = await this.openConnection(address, port, localAddress, remaining())
             if (cancelled) throw new PTPDisconnectedError('PTP/IP connection cancelled')
             command.onFailure = this.cancelOpening
             await command.write(
@@ -266,12 +279,12 @@ export class IPTransport implements TransportInterface {
                     this.options.clientName
                 )
             )
-            const acknowledgement = parseInitCommandAck(await command.nextPacket())
-            events = await this.openConnection(address, port, localAddress)
+            const acknowledgement = parseInitCommandAck(await command.nextPacket(remaining()))
+            events = await this.openConnection(address, port, localAddress, remaining())
             if (cancelled) throw new PTPDisconnectedError('PTP/IP command connection closed during setup')
             events.setMaximumPacketBytes(32)
             await events.write(buildInitEventRequest(acknowledgement.connectionNumber))
-            const reply = await events.nextPacket()
+            const reply = await events.nextPacket(remaining())
             if (reply.type !== PTPIPPacketType.InitEventAck)
                 throw new Error(`Expected PTP/IP event acknowledgement, received packet type ${reply.type}`)
             if (cancelled) throw new PTPDisconnectedError('PTP/IP connection cancelled')
@@ -289,8 +302,9 @@ export class IPTransport implements TransportInterface {
         }
     }
 
-    private async openConnection(address: string, port: number, localAddress?: string): Promise<PTPIPConnection> {
+    private async openConnection(address: string, port: number, localAddress: string | undefined, remaining: number): Promise<PTPIPConnection> {
         if (this.#tunnel) return new PTPIPConnection(await this.#tunnel.open(port), this.options.timeout)
+        const timeout = Math.min(remaining, this.options.timeout)
         const { createConnection } = await import('node:net')
         const socket = createConnection({ host: address, port, localAddress })
         await new Promise<void>((resolve, reject) => {
@@ -302,8 +316,8 @@ export class IPTransport implements TransportInterface {
             const timer = setTimeout(() => {
                 cleanup()
                 socket.destroy()
-                reject(packetTimeout(this.options.timeout, `Timed out connecting to PTP/IP endpoint ${address}:${port}`, 'send'))
-            }, this.options.timeout)
+                reject(packetTimeout(timeout, `Timed out connecting to PTP/IP endpoint ${address}:${port}`, 'send'))
+            }, timeout)
             const onConnect = () => {
                 cleanup()
                 resolve()

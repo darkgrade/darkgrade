@@ -1801,8 +1801,26 @@ export class SonyCamera extends GenericCamera {
         const options = this.sessionOptions
         // This reopen is the driver's own, not a new connection: the photo program this session left stays its own.
         const photoProgram = this.previousFlexiblePhoto
-        await this.closeSessionAndTransport()
-        await this.connect(device, options)
+        const remote = this.transport.remoteSession && this.sessionId !== null
+        let disconnected = false
+        const stop = remote ? this.subscribe('disconnected', () => { disconnected = true }) : undefined
+        try {
+            await this.closeSessionAndTransport()
+            await this.connect(device, options)
+        } catch (error) {
+            if (!remote) throw error
+            // A rejected replacement peer may still have open sockets. Close only a session we acquired.
+            try {
+                if (this.transport.isConnected()) await this.closeSessionAndTransport()
+            } catch (cleanup) {
+                throw new AggregateError([error, cleanup], 'Sony Wi-Fi session reopen and cleanup failed')
+            } finally {
+                if (!disconnected) this.emitter.emit('disconnected', undefined)
+            }
+            throw error
+        } finally {
+            stop?.()
+        }
         if (photoProgram !== undefined) this.#flexibleReturn = { session: this.sessionId, program: photoProgram }
     }
 

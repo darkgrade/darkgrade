@@ -112,6 +112,9 @@ export function recordFullTransport(source: TransportInterface, options: Transpo
     }
     source.on?.(onEvent)
     const transport: TransportInterface = {
+        remoteSession: source.remoteSession,
+        connectionKind: source.connectionKind?.bind(source),
+        onDisconnect: source.onDisconnect?.bind(source),
         connect: (device?: DeviceDescriptor) =>
             operation('connect', () => {
                 source.on?.(onEvent)

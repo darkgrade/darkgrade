@@ -31,6 +31,29 @@ function cameraTransport(data: Uint8Array) {
 }
 
 describe('private full transport recordings', () => {
+    it('keeps Wi-Fi identity checks and device loss notifications active while recording', async () => {
+        const { source } = cameraTransport(new Uint8Array())
+        let lost: (() => void) | undefined
+        const peer: TransportInterface = {
+            ...source,
+            getType: () => TransportType.IP,
+            remoteSession: { expectedSerialNumber: 'expected' },
+            connectionKind() {
+                return this.remoteSession ? 'wifi' : 'ip'
+            },
+            onDisconnect(handler) {
+                if (this === peer) lost = handler
+            },
+        }
+        const recording = recordFullTransport(peer, { write: async () => {} })
+        const handler = () => {}
+        recording.transport.onDisconnect?.(handler)
+        expect(recording.transport.remoteSession).toBe(peer.remoteSession)
+        expect(recording.transport.connectionKind?.()).toBe('wifi')
+        expect(lost).toBe(handler)
+        expect((await recording.finish()).entries).toBe(0)
+    })
+
     it('retains complete large media, events, timing and independent buffer copies', async () => {
         const bytes = Buffer.alloc(2_760_930, 37)
         const camera = cameraTransport(bytes)

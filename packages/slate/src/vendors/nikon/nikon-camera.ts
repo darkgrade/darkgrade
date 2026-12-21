@@ -185,15 +185,17 @@ export class NikonCamera extends GenericCamera {
     }
 
     protected override async openFreshSession(): Promise<void> {
-        const expected = this.transport.remoteSession?.expectedSerialNumber
-        if (!expected) return super.openFreshSession()
+        const selected = this.transport.remoteSession?.expectedSerialNumber
+        if (!selected && this.transport.connectionKind?.() !== 'wifi') return super.openFreshSession()
+        const expected = selected?.trim().replace(/^0+/, '')
+        if (!expected) throw new CameraRefusedError('connect', 'Nikon Wi-Fi requires the selected camera serial number')
 
         const { GetDeviceInfo, GetDevicePropDescEx } = this.registry.operations
         const identity = await this.send(GetDeviceInfo, {})
         if (identity.code !== OK.code || !identity.data || !nikonVendor.manufacturer?.test(identity.data.manufacturer))
             throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Nikon camera')
         const serial = identity.data.serialNumber.trim().replace(/^0+/, '')
-        if (!serial || serial !== expected.replace(/^0+/, ''))
+        if (serial !== expected)
             throw new CameraRefusedError('connect', 'Nikon Wi-Fi camera identity does not match the selected camera')
 
         await super.openFreshSession(1)
