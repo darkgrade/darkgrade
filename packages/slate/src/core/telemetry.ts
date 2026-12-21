@@ -1,5 +1,6 @@
 import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { createApplicationDiagnostics } from '@contribute/application'
+import type { CameraRequest } from '@contribute/settings'
 import type { ProtocolEvidence } from '@contribute/protocol'
 import {
     cameraHardwareFingerprint,
@@ -27,7 +28,11 @@ import type { PTPEvent, TransportInterface } from '@transport/interfaces/transpo
 
 declare const __SLATE_TELEMETRY_REVISION__: string
 declare const __SLATE_TELEMETRY_DIRTY__: boolean
-type Diagnostics = Awaited<ReturnType<typeof createApplicationDiagnostics>>
+type Diagnostics = Awaited<ReturnType<typeof createApplicationDiagnostics>> & {
+    /** Host defaults for direct Camera calls and previously identified bodies. */
+    surface?: CallSurface
+    knownCameras?: KnownCameraStore
+}
 let configured: Diagnostics | undefined
 let sourceBuild: Promise<{ revision: string; dirty: boolean } | undefined> | undefined
 export async function slateBuildMetadata() {
@@ -55,18 +60,21 @@ export async function slateBuildMetadata() {
 /** Facts already shared by this process (custom clients, browsers) or this installation (Node). */
 const processFacts = new Map<string, { encoded: string; at: number }>()
 let persistentFacts: { fresh(scope: string, key: string, encoded: string): boolean } | null | undefined
-type UsbRequest = { vendorId?: number; productId?: number; serialNumber?: string }
-type KnownCameraStore = { lookup(usb: UsbRequest): { manufacturer: string; model: string; hardwareFingerprint?: string } | undefined
-    remember(usb: UsbRequest, camera: { manufacturer: string; model: string; hardwareFingerprint?: string }): void }
+type KnownCamera = Pick<CameraContext, 'manufacturer' | 'model' | 'hardwareFingerprint'>
+type KnownCameraStore = {
+    lookup(request: CameraRequest): KnownCamera | undefined
+    remember(request: CameraRequest, camera: KnownCamera): void
+}
 let knownStore: KnownCameraStore | null | undefined
 /** Node installations keep it beside their settings; tests and browsers have none unless one is supplied. */
 async function knownCameraStore() {
+    if (configured?.knownCameras) return configured.knownCameras
     if (knownStore !== undefined) return knownStore ?? undefined
     if (typeof process === 'undefined' || !process.versions?.node || process.env.NODE_ENV === 'test') return undefined
     knownStore = await import('@contribute/settings').then(settings => settings.sharedKnownCameras(), () => null)
     return knownStore ?? undefined
 }
-/** Supply or clear the record of which camera each USB identity last reported itself as. */
+/** Supply or clear the record of which camera each USB identity or Wi-Fi selection last reported itself as. */
 export function configureKnownCameras(store: KnownCameraStore | undefined) {
     knownStore = store
 }
@@ -87,7 +95,8 @@ export function configureSlateTelemetry(client: Diagnostics | undefined) {
 }
 
 /** Observes the existing connection. Never opens a session or blocks camera work on an upload. */
-export function slateTelemetry(source: TransportInterface) {
+export function slateTelemetry(source: TransportInterface, vendorId?: () => number | null) {
+    const hardware = (source as TransportInterface & { telemetryEvidence?: string }).telemetryEvidence === 'hardware'
     let observed: ReturnType<Diagnostics['observe']> | undefined
     let identity: string | undefined
     let listener: ((event: PTPEvent) => void) | undefined
@@ -115,13 +124,16 @@ export function slateTelemetry(source: TransportInterface) {
                 }
             if (key === 'connect')
                 return async (...args: Parameters<TransportInterface['connect']>) => {
-                    requested = (args[0] as { usb?: { filters?: UsbRequest[] } } | undefined)?.usb?.filters?.[0]
+                    const serialNumber = source.remoteSession?.expectedSerialNumber
+                    requested = undefined
+                    if (hardware && serialNumber && source.connectionKind?.() === 'wifi')
+                        requested = { wifi: true, vendorId: vendorId?.() ?? undefined, serialNumber }
+                    else if (hardware && source.getType?.() === 'usb') requested = args[0]?.usb?.filters?.[0]
+                    rememberSelection = undefined
                     await resetIdentity()
                     try {
                         return await (observed?.transport ?? source).connect(...args)
                     } catch (error) {
-                        // The body never answered, so nothing was read from it. Attribute the failed
-                        // attempt to the camera that last reported itself at this USB identity.
                         await attributeFailedConnection().catch(() => {})
                         throw error
                     }
@@ -132,16 +144,17 @@ export function slateTelemetry(source: TransportInterface) {
         },
     })
     let factScope: string | undefined
-    let requested: UsbRequest | undefined
+    let requested: CameraRequest | undefined
+    let rememberSelection: (() => void) | undefined
     const attributeFailedConnection = async () => {
-        if (!requested || !observed || source.getType() !== 'usb') return
+        if (!requested || !observed || !hardware) return
         if (identity && identity !== JSON.stringify(['Unknown', 'Unknown', 'unknown', undefined])) return
         const known = (await knownCameraStore())?.lookup(requested)
         const build = known && (await slateBuildMetadata())
         if (!known || !build) return
         observed.identify({ ...(known.hardwareFingerprint && requested.serialNumber && { hardwareFingerprint: known.hardwareFingerprint }),
             manufacturer: known.manufacturer, model: known.model, firmware: 'unknown', revision: build.revision,
-            dirty: build.dirty, transport: 'usb', backend: 'ptp', evidence: 'hardware' })
+            dirty: build.dirty, transport: requested.wifi ? 'wifi' : 'usb', backend: 'ptp', evidence: 'hardware' })
     }
     const resetIdentity = async () => {
         identity = undefined
@@ -189,7 +202,9 @@ export function slateTelemetry(source: TransportInterface) {
         /** A public call's own entry, in this connection's session. Nothing before the connection is observed. */
         record(entry: DiagnosticEntry) {
             try {
+                // Only a successful connect has passed the driver's make and selected-serial checks.
                 observed?.record(entry)
+                if (entry.call?.operation === 'connect' && entry.call.outcome === 'ok') rememberSelection?.()
             } catch { /* Optional evidence never changes camera behavior. */ }
         },
         async prepare() {
@@ -198,8 +213,6 @@ export function slateTelemetry(source: TransportInterface) {
         },
         async identify(info: { manufacturer: string; model: string; deviceVersion: string; serialNumber?: string }) {
             // Custom/simulated transports require explicit configuration; never label them physical hardware.
-            const hardware =
-                (source as TransportInterface & { telemetryEvidence?: string }).telemetryEvidence === 'hardware'
             if (!hardware && !configured) return
             const next = JSON.stringify([info.manufacturer, info.model, info.deviceVersion, info.serialNumber])
             if (next === identity) return
@@ -227,10 +240,14 @@ export function slateTelemetry(source: TransportInterface) {
                 // The shared fingerprint, never the raw serial, scopes what was already reported.
                 factScope = info.model === 'Unknown' ? undefined
                     : JSON.stringify([hardwareFingerprint ?? [info.manufacturer, info.model], info.deviceVersion, build.revision, context.transport])
-                if (hardware && requested && info.model !== 'Unknown')
-                    (await knownCameraStore())?.remember(requested, { manufacturer: info.manufacturer, model: info.model,
-                        // A fingerprint is one body. Keep it only when the host asked for that exact body.
-                        ...(hardwareFingerprint && requested.serialNumber && { hardwareFingerprint }) })
+                if (hardware && requested && info.model !== 'Unknown') {
+                    const store = await knownCameraStore()
+                    const camera = { manufacturer: info.manufacturer, model: info.model,
+                        ...(hardwareFingerprint && requested.serialNumber && { hardwareFingerprint }) }
+                    const request = requested
+                    if (request.wifi) rememberSelection = () => store?.remember(request, camera)
+                    else store?.remember(request, camera)
+                }
                 if (factScope && !configured && persistentFacts === undefined && typeof process !== 'undefined' && process.env.NODE_ENV !== 'test')
                     persistentFacts = await import('@contribute/settings').then(settings => settings.sharedReportedFacts(), () => null)
             } catch {
@@ -406,7 +423,7 @@ export function instrumentCameraOperations<Target extends object>(
             )
         }
         const instrumented = function (this: Target, ...values: unknown[]): unknown {
-            return invoke.call(this, defaultCallSurface(), values)
+            return invoke.call(this, configured?.surface ?? defaultCallSurface(), values)
         }
         Object.defineProperty(instrumented, surfaceCall, {
             value: (target: Target, values: unknown[], surface: CallSurface) => invoke.call(target, surface, values),

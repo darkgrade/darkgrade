@@ -51,15 +51,35 @@ test.each(['localhost.', 'camera.localhost', '::', '0.0.0.0', '127.0.0.1', '::1'
 
 test('identifies Wi-Fi calls from the registration reply without an extra DeviceInfo request', async () => {
     const { client, saved } = await telemetryClient()
+    configureSlateTelemetry({ ...client, surface: 'studio' })
     const body = await simulateFujifilmBody()
     try {
         const { camera } = await connectFujifilmWifiCamera({ address: '127.0.0.1', port: body.port })
         await camera.disconnect()
         const connected = saved.find(({ entry }) => entry.call?.operation === 'connect')
         expect(connected.camera).toMatchObject({ model: 'X100VI', manufacturer: 'FUJIFILM', firmware: 'unknown', transport: 'wifi', evidence: 'synthetic' })
+        expect(connected.entry.call.surface).toBe('studio')
         expect(connected.camera.hardwareFingerprint).toBeUndefined()
         expect(body.commands.some(command => command.code === 0x1001)).toBe(false)
     } finally {
+        client.close()
+        await body.close()
+    }
+})
+
+test('a partial Fujifilm reply counts just its payload and leaves a timed-out session available for Stop', async () => {
+    const { client, saved } = await telemetryClient()
+    const body = await simulateFujifilmBody({ partial: { code: 0x902b, bytes: 23 } })
+    const source = new FujifilmWifiTransport({ address: '127.0.0.1', port: body.port, timeout: 250 })
+    const { transport } = slateTelemetry(source)
+    try {
+        await transport.connect()
+        await transport.send(ptpContainer(1, 0x902b, 8), 1, 8)
+        await expect(transport.receive(1024, 1, 8)).rejects.toMatchObject({ name: 'PTPTimeoutError' })
+        expect(saved.at(-1).entry).toMatchObject({ kind: 'unknown', failed: true, transactionId: 8, bytes: 23 })
+        expect(transport.isConnected()).toBe(true)
+    } finally {
+        await transport.disconnect()
         client.close()
         await body.close()
     }
@@ -433,6 +453,41 @@ test('facts already reported for an identified body are not re-sent on every con
         await telemetry.identify(identity)
         camera.recordProtocol({ type: 'unknown', vendorId: 0x054c, category: 'operation', code: 0x9201, advertised: false }, 0x1001)
         expect(queued() - before).toBe(1)
+    } finally { client.close() }
+})
+
+test.each([
+    [0x04a9, 'Canon', 'Canon EOS R8 Mark II'], [0x054c, 'Sony', 'ILCE-6700'], [0x04b0, 'Nikon', 'Z5_2'],
+] as const)('only a verified Wi-Fi target can identify a failed reconnect for %i', async (vendorId, manufacturer, model) => {
+    const { client, saved } = await telemetryClient()
+    const remember = vi.fn()
+    const lookup = vi.fn(() => remember.mock.calls.at(-1)?.[1])
+    configureSlateTelemetry({ ...client, surface: 'studio', knownCameras: { remember, lookup } })
+    const source = Object.assign(fakeTransport({ getType: () => 'ip' }), {
+        telemetryEvidence: 'hardware', connectionKind: () => 'wifi' as const,
+        remoteSession: { expectedSerialNumber: 'PRIVATE' }, connect: vi.fn(async () => {}),
+    })
+    const selected = () => slateTelemetry(source, () => vendorId)
+    try {
+        const first = selected()
+        await first.transport.connect()
+        await first.identify({ manufacturer, model, deviceVersion: '1', serialNumber: 'PRIVATE' })
+        const connected: DiagnosticEntry = {
+            kind: 'call', direction: 'lifecycle', bytes: 0, durationMilliseconds: 0, failed: false, callId: crypto.randomUUID(),
+            call: { operation: 'connect', tool: 'camera_connect', command: 'darkgrade camera connect',
+                surface: 'studio', attribution: 'only-active-call', outcome: 'ok' },
+        }
+        first.record({ ...connected, failed: true, call: { ...connected.call!, outcome: 'refused', error: { type: 'CameraRefusedError' } } })
+        expect(remember).not.toHaveBeenCalled()
+        first.record(connected)
+        expect(remember).toHaveBeenCalledWith({ wifi: true, vendorId, serialNumber: 'PRIVATE' }, expect.objectContaining({ model }))
+        first.detach()
+        source.connect.mockRejectedValue(new Error('unreachable'))
+        const next = selected()
+        await expect(next.transport.connect()).rejects.toThrow('unreachable')
+        next.record({ kind: 'disconnect', direction: 'lifecycle', failed: false, bytes: 0, durationMilliseconds: 0 })
+        expect(saved.at(-1).camera).toMatchObject({ manufacturer, model, firmware: 'unknown', transport: 'wifi' })
+        expect(JSON.stringify(saved)).not.toContain('PRIVATE')
     } finally { client.close() }
 })
 

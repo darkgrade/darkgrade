@@ -306,10 +306,11 @@ export function reportedFacts(directory = settingsDirectory(), maximumAgeMillise
     }
 }
 
+export type CameraRequest = { vendorId?: number; productId?: number; serialNumber?: string; wifi?: boolean }
 let cameras: ReturnType<typeof knownCameras> | undefined
-/** The installation's single record of which camera each USB identity last reported itself as. */
+/** The installation's single record of which camera each USB identity or paired Wi-Fi target last reported itself as. */
 export const sharedKnownCameras = () => (cameras ??= knownCameras())
-/** Remembers, per USB identity a host asked for, the manufacturer and model the camera reported
+/** Remembers, per USB identity or selected Wi-Fi serial, the manufacturer and model the camera reported
  * when it last answered there. A later connection that fails before any identity read (the body
  * is asleep or switched off) can then be attributed instead of left unidentified. Only what the
  * camera itself reported is kept; the body fingerprint is kept only when the host asked for one
@@ -317,11 +318,12 @@ export const sharedKnownCameras = () => (cameras ??= knownCameras())
 export function knownCameras(directory = settingsDirectory()) {
     const file = join(directory, 'known-cameras.json')
     type Known = { manufacturer: string; model: string; hardwareFingerprint?: string }
-    const key = (usb: { vendorId?: number; productId?: number; serialNumber?: string }) =>
-        Number.isInteger(usb.vendorId) && Number.isInteger(usb.productId)
-            ? `${usb.vendorId!.toString(16)}:${usb.productId!.toString(16)}:${
-                  usb.serialNumber ? createHash('sha256').update(usb.serialNumber).digest('hex').slice(0, 16) : ''}`
-            : undefined
+    const key = ({ vendorId, productId, serialNumber, wifi }: CameraRequest) => {
+        if (!Number.isInteger(vendorId)) return
+        const serial = serialNumber ? createHash('sha256').update(serialNumber).digest('hex').slice(0, 16) : ''
+        if (wifi) return serial ? `wifi:${vendorId!.toString(16)}:${serial}` : undefined
+        if (Number.isInteger(productId)) return `${vendorId!.toString(16)}:${productId!.toString(16)}:${serial}`
+    }
     const read = (): Record<string, Known> => {
         try {
             const value = JSON.parse(readFileSync(file, 'utf8'))
@@ -331,20 +333,20 @@ export function knownCameras(directory = settingsDirectory()) {
         }
     }
     return {
-        lookup(usb: { vendorId?: number; productId?: number; serialNumber?: string }): Known | undefined {
-            const name = key(usb), known = name ? read()[name] : undefined
+        lookup(request: CameraRequest): Known | undefined {
+            const name = key(request), known = name ? read()[name] : undefined
             return known && typeof known.manufacturer === 'string' && typeof known.model === 'string' && known.model !== 'Unknown'
                 ? { manufacturer: known.manufacturer, model: known.model,
-                    ...(usb.serialNumber && typeof known.hardwareFingerprint === 'string' && { hardwareFingerprint: known.hardwareFingerprint }) }
+                    ...(request.serialNumber && typeof known.hardwareFingerprint === 'string' && { hardwareFingerprint: known.hardwareFingerprint }) }
                 : undefined
         },
-        remember(usb: { vendorId?: number; productId?: number; serialNumber?: string }, camera: Known) {
-            const name = key(usb)
+        remember(request: CameraRequest, camera: Known) {
+            const name = key(request)
             if (!name || camera.model === 'Unknown') return
             try {
                 const all = read(), previous = all[name]
                 const next: Known = { manufacturer: camera.manufacturer, model: camera.model,
-                    ...(usb.serialNumber && camera.hardwareFingerprint && { hardwareFingerprint: camera.hardwareFingerprint }) }
+                    ...(request.serialNumber && camera.hardwareFingerprint && { hardwareFingerprint: camera.hardwareFingerprint }) }
                 if (JSON.stringify(previous) === JSON.stringify(next)) return
                 all[name] = next
                 mkdirSync(directory, { recursive: true, mode: 0o700 })

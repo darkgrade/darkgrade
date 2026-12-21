@@ -11,6 +11,8 @@ export interface PTPErrorContext {
 }
 
 export class PTPError extends Error {
+    /** Payload already received for the requested transaction when a read failed. */
+    receivedBytes?: number
     readonly operation?: string
     readonly transactionId?: number
 

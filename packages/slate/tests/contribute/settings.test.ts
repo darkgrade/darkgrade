@@ -370,6 +370,12 @@ test('the record of cameras last seen at a USB identity keeps what the body repo
             model: 'ILCE-6700',
             hardwareFingerprint: fingerprint,
         })
+        const selected = { vendorId: bySerial.vendorId, serialNumber: bySerial.serialNumber, wifi: true }
+        assert.equal(store.lookup(selected), undefined)
+        store.remember(selected, { manufacturer: 'Sony Corporation', model: 'ILCE-6700', hardwareFingerprint: fingerprint })
+        assert.equal(knownCameras(directory).lookup(selected)?.hardwareFingerprint, fingerprint)
+        assert.equal(store.lookup({ ...selected, vendorId: 0x04b0 }), undefined)
+        assert.equal(store.lookup({ ...selected, serialNumber: undefined }), undefined)
         store.remember(byModel, { manufacturer: 'Unknown', model: 'Unknown' })
         // Another process reads the same file.
         const later = knownCameras(directory)

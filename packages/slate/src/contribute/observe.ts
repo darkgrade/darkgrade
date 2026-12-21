@@ -1,3 +1,4 @@
+import { PTPError } from '@core/ptp-errors'
 import { DISCLOSURE, SCHEMA, type CameraContext, type Contribution, type DiagnosticEntry } from '@contribute/schema'
 import { CONTAINER_HEADER_BYTES, ContainerType, readContainerHeader } from '@ptp/container'
 
@@ -132,8 +133,11 @@ export function observeTransport<Device, Kind extends string>(
     connectionSessions.set(source, connection)
     const listeners = new Set<(event: CameraEvent) => void>()
     /** Each command still waiting for its response, by transaction: its code and, when allowlisted, its name. */
-    const pending = new Map<number, { code: number; operation?: string; generation: number }>()
-    const save = (entry: DiagnosticEntry) => {
+    const pending = new Map<number, { code: number; operation?: string; generation: number; callId?: string }>()
+    const caller = () => {
+        try { return callId() } catch { return undefined }
+    }
+    const save = (entry: DiagnosticEntry, owner?: { callId?: string }) => {
         if (detached || !enabled()) return
         // Observation that began on a connection no observer saw open says so before its first entry,
         // rather than leaving a session that seems to start mid-connection.
@@ -141,7 +145,7 @@ export function observeTransport<Device, Kind extends string>(
         connection.started = true
         if (attached) save({ kind: 'attach', direction: 'lifecycle', bytes: 0, durationMilliseconds: 0, failed: false })
         try {
-            const call = entry.callId ?? callId()
+            const call = entry.callId ?? (owner ? owner.callId : caller())
             record({ ...entry, ...(call && { callId: call }), occurredAt: new Date().toISOString(), sessionId: connection.id })
         } catch {
             /* Diagnostics must not break camera cleanup. */
@@ -159,6 +163,8 @@ export function observeTransport<Device, Kind extends string>(
         const fields = collecting && bytes ? header(bytes) : { kind }
         const command = bytes !== undefined && fields.kind === 'command' && fields.transactionId !== undefined
         const request = expectedTransaction === undefined ? undefined : pending.get(expectedTransaction)
+        // A frame request can still be in flight when Stop begins. Keep the caller from send through reply.
+        const sender = command ? { callId: caller() } : undefined
         if (command) pending.delete(fields.transactionId!)
         try {
             const result = await run()
@@ -169,7 +175,7 @@ export function observeTransport<Device, Kind extends string>(
                 const label = command ? operationName(bytes!, camera().manufacturer) : owner?.operation
                 if (command) {
                     if (pending.size >= 128) pending.delete(pending.keys().next().value!)
-                    pending.set(fields.transactionId!, { code: fields.code!, ...(label && { operation: label }), generation: epoch })
+                    pending.set(fields.transactionId!, { ...sender, code: fields.code!, ...(label && { operation: label }), generation: epoch })
                 }
                 const answers = !command && owner && (completed.kind === 'data' || completed.kind === 'response')
                 const resultCode =
@@ -184,7 +190,7 @@ export function observeTransport<Device, Kind extends string>(
                     bytes: bytes?.byteLength ?? (result instanceof Uint8Array ? result.byteLength : 0),
                     durationMilliseconds: Math.min(3_600_000, Math.round(performance.now() - started)),
                     failed: false,
-                })
+                }, sender ?? (answers ? owner : undefined))
                 if (completed.kind === 'response' && completed.transactionId !== undefined)
                     pending.delete(completed.transactionId)
             }
@@ -200,10 +206,10 @@ export function observeTransport<Device, Kind extends string>(
                     ...(expectedTransaction !== undefined && { transactionId: expectedTransaction }),
                     ...(label && { operation: label }),
                     direction,
-                    bytes: bytes?.byteLength ?? 0,
+                    bytes: bytes?.byteLength ?? (error instanceof PTPError ? error.receivedBytes ?? 0 : 0),
                     durationMilliseconds: Math.min(3_600_000, Math.round(performance.now() - started)),
                     failed: true,
-                })
+                }, sender ?? owner)
             }
             throw error
         }
