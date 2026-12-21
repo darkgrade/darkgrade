@@ -11,7 +11,7 @@ export interface CanonWifiAdvertisement {
 
 /** SSDP LOCATION is an untrusted HTTP URL. Use only the datagram sender and the fixed PTP/IP port. */
 export class CanonWifiDiscoveryRecords {
-    private readonly hosts = new Map<string, number>()
+    private readonly hosts = new Map<string, { usn: string; until: number }>()
 
     accept(packet: Uint8Array, host: string, now = Date.now()) {
         if (packet.length > 8192) return
@@ -26,19 +26,28 @@ export class CanonWifiDiscoveryRecords {
             headers.set(key, line.slice(colon + 1).trim())
         }
 
+        const usn = headers.get('usn')
+        if (!usn?.endsWith('::' + eosService)) return
         if (status === 'NOTIFY * HTTP/1.1' && headers.get('nt') === eosService) {
-            if (headers.get('nts') === 'ssdp:byebye') return void this.hosts.delete(host)
+            if (headers.get('nts') === 'ssdp:byebye' && this.hosts.get(host)?.usn === usn)
+                return void this.hosts.delete(host)
             if (headers.get('nts') !== 'ssdp:alive') return
         } else if (status !== 'HTTP/1.1 200 OK' || headers.get('st') !== eosService) return
 
         const age = /^max-age\s*=\s*(\d+)$/i.exec(headers.get('cache-control') ?? '')
-        if (!age || !headers.get('usn')?.endsWith('::' + eosService)) return
-        if (this.hosts.size < 64 || this.hosts.has(host)) this.hosts.set(host, now + Number(age[1]) * 1000)
+        if (!age) return
+        const until = now + Number(age[1]) * 1000
+        if (!Number.isSafeInteger(until)) return
+        if (this.hosts.size >= 64 && !this.hosts.has(host)) {
+            for (const [address, record] of this.hosts) if (record.until <= now) this.hosts.delete(address)
+            if (this.hosts.size >= 64) return
+        }
+        this.hosts.set(host, { usn, until })
     }
 
     cameras(now = Date.now()): CanonWifiAdvertisement[] {
         return [...this.hosts]
-            .filter(([, until]) => until > now)
+            .filter(([, record]) => record.until > now)
             .map(([host]) => ({ host, port: 15740, controlVerified: false }))
     }
 }

@@ -5,12 +5,12 @@ const host = '192.0.2.8'
 const service = 'urn:schemas-canon-com:service:ICPO-WFTEOSSystemService:1'
 const alive = ['NOTIFY * HTTP/1.1', 'NT: ' + service, 'NTS: ssdp:alive']
 const response = ['HTTP/1.1 200 OK', 'ST: ' + service]
-function packet(lines: string[]) {
+function packet(lines: string[], age = '2', id = 'example') {
     return Buffer.from(
         [
             ...lines,
-            'CACHE-CONTROL: max-age=2',
-            'USN: uuid:example::' + service,
+            'CACHE-CONTROL: max-age=' + age,
+            'USN: uuid:' + id + '::' + service,
             'Location: http://192.0.2.99:8888/',
             '',
             '',
@@ -50,4 +50,23 @@ it('requires a bounded browse on an explicitly chosen local network', async () =
     await expect(discoverCanonWifiCameras({ localAddress: host, timeoutMilliseconds: Infinity })).rejects.toThrow(
         'timeout'
     )
+})
+
+it('keeps the current EOS announcement when a previous device at the same address signs off', () => {
+    const records = new CanonWifiDiscoveryRecords()
+    const goodbye = ['NOTIFY * HTTP/1.1', 'NT: ' + service, 'NTS: ssdp:byebye']
+    records.accept(packet(alive), host, 0)
+    records.accept(packet(goodbye, '2', 'previous'), host, 100)
+    expect(records.cameras(200)).toHaveLength(1)
+    records.accept(Buffer.from([...goodbye, 'USN: uuid:example::' + service, '', ''].join('\r\n')), host, 300)
+    expect(records.cameras(400)).toEqual([])
+})
+
+it('reuses expired slots and ignores lifetimes that cannot expire at a safe timestamp', () => {
+    const records = new CanonWifiDiscoveryRecords()
+    for (let i = 11; i <= 74; i++) records.accept(packet(response), '192.0.2.' + i, 0)
+    records.accept(packet(response), host, 2000)
+    records.accept(packet(response, '9'.repeat(310)), '192.0.2.99', 2001)
+    expect(records.cameras(2002).map(camera => camera.host)).toEqual([host])
+    expect(records.cameras(4000)).toEqual([])
 })
