@@ -411,6 +411,8 @@ export class SonyCamera extends GenericCamera {
     constructor(transport: TransportInterface, logger: Logger) {
         super(transport, logger)
         this.registry = createSonyRegistry(transport.isLittleEndian())
+        // A 10 MiB response can outlast the PTP/IP transaction timeout on a slow camera link.
+        if (transport.remoteSession) this.defaultChunkSize = 1024 * 1024
     }
 
     /**

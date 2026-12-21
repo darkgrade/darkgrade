@@ -4,8 +4,8 @@ import type { SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-p
 import type { TransportInterface } from '@transport/interfaces/transport.interface'
 import { describe, expect, it, vi } from 'vitest'
 
-function cameraFixture() {
-    const transport = { isLittleEndian: () => true, isConnected: () => true } as unknown as TransportInterface
+function cameraFixture(remoteSession?: TransportInterface['remoteSession']) {
+    const transport = { remoteSession, isLittleEndian: () => true, isConnected: () => true } as unknown as TransportInterface
     const camera = new SonyCamera(transport, new Logger())
     const sent: string[] = []
     const replies: Array<{ code: number; data?: unknown }> = []
@@ -273,6 +273,23 @@ describe('Sony preview results', () => {
 })
 
 describe('Sony partial downloads', () => {
+    it.each([
+        { connection: 'Wi-Fi', remoteSession: {}, chunkBytes: 1024 * 1024 },
+        { connection: 'USB', remoteSession: undefined, chunkBytes: 10 * 1024 * 1024 },
+    ])('bounds $connection requests and reads the exact remaining bytes', async ({ remoteSession, chunkBytes }) => {
+        const { camera, replies } = cameraFixture(remoteSession)
+        Object.assign(camera, { contentTransferModeEnabled: true })
+        const requests = vi.spyOn(camera, 'send')
+        replies.push({ code: 0x2001, data: new Uint8Array(chunkBytes) }, { code: 0x2001, data: Uint8Array.of(1) })
+        const onChunk = vi.fn()
+        await camera.getObject(7, chunkBytes + 1, undefined, undefined, onChunk)
+        expect(requests.mock.calls.map(([, parameters]) => parameters)).toEqual([
+            { ObjectHandle: 7, OffsetLower: 0, OffsetUpper: 0, MaxBytes: chunkBytes },
+            { ObjectHandle: 7, OffsetLower: chunkBytes, OffsetUpper: 0, MaxBytes: 1 },
+        ])
+        expect(onChunk).toHaveBeenLastCalledWith(Uint8Array.of(1), chunkBytes)
+    })
+
     it('rejects a chunk longer than requested without retrying', async () => {
         const { camera, replies, sent } = cameraFixture()
         Object.assign(camera, { contentTransferModeEnabled: true })
