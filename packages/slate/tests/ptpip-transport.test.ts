@@ -196,6 +196,44 @@ describe('PTP/IP transport', () => {
         await transport.disconnect()
         expect(transport.isConnected()).toBe(false)
     })
+    it('relays inline events between data packets without losing the frame or the following response', async () => {
+        const mock = await startMockCamera((_operation, id, socket) => {
+            socket.write(buildStartData(id, 2))
+            socket.write(buildDataPacket(PTPIPPacketType.Data, id, Uint8Array.of(7)))
+            socket.write(eventPacket(0x4006, id, [0x500f]))
+            socket.write(buildDataPacket(PTPIPPacketType.EndData, id, Uint8Array.of(8)))
+            socket.write(operationResponse(0x2001, id))
+            return true
+        })
+        servers.push(mock.server)
+        const transport = testTransport({ address: mock.address, port: mock.port, timeout: 500 })
+        const event = vi.fn()
+        transport.on(event)
+        try {
+            await transport.connect()
+            await transport.send(buildContainer(ContainerType.COMMAND, 0x1009, 3), 1, 3)
+            expect(parseContainer(await transport.receive(512, 1, 3)).payload).toEqual(Uint8Array.of(7, 8))
+            expect(event).toHaveBeenCalledWith({ code: 0x4006, transactionId: 3, parameters: [0x500f] })
+            expect(parseContainer(await transport.receive(512, 1, 3)).code).toBe(0x2001)
+        } finally {
+            await transport.disconnect()
+        }
+    })
+
+    it('cannot publish a session after disconnect during its handshake', async () => {
+        const mock = await startMockCamera()
+        servers.push(mock.server)
+        const transport = testTransport({ address: mock.address, port: mock.port, timeout: 500 })
+        try {
+            const connecting = transport.connect()
+            await transport.disconnect()
+            await expect(connecting).rejects.toBeInstanceOf(PTPDisconnectedError)
+            expect(transport.isConnected()).toBe(false)
+        } finally {
+            await transport.disconnect()
+        }
+    })
+
     it('rejects nonprogressing packet-size and invalid timeout options before opening sockets', () => {
         for (const dataPacketSize of [0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])
             expect(() => testTransport({ address: '127.0.0.1', dataPacketSize })).toThrow('packet size')

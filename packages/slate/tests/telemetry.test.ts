@@ -1,8 +1,12 @@
+import { IPTransport } from '@transport/ip/ip-transport'
+import { FujifilmWifiTransport } from '@transport/fujifilm-wifi/fujifilm-wifi-transport'
+import { simulateFujifilmBody } from '@tests/fixtures/fujifilm-wifi-body'
+import { connectFujifilmWifiCamera } from '@vendors/fujifilm/wifi-camera'
 import { Camera } from '@camera/index'
 import { protocolSession } from '@camera/protocol-session'
 import { configureSlateTelemetry, slateTelemetry } from '@core/telemetry'
 import { createApplicationDiagnostics } from '@contribute/application'
-import { redactMessage, validateContribution } from '@contribute/schema'
+import { busyReply, type DiagnosticEntry, redactMessage, validateContribution } from '@contribute/schema'
 import { runOperation } from '@runtime/operations'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { PTPEvent, TransportInterface } from '@transport/interfaces/transport.interface'
@@ -36,6 +40,82 @@ async function telemetryClient(options: Partial<Parameters<typeof createApplicat
     configureSlateTelemetry(client)
     return { client, saved }
 }
+
+test.each(['localhost.', 'camera.localhost', '::', '0.0.0.0', '127.0.0.1', '::1', '::ffff:127.0.0.1', '0:0:0:0:0:0:0:1'])('treats loopback %s as simulated across IP transports', address => {
+    for (const Transport of [IPTransport, FujifilmWifiTransport]) {
+        expect(new Transport({ address }).telemetryEvidence).toBe('synthetic')
+        expect(new Transport({ address, telemetryEvidence: 'hardware' }).telemetryEvidence).toBe('hardware')
+        expect(new Transport({ address: '192.168.0.1' }).telemetryEvidence).toBe('hardware')
+    }
+})
+
+test('identifies Wi-Fi calls from the registration reply without an extra DeviceInfo request', async () => {
+    const { client, saved } = await telemetryClient()
+    const body = await simulateFujifilmBody()
+    try {
+        const { camera } = await connectFujifilmWifiCamera({ address: '127.0.0.1', port: body.port })
+        await camera.disconnect()
+        const connected = saved.find(({ entry }) => entry.call?.operation === 'connect')
+        expect(connected.camera).toMatchObject({ model: 'X100VI', manufacturer: 'FUJIFILM', firmware: 'unknown', transport: 'wifi', evidence: 'synthetic' })
+        expect(connected.camera.hardwareFingerprint).toBeUndefined()
+        expect(body.commands.some(command => command.code === 0x1001)).toBe(false)
+    } finally {
+        client.close()
+        await body.close()
+    }
+})
+
+test('a Wi-Fi trace can wrap an observed read without wrapping the underlying socket recursively', async () => {
+    const { client, saved } = await telemetryClient()
+    const raw = vi.fn(async () => ptpContainer(3, 0x2001, 42))
+    const source = fakeTransport({ getType: () => 'ip', receive: raw })
+    const observer = slateTelemetry(source)
+    try {
+        await observer.prepare()
+        const { transport } = observer
+        const read = transport.receive.bind(transport)
+        const trace = vi.fn(read)
+        transport.receive = trace
+        expect(source).toHaveProperty('receive', raw)
+        await transport.receive(512, 1, 42)
+        expect(trace).toHaveBeenCalledOnce()
+        expect(raw).toHaveBeenCalledOnce()
+        expect(saved.filter(item => item.entry.kind === 'response')).toHaveLength(1)
+    } finally {
+        observer.detach()
+        client.close()
+    }
+})
+
+test('links a failed receive to its pending command without fabricating a response or reusing a stale label', async () => {
+    const { client, saved } = await telemetryClient()
+    const failure = new Error('channel closed')
+    const observer = slateTelemetry(fakeTransport({ getType: () => 'ip', send: async () => {}, receive: async () => { throw failure } }))
+    try {
+        await observer.prepare()
+        const { transport } = observer
+        await transport.send(ptpContainer(1, 0x1008, 7), 1, 7)
+        await expect(transport.receive(512, 1, 7)).rejects.toBe(failure)
+        expect(saved.at(-1).entry).toMatchObject({ kind: 'unknown', failed: true, direction: 'in', operation: 'get_object_info', transactionId: 7 })
+        expect(saved.at(-1).entry.code).toBeUndefined()
+        await expect(transport.receive(512, 1, 8)).rejects.toBe(failure)
+        expect(saved.at(-1).entry.operation).toBeUndefined()
+
+        for (const [manufacturer, code, operation] of [
+            ['NIKON CORPORATION', 0x943a, 'nikon_get_device_prop_desc_ex'],
+            ['Canon Inc.', 0x9114, 'canon_set_remote_mode'],
+            ['Sony', 0x943a, undefined],
+        ] as const) {
+            await observer.identify({ manufacturer, model: 'Test', deviceVersion: '1' })
+            await transport.send(ptpContainer(1, code, 7), 1, 7)
+            await expect(transport.receive(512, 1, 7)).rejects.toBe(failure)
+            expect(saved.at(-1).entry.operation).toBe(operation)
+        }
+    } finally {
+        observer.detach()
+        client.close()
+    }
+})
 
 test.each([
     ['usb', undefined, 'usb'],
@@ -477,8 +557,37 @@ test('a repeating call is counted after its first three, and a refusal ends the 
     } finally { client.close() }
 })
 
+test.each([
+    ['Sony Corporation', 0x1009, 0x200f, 'sony_live_view_frame'],
+    ['Nikon Corporation', 0x9428, 0xa00b, undefined],
+] as const)('distinguishes a recovered %s frame from a terminal failure and an unrelated read', async (maker, commandCode, code, operation) => {
+    const { foldRepeatedCalls } = await import('@contribute/fold')
+    const run = (ok: boolean, retry: boolean, label: string | undefined, differentSession = false) => {
+        const entries: DiagnosticEntry[] = []
+        const folding = foldRepeatedCalls(entry => entries.push(entry), entry => busyReply(entry, maker))
+        const base = { callId: crypto.randomUUID(), sessionId: crypto.randomUUID(), failed: false, durationMilliseconds: 1 }
+        const response: DiagnosticEntry = { ...base, kind: 'response', direction: 'in', bytes: 12, commandCode, code, operation: label }
+        folding.record(response)
+        if (retry) folding.record({ ...response, code: 0x2001, sessionId: differentSession ? crypto.randomUUID() : base.sessionId })
+        folding.record({
+            ...base, kind: 'call', direction: 'lifecycle', bytes: 0, failed: !ok,
+            call: { operation: 'getLiveViewFrame', tool: 'camera_get_live_view_frame', command: 'darkgrade camera get-live-view-frame',
+                surface: 'studio', attribution: 'async-context', outcome: ok ? 'ok' : 'refused' },
+        })
+        folding.flush()
+        return entries[0]
+    }
+    const recovered = run(true, true, operation)
+    expect(recovered).toMatchObject({ code, commandCode, operation: 'live_view_retry' })
+    expect(busyReply(recovered, maker)).toBe(true)
+    expect(busyReply(recovered, 'Canon')).toBe(false)
+    expect(busyReply(run(false, true, operation), maker)).toBe(false)
+    expect(busyReply(run(true, false, operation), maker)).toBe(false)
+    expect(busyReply(run(true, true, operation, true), maker)).toBe(false)
+    expect(busyReply(run(true, true, 'get_object'), 'Sony')).toBe(false)
+})
+
 test('a busy reply is DeviceBusy from any camera, ObjectNotReady only from a Canon and the release-busy answers only from a Nikon', async () => {
-    const { busyReply } = await import('@contribute/fold')
     const reply = (code: number, manufacturer: string) => busyReply({ kind: 'response', code }, manufacturer)
     expect([reply(0x2019, 'Sony Corporation'), reply(0xa102, 'Canon.Inc'), reply(0xa200, 'Nikon Corporation'), reply(0xa201, 'Nikon Corporation'), reply(0xa202, 'Nikon Corporation')]).toEqual([true, true, true, true, true])
     // The same codes mean something else in another maker's vendor range, and an error stays an error.
@@ -487,7 +596,7 @@ test('a busy reply is DeviceBusy from any camera, ObjectNotReady only from a Can
 })
 
 test("live view and Canon's polling are counted, busy replies are counted with them, and anything else is kept", async () => {
-    const { busyReply, foldRepeatedCalls } = await import('@contribute/fold')
+    const { foldRepeatedCalls } = await import('@contribute/fold')
     const recorded: any[] = []
     const folding = foldRepeatedCalls(entry => recorded.push(entry), entry => busyReply(entry, 'Canon.Inc'))
     const session = crypto.randomUUID()
@@ -545,7 +654,7 @@ test("live view and Canon's polling are counted, busy replies are counted with t
 })
 
 test('Matrix counts counted repeats as the work they stand for: the same patterns as every entry recorded', async () => {
-    const { busyReply, foldRepeatedCalls } = await import('@contribute/fold')
+    const { foldRepeatedCalls } = await import('@contribute/fold')
     const { diagnosticPattern } = await import('#telemetry-server/review')
     const { BATCH_SCHEMA } = await import('@contribute/batch')
     const { createHash } = await import('node:crypto')

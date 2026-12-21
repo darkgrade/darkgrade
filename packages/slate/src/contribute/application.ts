@@ -5,10 +5,11 @@ import {
     validateBatch,
     type DiagnosticBatch,
 } from '@contribute/batch'
-import { busyReply, foldRepeatedCalls } from '@contribute/fold'
+import { foldRepeatedCalls } from '@contribute/fold'
 import { environmentDisabled, newContribution, observeTransport, type CameraTransport } from '@contribute/observe'
 import { protocolPropertiesAdded20261202 } from '@contribute/protocol-properties'
 import {
+    busyReply,
     INSTALLATION_KEY,
     isLegacyArgumentText,
     installationIdOf,

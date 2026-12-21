@@ -61,6 +61,21 @@ const SONY_OPERATION_NAMES: Readonly<Record<number, string>> = {
     0x923e: 'sony_card_preview',
 }
 
+// Failed reads have no response header. Keep a fixed label for the camera operation that
+// was in flight, without recording its property, mode, object identifier or arguments.
+function failedOperationName(manufacturer: string, code: number) {
+    if (/^nikon\b/i.test(manufacturer)) {
+        if (code === 0x943a) return 'nikon_get_device_prop_desc_ex'
+        if (code === 0x944c) return 'nikon_get_command_feature'
+        if (code === 0x90c2) return 'nikon_change_camera_mode'
+        if (code === 0x9428) return 'nikon_live_view_frame'
+    }
+    if (/^canon\b/i.test(manufacturer)) {
+        if (code === 0x9114) return 'canon_set_remote_mode'
+        if (code === 0x9116) return 'canon_get_event'
+    }
+}
+
 /** Fixed labels only: inspect Sony's reserved live-view handle without retaining object IDs or other parameters. */
 function operationName(bytes: Uint8Array, manufacturer: string): string | undefined {
     const fields = header(bytes)
@@ -136,14 +151,14 @@ export function observeTransport<Device, Kind extends string>(
         direction: DiagnosticEntry['direction'],
         kind: DiagnosticEntry['kind'],
         run: () => Promise<Result>,
-        bytes?: Uint8Array,
-        name?: string
+        { bytes, name, expectedTransaction }: { bytes?: Uint8Array; name?: string; expectedTransaction?: number } = {}
     ): Promise<Result> => {
         const started = performance.now()
         const epoch = generation()
         const collecting = !detached && enabled()
         const fields = collecting && bytes ? header(bytes) : { kind }
         const command = bytes !== undefined && fields.kind === 'command' && fields.transactionId !== undefined
+        const request = expectedTransaction === undefined ? undefined : pending.get(expectedTransaction)
         if (command) pending.delete(fields.transactionId!)
         try {
             const result = await run()
@@ -175,15 +190,21 @@ export function observeTransport<Device, Kind extends string>(
             }
             return result
         } catch (error) {
-            if (collecting && epoch === generation())
+            if (collecting && epoch === generation()) {
+                // A failed read has no container. Keep the requested transaction and its known label.
+                const owner = request?.generation === epoch ? request : undefined
+                const code = command ? fields.code : owner?.code
+                const label = name ?? owner?.operation ?? (code === undefined ? undefined : failedOperationName(camera().manufacturer, code))
                 save({
                     ...fields,
-                    ...(name ? { operation: name } : {}),
+                    ...(expectedTransaction !== undefined && { transactionId: expectedTransaction }),
+                    ...(label && { operation: label }),
                     direction,
                     bytes: bytes?.byteLength ?? 0,
                     durationMilliseconds: Math.min(3_600_000, Math.round(performance.now() - started)),
                     failed: true,
                 })
+            }
             throw error
         }
     }
@@ -219,9 +240,9 @@ export function observeTransport<Device, Kind extends string>(
             }),
         ...(source.resetPort && { resetPort: () => operation('lifecycle', 'reset', () => source.resetPort!()) }),
         send: (bytes, session, transaction) =>
-            operation('out', 'unknown', () => source.send(bytes, session, transaction), bytes),
+            operation('out', 'unknown', () => source.send(bytes, session, transaction), { bytes }),
         receive: (length, session, transaction) =>
-            operation('in', 'unknown', () => source.receive(length, session, transaction)),
+            operation('in', 'unknown', () => source.receive(length, session, transaction), { expectedTransaction: transaction }),
         isConnected: () => source.isConnected(),
         isLittleEndian: () => source.isLittleEndian(),
         getType: () => source.getType(),
@@ -233,7 +254,7 @@ export function observeTransport<Device, Kind extends string>(
         session: () => connection.id,
         record: save,
         operation: <Result>(name: string, work: () => Promise<Result>) =>
-            /^[a-z_]{1,40}$/.test(name) ? operation('lifecycle', 'command', work, undefined, name) : work(),
+            /^[a-z_]{1,40}$/.test(name) ? operation('lifecycle', 'command', work, { name }) : work(),
         detach: () => {
             detached = true
             source.off?.(onEvent)

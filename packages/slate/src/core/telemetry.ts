@@ -92,8 +92,17 @@ export function slateTelemetry(source: TransportInterface) {
     let identity: string | undefined
     let listener: ((event: PTPEvent) => void) | undefined
     const relay = (event: PTPEvent) => listener?.(event)
+    // A trace wrapping an observed method must replace it on the same object it read it from.
+    // Writing through to the raw transport would make the observer call itself.
+    const ownerOf = (key: PropertyKey) => {
+        const current = observed?.transport
+        return current && key in current ? current : source
+    }
     const transport = new Proxy(source, {
-        get(target, key) {
+        set(_target, key, value) {
+            return Reflect.set(ownerOf(key), key, value)
+        },
+        get(_target, key) {
             if (key === 'on')
                 return (handler: (event: PTPEvent) => void) => {
                     listener = handler
@@ -117,8 +126,7 @@ export function slateTelemetry(source: TransportInterface) {
                         throw error
                     }
                 }
-            const current = observed?.transport as unknown as TransportInterface | undefined
-            const owner = current && key in current ? current : target
+            const owner = ownerOf(key)
             const value = Reflect.get(owner, key, owner)
             return typeof value === 'function' ? value.bind(owner) : value
         },

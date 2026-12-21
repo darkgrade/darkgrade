@@ -45,7 +45,7 @@ const signalName=`CASE WHEN signal='failed' THEN 'Failed'
 const signalMatches=(column:string,parameter:string)=>`(${column}=${parameter} OR (((${parameter} LIKE 'call:%'
     AND ${parameter} NOT LIKE 'call:%:%') OR ${parameter} ~ '^response:0x[0-9a-f]{4}$') AND ${column} LIKE ${parameter}||':%'))`
 /**
- * Issues by the hour (`telemetry_issues`, marker `issues-v1`): the error events of `from` matching `where`, grouped as
+ * Issues by the hour (`telemetry_issues`, marker `issues-v2`): the error events of `from` matching `where`, grouped as
  * the Issues list groups them, per installation and hour, with busy replies kept apart. The insert trigger, the rebuild,
  * the stale-row refresh and the Issues query's partial first hour all use this one derivation.
  */
@@ -53,12 +53,12 @@ export const issueRows = (from: string, where = 'true') => `
     SELECT md5(jsonb_build_array(installation_id,manufacturer,model,firmware,revision,transport,evidence,hardware_fingerprint,
             kind,code,properties->>'operation',properties->>'commandCode',properties->'call'->>'operation',
             properties->'call'->>'outcome',properties->'call'->'error'->>'type',properties->'call'->'error'->>'response',
-            NOT failed AND telemetry_event_busy(kind,code,manufacturer),telemetry_event_signal(failed,kind,code,properties,manufacturer))::text) AS key,
+            NOT failed AND telemetry_event_busy(kind,code,manufacturer,properties),telemetry_event_signal(failed,kind,code,properties,manufacturer))::text) AS key,
         date_trunc('hour',received_at) AS hour, installation_id, manufacturer, model, firmware, revision, transport, evidence,
         hardware_fingerprint, kind, code, properties->>'operation' AS operation, (properties->>'commandCode')::int AS command_code,
         properties->'call'->>'operation' AS call_operation, properties->'call'->>'outcome' AS call_outcome,
         properties->'call'->'error'->>'type' AS call_error, (properties->'call'->'error'->>'response')::int AS call_response,
-        NOT failed AND telemetry_event_busy(kind,code,manufacturer) AS busy,
+        NOT failed AND telemetry_event_busy(kind,code,manufacturer,properties) AS busy,
         telemetry_event_signal(failed,kind,code,properties,manufacturer) AS signal,
         count(*) AS occurrences, count(*) FILTER (WHERE failed) AS failures,
         max(coalesce(occurred_at,received_at)) AS latest, max(received_at) AS latest_received_at,
@@ -103,9 +103,9 @@ const summarizedIssues = `
 /** Parameterized, bounded operator queries. Contact data is restricted to the explicit support lookup. */
 export function operatorQueries(pool: OperatorQueryConnection) {
     let summariesBuilt = false
-    /** Whether the hourly issue summaries have been built (`issues-v1`); once true for this pool, always. */
+    /** Whether the hourly issue summaries have been built (`issues-v2`); once true for this pool, always. */
     const issuesSummarized = async () =>
-        (summariesBuilt ||= (await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1'")).rows.length > 0)
+        (summariesBuilt ||= (await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v2'")).rows.length > 0)
     const activeSource = `EXISTS (SELECT 1 FROM telemetry_state d WHERE d.path=telemetry_events.batch_path
         AND d.data->>'expiresAt' > to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
         AND EXISTS (SELECT 1 FROM telemetry_state i WHERE i.path='installations/'||telemetry_events.installation_id
@@ -130,7 +130,7 @@ export function operatorQueries(pool: OperatorQueryConnection) {
     // Issues list errors. A busy reply (telemetry_event_busy) is a retry warning: it is listed only when
     // a signal filter asks for it. The first clause is the partial index telemetry_events_errors.
     const errors = `(failed OR (kind='response' AND code IS NOT NULL AND code<>8193))
-        AND (failed OR NOT telemetry_event_busy(kind,code,manufacturer) OR $8::text IS NOT NULL)`
+        AND (failed OR NOT telemetry_event_busy(kind,code,manufacturer,properties) OR $8::text IS NOT NULL)`
     const values = (filters: EventFilters) => [
         filters.days,
         filters.installation || null,
