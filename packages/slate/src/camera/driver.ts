@@ -259,11 +259,11 @@ export interface MediaDownloadOptions {
     /** Cancels between chunks; the download rejects with the signal's reason. */
     signal?: AbortSignal
     /**
-     * Streams the file instead of returning it: called with each chunk in file order (about 10 MB each,
-     * `offsetBytes` being where it starts in the file) and awaited before the camera is asked for the next,
-     * so a slow writer slows the download and at most one chunk is held. `downloadMedia` then resolves with
-     * an empty array once the last chunk has been handled. If it throws or rejects, the download stops
-     * between chunks and rejects with an Error whose `cause` is what it threw.
+     * Streams the file in order. Chunk size varies by camera and connection. `offsetBytes` marks the
+     * start of each chunk. Slate waits for the handler before requesting the next chunk, so it holds
+     * at most one chunk at a time. After the last chunk, `downloadMedia` resolves with an empty array.
+     * If the handler throws or rejects, the download stops between chunks and rejects with an Error
+     * whose `cause` is the original error.
      */
     onChunk?: MediaChunkHandler
 }

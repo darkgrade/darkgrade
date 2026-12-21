@@ -824,6 +824,16 @@ describe('a simulated Sony body', () => {
         await expect(refused.camera.listMedia()).rejects.toBeInstanceOf(CameraRefusedError)
     })
 
+    it('does not switch Sony into transfer mode for an already cancelled download', async () => {
+        const { camera, driver, body } = sonyCamera()
+        const [item] = await camera.listMedia()
+        const send = vi.spyOn(driver, 'send').mockClear()
+        const signal = AbortSignal.abort(new Error('cancelled by caller'))
+        await expect(camera.downloadMedia(item.id, { signal })).rejects.toBe(signal.reason)
+        expect(body.transferModeChanges).toEqual([])
+        expect(send).not.toHaveBeenCalled()
+    })
+
     it('downloads by name in content-transfer mode, using the card index size past 4 GiB', async () => {
         const { camera, driver, body } = sonyCamera()
         const items = await camera.listMedia()

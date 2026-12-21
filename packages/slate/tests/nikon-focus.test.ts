@@ -364,3 +364,23 @@ it('prepares remote mode before starting a Wi-Fi preview', async () => {
  expect(calls.find(call=>call.name==='ChangeCameraMode')?.params).toEqual({Mode:'REMOTE'})
  expect(calls.findIndex(call=>call.name==='ChangeCameraMode')).toBeLessThan(calls.findIndex(call=>call.name==='StartLiveView'))
 })
+
+it.each(['owned', 'external', 'off'] as const)('restores only a Slate-owned Wi-Fi preview after Stop (%s)', async state => {
+    const { camera, calls, transport } = fixture()
+    transport.getType = () => 'ip'
+    const status = observe(camera, 'OFF', 'VIDEO')
+    if (state === 'owned') await camera.captureLiveView({ includeInfo: false })
+    status.mockRestore()
+    observe(camera, state === 'off' ? 'OFF' : 'ON', 'VIDEO')
+    await camera.sendStartRecording()
+    calls.length = 0
+    await camera.sendStopRecording()
+    const starts = calls.filter(call => call.name === 'StartLiveView')
+    expect(starts).toHaveLength(state === 'owned' ? 1 : 0)
+    if (state === 'owned') {
+        const modes = calls.filter(call => call.name === 'ChangeCameraMode')
+        expect(modes.at(-1)?.params).toEqual({ Mode: 'REMOTE' })
+        const operations = calls.map(call => call.name)
+        expect(operations.indexOf('StartLiveView')).toBeGreaterThan(operations.lastIndexOf('ChangeCameraMode'))
+    }
+})

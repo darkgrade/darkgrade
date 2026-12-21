@@ -14,6 +14,10 @@ import { describe, expect, it } from 'vitest'
 function instrumented() {
     const recorded: DiagnosticEntry[] = []
     class Stand {
+        async downloadMedia(_id: string, options: { signal: AbortSignal }, failure?: Error) {
+            if (failure) throw failure
+            options.signal.throwIfAborted()
+        }
         async setJpegQuality(_value: string) {
             return _value
         }
@@ -27,7 +31,7 @@ function instrumented() {
             return _value
         }
     }
-    const names = new Set(['setJpegQuality', 'setVideoFormat', 'setControl', 'setRawCompression'])
+    const names = new Set(['downloadMedia', 'setJpegQuality', 'setVideoFormat', 'setControl', 'setRawCompression'])
     instrumentCameraOperations(
         Stand.prototype,
         surfaceOperations().filter(operation => names.has(operation.name)),
@@ -78,4 +82,16 @@ describe('parity control inputs in call entries', () => {
         expect(kept.filter(entry => entry.repeated)).toEqual([])
         expect(kept).toHaveLength(5)
     })
+})
+
+it('identifies a cancelled download without recording the caller’s reason or masking a concurrent failure', async () => {
+    const { camera, recorded } = instrumented()
+    const signal = AbortSignal.abort(new Error('private user note'))
+    await expect(camera.downloadMedia('clip', { signal })).rejects.toBe(signal.reason)
+    expect(recorded[0]?.failed).toBe(true)
+    expect(recorded[0]?.call?.error).toEqual({ type: 'DownloadCancelled' })
+
+    const failure = new Error('transfer interrupted')
+    await expect(camera.downloadMedia('clip', { signal }, failure)).rejects.toBe(failure)
+    expect(recorded[1]?.call?.error).toEqual({ type: 'Error', message: 'transfer interrupted' })
 })

@@ -738,15 +738,14 @@ Also exported: `isSafeProtocolProperty()` `ObservedSetting` `ProtocolCategory` `
 The diagnostic entry schema, its limits and its validation.
 
 ```typescript
-import {
-    cameraHardwareFingerprint,
-} from '@darkgrade/slate/telemetry/schema'
+import { busyReply } from '@darkgrade/slate/telemetry/schema'
 ```
 
 **Functions**
 
 | Export | What it is |
 | --- | --- |
+| `busyReply()` | Retry warnings shared by client folding and Matrix export. |
 | `cameraHardwareFingerprint()` | Stable across reconnects, firmware updates and installations; absent when no reliable body serial exists. |
 | `redactMessage()` | Removes paths, addresses and long identifiers (serials, object ids) from an error message. |
 | `validateContribution()` | Reject extra fields instead of silently accepting images, serials, paths or free-form logs. |

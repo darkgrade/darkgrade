@@ -633,7 +633,7 @@ export class GenericCamera {
             await this.explain(operation.code, response)
         }
         if (response.code !== OK.code || !('data' in response) || !response.data) return response
-        if (operation.code === 0x1001) await this.telemetry.identify(response.data as unknown as DeviceInfo)
+        if (operation.code === 0x1001) await this.identifyDevice(response.data as unknown as DeviceInfo)
         try {
             for (const evidence of protocolEvidence(this.vendorId ?? 0, this.registry, operation.code, response.data))
                 this.recordProtocol(evidence, operation.code)
@@ -641,6 +641,11 @@ export class GenericCamera {
             /* A diagnostics failure must not turn a completed camera read into a failure. */
         }
         return response
+    }
+
+    /** @internal Also used by drivers that answer GetDeviceInfo from registration data. */
+    protected identifyDevice(info: DeviceInfo) {
+        return this.telemetry.identify(info)
     }
 
     private queueTransaction<T>(transaction: () => Promise<T>): Promise<T> {

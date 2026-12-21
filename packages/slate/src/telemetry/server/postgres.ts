@@ -107,15 +107,15 @@ CREATE INDEX IF NOT EXISTS telemetry_unknown_codes_latest ON telemetry_unknown_c
 CREATE TABLE IF NOT EXISTS telemetry_rollup_state (name text PRIMARY KEY, completed_at timestamptz NOT NULL);
 `
 /** Adds `rows` (from `issueRows`) to the hourly issue summaries. */
-const addIssues = (rows: string) => `
+const addIssues = (rows: string, carryStale = false) => `
     INSERT INTO telemetry_issues AS i (key,hour,installation_id,manufacturer,model,firmware,revision,transport,evidence,
         hardware_fingerprint,kind,code,operation,command_code,call_operation,call_outcome,call_error,call_response,busy,signal,
-        occurrences,failures,latest,latest_received_at,message,surfaces)
+        occurrences,failures,latest,latest_received_at,message,surfaces${carryStale ? ',stale' : ''})
     ${rows} ORDER BY 1,2
     ON CONFLICT (key,hour) DO UPDATE SET occurrences=i.occurrences+EXCLUDED.occurrences, failures=i.failures+EXCLUDED.failures,
         message=CASE WHEN EXCLUDED.latest_received_at>=i.latest_received_at THEN EXCLUDED.message ELSE i.message END,
         latest=greatest(i.latest,EXCLUDED.latest), latest_received_at=greatest(i.latest_received_at,EXCLUDED.latest_received_at),
-        surfaces=telemetry_union(i.surfaces,EXCLUDED.surfaces)`
+        surfaces=telemetry_union(i.surfaces,EXCLUDED.surfaces)${carryStale ? ',stale=i.stale OR EXCLUDED.stale' : ''}`
 
 /** Applied on every start: replacing a function or creating a new table waits on nothing. */
 const schema = `
@@ -143,17 +143,19 @@ CREATE INDEX IF NOT EXISTS telemetry_issues_stale ON telemetry_issues (hour) WHE
 -- DeviceReady poll 0x90C8 while it works), Canon's ObjectNotReady (0xA102, libgphoto2
 -- PTP_RC_EOS_ObjectNotReady) and Nikon's three release-busy answers to the same poll (0xA200 bulb, 0xA201
 -- silent, 0xA202 movie frame; Z6 III USB/MTP command reference rev 2, 6.2.2.11 and 6.3.2.15 to 6.3.2.17), which
--- Slate retries. It still counts as a signal, never in errors. SilentReleaseBusy joined on 2026-12-10 without a
--- rebuild: summaries made before then keep it as an error until they expire.
--- The client counts the same replies as busy when it folds repeats (busyReply in contribute/fold.ts); change both together.
-CREATE OR REPLACE FUNCTION telemetry_event_busy(kind text, code integer, manufacturer text)
+-- Slate retries. Recovered frame retries also require a matching command and an explicit recovery label.
+-- The client counts the same replies as busy when it folds repeats (busyReply in contribute/schema.ts); change both together.
+CREATE OR REPLACE FUNCTION telemetry_event_busy(kind text, code integer, manufacturer text, properties jsonb)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
     SELECT coalesce(kind='response' AND (code=8217 OR (code=41218 AND manufacturer ILIKE 'canon%')
-        OR (code BETWEEN 41472 AND 41474 AND manufacturer ILIKE 'nikon%')),false)
+        OR (code BETWEEN 41472 AND 41474 AND manufacturer ILIKE 'nikon%')
+        OR (properties->>'operation'='live_view_retry' AND (
+            (manufacturer ILIKE 'sony%' AND code=8207 AND properties->>'commandCode'='4105') OR
+            (manufacturer ILIKE 'nikon%' AND code=40971 AND properties->>'commandCode'='37928')))),false)
 $f$;
-CREATE OR REPLACE FUNCTION telemetry_event_error(failed boolean, kind text, code integer, manufacturer text)
+CREATE OR REPLACE FUNCTION telemetry_event_error(failed boolean, kind text, code integer, manufacturer text, properties jsonb)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
-    SELECT failed OR (kind='response' AND code IS NOT NULL AND code<>8193 AND NOT telemetry_event_busy(kind,code,manufacturer))
+    SELECT failed OR (kind='response' AND code IS NOT NULL AND code<>8193 AND NOT telemetry_event_busy(kind,code,manufacturer,properties))
 $f$;
 -- The operator queries call this too, so a signal is derived in one place. (The four-argument
 -- version before manufacturer was added stays for an older instance still running during a deploy.)
@@ -186,7 +188,7 @@ BEGIN
     INSERT INTO telemetry_sessions AS s (installation_id,session_id,events,errors,signals,started_at,ended_at,
         latest_received_at,manufacturer,model,transports,evidence,backends,revisions,hardware_fingerprints,truncated)
     SELECT installation_id, coalesce(session_id,'00000000-0000-0000-0000-000000000000'::uuid) AS session_id, count(*),
-        count(*) FILTER (WHERE telemetry_event_error(failed,kind,code,manufacturer)),
+        count(*) FILTER (WHERE telemetry_event_error(failed,kind,code,manufacturer,properties)),
         count(*) FILTER (WHERE failed OR (kind='response' AND code IS NOT NULL AND code<>8193)
             OR coalesce((properties->>'droppedEntries')::int,0)>0),
         min(coalesce(occurred_at,received_at)), max(coalesce(occurred_at,received_at)), max(received_at),
@@ -240,7 +242,7 @@ BEGIN
     -- Counts stay exact immediately. Time bounds and label sets are refreshed by maintenance (stale).
     UPDATE telemetry_sessions s SET events=s.events-r.events, errors=s.errors-r.errors, signals=s.signals-r.signals, stale=true
     FROM (SELECT installation_id, coalesce(session_id,'00000000-0000-0000-0000-000000000000'::uuid) AS session_id, count(*) AS events,
-            count(*) FILTER (WHERE telemetry_event_error(failed,kind,code,manufacturer)) AS errors,
+            count(*) FILTER (WHERE telemetry_event_error(failed,kind,code,manufacturer,properties)) AS errors,
             count(*) FILTER (WHERE failed OR (kind='response' AND code IS NOT NULL AND code<>8193)
                 OR coalesce((properties->>'droppedEntries')::int,0)>0) AS signals
           FROM removed GROUP BY 1,2) r
@@ -309,7 +311,7 @@ const adoptSessionIdentity = (scope: string) => `
             AND count(DISTINCT hardware_fingerprint)<=1) k
     WHERE u.model='Unknown' AND u.installation_id=k.installation_id AND u.session_id=k.session_id`
 const sessionAggregate = `count(*) AS events,
-    count(*) FILTER (WHERE telemetry_event_error(failed,kind,code,manufacturer)) AS errors,
+    count(*) FILTER (WHERE telemetry_event_error(failed,kind,code,manufacturer,properties)) AS errors,
     count(*) FILTER (WHERE failed OR (kind='response' AND code IS NOT NULL AND code<>8193)
         OR coalesce((properties->>'droppedEntries')::int,0)>0) AS signals,
     min(coalesce(occurred_at,received_at)) AS started_at, max(coalesce(occurred_at,received_at)) AS ended_at,
@@ -377,9 +379,8 @@ async function purgeUnidentified(connection: PoolClient, purge: { marker: string
 /** Build the session summaries once from existing events. Uploads wait behind the table lock so
  * no event is counted twice or missed; later starts find the marker and skip this. The work is
  * done a few hundred sessions at a time: one statement over every event needs more temporary
- * space than a small database instance allows. `sessions-v2` (2026-11-25): busy replies stopped
- * counting as errors, Nikon's busy DeviceReady poll and Canon's ObjectNotReady got signals of their
- * own, and a signal's `latest` became its events' occurrence time; v1 summaries are rebuilt once. */
+ * space than a small database instance allows. v2 separated busy warnings from errors.
+ * v3 additionally recognizes confirmed live-view retries. */
 const rebuilt = new WeakSet<Pool>()
 /** Reuse the stale-session queue for a v1 upgrade; never lock the raw event table. */
 async function upgradeSessionRollups(pool: Pool) {
@@ -393,10 +394,10 @@ async function upgradeSessionRollups(pool: Pool) {
             await connection.query('ROLLBACK')
             return
         }
-        const queued = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v2-queued'")
+        const queued = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v3-queued'")
         if (!queued.rowCount) {
             await connection.query('UPDATE telemetry_sessions SET stale=true WHERE NOT stale')
-            await connection.query("INSERT INTO telemetry_rollup_state VALUES('sessions-v2-queued',now())")
+            await connection.query("INSERT INTO telemetry_rollup_state VALUES('sessions-v3-queued',now())")
         }
         await connection.query('COMMIT')
     } catch (error) {
@@ -407,7 +408,7 @@ async function upgradeSessionRollups(pool: Pool) {
     }
     await refreshSessions(pool)
     await pool.query(`INSERT INTO telemetry_rollup_state
-        SELECT 'sessions-v2',now() WHERE NOT EXISTS (SELECT 1 FROM telemetry_sessions WHERE stale)
+        SELECT 'sessions-v3',now() WHERE NOT EXISTS (SELECT 1 FROM telemetry_sessions WHERE stale)
         ON CONFLICT DO NOTHING`)
 }
 
@@ -465,18 +466,46 @@ async function refreshSessions(pool: Pool) {
     return refreshed
 }
 
+async function upgradeRetrySummaries(pool: Pool) {
+    // Older collectors counted Nikon release polls as errors. A client may also have sent
+    // confirmed frame retries before the collector upgrade. Re-key only those hourly rows
+    // using the ingest query, preserving counts alongside concurrent uploads. The existing
+    // session queue can then refresh the affected calls without locking raw events.
+    await pool.query(`WITH moved AS (
+        DELETE FROM telemetry_issues WHERE kind='response' AND NOT busy AND failures=0
+            AND EXISTS (SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1')
+            AND NOT EXISTS (SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v2')
+            AND telemetry_event_busy(kind,code,manufacturer,jsonb_build_object('operation',operation,'commandCode',command_code))
+        RETURNING *
+    ), queued AS (
+        UPDATE telemetry_sessions s SET stale=true FROM telemetry_session_signals g
+        WHERE (s.installation_id,s.session_id)=(g.installation_id,g.session_id)
+            AND (g.installation_id,g.signal) IN (SELECT installation_id,signal FROM moved)
+    )
+    ${addIssues(`SELECT updated.key,r.hour,r.installation_id,r.manufacturer,r.model,r.firmware,r.revision,r.transport,r.evidence,
+        r.hardware_fingerprint,r.kind,r.code,r.operation,r.command_code,r.call_operation,r.call_outcome,r.call_error,r.call_response,
+        updated.busy,updated.signal,r.occurrences,r.failures,r.latest,r.latest_received_at,r.message,r.surfaces,r.stale
+        FROM moved r CROSS JOIN LATERAL (${issueRows(`(SELECT r.*, false AS failed, r.hour AS received_at,
+            r.latest AS occurred_at, jsonb_strip_nulls(jsonb_build_object('operation',r.operation,'commandCode',r.command_code)) AS properties) e`)}) updated`, true)}`)
+}
+
 async function backfillRollups(pool: Pool) {
     if (rebuilt.has(pool)) return
     const done = await pool.query(
-        `SELECT 1 FROM telemetry_rollup_state WHERE name IN ('sessions-v2','unknown-codes-v1','issues-v1',${
+        `SELECT 1 FROM telemetry_rollup_state WHERE name IN ('sessions-v3','unknown-codes-v1','issues-v2',${
             unidentifiedPurges.map(purge => `'${purge.marker}'`).join(',')})`
     )
     if (done.rowCount === 3 + unidentifiedPurges.length) {
         rebuilt.add(pool)
         return
     }
-    const legacy = await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v1'")
-    const current = await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v2'")
+    await upgradeRetrySummaries(pool)
+    await pool.query(`INSERT INTO telemetry_rollup_state(name,completed_at)
+        SELECT CASE name WHEN 'sessions-v2' THEN 'sessions-v3' ELSE 'issues-v2' END,now()
+        FROM telemetry_rollup_state WHERE name IN ('sessions-v2','issues-v1')
+        ON CONFLICT DO NOTHING`)
+    const legacy = await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name IN ('sessions-v1','sessions-v2')")
+    const current = await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v3'")
     if (legacy.rowCount && !current.rowCount) {
         await upgradeSessionRollups(pool)
         return
@@ -487,7 +516,7 @@ async function backfillRollups(pool: Pool) {
         await connection.query('SET LOCAL statement_timeout=0')
         await connection.query("SET LOCAL work_mem='64MB'")
         await connection.query("SELECT pg_advisory_xact_lock(hashtext('darkgrade.telemetry.rollup'))")
-        const again = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v2'")
+        const again = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v3'")
         if (!again.rowCount) {
             await connection.query('LOCK TABLE telemetry_events IN SHARE ROW EXCLUSIVE MODE')
             await connection.query(`CREATE INDEX IF NOT EXISTS telemetry_events_errors ON telemetry_events (received_at)
@@ -543,7 +572,7 @@ async function backfillRollups(pool: Pool) {
             await connection.query(`INSERT INTO telemetry_session_signals (installation_id,session_id,signal,events,latest)
                 SELECT installation_id, ${sessionless}, telemetry_event_signal(failed,kind,code,properties,manufacturer), count(*), max(coalesce(occurred_at,received_at))
                 FROM telemetry_events WHERE session_id IS NULL GROUP BY 1,3`)
-            await connection.query("INSERT INTO telemetry_rollup_state VALUES('sessions-v2',now())")
+            await connection.query("INSERT INTO telemetry_rollup_state VALUES('sessions-v3',now())")
         }
         const codes = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='unknown-codes-v1'")
         if (!codes.rowCount) {
@@ -578,7 +607,7 @@ async function backfillRollups(pool: Pool) {
             await connection.query(summarize('telemetry_events e WHERE e.session_id IS NULL'))
             await connection.query("INSERT INTO telemetry_rollup_state VALUES('unknown-codes-v1',now())")
         }
-        const issues = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1'")
+        const issues = await connection.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v2'")
         if (!issues.rowCount) {
             // Uploads wait on the lock, so the summary and the events it counts cannot disagree. Pages of sessions,
             // as above: one statement over every error would need too much temporary space.
@@ -596,7 +625,7 @@ async function backfillRollups(pool: Pool) {
                     [offset, offset + 200]
                 )
             await connection.query(addIssues(issueRows('telemetry_events', 'session_id IS NULL')))
-            await connection.query("INSERT INTO telemetry_rollup_state VALUES('issues-v1',now())")
+            await connection.query("INSERT INTO telemetry_rollup_state VALUES('issues-v2',now())")
         }
         await connection.query('COMMIT')
         let finished = true

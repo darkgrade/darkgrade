@@ -573,6 +573,46 @@ export class CanonCamera extends GenericCamera {
         }
     }
 
+    /** Request the saved EOS Utility connection. Discovery and identity checks follow USB removal. */
+    async requestWifi(expectedSerialNumber: string): Promise<void> {
+        const generation = this.sessionGeneration
+        const info = await this.getInfo()
+        const serial = expectedSerialNumber.trim()
+        if (info.connection !== 'usb' || !serial || info.serialNumber?.trim() !== serial)
+            throw new CameraRefusedError('requestCanonWifi', 'Connect the selected Canon camera over USB')
+        if (info.model !== 'Canon EOS R8 Mark II' || info.firmware !== '3-1.0.0')
+            throw new CameraUnsupportedError('requestCanonWifi', 'Start the EOS Utility profile on the camera')
+        if ((await this.getRecordingState()) !== 'idle' || generation !== this.sessionGeneration)
+            throw new CameraRefusedError('requestCanonWifi', 'An idle USB session is required')
+        if (this.getNetworkState().communicationMode !== 0 || !this.hasSavedComputerProfile())
+            throw new CameraRefusedError('requestCanonWifi', 'Select the saved EOS Utility connection on the camera')
+
+        // This firmware lists only 0 over USB but confirms 1 in a property event before the handoff.
+        await this.setNetworkCommunicationMode(1, true)
+    }
+
+    private hasSavedComputerProfile(): boolean {
+        // The tested layout has a version 1 header with a selected profile and reconnect enabled.
+        const header = this.unknownPropertyCache.get(0xd211)?.valueDataHex
+        if (header !== '00000000010000000100000001000000') return false
+
+        // Version 1 tables use 40-byte entries. Read only the valid flag and mode, never the name.
+        const singleEntry = (code: number, slots: number, mode: number) => {
+            const hex = this.unknownPropertyCache.get(code)?.valueDataHex
+            if (hex?.length !== (8 + slots * 40) * 2) return false
+            const data = new DataView(Uint8Array.from(hex.match(/../g) ?? [], pair => parseInt(pair, 16)).buffer)
+            if (data.getUint32(0, true) !== slots || data.getUint32(4, true) !== 1) return false
+            let found = false
+            for (let offset = 8; offset < data.byteLength; offset += 40) {
+                if (!data.getUint32(offset, true)) continue
+                if (found || data.getUint32(offset + 36, true) !== mode) return false
+                found = true
+            }
+            return found
+        }
+        return singleEntry(0xd212, 10, 1) && singleEntry(0xd213, 20, 2)
+    }
+
     async setNetworkCommunicationMode(value: number, allowUnadvertised = false): Promise<void> {
         if (!Number.isInteger(value) || value < 0 || value > 0xffffffff)
             throw new Error(`Canon network communication mode must be a uint32, received ${value}`)

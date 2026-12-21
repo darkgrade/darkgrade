@@ -2,7 +2,7 @@ import type { Socket } from 'node:net'
 import { PTPDisconnectedError, PTPTimeoutError } from '@core/ptp-errors'
 import { concatenateBytes } from '@ptp/datasets/codecs/byte-sequence'
 import { DeviceDescriptor } from '@transport/interfaces/device.interface'
-import { TransportType } from '@transport/interfaces/transport-types'
+import { networkEvidence, TransportType } from '@transport/interfaces/transport-types'
 import { PTPEvent, TransportInterface } from '@transport/interfaces/transport.interface'
 
 /*
@@ -188,7 +188,7 @@ export class FujifilmWifiTransport implements TransportInterface {
             timeout: options.timeout ?? 10_000,
             purpose: options.purpose ?? 'shooting',
         }
-        this.telemetryEvidence = options.telemetryEvidence ?? 'hardware'
+        this.telemetryEvidence = options.telemetryEvidence ?? networkEvidence(this.options.address)
     }
 
     private async open(port: number, label: string): Promise<ByteStream> {

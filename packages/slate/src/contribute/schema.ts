@@ -4,6 +4,17 @@ export const DISCLOSURE = 'protocol-metadata-only/v1'
 export const MAXIMUM_ENTRIES = 1000
 export const MAXIMUM_BODY_BYTES = 256 * 1024
 
+/** Retry warnings shared by client folding and Matrix export. Keep telemetry_event_busy in sync. */
+export function busyReply(entry: Pick<DiagnosticEntry, 'kind' | 'code' | 'operation' | 'commandCode'>, manufacturer: string) {
+    const { kind, code, operation, commandCode } = entry
+    if (kind !== 'response' || code === undefined) return false
+    if (code === 0x2019 || (code === 0xa102 && /^canon/i.test(manufacturer))) return true
+    if (code >= 0xa200 && code <= 0xa202 && /^nikon/i.test(manufacturer)) return true
+    if (operation !== 'live_view_retry') return false
+    return (code === 0x200f && commandCode === 0x1009 && /^sony/i.test(manufacturer)) ||
+        (code === 0xa00b && commandCode === 0x9428 && /^nikon/i.test(manufacturer))
+}
+
 export interface DiagnosticEntry {
     protocol?: ProtocolEvidence
     operation?: string
@@ -162,6 +173,17 @@ const frameSizeLike = /^\d{3,5}x\d{3,5}$/
  * stay, and frame sizes do too except in the `legacy` form an older collector checks (before 2026-12-02).
  */
 export function redactMessage(message: string, legacy = false): string {
+    if (/^\s*\{.*"(?:id|name)"\s*:/s.test(message)) return '[media]'
+    const safe = message
+        .replace(/\bptp:[^\s"']+/gi, '[media]')
+        .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b(?::\d+)?/g, '[host]')
+        .replace(/\[[\da-f:]+(?:%[\w.-]+)?\](?::\d+)?|(?:[\da-f]{0,4}:){2,}[\da-f]{0,5}(?:%[\w.-]+)?/gi, '[host]')
+        .replace(/\b(ENOTFOUND|EAI_AGAIN|EHOSTDOWN|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH) [\w.-]+(?::\d+)?/g, '$1 [host]')
+    return storedMessage(safe, legacy)
+}
+
+// Stored v1 contributions must remain readable when client-side redaction gets stricter.
+function storedMessage(message: string, legacy = false): string {
     return message
         .replace(/\s+/g, ' ')
         .trim()
@@ -222,7 +244,7 @@ function validateApiCall(value: unknown): asserts value is ApiCall {
         (error.response !== undefined && !integer(error.response, 0xffff)) ||
         (error.message !== undefined &&
             (typeof error.message !== 'string' ||
-                error.message !== redactMessage(error.message) ||
+                error.message !== storedMessage(error.message) ||
                 pathLike.test(error.message) ||
                 emailLike.test(error.message)))
     )

@@ -10,16 +10,20 @@ const MAXIMUM_HELD_ENTRIES = 64
 const MAXIMUM_HELD_TRANSACTIONS = 16
 const OK = 0x2001
 
-/**
- * A busy reply the driver retries: DeviceBusy (0x2019) from any camera, ObjectNotReady (0xA102) from a Canon and
- * the three release-busy answers a Nikon gives its DeviceReady poll while a bulb, silent or movie-frame release is
- * made (0xA200 to 0xA202; 26,729 SilentReleaseBusy answers in a week of telemetry to 2026-12-10, none of them a
- * failed call). The same rule
- * as the collector's `telemetry_event_busy` in `telemetry/server/postgres.ts`; change both together.
- */
-export const busyReply = (entry: Pick<DiagnosticEntry, 'kind' | 'code'>, manufacturer: string) =>
-    entry.kind === 'response' &&
-    (entry.code === 0x2019 || (entry.code === 0xa102 && /^canon/i.test(manufacturer)) || (entry.code !== undefined && entry.code >= 0xa200 && entry.code <= 0xa202 && /^nikon/i.test(manufacturer)))
+// Only a successful frame call and a later OK from the same operation establish a recovered retry.
+// An ordinary Sony card read also uses GetObject and can return the same AccessDenied code.
+function markFrameRetries(work: DiagnosticEntry[], busy: (entry: DiagnosticEntry) => boolean) {
+    for (const [index, reply] of work.entries()) {
+        if (reply.kind !== 'response' || reply.failed) continue
+        if (reply.code !== 0xa00b && !(reply.code === 0x200f && reply.operation === 'sony_live_view_frame')) continue
+        if (!busy({ ...reply, operation: 'live_view_retry' })) continue
+        const answered = work.slice(index + 1).some(next =>
+            next.kind === 'response' && !next.failed && next.code === OK && next.commandCode === reply.commandCode &&
+            next.operation === reply.operation && next.sessionId === reply.sessionId
+        )
+        if (answered) work[index] = { ...reply, operation: 'live_view_retry' }
+    }
+}
 
 /** One kind of counted work: what a summary stands for, so an export can count it as if it were recorded. */
 export interface RepeatedWork {
@@ -164,7 +168,9 @@ export function foldRepeatedCalls(record: (entry: DiagnosticEntry) => void, busy
     const finishCall = (entry: DiagnosticEntry & { callId: string }) => {
         const work = held.get(entry.callId) ?? []
         held.delete(entry.callId)
-        const foldable = !inFull.delete(entry.callId) && entry.call?.outcome === 'ok' && okWork(work)
+        const succeeded = !inFull.delete(entry.callId) && !entry.failed && entry.call?.outcome === 'ok'
+        if (succeeded && entry.call?.operation === 'getLiveViewFrame') markFrameRetries(work, busy)
+        const foldable = succeeded && okWork(work)
         const key = foldable
             ? JSON.stringify([entry.call?.operation, entry.call?.surface, entry.call?.arguments ?? [], entry.sessionId])
             : undefined

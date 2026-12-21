@@ -307,7 +307,24 @@ try {
 }
 ```
 
-After disconnecting, allow time for the camera to appear again. This can take around 30 seconds. Connecting USB can end the Wi-Fi session. If the camera disappears, disconnect USB and reopen its saved EOS Utility profile.
+After disconnecting, allow about 30 seconds for the camera to appear again. Connecting USB can end a Wi-Fi session.
+
+#### Start a saved connection from USB
+
+After a power cycle, this experimental shortcut requires supported firmware, an idle camera, exactly one saved EOS Utility profile and exactly one saved network. Otherwise, unplug USB and select the saved computer on the camera.
+
+```typescript
+import { protocolSession } from '@darkgrade/slate/protocol'
+import type { Camera } from '@darkgrade/slate'
+
+declare const usbCamera: Camera // Already connected over USB
+declare const expectedSerialNumber: string
+
+await protocolSession(usbCamera).requestCanonWifi(expectedSerialNumber)
+await usbCamera.disconnect()
+```
+
+Unplug USB or switch off its hub port. Repeat discovery on the computer’s network and reconnect with the original controller GUID and serial number. The request only confirms the camera accepted the mode change. Wait for the verified Wi-Fi session before showing **Connected**.
 
 Check `getCapabilities()` before offering a setting. A camera can list lens stabilization choices without confirming a change. In that case, Slate may show the current value as read-only. Use a trusted network because direct PTP/IP is unencrypted. Slate uses [neither EDSDK nor CCAPI](/slate/getting_started/compared). For USB on older DSLRs, [disable Wi-Fi first](/cameras/canon#before-you-plug-in-a-canon).
 

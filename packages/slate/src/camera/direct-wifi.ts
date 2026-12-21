@@ -13,7 +13,11 @@ export interface DirectWifiConnectionOptions {
     telemetryEvidence?: 'hardware' | 'synthetic'
 }
 
-function directWifiTransport(options: DirectWifiConnectionOptions, clientName: string) {
+function directWifiTransport(
+    options: DirectWifiConnectionOptions,
+    clientName: string,
+    initializationTimeoutMilliseconds?: number
+) {
     const { address, port, localAddress, clientGuid, timeoutMilliseconds: timeout = 20_000 } = options
     const expectedSerialNumber = options.expectedSerialNumber?.trim()
     if (!(clientGuid instanceof Uint8Array) || clientGuid.length !== 16 || !clientGuid.some(byte => byte !== 0))
@@ -31,12 +35,17 @@ function directWifiTransport(options: DirectWifiConnectionOptions, clientName: s
         clientName,
         timeout,
         telemetryEvidence: options.telemetryEvidence,
-        wifi: { expectedSerialNumber },
+        wifi: { expectedSerialNumber, initializationTimeoutMilliseconds },
     })
 }
 
-export async function connectDirectWifiCamera(vendorId: number, options: DirectWifiConnectionOptions, clientName = 'Darkgrade') {
-    const transport = directWifiTransport(options, clientName)
+export async function connectDirectWifiCamera(
+    vendorId: number,
+    options: DirectWifiConnectionOptions,
+    clientName = 'Darkgrade',
+    initializationTimeoutMilliseconds?: number
+) {
+    const transport = directWifiTransport(options, clientName, initializationTimeoutMilliseconds)
     const { address: host, port, localAddress } = options
     const camera = new Camera({ vendorId, transport, device: { ip: { host, port, localAddress } } })
     try {
