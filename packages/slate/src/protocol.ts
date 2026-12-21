@@ -83,6 +83,10 @@ export { connectSonyWifiCamera, type SonyWifiConnectionOptions } from '@vendors/
 export { sonyWifiKeyboardCharacter, typeSonyWifiKeyboard } from '@vendors/sony/wifi-keyboard'
 export type { SonyKeyboardControls, SonyKeyboardImage } from '@vendors/sony/wifi-keyboard'
 
+// Wireless pairing: Canon Wi-Fi
+export { connectCanonWifiCamera, type CanonWifiConnectionOptions } from '@vendors/canon/wifi-camera'
+export { discoverCanonWifiCameras, type CanonWifiAdvertisement } from '@vendors/canon/wifi-discovery'
+
 // Wireless pairing: Nikon Wi-Fi
 export { pairNikonWifiProfile, decodeNikonPairingCode } from '@vendors/nikon/wifi-pairing'
 export type { NikonWifiPairingOptions } from '@vendors/nikon/wifi-pairing'

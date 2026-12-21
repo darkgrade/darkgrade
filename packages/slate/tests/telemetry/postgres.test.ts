@@ -876,6 +876,15 @@ test('public API calls are their own signals, group issues by operation and erro
             ['setShutterSpeed','refused','CameraRefusedError',0x2005,['mcp']])
         assert.match(issue.call_message,/refused 1\/250/)
         assert.equal(report.issues.filter(row=>row.kind==='call').length,1,'a successful call is not an issue')
+        assert.equal(report.summary.failures,1)
+        assert.equal(report.sessions[0].failures,1)
+        assert.equal(report.summary.events,4)
+        const failed=await database.operator.report({days:1,installation:user.installId,signal:'failed'})
+        assert.deepEqual(failed.events.map(row=>row.properties.call.outcome),['refused'])
+        assert.equal(failed.sessions.length,1)
+        assert.equal(failed.issues[0].failures,1)
+        const failures=await database.operator.suggestions('signal','failed',{days:1,installation:user.installId})
+        assert.equal(failures.items.find(item=>item.value==='failed')?.events,1)
         const suggested=await database.operator.suggestions('signal','shutter',{days:1,installation:user.installId})
         assert.deepEqual(suggested.items.map(item=>item.value).sort(),['call:setShutterSpeed','call:setShutterSpeed:refused'])
         assert.ok(suggested.items.some(item=>item.label==='setShutterSpeed · Refused'))
@@ -892,6 +901,37 @@ test('public API calls are their own signals, group issues by operation and erro
         const pattern=diagnosticPattern(`${user.installId}_${payload.id}`,stored!)
         assert.deepEqual(pattern.patterns[0].observed.map((row:{kind:string})=>row.kind).sort(),['command','response'])
     }finally{await handle(request('/v2/installation','DELETE',user.installKey));await database.close()}
+})
+
+test('only recovered frame polls are warnings in sessions, issues and Matrix', {skip:!process.env.DATABASE_URL}, async () => {
+    const database = await postgresDatabase(process.env.DATABASE_URL!)
+    const handle = createTelemetry(database, {publicUrl:'https://telemetry.example'})
+    const user = await enroll(handle)
+    try {
+        for (const [manufacturer, commandCode, code] of [['Sony', 0x1009, 0x200f], ['Nikon', 0x9428, 0xa00b]] as const) {
+            const sessionId = randomUUID()
+            const payload = batch()
+            const contribution = payload.contributions[0]
+            Object.assign(contribution.camera, {manufacturer, model: manufacturer, transport: 'wifi'})
+            const reply = { ...contribution.entries[0], sessionId, code, commandCode, kind: 'response' as const,
+                direction: 'in' as const, failed: false, operation: 'live_view_retry' }
+            contribution.entries = [reply, { ...reply, operation: 'get_object' }, { ...reply, commandCode: 0x1008 }, { ...reply, failed: true }]
+            const sent = await handle(request('/v2/batches','POST',user.installKey,payload))
+            assert.equal(sent.status, 202, await sent.text())
+            for (const session of [sessionId, undefined]) {
+                const report = await database.operator.report({days:1, installation:user.installId, model:manufacturer, session})
+                assert.equal(report.summary.errors, 3)
+                assert.equal(report.sessions[0].signals, 4)
+                assert.equal(report.issues.reduce((sum, issue) => sum + issue.occurrences, 0), 3)
+            }
+            const record = await database.get(`diagnostics/${user.installId}_${payload.id}`)
+            const pattern = diagnosticPattern(`${user.installId}_${payload.id}`, record!)
+            assert.equal(pattern.patterns[0].observed.reduce((sum, item) => sum + item.errors, 0), 3)
+        }
+    } finally {
+        await handle(request('/v2/installation','DELETE',user.installKey))
+        await database.close()
+    }
 })
 
 test('busy replies are warnings with their own signals, issues name the command answered and when it happened', {skip:!process.env.DATABASE_URL}, async()=>{
@@ -954,7 +994,7 @@ test('busy replies are warnings with their own signals, issues name the command 
         assert.deepEqual(await label('attached'),[['attach','Attached to an open connection']])
 
         // The rebuild derives exactly what the triggers kept.
-        await pool.query("DELETE FROM telemetry_rollup_state WHERE name='sessions-v2'")
+        await pool.query("DELETE FROM telemetry_rollup_state WHERE name='sessions-v3'")
         await pool.query('UPDATE telemetry_sessions SET errors=99 WHERE installation_id=$1',[user.installId])
         await database.close();database=await postgresDatabase(process.env.DATABASE_URL!)
         handle=createTelemetry(database,{publicUrl:'https://telemetry.example'})
@@ -985,7 +1025,7 @@ test('Issues read from hourly summaries equal the raw events, through uploads, t
     const signals=['response:0x2019','response:0x2002','call:setFocusPoint','call:setFocusPoint:outcome-unknown']
     const raw=async()=>{
         // The same queries on the raw events: without the marker the operator reads them as before.
-        await pool.query("DELETE FROM telemetry_rollup_state WHERE name='issues-v1'")
+        await pool.query("DELETE FROM telemetry_rollup_state WHERE name='issues-v2'")
         await database.close();database=await postgresDatabase(process.env.DATABASE_URL!,{deferSummaryRebuild:true})
         handle=createTelemetry(database,{publicUrl:'https://telemetry.example'})
         const rows={all:await issues(),...Object.fromEntries(await Promise.all(signals.map(async signal=>[signal,await issues(signal)])))}
@@ -1001,7 +1041,7 @@ test('Issues read from hourly summaries equal the raw events, through uploads, t
         await upload({manufacturer:'Canon.Inc',model:'Canon EOS 80D'},[
             {sessionId:second,code:0x2002,commandCode:0x9159},{sessionId:second,code:0x2019},
             {sessionId:second,...call('mcp','Canon did not apply live-view position (2204, 1171)')}])
-        assert.ok((await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v1'")).rowCount,'the summaries are built')
+        assert.ok((await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='issues-v2'")).rowCount,'the summaries are built')
         const summarized=await issues()
         assert.deepEqual(summarized.map(issue=>[issue.kind,issue.code,issue.occurrences]),
             [['call',null,2],['response',0x2002,2]],'busy replies are left out; each group counts both uploads')
@@ -1026,6 +1066,56 @@ test('Issues read from hourly summaries equal the raw events, through uploads, t
     }finally{await handle(request('/v2/installation','DELETE',user.installKey));await pool.end();await database.close()}
 })
 
+for (const [code, commandCode, operation, previous, current] of [
+    [0xa201, 0x90c8, undefined, 'response:0xa201', 'response:0xa201:silent-release-busy'],
+    [0xa00b, 0x9428, 'live_view_retry', 'operation:live_view_retry', 'operation:live_view_retry'],
+] as const) test(`upgrading ${previous} merges old and new uploads without blocking an event writer`, {skip:!process.env.DATABASE_URL}, async () => {
+    const pool = new Pool({connectionString:process.env.DATABASE_URL!})
+    await (await postgresDatabase(process.env.DATABASE_URL!)).close()
+    const writer = await pool.connect()
+    const database = await postgresDatabase(process.env.DATABASE_URL!, {deferSummaryRebuild:true})
+    const handle = createTelemetry(database, {publicUrl:'https://telemetry.example'})
+    const user = await enroll(handle)
+    const sessionId = randomUUID()
+    const upload = async () => {
+        const payload = batch()
+        const part = payload.contributions[0]
+        Object.assign(part.camera, {manufacturer:'Nikon', model:'Test'})
+        part.entries = [{...part.entries[0], sessionId, kind:'response', direction:'in', code, commandCode, ...(operation && { operation }), failed:false}]
+        const sent = await handle(request('/v2/batches','POST',user.installKey,payload))
+        assert.equal(sent.status, 202, await sent.text())
+    }
+    try {
+        await upload()
+        // The old collector counted this reply as an error, with a different issue key.
+        await pool.query("UPDATE telemetry_issues SET key='legacy',busy=false,signal=$2 WHERE installation_id=$1",[user.installId,previous])
+        await pool.query("UPDATE telemetry_session_signals SET signal=$2 WHERE installation_id=$1",[user.installId,previous])
+        await pool.query('UPDATE telemetry_sessions SET errors=1 WHERE installation_id=$1',[user.installId])
+        await pool.query(`INSERT INTO telemetry_rollup_state VALUES ('sessions-v2', now()), ('issues-v1', now()) ON CONFLICT DO NOTHING;
+            DELETE FROM telemetry_rollup_state WHERE name IN ('sessions-v3', 'issues-v2')`)
+        await writer.query('BEGIN; LOCK TABLE telemetry_events IN ROW EXCLUSIVE MODE')
+        await upload()
+        await Promise.race([database.rebuildSummaries(), new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Upgrading blocked a raw-event writer')), 2000).unref()
+        })])
+        await database.refreshSessions()
+        const report = await database.operator.report({days:1,installation:user.installId})
+        assert.equal(report.summary.errors, 0)
+        assert.equal(report.issues.length, 0)
+        const busy = await database.operator.report({days:1,installation:user.installId,signal:current})
+        assert.equal(busy.issues[0].occurrences, 2)
+        assert.equal(busy.sessions.length, 1)
+        await handle(request('/v2/installation','DELETE',user.installKey))
+        assert.equal((await pool.query('SELECT 1 FROM telemetry_issues WHERE installation_id=$1',[user.installId])).rowCount, 0)
+    } finally {
+        await writer.query('ROLLBACK')
+        writer.release()
+        await pool.query("DELETE FROM telemetry_rollup_state WHERE name IN ('sessions-v2','issues-v1')")
+        await pool.end()
+        await database.close()
+    }
+})
+
 test('v1 upgrades allow raw-event writers, resume around busy sessions and restore signal summaries', {skip:!process.env.DATABASE_URL}, async()=>{
     let database=await postgresDatabase(process.env.DATABASE_URL!)
     let handle=createTelemetry(database,{publicUrl:'https://telemetry.example'})
@@ -1038,7 +1128,7 @@ test('v1 upgrades allow raw-event writers, resume around busy sessions and resto
         const uploaded=await handle(request('/v2/batches','POST',user.installKey,payload))
         assert.equal(uploaded.status,202,await uploaded.text())
         await pool.query("INSERT INTO telemetry_rollup_state VALUES('sessions-v1',now()) ON CONFLICT DO NOTHING")
-        await pool.query("DELETE FROM telemetry_rollup_state WHERE name IN ('sessions-v2','sessions-v2-queued')")
+        await pool.query("DELETE FROM telemetry_rollup_state WHERE name IN ('sessions-v3','sessions-v3-queued')")
         await pool.query('UPDATE telemetry_sessions SET errors=99 WHERE installation_id=$1',[user.installId])
         await pool.query("UPDATE telemetry_session_signals SET signal='legacy-busy' WHERE installation_id=$1",[user.installId])
         // The old full rebuild blocks behind this ordinary writer's table lock.
@@ -1058,13 +1148,13 @@ test('v1 upgrades allow raw-event writers, resume around busy sessions and resto
         await blocker.query('ROLLBACK')
 
         // A queued upgrade must not claim completion while a summary is owned elsewhere.
-        await pool.query("DELETE FROM telemetry_rollup_state WHERE name='sessions-v2'")
+        await pool.query("DELETE FROM telemetry_rollup_state WHERE name='sessions-v3'")
         await pool.query('UPDATE telemetry_sessions SET errors=99,stale=true WHERE installation_id=$1',[user.installId])
         await blocker.query('BEGIN')
         await blocker.query('SELECT 1 FROM telemetry_sessions WHERE installation_id=$1 AND session_id=$2 FOR UPDATE',
             [user.installId,sessions[0]])
         await database.rebuildSummaries()
-        assert.equal((await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v2'")).rowCount,0)
+        assert.equal((await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v3'")).rowCount,0)
         assert.equal((await pool.query('SELECT 1 FROM telemetry_sessions WHERE installation_id=$1 AND stale',[user.installId])).rowCount,1)
         const next=batch()
         Object.assign(next.contributions[0].entries[0],{sessionId:randomUUID()})
@@ -1072,7 +1162,7 @@ test('v1 upgrades allow raw-event writers, resume around busy sessions and resto
         assert.equal(accepted.status,202,await accepted.text(),'another session can upload before the upgrade finishes')
         await blocker.query('ROLLBACK')
         await database.rebuildSummaries()
-        assert.equal((await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v2'")).rowCount,1)
+        assert.equal((await pool.query("SELECT 1 FROM telemetry_rollup_state WHERE name='sessions-v3'")).rowCount,1)
         assert.equal((await pool.query('SELECT 1 FROM telemetry_sessions WHERE installation_id=$1 AND stale',[user.installId])).rowCount,0)
         assert.equal((await database.get(`diagnostics/${user.installId}_${payload.id}`))?.payload,JSON.stringify(payload),
             'the signed original is not rewritten')

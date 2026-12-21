@@ -90,6 +90,8 @@ export async function observeCanonControls(camera: CanonCamera, _requested?: Cam
     if (!videoMode)
         for (const state of all) if (state.name === 'CanonMovieRecord' || isCanonMovieRecordView(state.name)) state.writable = false
     const lens = canonLens(camera.listUnknownPropertyStates().find(state => state.code === CANON_LENS_NAME)?.valueDataHex, camera.liveFocalLength)
+    if (camera.lensOverrideReadOnly(lens?.name))
+        for (const state of all) if (state.name === 'CanonLensIsSetting') state.writable = false
     return {
         states: canonFocusModeStates(all, videoMode),
         mappings: { ...canonControlProperties, colorTemperature: kelvin ? [kelvin] : [] },

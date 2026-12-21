@@ -39,21 +39,30 @@ function otherValue(id: string, control: CameraControlState): string | number | 
 
 async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[number]) {
     const vendor = VENDORS[device.vendorId]
-    const steps: Step[] = []
     const camera = new Camera({
         device: { usb: { filters: [{ vendorId: device.vendorId, productId: device.productId, serialNumber: device.serialNumber }] } },
     })
+    const result = await checkCameraApi(async () => {
+        await camera.connect()
+        return camera
+    })
+    return { vendor, model: device.model, serialNumber: device.serialNumber, ...result }
+}
+
+/** Use the same checks with a leased Wi-Fi session. The caller owns pairing and initial identity checks. */
+export async function checkCameraApi(connect: () => Promise<Camera>, sessionTimeout = STEP_TIMEOUT_MILLISECONDS) {
+    const steps: Step[] = []
     const operations = () => latestCapabilities?.operations ?? {}
     let latestCapabilities: Awaited<ReturnType<Camera['getCapabilities']>> | undefined
 
-    async function step<Result>(name: string, run: () => Promise<Result>, operation?: string): Promise<Result | undefined> {
+    async function step<Result>(name: string, run: () => Promise<Result>, operation?: string, timeout = STEP_TIMEOUT_MILLISECONDS): Promise<Result | undefined> {
         const started = performance.now()
         try {
             const result = await Promise.race([
                 run(),
-                pause(STEP_TIMEOUT_MILLISECONDS).then(() => { throw new Error(`timed out after ${STEP_TIMEOUT_MILLISECONDS / 1000} s`) }),
+                pause(timeout).then(() => { throw new Error(`timed out after ${timeout / 1000} s`) }),
             ])
-            steps.push({ step: name, outcome: 'pass', milliseconds: Math.round(performance.now() - started), detail: describe(result) })
+            steps.push({ step: name, outcome: 'pass', milliseconds: Math.round(performance.now() - started), detail: name === 'connect' ? '' : describe(result) })
             return result as Result
         } catch (error) {
             const unsupported = error instanceof Error && error.name === 'CameraUnsupportedError'
@@ -77,7 +86,8 @@ async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[n
     const onSettingsChanged = (event: unknown) => settingsChanged.push(event)
     const onMediaAdded = (event: unknown) => mediaAdded.push(event)
 
-    await step('connect', () => camera.connect())
+    const camera = await step('connect', connect)
+    if (!camera) return { seconds: (performance.now() - started) / 1000, steps }
     await step('getInfo', () => camera.getInfo())
     latestCapabilities = await step('getCapabilities', () => camera.getCapabilities())
     await step('on settingsChanged + mediaAdded', async () => {
@@ -138,33 +148,41 @@ async function checkCamera(device: Awaited<ReturnType<typeof Camera.discover>>[n
         camera.off('settingsChanged', onSettingsChanged)
         camera.off('mediaAdded', onMediaAdded)
     })
-    await step('recover', () => camera.recover())
-    await step('connect after recover', () => camera.connect())
+    await step('recover', async () => {
+        const report = await camera.recover()
+        if (!report.recovered) throw new Error(JSON.stringify(report.steps))
+        return report
+    }, undefined, sessionTimeout)
+    await step('connect after recover', () => camera.connect(), undefined, sessionTimeout)
     await step('disconnect', () => camera.disconnect())
 
-    return { vendor, model: device.model, serialNumber: device.serialNumber, seconds: Math.round((performance.now() - started) / 100) / 10, steps }
+    return { seconds: Math.round((performance.now() - started) / 100) / 10, steps }
 }
 
-const daemons = setInterval(() => void killMacCameraDaemons(), 1_000)
-await killMacCameraDaemons()
-const discovered = (await Camera.discover()).filter(device => VENDORS[device.vendorId] && (!only || VENDORS[device.vendorId] === only))
-console.log(`Checking ${discovered.map(device => `${VENDORS[device.vendorId]} ${device.model ?? ''}`.trim()).join(', ') || 'no cameras'}`)
-const results = await Promise.all(discovered.map(checkCamera))
-clearInterval(daemons)
+if (import.meta.main) await main()
 
-for (const result of results) {
-    const count = (outcome: Outcome) => result.steps.filter(step => step.outcome === outcome).length
-    console.log(`\n== ${result.vendor} ${result.model ?? ''}: ${result.seconds} s · pass ${count('pass')} · unsupported ${count('unsupported')} · read-only ${count('read-only')} · fail ${count('fail')}`)
-    for (const step of result.steps) {
-        if (step.outcome === 'pass') continue
-        console.log(`  ${step.outcome.padEnd(11)} ${step.step}: ${step.detail}`)
+async function main() {
+    const daemons = setInterval(() => void killMacCameraDaemons(), 1_000)
+    await killMacCameraDaemons()
+    const discovered = (await Camera.discover()).filter(device => VENDORS[device.vendorId] && (!only || VENDORS[device.vendorId] === only))
+    console.log(`Checking ${discovered.map(device => `${VENDORS[device.vendorId]} ${device.model ?? ''}`.trim()).join(', ') || 'no cameras'}`)
+    const results = await Promise.all(discovered.map(checkCamera))
+    clearInterval(daemons)
+
+    for (const result of results) {
+        const count = (outcome: Outcome) => result.steps.filter(step => step.outcome === outcome).length
+        console.log(`\n== ${result.vendor} ${result.model ?? ''}: ${result.seconds} s · pass ${count('pass')} · unsupported ${count('unsupported')} · read-only ${count('read-only')} · fail ${count('fail')}`)
+        for (const step of result.steps) {
+            if (step.outcome === 'pass') continue
+            console.log(`  ${step.outcome.padEnd(11)} ${step.step}: ${step.detail}`)
+        }
     }
+    // Keep the last result of every camera not checked this time, so --only or an asleep body loses nothing.
+    const resultsPath = '/tmp/camera-api-check.json'
+    const earlier = existsSync(resultsPath) ? (JSON.parse(readFileSync(resultsPath, 'utf8')) as { serialNumber?: string; vendor?: string }[]) : []
+    const checkedAt = new Date().toISOString()
+    const kept = earlier.filter(result => !results.some(checked => checked.vendor === result.vendor && checked.serialNumber === result.serialNumber))
+    writeFileSync(resultsPath, JSON.stringify([...kept, ...results.map(result => ({ ...result, checkedAt }))], null, 2))
+    console.log('\nFull results: /tmp/camera-api-check.json')
+    process.exit(results.some(result => result.steps.some(step => step.outcome === 'fail')) ? 1 : 0)
 }
-// Keep the last result of every camera not checked this time, so --only or an asleep body loses nothing.
-const resultsPath = '/tmp/camera-api-check.json'
-const earlier = existsSync(resultsPath) ? (JSON.parse(readFileSync(resultsPath, 'utf8')) as { serialNumber?: string; vendor?: string }[]) : []
-const checkedAt = new Date().toISOString()
-const kept = earlier.filter(result => !results.some(checked => checked.vendor === result.vendor && checked.serialNumber === result.serialNumber))
-writeFileSync(resultsPath, JSON.stringify([...kept, ...results.map(result => ({ ...result, checkedAt }))], null, 2))
-console.log('\nFull results: /tmp/camera-api-check.json')
-process.exit(results.some(result => result.steps.some(step => step.outcome === 'fail')) ? 1 : 0)

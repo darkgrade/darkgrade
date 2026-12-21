@@ -25,7 +25,7 @@ it('closes an acknowledged stale session and reopens once before reading device 
 
 it('does not retry initialization or reset USB when stale-session close fails', async () => {
     const { camera, operations } = fixture([0x201e, 0x200f])
-    await expect(camera.connect()).rejects.toThrow('stale session')
+    await expect(camera.connect()).rejects.toThrow('CloseSession failed')
     expect(operations).toEqual(['OpenSession', 'CloseSession'])
     expect(camera.sessionId).toBeNull()
     await camera.disconnect()

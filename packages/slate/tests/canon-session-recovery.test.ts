@@ -17,7 +17,7 @@ function fixture() {
         operations.push(operation.name)
         if (operation.name === 'CanonSetRemoteMode') return { code: remoteCode }
         if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: {
-            manufacturer: 'Canon', model: 'USB camera', deviceVersion: 'fixture', operationsSupportedRaw: [],
+            manufacturer: 'Canon', model: 'Canon EOS R8 Mark II', deviceVersion: 'fixture', operationsSupportedRaw: [],
         } }
         if (operation.name === 'CanonGetEventData') return { code: 0x2001, data: [] }
         return { code: 0x2001 }
@@ -44,7 +44,7 @@ it('recovery waits for the owned poller, verifies EOS controls and leaves them c
     expect(state.polling).toBe(false)
 })
 
-it('a readable identity cannot hide Canon remote-control failure during recovery', async () => {
+it('the R8 Mark II still requires remote mode during USB recovery', async () => {
     const { camera, remoteFailure, resets } = fixture()
     remoteFailure()
     const report = await camera.recover(undefined, { allowPortReset: false, stepTimeoutMilliseconds: 1000 })

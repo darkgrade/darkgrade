@@ -7,7 +7,6 @@
     "src/contribute/application.ts": {"any":1,"asNever":0,"asUnknownAs":1},
     "src/contribute/protocol.ts": {"any":0,"asNever":0,"asUnknownAs":1},
     "src/contribute/settings.ts": {"any":5,"asNever":0,"asUnknownAs":0},
-    "src/core/telemetry.ts": {"any":0,"asNever":0,"asUnknownAs":1},
     "src/ptp/datasets/device-info-dataset.ts": {"any":2,"asNever":0,"asUnknownAs":0},
     "src/ptp/datasets/device-prop-desc-dataset.ts": {"any":1,"asNever":0,"asUnknownAs":0},
     "src/ptp/datasets/object-info-dataset.ts": {"any":1,"asNever":0,"asUnknownAs":0},

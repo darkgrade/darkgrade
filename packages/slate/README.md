@@ -1,8 +1,8 @@
 # <a href="https://darkgrade.com" target="_blank"><picture><source media="(prefers-color-scheme: dark)" srcset="https://darkgrade.com/darkgrade_combo_dark.svg"><img alt="Darkgrade" height="30" style="height:30px;" src="https://darkgrade.com/darkgrade_combo_light.svg"></picture></a>
 
-**Darkgrade Slate (`@darkgrade/slate`) is the TypeScript library that runs Sony, Canon and Nikon cameras
-from Node.js: settings, focus, photos, live view, video and the files on the card, over USB or PTP/IP,
-with the same code for every brand and no manufacturer SDK.**
+**Darkgrade Slate (`@darkgrade/slate`) is a TypeScript library for controlling cameras from Node.js over USB or PTP/IP.**
+Use the same API to adjust settings and focus, take photos, watch live view, record video and manage files
+on the card without a manufacturer SDK.
 
 ```sh
 npm install @darkgrade/slate
@@ -25,16 +25,13 @@ try {
 
 For a settings UI, `getCapabilities()` groups the observed controls; [camera events](https://darkgrade.com/docs/slate/guides/events) tell you when to refresh them and the battery, cards and recording state. For a cached file list, subscribe to `mediaInventoryChanged`, not `cardChanged`.
 
-Needs Node.js 22.18 or later, on macOS or Linux. Put a Sony's USB mode at **PC Remote**.
-For [Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#sony-pc-remote), start with the experimental
-`connectSonyWifiCamera` in `@darkgrade/slate/protocol`. It returns a regular `Camera`.
-For a paired body on a saved network, call `requestSonyWifi` first to request remote control over Bluetooth.
-Pass `enableWifi: true` only with permission to leave Wi-Fi Connect on. The host handles pairing and network discovery.
+Requires Node.js 22.18 or later on macOS or Linux.
 
 | Start here | |
 | --- | --- |
 | [Quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) | Your first photo, then a tour of `Camera` |
 | [Will it work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility) | Every supported body, and what each brand can do |
+| [Wi-Fi and Bluetooth (alpha)](https://darkgrade.com/docs/slate/getting_started/ptp-ip) | Pair your camera and connect over Wi-Fi |
 | [Camera API](https://darkgrade.com/docs/slate/getting_started/camera) | Every method, setting and error |
 | [Build with an AI agent](https://darkgrade.com/docs/ai/docs) | Give Claude Code or Cursor these docs while it writes your code |
 

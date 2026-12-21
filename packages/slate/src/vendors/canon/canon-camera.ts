@@ -25,12 +25,14 @@ import { Logger } from '@core/logger'
 import { PTPDecodeError, PTPResponseError } from '@core/ptp-errors'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import { ObjectInfo } from '@ptp/datasets/object-info-dataset'
-import { DeviceBusy, OK, OperationNotSupported, SessionAlreadyOpen } from '@ptp/definitions/response-definitions'
+import { DeviceBusy, OK, OperationNotSupported } from '@ptp/definitions/response-definitions'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import type { CodecType } from '@ptp/types/codec'
 import type { PropertyDefinition } from '@ptp/types/property'
 import { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import { TransportInterface } from '@transport/interfaces/transport.interface'
+import { discoverCanonWifiCameras } from '@vendors/canon/wifi-discovery'
+import { canonVendor } from '@vendors/canon/vendor'
 import { assertCanonCaptureResult } from '@vendors/canon/capture-result'
 import type { CanonAddedObject, CanonEventRecord } from '@vendors/canon/datasets/canon-event-data-dataset'
 import type { CanonExtendedDeviceInfo } from '@vendors/canon/datasets/canon-extended-device-info-dataset'
@@ -261,6 +263,9 @@ export class CanonCamera extends GenericCamera {
     #liveViewQuality: 'High' | 'Low' = 'High'
     private liveViewOriginalOutput?: CodecType<CanonRegistry['properties']['CanonLiveViewMode']['codec']>
     private supportedOperations?: Set<number>
+    private eventModeOnly = false
+    private unconfirmedLensOverride = false
+    private waitForAdvertisement = false
     private advertisedPropertyData = new Map<PropertyDefinition, Uint8Array[]>()
     private propertyCache = new Map<
         PropertyDefinition,
@@ -291,29 +296,36 @@ export class CanonCamera extends GenericCamera {
         this.processEvents(response.data)
     }
 
+    override async connectTransport(device?: DeviceDescriptor): Promise<void> {
+        // Closing a session can take EOS Utility off the network for about 30 seconds.
+        // Wait for the selected host before opening either socket. Never replay a PTP command.
+        const ip = device?.ip
+        if (this.waitForAdvertisement && !this.transport.isConnected() && ip?.localAddress) {
+            // A final announcement can arrive just after CloseSession while the listener is shutting down.
+            await wait(2500)
+            for (let attempt = 0; attempt < 24; attempt++) {
+                const peers = await discoverCanonWifiCameras({ localAddress: ip.localAddress, timeoutMilliseconds: 1750 })
+                if (peers.some(peer => peer.host === ip.host)) {
+                    this.waitForAdvertisement = false
+                    break
+                }
+            }
+            if (this.waitForAdvertisement)
+                throw new CameraRefusedError('connect', 'Reopen the EOS Utility profile on the selected camera')
+        }
+        await super.connectTransport(device)
+    }
+
     async connect(device?: DeviceDescriptor): Promise<void> {
         await this.stopPolling()
         this.clearCachedState()
         await this.connectTransport({ ...device, ...(this.vendorId && { vendorId: this.vendorId }) })
 
-        this.sessionId = this.createSessionId()
-        try {
-            let opened = await this.send(this.registry.operations.OpenSession, { SessionID: this.sessionId })
-            if (opened.code === SessionAlreadyOpen.code) {
-                const closed = await this.send(this.registry.operations.CloseSession, {})
-                if (closed.code !== OK.code)
-                    throw new PTPResponseError(closed.code, 'Canon stale session could not be closed')
-                opened = await this.send(this.registry.operations.OpenSession, { SessionID: this.sessionId })
-            }
-            if (opened.code !== OK.code) throw new PTPResponseError(opened.code, 'Canon OpenSession failed')
-        } catch (error) {
-            this.sessionId = null
-            throw error
-        }
+        await this.openFreshSession()
         const deviceInfo = await this.send(this.registry.operations.GetDeviceInfo, {})
         if (deviceInfo.code !== OK.code) throw new PTPResponseError(deviceInfo.code, 'Canon GetDeviceInfo failed')
         if (!deviceInfo.data) throw new PTPDecodeError('Canon GetDeviceInfo failed: no DeviceInfo dataset')
-        this.supportedOperations = new Set(deviceInfo.data.operationsSupportedRaw)
+        this.prepareSession(deviceInfo.data)
         await this.setSessionMode('remote', true)
         await this.setSessionMode('event', true)
         await this.flushInitialEvents()
@@ -322,7 +334,7 @@ export class CanonCamera extends GenericCamera {
 
     async disconnect(): Promise<void> {
         await this.stopPolling()
-        if (!this.transport.isConnected()) {
+        if (!this.transport.isConnected() || (this.transport.remoteSession && !this.supportedOperations)) {
             this.clearCachedState()
             return super.disconnect()
         }
@@ -364,7 +376,33 @@ export class CanonCamera extends GenericCamera {
         }
     }
 
-    protected override async verifyRecoveryState(_information: DeviceInfo): Promise<void> {
+    private prepareSession(info: DeviceInfo) {
+        this.verifyRemotePeer(info)
+        this.supportedOperations = new Set(info.operationsSupportedRaw)
+        // The R8 Mark II advertises SetRemoteMode over PTP/IP but refuses both enable and
+        // disable. Event mode alone provides controls, live view and capture on this transport.
+        const r8MarkII = info.model.trim() === 'Canon EOS R8 Mark II'
+        this.eventModeOnly = !!this.transport.remoteSession && r8MarkII
+        this.unconfirmedLensOverride = r8MarkII && info.deviceVersion.trim() === '3-1.0.0'
+        this.waitForAdvertisement = this.eventModeOnly
+    }
+
+    // This combination advertises both choices but never confirms Force Off over USB or PTP/IP.
+    lensOverrideReadOnly(lensName?: string | null) {
+        return this.unconfirmedLensOverride && lensName === 'RF24-50mm F4.5-6.3 IS STM'
+    }
+
+    private verifyRemotePeer(info: DeviceInfo) {
+        const remote = this.transport.remoteSession
+        if (!remote) return
+        if (!canonVendor.manufacturer?.test(info.manufacturer))
+            throw new CameraRefusedError('connect', 'The network endpoint did not identify as a Canon camera')
+        if (remote.expectedSerialNumber !== undefined && info.serialNumber.trim() !== remote.expectedSerialNumber)
+            throw new CameraRefusedError('connect', 'The Canon serial number differs from the selected camera')
+    }
+
+    protected override async verifyRecoveryState(information: DeviceInfo): Promise<void> {
+        this.prepareSession(information)
         // GetDeviceInfo can answer while EOS controls still report SessionNotOpen.
         try {
             await this.setSessionMode('remote', true)
@@ -383,6 +421,8 @@ export class CanonCamera extends GenericCamera {
         this.unknownPropertyCache.clear()
         this.advertisedPropertyData.clear()
         this.supportedOperations = undefined
+        this.eventModeOnly = false
+        this.unconfirmedLensOverride = false
         this.liveViewEnabled = false
         this.liveViewOriginalOutput = undefined
         this.lastKeepAliveAttempt = undefined
@@ -531,6 +571,46 @@ export class CanonCamera extends GenericCamera {
             serverRegion: this.cachedOptionalNumber(this.registry.properties.CanonNetworkServerRegion),
             wftStatus: this.cachedOptionalNumber(this.registry.properties.CanonWftStatus),
         }
+    }
+
+    /** Request the saved EOS Utility connection. Discovery and identity checks follow USB removal. */
+    async requestWifi(expectedSerialNumber: string): Promise<void> {
+        const generation = this.sessionGeneration
+        const info = await this.getInfo()
+        const serial = expectedSerialNumber.trim()
+        if (info.connection !== 'usb' || !serial || info.serialNumber?.trim() !== serial)
+            throw new CameraRefusedError('requestCanonWifi', 'Connect the selected Canon camera over USB')
+        if (info.model !== 'Canon EOS R8 Mark II' || info.firmware !== '3-1.0.0')
+            throw new CameraUnsupportedError('requestCanonWifi', 'Start the EOS Utility profile on the camera')
+        if ((await this.getRecordingState()) !== 'idle' || generation !== this.sessionGeneration)
+            throw new CameraRefusedError('requestCanonWifi', 'An idle USB session is required')
+        if (this.getNetworkState().communicationMode !== 0 || !this.hasSavedComputerProfile())
+            throw new CameraRefusedError('requestCanonWifi', 'Select the saved EOS Utility connection on the camera')
+
+        // This firmware lists only 0 over USB but confirms 1 in a property event before the handoff.
+        await this.setNetworkCommunicationMode(1, true)
+    }
+
+    private hasSavedComputerProfile(): boolean {
+        // The tested layout has a version 1 header with a selected profile and reconnect enabled.
+        const header = this.unknownPropertyCache.get(0xd211)?.valueDataHex
+        if (header !== '00000000010000000100000001000000') return false
+
+        // Version 1 tables use 40-byte entries. Read only the valid flag and mode, never the name.
+        const singleEntry = (code: number, slots: number, mode: number) => {
+            const hex = this.unknownPropertyCache.get(code)?.valueDataHex
+            if (hex?.length !== (8 + slots * 40) * 2) return false
+            const data = new DataView(Uint8Array.from(hex.match(/../g) ?? [], pair => parseInt(pair, 16)).buffer)
+            if (data.getUint32(0, true) !== slots || data.getUint32(4, true) !== 1) return false
+            let found = false
+            for (let offset = 8; offset < data.byteLength; offset += 40) {
+                if (!data.getUint32(offset, true)) continue
+                if (found || data.getUint32(offset + 36, true) !== mode) return false
+                found = true
+            }
+            return found
+        }
+        return singleEntry(0xd212, 10, 1) && singleEntry(0xd213, 20, 2)
     }
 
     async setNetworkCommunicationMode(value: number, allowUnadvertised = false): Promise<void> {
@@ -1072,6 +1152,7 @@ export class CanonCamera extends GenericCamera {
 
     /** Enabling checks the answer; disabling is best effort. */
     private async setSessionMode(mode: 'remote' | 'event', enabled: boolean): Promise<void> {
+        if (mode === 'remote' && this.eventModeOnly) return
         const value = enabled ? 'ENABLE' : 'DISABLE'
         const response =
             mode === 'remote'

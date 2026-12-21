@@ -1,7 +1,7 @@
 # <a href="https://darkgrade.com" target="_blank"><picture><source media="(prefers-color-scheme: dark)" srcset="https://darkgrade.com/darkgrade_combo_dark.svg"><img alt="Darkgrade" height="30" style="height:30px;" src="https://darkgrade.com/darkgrade_combo_light.svg"></picture></a>
 
-**Darkgrade is software that runs Sony, Canon and Nikon cameras from a computer: settings, focus, photos,
-live view, video and the files on the card.** It comes as four products:
+**Darkgrade lets you control your camera from a computer.** Adjust settings and focus, take photos,
+watch live view, record video and manage files on the card.
 
 | Product | For | What it is | Start here |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ live view, video and the files on the card.** It comes as four products:
 | **CLI** | Hackers | The `darkgrade` command: one command per camera operation, with `--json` for scripts and cron. | [CLI quickstart](https://darkgrade.com/docs/cli) |
 | **Slate** | Developers | The TypeScript library, `@darkgrade/slate`, that the other three are built on. | [Slate quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) |
 
-Plug the camera in over USB; put a Sony's USB mode at **PC Remote**.
+Connect your camera over USB.
 [Will it work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility) lists
 every supported body.
 
@@ -39,8 +39,8 @@ npx darkgrade camera take-photo --destination computer --output photo.jpg
 ## Slate
 
 The same code for every brand, over USB or PTP/IP, with no manufacturer SDK.
-[Sony PC Remote over Wi-Fi](https://darkgrade.com/docs/slate/getting_started/ptp-ip#sony-pc-remote) is experimental in Slate. A paired Sony can use a saved access point while the computer stays online.
-[Every method, setting and error](https://darkgrade.com/docs/slate/getting_started/camera)
+
+[Wi-Fi and Bluetooth (alpha)](https://darkgrade.com/docs/slate/getting_started/ptp-ip) · [Every method, setting and error](https://darkgrade.com/docs/slate/getting_started/camera)
 
 ```sh
 npm install @darkgrade/slate

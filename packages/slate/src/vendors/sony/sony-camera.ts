@@ -411,6 +411,8 @@ export class SonyCamera extends GenericCamera {
     constructor(transport: TransportInterface, logger: Logger) {
         super(transport, logger)
         this.registry = createSonyRegistry(transport.isLittleEndian())
+        // A 10 MiB response can outlast the PTP/IP transaction timeout on a slow camera link.
+        if (transport.remoteSession) this.defaultChunkSize = 1024 * 1024
     }
 
     /**
@@ -1801,8 +1803,26 @@ export class SonyCamera extends GenericCamera {
         const options = this.sessionOptions
         // This reopen is the driver's own, not a new connection: the photo program this session left stays its own.
         const photoProgram = this.previousFlexiblePhoto
-        await this.closeSessionAndTransport()
-        await this.connect(device, options)
+        const remote = this.transport.remoteSession && this.sessionId !== null
+        let disconnected = false
+        const stop = remote ? this.subscribe('disconnected', () => { disconnected = true }) : undefined
+        try {
+            await this.closeSessionAndTransport()
+            await this.connect(device, options)
+        } catch (error) {
+            if (!remote) throw error
+            // A rejected replacement peer may still have open sockets. Close only a session we acquired.
+            try {
+                if (this.transport.isConnected()) await this.closeSessionAndTransport()
+            } catch (cleanup) {
+                throw new AggregateError([error, cleanup], 'Sony Wi-Fi session reopen and cleanup failed')
+            } finally {
+                if (!disconnected) this.emitter.emit('disconnected', undefined)
+            }
+            throw error
+        } finally {
+            stop?.()
+        }
         if (photoProgram !== undefined) this.#flexibleReturn = { session: this.sessionId, program: photoProgram }
     }
 
@@ -2293,7 +2313,15 @@ export class SonyCamera extends GenericCamera {
     private focusRestoreSteps(changes: FocusPointChanges): (() => Promise<void>)[] {
         const { FocusArea, SubjectRecognitionInAF } = this.registry.properties
         return changes.restoreSteps(
-            async name => String(await this.get(name === FocusArea.name ? FocusArea : SubjectRecognitionInAF)),
+            async name => {
+                if (name !== FocusArea.name) return String(await this.get(SubjectRecognitionInAF))
+                // The FX2 can lock the area briefly after centering the point. Check ownership
+                // against the settled value so an intervening change on the body wins.
+                const area = await this.readDescriptor(FocusArea.code)
+                if (area.vendorExtensions.enabled) return String(area.currentValueDecoded)
+                await this.waitForPropertyEnabled(FocusArea.code)
+                return String(await this.get(FocusArea))
+            },
             (name, value) =>
                 name === FocusArea.name ? this.set(FocusArea, value) : this.set(SubjectRecognitionInAF, value === 'Off' ? 'Off' : 'On')
         )

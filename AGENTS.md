@@ -356,6 +356,9 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
   Never persist or log credentials. Historical SDK telemetry remains readable.
 
 **Canon**
+- EOS Utility discovery on a selected interface offers candidates only. Check the selected serial
+  and manufacturer before enabling control, including recovery. Never take over an occupied network
+  session. Keep model-specific initialization in the Canon driver and USB recovery separate.
 - Sessions send advertised KeepDeviceOn every ten seconds through the event loop
   (`Camera({ keepAlive: false })` turns it off); it rewrites no saved power setting.
 - Movie workflows prepare an advertised card destination before selecting movie, restoring host

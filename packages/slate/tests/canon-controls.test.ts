@@ -309,3 +309,96 @@ it('an unrecognized Canon value cannot discard later exposure properties and cho
     expect(iso?.allowedValues).toEqual(['100', '200', '400'])
     expect(camera.listUnknownPropertyStates().find(property => property.code === camera.registry.properties.CanonFocusMode.code)?.rawValue).toBe(999)
 })
+
+describe('Canon EOS Utility startup over USB', () => {
+    function setup() {
+        const { camera, cache, internals } = testCamera()
+        const property = camera.registry.properties.CanonNetworkCommunicationMode
+        cache.set(property, { current: 0, allowed: [0] })
+        const info = {
+            manufacturer: 'Canon',
+            model: 'Canon EOS R8 Mark II',
+            firmware: '3-1.0.0',
+            connection: 'usb' as const,
+            serialNumber: '123',
+        }
+        const getInfo = vi.spyOn(camera, 'getInfo').mockResolvedValue(info)
+        const recording = vi.spyOn(camera, 'getRecordingState').mockResolvedValue('idle')
+        const write = vi.spyOn(camera, 'set').mockResolvedValue(undefined)
+        function table(code: number, slots: number, modes: number[], version = 1) {
+            const valueData = new Uint8Array(8 + slots * 40)
+            valueData.set([slots, 0, 0, 0, version])
+            modes.forEach((mode, i) => {
+                valueData[8 + i * 40] = 1
+                valueData[8 + i * 40 + 36] = mode
+            })
+            const event = { code: 0xc189, parameters: [code], valueData }
+            internals.processEvents([event])
+        }
+        const header = {
+            code: 0xc189,
+            parameters: [0xd211],
+            valueData: Uint8Array.of(0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0),
+        }
+        internals.processEvents([header])
+        table(0xd212, 10, [1])
+        table(0xd213, 20, [2])
+        return { camera, cache, property, info, getInfo, recording, write, table }
+    }
+
+    it('requests the saved profile once and keeps the normal property guard', async () => {
+        const { camera, write, property } = setup()
+        await camera.requestWifi('123')
+        expect(write).toHaveBeenCalledExactlyOnceWith(property, 1)
+        await expect(camera.setNetworkCommunicationMode(1)).rejects.toThrow('not advertised')
+    })
+
+    it.each([
+        { connection: 'wifi' },
+        { connection: 'ip' },
+        { serialNumber: '456' },
+        { model: 'Canon EOS R8' },
+        { firmware: 'unknown' },
+    ] as const)('refuses a different session %j', async change => {
+        const { camera, info, getInfo, write } = setup()
+        getInfo.mockResolvedValue({ ...info, ...change })
+        await expect(camera.requestWifi('123')).rejects.toThrow()
+        expect(write).not.toHaveBeenCalled()
+    })
+
+    it.each(['recording', 'unknown'] as const)('requires idle, observed %s', async state => {
+        const { camera, recording, write } = setup()
+        recording.mockResolvedValue(state)
+        await expect(camera.requestWifi('123')).rejects.toThrow('idle')
+        expect(write).not.toHaveBeenCalled()
+    })
+
+    it.each([{ modes: [] }, { modes: [2] }, { modes: [1, 1] }])(
+        'rejects ambiguous or missing computer profiles %j',
+        async ({ modes }) => {
+            const { camera, write, table } = setup()
+            table(0xd212, 10, modes)
+            await expect(camera.requestWifi('123')).rejects.toThrow('saved EOS Utility')
+            expect(write).not.toHaveBeenCalled()
+        }
+    )
+
+    it('leaves an active connection alone and requires the reconnect header', async () => {
+        const { camera, write, cache, property, table } = setup()
+        cache.set(property, { current: 1 })
+        await expect(camera.requestWifi('123')).rejects.toThrow('saved EOS Utility')
+        cache.set(property, { current: 0 })
+        table(0xd211, 0, [])
+        await expect(camera.requestWifi('123')).rejects.toThrow('saved EOS Utility')
+        expect(write).not.toHaveBeenCalled()
+    })
+
+    it('does not retry a failed write or guess another network', async () => {
+        const { camera, write, table } = setup()
+        write.mockRejectedValueOnce(new Error('no readback'))
+        await expect(camera.requestWifi('123')).rejects.toThrow('no readback')
+        table(0xd213, 20, [2], 2)
+        await expect(camera.requestWifi('123')).rejects.toThrow('saved EOS Utility')
+        expect(write).toHaveBeenCalledTimes(1)
+    })
+})

@@ -16,14 +16,17 @@ import { buildContainer, ContainerType, parseContainer } from '@ptp/container'
 import { createHash } from 'node:crypto'
 import { Server as SshServer, utils } from 'ssh2'
 import { DeviceInfoCodec } from '@ptp/datasets/device-info-dataset'
-import { createNikonRegistry, createSonyRegistry } from '@vendors/registry'
+import { createCanonRegistry, createNikonRegistry, createSonyRegistry } from '@vendors/registry'
 import { ObjectInfoCodec } from '@ptp/datasets/object-info-dataset'
 import { sonyContentList, type SimulatedSonyContent } from '@tests/fixtures/sony-content-list'
 import { concatenate, encodedDeviceInfo, encodedObjectInfo, sonyLiveViewDataset, sonyPropertyBytes, syntheticJpeg } from '@tests/fixtures/camera-fixtures'
+import { canonAllowedValues, canonValue } from '@tests/fixtures/canon-events'
+import { connectCanonWifiCamera } from '@vendors/canon/wifi-camera'
 import { connectNikonWifiCamera } from '@vendors/nikon/wifi-camera'
 import { connectSonyWifiCamera } from '@vendors/sony/wifi-camera'
 import { createConnection, createServer, Server, Socket } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import * as canonDiscovery from '@vendors/canon/wifi-discovery'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 function testTransport(options: ConstructorParameters<typeof IPTransport>[0]): IPTransport {
     return new IPTransport(options, new Logger())
@@ -91,7 +94,8 @@ interface MockCamera {
 
 async function startMockCamera(
     respond?: (operation: number, transactionId: number, socket: Socket, packet: DataView) => boolean,
-    onData?: (data: Uint8Array) => void
+    onData?: (data: Uint8Array) => void,
+    beforeReply?: (type: PTPIPPacketType) => void
 ): Promise<MockCamera> {
     const received: PTPIPPacket[] = []
     const channels: Socket[] = []
@@ -100,6 +104,7 @@ async function startMockCamera(
         const channel = channels.push(socket) % 2 === 1 ? 1 : 2
         acceptPackets(socket, packet => {
             received.push(packet)
+            beforeReply?.(packet.type)
             if (channel === 1 && packet.type === PTPIPPacketType.InitCommandRequest) {
                 socket.write(commandAcknowledgement(0x12345678))
                 return
@@ -193,10 +198,108 @@ describe('PTP/IP transport', () => {
         await transport.disconnect()
         expect(transport.isConnected()).toBe(false)
     })
+    it('relays inline events between data packets without losing the frame or the following response', async () => {
+        const mock = await startMockCamera((_operation, id, socket) => {
+            socket.write(buildStartData(id, 2))
+            socket.write(buildDataPacket(PTPIPPacketType.Data, id, Uint8Array.of(7)))
+            socket.write(eventPacket(0x4006, id, [0x500f]))
+            socket.write(buildDataPacket(PTPIPPacketType.EndData, id, Uint8Array.of(8)))
+            socket.write(operationResponse(0x2001, id))
+            return true
+        })
+        servers.push(mock.server)
+        const transport = testTransport({ address: mock.address, port: mock.port, timeout: 500 })
+        const event = vi.fn()
+        transport.on(event)
+        try {
+            await transport.connect()
+            await transport.send(buildContainer(ContainerType.COMMAND, 0x1009, 3), 1, 3)
+            expect(parseContainer(await transport.receive(512, 1, 3)).payload).toEqual(Uint8Array.of(7, 8))
+            expect(event).toHaveBeenCalledWith({ code: 0x4006, transactionId: 3, parameters: [0x500f] })
+            expect(parseContainer(await transport.receive(512, 1, 3)).code).toBe(0x2001)
+        } finally {
+            await transport.disconnect()
+        }
+    })
+
+    it('cannot publish a session after disconnect during its handshake', async () => {
+        const mock = await startMockCamera()
+        servers.push(mock.server)
+        const transport = testTransport({ address: mock.address, port: mock.port, timeout: 500 })
+        try {
+            const connecting = transport.connect()
+            await transport.disconnect()
+            await expect(connecting).rejects.toBeInstanceOf(PTPDisconnectedError)
+            expect(transport.isConnected()).toBe(false)
+        } finally {
+            await transport.disconnect()
+        }
+    })
+
+    it.each([
+        { name: 'EOS command approval', command: 40_070, event: 0, expected: [0x1002] },
+        { name: 'EOS event acknowledgement', command: 0, event: 40_070, expected: [0x1002] },
+        { name: 'shared EOS deadline', command: 40_070, event: 25_000, expected: [] },
+        { name: 'explicit shorter timeout', timeoutMilliseconds: 250, command: 200, event: 51, expected: [] },
+        { name: 'unchanged Nikon default', nikon: true, command: 20_001, event: 0, expected: [] },
+    ])('bounds the Wi-Fi handshake for $name', async ({ command, event, expected, timeoutMilliseconds, nikon }) => {
+        const endpoint = await startMockCamera((_, id, socket) => {
+            socket.write(operationResponse(0x201e, id))
+            return true
+        }, undefined, type => {
+            if (type === PTPIPPacketType.InitCommandRequest) vi.advanceTimersByTime(command)
+            if (type === PTPIPPacketType.InitEventRequest) vi.advanceTimersByTime(event)
+        })
+        servers.push(endpoint.server)
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+        try {
+            const connect = nikon ? connectNikonWifiCamera : connectCanonWifiCamera
+            const connection = connect({ ...controller, port: endpoint.port, expectedSerialNumber: '123', timeoutMilliseconds })
+            if (expected.length) await expect(connection).rejects.toThrow('OpenSession')
+            else await expect(connection).rejects.toMatchObject({ cause: expect.any(PTPTimeoutError) })
+            expect(commands(endpoint).map(([code]) => code)).toEqual(expected)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('can cancel a pending EOS acknowledgement without opening another socket', async () => {
+        const endpoint = await startMockCamera(undefined, undefined, () => { void transport.disconnect() })
+        servers.push(endpoint.server)
+        const transport = testTransport({
+            address: endpoint.address, port: endpoint.port, wifi: { initializationTimeoutMilliseconds: 65_000 },
+        })
+        await expect(transport.connect()).rejects.toBeInstanceOf(PTPDisconnectedError)
+        expect(transport.isConnected()).toBe(false)
+        expect(endpoint.channels).toHaveLength(1)
+    })
+
+    it('does not extend command timeouts after a slow Wi-Fi handshake', async () => {
+        const endpoint = await startMockCamera(() => true, undefined, type => {
+            if (type === PTPIPPacketType.InitCommandRequest) vi.advanceTimersByTime(40_070)
+            if (type === PTPIPPacketType.OperationRequest) vi.advanceTimersByTime(20_001)
+        })
+        servers.push(endpoint.server)
+        const transport = testTransport({
+            address: endpoint.address, port: endpoint.port, timeout: 20_000, wifi: { initializationTimeoutMilliseconds: 65_000 },
+        })
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+        try {
+            await transport.connect()
+            await transport.send(buildContainer(ContainerType.COMMAND, 0x1002, 1, uint32(1)), 1, 1)
+            await expect(transport.receive(512, 1, 1)).rejects.toMatchObject({ timeoutMilliseconds: 20_000 })
+            expect(transport.isConnected()).toBe(false)
+        } finally {
+            vi.useRealTimers()
+            await transport.disconnect()
+        }
+    })
+
     it('rejects nonprogressing packet-size and invalid timeout options before opening sockets', () => {
         for (const dataPacketSize of [0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])
             expect(() => testTransport({ address: '127.0.0.1', dataPacketSize })).toThrow('packet size')
         expect(() => testTransport({ address: '127.0.0.1', timeout: 0 })).toThrow('timeout')
+        expect(() => testTransport({ address: '127.0.0.1', wifi: { initializationTimeoutMilliseconds: 0 } })).toThrow('timeout')
     })
 
     it('releases a cancelled transaction without inventing a response or poisoning the next operation', async () => {
@@ -326,6 +429,89 @@ describe('PTP/IP transport', () => {
         }
     })
 
+    it.each([
+        { manufacturer: 'Canon', serial: '123', open: 0x201e, expected: [0x1002] },
+        { manufacturer: 'Other', serial: '123', open: 0x2001, expected: [0x1002, 0x1001, 0x1003] },
+        { manufacturer: 'Canon', serial: '456', open: 0x2001, expected: [0x1002, 0x1001, 0x1003] },
+        { manufacturer: 'Canon', serial: '', open: 0x2001, expected: [0x1002, 0x1001, 0x1003] },
+    ])('does not take over or enable remote control on an unverified EOS peer ($manufacturer, $serial, $open)', async peer => {
+        const endpoint = await canonEndpoint(peer)
+        servers.push(endpoint.server)
+        await expect(selectedCanon(endpoint)).rejects.toThrow(peer.open === 0x201e ? 'OpenSession' : 'Canon')
+        expect(commands(endpoint).map(([code]) => code)).toEqual(peer.expected)
+    })
+
+    it.each([
+        { model: 'Canon EOS R8 Mark II', remoteCommands: 0 },
+        { model: 'EOS fixture', remoteCommands: 4 },
+    ])('connects and reconnects to $model over both PTP/IP sockets', async ({ model, remoteCommands }) => {
+        const endpoint = await canonEndpoint({ manufacturer: 'Canon Inc.', serial: '123', open: 0x2001, model })
+        servers.push(endpoint.server)
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const { camera } = await selectedCanon(endpoint)
+            try {
+                expect(await camera.getInfo()).toMatchObject({ connection: 'wifi', serialNumber: '123' })
+            } finally {
+                await camera.disconnect()
+            }
+        }
+        expect(endpoint.channels).toHaveLength(4)
+        const codes = commands(endpoint).map(([code]) => code)
+        expect(codes.filter(code => code === 0x9114)).toHaveLength(remoteCommands)
+        expect(codes.filter(code => code === 0x9115)).toHaveLength(4)
+        expect(codes).toContain(0x9116)
+        expect(codes.filter(code => code === 0x1003)).toHaveLength(2)
+    })
+
+    it.each([
+        ['3-1.0.0', 'RF24-50mm F4.5-6.3 IS STM', false],
+        ['3-1.0.1', 'RF24-50mm F4.5-6.3 IS STM', true],
+        ['3-1.0.0', 'Another lens', true],
+    ] as const)('reports lens IS availability for %s with %s', async (deviceVersion, lens, writable) => {
+        const name = new TextEncoder().encode(lens + '\0')
+        const events = [
+            concatenate([uint32(12 + name.length), uint32(0xc189), uint32(0xd1d8), name]),
+            canonValue(0xd295, 0), canonAllowedValues(0xd295, [1, 0]),
+        ]
+        const endpoint = await canonEndpoint({
+            manufacturer: 'Canon', serial: '123', open: 0x2001, model: 'Canon EOS R8 Mark II', deviceVersion, events,
+        })
+        servers.push(endpoint.server)
+        const { camera } = await selectedCanon(endpoint)
+        try {
+            expect((await camera.getCapabilities()).controls.imageStabilization).toMatchObject({ value: 'Normal', writable })
+            if (!writable) {
+                await expect(camera.setImageStabilization('Off')).rejects.toThrow()
+                expect(commands(endpoint).map(([code]) => code)).not.toContain(0x9110)
+            }
+        } finally {
+            await camera.disconnect()
+        }
+    })
+
+    it('waits for the selected EOS host on recovery and reconnect, without taking another camera', { timeout: 15000 }, async () => {
+        const endpoint = await canonEndpoint({ manufacturer: 'Canon', serial: '123', open: 0x2001, model: 'Canon EOS R8 Mark II' })
+        servers.push(endpoint.server)
+        const { camera } = await selectedCanon(endpoint)
+        const browse = vi.spyOn(canonDiscovery, 'discoverCanonWifiCameras')
+            .mockResolvedValueOnce([{ host: '192.0.2.1', port: 15740, controlVerified: false }])
+            .mockResolvedValueOnce([{ host: endpoint.address, port: 15740, controlVerified: false }])
+            .mockResolvedValue([])
+        try {
+            expect(await camera.recover()).toMatchObject({ recovered: true })
+            expect(commands(endpoint).map(([code]) => code)).not.toContain(0x9114)
+            expect(browse).toHaveBeenCalledTimes(2)
+            await expect(camera.connect()).rejects.toThrow('EOS Utility profile')
+            expect(endpoint.channels).toHaveLength(4)
+            browse.mockResolvedValueOnce([{ host: endpoint.address, port: 15740, controlVerified: false }])
+            await camera.connect()
+            expect(endpoint.channels).toHaveLength(6)
+        } finally {
+            browse.mockRestore()
+            await camera.disconnect()
+        }
+    })
+
     it('never takes over a busy IP session or escalates to USB recovery', async () => {
         const endpoint = await sonyEndpoint('Sony', 0x201e)
         servers.push(endpoint.server)
@@ -353,6 +539,27 @@ describe('PTP/IP transport', () => {
 
 const controller = { address: '127.0.0.1', clientGuid: new Uint8Array(16).fill(4), timeoutMilliseconds: 2000 }
 const direct = { ...controller, authentication: 'direct', expectedSerialNumber: '123' } as const
+
+function selectedCanon(endpoint: MockCamera) {
+    return connectCanonWifiCamera({ ...controller, port: endpoint.port, localAddress: '127.0.0.1', expectedSerialNumber: '123' })
+}
+
+async function canonEndpoint(peer: { manufacturer: string; serial: string; open: number; model?: string; deviceVersion?: string; events?: Uint8Array[] }) {
+    const registry = createCanonRegistry(true)
+    const info = new DeviceInfoCodec(registry).encode(encodedDeviceInfo(registry, {
+        manufacturer: peer.manufacturer, model: peer.model ?? 'EOS fixture', serialNumber: peer.serial, deviceVersion: peer.deviceVersion ?? '1',
+    }))
+    const events = [...(peer.events ?? [])]
+    return startMockCamera((operation, id, socket) => {
+        const data = operation === 0x1001 ? info : operation === 0x9116 ? concatenate([...events.splice(0), uint32(8), uint32(0)]) : undefined
+        if (data) {
+            socket.write(buildStartData(id, data.length))
+            socket.write(buildDataPacket(PTPIPPacketType.EndData, id, data))
+        }
+        socket.write(operationResponse(operation === 0x1002 ? peer.open : 0x2001, id))
+        return true
+    })
+}
 
 async function sonyEndpoint(manufacturer = 'Sony Corporation', openCode = 0x2001) {
     const registry = createSonyRegistry(true)

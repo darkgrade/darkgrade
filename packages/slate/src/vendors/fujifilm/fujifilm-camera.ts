@@ -391,6 +391,8 @@ export class FujifilmCamera extends VendorExtensionCamera {
         this.remoteValues.clear()
         this.remoteDescriptors = []
         try {
+            // Wi-Fi answers GetDeviceInfo locally from the registration reply, even if opening the mode fails.
+            if (this.wifi.model) await this.identifyDevice(this.remoteDeviceInfo())
             if (this.wifi.purpose === 'viewing') await this.openImageViewing()
             else await this.openRemoteShooting()
         } catch (error) {

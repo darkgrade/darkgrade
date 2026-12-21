@@ -1,7 +1,7 @@
 import type { Database } from '#telemetry-server/database'
 import { changeMatrixGeneration } from '#telemetry-server/matrix-generation'
 import { validateBatch } from '@darkgrade/slate/telemetry/batch'
-import type { DiagnosticEntry } from '@darkgrade/slate/telemetry/schema'
+import { busyReply, type DiagnosticEntry } from '@darkgrade/slate/telemetry/schema'
 import { createHash } from 'node:crypto'
 import type { ProtocolFinding } from '#telemetry-server/protocol-research'
 import {cameraConnection} from '#telemetry-server/transport'
@@ -58,11 +58,11 @@ export function diagnosticPattern(
         >()
         // A summary of counted repeats (Slate's fold) stands for its work: each kind counted as if it had been recorded,
         // the summary entry itself not again.
-        type Observed = Pick<DiagnosticEntry, 'kind' | 'direction' | 'operation' | 'code' | 'bytes' | 'durationMilliseconds' | 'failed' | 'protocol'> & { count: number }
+        type Observed = Pick<DiagnosticEntry, 'kind' | 'direction' | 'operation' | 'code' | 'commandCode' | 'bytes' | 'durationMilliseconds' | 'failed' | 'protocol'> & { count: number }
         const entries: Observed[] = contribution.entries.flatMap((entry): Observed[] =>
             entry.repeated?.work
                 ? entry.repeated.work.map(item => ({
-                      kind: item.kind, direction: item.direction, operation: item.operation, code: item.code, count: item.count,
+                      kind: item.kind, direction: item.direction, operation: item.operation, code: item.code, commandCode: item.commandCode, count: item.count,
                       bytes: item.bytes, durationMilliseconds: item.durationMilliseconds, failed: false,
                   }))
                 : [{ ...entry, count: 1 }]
@@ -83,7 +83,7 @@ export function diagnosticPattern(
             }
             summary.count += entry.count
             summary.errors +=
-                entry.count * Number(entry.failed || (entry.kind === 'response' && entry.code !== undefined && entry.code !== 0x2001))
+                entry.count * Number(entry.failed || (entry.kind === 'response' && entry.code !== undefined && entry.code !== 0x2001 && !busyReply(entry, contribution.camera.manufacturer)))
             summary.bytes += entry.bytes
             summary.totalMilliseconds += entry.durationMilliseconds
             observed.set(key, summary)

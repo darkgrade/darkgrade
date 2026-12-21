@@ -265,26 +265,68 @@ See [Fujifilm controls and limitations](/cameras/fujifilm#good-to-know).
 
 ### Canon over PTP/IP
 
-Start network control on the camera and connect your computer to the same network. Slate needs a reachable PTP/IP address. It has no Canon Bluetooth pairing or Wi-Fi startup helper. A connection prompt may appear on the camera.
+Choose **Connect to EOS Utility** on the camera. This is the computer profile. Bluetooth pairing with a smartphone is separate. Slate can reconnect while the profile is active, but it can't start that profile over Bluetooth.
+
+1. Disconnect USB. On the camera, add a computer and select the same trusted network your computer uses. Enter the Wi-Fi password on the camera. Both devices can stay online with one network adapter.
+2. At **Start EOS Utility on the computer**, run Slate. Leave the EOS Utility app closed. Select the camera in your app and approve the computer on the camera if prompted.
+3. Save the profile on the camera. Keep the same random 16-byte controller GUID on the computer for future connections. Use the camera’s serial number from its label or a previous USB connection.
+
+```mermaid
+flowchart TD
+  profile["Start the EOS Utility profile on the camera"] --> find["discoverCanonWifiCameras()"]
+  find --> select["Choose the camera"]
+  select --> connect["connectCanonWifiCamera()"]
+  connect -->|Approve on first connection| verify["Check manufacturer and serial number"]
+  verify --> camera(["Camera"])
+```
+
+Pass the computer’s local IPv4 address to search that network. Discovery returns possible cameras. Only show **Connected** after Slate checks the selected body.
 
 ```typescript
-import { Camera } from '@darkgrade/slate'
-import { IPTransport, VendorIDs } from '@darkgrade/slate/protocol'
+import { discoverCanonWifiCameras, connectCanonWifiCamera } from '@darkgrade/slate/protocol'
 
-// Replace this example with the camera’s address.
-const transport = new IPTransport({ address: '192.168.1.1' })
-const camera = new Camera({ transport, vendorId: VendorIDs.CANON })
+declare const localAddress: string
+declare const controllerGuid: Uint8Array
+declare const expectedSerialNumber: string
 
+const cameras = await discoverCanonWifiCameras({ localAddress })
+const [selected] = cameras
+if (!selected || cameras.length !== 1) throw new Error('Choose one camera on this network')
+
+const session = await connectCanonWifiCamera({
+    address: selected.host,
+    localAddress,
+    clientGuid: controllerGuid,
+    expectedSerialNumber,
+})
 try {
-    await camera.connect()
-    const { model, connection } = await camera.getInfo()
-    console.log(model, connection) // connection is 'ip'
+    console.log(await session.camera.getInfo()) // connection is 'wifi'
+    console.log(await session.camera.getCapabilities())
 } finally {
-    await camera.disconnect()
+    await session.camera.disconnect()
 }
 ```
 
-Pass `VendorIDs.CANON` so Slate can use Canon operations. Slate uses PTP/IP directly, without [EDSDK or CCAPI](/slate/getting_started/compared). Network support varies by model. For USB on older DSLRs, [disable Wi-Fi first](/cameras/canon#before-you-plug-in-a-canon).
+After disconnecting, allow about 30 seconds for the camera to appear again. Connecting USB can end a Wi-Fi session.
+
+#### Start a saved connection from USB
+
+After a power cycle, this experimental shortcut requires supported firmware, an idle camera, exactly one saved EOS Utility profile and exactly one saved network. Otherwise, unplug USB and select the saved computer on the camera.
+
+```typescript
+import { protocolSession } from '@darkgrade/slate/protocol'
+import type { Camera } from '@darkgrade/slate'
+
+declare const usbCamera: Camera // Already connected over USB
+declare const expectedSerialNumber: string
+
+await protocolSession(usbCamera).requestCanonWifi(expectedSerialNumber)
+await usbCamera.disconnect()
+```
+
+Unplug USB or switch off its hub port. Repeat discovery on the computer’s network and reconnect with the original controller GUID and serial number. The request only confirms the camera accepted the mode change. Wait for the verified Wi-Fi session before showing **Connected**.
+
+Check `getCapabilities()` before offering a setting. A camera can list lens stabilization choices without confirming a change. In that case, Slate may show the current value as read-only. Use a trusted network because direct PTP/IP is unencrypted. Slate uses [neither EDSDK nor CCAPI](/slate/getting_started/compared). For USB on older DSLRs, [disable Wi-Fi first](/cameras/canon#before-you-plug-in-a-canon).
 
 </Tab>
 </Tabs>
@@ -299,7 +341,7 @@ Show **Connected** once you have an open Wi-Fi session and a `Camera`. Check [`c
 
 ## Keep your internet connection
 
-A camera’s access point usually has no internet access. To stay online, use another adapter for the camera and bind the connection to it with `localAddress`.
+When the camera supports joining your existing network, use that network to keep your computer online. A camera’s own access point usually has no internet access. To stay online, use another adapter for the camera and bind the connection to it with `localAddress`.
 
 ```tsx
 const transport = new IPTransport({
