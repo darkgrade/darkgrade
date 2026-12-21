@@ -291,8 +291,14 @@ function describeArguments(operation: InstrumentedOperation, values: readonly un
 
 function describeError(
     error: unknown,
-    response: number | undefined
+    response: number | undefined,
+    downloadOptions: unknown
 ): { outcome: ApiCall['outcome']; error: ApiCallError } {
+    // Abort reasons belong to the caller and may contain arbitrary text.
+    const signal = isRecord(downloadOptions) ? downloadOptions.signal : undefined
+    if (isRecord(signal) && signal.aborted === true && Object.is(error, signal.reason))
+        return { outcome: 'error', error: { type: 'DownloadCancelled' } }
+
     const outcome: ApiCall['outcome'] =
         error instanceof CameraUnsupportedError
             ? 'unsupported'
@@ -354,7 +360,8 @@ export function instrumentCameraOperations<Target extends object>(
             const finish = (failure?: { error: unknown }) => {
                 callFinished(scope)
                 try {
-                    const ended = failure ? describeError(failure.error, scope.response) : undefined
+                    const downloadOptions = operation.name === 'downloadMedia' ? values[1] : undefined
+                    const ended = failure ? describeError(failure.error, scope.response, downloadOptions) : undefined
                     const described = describeArguments(operation, values)
                     const call: ApiCall = {
                         operation: operation.name,

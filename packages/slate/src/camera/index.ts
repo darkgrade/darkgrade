@@ -374,6 +374,7 @@ export class Camera {
      * @param id a media id from listMedia, or the mediaId a photo or recording returned
      */
     async downloadMedia(id: string, options: MediaDownloadOptions = {}): Promise<Uint8Array> {
+        options.signal?.throwIfAborted()
         return supported(this, 'downloadMedia').downloadMedia(id, options)
     }
 
