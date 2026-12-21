@@ -117,7 +117,7 @@ These read a vendor's own state. Each throws [`CameraUnsupportedError`](/slate/r
 | Vendor | Methods |
 | ------ | ------- |
 | Sony | `getSonyPropertyStates()`, `sonyPressButton(button, options?)`, `connectSonyMenuSession(device?)` |
-| Canon | `getCanonPropertyStates()`, `getCanonUnknownPropertyStates()`, `getCanonExtendedDeviceInfo()`, `getCanonNetworkState()`, `setCanonNetworkCommunicationMode(value, allowUnadvertised?)`, `setCanonLiveViewZoom(magnification)`, `getCanonLiveViewPosition()`, `setCanonLiveViewPosition(x, y)`, `panCanonLiveView(direction, step?)`, `captureCanonViewfinderFrame()`, `keepDeviceOn()` |
+| Canon | `getCanonPropertyStates()`, `getCanonUnknownPropertyStates()`, `getCanonExtendedDeviceInfo()`, `getCanonNetworkState()`, `requestCanonWifi(expectedSerialNumber)`, `setCanonNetworkCommunicationMode(value, allowUnadvertised?)`, `setCanonLiveViewZoom(magnification)`, `getCanonLiveViewPosition()`, `setCanonLiveViewPosition(x, y)`, `panCanonLiveView(direction, step?)`, `captureCanonViewfinderFrame()`, `keepDeviceOn()` |
 | Nikon | `getNikonVendorPropertyCodes()` |
 
 `sonyPressButton` takes a key of `SONY_CAMERA_BUTTONS` (`'up'`, `'down'`, `'left'`, `'right'`, `'enter'`, `'menu'` and more) and `{ action: 'click' | 'press' | 'release', holdMilliseconds }`. Canon live-view magnification is `1`, `5`, `6`, `10` or `15`.

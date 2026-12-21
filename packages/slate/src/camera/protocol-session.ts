@@ -82,6 +82,8 @@ export interface ProtocolSession {
     /** Explicitly read advertised Canon extended capabilities; discovery does not establish writability. */
     getCanonExtendedDeviceInfo(): Promise<CanonExtendedDeviceInfo>
     getCanonNetworkState(): CanonNetworkState
+    /** Request the saved EOS Utility profile over USB. Disconnect USB, then discover and verify the Wi-Fi peer. */
+    requestCanonWifi(expectedSerialNumber: string): Promise<void>
     setCanonNetworkCommunicationMode(value: number, allowUnadvertised?: boolean): Promise<void>
     setCanonLiveViewZoom(magnification: CanonLiveViewMagnification): Promise<void>
     getCanonLiveViewPosition(): ReturnType<CanonCamera['getLiveViewPosition']>
@@ -232,6 +234,7 @@ function createProtocolSession(camera: Camera): ProtocolSession {
         getCanonUnknownPropertyStates: async () => canon(camera, 'getCanonUnknownPropertyStates').listUnknownPropertyStates(),
         getCanonExtendedDeviceInfo: async () => canon(camera, 'getCanonExtendedDeviceInfo').getExtendedDeviceInfo(),
         getCanonNetworkState: () => canon(camera, 'getCanonNetworkState').getNetworkState(),
+        requestCanonWifi: serial => canon(camera, 'requestCanonWifi').requestWifi(serial),
         setCanonNetworkCommunicationMode: async (value, allowUnadvertised = false) =>
             canon(camera, 'setCanonNetworkCommunicationMode').setNetworkCommunicationMode(value, allowUnadvertised),
         async setCanonLiveViewZoom(magnification) {
