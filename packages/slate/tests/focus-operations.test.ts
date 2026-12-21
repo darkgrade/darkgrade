@@ -72,6 +72,7 @@ function sonyCamera(
         focusOnPress: 'AF_S_FOCUSED',
         halfPressResponse: 0x2001,
         afterRelease: () => {},
+        beforeInventory: () => {},
     }
     const positions: { x: number; y: number }[] = []
     const writes: { name: string; value: unknown }[] = []
@@ -111,6 +112,7 @@ function sonyCamera(
                 }),
             }
         if (operation.name === 'SDIO_GetAllExtDevicePropInfo') {
+            body.beforeInventory()
             inventoryReads.count++
             const entries = [...body.values.entries()]
             const wire = concatenate([
@@ -230,6 +232,27 @@ describe('focus on a simulated Sony body', () => {
         expect(value(properties.SubjectRecognitionInAF)).toBe('On')
         expect(await camera.getFocusArea()).toBe('Wide')
     })
+
+    it.each(['Flexible Spot M', 'Zone'])(
+        'rechecks ownership when centering briefly locks the area and it returns as %s',
+        async area => {
+            const { camera, properties, body, writes, positions, value } = sonyCamera()
+            await camera.setFocusPoint(0.1, 0.9, { autofocus: false })
+            const spot = body.values.get(properties.FocusArea)
+            if (!spot) throw new Error('The simulated body needs a focus area')
+            let readsAfterCentering = 0
+            body.beforeInventory = () => {
+                if (positions.length < 2) return
+                spot.enabled = ++readsAfterCentering > 1
+                if (readsAfterCentering === 2) spot.value = area
+            }
+            writes.length = 0
+            await camera.resetFocusPoint()
+            expect(value(properties.FocusArea)).toBe(area === 'Zone' ? 'Zone' : 'Wide')
+            expect(writes.filter(w => w.name === 'FocusArea')).toHaveLength(area === 'Zone' ? 0 : 1)
+            expect(value(properties.SubjectRecognitionInAF)).toBe('On')
+        }
+    )
 
     it('keeps Lock-on AF when it switches to a spot, and moves a spot as it is', async () => {
         const tracking = sonyCamera({ focusArea: 'Lock on AF Wide' })

@@ -2311,7 +2311,15 @@ export class SonyCamera extends GenericCamera {
     private focusRestoreSteps(changes: FocusPointChanges): (() => Promise<void>)[] {
         const { FocusArea, SubjectRecognitionInAF } = this.registry.properties
         return changes.restoreSteps(
-            async name => String(await this.get(name === FocusArea.name ? FocusArea : SubjectRecognitionInAF)),
+            async name => {
+                if (name !== FocusArea.name) return String(await this.get(SubjectRecognitionInAF))
+                // The FX2 can lock the area briefly after centering the point. Check ownership
+                // against the settled value so an intervening change on the body wins.
+                const area = await this.readDescriptor(FocusArea.code)
+                if (area.vendorExtensions.enabled) return String(area.currentValueDecoded)
+                await this.waitForPropertyEnabled(FocusArea.code)
+                return String(await this.get(FocusArea))
+            },
             (name, value) =>
                 name === FocusArea.name ? this.set(FocusArea, value) : this.set(SubjectRecognitionInAF, value === 'Off' ? 'Off' : 'On')
         )
