@@ -169,6 +169,7 @@ export class NikonCamera extends GenericCamera {
     private readonly focusChanges = new FocusPointChanges()
     private liveViewStartPending = false
     private ownsLiveView = false
+    private resumePreviewAfterMovie = false
     private manualVideoExposureRequested = false
     private lostSessionId?: number
     #legacyEventSession?: number
@@ -282,6 +283,7 @@ export class NikonCamera extends GenericCamera {
         this.announcedSdramObjects = []
         this.liveViewStartPending = false
         this.ownsLiveView = false
+        this.resumePreviewAfterMovie = false
     }
 
     private forgetObservedModes(): void {
@@ -936,6 +938,7 @@ export class NikonCamera extends GenericCamera {
         await this.getLiveViewStatus()
         await this.pollDeviceReady()
 
+        const resumePreview = this.transport.getType() === TransportType.IP && this.ownsLiveView && this.liveViewStatus === 'ON'
         let ownsLiveView = false,
             ownsApplicationMode = false,
             ownsRemoteMode = false,
@@ -958,6 +961,7 @@ export class NikonCamera extends GenericCamera {
             const response = await this.send(this.registry.operations.StartMovieRecord, {})
             if (response.code !== OK.code) throw failedWithResponse(response.code, 'StartMovieRecord')
             this.recordingMedia = response.parameters?.[0]
+            this.resumePreviewAfterMovie = resumePreview
         } catch (error) {
             // A refused Start can still leave the body recording; only a fresh idle observation permits restoration.
             const observed = await this.get(this.registry.properties.MovieRecProhibitionCondition).catch(() => undefined)
@@ -984,12 +988,17 @@ export class NikonCamera extends GenericCamera {
         const unconfirmed = 'Nikon movie stop was not confirmed within ten seconds; recording mode was preserved'
         await this.waitUntilProhibitionClears('alreadyRecording', 10000, 50, unconfirmed)
         await this.waitForImageBufferReady()
+        const resumePreview = this.resumePreviewAfterMovie && this.ownsLiveView
+        this.resumePreviewAfterMovie = false
         await this.disableLiveView()
         await this.changeApplicationMode('OFF')
-        if (!this.#heldSelector) return this.changeCameraMode('PC_CAMERA')
-        // Photo/video chosen from software stays chosen after the take.
-        await this.changeCameraMode('REMOTE')
-        await this.selectLiveViewMode(this.#heldSelector)
+        if (this.#heldSelector) {
+            // Photo/video chosen from software stays chosen after the take.
+            await this.changeCameraMode('REMOTE')
+            await this.selectLiveViewMode(this.#heldSelector)
+        } else await this.changeCameraMode('PC_CAMERA')
+        // With preview stopped the Z5 II can lose its exposure readback during a long download.
+        if (resumePreview) await this.captureLiveView({ includeData: false })
     }
 
     /** Downloads an object in chunks; onProgress reports bytes received after each chunk. */
