@@ -5,8 +5,6 @@ export const BATCH_SCHEMA = 'darkgrade.diagnostic-batch/v2'
 // where it goes and the controls) are stated only in the privacy policy, which this notice points to.
 // A change to those terms requires a new notice version; the collector rejects versions it does not know.
 export const NOTICE_VERSION = 'camera-diagnostics-90d/v1'
-// Reserved for setup. Enrollment stays on v1 until the new notice is approved.
-export const SETUP_NOTICE_VERSION = 'camera-diagnostics-90d/v2'
 export const DIAGNOSTICS_NOTICE =
     'Darkgrade shares camera diagnostics to improve its products. Sharing starts on and can be turned off. What is collected, why and your controls: https://darkgrade.com/privacy'
 export const MAXIMUM_BATCH_CAMERAS = 16

@@ -3,10 +3,10 @@ import { requestSonyWifi, requestNikonWifi, pairFujifilmBluetooth, protocolSessi
 import { validateContribution } from '@darkgrade/slate/telemetry/schema'
 import { createTelemetry, diagnosticPattern } from '@darkgrade/slate/telemetry/server'
 import { createApplicationDiagnostics, type InstallationState } from '@darkgrade/slate/telemetry/application'
-import { NOTICE_VERSION, SETUP_NOTICE_VERSION } from '@darkgrade/slate/telemetry/batch'
+import { NOTICE_VERSION } from '@darkgrade/slate/telemetry/batch'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { allowSetup, camera, enroll, memoryDatabase } from './telemetry-fixture.ts'
+import { camera, enroll, memoryDatabase } from './telemetry-fixture.ts'
 
 function transport() {
     return {
@@ -376,10 +376,10 @@ test("email and deletion failures carry the collector's reason, and sharing off 
     }
 })
 
-test('the current notice leaves setup off, including local diagnostics', async () => {
+test('disabled sharing leaves setup off, including local diagnostics', async () => {
     const client = await createApplicationDiagnostics({
         endpoint: 'https://telemetry.example',
-        store: settings({ enabled: true, withdrawalPending: false, noticeVersion: NOTICE_VERSION }).store,
+        store: settings({ enabled: false, withdrawalPending: false, noticeVersion: NOTICE_VERSION }).store,
         localRecord: () => { recorded++ },
     })
     let recorded = 0
@@ -388,8 +388,7 @@ test('the current notice leaves setup off, including local diagnostics', async (
         const result = await withWifiSetup({ vendorId: VendorIDs.CANON, method: 'usb', evidence: 'hardware' },
             setup => setup.run('wake', async () => true))
         assert.equal(result, true)
-        assert.equal(client.enabled(), true)
-        assert.equal(client.enabled('setup'), false)
+        assert.equal(client.enabled(), false)
         assert.equal(client.status().queuedEntries, 0)
         assert.equal(recorded, 0)
     } finally {
@@ -402,10 +401,9 @@ test('wireless setup measures only consented steps, independently of camera iden
     const fixture = memoryDatabase()
     const handle = createTelemetry(fixture.database, { publicUrl: 'https://telemetry.example' })
     const user = await enroll(handle)
-    await allowSetup(fixture.database, user.installId)
     const client = await createApplicationDiagnostics({
         endpoint: 'https://telemetry.example', store: settings({
-            enabled: true, withdrawalPending: false, noticeVersion: SETUP_NOTICE_VERSION,
+            enabled: true, withdrawalPending: false, noticeVersion: NOTICE_VERSION,
             collectorOrigin: 'https://telemetry.example', installKey: user.installKey,
         }).store,
         fetch: (url, init) => handle(new Request(url, init)),
@@ -460,6 +458,14 @@ test('wireless setup measures only consented steps, independently of camera iden
             assert.throws(() => validateContribution({ ...contribution, entries: [{ ...entry, setup: { ...entry.setup, ...field } }] }))
         }
         assert.throws(() => validateContribution({ ...contribution, camera }))
+        const connection = { kind: 'connect', direction: 'lifecycle', bytes: 0, failed: true, durationMilliseconds: 1 }
+        for (const entries of [[entry, connection], [connection, entry]])
+            assert.throws(() => validateContribution({ ...contribution, entries }))
+        await withWifiSetup(options, async setup => setup.run('pairing', async () => {
+            await client.setConsent(false)
+            await client.setConsent(true)
+        }))
+        assert.equal(client.status().queuedEntries, 0)
         await withWifiSetup(options, async setup => setup.run('pairing', () => client.setConsent(false)))
         await withWifiSetup(options, async setup => setup.run('pairing', () => client.setConsent(true)))
         assert.equal(client.status().queuedEntries, 0)
@@ -475,7 +481,7 @@ test('an older collector still receives camera work alongside an unsupported set
     let rejections = 0
     const client = await createApplicationDiagnostics({
         endpoint: 'https://telemetry.example', store: settings({
-            enabled: true, withdrawalPending: false, noticeVersion: SETUP_NOTICE_VERSION,
+            enabled: true, withdrawalPending: false, noticeVersion: NOTICE_VERSION,
         }).store,
         fetch: async (url, init) => {
             const request = new Request(url, init)
@@ -499,6 +505,40 @@ test('an older collector still receives camera work alongside an unsupported set
         await attempt()
         assert.equal(await client.flush(), 'empty')
         assert.equal(rejections, 1)
+    } finally {
+        configureSlateTelemetry(undefined)
+        client.close()
+    }
+})
+
+test('concurrent attempts stay separate from an unidentified connection with the same camera context', async () => {
+    const fixture = memoryDatabase()
+    const handle = createTelemetry(fixture.database, { publicUrl: 'https://telemetry.example' })
+    const client = await createApplicationDiagnostics({
+        endpoint: 'https://telemetry.example', store: settings().store,
+        fetch: (url, init) => handle(new Request(url, init)),
+        localRecord(context, entry) {
+            if (entry.setup?.stage === 'wake')
+                client.record(context, { kind: 'connect', direction: 'lifecycle', bytes: 0, failed: true, durationMilliseconds: 1 })
+        },
+    })
+    configureSlateTelemetry(client)
+    try {
+        const options = { vendorId: VendorIDs.NIKON, method: 'bluetooth', evidence: 'synthetic' } as const
+        await Promise.all(Array.from({ length: 12 }, () => withWifiSetup(options, async setup => {
+            await setup.run('wake', async () => true)
+            await setup.run('discovery', async () => [])
+        })))
+        assert.equal(await client.flush(), 'sent')
+        const [row] = await fixture.database.list('diagnostics')
+        const { patterns } = diagnosticPattern(row.path, row.data)
+        assert.equal(patterns.length, 2)
+        const stages = patterns.find(pattern => pattern.setup)
+        assert.deepEqual(stages?.observed, [])
+        assert.equal(stages?.setup?.length, 72)
+        assert.equal(new Set(stages?.setup?.map(step => step.attemptId)).size, 12)
+        assert.equal(stages?.setup?.filter(step => step.stage === 'discovery' && step.outcome === 'error').length, 12)
+        assert.equal(patterns.find(pattern => !pattern.setup)?.observed[0].count, 12)
     } finally {
         configureSlateTelemetry(undefined)
         client.close()

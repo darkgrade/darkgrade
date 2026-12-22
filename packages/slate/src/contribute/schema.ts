@@ -302,6 +302,7 @@ export function validateContribution(value: unknown): asserts value is Contribut
         !integer(value.droppedEntries, Number.MAX_SAFE_INTEGER)
     )
         throw new Error('Invalid diagnostic count')
+    const setupOnly = value.entries[0]?.kind === 'setup'
     for (const entry of value.entries) {
         if (
             !keys(entry, [
@@ -343,7 +344,8 @@ export function validateContribution(value: unknown): asserts value is Contribut
                 (!integer(entry.resultCode, 2 ** 32 - 1) || entry.kind !== 'response' || entry.commandCode === undefined)) ||
             (entry.kind === 'attach' && (entry.direction !== 'lifecycle' || entry.code !== undefined)) ||
             (entry.callId !== undefined && !isContributionId(entry.callId)) ||
-            (entry.kind === 'setup') !== (entry.setup !== undefined) ||
+            (entry.kind === 'setup') !== setupOnly ||
+            setupOnly !== (entry.setup !== undefined) ||
             (entry.kind === 'call') !== (entry.call !== undefined) ||
             (entry.kind === 'call' && (entry.callId === undefined || entry.direction !== 'lifecycle')) ||
             !['out', 'in', 'lifecycle'].includes(String(entry.direction)) ||

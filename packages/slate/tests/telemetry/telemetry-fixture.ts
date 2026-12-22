@@ -1,4 +1,4 @@
-import { BATCH_SCHEMA, NOTICE_VERSION, SETUP_NOTICE_VERSION } from '@darkgrade/slate/telemetry/batch'
+import { BATCH_SCHEMA, NOTICE_VERSION } from '@darkgrade/slate/telemetry/batch'
 import { DISCLOSURE, SCHEMA } from '@darkgrade/slate/telemetry/schema'
 import { randomUUID } from 'node:crypto'
 import type { Database, Row } from '#telemetry-server/database'
@@ -116,15 +116,5 @@ export function request(
             ...headers,
         },
         ...(body !== undefined && { body: JSON.stringify(body) }),
-    })
-}
-
-// A future consent state, seeded only in an isolated test database.
-export async function allowSetup(database: Database, installId: string) {
-    await database.transaction(async transaction => {
-        const path = 'installations/' + installId
-        const installation = await transaction.get(path)
-        if (!installation) throw new Error('Missing test installation')
-        transaction.set(path, { ...installation, noticeVersion: SETUP_NOTICE_VERSION })
     })
 }

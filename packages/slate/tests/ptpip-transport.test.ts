@@ -1,4 +1,4 @@
-import { SETUP_NOTICE_VERSION } from '@contribute/batch'
+import { NOTICE_VERSION } from '@contribute/batch'
 import { createApplicationDiagnostics } from '@contribute/application'
 import { configureSlateTelemetry } from '@core/telemetry'
 import { withWifiSetup } from '@core/wifi-setup'
@@ -992,7 +992,7 @@ describe('Sony PC Remote over PTP/IP', () => {
         const stages: DiagnosticEntry[] = []
         const client = await createApplicationDiagnostics({
             endpoint: 'https://telemetry.example', store: {
-                read: async () => ({ enabled: true, noticeVersion: SETUP_NOTICE_VERSION, withdrawalPending: false }),
+                read: async () => ({ enabled: true, noticeVersion: NOTICE_VERSION, withdrawalPending: false }),
                 write: async () => {},
             },
             localRecord: (_, entry) => { if (entry.setup) stages.push(entry) },

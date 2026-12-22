@@ -2,7 +2,6 @@ import {
     BATCH_SCHEMA,
     MAXIMUM_BATCH_CAMERAS,
     NOTICE_VERSION,
-    SETUP_NOTICE_VERSION,
     validateBatch,
     type DiagnosticBatch,
 } from '@contribute/batch'
@@ -225,7 +224,7 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
         })
         return writes
     }
-    const enabled = (kind?: 'setup') => {
+    const enabled = () => {
         try {
             const latest = options.store.current?.()
             return (
@@ -236,7 +235,6 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
                 !environmentDisabled() &&
                 (latest?.enabled ?? true) &&
                 !(latest?.withdrawalPending ?? false) &&
-                (kind !== 'setup' || (options.store.current ? latest : state)?.noticeVersion === SETUP_NOTICE_VERSION) &&
                 !(options.disabled?.() ?? false)
             )
         } catch {
@@ -367,7 +365,6 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
             queueBytes = 0
         }
         pending = steppedDown(pending, collectorSteps)
-        if (!enabled('setup')) pending = withoutSetup(pending) ?? pending
         if (!pending.contributions.length) {
             pending = undefined
             return 'empty'
@@ -484,8 +481,13 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
         return data
     }
     const append = (camera: CameraContext, entry: DiagnosticEntry) => {
-        if (entry.kind === 'setup' && !enabled('setup')) return
-        const group = JSON.stringify(camera)
+        // A failed connection can have exactly the same unknown camera context as setup.
+        // Keep protocol observations out of the setup contribution even in that case.
+        const group = (entry.kind === 'setup' ? 'setup:' : '') + JSON.stringify(camera)
+        if (entry.kind === 'setup' && !enabled()) {
+            clear()
+            return
+        }
         try {
             options.localRecord?.(camera, entry)
         } catch {
@@ -540,6 +542,11 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
     }
     return {
         enabled,
+        /** Discard an in-flight attempt even if sharing is turned back on before it finishes. */
+        sharingGuard() {
+            const generation = epoch
+            return () => generation === epoch && enabled()
+        },
         status: () => ({
             enabled: enabled(),
             sharingEnabled: options.store.current?.()?.enabled ?? state.enabled,

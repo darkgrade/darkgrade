@@ -50,8 +50,9 @@ export async function withWifiSetup<T>(
     try {
         const manufacturer = vendorEntry(options.vendorId)?.make
         const client = manufacturer && await diagnosticsClient()
-        const build = client && client.enabled('setup') && await slateBuildMetadata()
-        if (manufacturer && client && build) {
+        const sharing = client && client.sharingGuard()
+        const build = sharing && sharing() && await slateBuildMetadata()
+        if (manufacturer && client && sharing && build) {
             const sessionId = crypto.randomUUID()
             const entries = new Map<Stage, DiagnosticEntry>()
             const camera: CameraContext = {
@@ -59,7 +60,7 @@ export async function withWifiSetup<T>(
                 transport: 'unknown', backend: 'unknown', evidence: options.evidence,
             }
             const observe: Observe = (stage, outcome, elapsed, method = options.method) => {
-                if (!client.enabled('setup')) {
+                if (!sharing()) {
                     observers.delete(setup)
                     entries.clear()
                     return
@@ -73,7 +74,7 @@ export async function withWifiSetup<T>(
             }
             observers.set(setup, observe)
             finish = () => {
-                if (!observers.has(setup) || !client.enabled('setup')) return
+                if (!observers.has(setup) || !sharing()) return
                 for (const stage of SETUP_STAGES) if (!entries.has(stage)) observe(stage, 'unobserved', 0)
                 for (const entry of entries.values()) client.record(camera, entry)
             }

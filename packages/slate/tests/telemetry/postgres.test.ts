@@ -7,7 +7,7 @@ import { NOTICE_VERSION } from '@darkgrade/slate/telemetry/batch'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { allowSetup, batch, enroll, request } from './telemetry-fixture.ts'
+import { batch, enroll, request } from './telemetry-fixture.ts'
 import { Pool } from 'pg'
 
 test('installation lookup pages only the selected collection and exact string ID', { skip: !process.env.DATABASE_URL }, async () => {
@@ -1230,13 +1230,15 @@ test('setup receipts survive storage separately from camera sessions', { skip: !
                 occurredAt: new Date().toISOString(), sessionId, setup }],
         }
         const body = { ...payload, contributions: [attempt, ...payload.contributions] }
-        assert.equal((await handle(request('/v2/batches', 'POST', user.installKey, body))).status, 422)
-        await allowSetup(database, user.installId)
         assert.equal((await handle(request('/v2/batches', 'POST', user.installKey, body))).status, 202)
         const result = await pool.query(`SELECT model,transport,backend,hardware_fingerprint,properties->'setup' AS setup
             FROM telemetry_events WHERE session_id=$1 AND kind='setup'`, [sessionId])
         assert.deepEqual(result.rows, [{ model: 'Unknown', transport: 'unknown', backend: 'unknown', hardware_fingerprint: null, setup }])
+        assert.equal((await handle(request('/v2/batches', 'POST', user.installKey, body))).status, 202)
+        assert.equal((await pool.query('SELECT 1 FROM telemetry_events WHERE session_id=$1', [sessionId])).rowCount, 1)
         await handle(request('/v2/installation', 'DELETE', user.installKey))
+        assert.equal((await pool.query('SELECT 1 FROM telemetry_events WHERE session_id=$1', [sessionId])).rowCount, 0)
+        assert.equal((await handle(request('/v2/batches', 'POST', user.installKey, body))).status, 410)
     } finally {
         await pool.end()
         await database.close()
