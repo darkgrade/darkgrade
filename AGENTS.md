@@ -622,6 +622,8 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   ObjectNotReady (0xA102) are retry warnings, never errors; an OK carrying a camera result is the
   signal `response:0x2001:result-0x<result>`. Test with real Postgres, including the writer-lock and
   interrupted-upgrade test.
+- **Withdrawal.** Filter by `data->>'installId'` to use `telemetry_state_install` before comparing the
+  typed JSON value. A 202 revokes access but leaves deletion pending. Deployment checks require completed deletion.
 - **Operators.** Outpost's Telemetry app and Matrix use `/internal/api` with the operator key.
   Mutations need JSON, the operator header, no browser Origin and the exact id for deletion. Matrix
   imports every validated batch, pages through `/internal/api/matrix/page` and replaces its snapshot;
