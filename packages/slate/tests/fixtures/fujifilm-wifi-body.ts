@@ -108,6 +108,8 @@ export interface SimulatedFujifilmBodyOptions {
     state?: number
     /** False: the registration is refused, as an unpaired controller's is. */
     paired?: boolean
+    /** Stop partway through a matching data reply, after its header and these payload bytes. */
+    partial?: { code: number; bytes: number }
     /** What the card holds before anything is shot; the session reads it only while it asked for image viewing. */
     files?: SimulatedFujifilmFile[]
 }
@@ -249,6 +251,10 @@ export async function simulateFujifilmBody(options: SimulatedFujifilmBodyOptions
             if (body.unanswered.has(code)) return
             if (code === 0x1015 && body.silentProperties.has(parameters[0])) return
             const write = () => {
+                if (payload && options.partial?.code === code) {
+                    socket.write(container(2, code, transaction, payload).slice(0, 12 + options.partial.bytes))
+                    return
+                }
                 if (payload) socket.write(container(2, code, transaction, payload))
                 socket.write(container(3, response, transaction))
             }

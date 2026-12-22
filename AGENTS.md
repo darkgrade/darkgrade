@@ -605,7 +605,10 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   typed error, response, and only simple input values), and every PTP and evidence entry made
   during it carries its `callId` (`instrumentCameraOperations` in `core/telemetry.ts`, linked by
   AsyncLocalStorage in `core/call-context.ts`). `data` and `response` entries carry the transaction's
-  `commandCode`. Requests keep only numbers the transaction already held (`requestEvidence` in
+  `commandCode`. Keep the sender's call ID through a reply or timeout, even when Stop overlaps a frame.
+  An interrupted Wi-Fi read counts only the matching transaction's payload bytes. Never store its contents.
+  Hosts without Electron can supply their surface to `configureSlateTelemetry` for direct calls.
+  Requests keep only numbers the transaction already held (`requestEvidence` in
   `vendors/protocol-evidence.ts`). `RESULT_COMMANDS` in `contribute/observe.ts` reads the result
   parameter of an OK for Canon 0x9128 and Nikon 0x94FD only. Already-shared inventory facts are
   remembered by hash in `reported-facts.json` and resent when they change or after six hours.
@@ -629,7 +632,9 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   imports every validated batch, pages through `/internal/api/matrix/page` and replaces its snapshot;
   review, withdrawal and contributor changes invalidate a running export. Metadata never becomes a
   hardware pass, and loopback IP defaults to synthetic. Deletion shares the installation API's path.
-- **Lifecycle.** Identity is Unknown until GetDeviceInfo. A custom transport needs explicit telemetry
+- **Lifecycle.** A failed open can use the last known USB identity or a verified Wi-Fi selection
+  (vendor and locally hashed serial). Remember Wi-Fi only after a successful connect. Never infer identity
+  from an address or reuse firmware for a failed open. A custom transport needs explicit telemetry
   configuration. A normal process exit attempts a bounded final flush; a forced exit keeps local metadata only.
 
 ### Running and deploying the collector

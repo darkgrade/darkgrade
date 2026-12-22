@@ -295,7 +295,7 @@ export class GenericCamera {
     protected defaultChunkSize = 10 * 1024 * 1024 // 10MB
 
     constructor(transport: TransportInterface, logger: Logger) {
-        this.telemetry = slateTelemetry(transport)
+        this.telemetry = slateTelemetry(transport, () => this.vendorId)
         transport = this.telemetry.transport
         this.transport = transport
         this.logger = logger

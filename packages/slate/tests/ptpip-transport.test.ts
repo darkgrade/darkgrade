@@ -1,4 +1,6 @@
 import { CameraOutcomeUnknownError } from '@camera/errors'
+import { observeTransport } from '@contribute/observe'
+import type { DiagnosticEntry } from '@contribute/schema'
 import { Camera } from '@camera/index'
 import { Logger } from '@core/logger'
 import { PTPDisconnectedError, PTPTimeoutError } from '@core/ptp-errors'
@@ -344,6 +346,34 @@ describe('PTP/IP transport', () => {
             expect(parseContainer(await transport.receive(512,1,2)).type).toBe(ContainerType.DATA)
             expect(parseContainer(await transport.receive(512,1,2)).code).toBe(0x2001)
         }finally{await transport.disconnect()}
+    })
+
+    it.each([
+        [0x9116, 1, 5], [0x9209, 1, 5], [0x943a, 1, 5], [0x1009, 2, 2],
+    ])('counts only matching partial data for command %i and keeps the sender through a timeout', async (code, tail, expected) => {
+        const mock = await startMockCamera((_operation, id, socket) => {
+            socket.write(concatenate([
+                buildStartData(id, 8),
+                buildDataPacket(PTPIPPacketType.Data, id, new Uint8Array(2)),
+                buildDataPacket(PTPIPPacketType.EndData, tail, new Uint8Array(6)).slice(0, -3),
+            ]))
+            return true
+        })
+        servers.push(mock.server)
+        const entries: DiagnosticEntry[] = []
+        let caller = 'frame'
+        const source = testTransport({ address: mock.address, port: mock.port, timeout: 250 })
+        const { transport } = observeTransport(source, () => true, entry => entries.push(entry), () => 0, undefined, () => caller)
+        try {
+            await transport.connect()
+            await transport.send(buildContainer(ContainerType.COMMAND, code, 1), 1, 1)
+            caller = 'stop'
+            await expect(transport.receive(512, 1, 1)).rejects.toBeInstanceOf(PTPTimeoutError)
+            expect(entries.at(-1)).toMatchObject({ kind: 'unknown', failed: true, bytes: expected, transactionId: 1, callId: 'frame' })
+            expect(source.isConnected()).toBe(false)
+        } finally {
+            await transport.disconnect()
+        }
     })
 
     it.each(['oversized', 'truncated', 'wrong-transaction', 'malformed-packet', 'oversized-packet-header'] as const)(

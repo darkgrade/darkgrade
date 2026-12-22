@@ -1,5 +1,5 @@
 import type { Socket } from 'node:net'
-import { PTPDisconnectedError, PTPTimeoutError } from '@core/ptp-errors'
+import { PTPDisconnectedError, PTPError, PTPTimeoutError } from '@core/ptp-errors'
 import { concatenateBytes } from '@ptp/datasets/codecs/byte-sequence'
 import { DeviceDescriptor } from '@transport/interfaces/device.interface'
 import { networkEvidence, TransportType } from '@transport/interfaces/transport-types'
@@ -394,14 +394,20 @@ export class FujifilmWifiTransport implements TransportInterface {
         await this.command.write(data)
     }
 
-    async receive(maxLength: number, _sessionId: number, _transactionId: number): Promise<Uint8Array> {
+    async receive(maxLength: number, _sessionId: number, transactionId: number): Promise<Uint8Array> {
         if (!this.command) throw new PTPDisconnectedError('Fujifilm Wi-Fi transport is not connected')
+        const command = this.command
         try {
             // The ceiling is the transport's own, not this phase's: an answer that comes after its
             // timeout is read as the next transaction's packet, and the transaction layer drops it by
             // its id. Held to the next phase's smaller limit it would end the session instead.
-            return await this.packet(this.command, Math.max(maxLength, MAXIMUM_COMMAND_BYTES))
+            return await this.packet(command, Math.max(maxLength, MAXIMUM_COMMAND_BYTES))
         } catch (error) {
+            if (error instanceof PTPError && command.available >= 12) {
+                const header = command.peek(12)
+                if (uint16At(header, 4) === 2 && uint32At(header, 8) === transactionId && uint32At(header, 0) > command.available)
+                    error.receivedBytes = command.available - 12
+            }
             // A timeout consumed nothing, so the stream is still in step and the session stands: a clip
             // may be recording, and Stop has to stay sendable. The transaction layer drops the answer if
             // it comes late. Anything else has lost the framing.

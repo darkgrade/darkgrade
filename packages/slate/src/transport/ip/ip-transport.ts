@@ -87,6 +87,21 @@ class PTPIPConnection {
     private packets: PTPIPPacket[] = []
     private waiters: PacketWaiter[] = []
     private failure?: Error
+    private interrupted?: { transactionId: number; bytes: number }
+
+    /** Only the matching payload counts. Exclude packet headers, pings and other transactions. */
+    private incompleteData() {
+        if (this.bufferedBytes.length <= 12) return
+        const view = new DataView(this.bufferedBytes.buffer, this.bufferedBytes.byteOffset, this.bufferedBytes.length)
+        const type = view.getUint32(4, true)
+        if (type === PTPIPPacketType.Data || type === PTPIPPacketType.EndData)
+            return { transactionId: view.getUint32(8, true), bytes: view.byteLength - 12 }
+    }
+
+    partialBytes(transactionId: number): number {
+        const partial = this.interrupted ?? this.incompleteData()
+        return partial?.transactionId === transactionId ? partial.bytes : 0
+    }
     onFailure?: () => void
 
     constructor(
@@ -139,6 +154,7 @@ class PTPIPConnection {
     private fail(error: Error): void {
         if (this.failure) return
         this.failure = error
+        this.interrupted = this.incompleteData()
         this.packets = []
         this.bufferedBytes = new Uint8Array()
         this.socket.destroy()
@@ -509,7 +525,14 @@ export class IPTransport implements TransportInterface {
         const chunks: Uint8Array[] = []
         let receivedLength = 0
         for (;;) {
-            const packet = await this.nextTransactionPacket(connection, deadline)
+            let packet: PTPIPPacket
+            try {
+                packet = await this.nextTransactionPacket(connection, deadline)
+            } catch (error) {
+                if (error instanceof PTPError)
+                    error.receivedBytes = receivedLength + connection.partialBytes(expectedTransactionId)
+                throw error
+            }
             if (packet.type === PTPIPPacketType.Cancel) return this.cancelledTransaction(packet, expectedTransactionId)
             if (packet.type === PTPIPPacketType.OperationResponse) {
                 const response = parseResponse(packet)
