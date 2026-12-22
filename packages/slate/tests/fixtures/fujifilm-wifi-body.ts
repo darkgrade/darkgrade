@@ -71,8 +71,8 @@ export interface SimulatedFujifilmBody {
     unanswered: Set<number>
     /** Property codes whose value read (0x1015) gets no answer at all. */
     silentProperties: Set<number>
-    /** Operations the body answers late, by this many milliseconds. */
-    late: Map<number, number>
+    /** Reply delay in milliseconds, fixed or one per successive request. */
+    late: Map<number, number | number[]>
     /** Operations the body refuses with this response code, doing nothing. */
     refused: Map<number, number>
     /** True: the state list holds only what changed since it was last read. */
@@ -258,7 +258,8 @@ export async function simulateFujifilmBody(options: SimulatedFujifilmBodyOptions
                 if (payload) socket.write(container(2, code, transaction, payload))
                 socket.write(container(3, response, transaction))
             }
-            const delay = body.late.get(code)
+            const timing = body.late.get(code)
+            const delay = Array.isArray(timing) ? timing.shift() : timing
             if (delay) later(delay, write)
             else write()
         }

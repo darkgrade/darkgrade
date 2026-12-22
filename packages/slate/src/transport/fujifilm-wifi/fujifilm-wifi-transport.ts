@@ -167,6 +167,7 @@ export class FujifilmWifiTransport implements TransportInterface {
     /** Set by a pause: the bytes that follow may begin inside a frame, so the next read finds a header first. */
     private liveViewOutOfStep = false
     private command?: ByteStream
+    private replyDeadline?: number
     private events?: ByteStream
     private liveView?: ByteStream
     private eventTask?: Promise<void>
@@ -214,8 +215,12 @@ export class FujifilmWifiTransport implements TransportInterface {
         return new ByteStream(socket, label)
     }
 
-    private async packet(stream: ByteStream, maximumBytes: number, timeoutMilliseconds = this.options.timeout): Promise<Uint8Array> {
-        const deadline = Date.now() + timeoutMilliseconds
+    private async packet(
+        stream: ByteStream,
+        maximumBytes: number,
+        timeoutMilliseconds = this.options.timeout,
+        deadline = Date.now() + timeoutMilliseconds
+    ): Promise<Uint8Array> {
         // Taken whole or not at all, so a read that times out leaves the stream in step.
         await stream.need(4, deadline, timeoutMilliseconds)
         const length = uint32At(stream.peek(4), 0)
@@ -391,6 +396,7 @@ export class FujifilmWifiTransport implements TransportInterface {
     async send(data: Uint8Array, _sessionId: number, transactionId: number): Promise<void> {
         if (!this.command) throw new PTPDisconnectedError('Fujifilm Wi-Fi transport is not connected')
         this.lastTransactionId = transactionId
+        this.replyDeadline = undefined
         await this.command.write(data)
     }
 
@@ -401,8 +407,14 @@ export class FujifilmWifiTransport implements TransportInterface {
             // The ceiling is the transport's own, not this phase's: an answer that comes after its
             // timeout is read as the next transaction's packet, and the transaction layer drops it by
             // its id. Held to the next phase's smaller limit it would end the session instead.
-            return await this.packet(command, Math.max(maxLength, MAXIMUM_COMMAND_BYTES))
+            // Discarding a late packet must not buy another full timeout. Only the expected
+            // transaction moves us on to a new phase with a fresh deadline.
+            this.replyDeadline ??= Date.now() + this.options.timeout
+            const packet = await this.packet(command, Math.max(maxLength, MAXIMUM_COMMAND_BYTES), this.options.timeout, this.replyDeadline)
+            if (packet.length >= 12 && uint32At(packet, 8) === transactionId) this.replyDeadline = undefined
+            return packet
         } catch (error) {
+            this.replyDeadline = undefined
             if (error instanceof PTPError && command.available >= 12) {
                 const header = command.peek(12)
                 if (uint16At(header, 4) === 2 && uint32At(header, 8) === transactionId && uint32At(header, 0) > command.available)
