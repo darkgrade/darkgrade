@@ -405,7 +405,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi and Bluetooth](/
 
 </Accordion>
 
-<Accordion title="Functions (30)">
+<Accordion title="Functions (31)">
 
 | Export | What it is |
 | --- | --- |
@@ -439,6 +439,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi and Bluetooth](/
 | `typeSonyWifiKeyboard()` | Enter text in an empty Sony Wi-Fi SSID/password keyboard, then select OK. |
 | `unrecognizedValueLabel()` | Hexadecimal for integers (`0x1234`), verbatim for text. |
 | `usbCameraProfile()` | Classify a USB identity without opening a session, including a body running on cable power alone. |
+| `withWifiSetup()` | Follow one wireless setup attempt across the app and Slate helpers. |
 
 </Accordion>
 
@@ -456,7 +457,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi and Bluetooth](/
 
 </Accordion>
 
-<Accordion title="Types (19)">
+<Accordion title="Types (20)">
 
 | Export | What it is |
 | --- | --- |
@@ -479,6 +480,7 @@ Guides: [Raw protocol access](/slate/guides/protocol) · [Wi-Fi and Bluetooth](/
 | `SonyKeyboardControls` | Each button press must finish by refreshing image(). |
 | `SonyKeyboardImage` | Decoded 640 × 480 Sony OSD frame; the caller supplies PNG decoding. |
 | `SonyWifiChannel` | A paired Sony link. |
+| `WifiSetup` | Pass the same attempt to the wireless helpers. |
 
 </Accordion>
 
@@ -767,9 +769,9 @@ import { busyReply } from '@darkgrade/slate/telemetry/schema'
 | `ApiCallArgument` | One input of a public call. |
 | `ApiCallError` | A failed call's typed error. |
 
-<Accordion title="Also exported (14)">
+<Accordion title="Also exported (16)">
 
-`API_CALL_OUTCOMES` `API_CALL_SURFACES` `CameraContext` `Contribution` `DiagnosticEntry` `DISCLOSURE` `INSTALLATION_KEY` `installationIdOf()` `installationKey()` `isContributionId()` `MAXIMUM_BODY_BYTES` `MAXIMUM_ENTRIES` `Repeated` `SCHEMA`
+`API_CALL_OUTCOMES` `API_CALL_SURFACES` `CameraContext` `Contribution` `DiagnosticEntry` `DISCLOSURE` `INSTALLATION_KEY` `installationIdOf()` `installationKey()` `isContributionId()` `MAXIMUM_BODY_BYTES` `MAXIMUM_ENTRIES` `Repeated` `SCHEMA` `SETUP_STAGES` `SetupStage`
 
 </Accordion>
 
@@ -788,7 +790,7 @@ import { closeNodeDiagnostics } from '@darkgrade/slate/telemetry/settings'
 | Export | What it is |
 | --- | --- |
 | `flushNodeDiagnostics()` | Bounded final delivery for process owners; never used on the camera-operation path. |
-| `knownCameras()` | Remembers, per USB identity a host asked for, the manufacturer and model the camera reported when it last answered there. |
+| `knownCameras()` | Remembers, per USB identity or selected Wi-Fi serial, the manufacturer and model the camera reported when it last answered there. |
 | `localDiagnostics()` | Per-process rotation avoids cross-process append/rotation races. |
 | `nodeDiagnostics()` | One queue and identity shared by all Slate cameras in this process; Studio and the CLI use the same file. |
 | `reportedFacts()` | Remembers, across processes, which unchanging protocol facts this installation already shared, so each camera connection does not upload the same inventory again. |
@@ -797,11 +799,11 @@ import { closeNodeDiagnostics } from '@darkgrade/slate/telemetry/settings'
 
 | Export | What it is |
 | --- | --- |
-| `sharedKnownCameras()` | The installation's single record of which camera each USB identity last reported itself as. |
+| `sharedKnownCameras()` | The installation's single record of which camera each USB identity or paired Wi-Fi target last reported itself as. |
 | `sharedReportedFacts()` | The installation's single memory of protocol facts it has already shared. |
 | `telemetryEndpoint()` | An override changes the destination; opting out uses the saved preference or opt-out environment flags. |
 
-Also exported: `closeNodeDiagnostics()` `DEFAULT_TELEMETRY_URL` `saveDiagnosticProfile()` `settingsDirectory()` `sharedSettings()`
+Also exported: `CameraRequest` `closeNodeDiagnostics()` `DEFAULT_TELEMETRY_URL` `saveDiagnosticProfile()` `settingsDirectory()` `sharedSettings()`
 
 ## @darkgrade/slate/telemetry/server
 

@@ -1,3 +1,5 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
+
 /** Nikon Royalmile advertises PTP endpoints through Bonjour. Discovery is not a PTP health check. */
 export interface NikonWifiAdvertisement {
     host: string
@@ -111,7 +113,11 @@ export class NikonWifiDiscoveryRecords {
 }
 
 /** One bounded, read-only mDNS browse on the chosen IPv4 network interface. */
-export async function discoverNikonWifiCameras(options:{localAddress:string;timeoutMilliseconds?:number}):Promise<NikonWifiAdvertisement[]>{
+export function discoverNikonWifiCameras(options: { localAddress: string; timeoutMilliseconds?: number; setup?: WifiSetup }) {
+    return wifiStage(options.setup, 'discovery', () => discover(options))
+}
+
+async function discover(options:{localAddress:string;timeoutMilliseconds?:number}):Promise<NikonWifiAdvertisement[]>{
     const timeout=options.timeoutMilliseconds??2000
     const octets=options.localAddress.split('.')
     if(octets.length!==4||octets.some(part=>!/^\d{1,3}$/.test(part)||Number(part)>255)||Number(octets[0])===0||Number(octets[0])>=224)throw new Error('Choose a local unicast IPv4 address for Nikon discovery')

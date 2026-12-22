@@ -1,8 +1,10 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
 import type { TransportInterface } from '@transport/interfaces/transport.interface'
 import { TransportType } from '@transport/interfaces/transport-types'
 import { buildContainer, ContainerType, parseContainer } from '@ptp/container'
 
 export interface NikonWifiPairingOptions {
+    setup?: WifiSetup
     /** Explicit opt-in: protocol evidence is Nikon ZR; Z6 III remains unvalidated. */
     experimental: true
     /** Compare the supplied code with the camera display. Never approve an unseen code. */
@@ -52,6 +54,10 @@ async function command(transport: TransportInterface, code: number, transactionI
  * After starting the session, disconnects without CloseSession: pairing restarts camera Wi-Fi.
  */
 export async function pairNikonWifiProfile(transport: TransportInterface, options: NikonWifiPairingOptions): Promise<{cameraConfirmed: true}> {
+    return wifiStage(options.setup, 'pairing', () => pair(transport, options), 'manual')
+}
+
+async function pair(transport: TransportInterface, options: NikonWifiPairingOptions): Promise<{cameraConfirmed: true}> {
     if (options.experimental !== true) throw new Error('Nikon Wi-Fi pairing requires explicit experimental opt-in; Z6 III is unvalidated')
     const timeout = options.confirmationTimeoutMilliseconds ?? 60_000
     if (transport.getType() !== TransportType.IP) throw new Error('Nikon Wi-Fi pairing requires PTP/IP, not USB')

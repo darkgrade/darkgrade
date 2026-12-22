@@ -1,3 +1,8 @@
+import { NOTICE_VERSION } from '@contribute/batch'
+import { createApplicationDiagnostics } from '@contribute/application'
+import { configureSlateTelemetry } from '@core/telemetry'
+import { withWifiSetup } from '@core/wifi-setup'
+import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import { CameraOutcomeUnknownError } from '@camera/errors'
 import { observeTransport } from '@contribute/observe'
 import type { DiagnosticEntry } from '@contribute/schema'
@@ -977,6 +982,38 @@ describe('Sony PC Remote over PTP/IP', () => {
     it('rejects an empty serial selection even with Access Authentication', async () => {
         const authentication = { username: 'test', password: 'test-only', fingerprint: 'SHA256:' + 'A'.repeat(43) }
         await expect(connectSonyWifiCamera({ ...controller, authentication, expectedSerialNumber: ' ' })).rejects.toThrow(/serial number/)
+    })
+
+    it('keeps authentication separate from a verified open on the selected Sony', async () => {
+        const endpoint = await sonyEndpoint()
+        servers.push(endpoint.server)
+        const ssh = await cameraSsh(endpoint)
+        servers.push(ssh.server)
+        const stages: DiagnosticEntry[] = []
+        const client = await createApplicationDiagnostics({
+            endpoint: 'https://telemetry.example', store: {
+                read: async () => ({ enabled: true, noticeVersion: NOTICE_VERSION, withdrawalPending: false }),
+                write: async () => {},
+            },
+            localRecord: (_, entry) => { if (entry.setup) stages.push(entry) },
+        })
+        configureSlateTelemetry(client)
+        try {
+            const options = { vendorId: VendorIDs.SONY, evidence: 'synthetic', method: 'manual' } as const
+            const connect = (expectedSerialNumber?: string) => withWifiSetup(options, setup => connectSonyWifiCamera({
+                ...controller, authentication: ssh.authentication, observeOnly: true, expectedSerialNumber, setup,
+            }))
+            await (await connect()).camera.disconnect()
+            await expect(connect('456')).rejects.toThrow()
+            await (await connect('123')).camera.disconnect()
+            const outcomes = (stage: string) => stages.filter(entry => entry.setup?.stage === stage).map(entry => entry.setup?.outcome)
+            expect(outcomes('authentication')).toEqual(['ok', 'ok', 'ok'])
+            expect(outcomes('open')).toEqual(['unobserved', 'error', 'ok'])
+            expect(new Set(stages.map(entry => entry.sessionId)).size).toBe(3)
+        } finally {
+            configureSlateTelemetry(undefined)
+            client.close()
+        }
     })
 
     it('checks the fingerprint before password authentication and forwards both channels over one SSH session', async () => {

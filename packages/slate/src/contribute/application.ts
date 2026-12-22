@@ -120,6 +120,13 @@ function entryBefore20261202(entry: DiagnosticEntry): DiagnosticEntry | undefine
     }
 }
 
+/** A collector without setup stages can still accept the rest of the batch. */
+function withoutSetup(batch: DiagnosticBatch): DiagnosticBatch | undefined {
+    if (!batch.contributions.some(camera => camera.entries.some(entry => entry.kind === 'setup'))) return
+    const contributions = batch.contributions.map(camera => ({ ...camera, entries: camera.entries.filter(entry => entry.kind !== 'setup') }))
+    return { ...batch, contributions: contributions.filter(camera => camera.entries.length || camera.droppedEntries) }
+}
+
 /**
  * The batch as a collector from before 2026-12-02 accepts it, or undefined when it has nothing that
  * collector refuses: evidence of the properties added then, wider argument text, and frame sizes in messages.
@@ -158,7 +165,7 @@ function withoutResultCodes(batch: DiagnosticBatch): DiagnosticBatch | undefined
  * before that field accepts it, or undefined when the batch has nothing it would remove. A collector
  * that rejects only the newest field keeps everything older (command codes, calls, request evidence).
  */
-const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [before20261202, withoutRepeats, withoutResultCodes, legacyBatch]
+const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [withoutSetup, before20261202, withoutRepeats, withoutResultCodes, legacyBatch]
 /** The batch with the first `steps` steps down applied. */
 function steppedDown(batch: DiagnosticBatch, steps: number): DiagnosticBatch {
     return STEPS_DOWN.slice(0, steps).reduce((lowered, step) => step(lowered) ?? lowered, batch)
@@ -219,14 +226,15 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
     }
     const enabled = () => {
         try {
+            const latest = options.store.current?.()
             return (
                 !closed &&
                 !storageError &&
                 state.enabled &&
                 !state.withdrawalPending &&
                 !environmentDisabled() &&
-                (options.store.current?.()?.enabled ?? true) &&
-                !(options.store.current?.()?.withdrawalPending ?? false) &&
+                (latest?.enabled ?? true) &&
+                !(latest?.withdrawalPending ?? false) &&
                 !(options.disabled?.() ?? false)
             )
         } catch {
@@ -357,6 +365,10 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
             queueBytes = 0
         }
         pending = steppedDown(pending, collectorSteps)
+        if (!pending.contributions.length) {
+            pending = undefined
+            return 'empty'
+        }
         const batch = pending
         try {
             validateBatch(batch)
@@ -469,7 +481,13 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
         return data
     }
     const append = (camera: CameraContext, entry: DiagnosticEntry) => {
-        const group = JSON.stringify(camera)
+        // A failed connection can have exactly the same unknown camera context as setup.
+        // Keep protocol observations out of the setup contribution even in that case.
+        const group = (entry.kind === 'setup' ? 'setup:' : '') + JSON.stringify(camera)
+        if (entry.kind === 'setup' && !enabled()) {
+            clear()
+            return
+        }
         try {
             options.localRecord?.(camera, entry)
         } catch {
@@ -524,6 +542,11 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
     }
     return {
         enabled,
+        /** Discard an in-flight attempt even if sharing is turned back on before it finishes. */
+        sharingGuard() {
+            const generation = epoch
+            return () => generation === epoch && enabled()
+        },
         status: () => ({
             enabled: enabled(),
             sharingEnabled: options.store.current?.()?.enabled ?? state.enabled,

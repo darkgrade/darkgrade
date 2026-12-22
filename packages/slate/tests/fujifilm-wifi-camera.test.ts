@@ -284,8 +284,9 @@ describe('Fujifilm Wi-Fi remote shooting', () => {
         const { camera } = await connectFujifilmWifiCamera({ address: '127.0.0.1', port: body.port, timeoutMilliseconds: 1_000 })
         disconnects.push(() => camera.disconnect())
         const [item] = await camera.listMedia()
-        // Far past the timeout, so a busy test run cannot let one in on time.
-        body.late.set(0x101b, 2_500)
+        // During the third read, earlier replies arrive about 400 and 800 ms in. Neither may
+        // restart its one-second timeout and let the third late reply through at 1,400 ms.
+        body.late.set(0x101b, [2_400, 1_800, 1_400])
         // Every attempt at the chunk comes late, so the download fails once they are used up.
         await expect(camera.downloadMedia(item.id)).rejects.toThrow()
         expect(sent(body, 0x101b)).toHaveLength(3)

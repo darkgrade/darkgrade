@@ -128,6 +128,8 @@ Readable, maintainable code first; optimize only what you have measured.
   run `npm@latest`: `prepublishOnly` builds before it type-checks (a fresh checkout has no `dist`),
   and a script that calls npm accepts both npm 11 and npm 12 output (`npm pack --json` became an
   object keyed by package name) and drops the `npm_config_*` settings a parent `npm publish` passes down.
+  In Slate releases run `prepublishOnly` before changing the manifest version, then publish with
+  `--ignore-scripts` so the verified build keeps the checkout’s actual revision and dirty flag.
 - **Documentation:** the repository has two documents, both at the root: `README.md` for users and
   this file for contributors. Everything a user needs beyond the README is a page of the docs site
   (`apps/docs`, which also serves its `skill.md` to agents). The one exception is the README npm
@@ -596,6 +598,9 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   bounded local logs; delete disables sharing first.
   A connection that fails before identifying is attributed to the camera last seen at that USB
   identity (`known-cameras.json`), model only.
+- **Wireless setup.** Use one `withWifiSetup` attempt across the host and Slate helpers. Keep its ID
+  separate from a camera session. Only a connector verifying the selected serial can mark an open
+  successful. Keep setup out of Matrix protocol observations and qualification.
 - **Email.** Linking uses single-use challenges (two hours). Resend credentials stay in the server's
   Secret Manager configuration, never in a client. The old verified address stays until the
   replacement is confirmed; logout and withdrawal remove both. Plain `telemetry status` stays offline.

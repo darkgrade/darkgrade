@@ -31,7 +31,7 @@ Requires Node.js 22.18 or later on macOS or Linux.
 | --- | --- |
 | [Quickstart](https://darkgrade.com/docs/slate/getting_started/quickstart) | Your first photo, then a tour of `Camera` |
 | [Will it work on my camera?](https://darkgrade.com/docs/slate/getting_started/camera-compatibility) | Every supported body, and what each brand can do |
-| [Wi-Fi and Bluetooth (alpha)](https://darkgrade.com/docs/slate/getting_started/ptp-ip) | Pair your camera and connect over Wi-Fi |
+| [Wi-Fi and Bluetooth (alpha)](https://darkgrade.com/docs/slate/getting_started/ptp-ip) | Pair your camera, connect and diagnose setup |
 | [Camera API](https://darkgrade.com/docs/slate/getting_started/camera) | Every method, setting and error |
 | [Build with an AI agent](https://darkgrade.com/docs/ai/docs) | Give Claude Code or Cursor these docs while it writes your code |
 

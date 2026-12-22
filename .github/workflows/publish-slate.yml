@@ -58,8 +58,13 @@ jobs:
               env:
                   VERSION: ${{ steps.version.outputs.version }}
               run: |
+                  # Build and check the tracked source before npm edits the release manifest.
+                  # Running prepublishOnly again would stamp every release as dirty.
+                  npm run prepublishOnly
+                  changes=$(git status --porcelain)
+                  test -z "$changes" || { echo "Slate build changed the checkout"; exit 1; }
                   npm pkg set "version=$VERSION"
-                  npm publish --provenance --access public --tag alpha
+                  npm publish --ignore-scripts --provenance --access public --tag alpha
                   npm dist-tag add "@darkgrade/slate@$VERSION" latest
             # A re-run whose publish already happened (say, `latest` failed the first time) moves
             # latest only if this is still the newest build, so an older commit never takes it back.
