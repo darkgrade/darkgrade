@@ -339,7 +339,7 @@ On cameras that use PTP/IP, Slate carries [PTP](/slate/getting_started/what-is-p
 
 Show **Connected** once you have an open Wi-Fi session and a `Camera`. Check [`camera.getCapabilities()`](/functionality/connection#what-the-camera-can-do) before using a feature. Available controls depend on the camera, connection and mode. Call `camera.disconnect()` when finished.
 
-For optional setup diagnostics, wrap one attempt in `withWifiSetup({ vendorId, method, evidence }, async setup => …)` from `@darkgrade/slate/protocol`. Pass `setup` to the wireless helpers. Wrap work your app does with `setup.run('network-join', joinNetwork)` and use `setup.skip('pairing')` for an existing pairing. This preview API runs your steps with setup reporting disabled.
+For optional setup diagnostics, wrap one attempt in `withWifiSetup({ vendorId, method, evidence }, async setup => …)` from `@darkgrade/slate/protocol`. Pass `setup` to the wireless helpers. Wrap work your app does with `setup.run('network-join', joinNetwork)` and use `setup.skip('pairing')` for an existing pairing. Setup reporting follows the existing diagnostics setting.
 
 ## Keep your internet connection
 
