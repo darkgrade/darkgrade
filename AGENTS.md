@@ -128,6 +128,8 @@ Readable, maintainable code first; optimize only what you have measured.
   run `npm@latest`: `prepublishOnly` builds before it type-checks (a fresh checkout has no `dist`),
   and a script that calls npm accepts both npm 11 and npm 12 output (`npm pack --json` became an
   object keyed by package name) and drops the `npm_config_*` settings a parent `npm publish` passes down.
+  In Slate releases run `prepublishOnly` before changing the manifest version, then publish with
+  `--ignore-scripts` so the verified build keeps the checkout’s actual revision and dirty flag.
 - **Documentation:** the repository has two documents, both at the root: `README.md` for users and
   this file for contributors. Everything a user needs beyond the README is a page of the docs site
   (`apps/docs`, which also serves its `skill.md` to agents). The one exception is the README npm
