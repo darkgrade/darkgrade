@@ -255,7 +255,7 @@ try {
 Use the same `purpose` in both calls. Choose `'shooting'` for live view or `'viewing'` for card access. Fujifilm uses its own PTP framing over TCP ports 55740 (commands), 55741 (events) and 55742 (live view).
 
 - **Clock.** The camera requests the time once after waking. Use `requestFujifilmWifi(channel, { setClock: true })` to answer. Calling `setFujifilmClock()` separately can throw `FujifilmClockNotRequestedError` if no request arrives.
-- **Reconnect.** `recover()` checks an open session. If the camera stops responding or you disconnect, start Wi-Fi again over Bluetooth.
+- **Reconnect.** `recover()` checks the open session in place. Closing it can stop the camera’s access point. If the camera stops responding or you disconnect, start Wi-Fi again over Bluetooth.
 - **Camera busy.** Unplug USB, exit menus and playback, and press BACK to clear messages.
 
 See [Fujifilm controls and limitations](/cameras/fujifilm#good-to-know).
@@ -338,6 +338,8 @@ Your app handles network access. The [protocol helpers](/slate/guides/protocol) 
 On cameras that use PTP/IP, Slate carries [PTP](/slate/getting_started/what-is-ptp) over Wi-Fi or Ethernet. With a plain `IPTransport`, keep `clientName` stable so Slate derives the same controller GUID on each connection. Other brands can try standard PTP operations by omitting `vendorId`.
 
 Show **Connected** once you have an open Wi-Fi session and a `Camera`. Check [`camera.getCapabilities()`](/functionality/connection#what-the-camera-can-do) before using a feature. Available controls depend on the camera, connection and mode. Call `camera.disconnect()` when finished.
+
+For optional setup diagnostics, wrap one attempt in `withWifiSetup({ vendorId, method, evidence }, async setup => …)` from `@darkgrade/slate/protocol`. Pass `setup` to the wireless helpers. Wrap work your app does with `setup.run('network-join', joinNetwork)` and use `setup.skip('pairing')` for an existing pairing. This preview API runs your steps with setup reporting disabled.
 
 ## Keep your internet connection
 
@@ -438,7 +440,7 @@ PTP/IP is CIPA DC-005, "Picture Transfer Protocol over TCP/IP networks". It carr
 These limits apply to PTP/IP.
 
 - **One camera per transport, one transaction at a time.** Slate queues your calls. Give each `Camera` its own transport.
-- **[`Camera.discover()`](/slate/getting_started/camera#cameradiscover) lists USB cameras only.** Over a network you supply the address, or use Nikon discovery.
+- **[`Camera.discover()`](/slate/getting_started/camera#cameradiscover) lists USB cameras only.** Over a network you supply the address or use `discoverCanonWifiCameras()` or `discoverNikonWifiCameras()`.
 - **A failed transaction closes the connection.** After a timeout or a malformed packet, Slate closes both PTP/IP channels so a late reply can't be read as the answer to a later command. Call `connect()` again.
 - **A network failure is a protocol error, as over USB.** In `IPTransport` a timeout is a [`PTPTimeoutError`](/slate/reference/errors#ptptimeouterror) and a closed socket a [`PTPDisconnectedError`](/slate/reference/errors#ptpdisconnectederror). `Camera` maps them to its public errors as it does over USB: `connect()` throws a [`CameraOutcomeUnknownError`](/slate/reference/errors#cameraoutcomeunknownerror) with the protocol error as its `cause`. Either way the connection is closed.
 - **A slow reply needs a longer `timeout`.** The limit covers each reply in full, including its data.

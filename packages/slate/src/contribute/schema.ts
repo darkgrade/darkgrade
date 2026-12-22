@@ -15,7 +15,15 @@ export function busyReply(entry: Pick<DiagnosticEntry, 'kind' | 'code' | 'operat
         (code === 0xa00b && commandCode === 0x9428 && /^nikon/i.test(manufacturer))
 }
 
+export const SETUP_STAGES = ['pairing', 'wake', 'network-join', 'discovery', 'authentication', 'open'] as const
+export interface SetupStage {
+    method: 'bluetooth' | 'usb' | 'manual'
+    stage: (typeof SETUP_STAGES)[number]
+    outcome: 'ok' | 'error' | 'skipped' | 'unobserved'
+}
+
 export interface DiagnosticEntry {
+    setup?: SetupStage
     protocol?: ProtocolEvidence
     operation?: string
     occurredAt?: string
@@ -29,7 +37,7 @@ export interface DiagnosticEntry {
      * `attach`: observation began on a connection that was already open, so the connection's
      * earlier work is not in this session.
      */
-    kind: 'connect' | 'disconnect' | 'reset' | 'command' | 'response' | 'data' | 'event' | 'unknown' | 'call' | 'attach'
+    kind: 'connect' | 'disconnect' | 'reset' | 'command' | 'response' | 'data' | 'event' | 'unknown' | 'call' | 'attach' | 'setup'
     direction: 'out' | 'in' | 'lifecycle'
     code?: number
     /** On `data` and `response` entries: the operation code of the command in the same transaction. */
@@ -310,10 +318,12 @@ export function validateContribution(value: unknown): asserts value is Contribut
                 'operation',
                 'callId',
                 'call',
+                'setup',
                 'commandCode',
                 'resultCode',
                 'repeated',
             ]) ||
+            typeof entry.kind !== 'string' ||
             ![
                 'connect',
                 'disconnect',
@@ -325,13 +335,15 @@ export function validateContribution(value: unknown): asserts value is Contribut
                 'unknown',
                 'call',
                 'attach',
-            ].includes(String(entry.kind)) ||
+                'setup',
+            ].includes(entry.kind) ||
             (entry.commandCode !== undefined &&
                 (!integer(entry.commandCode, 65535) || !['data', 'response'].includes(String(entry.kind)))) ||
             (entry.resultCode !== undefined &&
                 (!integer(entry.resultCode, 2 ** 32 - 1) || entry.kind !== 'response' || entry.commandCode === undefined)) ||
             (entry.kind === 'attach' && (entry.direction !== 'lifecycle' || entry.code !== undefined)) ||
             (entry.callId !== undefined && !isContributionId(entry.callId)) ||
+            (entry.kind === 'setup') !== (entry.setup !== undefined) ||
             (entry.kind === 'call') !== (entry.call !== undefined) ||
             (entry.kind === 'call' && (entry.callId === undefined || entry.direction !== 'lifecycle')) ||
             !['out', 'in', 'lifecycle'].includes(String(entry.direction)) ||
@@ -349,6 +361,22 @@ export function validateContribution(value: unknown): asserts value is Contribut
                     !Number.isFinite(Date.parse(entry.occurredAt))))
         )
             throw new Error('Invalid diagnostic entry')
+        if (entry.kind === 'setup') {
+            const { setup } = entry
+            if (
+                !keys(entry, ['kind', 'direction', 'bytes', 'failed', 'sessionId', 'occurredAt', 'durationMilliseconds', 'setup']) ||
+                entry.direction !== 'lifecycle' || entry.bytes !== 0 || !entry.sessionId || !entry.occurredAt ||
+                !keys(setup, ['method', 'stage', 'outcome']) ||
+                !['bluetooth', 'manual', 'usb'].some(value => value === setup.method) ||
+                !SETUP_STAGES.some(value => value === setup.stage) ||
+                !['ok', 'error', 'skipped', 'unobserved'].some(value => value === setup.outcome) ||
+                entry.failed !== (setup.outcome === 'error') ||
+                !['Sony', 'Nikon', 'Canon', 'Fujifilm'].some(make => make === camera.manufacturer) ||
+                camera.transport !== 'unknown' || camera.backend !== 'unknown' ||
+                (camera.evidence !== 'hardware' && camera.evidence !== 'synthetic') ||
+                camera.hardwareFingerprint !== undefined || camera.model !== 'Unknown' || camera.firmware !== 'unknown'
+            ) throw new Error('Invalid wireless setup entry')
+        }
         if (entry.repeated !== undefined) validateRepeated(entry)
         if (entry.protocol !== undefined) validateProtocol(entry.protocol)
         if (entry.call !== undefined) {

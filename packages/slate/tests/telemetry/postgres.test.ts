@@ -7,7 +7,7 @@ import { NOTICE_VERSION } from '@darkgrade/slate/telemetry/batch'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { batch, enroll, request } from './telemetry-fixture.ts'
+import { allowSetup, batch, enroll, request } from './telemetry-fixture.ts'
 import { Pool } from 'pg'
 
 test('installation lookup pages only the selected collection and exact string ID', { skip: !process.env.DATABASE_URL }, async () => {
@@ -1211,4 +1211,34 @@ test('a revision suggestion names the camera of one session that carried it', {s
         const [item]=(await database.operator.suggestions('revision',revision,{days:1,installation:user.installId})).items
         assert.deepEqual([item.value,item.manufacturer,item.model,item.models],[revision,'Nikon','Z 6_3',2])
     }finally{await handle(request('/v2/installation','DELETE',user.installKey));await database.close()}
+})
+
+test('setup receipts survive storage separately from camera sessions', { skip: !process.env.DATABASE_URL }, async () => {
+    const database = await postgresDatabase(process.env.DATABASE_URL!)
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL! })
+    try {
+        // Give this fixture its own enrollment quota window.
+        const handle = createTelemetry(database, { publicUrl: 'https://telemetry.example', now: () => new Date(Date.now() - 300_000) })
+        const user = await enroll(handle)
+        const payload = batch()
+        const sessionId = randomUUID()
+        const setup = { method: 'usb', stage: 'wake', outcome: 'error' }
+        const attempt = {
+            ...payload.contributions[0], id: randomUUID(),
+            camera: { ...payload.contributions[0].camera, model: 'Unknown', firmware: 'unknown', transport: 'unknown', backend: 'unknown' },
+            entries: [{ kind: 'setup', direction: 'lifecycle', bytes: 0, failed: true, durationMilliseconds: 37,
+                occurredAt: new Date().toISOString(), sessionId, setup }],
+        }
+        const body = { ...payload, contributions: [attempt, ...payload.contributions] }
+        assert.equal((await handle(request('/v2/batches', 'POST', user.installKey, body))).status, 422)
+        await allowSetup(database, user.installId)
+        assert.equal((await handle(request('/v2/batches', 'POST', user.installKey, body))).status, 202)
+        const result = await pool.query(`SELECT model,transport,backend,hardware_fingerprint,properties->'setup' AS setup
+            FROM telemetry_events WHERE session_id=$1 AND kind='setup'`, [sessionId])
+        assert.deepEqual(result.rows, [{ model: 'Unknown', transport: 'unknown', backend: 'unknown', hardware_fingerprint: null, setup }])
+        await handle(request('/v2/installation', 'DELETE', user.installKey))
+    } finally {
+        await pool.end()
+        await database.close()
+    }
 })

@@ -1,9 +1,11 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
 import { Camera } from '@camera/index'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import { IPTransport } from '@transport/ip/ip-transport'
 import { sshTunnel, type AccessAuthentication } from '@transport/sony-wifi/access-authentication'
 
 export type SonyWifiConnectionOptions = {
+    setup?: WifiSetup
     address: string
     /** Bind both channels to this interface address on hosts with multiple routes. */
     localAddress?: string
@@ -38,7 +40,7 @@ function sonyWifiTransport(options: SonyWifiConnectionOptions) {
         clientGuid: new Uint8Array(clientGuid),
         wifi: {
             expectedSerialNumber,
-            tunnel: authentication === 'direct' ? undefined : sshTunnel(address, localAddress, authentication, timeout),
+            tunnel: authentication === 'direct' ? undefined : sshTunnel(address, localAddress, authentication, timeout, options.setup),
         },
     })
 }
@@ -52,7 +54,8 @@ export async function connectSonyWifiCamera(options: SonyWifiConnectionOptions) 
     const transport = sonyWifiTransport(options)
     const camera = new Camera({ vendorId: VendorIDs.SONY, transport })
     try {
-        await camera.connect({ observeOnly: options.observeOnly })
+        await wifiStage(options.setup, 'open', () => camera.connect({ observeOnly: options.observeOnly }),
+            undefined, options.expectedSerialNumber ? 'ok' : 'unobserved')
         const { model } = await camera.getInfo()
         return { camera, model, connectionPath: 'wifi' as const }
     } catch (error) {

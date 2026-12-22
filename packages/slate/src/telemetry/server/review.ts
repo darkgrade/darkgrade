@@ -88,6 +88,9 @@ export function diagnosticPattern(
             summary.totalMilliseconds += entry.durationMilliseconds
             observed.set(key, summary)
         }
+        const setup = contribution.entries.flatMap(entry => entry.setup ? [{
+            ...entry.setup, attemptId: entry.sessionId, occurredAt: entry.occurredAt, durationMilliseconds: entry.durationMilliseconds,
+        }] : [])
         const protocol = contribution.entries.flatMap(entry => {
             const evidence = entry.protocol && matrixProtocol(entry.protocol)
             return evidence ? [evidence] : []
@@ -96,6 +99,7 @@ export function diagnosticPattern(
             camera: cameraConnection(contribution.camera,contribution.entries),
             droppedEntries: contribution.droppedEntries,
             observed: [...observed.values()],
+            ...(setup.length && { setup }),
             ...(protocol.length && { protocol }),
         }
     })

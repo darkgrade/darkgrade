@@ -1,3 +1,4 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
 import type { Duplex } from 'node:stream'
 import type { Client } from 'ssh2'
 import type { IPTunnel } from '@transport/ip/ip-transport'
@@ -11,7 +12,7 @@ export interface AccessAuthentication {
 }
 
 /** @internal Keep credentials in the closure. PTP/IP's two channels go to the camera's own loopback. */
-export function sshTunnel(host: string, localAddress: string | undefined, authentication: AccessAuthentication, timeout: number): IPTunnel {
+export function sshTunnel(host: string, localAddress: string | undefined, authentication: AccessAuthentication, timeout: number, setup?: WifiSetup): IPTunnel {
     const { username, password, fingerprint, port = 22 } = authentication
     if (!username?.trim() || !password || !/^SHA256:[A-Za-z0-9+/]{43}$/.test(fingerprint))
         throw new Error('Use the username, password and SHA256 fingerprint shown in Access Authentication Info')
@@ -50,7 +51,7 @@ export function sshTunnel(host: string, localAddress: string | undefined, authen
 
     return {
         async open(destination): Promise<Duplex> {
-            const connection = client ?? await connect()
+            const connection = client ?? await wifiStage(setup, 'authentication', connect)
             return new Promise((resolve, reject) => {
                 const timer = setTimeout(() => reject(new Error('Camera SSH forwarding timed out')), timeout)
                 // The camera distinguishes the literal "localhost" from 127.0.0.1.

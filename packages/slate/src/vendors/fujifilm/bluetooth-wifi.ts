@@ -1,3 +1,5 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
+
 /*
  * Starting a Fujifilm body's own Wi-Fi for remote shooting, over a Bluetooth link the caller holds.
  * The sequence is FujiKit's (maam00/fujikit at becd89398116602c0a6151a02d1cdb528f758c91:
@@ -135,6 +137,13 @@ export interface FujifilmWifiNetwork {
  */
 export async function requestFujifilmWifi(
     channel: FujifilmBluetoothChannel,
+    options: Parameters<typeof request>[1] & { setup?: WifiSetup } = {}
+): Promise<FujifilmWifiNetwork> {
+    return wifiStage(options.setup, 'wake', () => request(channel, options), 'bluetooth')
+}
+
+async function request(
+    channel: FujifilmBluetoothChannel,
     options: {
         clientName?: string
         timeoutMilliseconds?: number
@@ -201,6 +210,13 @@ export async function requestFujifilmWifi(
  * at once). Measured on an X100VI at firmware 1.32 on 2026-12-11 with macOS 27 and CoreBluetooth.
  */
 export async function pairFujifilmBluetooth(
+    channel: FujifilmBluetoothChannel,
+    options: Parameters<typeof pair>[1] & { setup?: WifiSetup } = {}
+): Promise<void> {
+    return wifiStage(options.setup, 'pairing', () => pair(channel, options), 'bluetooth')
+}
+
+async function pair(
     channel: FujifilmBluetoothChannel,
     options: { clientName?: string; attempts?: number; intervalMilliseconds?: number } = {}
 ): Promise<void> {

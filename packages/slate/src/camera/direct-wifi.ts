@@ -1,7 +1,9 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
 import { Camera } from '@camera/index'
 import { IPTransport } from '@transport/ip/ip-transport'
 
 export interface DirectWifiConnectionOptions {
+    setup?: WifiSetup
     address: string
     port?: number
     localAddress?: string
@@ -49,7 +51,7 @@ export async function connectDirectWifiCamera(
     const { address: host, port, localAddress } = options
     const camera = new Camera({ vendorId, transport, device: { ip: { host, port, localAddress } } })
     try {
-        await camera.connect()
+        await wifiStage(options.setup, 'open', () => camera.connect())
         const { model } = await camera.getInfo()
         return { camera, model, connectionPath: 'wifi' as const, verified: true as const }
     } catch (error) {

@@ -1,8 +1,10 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
 import { Camera } from '@camera/index'
 import { VendorIDs } from '@ptp/definitions/vendor-ids'
 import { FujifilmWifiTransport } from '@transport/fujifilm-wifi/fujifilm-wifi-transport'
 
 export interface FujifilmWifiConnectionOptions {
+    setup?: WifiSetup
     /** The camera's address on its own access point; 192.168.0.1 unless the body says otherwise. */
     address?: string
     /** The camera's command port; 55740 on every body, another only for a simulated one. */
@@ -38,7 +40,8 @@ export async function connectFujifilmWifiCamera(options: FujifilmWifiConnectionO
     })
     const camera = new Camera({ vendorId: VendorIDs.FUJIFILM, transport })
     try {
-        await camera.connect()
+        // The controller cannot select a serial on this transport.
+        await wifiStage(options.setup, 'open', () => camera.connect(), undefined, 'unobserved')
         return { camera, model: transport.model, connectionPath: 'wifi' as const }
     } catch (error) {
         await camera.disconnect().catch(() => transport.disconnect())

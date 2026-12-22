@@ -596,6 +596,9 @@ One implementation: the client in `src/contribute`, the collector in `src/teleme
   bounded local logs; delete disables sharing first.
   A connection that fails before identifying is attributed to the camera last seen at that USB
   identity (`known-cameras.json`), model only.
+- **Wireless setup.** Use one `withWifiSetup` attempt across the host and Slate helpers. Keep its ID
+  separate from a camera session. Only a connector verifying the selected serial can mark an open
+  successful. Keep setup out of Matrix protocol observations and qualification.
 - **Email.** Linking uses single-use challenges (two hours). Resend credentials stay in the server's
   Secret Manager configuration, never in a client. The old verified address stays until the
   replacement is confirmed; logout and withdrawal remove both. Plain `telemetry status` stays offline.

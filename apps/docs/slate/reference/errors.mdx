@@ -223,6 +223,12 @@ The transport or protocol error behind it, when one caused it.
 
 **What to do** Branch on the subclass. `operation` and `transactionId` say which transaction failed.
 
+<ResponseField name="receivedBytes?" type="number">
+
+Payload already received for the requested transaction when a read failed.
+
+</ResponseField>
+
 <ResponseField name="operation?" type="string">
 
 The PTP operation of the transaction that failed, when known.
@@ -255,6 +261,12 @@ The lower-level error behind it, when there is one.
 
 **What to do** The session is still usable. The camera sent a shape Slate does not know; report the model and firmware.
 
+<ResponseField name="receivedBytes?" type="number">
+
+Payload already received for the requested transaction when a read failed. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
 <ResponseField name="operation?" type="string">
 
 The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
@@ -286,6 +298,12 @@ The lower-level error behind it, when there is one.
 **When** The transport is gone: the cable was pulled, the camera powered off, or the socket closed.
 
 **What to do** Call [`connect()`](/slate/getting_started/camera#connect) again once the camera is back.
+
+<ResponseField name="receivedBytes?" type="number">
+
+Payload already received for the requested transaction when a read failed. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
 
 <ResponseField name="operation?" type="string">
 
@@ -327,6 +345,12 @@ See [`PTPProtocolViolation`](/slate/reference/types-workflow#ptpprotocolviolatio
 
 </ResponseField>
 
+<ResponseField name="receivedBytes?" type="number">
+
+Payload already received for the requested transaction when a read failed. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
+
 <ResponseField name="operation?" type="string">
 
 The PTP operation of the transaction that failed, when known. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
@@ -358,6 +382,12 @@ The lower-level error behind it, when there is one.
 **When** An abandoned transaction may still be in the pipe and the automatic USB reset failed, or the transport has none (PTP/IP). Every command fails with it until the session is replaced.
 
 **What to do** Call [`disconnect()`](/slate/getting_started/camera#disconnect) then [`connect()`](/slate/getting_started/camera#connect), or [`recover()`](/slate/getting_started/camera#recover).
+
+<ResponseField name="receivedBytes?" type="number">
+
+Payload already received for the requested transaction when a read failed. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
+
+</ResponseField>
 
 <ResponseField name="operation?" type="string">
 
@@ -394,6 +424,12 @@ The lower-level error behind it, when there is one.
 <ResponseField name="code" type="number">
 
 The PTP response code the camera answered with.
+
+</ResponseField>
+
+<ResponseField name="receivedBytes?" type="number">
+
+Payload already received for the requested transaction when a read failed. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
 
 </ResponseField>
 
@@ -438,6 +474,12 @@ The phase of the transaction that timed out.
 <ResponseField name="timeoutMilliseconds" type="number">
 
 How long Slate waited.
+
+</ResponseField>
+
+<ResponseField name="receivedBytes?" type="number">
+
+Payload already received for the requested transaction when a read failed. Inherited from [`PTPError`](/slate/reference/errors#ptperror).
 
 </ResponseField>
 

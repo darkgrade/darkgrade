@@ -1,3 +1,5 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
+
 /** A paired Sony link. Use uppercase short UUIDs on the CC00 and BB00 services.
  * Buffer indications from subscription until read. A zero timeout only drains queued data.
  * The host owns the exclusive link, operation deadlines and subscription cleanup. */
@@ -82,6 +84,13 @@ async function requestRemoteControl(channel: SonyWifiChannel) {
 /** Request remote control through a saved access point. Only enableWifi may change the persistent Wi-Fi Connect setting.
  * After joining, repeat on the paired link. Acknowledgement still requires an authenticated connectSonyWifiCamera call. */
 export async function requestSonyWifi(
+    channel: SonyWifiChannel,
+    options: { ssid: string; enableWifi?: boolean; setup?: WifiSetup }
+): Promise<'joining' | 'requested'> {
+    return wifiStage(options.setup, 'wake', () => request(channel, options), 'bluetooth')
+}
+
+async function request(
     channel: SonyWifiChannel,
     options: { ssid: string; enableWifi?: boolean }
 ): Promise<'joining' | 'requested'> {

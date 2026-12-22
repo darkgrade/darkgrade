@@ -1,8 +1,8 @@
 import { allowBurst } from '#telemetry-server/abuse-limits'
 import type { Database, Transaction } from '#telemetry-server/database'
 import { changeMatrixGeneration } from '#telemetry-server/matrix-generation'
-import { BATCH_SCHEMA, DIAGNOSTICS_NOTICE, NOTICE_VERSION, validateBatch } from '@darkgrade/slate/telemetry/batch'
-import { CONTACT_CONFIRMATION_MILLISECONDS, INSTALLATION_KEY, installationKey, MAXIMUM_BODY_BYTES } from '@darkgrade/slate/telemetry/schema'
+import { BATCH_SCHEMA, DIAGNOSTICS_NOTICE, NOTICE_VERSION, SETUP_NOTICE_VERSION, validateBatch } from '@darkgrade/slate/telemetry/batch'
+import { type Contribution, CONTACT_CONFIRMATION_MILLISECONDS, INSTALLATION_KEY, installationKey, MAXIMUM_BODY_BYTES } from '@darkgrade/slate/telemetry/schema'
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 
 export const RETENTION_DAYS = 90
@@ -265,6 +265,9 @@ export function createTelemetry(database: Database, options: TelemetryOptions) {
             const recordPath = `diagnostics/${installId}_${body.id}`
             const duplicate = await database.transaction(async transaction => {
                 const install = await active(transaction, installId, keyHash)
+                if (install.noticeVersion !== SETUP_NOTICE_VERSION &&
+                    body.contributions.some((camera: Contribution) => camera.entries.some(entry => entry.kind === 'setup')))
+                    fail(422, 'Unsupported telemetry protocol version')
                 const previous = await transaction.get(recordPath)
                 if (previous) {
                     if (previous.sha256 !== sha256) fail(409, 'Batch identity already has different contents')

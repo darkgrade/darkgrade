@@ -2,6 +2,7 @@ import {
     BATCH_SCHEMA,
     MAXIMUM_BATCH_CAMERAS,
     NOTICE_VERSION,
+    SETUP_NOTICE_VERSION,
     validateBatch,
     type DiagnosticBatch,
 } from '@contribute/batch'
@@ -120,6 +121,13 @@ function entryBefore20261202(entry: DiagnosticEntry): DiagnosticEntry | undefine
     }
 }
 
+/** A collector without setup stages can still accept the rest of the batch. */
+function withoutSetup(batch: DiagnosticBatch): DiagnosticBatch | undefined {
+    if (!batch.contributions.some(camera => camera.entries.some(entry => entry.kind === 'setup'))) return
+    const contributions = batch.contributions.map(camera => ({ ...camera, entries: camera.entries.filter(entry => entry.kind !== 'setup') }))
+    return { ...batch, contributions: contributions.filter(camera => camera.entries.length || camera.droppedEntries) }
+}
+
 /**
  * The batch as a collector from before 2026-12-02 accepts it, or undefined when it has nothing that
  * collector refuses: evidence of the properties added then, wider argument text, and frame sizes in messages.
@@ -158,7 +166,7 @@ function withoutResultCodes(batch: DiagnosticBatch): DiagnosticBatch | undefined
  * before that field accepts it, or undefined when the batch has nothing it would remove. A collector
  * that rejects only the newest field keeps everything older (command codes, calls, request evidence).
  */
-const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [before20261202, withoutRepeats, withoutResultCodes, legacyBatch]
+const STEPS_DOWN: readonly ((batch: DiagnosticBatch) => DiagnosticBatch | undefined)[] = [withoutSetup, before20261202, withoutRepeats, withoutResultCodes, legacyBatch]
 /** The batch with the first `steps` steps down applied. */
 function steppedDown(batch: DiagnosticBatch, steps: number): DiagnosticBatch {
     return STEPS_DOWN.slice(0, steps).reduce((lowered, step) => step(lowered) ?? lowered, batch)
@@ -217,16 +225,18 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
         })
         return writes
     }
-    const enabled = () => {
+    const enabled = (kind?: 'setup') => {
         try {
+            const latest = options.store.current?.()
             return (
                 !closed &&
                 !storageError &&
                 state.enabled &&
                 !state.withdrawalPending &&
                 !environmentDisabled() &&
-                (options.store.current?.()?.enabled ?? true) &&
-                !(options.store.current?.()?.withdrawalPending ?? false) &&
+                (latest?.enabled ?? true) &&
+                !(latest?.withdrawalPending ?? false) &&
+                (kind !== 'setup' || (options.store.current ? latest : state)?.noticeVersion === SETUP_NOTICE_VERSION) &&
                 !(options.disabled?.() ?? false)
             )
         } catch {
@@ -357,6 +367,11 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
             queueBytes = 0
         }
         pending = steppedDown(pending, collectorSteps)
+        if (!enabled('setup')) pending = withoutSetup(pending) ?? pending
+        if (!pending.contributions.length) {
+            pending = undefined
+            return 'empty'
+        }
         const batch = pending
         try {
             validateBatch(batch)
@@ -469,6 +484,7 @@ export async function createApplicationDiagnostics(options: ApplicationDiagnosti
         return data
     }
     const append = (camera: CameraContext, entry: DiagnosticEntry) => {
+        if (entry.kind === 'setup' && !enabled('setup')) return
         const group = JSON.stringify(camera)
         try {
             options.localRecord?.(camera, entry)

@@ -40,7 +40,7 @@ npx darkgrade camera take-photo --destination computer --output photo.jpg
 
 The same code for every brand, over USB or PTP/IP, with no manufacturer SDK.
 
-[Wi-Fi and Bluetooth (alpha)](https://darkgrade.com/docs/slate/getting_started/ptp-ip) · [Every method, setting and error](https://darkgrade.com/docs/slate/getting_started/camera)
+[Wi-Fi and Bluetooth setup (alpha)](https://darkgrade.com/docs/slate/getting_started/ptp-ip) · [Every method, setting and error](https://darkgrade.com/docs/slate/getting_started/camera)
 
 ```sh
 npm install @darkgrade/slate

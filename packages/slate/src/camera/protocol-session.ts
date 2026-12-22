@@ -1,3 +1,4 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
 import type { MeterChannel, NativeLiveViewReader, NativeLiveViewRecipe, NativeOverlayRegion, PreparedLiveView } from '@camera/native-live-view'
 import type { FocusFrame } from '@camera/driver'
 import { TransportType } from '@transport/interfaces/transport-types'
@@ -83,7 +84,7 @@ export interface ProtocolSession {
     getCanonExtendedDeviceInfo(): Promise<CanonExtendedDeviceInfo>
     getCanonNetworkState(): CanonNetworkState
     /** Request the saved EOS Utility profile over USB. Disconnect USB, then discover and verify the Wi-Fi peer. */
-    requestCanonWifi(expectedSerialNumber: string): Promise<void>
+    requestCanonWifi(expectedSerialNumber: string, setup?: WifiSetup): Promise<void>
     setCanonNetworkCommunicationMode(value: number, allowUnadvertised?: boolean): Promise<void>
     setCanonLiveViewZoom(magnification: CanonLiveViewMagnification): Promise<void>
     getCanonLiveViewPosition(): ReturnType<CanonCamera['getLiveViewPosition']>
@@ -234,7 +235,7 @@ function createProtocolSession(camera: Camera): ProtocolSession {
         getCanonUnknownPropertyStates: async () => canon(camera, 'getCanonUnknownPropertyStates').listUnknownPropertyStates(),
         getCanonExtendedDeviceInfo: async () => canon(camera, 'getCanonExtendedDeviceInfo').getExtendedDeviceInfo(),
         getCanonNetworkState: () => canon(camera, 'getCanonNetworkState').getNetworkState(),
-        requestCanonWifi: serial => canon(camera, 'requestCanonWifi').requestWifi(serial),
+        requestCanonWifi: (serial, setup) => wifiStage(setup, 'wake', () => canon(camera, 'requestCanonWifi').requestWifi(serial), 'usb'),
         setCanonNetworkCommunicationMode: async (value, allowUnadvertised = false) =>
             canon(camera, 'setCanonNetworkCommunicationMode').setNetworkCommunicationMode(value, allowUnadvertised),
         async setCanonLiveViewZoom(magnification) {

@@ -1,3 +1,4 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
 import {Blowfish} from 'egoroof-blowfish'
 
 export interface NikonSmartDeviceChannel {
@@ -35,7 +36,13 @@ function message(value:Uint8Array,stage:number){
  * The caller owns Bluetooth discovery/connection and USB handoff. Never logs credentials,
  * creates a bond, or treats radio activation as verified Wi-Fi camera control.
  */
-export async function requestNikonWifi(channel:NikonSmartDeviceChannel,options:{controllerIdentity:Uint8Array;expectedSerialNumber:string;expectedName:string;challenge?:Uint8Array}) {
+export async function requestNikonWifi(channel: NikonSmartDeviceChannel, options: Parameters<typeof authenticate>[1] & { setup?: WifiSetup }) {
+    const network = await wifiStage(options.setup, 'authentication', () => authenticate(channel, options), 'bluetooth')
+    await wifiStage(options.setup, 'wake', () => channel.write(0x2005, new Uint8Array([1])), 'bluetooth')
+    return network
+}
+
+async function authenticate(channel:NikonSmartDeviceChannel,options:{controllerIdentity:Uint8Array;expectedSerialNumber:string;expectedName:string;challenge?:Uint8Array}) {
     const identity=options.controllerIdentity,challenge=options.challenge??crypto.getRandomValues(new Uint8Array(8))
     if(identity.length!==8||identity[0]!==1||challenge.length!==8)throw new Error('Invalid persisted Nikon controller identity or challenge')
     if(!/^0*[1-9][0-9]*$/.test(options.expectedSerialNumber)||!options.expectedName.trim())throw new Error('Nikon Wi-Fi requires the registered name and camera serial')
@@ -69,6 +76,5 @@ export async function requestNikonWifi(channel:NikonSmartDeviceChannel,options:{
     }
     const ssid=decrypt(configuration.slice(1,33)),password=decrypt(configuration.slice(33,97))
     if(!ssid||new TextEncoder().encode(ssid).length>32||password.length<8||password.length>63)throw new Error('Nikon Wi-Fi credentials did not validate')
-    await channel.write(0x2005,new Uint8Array([1]))
     return {ssid,password,security:configuration[97],serialNumber:serial}
 }

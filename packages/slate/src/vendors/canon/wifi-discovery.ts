@@ -1,3 +1,5 @@
+import { wifiStage, type WifiSetup } from '@core/wifi-setup'
+
 const eosService = 'urn:schemas-canon-com:service:ICPO-WFTEOSSystemService:1'
 const multicast = '239.255.255.250'
 const port = 1900
@@ -53,7 +55,11 @@ export class CanonWifiDiscoveryRecords {
 }
 
 /** Browse the selected LAN without fetching device descriptions or starting pairing. */
-export async function discoverCanonWifiCameras(options: { localAddress: string; timeoutMilliseconds?: number }) {
+export function discoverCanonWifiCameras(options: { localAddress: string; timeoutMilliseconds?: number; setup?: WifiSetup }) {
+    return wifiStage(options.setup, 'discovery', () => discover(options))
+}
+
+async function discover(options: { localAddress: string; timeoutMilliseconds?: number }) {
     const { localAddress, timeoutMilliseconds: timeout = 3000 } = options
     if (!Number.isInteger(timeout) || timeout < 100 || timeout > 10000)
         throw new Error('Use a discovery timeout between 100 and 10000 ms')

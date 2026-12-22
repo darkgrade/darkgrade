@@ -78,6 +78,7 @@ export type {
 } from '@vendors/nikon/accessory-controls'
 
 // Wireless pairing: Sony Wi-Fi
+export { withWifiSetup, type WifiSetup } from '@core/wifi-setup'
 export { requestSonyWifi, type SonyWifiChannel } from '@vendors/sony/bluetooth-wifi'
 export { connectSonyWifiCamera, type SonyWifiConnectionOptions } from '@vendors/sony/wifi-camera'
 export { sonyWifiKeyboardCharacter, typeSonyWifiKeyboard } from '@vendors/sony/wifi-keyboard'
