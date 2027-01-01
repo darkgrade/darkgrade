@@ -123,7 +123,8 @@ export function withWireRange(state: StandardPropertyState): PropertyState {
 export async function readControlDeviceInfo(camera: GenericCamera): Promise<DeviceInfo> {
     const response = await camera.send(camera.registry.operations.GetDeviceInfo, {})
     if (response.code !== 0x2001) throw new PTPResponseError(response.code, 'Camera capability inventory refused')
-    if (!response.data) throw new PTPDecodeError('Camera capability inventory has no DeviceInfo')
+    // An empty data phase arrives as zero bytes, not as undefined.
+    if (!response.data?.operationsSupportedRaw) throw new PTPDecodeError('Camera capability inventory has no DeviceInfo')
     return response.data
 }
 

@@ -42,8 +42,10 @@ const objectInfo = (camera: Camera, filename: string, size = jpeg.length, associ
     })
 
 /** A DeviceInfo reply exactly as the codec decodes it: GetObjectInfo, GetObject and GetThumb. */
-const deviceInfo = (camera: Camera, eventsSupportedRaw: number[] = []) =>
-    encodedDeviceInfo(camera, { operationsSupportedRaw: [0x1008, 0x1009, 0x100a], eventsSupportedRaw })
+const deviceInfo = (camera: Camera, eventsSupportedRaw: number[] = [], operationsSupportedRaw = [0x1008, 0x1009, 0x100a]) =>
+    encodedDeviceInfo(camera, { operationsSupportedRaw, eventsSupportedRaw })
+/** The operations the simulated Sony body answers: its card's objects, content-transfer mode and the card index. */
+const sonyOperations = [0x1004, 0x1007, 0x1008, 0x1009, 0x100a, 0x9211, 0x9212, 0x923c]
 
 /** Delivers an event the way the transport does (the driver's event handler is internal). */
 function emit(driver: object, event: { code: number; parameters: number[] }) {
@@ -161,7 +163,7 @@ function sonyBody() {
     const send: Send = async (operation, parameters) => {
         switch (operation.name) {
             case 'GetDeviceInfo':
-                return { code: 0x2001, data: deviceInfo(camera, body.cardIndex === 'unsupported' ? [] : [0xc234]) }
+                return { code: 0x2001, data: deviceInfo(camera, body.cardIndex === 'unsupported' ? [] : [0xc234], sonyOperations) }
             case 'SDIO_GetContentInfoList': {
                 if (body.cardIndex === 'unsupported') return { code: 0x2005 }
                 const since = Number(parameters.CreateTimeLower) + Number(parameters.CreateTimeUpper) * 2 ** 32

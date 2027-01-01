@@ -348,14 +348,29 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
   stopZoom resolves once the focal length holds still.
 - Focus waits latch AF_S/AF_C focused (0x02/0x06); a later AF_C_TRACKING (0x05) read does not undo it.
   A focus timeout includes the last focus status. Movie mode stays at UNLOCK on half-press.
+- A focused status outlives its half-press (an ILCE-7M3 kept it up to 581 ms after a release and 807 ms after
+  a new press). So autofocus and photos read the status before they press. If it was focused, they accept a
+  focused status only after another one, an SDIE_AFStatus, or 1.5 s. That body took up to 1487 ms to focus:
+  autofocus waits 3 s, and 800 ms in movie mode or manual focus, where no focus is reported.
 - Native movie states 2 and 3 mean recording failure and interval-recording waiting. Card presence is
   not movie capacity; a zero remaining-movie-time counts only in a recognized movie mode or while
   recording, and the virtual PTP storage size is not card free space.
 - Sony Wi-Fi uses the same SDIO driver as USB. Read DeviceInfo before OpenSession on IP to verify
-  the selected camera and after authentication on USB. Never take over an open network session.
+  the selected camera. On USB, read it before the session to choose how to open it, and check identity
+  only after authentication. A body that does not list SDIO_OpenSession (0x9210), such as the ILCE-7M3,
+  opens the standard session, then authenticates, and has no menu session: never send it 0x9210, which
+  stalls the pipe or gets no answer. A refused or unreadable DeviceInfo, or one without a list, keeps
+  SDIO_OpenSession; a transport failure ends connect. Never take over an open network session.
   Access Authentication pins the camera host key before sending the password and tunnels both
   PTP/IP channels through the same SSH connection. Direct PTP/IP is explicit only.
   Never persist or log credentials. Historical SDK telemetry remains readable.
+- Older bodies lack functions, so the session's own lists decide, once for the capability and the call
+  (`sony-older-body.test.ts`). Send a card operation only when DeviceInfo lists it, and place a focus point
+  only when SDIO_GetExtDeviceInfo lists 0xD2DC; a list that is unknown refuses nothing. Without
+  SDIO_SetContentsTransferMode (0x9212), a clip records and Stop answers `CameraClipNotFoundError` at once.
+- A FocusMode that is disabled before the half-press never shows that the body settled, so autofocus does
+  not wait for it. A photo without autofocus needs it writable or at manual focus. A body without 0xD222
+  takes no photo.
 
 **Canon**
 - EOS Utility discovery on a selected interface offers candidates only. Check the selected serial

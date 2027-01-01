@@ -884,6 +884,8 @@ describe('a simulated Sony body', () => {
         expect(body.operatingMode).toBe(2)
         expect((await protocolSession(camera).driver.captureLiveView({ includeInfo: false })).data).toEqual(jpeg(0x77))
         expect(reopen).toHaveBeenCalledOnce()
+        // It reopens before it asks for a picture, and not after a refusal.
+        expect(vi.mocked(driver.send).mock.calls.filter(([operation]) => operation.name === 'GetObject')).toHaveLength(1)
         await protocolSession(camera).driver.captureLiveView({ includeInfo: false })
         expect(reopen).toHaveBeenCalledOnce()
     })

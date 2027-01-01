@@ -34,7 +34,7 @@ export function requireNudge(direction: FocusDirection, size: FocusStepSize): vo
 }
 
 export function operationsAdvertised(
-    capabilities: CameraCapabilities,
+    capabilities: Pick<CameraCapabilities, 'advertisedOperations'>,
     operations: readonly OperationDefinition[]
 ): OperationAvailability {
     const advertised = capabilities.advertisedOperations

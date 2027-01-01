@@ -103,6 +103,8 @@ interface SonyProperty {
 
 const sonyManual = 0x00000001
 const sonyMovieManual = 0x00078053
+/** The operations the simulated body answers: GetDeviceInfo, its card, properties and content-transfer mode. */
+const sonyOperations = [0x1001, 0x1004, 0x1005, 0x1007, 0x1008, 0x9205, 0x9209, 0x9212]
 
 function sonyCamera(options: { mode?: number; remainingSeconds?: number; firstContact?: boolean } = {}) {
     const camera = new Camera({ vendorId: 0x054c, transport: transport(), firstContact: options.firstContact })
@@ -135,7 +137,7 @@ function sonyCamera(options: { mode?: number; remainingSeconds?: number; firstCo
     const send = async (operation: OperationDefinition, parameters: Record<string, number | string>, data?: Uint8Array) => {
         const cardReply = card.reply(operation, parameters as Record<string, number>)
         if (cardReply) return cardReply
-        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(registry, 'ILCE-7M5', [], [0x1001]) }
+        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(registry, 'ILCE-7M5', [], sonyOperations) }
         if (operation.name === 'SDIO_GetAllExtDevicePropInfo') return { code: 0x2001, data: inventory() }
         if (operation.name === 'SDIO_SetContentsTransferMode') {
             body.transfer = parameters.TransferMode === 'ENABLE' ? 1 : 0
