@@ -132,7 +132,7 @@ export const PTP_NOTES: Record<string, PtpNote> = {
     'sony:operation:SDIO_Connect': {
         code: 0x9201,
         sequence:
-            `[SDIO_OpenSession](${SONY_OPERATIONS}#sdio_opensession-0x9210), then SDIO_Connect with \`phaseType\` 1, SDIO_Connect with \`phaseType\` 2, [SDIO_GetExtDeviceInfo](${SONY_OPERATIONS}#sdio_getextdeviceinfo-0x9202), and SDIO_Connect with \`phaseType\` 3. Both key codes are 0 in every phase. \`connect()\` runs the whole handshake.`,
+            `[SDIO_OpenSession](${SONY_OPERATIONS}#sdio_opensession-0x9210), or the standard OpenSession on a camera that does not list it (an α7 III), then SDIO_Connect with \`phaseType\` 1, SDIO_Connect with \`phaseType\` 2, [SDIO_GetExtDeviceInfo](${SONY_OPERATIONS}#sdio_getextdeviceinfo-0x9202), and SDIO_Connect with \`phaseType\` 3. Both key codes are 0 in every phase. \`connect()\` runs the whole handshake.`,
         aliases: [libgphoto2('PTP_OC_SONY_SDIO_Connect', 702)],
     },
     // vendors/sony/sony-camera.ts (authenticateAnnouncing, readExtendedDeviceInformation).

@@ -9,7 +9,7 @@ import { GenericCamera } from '@vendors/generic/generic-camera'
 import { Camera } from '@camera/index'
 import { usbCameraProfile } from '@vendors/vendors'
 import { protocolAccess, protocolSession } from '@camera/protocol-session'
-import { PTPResponseError, PTPTimeoutError } from '@core/ptp-errors'
+import { PTPDecodeError, PTPResponseError, PTPTimeoutError } from '@core/ptp-errors'
 import type { SonyCamera } from '@vendors/sony/sony-camera'
 import type { DeviceInfo } from '@ptp/datasets/device-info-dataset'
 import type { OperationDefinition } from '@ptp/types/operation'
@@ -43,12 +43,24 @@ const transport = (type = TransportType.USB) => fakeTransport({ getType: () => t
 
 const identity = { manufacturer: 'Sony Corporation', model: 'ILCE-7M5', deviceVersion: '1.00', serialNumber: '0123456789' }
 
+/** What a newer Sony (such as the ILCE-7SM3) lists: the PTP session operations and the SDIO ones, with SDIO_OpenSession (0x9210). */
+const currentSonyOperations = [0x1001, 0x1002, 0x1003, 0x9201, 0x9202, 0x9205, 0x9207, 0x9209, 0x9210, 0x9212]
+/** The complete list of an ILCE-7M3, firmware 4.01, in PC Remote: no SDIO_OpenSession. */
+const olderSonyOperations = [
+    0x1002, 0x1003, 0x1001, 0x1004, 0x1005, 0x1006, 0x1007, 0x1008, 0x1009, 0x100a, 0x101b, 0x9201, 0x9202, 0x9205, 0x9207, 0x9209,
+]
+
 /** A DeviceInfo dataset as the body sends it: encoded and decoded with the real codec. */
 const deviceInfo = (driver: GenericCamera, fields: Partial<DeviceInfo> = {}) =>
-    encodedDeviceInfo(driver.registry, { vendorExtensionID: 0x11, operationsSupportedRaw: [0x1001, 0x1002, 0x1003], ...identity, ...fields })
+    encodedDeviceInfo(driver.registry, {
+        vendorExtensionID: 0x11,
+        operationsSupportedRaw: driver.vendorId === 0x054c ? currentSonyOperations : [0x1001, 0x1002, 0x1003],
+        ...identity,
+        ...fields,
+    })
 
-/** Simulated Sony body: the SDIO session and authentication, then the two host-preference writes. */
-function sonyBody(eventsSupportedRaw: number[] = []) {
+/** Simulated Sony body: the session and SDIO authentication, then the two host-preference writes. */
+function sonyBody(eventsSupportedRaw: number[] = [], operationsSupportedRaw: number[] = currentSonyOperations) {
     const peer = transport()
     const subscribe = vi.spyOn(peer, 'on')
     const emit = (code: number, parameters: number[] = []) => subscribe.mock.calls.at(-1)![0]({ code, parameters, transactionId: 0 })
@@ -57,7 +69,10 @@ function sonyBody(eventsSupportedRaw: number[] = []) {
     const sent: string[] = []
     vi.spyOn(driver, 'send').mockImplementation((async (operation: OperationDefinition) => {
         sent.push(operation.name)
-        if (operation.name === 'GetDeviceInfo') return { code: 0x2001, data: deviceInfo(driver, { eventsSupportedRaw }) }
+        if (operation.name === 'GetDeviceInfo')
+            return { code: 0x2001, data: deviceInfo(driver, { eventsSupportedRaw, operationsSupportedRaw }) }
+        // An ILCE-7M3 answers an operation it does not list with a stalled pipe, not with a response code.
+        if (!operationsSupportedRaw.includes(operation.code)) throw new Error('Bulk IN failed: stall')
         return { code: 0x2001 }
     }) as never)
     vi.spyOn(driver, 'refreshPropertyStates').mockResolvedValue([])
@@ -84,11 +99,49 @@ describe('connect', () => {
     it('opens a Sony remote session that claims host priority and saves to the card', async () => {
         const { camera, sent, writes } = sonyBody()
         await camera.connect()
-        expect(sent.slice(0, 5)).toEqual(['SDIO_OpenSession', 'SDIO_Connect', 'SDIO_Connect', 'SDIO_GetExtDeviceInfo', 'SDIO_Connect'])
+        expect(sent.slice(0, 6)).toEqual(['GetDeviceInfo', 'SDIO_OpenSession', 'SDIO_Connect', 'SDIO_Connect', 'SDIO_GetExtDeviceInfo', 'SDIO_Connect'])
         expect(writes.mock.calls.map(([property, value]) => `${property.name}=${value}`)).toEqual([
             'PositionKeySetting=HOST_PRIORITY',
             'StillImageSaveDestination=CAMERA_DEVICE',
         ])
+    })
+
+    it('opens the standard session, then authenticates, on a Sony body that does not list SDIO_OpenSession', async () => {
+        const { camera, driver, sent } = sonyBody([], olderSonyOperations)
+        await camera.connect({ observeOnly: true })
+        expect(sent.filter(name => name !== 'GetDeviceInfo')).toEqual([
+            'OpenSession', 'SDIO_Connect', 'SDIO_Connect', 'SDIO_GetExtDeviceInfo', 'SDIO_Connect',
+        ])
+        expect(driver.sessionId).not.toBeNull()
+        await camera.disconnect()
+        expect(sent.at(-1)).toBe('CloseSession')
+    })
+
+    it('refuses a menu session on a Sony body that does not list SDIO_OpenSession, and keeps its remote session', async () => {
+        const { camera, driver, sent } = sonyBody([], olderSonyOperations)
+        await camera.connect({ observeOnly: true })
+        const { sessionId } = driver
+        const before = sent.length
+        const failure = await protocolSession(camera).connectSonyMenuSession().catch(error => error)
+        expect(failure).toBeInstanceOf(CameraUnsupportedError)
+        expect(failure).toMatchObject({ operation: 'connect', message: expect.stringContaining('no menu session') })
+        expect(sent.slice(before)).toEqual(['GetDeviceInfo'])
+        expect(driver.sessionId).toBe(sessionId)
+        // The driver's own reopen uses the mode of the session that stayed open.
+        await driver.reopenSession()
+        expect(driver.sessionId).not.toBeNull()
+    })
+
+    it.each([
+        ['refuses DeviceInfo', 'SDIO_OpenSession', async () => ({ code: 0x2005 })],
+        ['sends an unreadable DeviceInfo', 'SDIO_OpenSession', async () => { throw new PTPDecodeError('truncated') }],
+        ['stalls on DeviceInfo', 'nothing', async () => { throw new Error('Bulk IN failed: stall') }],
+    ] as const)('on a Sony body that %s before the session, connect sends %s next', async (_case, next, answer) => {
+        const { camera, driver, sent } = sonyBody()
+        vi.mocked(driver.send).mockImplementationOnce(answer as never)
+        await camera.connect({ observeOnly: true }).catch(() => undefined)
+        expect(sent[0] ?? 'nothing').toBe(next)
+        expect(driver.sessionId === null).toBe(next === 'nothing')
     })
 
     it('a verified reopen checks model and serial before configuring the authenticated Sony', async () => {
@@ -123,7 +176,7 @@ describe('connect', () => {
         const opened = vi.spyOn(driver, 'connect')
         await camera.connect({ observeOnly: true })
         expect(opened).toHaveBeenCalledWith(undefined, { configure: false })
-        expect(sent).toEqual(['SDIO_OpenSession', 'SDIO_Connect', 'SDIO_Connect', 'SDIO_GetExtDeviceInfo', 'SDIO_Connect', 'GetDeviceInfo'])
+        expect(sent).toEqual(['GetDeviceInfo', 'SDIO_OpenSession', 'SDIO_Connect', 'SDIO_Connect', 'SDIO_GetExtDeviceInfo', 'SDIO_Connect', 'GetDeviceInfo'])
         expect(writes).not.toHaveBeenCalled()
     })
 
@@ -343,11 +396,12 @@ describe('connection failures', () => {
     it('closes the owned Sony session when authentication fails after open', async () => {
         const { camera, driver } = sonyBody()
         const send = vi.mocked(driver.send)
-        send.mockResolvedValueOnce({ code: 0x2001 }).mockResolvedValueOnce({ code: 0x200f })
+        send.mockResolvedValueOnce({ code: 0x2001, data: deviceInfo(driver) } as never)
+            .mockResolvedValueOnce({ code: 0x2001 }).mockResolvedValueOnce({ code: 0x200f })
         await expect(camera.connect({ observeOnly: true })).rejects.toThrow(CameraRefusedError)
         expect(driver.sessionId).not.toBeNull()
         await camera.disconnect()
-        expect(send.mock.calls.map(([operation]) => operation.name)).toEqual(['SDIO_OpenSession', 'SDIO_Connect', 'CloseSession'])
+        expect(send.mock.calls.map(([operation]) => operation.name)).toEqual(['GetDeviceInfo', 'SDIO_OpenSession', 'SDIO_Connect', 'CloseSession'])
         expect(driver.sessionId).toBeNull()
     })
 

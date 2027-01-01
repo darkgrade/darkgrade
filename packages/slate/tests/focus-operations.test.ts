@@ -107,7 +107,7 @@ function sonyCamera(
             return {
                 code: 0x2001,
                 data: encodedDeviceInfo(camera, {
-                    operationsSupportedRaw: [0x1001, 0x9209, 0x9205, 0x9207],
+                    operationsSupportedRaw: [0x1001, 0x9209, 0x9205, 0x9207, 0x9210],
                     serialNumber: initial.serialNumber ?? '',
                 }),
             }

@@ -1,8 +1,10 @@
 import { VariableValueCodec } from '@ptp/datasets/codecs/variable-value-codec'
 import { DevicePropDesc } from '@ptp/datasets/device-prop-desc-dataset'
 import { getDatatypeByCode } from '@ptp/definitions/datatype-definitions'
-import { CustomCodec, type PTPRegistry } from '@ptp/types/codec'
+import { CustomCodec, EnumCodec, type PTPRegistry } from '@ptp/types/codec'
 import { DatatypeCode } from '@ptp/types/datatype'
+import type { PropertyDefinition } from '@ptp/types/property'
+import { StillCaptureMode } from '@vendors/sony/definitions/sony-property-definitions'
 import { SonyExposureProgramCodec } from '@vendors/sony/exposure-program'
 
 type SonyEnumValues = { raw: (number | bigint | string)[]; decoded: (number | bigint | string)[] }
@@ -42,6 +44,20 @@ export function sonyFallbackPropertyName(code: number, registry: PTPRegistry): {
         return { name, description: 'Read by Darkgrade; value not decoded yet.' }
     }
     return { name: `Unknown_0x${code.toString(16).padStart(4, '0')}`, description: '' }
+}
+
+/**
+ * The codec that reads and writes a property at the width of the body's descriptor. Older bodies send the exposure
+ * program and the drive mode as UINT16: the low word of the UINT32 value, without the group in the high word.
+ */
+export function sonyDescriptorCodec(registry: PTPRegistry, property: PropertyDefinition, datatype: number) {
+    if (property.code === 0x500e && (datatype === 0x0004 || datatype === 0x0006))
+        return new SonyExposureProgramCodec(registry, datatype)
+    if (property.code === StillCaptureMode.code && datatype === 0x0004) {
+        const lowWords = StillCaptureMode.codec(registry).getAllValues().map(mode => ({ ...mode, value: mode.value & 0xffff }))
+        return new EnumCodec(registry, lowWords, registry.codecs.uint16)
+    }
+    return typeof property.codec === 'function' ? property.codec(registry) : property.codec
 }
 
 // The α6700 sends the Wi-Fi preview URL as counted UTF-16 without a terminator.
@@ -121,10 +137,7 @@ export class SDIExtDevicePropInfoCodec extends CustomCodec<SonyDevicePropDesc> {
         const rejectedValues = new Set<number | bigint | string>()
 
         if (propertyDef && propertyDef.codec && currentValueBytes.length > 0) {
-            const codecInstance =
-                devicePropertyCode === 0x500e && (dataType === 0x0004 || dataType === 0x0006)
-                    ? new SonyExposureProgramCodec(this.registry, dataType)
-                    : typeof propertyDef.codec === 'function' ? propertyDef.codec(this.registry) : propertyDef.codec
+            const codecInstance = sonyDescriptorCodec(this.registry, propertyDef, dataType)
 
             try {
                 currentValueDecoded = codecInstance.decode(currentValueBytes, 0).value

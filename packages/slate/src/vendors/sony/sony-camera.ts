@@ -79,12 +79,12 @@ import { afterPossibleRelease, afterShutterRelease, computerOnlyFile, shutterOut
 import { createSonyRegistry, type SonyRegistry } from '@vendors/registry'
 import { parseSonyContentInfoList, SonyContentListError, type SonyContentInfoList } from '@vendors/sony/content-info-list'
 import type { SonyExtendedDeviceInfo } from '@vendors/sony/datasets/sdi-ext-device-info-dataset'
-import type { SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
+import { sonyDescriptorCodec, type SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
 import { sonyVendor } from '@vendors/sony/vendor'
 import { parseLiveViewDataset } from '@vendors/sony/datasets/sony-live-view-dataset'
 import { completePreview } from '@vendors/generic/jpeg-end'
 import { parseOsdImageDataset, parseOsdMetaInfo, type OsdImageMetaInfo } from '@vendors/sony/datasets/sony-osd-image-dataset'
-import { SonyExposureProgramCodec, sonyAdvertisedCounterpart, sonyExposureProgramKind, sonyPhotoProgramBeforeFlexible } from '@vendors/sony/exposure-program'
+import { sonyAdvertisedCounterpart, sonyExposureProgramKind, sonyPhotoProgramBeforeFlexible } from '@vendors/sony/exposure-program'
 import { parseSonyFocalFrameInfo, type SonyFocalFrame } from '@vendors/sony/focal-frame-info'
 import { sonyFocalLengthMillimetres, sonyLens } from '@vendors/sony/lens'
 import { sonyControlProperties, sonyMovieControlProperties, sonyShutterMapping } from '@vendors/sony/control-properties'
@@ -432,7 +432,6 @@ export class SonyCamera extends GenericCamera {
         this.manualIsoChoices = undefined
         this.negotiatedProtocolVersion = undefined
         this.sessionDevice = device
-        this.sessionOptions = options
         // After a dropped connection the previous session never ran its disconnect steps.
         this.liveViewPostViewEnabled = false
         this.contentTransferModeEnabled = false
@@ -446,6 +445,7 @@ export class SonyCamera extends GenericCamera {
 
         if (this.transport.remoteSession) await this.openFreshSession()
         else await this.openSdioSession(options.mode)
+        this.sessionOptions = options
         if (options.expectedIdentity) await this.verifySessionIdentity(options.expectedIdentity)
         await this.refreshPropertyStates()
 
@@ -458,6 +458,33 @@ export class SonyCamera extends GenericCamera {
     }
 
     private async openSdioSession(mode?: 'remote' | 'menus'): Promise<void> {
+        const standard = await this.opensStandardSession()
+        if (standard && mode === 'menus')
+            throw new CameraUnsupportedError('connect', 'This camera has no menu session: it does not list SDIO_OpenSession (0x9210)')
+        if (standard) await this.openFreshSession()
+        else await this.openFunctionModeSession(mode)
+        await this.authenticate()
+        await this.readIdentityForDiagnostics()
+    }
+
+    /**
+     * True when the body's DeviceInfo does not list SDIO_OpenSession, as on older bodies. An ILCE-7M3 stalls the pipe or
+     * stays silent when it gets that command, so DeviceInfo decides before it is sent. A DeviceInfo that the body refuses
+     * or that is unreadable decides nothing.
+     */
+    private async opensStandardSession(): Promise<boolean> {
+        const { GetDeviceInfo, SDIO_OpenSession } = this.registry.operations
+        try {
+            const { code, data } = await this.send(GetDeviceInfo, {})
+            return code === OK.code && !!data && !data.operationsSupportedRaw.includes(SDIO_OpenSession.code)
+        } catch (error) {
+            if (!(error instanceof PTPDecodeError)) throw error
+            this.logWarning(`Sony device information unreadable before the session: ${error.message}`)
+            return false
+        }
+    }
+
+    private async openFunctionModeSession(mode?: 'remote' | 'menus'): Promise<void> {
         const sessionId = this.createSessionId()
         const functionMode = mode === 'menus' ? 'CONTENT_TRANSFER' : 'REMOTE_AND_CONTENT_TRANSFER'
         const open = () =>
@@ -469,8 +496,6 @@ export class SonyCamera extends GenericCamera {
         }
         this.assertOk(openResult.code, 'Sony OpenSession')
         this.sessionId = sessionId
-        await this.authenticate()
-        await this.readIdentityForDiagnostics()
     }
 
     /**
@@ -578,11 +603,7 @@ export class SonyCamera extends GenericCamera {
         }
         const descriptor = this.propertyCache.get(property.code) ?? (await this.readDescriptor(property.code))
         this.assertPropertyEnabled(property, descriptor)
-        const exposureProgram = property.code === 0x500e
-        const codec = exposureProgram
-            ? new SonyExposureProgramCodec(this.registry, descriptor.dataType)
-            : this.resolveCodec(property.codec)
-        const encodedValue = codec.encode(value)
+        const encodedValue = sonyDescriptorCodec(this.registry, property, descriptor.dataType).encode(value)
         const targetRaw = this.decodeRawPropertyValue(descriptor, encodedValue)
         this.assertAdvertisedValue(property, descriptor, targetRaw)
         if (descriptor.sonyGetSetFlag === 0) return this.setIncrementalProperty(property, targetRaw)
@@ -593,7 +614,7 @@ export class SonyCamera extends GenericCamera {
             encodedValue
         )
         this.assertOk(response.code, `Sony property ${property.name}`)
-        await this.waitForPropertyValue(property.code, targetRaw, exposureProgram ? String(value) : undefined)
+        await this.waitForPropertyValue(property.code, targetRaw, property.code === 0x500e ? String(value) : undefined)
     }
 
     /** One SDIO_ControlDevice command: a momentary button, an incremental step or a vendor control code. */

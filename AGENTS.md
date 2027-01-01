@@ -352,7 +352,11 @@ Studio, the Mac app, lives in its own repository. It uses Slate through the publ
   not movie capacity; a zero remaining-movie-time counts only in a recognized movie mode or while
   recording, and the virtual PTP storage size is not card free space.
 - Sony Wi-Fi uses the same SDIO driver as USB. Read DeviceInfo before OpenSession on IP to verify
-  the selected camera and after authentication on USB. Never take over an open network session.
+  the selected camera. On USB, read it before the session to choose how to open it, and check identity
+  only after authentication. A body that does not list SDIO_OpenSession (0x9210), such as the ILCE-7M3,
+  opens the standard session, then authenticates, and has no menu session: never send it 0x9210, which
+  stalls the pipe or gets no answer. A refused or unreadable DeviceInfo keeps SDIO_OpenSession; a
+  transport failure ends connect. Never take over an open network session.
   Access Authentication pins the camera host key before sending the password and tunnels both
   PTP/IP channels through the same SSH connection. Direct PTP/IP is explicit only.
   Never persist or log credentials. Historical SDK telemetry remains readable.

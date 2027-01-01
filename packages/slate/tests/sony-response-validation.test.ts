@@ -3,6 +3,7 @@ import { Logger } from '@core/logger'
 import type { SonyDevicePropDesc } from '@vendors/sony/datasets/sdi-ext-device-prop-info-dataset'
 import type { TransportInterface } from '@transport/interfaces/transport.interface'
 import { describe, expect, it, vi } from 'vitest'
+import { encodedDeviceInfo } from '@tests/fixtures/camera-fixtures'
 
 function cameraFixture(remoteSession?: TransportInterface['remoteSession']) {
     const transport = { remoteSession, isLittleEndian: () => true, isConnected: () => true } as unknown as TransportInterface
@@ -11,6 +12,8 @@ function cameraFixture(remoteSession?: TransportInterface['remoteSession']) {
     const replies: Array<{ code: number; data?: unknown }> = []
     camera.send = (async operation => {
         sent.push(operation.name)
+        if (operation.name === 'GetDeviceInfo')
+            return { code: 0x2001, data: encodedDeviceInfo(camera.registry, { operationsSupportedRaw: [0x1001, 0x9210] }) }
         return replies.shift() ?? { code: 0x2001 }
     }) as typeof camera.send
     camera.set = vi.fn(async () => undefined)
@@ -83,20 +86,21 @@ describe('Sony incremental property boundaries', () => {
 })
 
 describe('Sony session response validation', () => {
-    it('reads the standard identity once per connection and stays connected when the body refuses or drops it', async () => {
+    it('reads the standard identity once after authentication and stays connected when the body refuses or drops it', async () => {
         for (const refusal of ['response', 'throw'] as const) {
             const { camera, sent } = cameraFixture()
             const reply = camera.send
             camera.send = (async (operation, ...rest) => {
-                if (operation.name !== 'GetDeviceInfo') return reply(operation, ...rest)
+                const authenticated = sent.includes('SDIO_Connect')
+                if (operation.name !== 'GetDeviceInfo' || !authenticated) return reply(operation, ...rest)
                 sent.push(operation.name)
                 if (refusal === 'throw') throw new Error('identity read timed out')
                 return { code: 0x2005 }
             }) as typeof camera.send
             camera.refreshPropertyStates = async () => []
             await camera.connect()
-            expect(sent.filter(name => name === 'GetDeviceInfo')).toHaveLength(1)
-            expect(sent.indexOf('GetDeviceInfo')).toBe(sent.lastIndexOf('SDIO_Connect') + 1)
+            expect(sent.slice(1).filter(name => name === 'GetDeviceInfo')).toHaveLength(1)
+            expect(sent.lastIndexOf('GetDeviceInfo')).toBe(sent.lastIndexOf('SDIO_Connect') + 1)
             expect(camera.set).toHaveBeenCalledTimes(2)
         }
     })
@@ -128,14 +132,14 @@ describe('Sony session response validation', () => {
         const { camera, replies, sent } = cameraFixture()
         replies.push({ code: 0x201e }, { code: 0x200f })
         await expect(camera.connect()).rejects.toMatchObject({ code: 0x200f })
-        expect(sent).toEqual(['SDIO_OpenSession', 'CloseSession'])
+        expect(sent).toEqual(['GetDeviceInfo', 'SDIO_OpenSession', 'CloseSession'])
     })
 
     it.each([1, 2, 4])('stops at failed handshake step %i', async failedStep => {
         const { camera, replies, sent } = cameraFixture()
         replies.push(...Array.from({ length: failedStep }, () => ({ code: 0x2001 })), { code: 0x200f })
         await expect(camera.connect()).rejects.toMatchObject({ code: 0x200f })
-        expect(sent).toHaveLength(failedStep + 1)
+        expect(sent).toHaveLength(failedStep + 2)
         expect(camera.set).not.toHaveBeenCalled()
     })
 

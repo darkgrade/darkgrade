@@ -112,6 +112,13 @@ function sonyCamera() {
     return { camera, body }
 }
 
+/** The drive modes an ILCE-7M3, firmware 4.01, lists: UINT16, without the group a current body puts in the high word. */
+const olderSonyDriveModes = [
+    0x0001, 0x8010, 0x0002, 0x8015, 0x8012, 0x8005, 0x8003, 0x8004, 0x8008, 0x8009, 0x800c, 0x800d, 0x800e, 0x800f, 0x8337, 0x8537, 0x8937,
+    0x8357, 0x8557, 0x8957, 0x8377, 0x8577, 0x8977, 0x8311, 0x8511, 0x8911, 0x8321, 0x8521, 0x8331, 0x8531, 0x8336, 0x8536, 0x8936, 0x8356,
+    0x8556, 0x8956, 0x8376, 0x8576, 0x8976, 0x8310, 0x8510, 0x8910, 0x8320, 0x8520, 0x8330, 0x8530, 0x8018, 0x8028, 0x8019, 0x8029,
+]
+
 // ---------------------------------------------------------------- Canon
 
 const canonCodes = {
@@ -354,6 +361,21 @@ describe('colour temperature in kelvin', () => {
         expect(outcome.message).toContain('does not apply with the current white balance')
         expect(await camera.setColorTemperature(5600).catch(error => error)).toBeInstanceOf(CameraUnsupportedError)
         expect(body.writes).toEqual([])
+    })
+
+    it('names, offers and writes every drive mode of a Sony body that sends them as UINT16', async () => {
+        const { camera, body } = sonyCamera()
+        body.properties.set(sonyCodes.driveMode, { datatype: 4, current: 0x0001, choices: olderSonyDriveModes })
+        const { driveMode } = (await camera.getCapabilities()).controls
+        expect(driveMode).toMatchObject({ value: 'Single', enabled: true, writable: true })
+        expect(driveMode).not.toHaveProperty('unrecognized')
+        expect(new Set(driveMode!.allowedValues).size).toBe(olderSonyDriveModes.length)
+        expect(await camera.setDriveMode('Continuous low')).toBe('Continuous low')
+        expect(await camera.setDriveMode('Single bracket 0.3 EV 3 frames')).toBe('Single bracket 0.3 EV 3 frames')
+        expect(body.writes).toEqual([
+            { code: sonyCodes.driveMode, value: 0x8012 },
+            { code: sonyCodes.driveMode, value: 0x8336 },
+        ])
     })
 
     it('says a Sony drive mode 0x0 with nothing to choose (movie mode) does not apply', async () => {
