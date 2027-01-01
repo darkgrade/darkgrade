@@ -67,6 +67,8 @@ Everything Darkgrade does on any brand: change settings, autofocus, focus on a p
 - **[Zoom to a focal length](/functionality/zoom#zoom-to-a-focal-length).** Ask for 35 mm and a power-zoom lens goes there. Canon and Nikon only start and stop a zoom.
 - **The camera's on-screen display.** [Live view](/functionality/live-view#read-a-live-view-frame) can return the camera's own display as an overlay, and Studio draws it with [**Show camera display**](/studio/live-view#the-cameras-own-display).
 
+An older body does less. Darkgrade reads what your camera lists when it connects, and `getCapabilities()` gives the reason for each operation that it cannot do. [On an α7 III](#older-bodies) these are the card files, for example.
+
 Sony also has every optional setting: [flash](/functionality/photos#flash), [picture profile](/functionality/color#picture-profile), [eye selection](/functionality/focus#eye-selection) and [continuous AF](/functionality/focus#continuous-af).
 
 ### Good to know
@@ -76,9 +78,21 @@ Sony also has every optional setting: [flash](/functionality/photos#flash), [pic
 - [Video quality](/functionality/video#video-quality) is a bit rate with its colour sampling, such as `100M 4:2:0 10-bit`; 4K or HD is part of the [video format](/functionality/video#video-format), such as `XAVC S 4K`.
 - Frame rates list both `24p` and `23.98p`.
 - In movie mode a Sony does not say whether autofocus found focus, so [autofocus](/functionality/focus#autofocus) reports `unknown`.
+- For photos, [autofocus](/functionality/focus#autofocus) returns as soon as the camera reports focus, and waits up to 3 seconds for it.
 - When you focus on a point in Wide, Zone or Center, the camera is switched to a spot and subject detection is paused, so it does not pull focus back to a face.
 - A zoom to a focal length returns once the lens has come to rest, which takes up to 2.5 seconds.
 - Files over 4 GB download in full.
+
+### Older bodies
+
+An α7 III (firmware 4.01) in PC Remote lists fewer operations than a newer Sony. This is what changes:
+
+- **Card files:** Darkgrade cannot list, preview or download the files on the card. To keep a photo on the computer, [take it](/functionality/photos#take-a-photo) with the destination set to the computer.
+- **Video:** set the mode dial to Movie first. Darkgrade starts and stops the recording, but it cannot name the clip. Stop then reports that the clip was not found. The clip stays on the card.
+- **Focus point:** the camera lists no remote control for the position, so Darkgrade refuses a focus point and does not change the focus area. Set the point on the camera.
+- **Photo without autofocus:** set the focus mode to MF on the camera or the lens first. The camera does not let a computer change its focus mode.
+
+An α7R II has no setting for where a remote photo goes, so Darkgrade cannot take a photo with it.
 
 ## Sony's words
 

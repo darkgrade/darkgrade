@@ -33,7 +33,7 @@ import {
     type CameraOperationName,
     type Overheating,
 } from '@camera/driver'
-import { CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
+import { CameraClipNotFoundError, CameraOutcomeUnknownError, CameraRefusedError, CameraUnsupportedError } from '@camera/errors'
 import type { ExposureContext } from '@camera/exposure-time'
 import { Logger } from '@core/logger'
 import {
@@ -67,6 +67,7 @@ import {
     classified,
     clipFinalizationMilliseconds,
     describedFile,
+    operationsAdvertised,
     overlayUnsupported,
     requireImage,
     requireNudge,
@@ -101,7 +102,15 @@ import { sonyStorageCanRecord } from '@vendors/sony/card-storage'
 const SONY_CONTENT_ADDED_EVENT_TYPE = 1
 /** How long Sony's card index may take to list a photo its camera already announced. */
 const SONY_CARD_INDEX_TIMEOUT_MS = 10_000
-const SONY_FOCUS_DURATION_MILLISECONDS = 800
+/** How long autofocus and a photo wait for focus: an ILCE-7M3 showed it 697 to 1487 ms after the half-press (2027-01-01). */
+const SONY_FOCUS_TIMEOUT_MILLISECONDS = 3_000
+/** How long autofocus holds the half-press in a movie program or in manual focus, where the body reports no focus. */
+const SONY_UNREPORTED_FOCUS_HOLD_MILLISECONDS = 800
+/**
+ * How long after a half-press a focused status can still be the one from before it. An ILCE-7M3 kept the old status
+ * for up to 807 ms after a new press. A body can also never clear it: after this time the status is current.
+ */
+const SONY_EARLIER_FOCUS_LIMIT_MILLISECONDS = 1_500
 /** PC Save Image Size (0xD268) at the original: the computer's copy of a photo saved to both is the card's file. */
 const SONY_PC_SAVE_ORIGINAL = 0x01
 /**
@@ -183,6 +192,9 @@ const ZOOM_MEDIUM_SHORT_MILLIMETRES = 6
 const ZOOM_REPOSITION_MILLIMETRES = 3
 const zoomUnavailableReason = 'The camera reports remote zoom unavailable with this lens and mode'
 const focusAreaLockedReason = 'The camera reports its focus area unavailable in its current mode, so no focus point can be placed'
+const noAreaPositionReason = 'This camera does not list the AF-area position control (0xd2dc), so Slate cannot place a focus point'
+const focusModeLockedReason = 'The camera locks its focus mode now. For a photo without autofocus, set the camera or the lens to manual focus'
+const noSaveDestinationReason = 'This camera does not report its save destination (0xd222), which Slate sets for each photo'
 const noFocalLengthReason = 'The lens does not report its focal length, so zoomTo cannot confirm where it lands'
 const SONY_LIVE_VIEW_OBJECT_HANDLE = 0xffffc002
 /** Zoom Position (0xD214): an incremental property, so its state reports it writable. */
@@ -404,7 +416,8 @@ export class SonyCamera extends GenericCamera {
     private manualIsoChoices?: SonyPropertyState['allowedValues']
     private isoProgram?: SonyPropertyState['rawValue']
     private movieButtonAttemptedAt?: number
-    private negotiatedProtocolVersion?: number
+    /** This session's SDIO_GetExtDeviceInfo reply; undefined when it was not read or is unreadable. */
+    private extendedDeviceInfo?: SonyExtendedDeviceInfo
     vendorId = VendorIDs.SONY
     declare public registry: SonyRegistry
 
@@ -420,7 +433,7 @@ export class SonyCamera extends GenericCamera {
      * (300 is 3.00), or undefined before authentication, after disconnect or when unreadable.
      */
     get sdioProtocolVersion(): number | undefined {
-        return this.negotiatedProtocolVersion
+        return this.extendedDeviceInfo?.protocolVersion
     }
 
     async connect(
@@ -430,7 +443,7 @@ export class SonyCamera extends GenericCamera {
         this.#rocker = undefined
         this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
-        this.negotiatedProtocolVersion = undefined
+        this.extendedDeviceInfo = undefined
         this.sessionDevice = device
         // After a dropped connection the previous session never ran its disconnect steps.
         this.liveViewPostViewEnabled = false
@@ -469,14 +482,13 @@ export class SonyCamera extends GenericCamera {
 
     /**
      * True when the body's DeviceInfo does not list SDIO_OpenSession, as on older bodies. An ILCE-7M3 stalls the pipe or
-     * stays silent when it gets that command, so DeviceInfo decides before it is sent. A DeviceInfo that the body refuses
-     * or that is unreadable decides nothing.
+     * stays silent when it gets that command, so DeviceInfo decides before it is sent. A refused or unreadable DeviceInfo,
+     * or one without a list, decides nothing.
      */
     private async opensStandardSession(): Promise<boolean> {
         const { GetDeviceInfo, SDIO_OpenSession } = this.registry.operations
         try {
-            const { code, data } = await this.send(GetDeviceInfo, {})
-            return code === OK.code && !!data && !data.operationsSupportedRaw.includes(SDIO_OpenSession.code)
+            return listedOperations(await this.send(GetDeviceInfo, {}))?.includes(SDIO_OpenSession.code) === false
         } catch (error) {
             if (!(error instanceof PTPDecodeError)) throw error
             this.logWarning(`Sony device information unreadable before the session: ${error.message}`)
@@ -560,7 +572,7 @@ export class SonyCamera extends GenericCamera {
         this.#rocker = undefined
         this.#flexibleReturn = undefined
         this.manualIsoChoices = undefined
-        this.negotiatedProtocolVersion = undefined
+        this.extendedDeviceInfo = undefined
         if (!this.transport.isConnected()) return super.disconnect()
         let cleanupError: unknown
         const steps = [
@@ -770,13 +782,23 @@ export class SonyCamera extends GenericCamera {
     }
 
     /**
-     * Half-presses for at most `durationMilliseconds` and reports what the body said: acquired,
-     * not-acquired (it reported it could not focus), or unknown (no focus status, as in movie mode).
+     * Half-presses until the body reports focus, for at most `durationMilliseconds`, and reports what the body said:
+     * acquired, not-acquired (it reported it could not focus), or unknown (no focus status, as in movie mode).
+     * Without a duration, the limit is 3 s, or 800 ms where the body reports no focus.
      */
-    async performAutofocus(durationMilliseconds = 800): Promise<FocusResult> {
-        if (!Number.isFinite(durationMilliseconds) || durationMilliseconds < 100 || durationMilliseconds > 5_000)
+    async performAutofocus(durationMilliseconds?: number): Promise<FocusResult> {
+        if (
+            durationMilliseconds !== undefined &&
+            (!Number.isFinite(durationMilliseconds) || durationMilliseconds < 100 || durationMilliseconds > 5_000)
+        )
             throw new Error('Sony autofocus duration must be between 100 and 5000 milliseconds')
         await this.startLiveView()
+        const statesBeforePress = await this.refreshPropertyStates()
+        // An ILCE-7M3 always disables its focus mode. Only a focus mode that is enabled now shows later that the body settled.
+        const focusMode = statesBeforePress.find(state => state.name === 'FocusMode')
+        const reportsFocus = sonyPhotoVideoModeState(statesBeforePress)?.value !== 'video' && !isManualFocus(focusMode?.value)
+        const timeoutMilliseconds =
+            durationMilliseconds ?? (reportsFocus ? SONY_FOCUS_TIMEOUT_MILLISECONDS : SONY_UNREPORTED_FOCUS_HOLD_MILLISECONDS)
         try {
             await this.set(this.registry.properties.ShutterHalfReleaseButton, 'DOWN')
         } catch (error) {
@@ -788,12 +810,11 @@ export class SonyCamera extends GenericCamera {
         try {
             // A half-press is still useful when a scene cannot lock focus. Report what the camera
             // said rather than failing; full capture keeps requiring positive focus confirmation.
-            result = await this.waitForFocus(durationMilliseconds, false)
+            result = await this.waitForFocus(timeoutMilliseconds, false, statesBeforePress)
         } finally {
             await this.set(this.registry.properties.ShutterHalfReleaseButton, 'UP')
         }
-        const controlsReady = await this.waitForPropertyEnabled(this.registry.properties.FocusMode.code)
-        if (!controlsReady) {
+        if (focusMode?.enabled && !(await this.waitForPropertyEnabled(focusMode.code))) {
             throw new CameraOutcomeUnknownError(
                 'autofocus',
                 `Sony released autofocus but remote controls did not become writable within ${SONY_CONTROL_SETTLE_TIMEOUT_MS} ms`
@@ -1007,10 +1028,11 @@ export class SonyCamera extends GenericCamera {
             options.destination === 'memory' ? 'HOST_DEVICE' : needsHostImage ? 'BOTH_DEVICES' : 'CAMERA_DEVICE'
         const originalDestination = await this.get(destination)
         const currentFocus = await this.get(focus)
-        const originalFocus = options.autofocus === false ? currentFocus : undefined
+        if (options.autofocus === false && this.focusModeLocked())
+            throw new CameraUnsupportedError('takePhoto', focusModeLockedReason)
         // In manual focus the body never reports focus: waiting for it only times out with no photo, so the
         // shutter fires as set (the bench FX2 in MF refused every autofocus capture this way).
-        const manualFocus = currentFocus === 'Manual' || currentFocus === 'Manual Reverse'
+        const manualFocus = isManualFocus(currentFocus)
         const captureOptions = manualFocus ? { ...options, autofocus: false } : options
         if (requestedDestination === 'BOTH_DEVICES')
             try {
@@ -1030,13 +1052,13 @@ export class SonyCamera extends GenericCamera {
                     await this.set(destination, originalDestination)
                 },
             })
-        if (originalFocus !== undefined && originalFocus !== 'Manual')
+        if (options.autofocus === false && !manualFocus)
             changes.push({
                 apply: () => this.set(focus, 'Manual'),
                 restore: async () => {
                     if (!(await this.waitForPropertyEnabled(focus.code)))
                         throw new Error('Sony focus control remained busy after releasing the shutter')
-                    await this.set(focus, originalFocus)
+                    await this.set(focus, currentFocus)
                 },
             })
         try {
@@ -1057,6 +1079,12 @@ export class SonyCamera extends GenericCamera {
         } finally {
             this.shootingResumeNeeded = true
         }
+    }
+
+    /** True when the last inventory shows an autofocus mode that the body does not let Slate change to manual focus. */
+    private focusModeLocked(): boolean {
+        const mode = this.propertyCache.get(this.registry.properties.FocusMode.code)
+        return mode !== undefined && !mode.vendorExtensions.enabled && !isManualFocus(mode.currentValueDecoded)
     }
 
     /**
@@ -1131,13 +1159,15 @@ export class SonyCamera extends GenericCamera {
 
         let exposureMs = 0
         const release = async () => {
+            // A failed read ends the capture here, before any button: nothing was taken.
+            const statesBeforePress = autofocus ? await this.refreshPropertyStates() : []
             // Sony requires S1 to remain held through S2, including manual focus.
             // libgphoto2 camera_sony_capture uses the same two-stage release.
             try {
                 await this.set(this.registry.properties.ShutterHalfReleaseButton, 'DOWN')
                 if (autofocus) {
                     try {
-                        await this.waitForFocus()
+                        await this.waitForFocus(SONY_FOCUS_TIMEOUT_MILLISECONDS, true, statesBeforePress)
                     } catch (error) {
                         // The body could not focus and S2 was never pressed: nothing was taken.
                         throw shutterRefused(error)
@@ -1566,23 +1596,37 @@ export class SonyCamera extends GenericCamera {
         }
     }
 
-    private async waitForFocus(timeoutMilliseconds = 3_000, requireConfirmation = true): Promise<FocusResult> {
+    /** Waits for focus after a half-press. `statesBeforePress` is the inventory read immediately before it. */
+    private async waitForFocus(
+        timeoutMilliseconds = SONY_FOCUS_TIMEOUT_MILLISECONDS,
+        requireConfirmation = true,
+        statesBeforePress: readonly SonyPropertyState[] = []
+    ): Promise<FocusResult> {
+        const pressedAt = Date.now()
         let isFocused = false
         let lastStatus: string | undefined
+        // The body can still show the focus of an earlier half-press. A read of that focus counts only after the body
+        // showed another status, or after the limit.
+        let earlierFocus = statesBeforePress.find(state => state.name === 'FocusIndication' && isFocusedStatus(state.value))?.value
         // Focus once confirmed stays confirmed: in AF-C the body alternates AF_C_TRACKING (0x05) and
         // AF_C_FOCUSED (0x06), and an inventory read that was already in flight when an SDIE_AFStatus
         // reported 0x06 must not take it back (the bench a6700 reported 0x05 then 0x06 and still timed out).
         const observe = (status: string | undefined) => {
-            lastStatus = status ?? lastStatus
-            isFocused ||= status === 'AF_C_FOCUSED' || status === 'AF_S_FOCUSED'
+            if (status === undefined) return
+            lastStatus = status
+            earlierFocus = undefined
+            isFocused ||= isFocusedStatus(status)
         }
         const handler = (event: { Status?: string }) => observe(event.Status)
         this.on(this.registry.events.SDIE_AFStatus, handler)
-        const deadline = Date.now() + timeoutMilliseconds
+        const deadline = pressedAt + timeoutMilliseconds
         try {
             while (!isFocused && Date.now() < deadline) {
+                // An event can clear `earlierFocus` while this read is in flight, and the read can still show that focus.
+                const ignored = Date.now() - pressedAt < SONY_EARLIER_FOCUS_LIMIT_MILLISECONDS ? earlierFocus : undefined
                 try {
-                    observe(String(await this.get(this.registry.properties.FocusIndication)))
+                    const status = String(await this.get(this.registry.properties.FocusIndication))
+                    if (status !== ignored) observe(status)
                 } catch {}
                 if (!isFocused) await this.waitMs(50)
             }
@@ -1772,6 +1816,7 @@ export class SonyCamera extends GenericCamera {
     }
 
     private async enableContentTransferMode(): Promise<void> {
+        this.requireListed('downloadMedia', [this.registry.operations.SDIO_SetContentsTransferMode])
         if (this.contentTransferModeEnabled) return
         await this.stopLiveView()
         await this.switchContentTransferMode(true)
@@ -1789,11 +1834,14 @@ export class SonyCamera extends GenericCamera {
     async resumeShooting(): Promise<void> {
         this.shootingResumeNeeded = false
         this.liveViewPostViewEnabled = false
-        const inventoryLacksTransferMode =
-            this.propertyCache.size > 0 && !this.propertyCache.has(this.registry.properties.ContentTransferEnable.code)
-        if (!this.contentTransferModeEnabled && inventoryLacksTransferMode) return
+        if (!this.contentTransferModeEnabled && this.inventoryLacks(this.registry.properties.ContentTransferEnable)) return
         this.contentTransferModeEnabled = true
         await this.disableContentTransferMode()
+    }
+
+    /** True when the last inventory does not list the property. With no inventory read yet, nothing is known: false. */
+    private inventoryLacks({ code }: PropertyDefinition): boolean {
+        return this.propertyCache.size > 0 && !this.propertyCache.has(code)
     }
 
     /**
@@ -1869,9 +1917,10 @@ export class SonyCamera extends GenericCamera {
         )
     }
 
-    /** USB authentication works without DeviceInfo. A refusal here only limits diagnostics. */
+    /** USB authentication works without DeviceInfo. A refusal here limits diagnostics and leaves the listed operations unknown. */
     private async readIdentityForDiagnostics(): Promise<void> {
         this.#cardIndexSignal = undefined
+        this.#listedOperations = undefined
         try {
             this.noteCardIndexEvent(await this.send(this.registry.operations.GetDeviceInfo, {}))
         } catch (error) {
@@ -1928,8 +1977,7 @@ export class SonyCamera extends GenericCamera {
                     : { initiatorVersion: version }
             )
             if (information.code !== OK.code) return information.code
-            const protocolVersion = (information.data as SonyExtendedDeviceInfo | undefined)?.protocolVersion
-            this.negotiatedProtocolVersion = typeof protocolVersion === 'number' ? protocolVersion : undefined
+            this.extendedDeviceInfo = information.data
         } catch (error) {
             // The camera accepted the announcement; only its dataset is unreadable.
             if (!(error instanceof PTPDecodeError)) throw error
@@ -1974,6 +2022,8 @@ export class SonyCamera extends GenericCamera {
     #clipWatch?: SonyCardIndexWatch
     /** Whether this session's DeviceInfo lists the card-index event, so a new file's media id can be read once saved. */
     #cardIndexSignal?: 'typed' | 'untyped' | 'none'
+    /** The operations this session's DeviceInfo lists, or undefined when unknown. */
+    #listedOperations?: number[]
     /** The highest-numbered card-index content this session read, so a lookup lists only newer contents. */
     #newestContent?: SonyNewestContent & { generation: number }
 
@@ -2091,7 +2141,25 @@ export class SonyCamera extends GenericCamera {
         return () => this.off(definition, listener)
     }
 
-    private noteCardIndexEvent(information: { data?: { eventsSupportedRaw?: unknown } }): boolean {
+    /**
+     * Whether this session's DeviceInfo lists the operations: one answer for getCapabilities and for requireListed. An
+     * ILCE-7M3 stalls the pipe when it gets an operation that it does not list. An unknown list refuses nothing.
+     * @internal
+     */
+    operationsListed(operations: readonly OperationDefinition[]): OperationAvailability {
+        return operationsAdvertised({ advertisedOperations: this.#listedOperations ?? null }, operations)
+    }
+
+    /** @internal */
+    requireListed(operation: CameraOperationName, operations: readonly OperationDefinition[]): void {
+        const listed = this.operationsListed(operations)
+        if (!listed.supported) throw new CameraUnsupportedError(operation, String(listed.reason))
+    }
+
+    private noteCardIndexEvent(
+        information: { code: number; data?: { eventsSupportedRaw?: unknown; operationsSupportedRaw?: number[] } }
+    ): boolean {
+        this.#listedOperations = listedOperations(information)
         const events = information.data?.eventsSupportedRaw
         this.noteAdvertisedEvents(Array.isArray(events) ? events : undefined) // Also on internal playback → shooting reopen.
         const { SDIE_ContentInfoListChanged, SDIE_ContentInfoListChangedOld } = this.registry.events
@@ -2168,6 +2236,8 @@ export class SonyCamera extends GenericCamera {
             if (cardOnly && includeInfo)
                 throw new CameraUnsupportedError('takePhoto', `${sonyDescribesByCopy}; nothing was sent`)
             await this.returnToShooting()
+            if (this.inventoryLacks(this.registry.properties.StillImageSaveDestination))
+                throw new CameraUnsupportedError('takePhoto', noSaveDestinationReason)
             const watch = cardIndex ? this.watchCardIndex('takePhoto') : undefined
             let capture: SonyImage
             try {
@@ -2229,10 +2299,20 @@ export class SonyCamera extends GenericCamera {
     protected override photoOptions(capabilities?: CameraCapabilities): Record<PhotoOption, OperationAvailability> {
         const options = super.photoOptions(capabilities)
         if (this.#cardIndexSignal !== undefined && this.#cardIndexSignal !== 'typed') options.withoutDownload = unsupported(sonyNamesByCopy)
+        // From a movie program, takePhoto first selects a still program, which can unlock the focus mode.
+        if (capabilities && capabilities.controls.photoVideoMode?.value !== 'video' && this.focusModeLocked())
+            options.withoutAutofocus = unsupported(focusModeLockedReason)
         return options
     }
 
+    /** True when the body lists its control codes without the AF-area position. An empty or unread list says nothing. */
+    private lacksAreaPosition(): boolean {
+        const listed = this.extendedDeviceInfo?.controlCodes ?? []
+        return listed.length > 0 && !listed.includes(SONY_AF_AREA_POSITION_CODE)
+    }
+
     private availabilityOfFocus(capabilities: CameraCapabilities): OperationAvailability {
+        if (this.lacksAreaPosition()) return unsupported(noAreaPositionReason)
         const area = capabilities.controls.focusArea
         const spot = area?.value !== undefined ? sonyAreaLabel(area.value) : undefined
         const movable = spot !== undefined && isMovableFocusArea(spot)
@@ -2290,11 +2370,12 @@ export class SonyCamera extends GenericCamera {
 
     async autofocus(): Promise<FocusResult> {
         await this.showFaceFramesWhileDetecting()
-        return this.performAutofocus(SONY_FOCUS_DURATION_MILLISECONDS)
+        return this.performAutofocus()
     }
 
     async setFocusPoint(x: number, y: number, options: FocusPointOptions): Promise<void> {
         requirePoint(x, y)
+        if (this.lacksAreaPosition()) throw new CameraUnsupportedError('setFocusPoint', noAreaPositionReason)
         const properties = this.registry.properties
         const current = this.focusSession()
         const area = String(await this.get(properties.FocusArea))
@@ -2307,15 +2388,17 @@ export class SonyCamera extends GenericCamera {
             await this.set(properties.FocusArea, spot)
             changes.changed(properties.FocusArea.name, area, spot)
         }
-        if ((await this.get(properties.SubjectRecognitionInAF)) === 'On') {
+        const subjectDetection = (await this.refreshPropertyStates()).find(state => state.name === 'SubjectRecognitionInAF')
+        if (subjectDetection?.value === 'On') {
             await this.set(properties.SubjectRecognitionInAF, 'Off')
             changes.changed(properties.SubjectRecognitionInAF.name, 'On', 'Off')
         }
         await this.setAfAreaPosition(Math.round(x * SONY_AF_AREA_X_MAX), Math.round(y * SONY_AF_AREA_Y_MAX))
-        if (options.autofocus) await this.performAutofocus(SONY_FOCUS_DURATION_MILLISECONDS)
+        if (options.autofocus) await this.performAutofocus()
     }
 
     async resetFocusPoint(): Promise<void> {
+        if (this.lacksAreaPosition()) throw new CameraUnsupportedError('resetFocusPoint', noAreaPositionReason)
         const properties = this.registry.properties
         const changes = await this.focusPointChanges()
         await restoreAll('resetFocusPoint', [
@@ -2426,6 +2509,8 @@ export class SonyCamera extends GenericCamera {
         if (this.#video) return this.#video
         const owner = this.requireOwner()
         const steps = cardSteps(this, owner)
+        const readsHandles = () =>
+            this.operationsListed([this.registry.operations.SDIO_SetContentsTransferMode]).supported
         const recording: VendorRecording = {
             ...steps,
             readState: async () => {
@@ -2433,18 +2518,24 @@ export class SonyCamera extends GenericCamera {
                 return state === 0 ? 'idle' : state === 1 ? 'recording' : 'unknown'
             },
             prepare: async () => (await openSonyRecordingMode(owner)).restore,
-            // A body without a card index names its clip by object handle, as before.
+            // A body without a card index names its clip by object handle, when it lists the mode that reads the handles.
             listHandles: async () => {
                 this.#clipWatch?.stop()
                 this.#clipWatch = undefined
-                if (!(await this.announcesCardIndex())) return steps.listHandles()
+                if (!(await this.announcesCardIndex())) return readsHandles() ? steps.listHandles() : new Set()
                 this.#clipWatch = this.watchCardIndex('stopRecording')
                 return new Set()
             },
             findClip: async baseline => {
                 const watch = this.#clipWatch
                 this.#clipWatch = undefined
-                if (!watch) return steps.findClip(baseline)
+                if (!watch) {
+                    if (readsHandles()) return steps.findClip(baseline)
+                    throw new CameraClipNotFoundError(
+                        'stopRecording',
+                        'Recording stopped, but this camera does not list its card files over this connection, so its clip cannot be identified; it remains on the card'
+                    )
+                }
                 const item = await watch.find(candidate => candidate.kind === 'clip', clipFinalizationMilliseconds)
                 return { mediaId: item.id, name: item.name, sizeBytes: item.sizeBytes }
             },
@@ -2793,6 +2884,8 @@ export class SonyCamera extends GenericCamera {
         }
         if (operation === 'setFocusPoint' || operation === 'resetFocusPoint') return this.availabilityOfFocus(capabilities)
         if (operation === 'getLiveViewFrame') return this.liveViewAvailability()
+        if (operation === 'takePhoto' && this.inventoryLacks(this.registry.properties.StillImageSaveDestination))
+            return unsupported(noSaveDestinationReason)
         const states = this.listPropertyStates()
         if (operation === 'startZoom' || operation === 'zoomTo') {
             if (!remoteZoomAvailable(states)) return unsupported(zoomUnavailableReason)
@@ -2867,6 +2960,15 @@ function zoomScale(states: readonly SonyPropertyState[]): number | undefined {
     return scale === undefined ? undefined : Number(scale)
 }
 
+/**
+ * The operations that a DeviceInfo reply lists, or undefined when the reply does not tell: a refusal, no list, or an
+ * empty list, which cannot be true of a body that answered GetDeviceInfo.
+ */
+function listedOperations(reply: { code: number; data?: { operationsSupportedRaw?: number[] } }): number[] | undefined {
+    const listed = reply.code === OK.code ? reply.data?.operationsSupportedRaw : undefined
+    return listed?.length ? listed : undefined
+}
+
 function isTransportFailure(error: unknown): boolean {
     return (
         error instanceof PTPTimeoutError ||
@@ -2875,6 +2977,10 @@ function isTransportFailure(error: unknown): boolean {
         error instanceof PTPRecoveryRequiredError
     )
 }
+
+const isManualFocus = (mode: unknown) => mode === 'Manual' || mode === 'Manual Reverse'
+
+const isFocusedStatus = (status: unknown) => status === 'AF_C_FOCUSED' || status === 'AF_S_FOCUSED'
 
 /** A focus area whose position can be moved: any spot, in Sony's words (Flexible Spot) or Slate's (Spot). */
 export function isMovableFocusArea(area: string): boolean {

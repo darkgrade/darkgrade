@@ -8,9 +8,21 @@ import { encodeMediaId, decodeMediaId, mediaKind, newestFirst, type SonyContentM
 import { PtpObjectIndex, reportingRefusals, streamedTo, type IndexedObject } from '@vendors/generic/ptp-object-index'
 import { OBJECT_SIZE_UNREPORTED } from '@ptp/datasets/object-info-dataset'
 import { sonyPtpCardSlot, sonyPtpMovieMode } from '@vendors/sony/ptp-recording-card'
+import {
+    SDIO_GetContentCompressedData,
+    SDIO_GetContentInfoList,
+    SDIO_GetPartialLargeObject,
+    SDIO_SetContentsTransferMode,
+} from '@vendors/sony/definitions/sony-operation-definitions'
 
 const OPERATION_NOT_SUPPORTED = 0x2005
 const SLOTS = [1, 2] as const
+/** The Sony operations each card operation sends. */
+const REQUIRED_OPERATIONS = {
+    listMedia: [SDIO_GetContentInfoList],
+    getMediaPreview: [SDIO_GetContentInfoList, SDIO_GetContentCompressedData],
+    downloadMedia: [SDIO_GetContentInfoList, SDIO_SetContentsTransferMode, SDIO_GetPartialLargeObject],
+}
 
 /** Each card slot from Sony's property snapshot; Sony's PTP storage byte capacity is not card space. */
 export function sonyCardStatus(properties: SonyPropertyState[]): CardStatus[] {
@@ -175,7 +187,15 @@ export function sonyMediaCapability(driver: SonyCamera): SonyMediaCapability {
     return {
         getCardStatus: async () => reportingRefusals('getCardStatus', cardStatus),
 
+        /** From the list that also refuses the calls below, so the two agree. */
+        availability: async () => ({
+            listMedia: driver.operationsListed(REQUIRED_OPERATIONS.listMedia),
+            getMediaPreview: driver.operationsListed(REQUIRED_OPERATIONS.getMediaPreview),
+            downloadMedia: driver.operationsListed(REQUIRED_OPERATIONS.downloadMedia),
+        }),
+
         async listMedia(): Promise<MediaItem[]> {
+            driver.requireListed('listMedia', REQUIRED_OPERATIONS.listMedia)
             const items: MediaItem[] = []
             const order = new Map<string, number>()
             for (const slot of await reportingRefusals('listMedia', () => readableSlots(driver))) {
@@ -193,6 +213,7 @@ export function sonyMediaCapability(driver: SonyCamera): SonyMediaCapability {
 
         async getMediaPreview(id: string, size: MediaPreviewSize): Promise<Uint8Array> {
             const requested = contentReference('getMediaPreview', id)
+            driver.requireListed('getMediaPreview', REQUIRED_OPERATIONS.getMediaPreview)
             if (mediaKind(requested.name) === 'other')
                 throw new CameraUnsupportedError('getMediaPreview', `The camera has no preview of ${requested.name}`)
             return reportingRefusals('getMediaPreview', async () => {
@@ -217,6 +238,7 @@ export function sonyMediaCapability(driver: SonyCamera): SonyMediaCapability {
     function download(id: string, options: MediaDownloadOptions, justTaken: boolean): Promise<Uint8Array> {
         {
             const reference = contentReference('downloadMedia', id)
+            driver.requireListed('downloadMedia', REQUIRED_OPERATIONS.downloadMedia)
             return reportingRefusals('downloadMedia', async () => {
                 const content = await resolveContent(driver, 'downloadMedia', reference)
                 // Card enumeration and transfer require content-transfer mode.

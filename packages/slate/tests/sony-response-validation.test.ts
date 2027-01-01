@@ -128,6 +128,19 @@ describe('Sony session response validation', () => {
         await expect((camera as any).waitForFocus(300)).resolves.toBe('acquired')
     })
 
+    it.each([['UNLOCK', 'unknown'], ['AF_S_FOCUSED', 'acquired']])('with an earlier focus, takes %s from an event and not from a read already in flight', async (Status, result) => {
+        const { camera, replies } = cameraFixture()
+        const { FocusIndication } = camera.registry.properties
+        const earlier = { ...descriptor(FocusIndication.code, 2, 'AF_S_FOCUSED'), devicePropertyName: FocusIndication.name }
+        replies.push({ code: 0x2001, data: { properties: [earlier] } })
+        const readInFlight = async () => {
+            camera['emitter'].emit(camera.registry.events.SDIE_AFStatus.name, { Status })
+            return 'AF_S_FOCUSED'
+        }
+        Object.assign(camera, { get: vi.fn(async () => 'UNLOCK').mockImplementationOnce(readInFlight) })
+        await expect(camera.performAutofocus(120)).resolves.toBe(result)
+    })
+
     it('preserves a refusal when an existing session cannot be closed', async () => {
         const { camera, replies, sent } = cameraFixture()
         replies.push({ code: 0x201e }, { code: 0x200f })

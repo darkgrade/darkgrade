@@ -39,7 +39,8 @@ interface SonyValue {
 
 /**
  * A simulated Sony body: SDIO property inventory, SetExtDevicePropValue and ControlDevice, every
- * value encoded with the property's own codec. A half-press sets FocusIndication to `focusOnPress`.
+ * value encoded with the property's own codec. A half-press sets FocusIndication to `focusOnPress`, and its
+ * release sets it back to UNLOCK.
  */
 const SONY_AREAS = ['Wide', 'Zone', 'Center', 'Flexible Spot S', 'Flexible Spot M', 'Lock on AF Wide', 'Lock on AF Flexible Spot M']
 
@@ -147,9 +148,8 @@ function sonyCamera(
                 const press = String(codecOf(properties.ShutterHalfReleaseButton).decode(data!).value)
                 halfPresses.push(press)
                 if (press === 'DOWN' && body.halfPressResponse !== 0x2001) return { code: body.halfPressResponse }
-                const indication = body.values.get(properties.FocusIndication)!
-                if (press === 'DOWN') indication.value = body.focusOnPress
-                else body.afterRelease()
+                body.values.get(properties.FocusIndication)!.value = press === 'DOWN' ? body.focusOnPress : 'UNLOCK'
+                if (press === 'UP') body.afterRelease()
                 return { code: 0x2001 }
             }
             return { code: 0x2001 }
@@ -165,14 +165,16 @@ function sonyCamera(
 
 describe('focus on a simulated Sony body', () => {
     it('reports the focus result the body gave: acquired, not-acquired, or unknown in movie mode', async () => {
+        vi.useFakeTimers()
         const { camera, body, halfPresses } = sonyCamera()
-        expect(await camera.autofocus()).toBe('acquired')
+        const autofocus = async () => (await Promise.all([camera.autofocus(), vi.advanceTimersByTimeAsync(5_000)]))[0]
+        expect(await autofocus()).toBe('acquired')
         expect(halfPresses).toEqual(['DOWN', 'UP'])
         body.focusOnPress = 'AF_S_NOT_FOCUSED'
-        expect(await camera.autofocus()).toBe('not-acquired')
+        expect(await autofocus()).toBe('not-acquired')
         // Bench finding: in movie mode the body stays at UNLOCK on a half-press.
         body.focusOnPress = 'UNLOCK'
-        expect(await camera.autofocus()).toBe('unknown')
+        expect(await autofocus()).toBe('unknown')
         expect(halfPresses).toHaveLength(6)
     })
 
@@ -216,6 +218,15 @@ describe('focus on a simulated Sony body', () => {
         body.afterRelease = () => (body.values.get(properties.FocusMode)!.enabled = false)
         await expect(camera.autofocus()).rejects.toBeInstanceOf(CameraOutcomeUnknownError)
     }, 10_000)
+
+    it('does not wait for a focus mode that the body disabled or removed before the half-press', async () => {
+        const { camera, body, properties } = sonyCamera({ subjectDetection: 'Off' })
+        await camera.getCapabilities()
+        body.values.get(properties.FocusMode)!.enabled = false
+        expect(await camera.autofocus()).toBe('acquired')
+        body.values.delete(properties.FocusMode)
+        expect(await camera.autofocus()).toBe('acquired')
+    })
 
     it('places a point from Wide by switching to a spot and pausing subject detection, then puts both back', async () => {
         const { camera, positions, value, properties, halfPresses } = sonyCamera()

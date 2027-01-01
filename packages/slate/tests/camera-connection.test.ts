@@ -135,13 +135,25 @@ describe('connect', () => {
     it.each([
         ['refuses DeviceInfo', 'SDIO_OpenSession', async () => ({ code: 0x2005 })],
         ['sends an unreadable DeviceInfo', 'SDIO_OpenSession', async () => { throw new PTPDecodeError('truncated') }],
+        ['sends an empty DeviceInfo', 'SDIO_OpenSession', async () => ({ code: 0x2001, data: new Uint8Array() })],
+        ['lists no operation', 'SDIO_OpenSession', async (driver: GenericCamera) => ({ code: 0x2001, data: deviceInfo(driver, { operationsSupportedRaw: [] }) })],
+        ['refuses DeviceInfo after its dataset', 'SDIO_OpenSession', async (driver: GenericCamera) =>
+            ({ code: 0x2002, data: deviceInfo(driver, { operationsSupportedRaw: olderSonyOperations }) })],
         ['stalls on DeviceInfo', 'nothing', async () => { throw new Error('Bulk IN failed: stall') }],
     ] as const)('on a Sony body that %s before the session, connect sends %s next', async (_case, next, answer) => {
         const { camera, driver, sent } = sonyBody()
-        vi.mocked(driver.send).mockImplementationOnce(answer as never)
-        await camera.connect({ observeOnly: true }).catch(() => undefined)
+        vi.mocked(driver.send).mockImplementationOnce((() => answer(driver)) as never)
+        const failed = await camera.connect({ observeOnly: true }).then(() => false, () => true)
+        expect(failed).toBe(next === 'nothing')
         expect(sent[0] ?? 'nothing').toBe(next)
         expect(driver.sessionId === null).toBe(next === 'nothing')
+    })
+
+    it('getCapabilities says that an empty DeviceInfo has no information', async () => {
+        const { camera, driver } = sonyBody()
+        await camera.connect({ observeOnly: true })
+        vi.mocked(driver.send).mockImplementationOnce((async () => ({ code: 0x2001, data: new Uint8Array() })) as never)
+        await expect(camera.getCapabilities()).rejects.toThrow('has no DeviceInfo')
     })
 
     it('a verified reopen checks model and serial before configuring the authenticated Sony', async () => {
